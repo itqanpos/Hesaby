@@ -1,3 +1,5 @@
+// lib/features/custody/domain/entities/custody_ledger_entry.dart
+
 class CustodyLedgerEntry {
   final String id;
   final DateTime transactionDate;
@@ -19,39 +21,27 @@ class CustodyLedgerEntry {
 
   bool get isIncoming => direction == 'in';
 
-  String get sourceLabel {
-    switch (sourceType) {
-      case 'custody_transfer_in':
-        return 'توريد عهدة';
-      case 'custody_transfer_out':
-        return 'استرجاع عهدة';
-      case 'opening':
-        return 'رصيد افتتاحي';
-      case 'customer_payment':
-        return 'تحصيل عميل';
-      case 'sale':
-        return 'فاتورة بيع';
-      case 'sale_return':
-        return 'مرتجع بيع';
-      case 'expense':
-        return 'مصروف';
-      case 'salary':
-        return 'راتب';
-      case 'advance':
-        return 'سلفة';
-      case 'manual':
-        return 'تسوية يدوية';
-      default:
-        return sourceType;
-    }
-  }
+  String get sourceLabel => switch (sourceType) {
+        'custody_transfer_in' => 'توريد عهدة',
+        'custody_transfer_out' => 'استرجاع عهدة',
+        'opening' => 'رصيد افتتاحي',
+        'customer_payment' => 'تحصيل عميل',
+        'sale' => 'فاتورة بيع',
+        'sale_return' => 'مرتجع بيع',
+        'expense' => 'مصروف',
+        'salary' => 'راتب',
+        'advance' => 'سلفة',
+        'manual' => 'تسوية يدوية',
+        _ => sourceType,
+      };
 
   factory CustodyLedgerEntry.fromMap(Map<String, dynamic> m) {
     return CustodyLedgerEntry(
       id: m['id'] as String,
-      transactionDate:
-          DateTime.tryParse(m['transaction_date'] as String? ?? '') ??
-              DateTime.now(),
+      transactionDate: DateTime.tryParse(
+            (m['transaction_date'] as String?) ?? '',
+          )?.toLocal() ??
+          DateTime.now(),
       direction: (m['direction'] as String?) ?? 'in',
       amount: (m['amount'] as num?)?.toDouble() ?? 0,
       sourceType: (m['source_type'] as String?) ?? '',
