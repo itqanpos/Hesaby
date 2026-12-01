@@ -1,62 +1,53 @@
+// lib/features/custody/presentation/widgets/custody_ledger_list.dart
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../domain/custody_ledger_entry.dart';
-import '../custody_providers.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/app_error.dart';
+import '../../../../shared/widgets/app_loader.dart';
+import '../../data/custody_repository.dart' show translateCustodyError;
+import '../../domain/entities/custody_ledger_entry.dart';
+import '../providers/custody_providers.dart';
 
 class CustodyLedgerList extends ConsumerWidget {
-  final String companyId;
   final String repId;
 
-  const CustodyLedgerList({
-    super.key,
-    required this.companyId,
-    required this.repId,
-  });
+  const CustodyLedgerList({super.key, required this.repId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final args = (companyId: companyId, repId: repId);
-    final async = ref.watch(custodyRepLedgerProvider(args));
+    final AsyncValue<List<CustodyLedgerEntry>> async =
+        ref.watch(custodyRepLedgerProvider(repId));
 
     return async.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(translateCustodyError(e),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.red)),
-        ),
+      loading: () => const AppLoader(),
+      error: (Object e, StackTrace _) => AppErrorView(
+        title: 'تعذّر تحميل السجل',
+        message: translateCustodyError(e),
+        retryLabel: 'إعادة المحاولة',
+        onRetry: () => ref.invalidate(custodyRepLedgerProvider(repId)),
       ),
-      data: (entries) {
+      data: (List<CustodyLedgerEntry> entries) {
         if (entries.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.receipt_long, size: 48, color: Colors.grey),
-                  SizedBox(height: 8),
-                  Text('لا توجد حركات بعد', style: TextStyle(color: Colors.grey)),
-                ],
-              ),
-            ),
+          return const AppEmptyView(
+            icon: Icons.receipt_long_outlined,
+            title: 'لا توجد حركات',
+            message: 'لم تُسجَّل أي حركات على عهدة هذا المندوب بعد.',
           );
         }
-        final fmt = DateFormat('yyyy/MM/dd HH:mm');
         return RefreshIndicator(
           onRefresh: () async =>
-              ref.invalidate(custodyRepLedgerProvider(args)),
+              ref.invalidate(custodyRepLedgerProvider(repId)),
           child: ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             itemCount: entries.length,
             separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, i) =>
-                _LedgerTile(entry: entries[i], fmt: fmt),
+            itemBuilder: (BuildContext _, int i) =>
+                _LedgerTile(entry: entries[i]),
           ),
         );
       },
@@ -66,29 +57,45 @@ class CustodyLedgerList extends ConsumerWidget {
 
 class _LedgerTile extends StatelessWidget {
   final CustodyLedgerEntry entry;
-  final DateFormat fmt;
-  const _LedgerTile({required this.entry, required this.fmt});
+  const _LedgerTile({required this.entry});
 
   @override
   Widget build(BuildContext context) {
-    final color = entry.isIncoming ? Colors.green.shade700 : Colors.red.shade700;
-    final sign = entry.isIncoming ? '+' : '-';
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final Color color =
+        entry.isIncoming ? const Color(0xFF0F7B6C) : scheme.error;
+    final String sign = entry.isIncoming ? '+' : '-';
+    final String dateStr =
+        DateFormat('yyyy/MM/dd HH:mm').format(entry.transactionDate);
+
     return ListTile(
       leading: CircleAvatar(
+        radius: 18,
         backgroundColor: color.withValues(alpha: 0.12),
         child: Icon(
           entry.isIncoming ? Icons.south_west : Icons.north_east,
+          size: 18,
           color: color,
         ),
       ),
-      title: Text(entry.sourceLabel),
-      subtitle: Text(fmt.format(entry.transactionDate.toLocal())),
+      title: Text(
+        entry.sourceLabel,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      subtitle: Text(
+        dateStr,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
       trailing: Text(
-        '$sign ${entry.amount.toStringAsFixed(2)}',
-        style: TextStyle(
+        '$sign ${AppFormatters.money(entry.amount)}',
+        style: theme.textTheme.titleSmall?.copyWith(
           color: color,
-          fontWeight: FontWeight.bold,
-          fontSize: 15,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );
