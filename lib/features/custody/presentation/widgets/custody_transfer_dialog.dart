@@ -1,17 +1,19 @@
+// lib/features/custody/presentation/widgets/custody_transfer_dialog.dart
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../custody_providers.dart';
+import '../../../../shared/widgets/app_button.dart';
+import '../../data/custody_repository.dart' show translateCustodyError;
+import '../providers/custody_providers.dart';
 
 class CustodyTransferDialog extends ConsumerStatefulWidget {
-  final String companyId;
   final String repId;
   final String repName;
   final String direction; // 'assign' | 'return'
 
   const CustodyTransferDialog({
     super.key,
-    required this.companyId,
     required this.repId,
     required this.repName,
     required this.direction,
@@ -22,10 +24,11 @@ class CustodyTransferDialog extends ConsumerStatefulWidget {
       _CustodyTransferDialogState();
 }
 
-class _CustodyTransferDialogState extends ConsumerState<CustodyTransferDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _amountCtrl = TextEditingController();
-  final _notesCtrl = TextEditingController();
+class _CustodyTransferDialogState
+    extends ConsumerState<CustodyTransferDialog> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _amountCtrl = TextEditingController();
+  final TextEditingController _notesCtrl = TextEditingController();
   bool _loading = false;
 
   bool get _isAssign => widget.direction == 'assign';
@@ -38,14 +41,14 @@ class _CustodyTransferDialogState extends ConsumerState<CustodyTransferDialog> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    final amount = double.tryParse(_amountCtrl.text.trim());
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final double? amount = double.tryParse(_amountCtrl.text.trim());
     if (amount == null || amount <= 0) return;
 
     setState(() => _loading = true);
     try {
-      await ref.read(custodyRepoProvider).transferCash(
-            companyId: widget.companyId,
+      await ref.read(custodyRepsProvider.notifier).transferCash(
             repId: widget.repId,
             direction: widget.direction,
             amount: amount,
@@ -54,28 +57,17 @@ class _CustodyTransferDialogState extends ConsumerState<CustodyTransferDialog> {
                 : _notesCtrl.text.trim(),
           );
       if (!mounted) return;
-      ref.invalidate(custodyRepsProvider(widget.companyId));
-      ref.invalidate(custodyRepLedgerProvider((
-        companyId: widget.companyId,
-        repId: widget.repId,
-      )));
       Navigator.of(context).pop(true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_isAssign
-              ? 'تم تسليم العهدة بنجاح'
-              : 'تم استرجاع العهدة بنجاح'),
-          backgroundColor: Colors.green.shade700,
-        ),
-      );
-    } catch (e) {
+    } on Object catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(translateCustodyError(e)),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(translateCustodyError(e)),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -83,36 +75,44 @@ class _CustodyTransferDialogState extends ConsumerState<CustodyTransferDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _isAssign ? 'تسليم عهدة نقدية' : 'استرجاع عهدة نقدية';
-    final hint = _isAssign
-        ? 'المبلغ المراد تسليمه للمندوب'
-        : 'المبلغ المراد استرجاعه من المندوب';
+    final String title = _isAssign ? 'تسليم عهدة نقدية' : 'استرجاع عهدة نقدية';
+    final String hint =
+        _isAssign ? 'المبلغ المراد تسليمه' : 'المبلغ المراد استرجاعه';
 
     return AlertDialog(
-      title: Text(title),
+      title: Row(
+        children: <Widget>[
+          Icon(_isAssign ? Icons.send : Icons.arrow_back),
+          const SizedBox(width: 8),
+          Expanded(child: Text(title)),
+        ],
+      ),
       content: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('المندوب: ${widget.repName}',
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+          children: <Widget>[
+            Text(
+              'المندوب: ${widget.repName}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _amountCtrl,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               autofocus: true,
+              enabled: !_loading,
               decoration: InputDecoration(
                 labelText: hint,
                 prefixIcon: const Icon(Icons.attach_money),
                 border: const OutlineInputBorder(),
               ),
-              validator: (v) {
-                final d = double.tryParse(v?.trim() ?? '');
+              validator: (String? v) {
+                final double? d = double.tryParse((v ?? '').trim());
                 if (d == null) return 'أدخل رقماً صحيحاً';
-                if (d <= 0) return 'يجب أن يكون المبلغ أكبر من صفر';
+                if (d <= 0) return 'يجب أن يكون أكبر من صفر';
                 return null;
               },
             ),
@@ -120,6 +120,7 @@ class _CustodyTransferDialogState extends ConsumerState<CustodyTransferDialog> {
             TextFormField(
               controller: _notesCtrl,
               maxLines: 2,
+              enabled: !_loading,
               decoration: const InputDecoration(
                 labelText: 'ملاحظات (اختياري)',
                 border: OutlineInputBorder(),
@@ -128,21 +129,17 @@ class _CustodyTransferDialogState extends ConsumerState<CustodyTransferDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _loading ? null : () => Navigator.of(context).pop(false),
-          child: const Text('إلغاء'),
+      actions: <Widget>[
+        AppButton(
+          label: 'إلغاء',
+          variant: AppButtonVariant.text,
+          onPressed: _loading ? null : () => Navigator.of(context).pop(),
         ),
-        FilledButton.icon(
+        AppButton(
+          label: _isAssign ? 'تسليم' : 'استرجاع',
+          icon: _isAssign ? Icons.send : Icons.arrow_back,
+          isLoading: _loading,
           onPressed: _loading ? null : _submit,
-          icon: _loading
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(_isAssign ? Icons.send : Icons.arrow_back),
-          label: Text(_isAssign ? 'تسليم' : 'استرجاع'),
         ),
       ],
     );
