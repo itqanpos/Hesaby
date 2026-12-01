@@ -13,6 +13,8 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../custody/presentation/pages/custody_page.dart';
+import '../../../custody/presentation/providers/custody_providers.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/sales_rep.dart';
 import '../../domain/repositories/employee_repository.dart';
@@ -42,7 +44,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() => setState(() {}));
   }
 
@@ -231,6 +233,9 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
 
   @override
   Widget build(BuildContext context) {
+    final int tabIndex = _tabController.index;
+    final bool showFab = tabIndex == 0 || tabIndex == 1;
+
     return AppShell(
       appBar: AppBar(
         title: const Text('الفريق'),
@@ -239,6 +244,10 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
           tabs: const <Widget>[
             Tab(text: 'الموظفون', icon: Icon(Icons.badge_outlined, size: 18)),
             Tab(text: 'المندوبون', icon: Icon(Icons.store_outlined, size: 18)),
+            Tab(
+              text: 'العهدة',
+              icon: Icon(Icons.inventory_2_outlined, size: 18),
+            ),
           ],
         ),
         actions: <Widget>[
@@ -258,7 +267,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
               );
             },
           ),
-          if (_tabController.index == 0)
+          if (tabIndex == 0)
             IconButton(
               tooltip: ref.watch(employeesIncludeInactiveProvider)
                   ? 'إخفاء غير النشطين'
@@ -276,34 +285,39 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
             tooltip: 'تحديث',
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              if (_tabController.index == 0) {
+              if (tabIndex == 0) {
                 ref.read(employeesProvider.notifier).refresh();
-              } else {
+              } else if (tabIndex == 1) {
                 ref.read(salesRepsProvider.notifier).refresh();
                 ref.invalidate(repCandidatesProvider);
+              } else {
+                ref.read(custodyRepsProvider.notifier).refresh();
               }
             },
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          if (_tabController.index == 0) {
-            _openForm();
-          } else {
-            _openRepForm();
-          }
-        },
-        icon: Icon(_tabController.index == 0
-            ? Icons.person_add_alt
-            : Icons.storefront_outlined),
-        label: Text(_tabController.index == 0 ? 'موظف جديد' : 'مندوب جديد'),
-      ),
+      floatingActionButton: showFab
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                if (tabIndex == 0) {
+                  _openForm();
+                } else {
+                  _openRepForm();
+                }
+              },
+              icon: Icon(tabIndex == 0
+                  ? Icons.person_add_alt
+                  : Icons.storefront_outlined),
+              label: Text(tabIndex == 0 ? 'موظف جديد' : 'مندوب جديد'),
+            )
+          : null,
       body: TabBarView(
         controller: _tabController,
         children: <Widget>[
           _buildEmployeesTabContent(),
           _buildSalesRepsTabContent(),
+          const CustodyPage(),
         ],
       ),
     );
