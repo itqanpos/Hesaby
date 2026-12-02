@@ -20,6 +20,7 @@ import '../features/companies/presentation/pages/company_profile_page.dart';
 import '../features/companies/presentation/pages/member_permissions_page.dart';
 import '../features/companies/presentation/pages/members_page.dart';
 import '../features/companies/presentation/pages/my_account_page.dart';
+import '../features/custody/presentation/pages/my_custody_page.dart';
 import '../features/employees/presentation/pages/advances_page.dart';
 import '../features/employees/presentation/pages/employees_page.dart';
 import '../features/employees/presentation/pages/salaries_page.dart';
@@ -194,6 +195,10 @@ abstract final class AppRouter {
 
   static const String employeesPath = '/employees';
   static const String employeesName = 'employees';
+
+  // ✅ مسار عهدة المندوب الشخصية (لواجهة المندوب)
+  static const String myCustodyPath = '/custody/me';
+  static const String myCustodyName = 'my-custody';
 
   static const String advancesPath = '/advances';
   static const String advancesName = 'advances';
@@ -388,6 +393,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.employeesName,
         builder: (BuildContext context, GoRouterState state) =>
             const EmployeesPage(),
+      ),
+      GoRoute(
+        path: AppRouter.myCustodyPath,
+        name: AppRouter.myCustodyName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const MyCustodyPage(),
       ),
       GoRoute(
         path: AppRouter.advancesPath,
