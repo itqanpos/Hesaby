@@ -22,6 +22,8 @@ final Provider<CustodyRepository> custodyRepositoryProvider =
   return CustodyRepository(client);
 });
 
+// ═══════════════════════ إدارة (Admin) ═══════════════════════
+
 /// كل المندوبين النشطين مع أرصدة العهدة (يُفلتر في الواجهة إلى repType='custody').
 class CustodyRepsNotifier extends AsyncNotifier<List<CustodyRepSummary>> {
   @override
@@ -32,9 +34,7 @@ class CustodyRepsNotifier extends AsyncNotifier<List<CustodyRepSummary>> {
       ),
     );
     if (companyId == null) return const <CustodyRepSummary>[];
-    return ref
-        .read(custodyRepositoryProvider)
-        .listReps(companyId);
+    return ref.read(custodyRepositoryProvider).listReps(companyId);
   }
 
   Future<void> refresh() async {
@@ -42,7 +42,6 @@ class CustodyRepsNotifier extends AsyncNotifier<List<CustodyRepSummary>> {
     await future;
   }
 
-  /// تفعيل العهدة لمندوب (ينشئ خزينته ومخزنه ويربطهما).
   Future<void> grantCustody(String repId) async {
     final String companyId = _requireCompanyId();
     await ref
@@ -51,8 +50,6 @@ class CustodyRepsNotifier extends AsyncNotifier<List<CustodyRepSummary>> {
     ref.invalidateSelf();
   }
 
-  /// حركة نقدية (توريد/استرجاع).
-  /// لا ننتظر refresh حتى لا يفشل الزر بسبب مشكلة شبكة بعد نجاح الحركة.
   Future<void> transferCash({
     required String repId,
     required String direction,
@@ -74,9 +71,7 @@ class CustodyRepsNotifier extends AsyncNotifier<List<CustodyRepSummary>> {
     final CompanyContextState ctx = ref.read(companyContextProvider);
     final String? id = ctx.currentCompany?.id;
     if (id == null) {
-      throw const CustodyException(
-        message: 'لم يتم اختيار شركة.',
-      );
+      throw const CustodyException(message: 'لم يتم اختيار شركة.');
     }
     return id;
   }
@@ -88,7 +83,7 @@ final AsyncNotifierProvider<CustodyRepsNotifier, List<CustodyRepSummary>>
   CustodyRepsNotifier.new,
 );
 
-/// سجل الحركات النقدية لمندوب معيّن.
+/// سجل الحركات النقدية لمندوب معيّن (يستخدمه المدير).
 final AutoDisposeFutureProviderFamily<List<CustodyLedgerEntry>, String>
     custodyRepLedgerProvider = FutureProvider.autoDispose
         .family<List<CustodyLedgerEntry>, String>((ref, String repId) async {
@@ -103,7 +98,10 @@ final AutoDisposeFutureProviderFamily<List<CustodyLedgerEntry>, String>
       .getRepLedger(companyId: companyId, repId: repId);
 });
 
-/// (اختياري) لوحة العهدة الخاصة بالمندوب — للاستخدام المستقبلي.
+// ═══════════════════════ المندوب (Self) ═══════════════════════
+
+/// لوحة العهدة الخاصة بالمندوب الحالي.
+/// `null` = المستخدم ليس مندوباً نشطاً في الشركة (ليس خطأ).
 final AutoDisposeFutureProvider<CustodyDashboard?>
     ownCustodyDashboardProvider =
     FutureProvider.autoDispose<CustodyDashboard?>((ref) async {
@@ -113,6 +111,18 @@ final AutoDisposeFutureProvider<CustodyDashboard?>
     ),
   );
   if (companyId == null) return null;
-  // placeholder — يُملأ عند بناء واجهة المندوب لاحقاً
-  return null;
+  return ref.read(custodyRepositoryProvider).getOwnDashboard(companyId);
+});
+
+/// سجل حركات المندوب الحالي.
+final AutoDisposeFutureProvider<List<CustodyLedgerEntry>>
+    ownCustodyLedgerProvider =
+    FutureProvider.autoDispose<List<CustodyLedgerEntry>>((ref) async {
+  final String? companyId = ref.watch(
+    companyContextProvider.select(
+      (CompanyContextState s) => s.currentCompany?.id,
+    ),
+  );
+  if (companyId == null) return const <CustodyLedgerEntry>[];
+  return ref.read(custodyRepositoryProvider).getOwnLedger(companyId: companyId);
 });
