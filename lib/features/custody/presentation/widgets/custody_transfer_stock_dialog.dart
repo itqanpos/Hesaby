@@ -60,9 +60,11 @@ class _CustodyTransferStockDialogState
     }
     if (qty > _selected!.quantityOnHand) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(
-          'الكمية المتاحة ${_selected!.quantityOnHand.toStringAsFixed(2)} فقط',
-        )),
+        SnackBar(
+          content: Text(
+            'الكمية المتاحة ${_selected!.quantityOnHand.toStringAsFixed(2)} فقط',
+          ),
+        ),
       );
       return;
     }
@@ -72,13 +74,14 @@ class _CustodyTransferStockDialogState
       await ref.read(custodyRepsProvider.notifier).transferStock(
             repId: widget.repId,
             direction: widget.direction,
-            items: [
-              {
+            items: <Map<String, dynamic>>[
+              <String, dynamic>{
                 'product_id': _selected!.productId,
                 'quantity': qty,
-              }
+              },
             ],
-            notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+            notes:
+                _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
           );
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -95,11 +98,11 @@ class _CustodyTransferStockDialogState
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(warehouseStockProvider(widget.sourceWarehouseId));
-    final title = _isAssign ? 'تسليم بضاعة' : 'استرجاع بضاعة';
+    final String title = _isAssign ? 'تسليم بضاعة' : 'استرجاع بضاعة';
 
     return AlertDialog(
       title: Row(
-        children: [
+        children: <Widget>[
           Icon(_isAssign ? Icons.inventory_2 : Icons.inventory),
           const SizedBox(width: 8),
           Expanded(child: Text(title)),
@@ -112,8 +115,9 @@ class _CustodyTransferStockDialogState
             height: 120,
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (e, _) => Text(translateCustodyError(e)),
-          data: (items) {
+          error: (Object e, StackTrace _) =>
+              Text(translateCustodyError(e)),
+          data: (List<WarehouseStockItem> items) {
             if (items.isEmpty) {
               return const Padding(
                 padding: EdgeInsets.all(16),
@@ -128,19 +132,22 @@ class _CustodyTransferStockDialogState
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('المندوب: ${widget.repName}',
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                children: <Widget>[
+                  Text(
+                    'المندوب: ${widget.repName}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<WarehouseStockItem>(
-                    value: _selected,
+                    key: ValueKey<String?>(_selected?.productId),
+                    initialValue: _selected,
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'المنتج',
                       border: OutlineInputBorder(),
                     ),
-                    items: items.map((item) {
-                      return DropdownMenuItem(
+                    items: items.map((WarehouseStockItem item) {
+                      return DropdownMenuItem<WarehouseStockItem>(
                         value: item,
                         child: Text(
                           '${item.productName} (${item.quantityOnHand.toStringAsFixed(2)} ${item.unitName ?? ""})',
@@ -150,7 +157,8 @@ class _CustodyTransferStockDialogState
                     }).toList(),
                     onChanged: _loading
                         ? null
-                        : (v) => setState(() => _selected = v),
+                        : (WarehouseStockItem? v) =>
+                            setState(() => _selected = v),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -182,7 +190,7 @@ class _CustodyTransferStockDialogState
           },
         ),
       ),
-      actions: [
+      actions: <Widget>[
         AppButton(
           label: 'إلغاء',
           variant: AppButtonVariant.text,
