@@ -1,5 +1,3 @@
-// lib/features/custody/presentation/widgets/custody_ledger_list.dart
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -14,40 +12,30 @@ import '../providers/custody_providers.dart';
 
 class CustodyLedgerList extends ConsumerWidget {
   final String repId;
-
   const CustodyLedgerList({super.key, required this.repId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<CustodyLedgerEntry>> async =
-        ref.watch(custodyRepLedgerProvider(repId));
-
+    final async = ref.watch(custodyRepLedgerProvider(repId));
     return async.when(
       loading: () => const AppLoader(),
-      error: (Object e, StackTrace _) => AppErrorView(
-        title: 'تعذّر تحميل السجل',
-        message: translateCustodyError(e),
-        retryLabel: 'إعادة المحاولة',
-        onRetry: () => ref.invalidate(custodyRepLedgerProvider(repId)),
+      error: (e, _) => AppErrorView(
+        title: 'تعذّر التحميل', message: translateCustodyError(e),
+        retryLabel: 'إعادة', onRetry: () => ref.invalidate(custodyRepLedgerProvider(repId)),
       ),
-      data: (List<CustodyLedgerEntry> entries) {
+      data: (entries) {
         if (entries.isEmpty) {
           return const AppEmptyView(
             icon: Icons.receipt_long_outlined,
-            title: 'لا توجد حركات',
-            message: 'لم تُسجَّل أي حركات على عهدة هذا المندوب بعد.',
-          );
+            title: 'لا توجد حركات', message: 'لم تُسجَّل أي حركة بعد.');
         }
         return RefreshIndicator(
-          onRefresh: () async =>
-              ref.invalidate(custodyRepLedgerProvider(repId)),
+          onRefresh: () async => ref.invalidate(custodyRepLedgerProvider(repId)),
           child: ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 4),
             itemCount: entries.length,
             separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (BuildContext _, int i) =>
-                _LedgerTile(entry: entries[i]),
+            itemBuilder: (_, i) => _Tile(entry: entries[i]),
           ),
         );
       },
@@ -55,49 +43,22 @@ class CustodyLedgerList extends ConsumerWidget {
   }
 }
 
-class _LedgerTile extends StatelessWidget {
+class _Tile extends StatelessWidget {
   final CustodyLedgerEntry entry;
-  const _LedgerTile({required this.entry});
+  const _Tile({required this.entry});
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final Color color =
-        entry.isIncoming ? const Color(0xFF0F7B6C) : scheme.error;
-    final String sign = entry.isIncoming ? '+' : '-';
-    final String dateStr =
-        DateFormat('yyyy/MM/dd HH:mm').format(entry.transactionDate);
-
+    final color = entry.isIncoming ? const Color(0xFF0F7B6C) : Theme.of(context).colorScheme.error;
+    final sign = entry.isIncoming ? '+' : '-';
     return ListTile(
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundColor: color.withValues(alpha: 0.12),
-        child: Icon(
-          entry.isIncoming ? Icons.south_west : Icons.north_east,
-          size: 18,
-          color: color,
-        ),
-      ),
-      title: Text(
-        entry.sourceLabel,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      subtitle: Text(
-        dateStr,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
-      trailing: Text(
-        '$sign ${AppFormatters.money(entry.amount)}',
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
+      leading: CircleAvatar(radius: 18, backgroundColor: color.withOpacity(0.12),
+        child: Icon(entry.isIncoming ? Icons.south_west : Icons.north_east, size: 18, color: color)),
+      title: Text(entry.sourceLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(DateFormat('yyyy/MM/dd HH:mm').format(entry.transactionDate),
+        style: const TextStyle(fontSize: 11)),
+      trailing: Text('$sign ${AppFormatters.money(entry.amount)}',
+        style: TextStyle(color: color, fontWeight: FontWeight.w800)),
     );
   }
 }
