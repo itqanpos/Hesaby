@@ -1,128 +1,115 @@
-// lib/features/custody/presentation/providers/custody_providers.dart
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, SupabaseClient;
 
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/custody_repository.dart';
 import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/custody_ledger_entry.dart';
+import '../../domain/entities/stock_item.dart';
 
-/// Supabase-backed repository (nullable client, matches project pattern).
-final Provider<CustodyRepository> custodyRepositoryProvider =
-    Provider<CustodyRepository>((ref) {
+final custodyRepositoryProvider = Provider<CustodyRepository>((ref) {
   SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  try { client = Supabase.instance.client; } on Object { client = null; }
   return CustodyRepository(client);
 });
 
-// ═══════════════════════ إدارة (Admin) ═══════════════════════
-
-/// كل المندوبين النشطين مع أرصدة العهدة (يُفلتر في الواجهة إلى repType='custody').
 class CustodyRepsNotifier extends AsyncNotifier<List<CustodyRepSummary>> {
   @override
   Future<List<CustodyRepSummary>> build() async {
-    final String? companyId = ref.watch(
-      companyContextProvider.select(
-        (CompanyContextState s) => s.currentCompany?.id,
-      ),
-    );
-    if (companyId == null) return const <CustodyRepSummary>[];
+    final companyId = ref.watch(companyContextProvider.select(
+      (CompanyContextState s) => s.currentCompany?.id));
+    if (companyId == null) return const [];
     return ref.read(custodyRepositoryProvider).listReps(companyId);
   }
 
-  Future<void> refresh() async {
-    ref.invalidateSelf();
-    await future;
-  }
+  Future<void> refresh() async { ref.invalidateSelf(); await future; }
 
   Future<void> grantCustody(String repId) async {
-    final String companyId = _requireCompanyId();
-    await ref
-        .read(custodyRepositoryProvider)
-        .grantCustody(companyId: companyId, repId: repId);
+    final id = _requireCompanyId();
+    await ref.read(custodyRepositoryProvider).grantCustody(companyId: id, repId: repId);
     ref.invalidateSelf();
   }
 
   Future<void> transferCash({
-    required String repId,
-    required String direction,
-    required double amount,
-    String? notes,
+    required String repId, required String direction,
+    required double amount, String? notes,
   }) async {
-    final String companyId = _requireCompanyId();
+    final id = _requireCompanyId();
     await ref.read(custodyRepositoryProvider).transferCash(
-          companyId: companyId,
-          repId: repId,
-          direction: direction,
-          amount: amount,
-          notes: notes,
-        );
+      companyId: id, repId: repId, direction: direction, amount: amount, notes: notes);
+    ref.invalidateSelf();
+    ref.invalidate(mainTreasuryBalanceProvider);
+  }
+
+  Future<void> transferStock({
+    required String repId, required String direction,
+    required List<Map<String, dynamic>> items, String? notes,
+  }) async {
+    final id = _requireCompanyId();
+    await ref.read(custodyRepositoryProvider).transferStock(
+      companyId: id, repId: repId, direction: direction, items: items, notes: notes);
     ref.invalidateSelf();
   }
 
+  Future<void> seedMainTreasury(double amount) async {
+    final id = _requireCompanyId();
+    await ref.read(custodyRepositoryProvider).seedMainTreasury(companyId: id, amount: amount);
+    ref.invalidateSelf();
+    ref.invalidate(mainTreasuryBalanceProvider);
+  }
+
   String _requireCompanyId() {
-    final CompanyContextState ctx = ref.read(companyContextProvider);
-    final String? id = ctx.currentCompany?.id;
-    if (id == null) {
-      throw const CustodyException(message: 'لم يتم اختيار شركة.');
-    }
+    final id = ref.read(companyContextProvider).currentCompany?.id;
+    if (id == null) throw const CustodyException(message: 'لم يتم اختيار شركة.');
     return id;
   }
 }
 
-final AsyncNotifierProvider<CustodyRepsNotifier, List<CustodyRepSummary>>
-    custodyRepsProvider =
-    AsyncNotifierProvider<CustodyRepsNotifier, List<CustodyRepSummary>>(
-  CustodyRepsNotifier.new,
-);
+final custodyRepsProvider =
+    AsyncNotifierProvider<CustodyRepsNotifier, List<CustodyRepSummary>>(CustodyRepsNotifier.new);
 
-/// سجل الحركات النقدية لمندوب معيّن (يستخدمه المدير).
-final AutoDisposeFutureProviderFamily<List<CustodyLedgerEntry>, String>
-    custodyRepLedgerProvider = FutureProvider.autoDispose
-        .family<List<CustodyLedgerEntry>, String>((ref, String repId) async {
-  final String? companyId = ref.watch(
-    companyContextProvider.select(
-      (CompanyContextState s) => s.currentCompany?.id,
-    ),
-  );
-  if (companyId == null) return const <CustodyLedgerEntry>[];
-  return ref
-      .read(custodyRepositoryProvider)
-      .getRepLedger(companyId: companyId, repId: repId);
+final custodyRepLedgerProvider = FutureProvider.autoDispose
+    .family<List<CustodyLedgerEntry>, String>((ref, repId) async {
+  final companyId = ref.watch(companyContextProvider.select(
+    (CompanyContextState s) => s.currentCompany?.id));
+  if (companyId == null) return const [];
+  return ref.read(custodyRepositoryProvider).getRepLedger(companyId: companyId, repId: repId);
 });
 
-// ═══════════════════════ المندوب (Self) ═══════════════════════
+final mainTreasuryBalanceProvider = FutureProvider.autoDispose<double>((ref) async {
+  final companyId = ref.watch(companyContextProvider.select(
+    (CompanyContextState s) => s.currentCompany?.id));
+  if (companyId == null) return 0;
+  return ref.read(custodyRepositoryProvider).getMainTreasuryBalance(companyId);
+});
 
-/// لوحة العهدة الخاصة بالمندوب الحالي.
-/// `null` = المستخدم ليس مندوباً نشطاً في الشركة (ليس خطأ).
-final AutoDisposeFutureProvider<CustodyDashboard?>
-    ownCustodyDashboardProvider =
-    FutureProvider.autoDispose<CustodyDashboard?>((ref) async {
-  final String? companyId = ref.watch(
-    companyContextProvider.select(
-      (CompanyContextState s) => s.currentCompany?.id,
-    ),
-  );
+final warehouseStockProvider = FutureProvider.autoDispose
+    .family<List<WarehouseStockItem>, String>((ref, warehouseId) async {
+  final companyId = ref.watch(companyContextProvider.select(
+    (CompanyContextState s) => s.currentCompany?.id));
+  if (companyId == null) return const [];
+  return ref.read(custodyRepositoryProvider).listWarehouseStock(
+    companyId: companyId, warehouseId: warehouseId);
+});
+
+final ownCustodyDashboardProvider = FutureProvider.autoDispose<CustodyDashboard?>((ref) async {
+  final companyId = ref.watch(companyContextProvider.select(
+    (CompanyContextState s) => s.currentCompany?.id));
   if (companyId == null) return null;
   return ref.read(custodyRepositoryProvider).getOwnDashboard(companyId);
 });
 
-/// سجل حركات المندوب الحالي.
-final AutoDisposeFutureProvider<List<CustodyLedgerEntry>>
-    ownCustodyLedgerProvider =
-    FutureProvider.autoDispose<List<CustodyLedgerEntry>>((ref) async {
-  final String? companyId = ref.watch(
-    companyContextProvider.select(
-      (CompanyContextState s) => s.currentCompany?.id,
-    ),
-  );
-  if (companyId == null) return const <CustodyLedgerEntry>[];
+final ownCustodyLedgerProvider = FutureProvider.autoDispose<List<CustodyLedgerEntry>>((ref) async {
+  final companyId = ref.watch(companyContextProvider.select(
+    (CompanyContextState s) => s.currentCompany?.id));
+  if (companyId == null) return const [];
   return ref.read(custodyRepositoryProvider).getOwnLedger(companyId: companyId);
+});
+
+final ownStockProvider = FutureProvider.autoDispose<List<WarehouseStockItem>>((ref) async {
+  final companyId = ref.watch(companyContextProvider.select(
+    (CompanyContextState s) => s.currentCompany?.id));
+  if (companyId == null) return const [];
+  return ref.read(custodyRepositoryProvider).getOwnStock(companyId);
 });
