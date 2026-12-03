@@ -14,6 +14,7 @@ import '../providers/custody_providers.dart';
 import '../widgets/custody_ledger_list.dart';
 import '../widgets/custody_transfer_dialog.dart';
 import '../widgets/custody_transfer_stock_dialog.dart';
+import 'custody_requests_page.dart'; // ⬅️ جديد
 
 class CustodyPage extends ConsumerWidget {
   const CustodyPage({super.key});
@@ -41,8 +42,8 @@ class CustodyPage extends ConsumerWidget {
                 'حدّد نوع أحد المندوبين كـ"عهدة" من تبويب المندوبين.',
           );
         }
-        final double totalCash =
-            reps.fold<double>(0, (double s, CustodyRepSummary r) => s + r.cashBalance);
+        final double totalCash = reps.fold<double>(
+            0, (double s, CustodyRepSummary r) => s + r.cashBalance);
         final int withCash =
             reps.where((CustodyRepSummary r) => r.hasCash).length;
 
@@ -53,6 +54,8 @@ class CustodyPage extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
             children: <Widget>[
               const _MainTreasuryCard(),
+              const SizedBox(height: 12),
+              const _PendingRequestsBanner(), // ⬅️ جديد: شريط التنبيه بالطلبات
               const SizedBox(height: 12),
               _KpiRow(
                 total: reps.length,
@@ -68,6 +71,50 @@ class CustodyPage extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+// ═══════════════════════ Pending Requests Banner ═══════════════════════
+
+class _PendingRequestsBanner extends ConsumerWidget {
+  const _PendingRequestsBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(allStockRequestsProvider);
+    final pendingCount =
+        async.valueOrNull?.where((r) => r.status == 'pending').length ?? 0;
+
+    if (pendingCount == 0) return const SizedBox.shrink();
+
+    return Material(
+      color: const Color(0xFFEF6C00),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CustodyRequestsPage()),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              const Icon(Icons.notifications_active, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'لديك $pendingCount طلب توريد بضاعة جديد',
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const Icon(Icons.chevron_left, color: Colors.white),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
