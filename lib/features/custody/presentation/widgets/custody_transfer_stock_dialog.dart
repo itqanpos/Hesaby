@@ -95,7 +95,7 @@ class _CustodyTransferStockDialogState extends ConsumerState<CustodyTransferStoc
                             final item = _cart[i];
                             return ListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: Text(item['product_name']),
+                              title: Text(item['product_name'] as String),
                               subtitle: Text('الكمية: ${item['quantity']} ${item['unit_name'] ?? ""}'),
                               trailing: IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _removeFromCart(i)),
                             );
