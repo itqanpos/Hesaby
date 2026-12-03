@@ -19,7 +19,7 @@ class CustodyTransferStockDialog extends ConsumerStatefulWidget {
 }
 
 class _CustodyTransferStockDialogState extends ConsumerState<CustodyTransferStockDialog> {
-  final List> _cart = [];
+  final _cart = [];
   final TextEditingController _notesCtrl = TextEditingController();
   bool _loading = false;
   bool get _isAssign => widget.direction == 'assign';
