@@ -91,7 +91,11 @@ class _RequestCard extends ConsumerWidget {
                 Text('طلب بتاريخ ${DateFormat('yyyy/MM/dd HH:mm').format(req.createdAt)}', style: const TextStyle(fontWeight: FontWeight.bold)),
                 Chip(
                   label: Text(isApproved ? 'تمت الموافقة' : (isPending ? 'قيد الانتظار' : 'مرفوض')),
-                  backgroundColor: isApproved ? Colors.green.withOpacity(0.1) : (isPending ? Colors.orange.withOpacity(0.1) : Colors.red.withOpacity(0.1)),
+                  backgroundColor: isApproved
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : (isPending
+                          ? Colors.orange.withValues(alpha: 0.1)
+                          : Colors.red.withValues(alpha: 0.1)),
                 ),
               ],
             ),
