@@ -19,7 +19,7 @@ class CustodyTransferStockDialog extends ConsumerStatefulWidget {
 }
 
 class _CustodyTransferStockDialogState extends ConsumerState<CustodyTransferStockDialog> {
-  final List<Map<String, dynamic>> _cart = [];
+  final List> _cart = [];
   final TextEditingController _notesCtrl = TextEditingController();
   bool _loading = false;
   bool get _isAssign => widget.direction == 'assign';
@@ -95,7 +95,7 @@ class _CustodyTransferStockDialogState extends ConsumerState<CustodyTransferStoc
                             final item = _cart[i];
                             return ListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: Text(item['product_name']),
+                              title: Text(item['product_name']?.toString() ?? ''),
                               subtitle: Text('الكمية: ${item['quantity']} ${item['unit_name'] ?? ""}'),
                               trailing: IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _removeFromCart(i)),
                             );
