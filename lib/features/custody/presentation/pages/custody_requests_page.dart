@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/stock_request.dart';
 import '../providers/custody_providers.dart';
@@ -36,6 +37,42 @@ class _RequestCard extends ConsumerWidget {
   final StockRequest req;
   const _RequestCard({required this.req});
 
+  Future<void> _updateRequestStatus(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool approve,
+  }) async {
+    final companyId = ref.read(companyContextProvider).currentCompany?.id;
+    if (companyId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لم يتم اختيار شركة.')),
+      );
+      return;
+    }
+
+    try {
+      final repository = ref.read(custodyRepositoryProvider);
+      if (approve) {
+        await repository.adminApproveStockRequest(
+          companyId: companyId,
+          requestId: req.id,
+        );
+      } else {
+        await repository.adminRejectStockRequest(
+          companyId: companyId,
+          requestId: req.id,
+        );
+      }
+      ref.invalidate(allStockRequestsProvider);
+      ref.invalidate(custodyRepsProvider);
+    } on Object catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(translateCustodyError(error))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isPending = req.status == 'pending';
@@ -66,11 +103,11 @@ class _RequestCard extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: () async {
-                        final companyId = ref.read(custodyRepositoryProvider); // Wait, I need companyId not repo. Let's fix this.
-                        // Actually, we can get companyId from provider
-                        final compId = ref.read(custodyRepsProvider).valueOrNull?.firstOrNull?.companyId; // No, safer:
-                      },
+                      onPressed: () => _updateRequestStatus(
+                        context,
+                        ref,
+                        approve: true,
+                      ),
                       icon: const Icon(Icons.check),
                       label: const Text('موافقة'),
                     ),
@@ -78,7 +115,11 @@ class _RequestCard extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () {},
+                      onPressed: () => _updateRequestStatus(
+                        context,
+                        ref,
+                        approve: false,
+                      ),
                       icon: const Icon(Icons.close),
                       label: const Text('رفض'),
                     ),

@@ -77,3 +77,44 @@ final allStockRequestsProvider = FutureProvider.autoDispose<List<StockRequest>>(
   if (companyId == null) return const [];
   return ref.read(custodyRepositoryProvider).adminListStockRequests(companyId);
 });
+
+final ownCustodyDashboardProvider =
+    FutureProvider.autoDispose<CustodyDashboard?>((ref) async {
+  final companyId = ref.watch(
+    companyContextProvider.select(
+      (CompanyContextState state) => state.currentCompany?.id,
+    ),
+  );
+  if (companyId == null) return null;
+
+  final userId = Supabase.instance.client.auth.currentUser?.id;
+  if (userId == null) return null;
+
+  final reps = await ref.read(custodyRepositoryProvider).listReps(companyId);
+  for (final rep in reps) {
+    if (rep.userId == userId) {
+      return CustodyDashboard(
+        salesRepId: rep.salesRepId,
+        companyId: companyId,
+        repType: rep.repType,
+        treasuryId: rep.treasuryId,
+        warehouseId: rep.warehouseId,
+        cashBalance: rep.cashBalance,
+        totalStockQty: rep.totalStockQty,
+        distinctProducts: rep.distinctProducts,
+        cashLastMovement: rep.cashLastMovement,
+      );
+    }
+  }
+  return null;
+});
+
+final ownCustodyLedgerProvider =
+    FutureProvider.autoDispose<List<CustodyLedgerEntry>>((ref) async {
+  final dashboard = await ref.watch(ownCustodyDashboardProvider.future);
+  if (dashboard == null) return const [];
+  return ref.read(custodyRepositoryProvider).getRepLedger(
+        companyId: dashboard.companyId,
+        repId: dashboard.salesRepId,
+      );
+});
