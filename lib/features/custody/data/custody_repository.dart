@@ -253,5 +253,9 @@ String translateCustodyError(Object error) {
   if (msg.contains('Connection') || msg.contains('SocketException')) {
     return 'تعذّر الاتصال بالخادم.';
   }
-  return 'حدث خطأ غير متوقع.';
+  // ✅ يعرض تفاصيل الخطأ الحقيقي (مؤقت للاختبار)
+if (error is PostgrestException) {
+  return 'DB: ${error.message} | code=${error.code} | details=${error.details ?? "-"} | hint=${error.hint ?? "-"}';
+}
+return 'Type: ${error.runtimeType} | msg: $error';
 }
