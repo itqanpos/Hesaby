@@ -72,21 +72,21 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
         title: Text('تقرير: ${widget.repName}'),
         actions: <Widget>[
           IconButton(
+            tooltip: 'تغيير الفترة',
             icon: const Icon(Icons.date_range),
             onPressed: () async {
               final DateTimeRange? range = await showDateRangePicker(
                 context: context,
                 firstDate: DateTime(2020),
                 lastDate: DateTime.now(),
-                initialDateRange:
-                    DateTimeRange(start: _from, end: _to),
+                initialDateRange: DateTimeRange(start: _from, end: _to),
               );
               if (range != null) {
                 setState(() {
                   _from = range.start;
                   _to = range.end;
                 });
-                await _load(); // ⬅️ إصلاح: await
+                await _load();
               }
             },
           ),
@@ -98,10 +98,12 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(_error!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error)),
+                    child: Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error),
+                    ),
                   ),
                 )
               : _data == null
@@ -111,110 +113,269 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
   }
 
   double _num(dynamic v) => (v as num?)?.toDouble() ?? 0;
+  int _int(dynamic v) => (v as num?)?.toInt() ?? 0;
+
+  String _dateLabel(DateTime d) =>
+      '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 
   Widget _buildContent() {
     final Map<String, dynamic> d = _data!;
-    final double sales = _num(d['total_sales']);
-    final double collections = _num(d['total_collections']);
-    final int invoices =
-        (d['invoices_count'] as num?)?.toInt() ?? 0;
-    final int visits = (d['visits_count'] as num?)?.toInt() ?? 0;
+    final double salesTotal = _num(d['sales_total']);
+    final double collectionsTotal = _num(d['collections_total']);
+    final double returnsTotal = _num(d['returns_total']);
+    final double netTotal = _num(d['net_total']);
+    final double debtsTotal = _num(d['debts_total']);
+    final int salesCount = _int(d['sales_count']);
+    final int collectionsCount = _int(d['collections_count']);
+    final int returnsCount = _int(d['returns_count']);
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         children: <Widget>[
+          // ─── فترة التقرير ───
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: <Widget>[
+                const Icon(Icons.date_range, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'الفترة: ${_dateLabel(_from)} → ${_dateLabel(_to)}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // ─── KPIs الأساسية ───
           Row(
             children: <Widget>[
               Expanded(
                 child: _KpiCard(
                   icon: Icons.trending_up,
                   title: 'إجمالي المبيعات',
-                  value: sales.toStringAsFixed(2),
+                  value: salesTotal.toStringAsFixed(2),
+                  subtitle: '$salesCount فاتورة',
                   color: const Color(0xFF0F7B6C),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: _KpiCard(
                   icon: Icons.payments,
                   title: 'إجمالي التحصيلات',
-                  value: collections.toStringAsFixed(2),
+                  value: collectionsTotal.toStringAsFixed(2),
+                  subtitle: '$collectionsCount عملية',
                   color: const Color(0xFF0288D1),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Row(
             children: <Widget>[
               Expanded(
                 child: _KpiCard(
-                  icon: Icons.receipt_long,
-                  title: 'عدد الفواتير',
-                  value: invoices.toString(),
-                  color: const Color(0xFFEF6C00),
+                  icon: Icons.assignment_return,
+                  title: 'المرتجعات',
+                  value: returnsTotal.toStringAsFixed(2),
+                  subtitle: '$returnsCount مرتجع',
+                  color: const Color(0xFFC62828),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: _KpiCard(
-                  icon: Icons.location_on,
-                  title: 'عدد الزيارات',
-                  value: visits.toString(),
-                  color: const Color(0xFF6A1B9A),
+                  icon: Icons.account_balance_wallet,
+                  title: 'المديونيات',
+                  value: debtsTotal.toStringAsFixed(2),
+                  subtitle: 'إجمالي مستحقات العملاء',
+                  color: const Color(0xFFEF6C00),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          // ملاحظة: إذا كانت كل الأرقام = 0، أرسل نتيجة الاستعلام أدناه
+          const SizedBox(height: 12),
+
+          // ─── صافي المبيعات ───
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.amber.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                  color: Colors.amber.withValues(alpha: 0.4)),
+              gradient: const LinearGradient(
+                colors: <Color>[Color(0xFF0F7B6C), Color(0xFF00695C)],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: const Row(
+            child: Row(
               children: <Widget>[
-                Icon(Icons.info_outline, color: Colors.orange, size: 20),
-                SizedBox(width: 8),
-                Expanded(
+                const Icon(Icons.analytics_outlined,
+                    color: Colors.white, size: 32),
+                const SizedBox(width: 12),
+                const Expanded(
                   child: Text(
-                    'إذا ظهرت كل الأرقام 0، فهذا يعني أن أسماء الحقول في RPC مختلفة. أرسل لنا ناتج استعلام التشخيص لضبطها.',
-                    style: TextStyle(fontSize: 11),
+                    'صافي المبيعات',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${netTotal.toStringAsFixed(2)} ج.م',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 20,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 16),
+
+          // ─── المبيعات اليومية ───
+          _buildDailySales(d['daily_sales']),
+          const SizedBox(height: 16),
+
+          // ─── أفضل المنتجات ───
+          _buildTopProducts(d['top_products']),
+          const SizedBox(height: 16),
+
+          // ─── أفضل العملاء ───
+          _buildTopCustomers(d['top_customers']),
+          const SizedBox(height: 16),
+
+          // ─── العملاء المدينون ───
+          _buildDebts(d['debts']),
+          const SizedBox(height: 16),
         ],
       ),
     );
   }
+
+  Widget _buildDailySales(dynamic raw) {
+    if (raw is! List || raw.isEmpty) return const SizedBox.shrink();
+    return _SectionCard(
+      title: 'المبيعات اليومية',
+      icon: Icons.calendar_today,
+      children: raw.map((dynamic e) {
+        final Map<String, dynamic> m = e as Map<String, dynamic>;
+        final double total = _num(m['total']);
+        final int invoices = _int(m['invoices']);
+        return ListTile(
+          dense: true,
+          title: Text((m['day'] ?? '').toString()),
+          subtitle: Text('$invoices فاتورة'),
+          trailing: Text(
+            '${total.toStringAsFixed(2)} ج.م',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildTopProducts(dynamic raw) {
+    if (raw is! List || raw.isEmpty) return const SizedBox.shrink();
+    return _SectionCard(
+      title: 'أفضل المنتجات',
+      icon: Icons.inventory_2_outlined,
+      children: raw.map((dynamic e) {
+        final Map<String, dynamic> m = e as Map<String, dynamic>;
+        final String name = (m['product_name'] ?? '').toString();
+        final double qty = _num(m['qty']);
+        final double total = _num(m['total']);
+        return ListTile(
+          dense: true,
+          title: Text(name),
+          subtitle: Text('الكمية: ${qty.toStringAsFixed(2)}'),
+          trailing: Text(
+            '${total.toStringAsFixed(2)} ج.م',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildTopCustomers(dynamic raw) {
+    if (raw is! List || raw.isEmpty) return const SizedBox.shrink();
+    return _SectionCard(
+      title: 'أفضل العملاء',
+      icon: Icons.people_outline,
+      children: raw.map((dynamic e) {
+        final Map<String, dynamic> m = e as Map<String, dynamic>;
+        return ListTile(
+          dense: true,
+          title: Text((m['customer_name'] ?? '').toString()),
+          subtitle: Text('${_int(m['invoices'])} فاتورة'),
+          trailing: Text(
+            '${_num(m['total']).toStringAsFixed(2)} ج.م',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildDebts(dynamic raw) {
+    if (raw is! List || raw.isEmpty) return const SizedBox.shrink();
+    return _SectionCard(
+      title: 'عملاء مدينون',
+      icon: Icons.warning_amber_outlined,
+      children: raw.map((dynamic e) {
+        final Map<String, dynamic> m = e as Map<String, dynamic>;
+        return ListTile(
+          dense: true,
+          title: Text((m['customer_name'] ?? '').toString()),
+          subtitle: Text((m['phone'] ?? '').toString()),
+          trailing: Text(
+            '${_num(m['balance']).toStringAsFixed(2)} ج.م',
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: Colors.red,
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
 }
+
+// ═══════════════════════ Widgets مساعدة ═══════════════════════
 
 class _KpiCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String value;
+  final String subtitle;
   final Color color;
 
   const _KpiCard({
     required this.icon,
     required this.title,
     required this.value,
+    required this.subtitle,
     required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
@@ -225,7 +386,7 @@ class _KpiCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(icon, size: 18, color: color),
+              Icon(icon, size: 16, color: color),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -239,7 +400,7 @@ class _KpiCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             value,
             style: TextStyle(
@@ -247,6 +408,55 @@ class _KpiCard extends StatelessWidget {
                 fontWeight: FontWeight.w900,
                 color: color),
           ),
+          Text(
+            subtitle,
+            style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.8)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  const _SectionCard({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: Row(
+              children: <Widget>[
+                Icon(icon, size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          ...children,
         ],
       ),
     );
