@@ -103,3 +103,21 @@ String translateCustodyError(Object error) {
   if (msg.contains('Connection') || msg.contains('SocketException')) return 'تعذّر الاتصال بالخادم.';
   return 'حدث خطأ غير متوقع.';
 }
+  Future<Map<String, dynamic>> getRepReports({
+    required String companyId,
+    required String repId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final String fromStr = from.toIso8601String().split('T').first;
+    final String toStr = to.toIso8601String().split('T').first;
+    final dynamic res = await _supabase.rpc('get_rep_reports', params: {
+      'p_company_id': companyId,
+      'p_sales_rep_id': repId,
+      'p_from_date': fromStr,
+      'p_to_date': toStr,
+    });
+    return (res is Map<String, dynamic>) ? res : <String, dynamic>{};
+  }
+  
+}
