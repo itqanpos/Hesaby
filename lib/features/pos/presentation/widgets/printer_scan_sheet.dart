@@ -64,18 +64,37 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
           );
         }).toList();
       } else {
-        // ⬇️ استخدام .toList() مع الـ Stream
-        final List<pos.PrinterDevice> btDevices = await pos.PrinterManager.instance
-            .discovery(type: pos.PrinterType.bluetooth)
-            .toList();
+        Object? scanError;
 
-        found = btDevices.map((d) {
-          return PrinterDevice(
-            name: d.name.isEmpty ? 'طابعة بلوتوث' : d.name,
-            address: d.address ?? '',
-            connectionType: PrinterConnectionType.bluetoothClassic,
-          );
-        }).toList();
+        for (final bool isBle in <bool>[false, true]) {
+          try {
+            final List<pos.PrinterDevice> btDevices =
+                await pos.PrinterManager.instance
+                    .discovery(
+                      type: pos.PrinterType.bluetooth,
+                      isBle: isBle,
+                    )
+                    .toList();
+            found.addAll(btDevices.map((d) {
+              return PrinterDevice(
+                name: d.name.isEmpty ? 'طابعة بلوتوث' : d.name,
+                address: d.address ?? '',
+                connectionType: isBle
+                    ? PrinterConnectionType.bluetoothBle
+                    : PrinterConnectionType.bluetoothClassic,
+              );
+            }));
+          } catch (e, s) {
+            scanError ??= e;
+            AppLogger.error(
+              'Bluetooth ${isBle ? 'BLE' : 'Classic'} printer scan failed',
+              e,
+              s,
+            );
+          }
+        }
+
+        if (found.isEmpty && scanError != null) throw scanError;
       }
 
       if (mounted) {
@@ -179,7 +198,12 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
                 itemBuilder: (BuildContext ctx, int index) {
                   final PrinterDevice device = _devices[index];
                   final bool isUsb = device.connectionType == PrinterConnectionType.usb;
-                  
+                  final String connectionLabel = isUsb
+                      ? 'USB'
+                      : device.connectionType == PrinterConnectionType.bluetoothBle
+                          ? 'Bluetooth LE'
+                          : 'Bluetooth Classic';
+
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Container(
@@ -198,7 +222,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(
-                      isUsb ? 'USB' : 'Bluetooth',
+                      connectionLabel,
                       style: theme.textTheme.bodySmall,
                     ),
                     onTap: () => Navigator.of(context).pop(device),
