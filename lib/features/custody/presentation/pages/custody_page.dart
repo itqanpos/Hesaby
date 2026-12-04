@@ -14,7 +14,8 @@ import '../providers/custody_providers.dart';
 import '../widgets/custody_ledger_list.dart';
 import '../widgets/custody_transfer_dialog.dart';
 import '../widgets/custody_transfer_stock_dialog.dart';
-import 'custody_requests_page.dart'; // ⬅️ جديد
+import 'admin_rep_reports_page.dart'; // ⬅️ جديد
+import 'custody_requests_page.dart';    // ⬅️ موجود
 
 class CustodyPage extends ConsumerWidget {
   const CustodyPage({super.key});
@@ -55,7 +56,7 @@ class CustodyPage extends ConsumerWidget {
             children: <Widget>[
               const _MainTreasuryCard(),
               const SizedBox(height: 12),
-              const _PendingRequestsBanner(), // ⬅️ جديد: شريط التنبيه بالطلبات
+              const _PendingRequestsBanner(),
               const SizedBox(height: 12),
               _KpiRow(
                 total: reps.length,
@@ -100,7 +101,7 @@ class _PendingRequestsBanner extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
-            children: [
+            children: <Widget>[
               const Icon(Icons.notifications_active, color: Colors.white),
               const SizedBox(width: 8),
               Expanded(
@@ -490,6 +491,24 @@ class _RepCard extends ConsumerWidget {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              // ⬇️ جديد: زر تقرير أداء المندوب
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AdminRepReportsPage(
+                        repId: rep.salesRepId,
+                        repName: rep.fullName,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.bar_chart, size: 16),
+                  label: const Text('تقرير أداء المندوب'),
+                ),
               ),
               const SizedBox(height: 6),
               SizedBox(
