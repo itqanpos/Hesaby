@@ -32,6 +32,7 @@ abstract interface class PrinterService {
 
 class PrinterServiceImpl implements PrinterService {
   bool _isConnected = false;
+  pos.PrinterType? _activeType; // ⬅️ حفظ نوع الطابعة المتصلة
 
   @override
   bool get isConnected => _isConnected;
@@ -50,11 +51,13 @@ class PrinterServiceImpl implements PrinterService {
             vendorId: device.vendorId ?? '',
           ),
         );
+        _activeType = pos.PrinterType.usb;
       } else if (device.connectionType == PrinterConnectionType.network) {
         await pos.PrinterManager.instance.connect(
           type: pos.PrinterType.network,
           model: pos.TcpPrinterInput(ipAddress: device.address),
         );
+        _activeType = pos.PrinterType.network;
       } else if (device.connectionType == PrinterConnectionType.bluetoothClassic ||
           device.connectionType == PrinterConnectionType.bluetoothBle) {
         await pos.PrinterManager.instance.connect(
@@ -65,6 +68,7 @@ class PrinterServiceImpl implements PrinterService {
             isBle: device.connectionType == PrinterConnectionType.bluetoothBle,
           ),
         );
+        _activeType = pos.PrinterType.bluetooth;
       } else {
         throw const PrinterException(PrinterFailureType.notSupported);
       }
@@ -74,6 +78,7 @@ class PrinterServiceImpl implements PrinterService {
     } catch (e) {
       debugPrint('Printer Connect Error: $e');
       _isConnected = false;
+      _activeType = null;
       return false;
     }
   }
@@ -81,24 +86,39 @@ class PrinterServiceImpl implements PrinterService {
   @override
   Future<void> disconnect() async {
     try {
-      await pos.PrinterManager.instance.disconnect(type: pos.PrinterType.usb);
-      await pos.PrinterManager.instance.disconnect(type: pos.PrinterType.network);
-      await pos.PrinterManager.instance.disconnect(type: pos.PrinterType.bluetooth);
+      // نفصل عن النوع الذي اتصلنا به فقط
+      if (_activeType != null) {
+        await pos.PrinterManager.instance.disconnect(type: _activeType!);
+      } else {
+        // احتياطي
+        await pos.PrinterManager.instance.disconnect(type: pos.PrinterType.usb);
+        await pos.PrinterManager.instance.disconnect(type: pos.PrinterType.network);
+        await pos.PrinterManager.instance.disconnect(type: pos.PrinterType.bluetooth);
+      }
     } catch (_) {}
     _isConnected = false;
+    _activeType = null;
   }
 
   @override
   Future<void> sendBytes(List<int> bytes) async {
-    if (!_isConnected) {
+    if (!_isConnected || _activeType == null) {
       throw const PrinterException(PrinterFailureType.notConnected);
     }
+    if (bytes.isEmpty) {
+      debugPrint('PrinterService: Attempted to send empty bytes.');
+      return;
+    }
+
     try {
+      // ⬇️ الإصلاح: استخدام النوع الذي اتصلنا به
       await pos.PrinterManager.instance.send(
-        type: pos.PrinterType.usb, // المكتبة تتجاهلها إذا لم تكن USB
+        type: _activeType!,
         bytes: bytes,
       );
+      debugPrint('PrinterService: Sent ${bytes.length} bytes successfully.');
     } catch (e) {
+      debugPrint('Printer Send Error: $e');
       throw PrinterException(PrinterFailureType.sendFailed, e.toString());
     }
   }
@@ -106,7 +126,6 @@ class PrinterServiceImpl implements PrinterService {
   @override
   Future<List<PrinterDevice>> getUsbDevices() async {
     try {
-      // ⬇️ استخدام .toList() مع الـ Stream لتحويله إلى List
       final List<pos.PrinterDevice> usbDevices = await pos.PrinterManager.instance
           .discovery(type: pos.PrinterType.usb)
           .toList();
