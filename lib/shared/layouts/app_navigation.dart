@@ -136,6 +136,14 @@ const List<_NavSection> _sections = <_NavSection>[
         requiredPermission: MemberPermission.reportsView,
         featureFlagKey: 'reports',
       ),
+      // No permission gate: a rep has to reach their own target, and the page
+      // itself decides between "my numbers" and the rep picker.
+      _NavDestination(
+        label: 'الأهداف والعمولات',
+        path: '/targets',
+        icon: Icons.flag_outlined,
+        color: Color(0xFF00838F),
+      ),
     ],
   ),
   _NavSection(
