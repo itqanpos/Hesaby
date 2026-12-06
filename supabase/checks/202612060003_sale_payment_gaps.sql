@@ -73,3 +73,65 @@ order by s.company_id, s.sale_date;
 -- where s.paid_amount <> coalesce(l.legs_total, 0)
 -- group by 1, 2, 3
 -- order by 1, 2, 3;
+
+-- ============================================================================
+-- فواتير قديمة: الحقول المشتقة اللي المفروض الـtriggers بتحسبها
+-- Old invoices: derived fields that a trigger should have kept in sync
+-- ============================================================================
+--
+-- `apply_sale_status_change` (202610060001) بيشتق `payment_status` من
+-- `paid_amount` و`total`، و`trg_sale_items_recompute_totals` بيحدّث
+-- `subtotal`/`total` من البنود. الصفوف اللي اتكتبت قبل وجود الـtriggers دي
+-- (أو اتعدّلت بمسار بيروح حواليهم) ممكن تبقى فيها قيم قديمة.
+--
+-- Query 3: payment_status مش مطابق للمبالغ.
+-- ----------------------------------------------------------------------------
+
+select
+  s.company_id,
+  s.id                              as sale_id,
+  s.invoice_number,
+  s.status,
+  s.payment_status,
+  s.total,
+  s.paid_amount,
+  case
+    when s.paid_amount <= 0 then 'unpaid'
+    when s.paid_amount >= s.total then 'paid'
+    else 'partial'
+  end                               as expected_payment_status
+from public.sales s
+where s.payment_status <> case
+    when s.paid_amount <= 0 then 'unpaid'
+    when s.paid_amount >= s.total then 'paid'
+    else 'partial'
+  end
+order by s.company_id, s.sale_date;
+
+-- ----------------------------------------------------------------------------
+-- Query 4: الإجمالي مش مطابق للبنود ناقص الخصم زائد الضريبة.
+-- ----------------------------------------------------------------------------
+
+with items as (
+  select si.sale_id, sum(si.line_total) as items_total
+  from public.sale_items si
+  group by si.sale_id
+)
+select
+  s.company_id,
+  s.id                              as sale_id,
+  s.invoice_number,
+  s.status,
+  s.sale_date,
+  s.subtotal,
+  coalesce(i.items_total, 0)        as items_total,
+  s.discount,
+  s.tax_amount,
+  s.total,
+  coalesce(i.items_total, 0) - s.discount + s.tax_amount as expected_total,
+  s.total - (coalesce(i.items_total, 0) - s.discount + s.tax_amount) as difference
+from public.sales s
+left join items i on i.sale_id = s.id
+where s.total <> coalesce(i.items_total, 0) - s.discount + s.tax_amount
+   or s.subtotal <> coalesce(i.items_total, 0)
+order by s.company_id, s.sale_date;
