@@ -3,7 +3,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestException;
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -17,7 +20,7 @@ import '../../../companies/domain/entities/company.dart';
 final companyPaymentsProvider =
     FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>(
         (ref, companyId) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client
       .from('subscription_payments')
       .select()
@@ -78,7 +81,7 @@ class _AdminCompanyPaymentsDialogState
     setState(() => _isSaving = true);
 
     try {
-      final client = Supabase.instance.client;
+      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
       await client.from('subscription_payments').insert(<String, dynamic>{
         'company_id': widget.company.id,
         'amount': amount,
