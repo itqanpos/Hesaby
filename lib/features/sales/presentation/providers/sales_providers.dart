@@ -12,6 +12,8 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/sales_remote_datasource.dart';
 import '../../data/repositories/cached_customer_repository.dart';
+import '../../data/repositories/customer_repository_impl.dart';
+import '../../data/repositories/returns_repository_impl.dart';
 import '../../data/repositories/sales_repository_impl.dart';
 import '../../data/services/sales_cache_service.dart';
 import '../../domain/entities/customer_adjustment.dart';
