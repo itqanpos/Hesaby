@@ -24,6 +24,7 @@ import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/entities/sale_payment.dart';
 import '../providers/sales_providers.dart';
 
 enum DirectSalePrintResult { success, noPrinter, connectFailed, sendFailed }
@@ -40,14 +41,14 @@ Future<void> handleSalePrintFlow({
 }) async {
   // The receipt prints the payment method per payment row. Without these the
   // builders fall back to "آجل" on every sale.
-  final List<Map<String, dynamic>> paymentRows =
+  final List<SalePayment> paymentRows =
       await ref.read(salePaymentsProvider(sale.id).future);
   final List<ReceiptPayment> payments = <ReceiptPayment>[
-    for (final Map<String, dynamic> row in paymentRows)
-      if ((row['amount'] as num? ?? 0) > 0)
+    for (final SalePayment row in paymentRows)
+      if (row.amount > 0)
         ReceiptPayment(
-          method: (row['payment_method'] as String?) ?? 'cash',
-          amount: (row['amount'] as num).toDouble(),
+          method: row.method,
+          amount: row.amount,
         ),
   ];
 
