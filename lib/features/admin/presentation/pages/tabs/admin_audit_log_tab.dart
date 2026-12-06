@@ -4,82 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
-import '../../../../../core/network/supabase_client_provider.dart';
-
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
 
-// ============================================================================
-// Models
-// ============================================================================
-
-class AuditLogEntry {
-  const AuditLogEntry({
-    required this.id,
-    required this.actorEmail,
-    required this.action,
-    required this.entityType,
-    required this.entityLabel,
-    required this.reason,
-    required this.createdAt,
-    this.metadata,
-  });
-
-  final String id;
-  final String actorEmail;
-  final String action;
-  final String entityType;
-  final String? entityLabel;
-  final String? reason;
-  final DateTime createdAt;
-  final Map<String, dynamic>? metadata;
-
-  factory AuditLogEntry.fromMap(Map<String, dynamic> map) {
-    return AuditLogEntry(
-      id: map['id'] as String,
-      actorEmail: map['actor_email'] as String? ?? 'غير معروف',
-      action: map['action'] as String? ?? 'حركة غير مسماة',
-      entityType: map['entity_type'] as String? ?? '',
-      entityLabel: map['entity_label'] as String?,
-      reason: map['reason'] as String?,
-      createdAt: _parseDate(map['created_at']),
-      metadata: map['metadata'] as Map<String, dynamic>?,
-    );
-  }
-
-  static DateTime _parseDate(Object? value) {
-    if (value is DateTime) return value.toLocal();
-    if (value is String) {
-      DateTime? parsed = DateTime.tryParse(value);
-      if (parsed != null) return parsed.toLocal();
-      String normalized = value.trim();
-      if (normalized.contains(' ')) normalized = normalized.replaceFirst(' ', 'T');
-      if (normalized.endsWith('+00')) normalized = normalized.replaceAll('+00', 'Z');
-      parsed = DateTime.tryParse(normalized);
-      if (parsed != null) return parsed.toLocal();
-    }
-    return DateTime.now();
-  }
-}
-
-// ============================================================================
-// Provider
-// ============================================================================
-
-final auditLogsProvider = FutureProvider.autoDispose<List<AuditLogEntry>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client
-      .from('audit_logs')
-      .select()
-      .order('created_at', ascending: false)
-      .limit(100);
-
-  final List<dynamic> data = response as List<dynamic>;
-  return data
-      .map((e) => AuditLogEntry.fromMap(e as Map<String, dynamic>))
-      .toList();
-});
+import '../../../data/models/admin_audit_log_entry.dart';
+import '../../providers/admin_audit_log_providers.dart';
 
 // ============================================================================
 // UI
@@ -90,7 +20,7 @@ class AdminAuditLogTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncLogs = ref.watch(auditLogsProvider);
+    final asyncLogs = ref.watch(adminAuditLogsProvider);
 
     return asyncLogs.when(
       loading: () => const AppLoader(),
@@ -98,9 +28,9 @@ class AdminAuditLogTab extends ConsumerWidget {
         title: 'تعذّر تحميل السجل',
         message: 'حدث خطأ أثناء جلب سجل التدقيق: $error',
         retryLabel: 'إعادة المحاولة',
-        onRetry: () => ref.invalidate(auditLogsProvider),
+        onRetry: () => ref.invalidate(adminAuditLogsProvider),
       ),
-      data: (List<AuditLogEntry> logs) {
+      data: (List<AdminAuditLogEntry> logs) {
         if (logs.isEmpty) {
           return const AppEmptyView(
             icon: Icons.history,
@@ -124,7 +54,7 @@ class AdminAuditLogTab extends ConsumerWidget {
 
 class _AuditLogCard extends StatelessWidget {
   const _AuditLogCard({required this.entry});
-  final AuditLogEntry entry;
+  final AdminAuditLogEntry entry;
 
   @override
   Widget build(BuildContext context) {

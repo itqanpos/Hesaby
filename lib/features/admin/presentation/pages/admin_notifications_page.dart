@@ -4,56 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
-import '../../../../core/network/supabase_client_provider.dart';
+import '../../../../core/errors/app_exception.dart';
 
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 
-// ============================================================================
-// Provider
-// ============================================================================
-
-class AdminNotification {
-  const AdminNotification({
-    required this.id,
-    required this.title,
-    required this.message,
-    required this.type,
-    required this.isRead,
-    required this.createdAt,
-  });
-
-  final String id;
-  final String title;
-  final String message;
-  final String type;
-  final bool isRead;
-  final DateTime createdAt;
-
-  factory AdminNotification.fromMap(Map<String, dynamic> map) {
-    return AdminNotification(
-      id: map['id'] as String,
-      title: map['title'] as String? ?? '',
-      message: map['message'] as String? ?? '',
-      type: map['type'] as String? ?? 'system',
-      isRead: map['is_read'] as bool? ?? false,
-      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
-    );
-  }
-}
-
-final notificationsProvider = FutureProvider.autoDispose<List<AdminNotification>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client
-      .from('admin_notifications')
-      .select()
-      .order('created_at', ascending: false)
-      .limit(50);
-  final List<dynamic> data = response as List<dynamic>;
-  return data.whereType<Map<String, dynamic>>().map((e) => AdminNotification.fromMap(e)).toList();
-});
+import '../../data/models/admin_notification.dart';
+import '../providers/admin_notifications_providers.dart';
 
 // ============================================================================
 // UI
@@ -64,14 +23,14 @@ class AdminNotificationsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncNotifs = ref.watch(notificationsProvider);
+    final asyncNotifs = ref.watch(adminNotificationsProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('الإشعارات')),
       body: PullToRefresh(
         onRefresh: () async {
-          ref.invalidate(notificationsProvider);
-          await ref.read(notificationsProvider.future);
+          ref.invalidate(adminNotificationsProvider);
+          await ref.read(adminNotificationsProvider.future);
         },
         child: asyncNotifs.when(
         loading: () => const AppLoader(),
@@ -79,7 +38,7 @@ class AdminNotificationsPage extends ConsumerWidget {
           title: 'تعذّر تحميل الإشعارات',
           message: 'حدث خطأ: $e',
           retryLabel: 'إعادة المحاولة',
-          onRetry: () => ref.invalidate(notificationsProvider),
+          onRetry: () => ref.invalidate(adminNotificationsProvider),
         ),
         data: (List<AdminNotification> notifs) {
           if (notifs.isEmpty) {
@@ -114,9 +73,17 @@ class _NotificationTile extends ConsumerWidget {
 
     return InkWell(
       onTap: () async {
-        if (!notification.isRead) {
-          await requireSupabaseClient(ref.read(supabaseClientProvider)).from('admin_notifications').update({'is_read': true}).eq('id', notification.id);
-          ref.invalidate(notificationsProvider);
+        if (notification.isRead) return;
+        try {
+          await ref
+              .read(adminNotificationsRepositoryProvider)
+              .markRead(notification.id);
+          ref.invalidate(adminNotificationsProvider);
+        } on AppException catch (error) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(error.message)),
+          );
         }
       },
       borderRadius: BorderRadius.circular(14),
