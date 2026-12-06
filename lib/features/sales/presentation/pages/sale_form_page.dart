@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -20,6 +21,7 @@ import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../domain/sale_totals.dart';
 import '../providers/sales_providers.dart';
 
 /// Sale form page — creates or edits a draft sale.
@@ -147,9 +149,9 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         _saleDate = sale.saleDate.toLocal();
         _customerId = sale.customerId;
         _invoiceNumberController.text = sale.invoiceNumber ?? '';
-        _discountController.text = sale.discount.toString();
-        _taxController.text = sale.taxAmount.toString();
-        _paidController.text = sale.paidAmount.toString();
+        _discountController.text = Money.fromDouble(sale.discount).toString();
+        _taxController.text = Money.fromDouble(sale.taxAmount).toString();
+        _paidController.text = Money.fromDouble(sale.paidAmount).toString();
         _notesController.text = sale.notes ?? '';
 
         for (final _DraftItem item in _items) {
@@ -222,18 +224,32 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
   // Totals
   // ---------------------------------------------------------------------------
 
-  double get _subtotal => _items.fold<double>(
-        0,
-        (double sum, _DraftItem item) => sum + item.lineTotal,
+  /// Exact totals for the current items and header fields.
+  ///
+  /// Every amount is computed in [Money] and converted to a double only
+  /// for display or for the database payload, so a cart of `3 x 0.10`
+  /// totals `0.30` and a `0.30` payment is accepted.
+  SaleTotals get _totals => SaleTotals.compute(
+        lines: _items.map(
+          (_DraftItem item) =>
+              (quantity: item.quantity, unitPrice: item.unitPrice),
+        ),
+        discount: _discountController.text,
+        tax: _taxController.text,
       );
 
-  double get _discount => double.tryParse(_discountController.text.trim()) ?? 0;
-  double get _taxAmount => double.tryParse(_taxController.text.trim()) ?? 0;
-  double get _total => _subtotal - _discount + _taxAmount;
+  double get _subtotal => _totals.subtotal.toDouble();
+  double get _discount => _totals.discount.toDouble();
+  double get _taxAmount => _totals.taxAmount.toDouble();
+  double get _total => _totals.total.toDouble();
 
-  /// Amount typed into the paid field. Drives the payment-method selector:
-  /// a fully unpaid invoice stays credit and asks for no method.
-  double get _paidAmount => double.tryParse(_paidController.text.trim()) ?? 0;
+  /// Amount typed into the paid field, as an exact amount. Drives the
+  /// payment-method selector: a fully unpaid invoice stays credit and asks
+  /// for no method.
+  Money get _paidMoney => Money.parseOrZero(_paidController.text);
+
+  /// Amount typed into the paid field.
+  double get _paidAmount => _paidMoney.toDouble();
 
   // ---------------------------------------------------------------------------
   // Submission
@@ -300,16 +316,12 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
       return;
     }
 
-    final double paidAmount =
-        double.tryParse(_paidController.text.trim()) ?? 0;
-    if (paidAmount < 0) {
+    final Money paidMoney = _paidMoney;
+    if (paidMoney.isNegative || !_totals.canPay(paidMoney)) {
       setState(() => _failureType = SalesFailureType.invalidPayment);
       return;
     }
-    if (paidAmount > _total) {
-      setState(() => _failureType = SalesFailureType.invalidPayment);
-      return;
-    }
+    final double paidAmount = paidMoney.toDouble();
 
     setState(() => _isSubmitting = true);
 
@@ -726,14 +738,14 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                 if (trimmed.isEmpty) {
                   return null;
                 }
-                final double? parsed = double.tryParse(trimmed);
+                final Money? parsed = Money.tryParse(trimmed);
                 if (parsed == null) {
                   return 'الرجاء إدخال رقم صحيح';
                 }
-                if (parsed < 0) {
+                if (parsed.isNegative) {
                   return 'لا يمكن أن يكون المبلغ سالبًا';
                 }
-                if (parsed > _total) {
+                if (parsed > _totals.total) {
                   return 'لا يمكن أن يزيد المدفوع عن الإجمالي';
                 }
                 return null;
@@ -905,7 +917,10 @@ class _DraftItem {
 
   double get unitPrice => double.tryParse(unitPriceController.text.trim()) ?? 0;
 
-  double get lineTotal => quantity * unitPrice;
+  double get lineTotal => SaleTotals.lineTotal(
+        quantity: quantity,
+        unitPrice: unitPrice,
+      ).toDouble();
 
   void dispose() {
     quantityController.dispose();

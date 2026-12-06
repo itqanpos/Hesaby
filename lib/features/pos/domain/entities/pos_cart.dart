@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/money/money.dart';
 import 'pos_cart_line.dart';
 
 /// Immutable snapshot of the POS cart.
@@ -74,14 +75,21 @@ class PosCart extends Equatable {
   // Totals
   // ---------------------------------------------------------------------------
 
-  /// Sum of every line total, before discount and tax.
-  double get subtotal => lines.fold<double>(
-        0,
-        (double sum, PosCartLine line) => sum + line.lineTotal,
+  /// Sum of every line total, before discount and tax, computed exactly.
+  Money get subtotalMoney => lines.fold<Money>(
+        Money.zero,
+        (Money sum, PosCartLine line) =>
+            sum + Money.fromDouble(line.lineTotal),
       );
 
+  /// Sum of every line total, before discount and tax.
+  double get subtotal => subtotalMoney.toDouble();
+
   /// Net total = [subtotal] - [discount] + [taxAmount].
-  double get total => subtotal - discount + taxAmount;
+  double get total => (subtotalMoney -
+          Money.fromDouble(discount) +
+          Money.fromDouble(taxAmount))
+      .toDouble();
 
   // ---------------------------------------------------------------------------
   // Customer
@@ -97,7 +105,8 @@ class PosCart extends Equatable {
   /// previous balance.
   ///
   /// Used by the payment dialog to show "الإجمالي المطلوب".
-  double get settlementTotal => customerBalance + total;
+  double get settlementTotal =>
+      (Money.fromDouble(customerBalance) + Money.fromDouble(total)).toDouble();
 
   // ---------------------------------------------------------------------------
   // Line lookup
