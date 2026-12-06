@@ -226,6 +226,21 @@ void main() {
       );
     });
 
+    test('an unreadable money column is a broken row, not a zero', () async {
+      final Map<String, dynamic> row = salaryRow()..['net_amount'] = 'n/a';
+      final _FakePayroll remote = _FakePayroll()..salaryRows = <Map<String, dynamic>>[row];
+      final EmployeeSalaryRepositoryImpl repo = EmployeeSalaryRepositoryImpl(remote);
+
+      await expectLater(
+        repo.listSalaries(companyId: 'company-1'),
+        throwsA(isA<SalaryException>().having(
+          (SalaryException e) => e.type,
+          'type',
+          SalaryFailureType.invalidResponse,
+        )),
+      );
+    });
+
     test('a network failure is reported as a network failure', () async {
       final _FakePayroll remote = _FakePayroll()
         ..listError = Exception('SocketException: connection closed');
@@ -371,6 +386,21 @@ void main() {
       expect(AdvanceStatus.fromString('deducted'), AdvanceStatus.deducted);
       expect(AdvanceStatus.fromString(null), AdvanceStatus.open);
       expect(AdvanceStatus.fromString('weird'), AdvanceStatus.open);
+    });
+
+    test('an unreadable advance balance is a broken row, not a zero', () async {
+      final Map<String, dynamic> row = advanceRow()..['remaining_amount'] = 'oops';
+      final _FakePayroll remote = _FakePayroll()..advanceRows = <Map<String, dynamic>>[row];
+      final EmployeeAdvanceRepositoryImpl repo = EmployeeAdvanceRepositoryImpl(remote);
+
+      await expectLater(
+        repo.listAdvances(companyId: 'company-1'),
+        throwsA(isA<AdvanceException>().having(
+          (AdvanceException e) => e.type,
+          'type',
+          AdvanceFailureType.invalidResponse,
+        )),
+      );
     });
 
     test('an advance row without an amount fails loudly', () async {

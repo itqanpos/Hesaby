@@ -32,11 +32,18 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
     return v.toString();
   }
 
+  /// A money column. A null column is an old row that never had the value, so
+  /// it counts as zero; a column holding something unreadable is a broken row,
+  /// and it throws instead of silently becoming a zero balance.
   static double _double(Map<String, dynamic> m, String k) {
     final Object? v = m[k];
+    if (v == null) return 0;
     if (v is num) return v.toDouble();
-    if (v is String) return double.tryParse(v) ?? 0;
-    return 0;
+    if (v is String) {
+      final double? parsed = double.tryParse(v.trim());
+      if (parsed != null) return parsed;
+    }
+    throw FormatException('Salary: "$k" is not a number.');
   }
 
   static DateTime _requireTimestamp(Map<String, dynamic> m, String k) {
