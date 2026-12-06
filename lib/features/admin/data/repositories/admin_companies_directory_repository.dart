@@ -172,6 +172,41 @@ class AdminCompaniesDirectoryRepository {
     }
   }
 
+  /// The newest renewal payment per company, for the "آخر تجديد" line on the
+  /// subscription card.
+  ///
+  /// One query for the whole list instead of one per card: rows come back
+  /// newest first, so the first row seen for a company is its last renewal.
+  Future<Map<String, DateTime>> fetchLatestRenewals() async {
+    final List<dynamic> rows;
+    try {
+      rows = await _client
+          .from('subscription_payments')
+          .select('company_id, created_at')
+          .order('created_at', ascending: false)
+          .limit(1000);
+    } catch (error, stackTrace) {
+      AppLogger.error('تعذّر تحميل آخر تجديد للشركات', error, stackTrace);
+      throw NetworkException(
+        message: 'تعذّر تحميل سجل التجديد.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final Map<String, DateTime> latest = <String, DateTime>{};
+    for (final dynamic row in rows) {
+      if (row is! Map<String, dynamic>) continue;
+      final String? companyId = row['company_id'] as String?;
+      final DateTime? at = DateTime.tryParse(
+        (row['created_at'] as String?) ?? '',
+      );
+      if (companyId == null || at == null) continue;
+      latest.putIfAbsent(companyId, () => at);
+    }
+    return latest;
+  }
+
   /// Payments already recorded for one company, newest first.
   Future<List<AdminCompanyPayment>> fetchPayments(String companyId) async {
     final List<dynamic> rows;

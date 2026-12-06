@@ -88,6 +88,7 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
     );
     if (renewed == true) {
       ref.invalidate(adminCompanyDirectoryProvider);
+      ref.invalidate(adminLatestRenewalsProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تجديد الاشتراك بنجاح.')),
@@ -123,6 +124,10 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
   @override
   Widget build(BuildContext context) {
     final asyncCompanies = ref.watch(adminCompanyDirectoryProvider);
+    // One query for the whole list; missing entries just mean no payment yet.
+    final Map<String, DateTime> latestRenewals =
+        ref.watch(adminLatestRenewalsProvider).valueOrNull ??
+            const <String, DateTime>{};
 
     return asyncCompanies.when(
       loading: () => const AppLoader(),
@@ -163,6 +168,7 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
                         final company = filtered[index];
                         return _CompanyCard(
                           company: company,
+                          lastRenewal: latestRenewals[company.id],
                           onToggleStatus: () => _toggleCompanyStatus(company),
                           onRenew: () => _showRenewSubscriptionDialog(company),
                         );
@@ -181,8 +187,13 @@ class _CompanyCard extends StatelessWidget {
     required this.company,
     required this.onToggleStatus,
     required this.onRenew,
+    this.lastRenewal,
   });
   final AdminCompanyDirectoryEntry company;
+
+  /// Date of the newest `subscription_payments` row, or null when the company
+  /// has never been renewed.
+  final DateTime? lastRenewal;
   final VoidCallback onToggleStatus;
   final VoidCallback onRenew;
 
@@ -237,6 +248,13 @@ class _CompanyCard extends StatelessWidget {
                     else
                       Text(
                         'الاشتراك: ${subscriptionStatusLabel(company.subscriptionStatus)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (lastRenewal != null)
+                      Text(
+                        'آخر تجديد: ${AppFormatters.date(lastRenewal!)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
