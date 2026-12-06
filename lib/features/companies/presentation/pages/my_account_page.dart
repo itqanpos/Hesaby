@@ -148,13 +148,18 @@ class _SubscriptionCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final String planName = subscription?.plan?.label ?? 'تجربة مجانية';
+    final String planName = subscription?.planLabel ?? 'تجربة مجانية';
     final String status = subscription?.isExpired == true
         ? 'منتهي'
         : (subscription?.isTrial == true ? 'تجريبي' : 'نشط');
     
     final int? daysLeft = subscription?.daysRemaining;
-    final DateTime? endDate = subscription?.subscribedUntil;
+    // A trial company has no subscribed_until yet: its end date is
+    // trial_ends_at, the same column daysRemaining counts down. Reading only
+    // subscribedUntil is what printed "تاريخ الانتهاء: غير محدد" for a company
+    // whose trial still had days left.
+    final DateTime? endDate =
+        subscription?.subscribedUntil ?? subscription?.trialEndsAt;
 
     final Color statusColor = subscription?.isExpired == true
         ? scheme.error
@@ -186,7 +191,9 @@ class _SubscriptionCard extends StatelessWidget {
             ],
           ),
           const Divider(height: 24),
-          if (endDate != null) ...[
+          if (subscription?.isLifetime == true)
+            const _InfoRow(label: 'تاريخ الانتهاء', value: 'مدى الحياة')
+          else if (endDate != null) ...[
             _InfoRow(label: 'تاريخ الانتهاء', value: DateFormat('yyyy/MM/dd').format(endDate)),
             if (daysLeft != null) ...[
               const SizedBox(height: 8),

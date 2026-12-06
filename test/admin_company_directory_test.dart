@@ -60,6 +60,43 @@ void main() {
     });
   });
 
+  group('billingCycleFor', () {
+    test('a plan without a duration is a lifetime licence', () {
+      expect(billingCycleFor(lifetime), 'lifetime');
+    });
+
+    test('a year or more counts as yearly', () {
+      const AdminSubscriptionPlan yearly = AdminSubscriptionPlan(
+        id: 'plan-yearly',
+        name: 'yearly',
+        label: 'اشتراك سنوي',
+        price: 1500,
+        durationDays: 365,
+      );
+      expect(billingCycleFor(yearly), 'yearly');
+    });
+
+    test('anything shorter is monthly', () {
+      expect(billingCycleFor(monthly), 'monthly');
+    });
+  });
+
+  group('renewalNote', () {
+    test('names the plan and the date it ends', () {
+      expect(
+        renewalNote(plan: monthly, expiry: DateTime.utc(2027, 1, 5, 22)),
+        'تجديد — اشتراك شهري — ينتهي 2027-01-05',
+      );
+    });
+
+    test('a lifetime plan says so instead of a date', () {
+      expect(
+        renewalNote(plan: lifetime),
+        'تجديد — ترخيص مدى الحياة — مدى الحياة',
+      );
+    });
+  });
+
   group('AdminCompanyDirectoryEntry.fromMap', () {
     test('reads the fields the directory shows', () {
       final entry = AdminCompanyDirectoryEntry.fromMap(<String, dynamic>{
@@ -68,7 +105,7 @@ void main() {
         'is_active': true,
         'subscription_status': 'active',
         'created_at': '2026-10-25T08:10:00+00',
-        'subscription_end': '2026-11-24T08:10:00+00',
+        'subscribed_until': '2026-11-24T08:10:00+00',
         'suspension_reason': null,
       });
 
@@ -90,6 +127,28 @@ void main() {
       expect(entry.subscriptionStatus, 'trial');
       expect(entry.isActive, isTrue);
       expect(entry.createdAt.toUtc(), DateTime.utc(2026, 10, 25, 8, 10));
+    });
+
+    test('a trial company ends when its trial ends', () {
+      final entry = AdminCompanyDirectoryEntry.fromMap(<String, dynamic>{
+        'id': 'c3',
+        'name': 'شركة في التجربة',
+        'trial_ends_at': '2026-12-13T00:00:00+00',
+      });
+
+      expect(entry.subscriptionEnd?.toUtc(), DateTime.utc(2026, 12, 13));
+      expect(entry.subscriptionStatus, 'trial');
+    });
+
+    test('a paid end date wins over the trial one', () {
+      final entry = AdminCompanyDirectoryEntry.fromMap(<String, dynamic>{
+        'id': 'c4',
+        'name': 'شركة مدفوعة',
+        'subscribed_until': '2027-01-05T00:00:00+00',
+        'trial_ends_at': '2026-12-13T00:00:00+00',
+      });
+
+      expect(entry.subscriptionEnd?.toUtc(), DateTime.utc(2027, 1, 5));
     });
   });
 

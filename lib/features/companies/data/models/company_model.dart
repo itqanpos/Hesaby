@@ -29,6 +29,7 @@ class CompanyModel extends Equatable {
     this.planId,
     this.billingCycle,
     this.subscribedUntil,
+    this.isLifetime = false,
     this.isSuspended = false,
     this.suspensionReason,
   });
@@ -56,6 +57,7 @@ class CompanyModel extends Equatable {
       planId: _optionalString(map, 'plan_id'),
       billingCycle: _optionalString(map, 'billing_cycle'),
       subscribedUntil: _optionalTimestamp(map, 'subscribed_until'),
+      isLifetime: _optionalBool(map, 'is_lifetime') ?? false,
       isSuspended: _optionalBool(map, 'is_suspended') ?? false,
       suspensionReason: _optionalString(map, 'suspension_reason'),
       maxUsers: _optionalInt(map, 'max_users') ?? 5,
@@ -84,6 +86,7 @@ class CompanyModel extends Equatable {
   final String? billingCycle;
   final DateTime? subscribedUntil;
 
+  final bool isLifetime;
   final bool isSuspended;
   final String? suspensionReason;
   final int maxUsers;
@@ -109,6 +112,7 @@ class CompanyModel extends Equatable {
         planId: planId,
         billingCycle: billingCycle,
         subscribedUntil: subscribedUntil,
+        isLifetime: isLifetime,
         isSuspended: isSuspended,
         suspensionReason: suspensionReason,
         maxUsers: maxUsers,
@@ -186,7 +190,8 @@ class CompanyModel extends Equatable {
         id, name, legalName, phone, email, address, taxNumber,
         commercialRegister, currency, timezone, isActive, createdAt,
         updatedAt, subscriptionStatus, trialEndsAt, subscriptionStartedAt,
-        planId, billingCycle, subscribedUntil, isSuspended, suspensionReason,
+        planId, billingCycle, subscribedUntil, isLifetime, isSuspended,
+        suspensionReason,
         maxUsers, maxBranches,
       ];
 

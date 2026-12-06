@@ -207,7 +207,7 @@ class SettingsPage extends ConsumerWidget {
       if (days == null) return 'تجربة مجانية';
       return 'تجربة مجانية — $days ${days == 1 ? "يوم" : "أيام"} متبقية';
     }
-    final String planLabel = sub.plan?.label ?? 'برو';
+    final String planLabel = sub.planLabel;
     if (days == null) return 'باقة $planLabel';
     return 'باقة $planLabel · متبقي $days ${days == 1 ? "يوم" : "أيام"}';
   }

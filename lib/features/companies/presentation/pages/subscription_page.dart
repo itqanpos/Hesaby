@@ -173,7 +173,7 @@ class _CurrentStatusCard extends StatelessWidget {
     }
 
     // Active.
-    final String planLabel = sub.plan?.label ?? '—';
+    final String planLabel = sub.planLabel;
     final int? days = sub.daysRemaining;
     return _StatusVisual(
       background: scheme.primaryContainer.withValues(alpha: 0.35),

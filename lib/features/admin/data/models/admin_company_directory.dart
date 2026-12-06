@@ -47,6 +47,30 @@ DateTime? subscriptionExpiryFor({
   return base.add(Duration(days: days));
 }
 
+/// The `companies.billing_cycle` value a plan renews on.
+///
+/// The column holds 'monthly' | 'yearly' | 'lifetime' (what [BillingCycle]
+/// and the admin actions dialog read), while a `subscription_plans` row only
+/// carries a duration. So the cycle is derived from that duration: no
+/// duration means a lifetime licence, a year or more counts as yearly,
+/// anything shorter is monthly.
+String billingCycleFor(AdminSubscriptionPlan plan) {
+  final int? days = plan.durationDays;
+  if (days == null) return 'lifetime';
+  return days >= 365 ? 'yearly' : 'monthly';
+}
+
+/// The note stored on the payment row for a renewal.
+///
+/// `subscription_payments` has no plan and no expiry column, so the note is
+/// the only place the revenue report can learn what was sold and until when.
+String renewalNote({required AdminSubscriptionPlan plan, DateTime? expiry}) {
+  final String end = expiry == null
+      ? 'مدى الحياة'
+      : 'ينتهي ${expiry.toUtc().toIso8601String().split('T').first}';
+  return 'تجديد — ${plan.label} — $end';
+}
+
 /// A `companies` row as the admin directory lists it.
 @immutable
 class AdminCompanyDirectoryEntry {
@@ -59,6 +83,7 @@ class AdminCompanyDirectoryEntry {
     this.phone,
     this.suspensionReason,
     this.subscriptionEnd,
+    this.isLifetime = false,
   });
 
   final String id;
@@ -68,9 +93,19 @@ class AdminCompanyDirectoryEntry {
   final DateTime createdAt;
   final String? phone;
   final String? suspensionReason;
+
+  /// End of the current paid or trial period: `subscribed_until` for a paid
+  /// company, `trial_ends_at` while it is on trial. `subscription_end` is a
+  /// parallel column the app does not read, so reading it gave null on every
+  /// row and the list showed the raw status instead of a date.
   final DateTime? subscriptionEnd;
 
+  /// A licence with no end date (مدى الحياة): either the `is_lifetime` flag or
+  /// the 2100-01-30 sentinel the renewal RPC writes into `subscribed_until`.
+  final bool isLifetime;
+
   factory AdminCompanyDirectoryEntry.fromMap(Map<String, dynamic> map) {
+    final DateTime? paidUntil = _parseDate(map['subscribed_until']);
     return AdminCompanyDirectoryEntry(
       id: map['id'] as String,
       name: map['name'] as String? ?? 'شركة بدون اسم',
@@ -79,7 +114,9 @@ class AdminCompanyDirectoryEntry {
       createdAt: _parseDate(map['created_at']) ?? DateTime.now(),
       phone: map['phone'] as String?,
       suspensionReason: map['suspension_reason'] as String?,
-      subscriptionEnd: _parseDate(map['subscription_end']),
+      subscriptionEnd: paidUntil ?? _parseDate(map['trial_ends_at']),
+      isLifetime: (map['is_lifetime'] as bool? ?? false) ||
+          (paidUntil?.year ?? 0) >= 2100,
     );
   }
 

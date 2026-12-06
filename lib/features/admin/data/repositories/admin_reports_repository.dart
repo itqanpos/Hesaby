@@ -44,8 +44,12 @@ class AdminReportsRepository {
     try {
       rows = await _client
           .from('subscription_payments')
-          .select('*, companies(name), subscription_plans(label)')
-          .order('payment_date', ascending: false);
+          // No subscription_plans join: subscription_payments has no plan
+          // column to join on, so asking for it made the whole request 400
+          // and the revenue report never loaded. The plan sold rides along in
+          // `notes`, written by the renewal RPC.
+          .select('*, companies(name)')
+          .order('created_at', ascending: false);
     } catch (error, stackTrace) {
       AppLogger.error('تعذّر تحميل تقرير الإيرادات', error, stackTrace);
       throw NetworkException(
