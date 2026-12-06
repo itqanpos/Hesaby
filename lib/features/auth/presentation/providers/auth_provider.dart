@@ -5,8 +5,9 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
@@ -41,12 +42,7 @@ class AuthState extends Equatable {
 
 final Provider<AuthRemoteDataSource> authRemoteDataSourceProvider =
     Provider<AuthRemoteDataSource>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return AuthRemoteDataSource(client);
 });
 

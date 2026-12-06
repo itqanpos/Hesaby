@@ -1,8 +1,9 @@
 // lib/features/companies/presentation/providers/members_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/datasources/company_members_remote_datasource.dart';
@@ -19,12 +20,7 @@ import 'company_context_state.dart';
 /// The application's company-members repository.
 final Provider<CompanyMembersRepository> membersRepositoryProvider =
     Provider<CompanyMembersRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return CompanyMembersRepositoryImpl(
     CompanyMembersRemoteDataSource(client),
   );
