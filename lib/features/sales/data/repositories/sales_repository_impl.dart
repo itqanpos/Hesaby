@@ -430,7 +430,6 @@ class CustomerRepositoryImpl implements CustomerRepository {
         (Money sum, CustomerStatementEntry e) =>
             sum + Money.fromDouble(e.debit) - Money.fromDouble(e.credit),
       );
-      final double visibleDelta = visibleDeltaMoney.toDouble();
       final double openingBalance =
           (Money.fromDouble(customer.balance) - visibleDeltaMoney).toDouble();
 
