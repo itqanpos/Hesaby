@@ -60,6 +60,7 @@ import '../features/settings/presentation/pages/profile_page.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
 import '../features/settings/presentation/providers/user_profile_providers.dart';
 import '../features/suppliers/presentation/pages/suppliers_page.dart';
+import '../features/targets/presentation/pages/targets_page.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/widgets/app_error.dart';
 import '../shared/widgets/app_loader.dart';
@@ -247,6 +248,9 @@ abstract final class AppRouter {
   static const String reportPayablesPath = '/reports/payables';
   static const String reportPayablesName = 'report-payables';
 
+  static const String targetsPath = '/targets';
+  static const String targetsName = 'targets';
+
   static const String posPath = '/pos';
   static const String posName = 'pos';
 
@@ -399,6 +403,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.myCustodyName,
         builder: (BuildContext context, GoRouterState state) =>
             const MyCustodyPage(),
+      ),
+      GoRoute(
+        path: AppRouter.targetsPath,
+        name: AppRouter.targetsName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const TargetsPage(),
       ),
       GoRoute(
         path: AppRouter.advancesPath,
