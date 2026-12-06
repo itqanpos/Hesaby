@@ -15,7 +15,6 @@ import '../../domain/entities/product_unit.dart';
 import '../../domain/repositories/product_repository.dart';
 
 final Provider<ProductRepository> productRepositoryProvider = Provider<ProductRepository>((ref) {
-  SupabaseClient? client;
   final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return ProductRepositoryImpl(ProductRemoteDataSource(client));
 });
