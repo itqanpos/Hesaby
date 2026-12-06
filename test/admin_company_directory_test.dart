@@ -81,6 +81,28 @@ void main() {
     });
   });
 
+  group('renewalCompanyUpdate', () {
+    test('never writes plan_id (companies_plan_id_valid allows basic/pro only)',
+        () {
+      final Map<String, dynamic> update = renewalCompanyUpdate(
+        plan: monthly,
+        expiry: DateTime.utc(2027, 1, 5),
+      );
+      expect(update.containsKey('plan_id'), isFalse);
+      expect(update['billing_cycle'], 'monthly');
+      expect(update['subscribed_until'], '2027-01-05T00:00:00.000Z');
+      expect(update['is_lifetime'], isFalse);
+    });
+
+    test('a lifetime plan leaves billing_cycle alone and sets is_lifetime', () {
+      final Map<String, dynamic> update =
+          renewalCompanyUpdate(plan: lifetime);
+      expect(update.containsKey('billing_cycle'), isFalse);
+      expect(update.containsKey('plan_id'), isFalse);
+      expect(update['is_lifetime'], isTrue);
+    });
+  });
+
   group('renewalNote', () {
     test('names the plan and the date it ends', () {
       expect(

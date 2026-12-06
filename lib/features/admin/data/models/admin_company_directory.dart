@@ -60,6 +60,30 @@ String billingCycleFor(AdminSubscriptionPlan plan) {
   return days >= 365 ? 'yearly' : 'monthly';
 }
 
+/// The `companies` columns a renewal writes (fallback path, and the contract
+/// the RPC mirrors).
+///
+/// `plan_id` is deliberately absent: the live table checks it against
+/// ('basic', 'pro') (`companies_plan_id_valid`), and a `subscription_plans`
+/// row id is neither. `billing_cycle` is checked against ('monthly',
+/// 'yearly'), so a lifetime licence leaves it alone and is carried by
+/// `is_lifetime` instead.
+Map<String, dynamic> renewalCompanyUpdate({
+  required AdminSubscriptionPlan plan,
+  DateTime? expiry,
+}) {
+  final String cycle = billingCycleFor(plan);
+  final String? until = expiry?.toUtc().toIso8601String();
+  return <String, dynamic>{
+    'subscription_status': 'active',
+    'subscribed_until': until,
+    'subscription_end': until,
+    if (cycle != 'lifetime') 'billing_cycle': cycle,
+    'is_lifetime': cycle == 'lifetime',
+    'is_active': true,
+  };
+}
+
 /// The note stored on the payment row for a renewal.
 ///
 /// `subscription_payments` has no plan and no expiry column, so the note is
