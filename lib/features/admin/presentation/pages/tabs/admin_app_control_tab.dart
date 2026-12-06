@@ -47,7 +47,7 @@ class _AdminAppControlTabState extends ConsumerState<AdminAppControlTab> {
     super.dispose();
   }
 
-  void _hydrate(AppConfig config) {
+  void _hydrate(AdminAppConfig config) {
     if (_initialized) return;
     _initialized = true;
 
@@ -68,7 +68,7 @@ class _AdminAppControlTabState extends ConsumerState<AdminAppControlTab> {
   Future<void> _save() async {
     setState(() => _isSaving = true);
 
-    final newConfig = AppConfig(
+    final newConfig = AdminAppConfig(
       maintenanceMode: _maintenanceMode,
       maintenanceMessage: _maintenanceMessageController.text.trim(),
       announcementVisible: _announcementVisible,

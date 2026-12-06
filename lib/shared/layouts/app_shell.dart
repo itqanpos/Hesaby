@@ -63,7 +63,7 @@ class AppShell extends ConsumerWidget {
       }
     }
 
-    final AppConfig? appConfig = ref.watch(adminAppConfigProvider).valueOrNull;
+    final AdminAppConfig? appConfig = ref.watch(adminAppConfigProvider).valueOrNull;
     final bool isAdmin = ref.watch(isPlatformAdminProvider);
     final bool underMaintenance = (appConfig?.maintenanceMode ?? false) && !isAdmin;
 
