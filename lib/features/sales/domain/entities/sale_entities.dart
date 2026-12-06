@@ -3,6 +3,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/money/money.dart';
+
 // ============================================================================
 // Status constants
 // ============================================================================
@@ -186,12 +188,14 @@ class Sale extends Equatable {
   bool get isPartiallyPaid => paymentStatus == PaymentStatus.partial;
   bool get isFullyPaid => paymentStatus == PaymentStatus.paid;
 
-  double get amountDue {
-    final double due = total - paidAmount;
-    return due < 0 ? 0 : due;
-  }
+  /// Amount still owed, computed exactly and never negative.
+  double get amountDue =>
+      (Money.fromDouble(total) - Money.fromDouble(paidAmount))
+          .nonNegative
+          .toDouble();
 
-  double get netAfterDiscount => subtotal - discount;
+  double get netAfterDiscount =>
+      (Money.fromDouble(subtotal) - Money.fromDouble(discount)).toDouble();
 
   @override
   List<Object?> get props => <Object?>[

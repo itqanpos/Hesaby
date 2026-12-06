@@ -3,6 +3,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/money/money.dart';
+
 /// A single line in the POS cart.
 ///
 /// This is a pure value object. It knows nothing about Supabase, Flutter
@@ -77,7 +79,8 @@ class PosCartLine extends Equatable {
   // ---------------------------------------------------------------------------
 
   /// Line total = [quantity] * [unitPrice].
-  double get lineTotal => quantity * unitPrice;
+  double get lineTotal =>
+      Money.fromDouble(unitPrice).times(quantity).toDouble();
 
   /// Stable key for merging / replacing operations inside the cart.
   String get key => '$productId::$unitId';

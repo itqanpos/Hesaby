@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/money/money.dart';
 import 'pos_cart.dart';
 
 // ============================================================================
@@ -112,29 +113,39 @@ class PosPaymentCalculation extends Equatable {
   // Derived values
   // ---------------------------------------------------------------------------
 
+  /// The cashier's input as an exact amount.
+  Money get inputMoney => Money.fromDouble(inputAmount);
+
+  /// The cart total as an exact amount.
+  Money get cartTotalMoney => Money.fromDouble(cartTotal);
+
   /// Amount applied to the current invoice.
   ///
   /// Capped at [cartTotal] because of the SQL CHECK
   /// `paid_amount <= total`. Credit sales apply nothing.
   double get appliedToSale {
     if (method == PosPaymentMethod.credit) return 0;
-    if (inputAmount <= 0) return 0;
-    return inputAmount >= cartTotal ? cartTotal : inputAmount;
+    final Money input = inputMoney;
+    if (input.isZero || input.isNegative) return 0;
+    final Money total = cartTotalMoney;
+    return (input >= total ? total : input).toDouble();
   }
 
   /// Cash refunded to the customer when the input exceeds the invoice
   /// total. Only meaningful for cash payments.
   double get changeToCustomer {
     if (method != PosPaymentMethod.cash) return 0;
-    final double excess = inputAmount - cartTotal;
-    return excess > 0 ? excess : 0;
+    return (inputMoney - cartTotalMoney).nonNegative.toDouble();
   }
 
   /// Amount added to the customer balance after this sale.
-  double get addedToBalance => cartTotal - appliedToSale;
+  double get addedToBalance =>
+      (cartTotalMoney - Money.fromDouble(appliedToSale)).toDouble();
 
   /// Resulting customer balance after this sale.
-  double get resultingBalance => customerBalance + addedToBalance;
+  double get resultingBalance =>
+      (Money.fromDouble(customerBalance) + Money.fromDouble(addedToBalance))
+          .toDouble();
 
   /// Whether the sale is fully settled with no change and no new balance.
   bool get isFullyPaid => changeToCustomer == 0 && addedToBalance == 0;
@@ -154,13 +165,15 @@ class PosPaymentCalculation extends Equatable {
 
     if (method == PosPaymentMethod.card ||
         method == PosPaymentMethod.wallet) {
-      if (inputAmount < cartTotal) return PosPaymentError.cardMustCoverTotal;
-      if (inputAmount > cartTotal) return PosPaymentError.cardNoChange;
+      if (inputMoney < cartTotalMoney) {
+        return PosPaymentError.cardMustCoverTotal;
+      }
+      if (inputMoney > cartTotalMoney) return PosPaymentError.cardNoChange;
       return null;
     }
 
     // Cash: partial payment requires a registered customer.
-    if (addedToBalance > 0 && !hasCustomer) {
+    if (Money.fromDouble(addedToBalance).isPositive && !hasCustomer) {
       return PosPaymentError.partialRequiresCustomer;
     }
 
