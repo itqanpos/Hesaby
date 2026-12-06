@@ -8,6 +8,7 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../providers/cash_report_providers.dart';
 
@@ -34,16 +35,12 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
     return AppShell(
       appBar: AppBar(
         title: const Text('تقارير الخزنة'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () =>
-                ref.read(cashReportsProvider.notifier).refresh(),
-          ),
-        ],
       ),
-      body: Column(
+      body: PullToRefresh(
+        onRefresh: () async {
+          await ref.read(cashReportsProvider.notifier).refresh();
+        },
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           // ---- Period selector ----
@@ -92,6 +89,7 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -202,6 +200,7 @@ class _SummaryView extends StatelessWidget {
     final CashFlowSummary s = bundle.summary;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       children: <Widget>[
         // ---- Flow card with breakdown ----
@@ -427,6 +426,7 @@ class _CategoriesView extends StatelessWidget {
       );
     }
     return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -460,6 +460,7 @@ class _AccountsView extends StatelessWidget {
       );
     }
     return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),

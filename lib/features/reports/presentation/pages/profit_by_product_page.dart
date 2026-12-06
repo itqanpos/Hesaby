@@ -200,6 +200,7 @@ class _Body extends StatelessWidget {
     final List<ProductProfit> visible = _visibleItems;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
         _HeroCard(report: report),
@@ -484,6 +485,7 @@ class _FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       scrollDirection: Axis.horizontal,
       child: Row(
         children: <Widget>[

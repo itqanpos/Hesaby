@@ -124,6 +124,7 @@ class _Body extends StatelessWidget {
         items.where((LowStockItem i) => i.isOutOfStock).length;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
         _SummaryStrip(total: items.length, outOfStock: outOfStock),

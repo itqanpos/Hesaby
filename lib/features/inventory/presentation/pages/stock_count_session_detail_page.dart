@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/stock_count.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
@@ -51,22 +52,17 @@ class _StockCountSessionDetailPageState
     return AppShell(
       appBar: AppBar(
         title: const Text('تفاصيل الجرد'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: () {
-              ref
-                  .read(stockCountSessionProvider(widget.sessionId).notifier)
-                  .refresh();
-              ref
-                  .read(stockCountItemsProvider(widget.sessionId).notifier)
-                  .refresh();
-            },
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
       ),
-      body: Builder(
+      body: PullToRefresh(
+        onRefresh: () async {
+          await ref
+              .read(stockCountSessionProvider(widget.sessionId).notifier)
+              .refresh();
+          await ref
+              .read(stockCountItemsProvider(widget.sessionId).notifier)
+              .refresh();
+        },
+        child: Builder(
         builder: (BuildContext context) {
           if (sessionAsync.isLoading || itemsAsync.isLoading) {
             return const AppLoader();
@@ -121,7 +117,7 @@ class _StockCountSessionDetailPageState
                         title: 'لا نتائج',
                         message: 'لم يُطابق أي منتج كلمة البحث.',
                       )
-                    : ListView.separated(
+                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         itemCount: items.length,
                         separatorBuilder: (_, __) =>
@@ -170,6 +166,7 @@ class _StockCountSessionDetailPageState
             ],
           );
         },
+      ),
       ),
     );
   }

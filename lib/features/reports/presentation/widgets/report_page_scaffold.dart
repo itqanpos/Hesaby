@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/report_period.dart';
 import 'report_period_selector.dart';
 
@@ -85,7 +86,19 @@ class ReportPageScaffold extends StatelessWidget {
       );
     }
 
-    return body;
+    final VoidCallback? retry = onRetry;
+    if (retry == null) {
+      return body;
+    }
+    return PullToRefresh(
+      onRefresh: () async {
+        retry();
+        // The callback only invalidates the provider; keep the indicator up
+        // until the rebuilt report lands.
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+      },
+      child: body,
+    );
   }
 }
 

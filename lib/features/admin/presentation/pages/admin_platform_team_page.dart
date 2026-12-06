@@ -8,13 +8,14 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
-import '../../data/services/admin_user_service.dart'; 
+import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../data/services/admin_user_service.dart';
 import 'tabs/admin_users_tab.dart';
 
 final platformTeamProvider = FutureProvider.autoDispose<List<AdminUser>>((ref) async {
   final client = Supabase.instance.client;
-  final rpcResponse = await client.rpc('get_platform_team'); 
-  
+  final rpcResponse = await client.rpc('get_platform_team');
+
   List<dynamic> membersResponse = [];
   try {
     membersResponse = await client.from('company_members').select('user_id, role, companies(name)');
@@ -40,7 +41,7 @@ final platformTeamProvider = FutureProvider.autoDispose<List<AdminUser>>((ref) a
       final map = p as Map<String, dynamic>;
       final userId = map['user_id'] as String?;
       if (userId == null) continue;
-      
+
       users.add(
         AdminUser(
           id: userId,
@@ -113,7 +114,7 @@ class _AdminPlatformTeamPageState extends ConsumerState<AdminPlatformTeamPage> {
       final service = AdminUserService(Supabase.instance.client);
       await service.updateUser(
         userId: user.id,
-        isPlatformAdmin: !user.isAdmin, 
+        isPlatformAdmin: !user.isAdmin,
         isBanned: user.isBanned,
       );
       if (mounted) {
@@ -166,20 +167,17 @@ class _AdminPlatformTeamPageState extends ConsumerState<AdminPlatformTeamPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('فريق المنصة'),
-        actions: [
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(platformTeamProvider),
-          ),
-        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddAdminDialog,
         icon: const Icon(Icons.person_add),
         label: const Text('إضافة عضو جديد'),
       ),
-      body: usersAsync.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(platformTeamProvider);
+        },
+        child: usersAsync.when(
         loading: () => const AppLoader(),
         error: (error, _) => Center(child: Text('خطأ: $error')),
         data: (allUsers) {
@@ -202,7 +200,7 @@ class _AdminPlatformTeamPageState extends ConsumerState<AdminPlatformTeamPage> {
               Expanded(
                 child: filtered.isEmpty
                     ? const AppEmptyView(icon: Icons.people_outline, title: 'لا يوجد أعضاء', message: 'ابحث عن شخص أو أضف عضواً جديداً.')
-                    : ListView.separated(
+                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
                         itemCount: filtered.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -220,13 +218,14 @@ class _AdminPlatformTeamPageState extends ConsumerState<AdminPlatformTeamPage> {
           );
         },
       ),
+      ),
     );
   }
 }
 
 class _PlatformMemberCard extends StatelessWidget {
   const _PlatformMemberCard({
-    required this.user, 
+    required this.user,
     required this.onToggleRole,
     required this.onDelete, // ✅ إضافة
   });
@@ -369,7 +368,7 @@ class _AddPlatformAdminDialogState extends ConsumerState<_AddPlatformAdminDialog
               AppTextField(controller: _passwordCtrl, label: 'كلمة المرور', obscureText: true, validator: (v) => v!.length >= 6 ? null : '6 أحرف على الأقل'),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                initialValue: _role, 
+                initialValue: _role,
                 decoration: const InputDecoration(labelText: 'الدور', border: OutlineInputBorder()),
                 items: const [
                   DropdownMenuItem(value: 'staff', child: Text('موظف منصة')),

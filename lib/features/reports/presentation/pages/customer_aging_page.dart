@@ -212,6 +212,7 @@ class _AgingBody extends StatelessWidget {
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
         _TotalsCard(report: report, money: money),

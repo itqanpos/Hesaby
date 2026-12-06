@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/employee_advance.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../providers/payroll_providers.dart';
@@ -94,12 +95,7 @@ class AdvancesPage extends ConsumerWidget {
               ref.read(onlyOpenAdvancesProvider.notifier).toggle();
             },
           ),
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () =>
-                ref.read(advancesProvider.notifier).refresh(),
-          ),
+
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -107,7 +103,11 @@ class AdvancesPage extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('سلفة جديدة'),
       ),
-      body: async.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          await ref.read(advancesProvider.notifier).refresh();
+        },
+        child: async.when(
         loading: () => const AppLoader(),
         error: (Object e, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل السلف',
@@ -155,7 +155,7 @@ class AdvancesPage extends ConsumerWidget {
                           onPressed: () => _openForm(context),
                         ),
                       )
-                    : ListView.separated(
+                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 90),
                         itemCount: all.length,
                         separatorBuilder: (_, __) =>
@@ -173,6 +173,7 @@ class AdvancesPage extends ConsumerWidget {
             ],
           );
         },
+      ),
       ),
     );
   }

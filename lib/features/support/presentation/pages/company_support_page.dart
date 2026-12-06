@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 
 // ============================================================================
@@ -121,7 +122,12 @@ class CompanySupportPage extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('تذكرة جديدة'),
       ),
-      body: asyncTickets.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(companyTicketsProvider);
+          await ref.read(companyTicketsProvider.future);
+        },
+        child: asyncTickets.when(
         loading: () => const AppLoader(),
         error: (Object e, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل التذاكر',
@@ -147,6 +153,7 @@ class CompanySupportPage extends ConsumerWidget {
             },
           );
         },
+      ),
       ),
     );
   }

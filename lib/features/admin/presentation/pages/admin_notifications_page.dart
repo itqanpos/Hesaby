@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 
 // ============================================================================
 // Provider
@@ -66,7 +67,12 @@ class AdminNotificationsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('الإشعارات')),
-      body: asyncNotifs.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(notificationsProvider);
+          await ref.read(notificationsProvider.future);
+        },
+        child: asyncNotifs.when(
         loading: () => const AppLoader(),
         error: (Object e, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل الإشعارات',
@@ -89,6 +95,7 @@ class AdminNotificationsPage extends ConsumerWidget {
             itemBuilder: (context, i) => _NotificationTile(notification: notifs[i]),
           );
         },
+      ),
       ),
     );
   }

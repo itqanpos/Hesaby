@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/branch.dart';
 import '../../domain/repositories/company_repository.dart';
 import '../providers/company_context_provider.dart';
@@ -52,7 +53,12 @@ class BranchesPage extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('إضافة فرع'),
       ),
-      body: branchesAsync.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(companyAllBranchesProvider);
+          await ref.read(companyAllBranchesProvider.future);
+        },
+        child: branchesAsync.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل الفروع',
@@ -101,6 +107,7 @@ class BranchesPage extends ConsumerWidget {
             },
           );
         },
+      ),
       ),
     );
   }

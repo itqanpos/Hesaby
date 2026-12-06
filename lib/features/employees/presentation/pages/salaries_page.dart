@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/employee_advance.dart';
 import '../../domain/entities/employee_salary.dart';
@@ -75,11 +76,11 @@ class SalariesPage extends ConsumerWidget {
     // ✅ حساب إجمالي السلف المتاحة لكل موظف
     final List<EmployeeAdvance> allAdvances =
         ref.read(advancesProvider).valueOrNull ?? const <EmployeeAdvance>[];
-    
+
     final Map<String, double> employeeAdvances = <String, double>{};
     for (final EmployeeAdvance a in allAdvances) {
       if (!a.isFullyDeducted) {
-        employeeAdvances[a.employeeId] = 
+        employeeAdvances[a.employeeId] =
             (employeeAdvances[a.employeeId] ?? 0) + a.remainingAmount;
       }
     }
@@ -185,17 +186,6 @@ class SalariesPage extends ConsumerWidget {
     return AppShell(
       appBar: AppBar(
         title: const Text('الرواتب'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref.read(salariesProvider.notifier).refresh();
-              ref.invalidate(employeesProvider);
-              ref.invalidate(advancesProvider);
-            },
-          ),
-        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: anyLoading
@@ -204,7 +194,13 @@ class SalariesPage extends ConsumerWidget {
         icon: const Icon(Icons.auto_awesome),
         label: const Text('توليد المسودات'),
       ),
-      body: Builder(
+      body: PullToRefresh(
+        onRefresh: () async {
+          await ref.read(salariesProvider.notifier).refresh();
+          ref.invalidate(employeesProvider);
+          ref.invalidate(advancesProvider);
+        },
+        child: Builder(
         builder: (BuildContext context) {
           if (anyLoading) return const AppLoader();
           if (firstError != null) {
@@ -285,7 +281,7 @@ class SalariesPage extends ConsumerWidget {
                           onPressed: () => _generateDrafts(context, ref),
                         ),
                       )
-                    : ListView.separated(
+                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 90),
                         itemCount: salaries.length,
                         separatorBuilder: (_, __) =>
@@ -308,6 +304,7 @@ class SalariesPage extends ConsumerWidget {
             ],
           );
         },
+      ),
       ),
     );
   }

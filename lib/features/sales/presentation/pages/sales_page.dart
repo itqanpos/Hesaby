@@ -251,11 +251,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         title: const Text('فواتير البيع'),
         actions: <Widget>[
           const PendingOperationsBadge(),
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: anyLoading ? null : _refresh,
-            icon: const Icon(Icons.refresh),
-          ),
+
           IconButton(
             tooltip: 'بيع جديد (نقطة البيع)',
             onPressed: anyLoading || firstError != null || branchId == null

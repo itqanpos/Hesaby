@@ -23,7 +23,6 @@ class StatementReconciliationBanner extends StatelessWidget {
   const StatementReconciliationBanner({
     required this.storedBalance,
     required this.computedBalance,
-    this.onRefresh,
     super.key,
   });
 
@@ -32,9 +31,6 @@ class StatementReconciliationBanner extends StatelessWidget {
 
   /// The balance recomputed from the statement entries — authoritative.
   final double computedBalance;
-
-  /// Optional refresh callback (usually the page's own `_refresh`).
-  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -83,11 +79,6 @@ class StatementReconciliationBanner extends StatelessWidget {
               ],
             ),
           ),
-          if (onRefresh != null)
-            TextButton(
-              onPressed: () => onRefresh!(),
-              child: const Text('تحديث'),
-            ),
         ],
       ),
     );

@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/repositories/category_repository.dart';
 import '../providers/category_providers.dart';
@@ -39,7 +40,12 @@ class CategoriesPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: categoriesAsync.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(categoriesProvider);
+          await ref.read(categoriesProvider.future);
+        },
+        child: categoriesAsync.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل التصنيفات',
@@ -77,6 +83,7 @@ class CategoriesPage extends ConsumerWidget {
             },
           );
         },
+      ),
       ),
     );
   }

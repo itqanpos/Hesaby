@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../providers/sales_providers.dart';
@@ -49,7 +50,12 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           ),
         ],
       ),
-      body: customersAsync.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(customersProvider);
+          await ref.read(customersProvider.future);
+        },
+        child: customersAsync.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل العملاء',
@@ -120,6 +126,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
             ],
           );
         },
+      ),
       ),
     );
   }

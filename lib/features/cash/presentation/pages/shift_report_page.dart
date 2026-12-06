@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart' show ReceiptPaperSize;
@@ -122,7 +123,13 @@ class ShiftReportPage extends ConsumerWidget {
 
     return AppShell(
       appBar: AppBar(title: const Text('تقرير الوردية')),
-      body: shiftAsync.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(shiftByIdProvider(shiftId));
+          ref.invalidate(shiftTransactionsProvider(shiftId));
+          await ref.read(shiftTransactionsProvider(shiftId).future);
+        },
+        child: shiftAsync.when(
         loading: () => const AppLoader(),
         error: (e, _) => AppErrorView(
           title: 'تعذّر تحميل الوردية',
@@ -152,6 +159,7 @@ class ShiftReportPage extends ConsumerWidget {
           final cashierName = memberAsync.valueOrNull?.displayName ?? 'موظف';
 
           return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
               _SummaryCard(
@@ -182,6 +190,7 @@ class ShiftReportPage extends ConsumerWidget {
             ],
           );
         },
+      ),
       ),
     );
   }

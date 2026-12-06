@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/repositories/expense_repository.dart';
 import '../providers/expense_providers.dart';
@@ -119,12 +120,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               onPressed: () =>
                   ref.read(expenseFilterProvider.notifier).clear(),
             ),
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () =>
-                ref.read(expensesProvider.notifier).refresh(),
-          ),
+
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -132,7 +128,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         icon: const Icon(Icons.receipt_long_outlined),
         label: const Text('مصروف جديد'),
       ),
-      body: async.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          await ref.read(expensesProvider.notifier).refresh();
+        },
+        child: async.when(
         loading: () => const AppLoader(),
         error: (Object e, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل المصروفات',
@@ -192,7 +192,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               )
                             : null,
                       )
-                    : ListView.separated(
+                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 90),
                         itemCount: filtered.length,
                         separatorBuilder: (_, __) =>
@@ -210,6 +210,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             ],
           );
         },
+      ),
       ),
     );
   }

@@ -84,7 +84,6 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
     return AppShell(
       appBar: AppBar(
         title: const Text('الخزنة'),
-        actions: [IconButton(tooltip: 'تحديث', icon: const Icon(Icons.refresh), onPressed: anyLoading ? null : _refresh)],
       ),
       body: Builder(
         builder: (context) {

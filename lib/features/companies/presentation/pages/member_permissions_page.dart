@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/company_member.dart';
 import '../../domain/entities/member_permission.dart';
 import '../../domain/repositories/company_members_repository.dart';
@@ -161,7 +162,12 @@ class _MemberPermissionsPageState
           ),
         ],
       ),
-      body: membersAsync.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(membersProvider);
+          await ref.read(membersProvider.future);
+        },
+        child: membersAsync.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل الأعضاء',
@@ -208,6 +214,7 @@ class _MemberPermissionsPageState
             ],
           );
         },
+      ),
       ),
     );
   }

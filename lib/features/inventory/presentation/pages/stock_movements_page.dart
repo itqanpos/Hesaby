@@ -9,6 +9,7 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -48,10 +49,6 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
     if (branchId == null) {
       return AppShell(
         appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.pop(),
-          ),
           title: const Text('سجل الحركات'),
         ),
         body: const AppEmptyView(
@@ -73,24 +70,15 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
 
     return AppShell(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
         title: const Text('سجل الحركات'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: anyLoading
-                ? null
-                : () => ref
-                    .read(stockMovementsProvider(branchId).notifier)
-                    .refresh(),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
       ),
-      body: Builder(
+      body: PullToRefresh(
+        onRefresh: () async {
+          await ref
+              .read(stockMovementsProvider(branchId).notifier)
+              .refresh();
+        },
+        child: Builder(
         builder: (BuildContext context) {
           if (anyLoading) {
             return const AppLoader();
@@ -165,7 +153,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
                                 ? 'لم تُسجَّل أي حركة مخزون في هذا الفرع بعد.'
                                 : 'لم تُسجَّل أي حركة لهذا المنتج في هذا الفرع بعد.',
                       )
-                    : ListView.separated(
+                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         itemCount: movements.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -183,6 +171,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
             ],
           );
         },
+      ),
       ),
     );
   }

@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -146,17 +147,6 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       appBar: AppBar(
         title: const Text('المرتجعات'),
         actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: anyLoading
-                ? null
-                : () {
-                    ref.invalidate(returnsProvider);
-                    ref.invalidate(customersProvider);
-                    ref.invalidate(salesProvider);
-                  },
-          ),
           // ✅ المدخل الجديد: زر إنشاء مرتجع
           IconButton(
             tooltip: 'مرتجع جديد',
@@ -165,7 +155,13 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
           ),
         ],
       ),
-      body: Builder(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(returnsProvider);
+          ref.invalidate(customersProvider);
+          ref.invalidate(salesProvider);
+        },
+        child: Builder(
         builder: (BuildContext context) {
           if (anyLoading) {
             return const AppLoader();
@@ -270,7 +266,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                                   )
                                 : null,
                           )
-                        : ListView.separated(
+                        : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.only(bottom: 24),
                             itemCount: filtered.length,
                             separatorBuilder: (_, __) =>
@@ -299,6 +295,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
             ],
           );
         },
+      ),
       ),
     );
   }

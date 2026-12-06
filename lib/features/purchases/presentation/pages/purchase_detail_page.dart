@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -51,11 +52,6 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
     if (id == null || id.isEmpty) {
       return AppShell(
         appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'رجوع',
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.pop(),
-          ),
           title: const Text('تفاصيل الفاتورة'),
         ),
         body: const AppEmptyView(
@@ -94,11 +90,6 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
 
     return AppShell(
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'رجوع',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
         title: const Text('تفاصيل الفاتورة'),
         actions: <Widget>[
           IconButton(
@@ -108,20 +99,16 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                 : () => _print(context),
             icon: const Icon(Icons.print_outlined),
           ),
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: anyLoading || _isActing
-                ? null
-                : () {
-                    ref.invalidate(purchasesProvider);
-                    ref.invalidate(purchaseItemsProvider(id));
-                    ref.invalidate(supplierPaymentsForPurchaseProvider(id));
-                  },
-            icon: const Icon(Icons.refresh),
-          ),
+
         ],
       ),
-      body: Builder(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(purchasesProvider);
+          ref.invalidate(purchaseItemsProvider(id));
+          ref.invalidate(supplierPaymentsForPurchaseProvider(id));
+        },
+        child: Builder(
         builder: (BuildContext context) {
           if (anyLoading) {
             return const AppLoader();
@@ -179,13 +166,13 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
           // ⬇️ الإصلاح: منع حساب الدفعة الأولية مرتين
           final bool hasAutoInitialPayment = payments.any((p) => p.notes == 'دفعة عند الإنشاء');
           final double dbPaymentsSum = payments.fold<double>(0, (s, p) => s + p.amount);
-          
+
           // إذا كانت الدفعة موجودة في الجدول (البيانات الحديثة)، نعتمد على مجموع الجدول فقط.
           // إذا لم تكن موجودة (بيانات قديمة)، نضيف purchase.paidAmount.
-          final double totalPaid = hasAutoInitialPayment 
-              ? dbPaymentsSum 
+          final double totalPaid = hasAutoInitialPayment
+              ? dbPaymentsSum
               : purchase.paidAmount + dbPaymentsSum;
-              
+
           final double remaining =
               (purchase.total - totalPaid).clamp(0.0, double.infinity);
 
@@ -194,7 +181,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
               .where((p) => p.notes != 'دفعة عند الإنشاء')
               .toList();
 
-          return SingleChildScrollView(
+          return SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -240,6 +227,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
             ),
           );
         },
+      ),
       ),
     );
   }
