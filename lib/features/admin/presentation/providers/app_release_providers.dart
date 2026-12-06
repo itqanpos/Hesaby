@@ -93,7 +93,8 @@ final updateAvailableProvider = FutureProvider<UpdateInfo>((ref) async {
       latest: latest,
       currentBuildNumber: currentBuild,
     );
-  } catch (_) {
+  } on Object catch (error, stackTrace) {
+    AppLogger.error('Failed to compute update availability', error, stackTrace);
     return const UpdateInfo.noUpdate();
   }
 });
