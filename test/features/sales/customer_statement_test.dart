@@ -1,0 +1,192 @@
+// test/features/sales/customer_statement_test.dart
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:hesabi/core/money/money.dart';
+import 'package:hesabi/features/sales/domain/entities/customer_statement.dart';
+import 'package:hesabi/features/sales/domain/entities/sale_entities.dart';
+
+/// The customer statement is what the shop shows a customer who disputes his
+/// balance, so the running balance and the totals are pinned here.
+void main() {
+  final Customer customer = Customer(
+    id: 'customer-1',
+    companyId: 'company-1',
+    name: 'عميل تجريبي',
+    balance: 0,
+    isActive: true,
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+  );
+
+  CustomerStatementEntry entry({
+    required String id,
+    required String type,
+    required DateTime date,
+    double debit = 0,
+    double credit = 0,
+  }) {
+    return CustomerStatementEntry(
+      id: id,
+      type: type,
+      date: date,
+      debit: debit,
+      credit: credit,
+    );
+  }
+
+  test('a sale raises the balance and a payment lowers it', () {
+    final CustomerStatement statement = CustomerStatement.build(
+      customer: customer,
+      openingBalance: 100,
+      entries: <CustomerStatementEntry>[
+        entry(
+          id: 'sale-1',
+          type: StatementEntryType.sale,
+          date: DateTime.utc(2026, 2, 1),
+          debit: 50,
+        ),
+        entry(
+          id: 'payment-1',
+          type: StatementEntryType.payment,
+          date: DateTime.utc(2026, 2, 2),
+          credit: 30,
+        ),
+      ],
+    );
+
+    expect(statement.entries.first.balanceAfter, 150);
+    expect(statement.entries.last.balanceAfter, 120);
+    expect(statement.closingBalance, 120);
+    expect(statement.totalDebit, 50);
+    expect(statement.totalCredit, 30);
+    expect(statement.isInDebt, isTrue);
+    expect(statement.isSettled, isFalse);
+  });
+
+  test('entries arrive unordered and come back sorted by date', () {
+    final CustomerStatement statement = CustomerStatement.build(
+      customer: customer,
+      openingBalance: 0,
+      entries: <CustomerStatementEntry>[
+        entry(
+          id: 'payment-1',
+          type: StatementEntryType.payment,
+          date: DateTime.utc(2026, 2, 5),
+          credit: 40,
+        ),
+        entry(
+          id: 'sale-1',
+          type: StatementEntryType.sale,
+          date: DateTime.utc(2026, 2, 1),
+          debit: 100,
+        ),
+        entry(
+          id: 'adjustment-1',
+          type: StatementEntryType.adjustment,
+          date: DateTime.utc(2026, 2, 3),
+          credit: 10,
+        ),
+      ],
+    );
+
+    expect(
+      statement.entries.map((CustomerStatementEntry e) => e.id).toList(),
+      <String>['sale-1', 'adjustment-1', 'payment-1'],
+    );
+    expect(
+      statement.entries.map((CustomerStatementEntry e) => e.balanceAfter),
+      <double>[100, 90, 50],
+    );
+    expect(statement.closingBalance, 50);
+  });
+
+  test('two entries on the same day are ordered by id', () {
+    final DateTime sameDay = DateTime.utc(2026, 3, 1);
+
+    final CustomerStatement statement = CustomerStatement.build(
+      customer: customer,
+      openingBalance: 0,
+      entries: <CustomerStatementEntry>[
+        entry(
+          id: 'b-sale',
+          type: StatementEntryType.sale,
+          date: sameDay,
+          debit: 20,
+        ),
+        entry(
+          id: 'a-sale',
+          type: StatementEntryType.sale,
+          date: sameDay,
+          debit: 10,
+        ),
+      ],
+    );
+
+    expect(
+      statement.entries.map((CustomerStatementEntry e) => e.id).toList(),
+      <String>['a-sale', 'b-sale'],
+    );
+    expect(statement.closingBalance, 30);
+  });
+
+  test('totals stay exact with decimal amounts', () {
+    final CustomerStatement statement = CustomerStatement.build(
+      customer: customer,
+      openingBalance: 0,
+      entries: <CustomerStatementEntry>[
+        entry(
+          id: 'sale-1',
+          type: StatementEntryType.sale,
+          date: DateTime.utc(2026, 2, 1),
+          debit: 0.1,
+        ),
+        entry(
+          id: 'sale-2',
+          type: StatementEntryType.sale,
+          date: DateTime.utc(2026, 2, 2),
+          debit: 0.2,
+        ),
+      ],
+    );
+
+    // The totals go through Money, so they are exact.
+    expect(statement.totalDebit, Money.parseOrZero('0.3').toDouble());
+    // The running balance is plain double arithmetic; it is only used for
+    // display and never for storing a balance.
+    expect(statement.closingBalance, 0.1 + 0.2);
+  });
+
+  test('an overpayment settles the account with a credit balance', () {
+    final CustomerStatement statement = CustomerStatement.build(
+      customer: customer,
+      openingBalance: 50,
+      entries: <CustomerStatementEntry>[
+        entry(
+          id: 'payment-1',
+          type: StatementEntryType.payment,
+          date: DateTime.utc(2026, 2, 1),
+          credit: 80,
+        ),
+      ],
+    );
+
+    expect(statement.closingBalance, -30);
+    expect(statement.isSettled, isTrue);
+    expect(statement.isInDebt, isFalse);
+  });
+
+  test('no entries keeps the opening balance', () {
+    final CustomerStatement statement = CustomerStatement.build(
+      customer: customer,
+      openingBalance: 75,
+      entries: const <CustomerStatementEntry>[],
+    );
+
+    expect(statement.isEmpty, isTrue);
+    expect(statement.entryCount, 0);
+    expect(statement.closingBalance, 75);
+    expect(statement.totalDebit, 0);
+    expect(statement.totalCredit, 0);
+  });
+}
