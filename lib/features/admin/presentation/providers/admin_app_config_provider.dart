@@ -1,111 +1,56 @@
 // lib/features/admin/presentation/providers/admin_app_config_provider.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/utils/logger.dart';
 
-class AppConfig {
-  const AppConfig({
-    required this.maintenanceMode,
-    required this.maintenanceMessage,
-    required this.announcementVisible,
-    required this.announcementText,
-    required this.announcementSeverity,
-    required this.featureFlags,
-  });
+import '../../data/models/admin_app_config.dart';
+import '../../data/repositories/admin_app_config_repository.dart';
 
-  final bool maintenanceMode;
-  final String maintenanceMessage;
-  final bool announcementVisible;
-  final String announcementText;
-  final String announcementSeverity; // 'info', 'warning', 'critical'
-  final Map<String, dynamic> featureFlags;
+// The model used to live in this file; re-exported so the screens that
+// import the provider keep seeing it.
+export '../../data/models/admin_app_config.dart';
 
-  /// Safe defaults — used when the config cannot be fetched.
-  /// Everything is off, no announcement, all features enabled.
-  factory AppConfig.defaults() {
-    return const AppConfig(
-      maintenanceMode: false,
-      maintenanceMessage: '',
-      announcementVisible: false,
-      announcementText: '',
-      announcementSeverity: 'info',
-      featureFlags: <String, dynamic>{},
-    );
-  }
+final Provider<AdminAppConfigRepository?> adminAppConfigRepositoryProvider =
+    Provider<AdminAppConfigRepository?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  return client == null ? null : AdminAppConfigRepository(client);
+});
 
-  factory AppConfig.fromMap(Map<String, dynamic> map) {
-    return AppConfig(
-      maintenanceMode: map['maintenance_mode'] as bool? ?? false,
-      maintenanceMessage: map['maintenance_message'] as String? ?? '',
-      announcementVisible: map['announcement_visible'] as bool? ?? false,
-      announcementText: map['announcement_text'] as String? ?? '',
-      announcementSeverity: map['announcement_severity'] as String? ?? 'info',
-      featureFlags: (map['feature_flags'] as Map<String, dynamic>?) ?? {},
-    );
-  }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'maintenance_mode': maintenanceMode,
-      'maintenance_message': maintenanceMessage,
-      'announcement_visible': announcementVisible,
-      'announcement_text': announcementText,
-      'announcement_severity': announcementSeverity,
-      'feature_flags': featureFlags,
-    };
-  }
-}
-
-class AppConfigNotifier extends AsyncNotifier<AppConfig> {
+class AppConfigNotifier extends AsyncNotifier<AdminAppConfig> {
   @override
-  Future<AppConfig> build() async {
-    try {
-      final SupabaseClient? client = ref.watch(supabaseClientProvider);
-      if (client == null) {
-        AppLogger.warning(
-          'app_config unavailable: Supabase is not configured. Using defaults.',
-        );
-        return AppConfig.defaults();
-      }
-      final response = await client
-          .from('app_config')
-          .select()
-          .eq('id', 'singleton')
-          .single()
-          .timeout(const Duration(seconds: 5));
-
-      return AppConfig.fromMap(response);
-    } on Object catch (error, stackTrace) {
-      // Do not block the app if the config cannot be fetched.
-      // Return safe defaults so the user can still use the app.
+  Future<AdminAppConfig> build() async {
+    final AdminAppConfigRepository? repository =
+        ref.watch(adminAppConfigRepositoryProvider);
+    if (repository == null) {
       AppLogger.warning(
-        'Failed to load app_config (non-fatal). Using defaults.',
+        'app_config unavailable: Supabase is not configured. Using defaults.',
       );
-      AppLogger.error('app_config load failed', error, stackTrace);
-      return AppConfig.defaults();
+      return AdminAppConfig.defaults();
     }
+
+    // fetch() answers null both when the row is missing and when the read
+    // failed, and logs the failure. Defaults keep the app usable either way.
+    return await repository.fetch() ?? AdminAppConfig.defaults();
   }
 
-  Future<void> save(AppConfig config) async {
-    final SupabaseClient? client = ref.watch(supabaseClientProvider);
-    if (client == null) {
+  Future<void> save(AdminAppConfig config) async {
+    final AdminAppConfigRepository? repository =
+        ref.read(adminAppConfigRepositoryProvider);
+    if (repository == null) {
       throw StateError('Supabase client is not initialised.');
     }
-    await client
-        .from('app_config')
-        .update(config.toMap())
-        .eq('id', 'singleton');
+
+    await repository.save(config);
 
     // تحديث الحالة فوراً بعد الحفظ
-    state = AsyncData<AppConfig>(config);
+    state = AsyncData<AdminAppConfig>(config);
   }
 }
 
-final AsyncNotifierProvider<AppConfigNotifier, AppConfig>
+final AsyncNotifierProvider<AppConfigNotifier, AdminAppConfig>
     adminAppConfigProvider =
-    AsyncNotifierProvider<AppConfigNotifier, AppConfig>(
+    AsyncNotifierProvider<AppConfigNotifier, AdminAppConfig>(
   AppConfigNotifier.new,
 );

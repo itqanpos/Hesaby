@@ -740,7 +740,7 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
     }
   });
 
-  ref.listen<AsyncValue<AppConfig>>(adminAppConfigProvider, (prev, next) {
+  ref.listen<AsyncValue<AdminAppConfig>>(adminAppConfigProvider, (prev, next) {
     if (prev?.valueOrNull?.featureFlags != next.valueOrNull?.featureFlags) {
       router.refresh();
     }
