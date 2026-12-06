@@ -1,8 +1,9 @@
 // lib/features/reports/presentation/providers/reports_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -29,12 +30,7 @@ import '../../domain/repositories/reports_repository.dart';
 
 final Provider<ReportsRepository> reportsRepositoryProvider =
     Provider<ReportsRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return ReportsRepositoryImpl(ReportsRemoteDataSource(client));
 });
 

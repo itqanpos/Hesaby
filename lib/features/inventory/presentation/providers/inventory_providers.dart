@@ -2,8 +2,9 @@
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -25,12 +26,7 @@ import '../../domain/repositories/inventory_repository.dart';
 /// The application's inventory repository.
 final Provider<InventoryRepository> inventoryRepositoryProvider =
     Provider<InventoryRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return InventoryRepositoryImpl(InventoryRemoteDataSource(client));
 });
 
