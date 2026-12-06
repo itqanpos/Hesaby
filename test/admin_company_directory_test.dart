@@ -170,9 +170,10 @@ void main() {
       expect(params['p_plan_name'], 'اشتراك شهري');
       expect(params['p_amount'], 150);
       expect(params['p_expiry_date'], '2027-01-05T00:00:00.000Z');
-      expect(params['p_tier'], isNull);
-      expect(params.containsKey('p_tier'), isTrue,
-          reason: 'the key must be present so the RPC gets an explicit null');
+      // The key must be absent, not null: PostgREST matches the function by
+      // the parameter names it receives, so an explicit null would make the
+      // call unresolvable on a database without migration 008.
+      expect(params.containsKey('p_tier'), isFalse);
     });
 
     test('carries the tier the operator picked', () {
