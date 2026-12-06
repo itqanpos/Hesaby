@@ -3,6 +3,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/money/money.dart';
+
 /// Status of a salary record (derived: unpaid if `paidAt` is null).
 enum SalaryStatus {
   unpaid,
@@ -62,14 +64,20 @@ class EmployeeSalary extends Equatable {
       isPaid ? SalaryStatus.paid : SalaryStatus.unpaid;
 
   /// Computes the net from the components — used before insert.
+  ///
+  /// Computed in [Money] so the total carries no floating-point residue, and
+  /// never negative: deductions beyond the pay are not carried as a debt here.
   static double computeNet({
     required double base,
     required double bonuses,
     required double deductions,
     required double advancesDeducted,
   }) {
-    final double net = base + bonuses - deductions - advancesDeducted;
-    return net < 0 ? 0 : net;
+    final Money net = Money.fromDouble(base) +
+        Money.fromDouble(bonuses) -
+        Money.fromDouble(deductions) -
+        Money.fromDouble(advancesDeducted);
+    return net.nonNegative.toDouble();
   }
 
   @override
