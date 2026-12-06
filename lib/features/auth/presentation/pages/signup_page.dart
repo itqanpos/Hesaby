@@ -101,24 +101,27 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     }
   }
 
+  /// Arabic message for a typed auth failure.
+  ///
+  /// The repository classifies the failure, so the page no longer matches
+  /// on English strings from the provider.
   String _mapAuthError(AuthException e) {
-    final String msg = e.message.toLowerCase();
-    if (msg.contains('already registered') ||
-        msg.contains('user already') ||
-        msg.contains('already exists')) {
-      return 'هذا البريد مسجل بالفعل. جرّب تسجيل الدخول.';
-    }
-    if (msg.contains('password') &&
-        (msg.contains('weak') || msg.contains('short'))) {
-      return 'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل.';
-    }
-    if (msg.contains('invalid email') || msg.contains('email address')) {
-      return 'البريد الإلكتروني غير صحيح.';
-    }
-    if (msg.contains('rate limit')) {
-      return 'محاولات كثيرة. يرجى الانتظار دقيقة والمحاولة مجدداً.';
-    }
-    return e.message;
+    return switch (e.type) {
+      AuthFailureType.emailAlreadyInUse =>
+        'هذا البريد مسجل بالفعل. جرّب تسجيل الدخول.',
+      AuthFailureType.weakPassword =>
+        'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل.',
+      AuthFailureType.tooManyRequests =>
+        'محاولات كثيرة. يرجى الانتظار دقيقة والمحاولة مجدداً.',
+      AuthFailureType.emailNotConfirmed =>
+        'البريد الإلكتروني محتاج تأكيد. راجع بريدك.',
+      AuthFailureType.network =>
+        'تعذّر الاتصال. تحقّق من الإنترنت وحاول مرة أخرى.',
+      AuthFailureType.invalidCredentials ||
+      AuthFailureType.userNotFound ||
+      AuthFailureType.unknown =>
+        'تعذّر إنشاء الحساب. تحقّق من البيانات وحاول مرة أخرى.',
+    };
   }
 
   @override
