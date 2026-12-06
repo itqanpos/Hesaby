@@ -2,8 +2,9 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+    show SupabaseClient;
 
+import '../../../../core/network/supabase_client_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/repositories/user_profile_repository_impl.dart';
 import '../../domain/entities/user_profile.dart';
@@ -12,12 +13,7 @@ import '../../domain/repositories/user_profile_repository.dart';
 /// The application's user-profile repository.
 final Provider<UserProfileRepository> userProfileRepositoryProvider =
     Provider<UserProfileRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return UserProfileRepositoryImpl(client);
 });
 

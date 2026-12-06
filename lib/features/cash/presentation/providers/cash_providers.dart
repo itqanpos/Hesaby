@@ -1,8 +1,9 @@
 // lib/features/cash/presentation/providers/cash_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 // ✅ تم حذف استيراد company_context_state.dart
@@ -12,12 +13,7 @@ import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 
 final Provider<CashRepository> cashRepositoryProvider = Provider<CashRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return CashRepositoryImpl(CashRemoteDataSource(client));
 });
 
