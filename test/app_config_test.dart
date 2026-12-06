@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/features/admin/presentation/providers/admin_app_config_provider.dart';
 
 void main() {
-  group('AppConfig', () {
+  group('AdminAppConfig', () {
     test('parses map correctly', () {
       final map = {
         'maintenance_mode': true,
@@ -15,7 +15,7 @@ void main() {
         'feature_flags': {'pos': false, 'reports': true},
       };
 
-      final config = AppConfig.fromMap(map);
+      final config = AdminAppConfig.fromMap(map);
 
       expect(config.maintenanceMode, isTrue);
       expect(config.announcementSeverity, 'warning');
@@ -24,7 +24,7 @@ void main() {
     });
 
     test('defaults factory returns safe values', () {
-      final config = AppConfig.defaults();
+      final config = AdminAppConfig.defaults();
       
       expect(config.maintenanceMode, isFalse);
       expect(config.announcementVisible, isFalse);
