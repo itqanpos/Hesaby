@@ -111,7 +111,6 @@ class AdminCompaniesDirectoryRepository {
       now: now,
       currentEnd: currentEnd,
     );
-    final String? expiryIso = expiry?.toUtc().toIso8601String();
     final String note = renewalNote(plan: plan, expiry: expiry);
 
     try {
