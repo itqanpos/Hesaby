@@ -231,9 +231,10 @@ class _RepTargetSheetState extends State<RepTargetSheet> {
                       });
                     },
                   ),
-                const Chip(
-                  label: Text('أنواع تانية — قريبًا'),
-                  isEnabled: false,
+                ChoiceChip(
+                  label: const Text('أنواع تانية — قريبًا'),
+                  selected: false,
+                  onSelected: null,
                 ),
               ],
             ),
