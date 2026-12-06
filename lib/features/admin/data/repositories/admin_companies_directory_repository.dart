@@ -104,25 +104,24 @@ class AdminCompaniesDirectoryRepository {
     required AdminSubscriptionPlan plan,
     required DateTime now,
     DateTime? currentEnd,
+    String? tier,
   }) async {
     final DateTime? expiry = subscriptionExpiryFor(
       plan: plan,
       now: now,
       currentEnd: currentEnd,
     );
-    final String? expiryIso = expiry?.toUtc().toIso8601String();
     final String note = renewalNote(plan: plan, expiry: expiry);
 
     try {
       await _client.rpc(
         'admin_renew_subscription',
-        params: <String, dynamic>{
-          'p_company_id': companyId,
-          'p_plan_id': plan.id,
-          'p_plan_name': plan.label,
-          'p_amount': plan.price,
-          'p_expiry_date': expiryIso,
-        },
+        params: renewalRpcParams(
+          companyId: companyId,
+          plan: plan,
+          expiry: expiry,
+          tier: tier,
+        ),
       );
       return;
     } catch (error, stackTrace) {

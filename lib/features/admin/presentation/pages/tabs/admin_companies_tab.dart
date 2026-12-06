@@ -301,6 +301,19 @@ class _RenewSubscriptionDialogState extends ConsumerState<_RenewSubscriptionDial
   bool _isLoading = false;
   String? _error;
 
+  /// The tier written to `companies.plan_id`: 'basic', 'pro', or null for
+  /// "leave whatever is there". Starts on the company's current tier so a
+  /// renewal never silently drops it, and stays null when the company has none
+  /// (a null plan_id shows the plan from `billing_cycle`, which is correct).
+  String? _tier;
+
+  @override
+  void initState() {
+    super.initState();
+    final String? current = widget.company.planId;
+    _tier = (current == 'basic' || current == 'pro') ? current : null;
+  }
+
   Future<void> _submit() async {
     final String? planId = _selectedPlanId;
     if (planId == null) {
@@ -337,6 +350,7 @@ class _RenewSubscriptionDialogState extends ConsumerState<_RenewSubscriptionDial
             plan: plan,
             now: DateTime.now(),
             currentEnd: widget.company.subscriptionEnd,
+            tier: _tier,
           );
 
       if (!mounted) return;
@@ -348,6 +362,54 @@ class _RenewSubscriptionDialogState extends ConsumerState<_RenewSubscriptionDial
         _error = error.message;
       });
     }
+  }
+
+  /// Tier picker: the level the customer's account shows.
+  ///
+  /// "بدون تغيير" keeps `plan_id` exactly as it is, which is what every
+  /// renewal did before this control existed.
+  Widget _tierPicker(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    const List<({String? value, String label})> options =
+        <({String? value, String label})>[
+      (value: null, label: 'بدون تغيير'),
+      (value: 'basic', label: 'الأساسية'),
+      (value: 'pro', label: 'برو'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'مستوى الباقة',
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final ({String? value, String label}) option in options)
+              ChoiceChip(
+                label: Text(option.label),
+                selected: _tier == option.value,
+                onSelected: (_) => setState(() => _tier = option.value),
+                visualDensity: VisualDensity.compact,
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'الباقة',
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+      ],
+    );
   }
 
   @override
@@ -365,7 +427,19 @@ class _RenewSubscriptionDialogState extends ConsumerState<_RenewSubscriptionDial
             // ⬇️ استخدام RadioGroup بدلاً من RadioListTile
             return Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _tierPicker(context),
+                if (plans.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'لا توجد باقات اشتراك معرّفة. أضف باقة من إعدادات المنصة قبل التجديد.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
                 RadioGroup<String>(
                   groupValue: _selectedPlanId,
                   onChanged: (String? value) => setState(() => _selectedPlanId = value),
