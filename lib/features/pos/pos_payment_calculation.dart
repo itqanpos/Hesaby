@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/money/money.dart';
-import 'pos_cart.dart';
+import 'domain/entities/pos_cart.dart';
 
 // ============================================================================
 // Payment methods
@@ -88,7 +88,7 @@ class PosPaymentCalculation extends Equatable {
 
   /// Builds a calculation from a live cart.
   factory PosPaymentCalculation.fromCart({
-    required PosCartState cart,
+    required PosCart cart,
     required String method,
     required double inputAmount,
   }) {
