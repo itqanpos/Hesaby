@@ -1,9 +1,7 @@
 -- Read-only. Run after 202612060007.
 
--- 1) The function body must no longer assign plan_id (expect false).
-select position('plan_id' in split_part(pg_get_functiondef(p.oid), 'update public.companies', 2)
-                = 0 as dummy,
-       pg_get_functiondef(p.oid) ilike '%plan_id                 =%' as still_writes_plan_id
+-- 1) Does the function still assign plan_id? Expect false.
+select pg_get_functiondef(p.oid) ~* 'plan_id\s*=\s*p_plan_id' as still_writes_plan_id
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and p.proname = 'admin_renew_subscription';
 
