@@ -27,6 +27,7 @@
 //   independent of the entry shape.
 
 import 'package:flutter/foundation.dart';
+import '../../../../core/money/money.dart';
 
 // ============================================================================
 // Entry kind
@@ -292,15 +293,13 @@ class StatementView {
   bool get hasEntries => entries.isNotEmpty;
   int get entryCount => entries.length;
 
-  double get totalDebit => entries.fold<double>(
-        0,
-        (double sum, StatementEntryView e) => sum + e.debit,
-      );
+  double get totalDebit => Money.sum(
+        entries.map((StatementEntryView e) => e.debit),
+      ).toDouble();
 
-  double get totalCredit => entries.fold<double>(
-        0,
-        (double sum, StatementEntryView e) => sum + e.credit,
-      );
+  double get totalCredit => Money.sum(
+        entries.map((StatementEntryView e) => e.credit),
+      ).toDouble();
 
   /// Whether "we" (the party's perspective) owe more at the end.
   bool get weOwe => closingBalance > 0.01;

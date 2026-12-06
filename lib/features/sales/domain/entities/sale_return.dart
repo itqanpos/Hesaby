@@ -2,6 +2,7 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import '../../../../core/money/money.dart';
 
 // ============================================================================
 // Return status constants
@@ -212,7 +213,8 @@ class SaleReturnItemDraft extends Equatable {
   final double unitPrice;
   final String? notes;
 
-  double get lineTotal => quantity * unitPrice;
+  double get lineTotal =>
+      Money.fromDouble(unitPrice).times(quantity).toDouble();
 
   @override
   List<Object?> get props => <Object?>[

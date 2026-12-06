@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/money/money.dart';
 import 'supplier.dart';
 
 /// Canonical types of a single line in a supplier statement.
@@ -160,15 +161,13 @@ class SupplierStatement extends Equatable {
   bool get hasEntries => entries.isNotEmpty;
   int get entryCount => entries.length;
 
-  double get totalDebit => entries.fold<double>(
-        0,
-        (double s, SupplierStatementEntry e) => s + e.debit,
-      );
+  double get totalDebit => Money.sum(
+        entries.map((SupplierStatementEntry e) => e.debit),
+      ).toDouble();
 
-  double get totalCredit => entries.fold<double>(
-        0,
-        (double s, SupplierStatementEntry e) => s + e.credit,
-      );
+  double get totalCredit => Money.sum(
+        entries.map((SupplierStatementEntry e) => e.credit),
+      ).toDouble();
 
   /// Whether we still owe the supplier at the end of the period.
   bool get isOwedToSupplier => closingBalance > 0;

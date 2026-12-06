@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/money/money.dart';
 import 'sale_entities.dart';
 
 // ============================================================================
@@ -237,15 +238,13 @@ class CustomerStatement extends Equatable {
   bool get hasEntries => entries.isNotEmpty;
   int get entryCount => entries.length;
 
-  double get totalDebit => entries.fold<double>(
-        0,
-        (double sum, CustomerStatementEntry e) => sum + e.debit,
-      );
+  double get totalDebit => Money.sum(
+        entries.map((CustomerStatementEntry e) => e.debit),
+      ).toDouble();
 
-  double get totalCredit => entries.fold<double>(
-        0,
-        (double sum, CustomerStatementEntry e) => sum + e.credit,
-      );
+  double get totalCredit => Money.sum(
+        entries.map((CustomerStatementEntry e) => e.credit),
+      ).toDouble();
 
   /// Whether the customer still owes anything at the end of the period.
   bool get isInDebt => closingBalance > 0;
