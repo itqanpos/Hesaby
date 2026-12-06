@@ -30,6 +30,35 @@ class AdminSubscriptionChoice {
       'action: $action, plan: $planId, cycle: $billingCycle)';
 }
 
+/// What the caller has to do for a chosen action.
+///
+/// The companies page used to treat every action except `cancel` as a renewal,
+/// so "عرض المدفوعات", "رفع الحظر" and "حظر الشركة" each extended the
+/// subscription by 30 days instead of doing what their label says - and the
+/// suspension reason the operator typed was dropped.
+enum AdminActionEffect {
+  renewSubscription,
+  suspendCompany,
+  unsuspendCompany,
+  cancelSubscription,
+  showPayments,
+}
+
+AdminActionEffect effectOf(AdminSubscriptionAction action) {
+  switch (action) {
+    case AdminSubscriptionAction.renew:
+      return AdminActionEffect.renewSubscription;
+    case AdminSubscriptionAction.suspend:
+      return AdminActionEffect.suspendCompany;
+    case AdminSubscriptionAction.unsuspend:
+      return AdminActionEffect.unsuspendCompany;
+    case AdminSubscriptionAction.cancel:
+      return AdminActionEffect.cancelSubscription;
+    case AdminSubscriptionAction.viewPayments:
+      return AdminActionEffect.showPayments;
+  }
+}
+
 /// خيارات دورة الفوترة — مطابقة لـ منطق SQL في admin_update_subscription().
 const List<({String value, String label})> kBillingCycleOptions =
     <({String value, String label})>[

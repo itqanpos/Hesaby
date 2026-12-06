@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/errors/app_exception.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -13,6 +14,8 @@ import '../../../companies/domain/entities/company.dart';
 import '../../../companies/domain/entities/company_subscription.dart';
 import '../../../companies/domain/repositories/company_repository.dart';
 import '../dialogs/admin_company_actions_dialog.dart';
+import '../dialogs/admin_company_payments_dialog.dart';
+import '../providers/admin_companies_directory_providers.dart';
 import '../providers/admin_companies_provider.dart';
 import '../providers/platform_admin_provider.dart';
 
@@ -88,54 +91,84 @@ class _AdminCompaniesPageState extends ConsumerState<AdminCompaniesPage> {
     if (choice == null || !mounted) return;
 
     try {
-      if (choice.action == AdminSubscriptionAction.cancel) {
-        await ref
-            .read(adminCompaniesProvider.notifier)
-            .updateSubscription(
-              companyId: company.id,
-              subscriptionStatus: 'cancelled',
-            );
-      } else {
-        final CompanySubscription sub =
-            CompanySubscription.fromCompany(company);
-        final DateTime now = DateTime.now().toUtc();
-        final DateTime? until = sub.subscribedUntil;
-        final DateTime base = (sub.isActive &&
-                until != null &&
-                until.isAfter(now))
-            ? until
-            : now;
-        final Duration duration = choice.billingCycle == 'yearly'
-            ? const Duration(days: 365)
-            : const Duration(days: 30);
-        await ref
-            .read(adminCompaniesProvider.notifier)
-            .updateSubscription(
-              companyId: company.id,
-              subscriptionStatus: 'active',
-              planId: choice.planId,
-              billingCycle: choice.billingCycle,
-              subscribedUntil: base.add(duration),
-            );
-      }
+      switch (effectOf(choice.action)) {
+        case AdminActionEffect.cancelSubscription:
+          await ref
+              .read(adminCompaniesProvider.notifier)
+              .updateSubscription(
+                companyId: company.id,
+                subscriptionStatus: 'cancelled',
+              );
+          _say('تم إلغاء الاشتراك');
 
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم تحديث الاشتراك')),
-        );
-    } on CompanyException catch (error) {
+        case AdminActionEffect.suspendCompany:
+          await ref
+              .read(adminCompaniesDirectoryRepositoryProvider)
+              .setCompanyActive(
+                companyId: company.id,
+                isActive: false,
+                suspensionReason: choice.reason,
+              );
+          _refreshDirectory();
+          _say('تم إيقاف الشركة');
+
+        case AdminActionEffect.unsuspendCompany:
+          await ref
+              .read(adminCompaniesDirectoryRepositoryProvider)
+              .setCompanyActive(companyId: company.id, isActive: true);
+          _refreshDirectory();
+          _say('تم رفع الحظر');
+
+        case AdminActionEffect.showPayments:
+          await showAdminCompanyPaymentsDialog(
+            context: context,
+            company: company,
+          );
+
+        case AdminActionEffect.renewSubscription:
+          await _renew(company, choice);
+      }
+    } on AppException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_failureMessage(error.type))),
+        SnackBar(content: Text(error.message)),
       );
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Build
-  // ---------------------------------------------------------------------------
+  /// Extends [company]'s subscription for the plan picked in the dialog.
+  Future<void> _renew(Company company, AdminSubscriptionChoice choice) async {
+    final CompanySubscription sub = CompanySubscription.fromCompany(company);
+    final DateTime now = DateTime.now().toUtc();
+    final DateTime? until = sub.subscribedUntil;
+    final DateTime base =
+        (sub.isActive && until != null && until.isAfter(now)) ? until : now;
+    final Duration duration = choice.billingCycle == 'yearly'
+        ? const Duration(days: 365)
+        : const Duration(days: 30);
+
+    await ref.read(adminCompaniesProvider.notifier).updateSubscription(
+          companyId: company.id,
+          subscriptionStatus: 'active',
+          planId: choice.planId,
+          billingCycle: choice.billingCycle,
+          subscribedUntil: base.add(duration),
+        );
+    _say('تم تحديث الاشتراك');
+  }
+
+  /// The companies tab keeps its own list; a suspension changes both.
+  void _refreshDirectory() {
+    ref.invalidate(adminCompaniesProvider);
+    ref.invalidate(adminCompanyDirectoryProvider);
+  }
+
+  void _say(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
