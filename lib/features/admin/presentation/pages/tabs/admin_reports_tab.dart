@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/errors/app_exception.dart';
+import '../../utils/csv_saver.dart';
 
 import '../../../../../shared/widgets/app_button.dart';
 
@@ -83,10 +84,20 @@ class _ReportCardState extends ConsumerState<_ReportCard> {
     setState(() => _isExporting = true);
     try {
       final String csvContent = await _generateCsv();
-      await Clipboard.setData(ClipboardData(text: csvContent));
+      final String stamp = DateTime.now()
+          .toIso8601String()
+          .substring(0, 19)
+          .replaceAll(':', '-');
+      final bool saved = await saveCsvFile('report-$stamp.csv', csvContent);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم نسخ التقرير إلى الحافظة. يمكنك لصقه في Excel أو محرر نصوص.')),
+          SnackBar(
+            content: Text(
+              saved
+                  ? 'تم تنزيل التقرير كملف CSV.'
+                  : 'تم نسخ التقرير إلى الحافظة. يمكنك لصقه في Excel أو محرر نصوص.',
+            ),
+          ),
         );
       }
     } on AppException catch (error) {
