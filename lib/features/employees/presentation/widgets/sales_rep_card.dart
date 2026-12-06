@@ -8,11 +8,13 @@ class SalesRepCard extends StatelessWidget {
     required this.rep,
     required this.onEdit,
     required this.onToggleActive,
+    required this.onTarget,
   });
 
   final SalesRep rep;
   final VoidCallback onEdit;
   final VoidCallback onToggleActive;
+  final VoidCallback onTarget;
 
   @override
   Widget build(BuildContext context) {
@@ -134,8 +136,17 @@ class SalesRepCard extends StatelessWidget {
               onSelected: (String v) {
                 if (v == 'edit') onEdit();
                 if (v == 'toggle') onToggleActive();
+                if (v == 'target') onTarget();
               },
               itemBuilder: (_) => <PopupMenuEntry<String>>[
+                const PopupMenuItem<String>(
+                  value: 'target',
+                  child: ListTile(
+                    leading: Icon(Icons.flag_outlined),
+                    title: Text('الهدف والعمولة'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
                 const PopupMenuItem<String>(
                   value: 'edit',
                   child: ListTile(
