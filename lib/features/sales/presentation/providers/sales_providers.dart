@@ -4,8 +4,9 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -17,45 +18,39 @@ import '../../domain/entities/customer_adjustment.dart';
 import '../../domain/entities/customer_payment.dart';
 import '../../domain/entities/customer_statement.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
 
 final Provider<CustomerRepository> customerRepositoryProvider = Provider<CustomerRepository>((ref) {
-  SupabaseClient? client;
-  try { client = Supabase.instance.client; } on Object { client = null; }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   final CustomerRepository remote = CustomerRepositoryImpl(SalesRemoteDataSource(client));
   return CachedCustomerRepositoryImpl(remote: remote, ref: ref);
 });
 
 final Provider<SalesRepository> salesRepositoryProvider = Provider<SalesRepository>((ref) {
-  SupabaseClient? client;
-  try { client = Supabase.instance.client; } on Object { client = null; }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return SalesRepositoryImpl(SalesRemoteDataSource(client));
 });
 
 final Provider<ReturnsRepository> returnsRepositoryProvider = Provider<ReturnsRepository>((ref) {
-  SupabaseClient? client;
-  try { client = Supabase.instance.client; } on Object { client = null; }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return ReturnsRepositoryImpl(SalesRemoteDataSource(client));
 });
 
-/// Payment rows (`amount`, `payment_method`) recorded against one sale.
+/// Payment rows recorded against one sale, read through the sales repository.
 ///
 /// Receipts need these to print the real payment method; without them the
-/// printed receipt falls back to "آجل" for every sale.
+/// printed receipt falls back to "آجل" for every sale. A failure is logged and
+/// reported as "no payment rows", which keeps the receipt printable.
 final salePaymentsProvider =
-    FutureProvider.family<List<Map<String, dynamic>>, String>(
+    FutureProvider.family<List<SalePayment>, String>(
   (ref, saleId) async {
     try {
-      final SupabaseClient client = Supabase.instance.client;
-      final response = await client
-          .from('sale_payments')
-          .select('amount, payment_method')
-          .eq('sale_id', saleId);
-      return List<Map<String, dynamic>>.from(response);
-    } on Object catch (error, stackTrace) {
+      return await ref.watch(salesRepositoryProvider).listSalePayments(saleId);
+    } on SaleException catch (error, stackTrace) {
       AppLogger.error('Failed to load sale payments', error, stackTrace);
-      return const <Map<String, dynamic>>[];
+      return const <SalePayment>[];
     }
   },
 );

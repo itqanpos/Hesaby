@@ -8,12 +8,14 @@ import '../../domain/entities/customer_adjustment.dart';
 import '../../domain/entities/customer_payment.dart';
 import '../../domain/entities/customer_statement.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../datasources/sales_remote_datasource.dart';
 import '../models/customer_adjustment_model.dart';
 import '../models/customer_payment_model.dart';
 import '../models/sale_models.dart';
+import '../models/sale_payment_model.dart';
 import '../models/sale_return_model.dart';
 
 // ============================================================================
@@ -546,6 +548,31 @@ class SalesRepositoryImpl implements SalesRepository {
       rethrow;
     } on Object catch (error, stackTrace) {
       throw _mapSaleUnknown(error, stackTrace, operation: 'listSaleItems');
+    }
+  }
+
+  @override
+  Future<List<SalePayment>> listSalePayments(String saleId) async {
+    try {
+      final List<SalePaymentModel> models =
+          await _remoteDataSource.listSalePayments(saleId);
+      return models
+          .map((SalePaymentModel model) => model.toEntity())
+          .toList(growable: false);
+    } on FormatException catch (error, stackTrace) {
+      throw _mapSaleInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'listSalePayments',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapSalePostgrest(error, stackTrace, operation: 'listSalePayments');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapSaleAuth(error, stackTrace, operation: 'listSalePayments');
+    } on SaleException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapSaleUnknown(error, stackTrace, operation: 'listSalePayments');
     }
   }
 

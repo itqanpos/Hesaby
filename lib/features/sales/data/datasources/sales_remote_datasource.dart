@@ -8,6 +8,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../models/customer_adjustment_model.dart';
 import '../models/customer_payment_model.dart';
 import '../models/sale_models.dart';
+import '../models/sale_payment_model.dart';
 import '../models/sale_return_model.dart';
 
 /// Thin wrapper around the Supabase queries for `customers`,
@@ -335,6 +336,17 @@ class SalesRemoteDataSource {
         .order('created_at', ascending: true);
 
     return rows.map(SaleItemModel.fromMap).toList(growable: false);
+  }
+
+  Future<List<SalePaymentModel>> listSalePayments(String saleId) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> rows = await client
+        .from('sale_payments')
+        .select('amount, payment_method')
+        .eq('sale_id', saleId);
+
+    return rows.map(SalePaymentModel.fromMap).toList(growable: false);
   }
 
   Future<SaleModel> createSale({

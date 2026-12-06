@@ -7,6 +7,7 @@ import '../entities/customer_adjustment.dart';
 import '../entities/customer_payment.dart';
 import '../entities/customer_statement.dart';
 import '../entities/sale_entities.dart';
+import '../entities/sale_payment.dart';
 import '../entities/sale_return.dart';
 
 // ============================================================================
@@ -168,6 +169,8 @@ abstract interface class SalesRepository {
   Future<Sale> getSale(String saleId);
 
   Future<List<SaleItem>> listSaleItems(String saleId);
+
+  Future<List<SalePayment>> listSalePayments(String saleId);
 
   Future<Sale> createSale({
     required String companyId,

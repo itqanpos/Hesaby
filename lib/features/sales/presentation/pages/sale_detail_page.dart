@@ -16,6 +16,7 @@ import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../dialogs/sale_return_dialog.dart';
@@ -48,7 +49,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final AsyncValue<List<Product>> productsAsync =
         ref.watch(productsProvider);
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
-    final AsyncValue<List<Map<String, dynamic>>> paymentsAsync =
+    final AsyncValue<List<SalePayment>> paymentsAsync =
         ref.watch(salePaymentsProvider(widget.saleId));
 
     final bool anyLoading = salesAsync.isLoading ||
@@ -109,7 +110,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final List<Customer> customers = customersAsync.value ?? const <Customer>[];
     final List<Product> products = productsAsync.value ?? const <Product>[];
     final List<Unit> units = unitsAsync.value ?? const <Unit>[];
-    final List<Map<String, dynamic>> payments = paymentsAsync.value ?? const [];
+    final List<SalePayment> payments = paymentsAsync.value ?? const <SalePayment>[];
 
     final Customer? customer = _findCustomer(customers, sale.customerId);
     final String customerName = customer?.name ?? 'عميل نقدي';
@@ -430,7 +431,7 @@ class _TotalsCard extends StatelessWidget {
   });
 
   final Sale sale;
-  final List<Map<String, dynamic>> payments;
+  final List<SalePayment> payments;
   final Customer? customer;
 
   @override
@@ -489,12 +490,12 @@ class _TotalsCard extends StatelessWidget {
                   
                   if (payments.isNotEmpty) ...[
                     if (payments.length == 1)
-                      _row(scheme, 'طريقة الدفع', _methodLabel(payments.first['payment_method'] as String? ?? 'cash'))
+                      _row(scheme, 'طريقة الدفع', _methodLabel(payments.first.method))
                     else
                       ...payments.map((p) => _row(
                         scheme,
-                        _methodLabel(p['payment_method'] as String? ?? 'cash'), 
-                        AppFormatters.money((p['amount'] as num).toDouble())
+                        _methodLabel(p.method),
+                        AppFormatters.money(p.amount)
                       )),
                   ] else ...[
                     _row(scheme, 'طريقة الدفع', 'آجل'),
