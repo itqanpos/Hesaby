@@ -38,6 +38,10 @@ class _TargetsPageState extends ConsumerState<TargetsPage> {
     final CompanyMember? member = ref.watch(currentMemberProvider).valueOrNull;
     final bool canBrowse =
         member != null && member.hasPermission(MemberPermission.employeesView);
+    // A company with no reps yet has nothing to pick, so the empty state must
+    // say that instead of asking the user to choose from an empty list.
+    final AsyncValue<List<SalesRep>> repsAsync = ref.watch(salesRepsProvider);
+    final List<SalesRep> reps = repsAsync.valueOrNull ?? const <SalesRep>[];
 
     return AppShell(
       appBar: AppBar(title: const Text('الأهداف والعمولات')),
@@ -62,7 +66,12 @@ class _TargetsPageState extends ConsumerState<TargetsPage> {
                 ),
               Expanded(
                 child: repId == null
-                    ? _EmptyTargets(canBrowse: canBrowse)
+                    ? (canBrowse && repsAsync.isLoading && reps.isEmpty
+                        ? const AppLoader()
+                        : _EmptyTargets(
+                            canBrowse: canBrowse,
+                            hasNoReps: canBrowse && reps.isEmpty,
+                          ))
                     : _RepTargetsView(repId: repId),
               ),
             ],
@@ -74,12 +83,23 @@ class _TargetsPageState extends ConsumerState<TargetsPage> {
 }
 
 class _EmptyTargets extends StatelessWidget {
-  const _EmptyTargets({required this.canBrowse});
+  const _EmptyTargets({required this.canBrowse, this.hasNoReps = false});
 
   final bool canBrowse;
 
+  /// True when the account can browse reps but the company has none yet.
+  final bool hasNoReps;
+
   @override
   Widget build(BuildContext context) {
+    if (canBrowse && hasNoReps) {
+      return const AppEmptyView(
+        icon: Icons.people_outline,
+        title: 'مفيش مندوبين في الشركة',
+        message:
+            'ضيف مندوب من صفحة الفريق، وبعدها هتقدر تشوف هدفه وعمولته هنا.',
+      );
+    }
     if (canBrowse) {
       return const AppEmptyView(
         icon: Icons.flag_outlined,
@@ -254,9 +274,8 @@ class _KpiGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
-        final double cardWidth = width >= 720
-            ? (width - 24) / 3
-            : (width - 12) / 2;
+        final double cardWidth =
+            width >= 720 ? (width - 24) / 3 : (width - 12) / 2;
         return Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -295,9 +314,8 @@ class _KpiGrid extends StatelessWidget {
               width: cardWidth,
               icon: Icons.speed_outlined,
               label: 'الهدف اليومي',
-              value: info.hasTarget
-                  ? AppFormatters.money(info.dailyTarget)
-                  : '—',
+              value:
+                  info.hasTarget ? AppFormatters.money(info.dailyTarget) : '—',
             ),
             _KpiCard(
               width: cardWidth,
