@@ -3,7 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
@@ -111,7 +112,7 @@ class TicketReply {
 // ============================================================================
 
 final ticketsProvider = FutureProvider.autoDispose<List<SupportTicket>>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client
       .from('support_tickets')
       .select('*, companies(name)')
@@ -284,7 +285,7 @@ class _TicketDetailPageState extends ConsumerState<_TicketDetailPage> {
 
   Future<void> _loadReplies() async {
     try {
-      final client = Supabase.instance.client;
+      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
       final response = await client
           .from('ticket_replies')
           .select()
@@ -312,7 +313,7 @@ class _TicketDetailPageState extends ConsumerState<_TicketDetailPage> {
 
     setState(() => _isSending = true);
     try {
-      final client = Supabase.instance.client;
+      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
       await client.from('ticket_replies').insert({
         'ticket_id': widget.ticketId,
         'sender_id': client.auth.currentUser?.id,
@@ -332,7 +333,7 @@ class _TicketDetailPageState extends ConsumerState<_TicketDetailPage> {
 
   Future<void> _updateStatus(String newStatus) async {
     try {
-      await Supabase.instance.client.from('support_tickets').update({'status': newStatus}).eq('id', widget.ticketId);
+      await requireSupabaseClient(ref.read(supabaseClientProvider)).from('support_tickets').update({'status': newStatus}).eq('id', widget.ticketId);
       if (!mounted) return;
       setState(() => _currentStatus = newStatus);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث الحالة')));

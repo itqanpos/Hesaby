@@ -3,7 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../../core/money/money.dart';
 import '../../../../../shared/widgets/app_button.dart';
@@ -69,7 +70,7 @@ class OperatingExpense {
 // ============================================================================
 
 final expensesProvider = FutureProvider.autoDispose<List<OperatingExpense>>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client
       .from('operating_expenses')
       .select()
@@ -280,7 +281,7 @@ class _AddExpenseDialogState extends ConsumerState<_AddExpenseDialog> {
     setState(() { _isLoading = true; _error = null; });
 
     try {
-      final client = Supabase.instance.client;
+      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
       await client.from('operating_expenses').insert({
         'title': title,
         'amount': amount,

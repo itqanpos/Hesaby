@@ -3,7 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
@@ -50,7 +51,7 @@ class OverviewData {
 }
 
 final overviewProvider = FutureProvider.autoDispose<OverviewData>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client.rpc('get_super_admin_overview');
   
   if (response is! Map) {

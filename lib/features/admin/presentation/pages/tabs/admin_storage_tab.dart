@@ -2,7 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
@@ -39,7 +40,7 @@ class DatabaseUsage {
 // ============================================================================
 
 final dbUsageProvider = FutureProvider.autoDispose<DatabaseUsage>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client.rpc('get_database_usage');
   
   if (response is! Map) {
