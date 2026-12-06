@@ -137,13 +137,18 @@ Map<String, dynamic> renewalRpcParams({
   required DateTime? expiry,
   String? tier,
 }) {
+  final String? checkedTier = normalizeTier(tier);
   return <String, dynamic>{
     'p_company_id': companyId,
     'p_plan_id': plan.id,
     'p_plan_name': plan.label,
     'p_amount': plan.price,
     'p_expiry_date': expiry?.toUtc().toIso8601String(),
-    'p_tier': normalizeTier(tier),
+    // Sent only when a tier was actually picked. PostgREST resolves the
+    // function by the parameter names it receives, so omitting it keeps the
+    // five-argument call working on a database that has not run migration 008
+    // yet; sending an explicit null would make that call unresolvable.
+    if (checkedTier != null) 'p_tier': checkedTier,
   };
 }
 
