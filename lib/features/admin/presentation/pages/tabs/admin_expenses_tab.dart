@@ -1,11 +1,8 @@
-// lib/features/admin/presentation/pages/tabs/admin_expenses_tab.dart
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
-import '../../../../../core/network/supabase_client_provider.dart';
-
+import '../../../../../core/errors/app_exception.dart';
 import '../../../../../core/money/money.dart';
 import '../../../../../shared/widgets/app_button.dart';
 import '../../../../../shared/widgets/app_empty.dart';
@@ -13,72 +10,8 @@ import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
 import '../../../../../shared/widgets/app_text_field.dart';
 
-// ============================================================================
-// Models
-// ============================================================================
-
-class OperatingExpense {
-  const OperatingExpense({
-    required this.id,
-    required this.title,
-    required this.amount,
-    required this.category,
-    required this.expenseDate,
-    this.notes,
-  });
-
-  final String id;
-  final String title;
-  final double amount;
-  final String category;
-  final DateTime expenseDate;
-  final String? notes;
-
-  factory OperatingExpense.fromMap(Map<String, dynamic> map) {
-    return OperatingExpense(
-      id: map['id'] as String,
-      title: map['title'] as String? ?? 'مصروف',
-      amount: (map['amount'] as num).toDouble(),
-      category: map['category'] as String? ?? 'other',
-      expenseDate: _parseDate(map['expense_date']),
-      notes: map['notes'] as String?,
-    );
-  }
-
-  static DateTime _parseDate(Object? value) {
-    if (value is DateTime) return value.toLocal();
-    if (value is String) {
-      final parsed = DateTime.tryParse(value);
-      if (parsed != null) return parsed.toLocal();
-    }
-    return DateTime.now();
-  }
-
-  String get categoryLabel {
-    switch (category) {
-      case 'hosting': return 'استضافة';
-      case 'domains': return 'نطاقات';
-      case 'support': return 'دعم فني';
-      case 'development': return 'تطوير';
-      default: return 'أخرى';
-    }
-  }
-}
-
-// ============================================================================
-// Provider
-// ============================================================================
-
-final expensesProvider = FutureProvider.autoDispose<List<OperatingExpense>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client
-      .from('operating_expenses')
-      .select()
-      .order('expense_date', ascending: false);
-
-  final List<dynamic> data = response as List<dynamic>;
-  return data.map((e) => OperatingExpense.fromMap(e as Map<String, dynamic>)).toList();
-});
+import '../../../data/models/operating_expense.dart';
+import '../../providers/admin_expenses_providers.dart';
 
 // ============================================================================
 // UI
@@ -99,7 +32,7 @@ class _AdminExpensesTabState extends ConsumerState<AdminExpensesTab> {
       builder: (_) => const _AddExpenseDialog(),
     );
     if (added == true) {
-      ref.invalidate(expensesProvider);
+      ref.invalidate(adminOperatingExpensesProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم إضافة المصروف بنجاح.')),
@@ -109,7 +42,7 @@ class _AdminExpensesTabState extends ConsumerState<AdminExpensesTab> {
 
   @override
   Widget build(BuildContext context) {
-    final asyncExpenses = ref.watch(expensesProvider);
+    final asyncExpenses = ref.watch(adminOperatingExpensesProvider);
 
     return asyncExpenses.when(
       loading: () => const AppLoader(),
@@ -117,7 +50,7 @@ class _AdminExpensesTabState extends ConsumerState<AdminExpensesTab> {
         title: 'تعذّر تحميل المصروفات',
         message: 'حدث خطأ: $error',
         retryLabel: 'إعادة المحاولة',
-        onRetry: () => ref.invalidate(expensesProvider),
+        onRetry: () => ref.invalidate(adminOperatingExpensesProvider),
       ),
       data: (List<OperatingExpense> expenses) {
         final totalExpenses =
@@ -270,30 +203,36 @@ class _AddExpenseDialogState extends ConsumerState<_AddExpenseDialog> {
   }
 
   Future<void> _submit() async {
-    final title = _titleCtrl.text.trim();
-    final amount = double.tryParse(_amountCtrl.text.trim()) ?? 0;
+    final String title = _titleCtrl.text.trim();
+    final double amount = double.tryParse(_amountCtrl.text.trim()) ?? 0;
 
     if (title.isEmpty || amount <= 0) {
       setState(() => _error = 'الرجاء إدخال عنوان ومبلغ صحيحين');
       return;
     }
 
-    setState(() { _isLoading = true; _error = null; });
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
 
     try {
-      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-      await client.from('operating_expenses').insert({
-        'title': title,
-        'amount': amount,
-        'category': _category,
-        'notes': _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
-        'created_by': client.auth.currentUser?.id,
-      });
+      await ref.read(adminExpensesRepositoryProvider).addExpense(
+            title: title,
+            amount: amount,
+            category: _category,
+            notes: _notesCtrl.text.trim().isEmpty
+                ? null
+                : _notesCtrl.text.trim(),
+          );
       if (!mounted) return;
       Navigator.pop(context, true);
-    } catch (e) {
+    } on AppException catch (error) {
       if (!mounted) return;
-      setState(() { _isLoading = false; _error = 'خطأ: $e'; });
+      setState(() {
+        _isLoading = false;
+        _error = error.message;
+      });
     }
   }
 

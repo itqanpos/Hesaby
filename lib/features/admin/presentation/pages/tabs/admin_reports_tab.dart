@@ -1,39 +1,13 @@
-// lib/features/admin/presentation/pages/tabs/admin_reports_tab.dart
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 
-import '../../../../../core/network/supabase_client_provider.dart';
+import '../../../../../core/errors/app_exception.dart';
 
 import '../../../../../shared/widgets/app_button.dart';
 
-// ============================================================================
-// Providers
-// ============================================================================
-
-final companiesReportProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client.from('companies').select().order('created_at', ascending: false);
-  return (response as List).whereType<Map<String, dynamic>>().toList();
-});
-
-final revenueReportProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client
-      .from('subscription_payments')
-      .select('*, companies(name), subscription_plans(label)')
-      .order('payment_date', ascending: false);
-  return (response as List).whereType<Map<String, dynamic>>().toList();
-});
-
-final usersReportProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client.rpc('get_admin_users');
-  if (response is! List) return <Map<String, dynamic>>[];
-  return response.whereType<Map<String, dynamic>>().toList();
-});
+import '../../../data/services/admin_report_csv.dart';
+import '../../providers/admin_reports_providers.dart';
 
 // ============================================================================
 // UI
@@ -106,17 +80,17 @@ class _ReportCardState extends ConsumerState<_ReportCard> {
   Future<void> _export() async {
     setState(() => _isExporting = true);
     try {
-      final (String csvContent, _) = await _generateCsv();
+      final String csvContent = await _generateCsv();
       await Clipboard.setData(ClipboardData(text: csvContent));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تم نسخ التقرير إلى الحافظة. يمكنك لصقه في Excel أو محرر نصوص.')),
         );
       }
-    } catch (e) {
+    } on AppException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ أثناء التصدير: $e')),
+          SnackBar(content: Text('تعذّر التصدير: ${error.message}')),
         );
       }
     } finally {
@@ -124,52 +98,15 @@ class _ReportCardState extends ConsumerState<_ReportCard> {
     }
   }
 
-  Future<(String, String)> _generateCsv() async {
-    final String dateStr = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
+  Future<String> _generateCsv() async {
     switch (widget.reportType) {
       case _ReportType.companies:
-        final data = await ref.read(companiesReportProvider.future);
-        final buffer = StringBuffer();
-        buffer.writeln('اسم الشركة,الهاتف,الحالة,حالة الاشتراك,تاريخ التسجيل');
-        for (final c in data) {
-          buffer.writeln('${_esc(c['name'])},${_esc(c['phone'])},${c['is_active'] == true ? "نشطة" : "موقوفة"},${_esc(c['subscription_status'])},${_formatDate(c['created_at'])}');
-        }
-        return (buffer.toString(), 'companies_$dateStr.csv');
-
+        return companiesCsv(await ref.read(companiesReportProvider.future));
       case _ReportType.revenue:
-        final data = await ref.read(revenueReportProvider.future);
-        final buffer = StringBuffer();
-        buffer.writeln('التاريخ,الشركة,الخطة,المبلغ,ملاحظات');
-        for (final p in data) {
-          buffer.writeln('${_formatDate(p['payment_date'])},${_esc((p['companies'] as Map?)?['name'])},${_esc((p['subscription_plans'] as Map?)?['label'])},${p['amount']?.toString() ?? "0"},${_esc(p['notes'])}');
-        }
-        return (buffer.toString(), 'revenue_$dateStr.csv');
-
+        return revenueCsv(await ref.read(revenueReportProvider.future));
       case _ReportType.users:
-        final data = await ref.read(usersReportProvider.future);
-        final buffer = StringBuffer();
-        buffer.writeln('الاسم,البريد الإلكتروني,أدمن منصة,تاريخ التسجيل,حالة الحساب');
-        for (final u in data) {
-          buffer.writeln('${_esc(u['full_name'])},${_esc(u['email'])},${u['is_platform_admin'] == true ? "نعم" : "لا"},${_formatDate(u['created_at'])},${u['banned_until'] != null ? "محظور" : "نشط"}');
-        }
-        return (buffer.toString(), 'users_$dateStr.csv');
+        return usersCsv(await ref.read(usersReportProvider.future));
     }
-  }
-
-  String _esc(Object? v) {
-    if (v == null) return '';
-    final String s = v.toString();
-    if (s.contains(',') || s.contains('"') || s.contains('\n')) {
-      return '"${s.replaceAll('"', '""')}"';
-    }
-    return s;
-  }
-
-  String _formatDate(Object? v) {
-    if (v == null) return '';
-    final DateTime? dt = DateTime.tryParse(v.toString())?.toLocal();
-    if (dt == null) return v.toString();
-    return DateFormat('yyyy/MM/dd HH:mm').format(dt);
   }
 
   @override
