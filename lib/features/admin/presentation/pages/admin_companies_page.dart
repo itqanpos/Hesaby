@@ -279,6 +279,7 @@ class _StatusFilterBar extends StatelessWidget {
               label: Text(_label(f)),
               selected: current == f,
               onSelected: (_) => onChanged(f),
+              showCheckmark: false,
               visualDensity: VisualDensity.compact,
             ),
             const SizedBox(width: 6),
@@ -321,40 +322,48 @@ class _KpiRow extends StatelessWidget {
       }
     }
 
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: _KpiCard(
-            label: 'الكل',
-            value: companies.length.toString(),
-            color: const Color(0xFF0288D1),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _KpiCard(
-            label: 'نشط',
-            value: active.toString(),
-            color: const Color(0xFF0F7B6C),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _KpiCard(
-            label: 'تجربة',
-            value: trial.toString(),
-            color: const Color(0xFFEF6C00),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _KpiCard(
-            label: 'منتهي',
-            value: expired.toString(),
-            color: const Color(0xFFC62828),
-          ),
-        ),
-      ],
+    final List<Widget> cards = <Widget>[
+      _KpiCard(
+        label: 'الكل',
+        value: companies.length.toString(),
+        color: const Color(0xFF0288D1),
+      ),
+      _KpiCard(
+        label: 'نشط',
+        value: active.toString(),
+        color: const Color(0xFF0F7B6C),
+      ),
+      _KpiCard(
+        label: 'تجربة',
+        value: trial.toString(),
+        color: const Color(0xFFEF6C00),
+      ),
+      _KpiCard(
+        label: 'منتهي',
+        value: expired.toString(),
+        color: const Color(0xFFC62828),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        // Four counters in one row leave each label about 60 logical pixels on
+        // a phone, which ellipsizes the Arabic label to "الـ". Two rows of two
+        // below 520, one row of four above it.
+        final bool narrow = constraints.maxWidth < 520;
+        final int perRow = narrow ? 2 : cards.length;
+        final List<Widget> rows = <Widget>[];
+        for (int start = 0; start < cards.length; start += perRow) {
+          final List<Widget> row = <Widget>[];
+          for (int i = start; i < start + perRow && i < cards.length; i++) {
+            if (row.isNotEmpty) row.add(const SizedBox(width: 8));
+            row.add(Expanded(child: cards[i]));
+          }
+          if (rows.isNotEmpty) rows.add(const SizedBox(height: 8));
+          rows.add(Row(children: row));
+        }
+        return Column(children: rows);
+      },
     );
   }
 }
@@ -378,11 +387,11 @@ class _KpiCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -438,7 +447,7 @@ class _CompanyCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: scheme.outlineVariant),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(
             children: <Widget>[
               CircleAvatar(
@@ -486,7 +495,9 @@ class _CompanyCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (sub.isActive && sub.plan != null) ...<Widget>[
+                        if (sub.isActive &&
+                            !sub.isLifetime &&
+                            sub.plan != null) ...<Widget>[
                           const SizedBox(width: 6),
                           Text(
                             sub.plan!.label,

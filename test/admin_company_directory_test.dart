@@ -119,6 +119,19 @@ void main() {
     });
   });
 
+  group('subscriptionStatusLabel', () {
+    test('the raw column value never reaches the operator', () {
+      expect(subscriptionStatusLabel('trial'), 'تجربة');
+      expect(subscriptionStatusLabel('active'), 'نشط');
+      expect(subscriptionStatusLabel('expired'), 'منتهي');
+      expect(subscriptionStatusLabel('cancelled'), 'ملغى');
+    });
+
+    test('an unknown value is shown as it is instead of vanishing', () {
+      expect(subscriptionStatusLabel('paused'), 'paused');
+    });
+  });
+
   group('AdminCompanyDirectoryEntry.fromMap', () {
     test('reads the fields the directory shows', () {
       final entry = AdminCompanyDirectoryEntry.fromMap(<String, dynamic>{

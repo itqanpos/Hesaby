@@ -31,7 +31,9 @@ class AdminReportsTab extends ConsumerWidget {
         SizedBox(height: 12),
         _ReportCard(
           title: 'تقرير الإيرادات',
-          description: 'كل عمليات الدفع والاشتراكات، مع أسماء الشركات والخطط.',
+          description:
+              'كل عمليات الدفع والاشتراكات: الشركة، المبلغ، التاريخ، والملاحظات '
+              '(الباقة وتاريخ الانتهاء بيتسجلوا جوّه الملاحظات).',
           icon: Icons.payments,
           color: Color(0xFF0F7B6C),
           reportType: _ReportType.revenue,
@@ -120,7 +122,7 @@ class _ReportCardState extends ConsumerState<_ReportCard> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -136,7 +138,11 @@ class _ReportCardState extends ConsumerState<_ReportCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    Text(
+                      widget.title,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 4),
                     Text(widget.description, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                   ],
