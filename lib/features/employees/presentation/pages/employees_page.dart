@@ -26,6 +26,7 @@ import '../widgets/employee_login_dialog.dart';
 import '../widgets/employee_support.dart';
 import '../widgets/sales_rep_card.dart';
 import '../widgets/sales_rep_form_sheet.dart';
+import '../../../targets/presentation/widgets/rep_target_sheet.dart';
 import 'attendance_page.dart';
 
 class EmployeesPage extends ConsumerStatefulWidget {
@@ -178,6 +179,20 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   }
 
   // ═══════════════════ المندوبون ═══════════════════
+
+  Future<void> _openRepTarget(SalesRep rep) async {
+    final bool? saved = await RepTargetSheet.show(
+      context,
+      companyId: rep.companyId,
+      salesRepId: rep.id,
+      repName: rep.fullName,
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم حفظ الهدف والعمولة.')),
+      );
+    }
+  }
 
   Future<void> _openRepForm({SalesRep? existing}) async {
     if (!ref.read(repCandidatesProvider).hasValue) {
@@ -493,6 +508,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                           rep: r,
                           onEdit: () => _openRepForm(existing: r),
                           onToggleActive: () => _toggleRepActive(r),
+                          onTarget: () => _openRepTarget(r),
                         );
                       },
                     ),

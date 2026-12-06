@@ -73,6 +73,62 @@ class TargetsRepository {
       );
     }
   }
+
+  /// يكتب هدف الشهر أو نسبة العمولة، سارٍ من أول الشهر الحالي.
+  ///
+  /// التغيير بيكتب صف جديد بتاريخ الشهر، فالشهور اللي فاتت مش بتتأثر.
+  Future<void> setTarget({
+    required String companyId,
+    required String salesRepId,
+    required String kind,
+    double? amount,
+    double? rate,
+  }) async {
+    try {
+      await _db.rpc(
+        'set_rep_target',
+        params: <String, dynamic>{
+          'p_company_id': companyId,
+          'p_sales_rep_id': salesRepId,
+          'p_kind': kind,
+          'p_amount': amount,
+          'p_rate': rate,
+        },
+      );
+    } on PostgrestException catch (error, stackTrace) {
+      AppLogger.error('تعذّر حفظ الهدف', error, stackTrace);
+      throw TargetsException(
+        message: translateTargetsError(error),
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// يمسح الإعداد عشان يرجع للافتراضي. مسموح للشهر الحالي أو اللي بعده بس.
+  Future<void> clearTarget({
+    required String companyId,
+    required String salesRepId,
+    required String kind,
+  }) async {
+    try {
+      await _db.rpc(
+        'clear_rep_target',
+        params: <String, dynamic>{
+          'p_company_id': companyId,
+          'p_sales_rep_id': salesRepId,
+          'p_kind': kind,
+        },
+      );
+    } on PostgrestException catch (error, stackTrace) {
+      AppLogger.error('تعذّر مسح الهدف', error, stackTrace);
+      throw TargetsException(
+        message: translateTargetsError(error),
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
 }
 
 /// A failure the page can show as-is.
@@ -94,7 +150,7 @@ String translateTargetsError(Object error) {
       : error.toString();
   if (message.contains('does not exist') ||
       message.contains('Could not find the function')) {
-    return 'دالة الأهداف والعمولات غير موجودة على قاعدة البيانات.';
+    return 'السيرفر لسه مش متحدّث: نفّذ ملف الأهداف والعمولات الأول.';
   }
   return message;
 }
