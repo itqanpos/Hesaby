@@ -54,12 +54,12 @@ jobs:
       - name: Deploy admin-create-user
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy admin-create-user
+        run: supabase functions deploy admin-create-user --yes
 
       - name: Deploy admin-update-user
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy admin-update-user
+        run: supabase functions deploy admin-update-user --yes
 
       - name: List deployed functions
         env:
