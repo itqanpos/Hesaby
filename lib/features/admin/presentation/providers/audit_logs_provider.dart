@@ -3,6 +3,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/network/supabase_client_provider.dart';
+
 // ============================================================================
 // DTOs (type-safe — لا dynamic)
 // ============================================================================
@@ -238,11 +240,19 @@ class AuditLogNotifier extends AutoDisposeAsyncNotifier<AuditLogPage> {
   Future<AuditLogPage> _fetchFirstPage(AuditLogFilters filters) =>
       _fetchPage(filters, offset: 0);
 
+  SupabaseClient _requireClient() {
+    final SupabaseClient? client = ref.read(supabaseClientProvider);
+    if (client == null) {
+      throw StateError('Supabase client is not initialised.');
+    }
+    return client;
+  }
+
   Future<AuditLogPage> _fetchPage(
     AuditLogFilters filters, {
     required int offset,
   }) async {
-    final SupabaseClient client = Supabase.instance.client;
+    final SupabaseClient client = _requireClient();
     final int limit = _pageSize < _maxPage ? _pageSize : _maxPage;
 
     final Object? raw;
