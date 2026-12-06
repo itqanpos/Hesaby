@@ -131,6 +131,7 @@ class SalesRepositoryImpl implements SalesRepository {
     double taxAmount = 0,
     double paidAmount = 0,
     String? notes,
+    List<SalePayment> payments = const <SalePayment>[],
   }) async {
     try {
       final SaleModel model = await _remoteDataSource.createSale(
@@ -144,6 +145,7 @@ class SalesRepositoryImpl implements SalesRepository {
         taxAmount: taxAmount,
         paidAmount: paidAmount,
         notes: notes,
+        payments: payments,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {
@@ -176,6 +178,7 @@ class SalesRepositoryImpl implements SalesRepository {
     double taxAmount = 0,
     double paidAmount = 0,
     String? notes,
+    List<SalePayment> payments = const <SalePayment>[],
   }) async {
     try {
       final SaleModel model = await _remoteDataSource.updateDraft(
@@ -190,6 +193,7 @@ class SalesRepositoryImpl implements SalesRepository {
         taxAmount: taxAmount,
         paidAmount: paidAmount,
         notes: notes,
+        payments: payments,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {

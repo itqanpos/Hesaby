@@ -11,12 +11,11 @@ import '../../../../core/network/offline_writer.dart';
 import '../../../../core/printing/app_print_engine.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../../cash/domain/entities/cash_entities.dart';
-import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/company_status_provider.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
+import '../../../sales/domain/entities/sale_payment.dart';
 import '../../../sales/domain/repositories/sales_repository.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../../settings/data/services/company_logo_loader.dart';
@@ -264,6 +263,19 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       final double appliedToBalance =
           totalPaid > saleTotal ? (totalPaid - saleTotal) : 0;
 
+      // The legs go with the invoice: one transaction, and the cash register
+      // sees the money when the invoice is confirmed.
+      final List<SalePayment> salePayments = <SalePayment>[];
+      double remaining = appliedToSale;
+      for (final PosPaymentEntry entry in _payments) {
+        if (remaining <= 0) break;
+        final double amt = entry.amount < remaining ? entry.amount : remaining;
+        if (amt > 0) {
+          salePayments.add(SalePayment(amount: amt, method: entry.method));
+          remaining -= amt;
+        }
+      }
+
       final Sale sale = await notifier.createSale(
         branchId: branchId,
         customerId: _cart.customerId,
@@ -280,33 +292,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         discount: _cart.discount,
         taxAmount: _totals.taxAmount,
         paidAmount: appliedToSale,
+        payments: salePayments,
       );
       createdSale = sale;
 
       final Sale confirmed = await notifier.confirmSale(sale.id);
-
-      if (appliedToSale > 0 && _payments.isNotEmpty) {
-        final List<SalePaymentDraft> salePayments = <SalePaymentDraft>[];
-        double remaining = appliedToSale;
-        for (final PosPaymentEntry entry in _payments) {
-          if (remaining <= 0) break;
-          final double amt =
-              entry.amount < remaining ? entry.amount : remaining;
-          if (amt > 0) {
-            salePayments.add(
-              SalePaymentDraft(amount: amt, method: entry.method),
-            );
-            remaining -= amt;
-          }
-        }
-        if (salePayments.isNotEmpty) {
-          await ref.read(cashRepositoryProvider).recordSalePayments(
-                companyId: contextState.currentCompany?.id ?? '',
-                saleId: confirmed.id,
-                payments: salePayments,
-              );
-        }
-      }
 
       if (appliedToBalance > 0 && _cart.customerId != null) {
         final String method =

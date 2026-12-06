@@ -193,19 +193,19 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     }
   }
 
-  Future<Sale> createSale({required String branchId, String? customerId, required DateTime saleDate, List<SaleItemDraft> items = const <SaleItemDraft>[], String? invoiceNumber, double discount = 0, double taxAmount = 0, double paidAmount = 0, String? notes}) async {
+  Future<Sale> createSale({required String branchId, String? customerId, required DateTime saleDate, List<SaleItemDraft> items = const <SaleItemDraft>[], String? invoiceNumber, double discount = 0, double taxAmount = 0, double paidAmount = 0, String? notes, List<SalePayment> payments = const <SalePayment>[]}) async {
     final String companyId = _requireCurrentCompanyId();
     final Sale created = await ref.read(salesRepositoryProvider).createSale(
-      companyId: companyId, branchId: branchId, customerId: customerId, saleDate: saleDate, items: items, invoiceNumber: invoiceNumber, discount: discount, taxAmount: taxAmount, paidAmount: paidAmount, notes: notes,
+      companyId: companyId, branchId: branchId, customerId: customerId, saleDate: saleDate, items: items, invoiceNumber: invoiceNumber, discount: discount, taxAmount: taxAmount, paidAmount: paidAmount, notes: notes, payments: payments,
     );
     await _reload();
     return created;
   }
 
-  Future<Sale> updateDraft({required String saleId, required String branchId, String? customerId, required DateTime saleDate, required List<SaleItemDraft> items, String? invoiceNumber, double discount = 0, double taxAmount = 0, double paidAmount = 0, String? notes}) async {
+  Future<Sale> updateDraft({required String saleId, required String branchId, String? customerId, required DateTime saleDate, required List<SaleItemDraft> items, String? invoiceNumber, double discount = 0, double taxAmount = 0, double paidAmount = 0, String? notes, List<SalePayment> payments = const <SalePayment>[]}) async {
     final String companyId = _requireCurrentCompanyId();
     final Sale updated = await ref.read(salesRepositoryProvider).updateDraft(
-      saleId: saleId, companyId: companyId, branchId: branchId, customerId: customerId, saleDate: saleDate, items: items, invoiceNumber: invoiceNumber, discount: discount, taxAmount: taxAmount, paidAmount: paidAmount, notes: notes,
+      saleId: saleId, companyId: companyId, branchId: branchId, customerId: customerId, saleDate: saleDate, items: items, invoiceNumber: invoiceNumber, discount: discount, taxAmount: taxAmount, paidAmount: paidAmount, notes: notes, payments: payments,
     );
     ref.invalidate(saleItemsProvider(saleId));
     await _reload();

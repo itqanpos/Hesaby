@@ -1,15 +1,21 @@
 // lib/features/sales/data/datasources/sales_remote_datasource.dart
 
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestException, SupabaseClient;
+
+import '../../../../core/utils/logger.dart';
 
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../domain/sale_payment_legs.dart';
 import '../models/customer_adjustment_model.dart';
 import '../models/customer_payment_model.dart';
 import '../models/sale_models.dart';
 import '../models/sale_payment_model.dart';
 import '../models/sale_return_model.dart';
+import '../sale_rpc_capability.dart';
 
 /// Thin wrapper around the Supabase queries for `customers`,
 /// `customer_payments`, `customer_balance_adjustments`, `sales`,
@@ -349,6 +355,30 @@ class SalesRemoteDataSource {
     return rows.map(SalePaymentModel.fromMap).toList(growable: false);
   }
 
+  /// Writes the payment legs of a sale as their own request.
+  ///
+  /// Only used when the database does not have the RPC that takes the legs with
+  /// the invoice (see [isMissingRpcCapability]).
+  Future<void> insertSalePayments({
+    required String companyId,
+    required String saleId,
+    required List<SalePayment> payments,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    final List<Map<String, dynamic>> legs = buildSalePaymentsPayload(payments);
+    if (legs.isEmpty) return;
+
+    await client.from('sale_payments').insert(<Map<String, dynamic>>[
+      for (final Map<String, dynamic> leg in legs)
+        <String, dynamic>{
+          'company_id': companyId,
+          'sale_id': saleId,
+          'amount': leg['amount'],
+          'payment_method': leg['payment_method'],
+        },
+    ]);
+  }
+
   Future<SaleModel> createSale({
     required String companyId,
     required String branchId,
@@ -360,11 +390,96 @@ class SalesRemoteDataSource {
     required double taxAmount,
     required double paidAmount,
     String? notes,
+    List<SalePayment> payments = const <SalePayment>[],
   }) async {
     final SupabaseClient client = _requireClient();
 
-    // One atomic RPC: header + items + paid amount in a single DB
-    // transaction (see supabase/migrations/202612060001_*.sql).
+    final List<Map<String, dynamic>> legs = buildSalePaymentsPayload(payments);
+    final double paid =
+        salePaidAmount(payments: payments, fallback: paidAmount);
+
+    // One atomic RPC: header + items + payment legs in a single DB
+    // transaction (see supabase/migrations/202612060004_*.sql).
+    if (legs.isNotEmpty) {
+      try {
+        final String saleId = await _createSaleDraft(
+          client: client,
+          companyId: companyId,
+          branchId: branchId,
+          customerId: customerId,
+          saleDate: saleDate,
+          items: items,
+          invoiceNumber: invoiceNumber,
+          discount: discount,
+          taxAmount: taxAmount,
+          paidAmount: paid,
+          notes: notes,
+          legs: legs,
+        );
+        return await _readSale(client, saleId);
+      } on PostgrestException catch (error, stackTrace) {
+        if (!isMissingRpcCapability(code: error.code, message: error.message)) {
+          rethrow;
+        }
+        AppLogger.error(
+          'create_sale_draft does not take payment legs yet; writing them as a '
+          'separate request',
+          error,
+          stackTrace,
+        );
+      }
+    }
+
+    final String saleId = await _createSaleDraft(
+      client: client,
+      companyId: companyId,
+      branchId: branchId,
+      customerId: customerId,
+      saleDate: saleDate,
+      items: items,
+      invoiceNumber: invoiceNumber,
+      discount: discount,
+      taxAmount: taxAmount,
+      paidAmount: paid,
+      notes: notes,
+      legs: const <Map<String, dynamic>>[],
+    );
+
+    if (legs.isNotEmpty) {
+      // Database without the atomic RPC: the legs are a second request, and a
+      // failure here leaves the sale without them — the gap the RPC removes.
+      try {
+        await insertSalePayments(
+          companyId: companyId,
+          saleId: saleId,
+          payments: payments,
+        );
+      } on Object catch (error, stackTrace) {
+        AppLogger.error(
+          'Failed to record the sale payment legs',
+          error,
+          stackTrace,
+        );
+      }
+    }
+
+    return _readSale(client, saleId);
+  }
+
+  Future<String> _createSaleDraft({
+    required SupabaseClient client,
+    required String companyId,
+    required String branchId,
+    String? customerId,
+    required DateTime saleDate,
+    required List<SaleItemDraft> items,
+    String? invoiceNumber,
+    required double discount,
+    required double taxAmount,
+    required double paidAmount,
+    String? notes,
+    required List<Map<String, dynamic>> legs,
+  }) async {
     final Object? rawId = await client.rpc(
       'create_sale_draft',
       params: <String, dynamic>{
@@ -388,6 +503,9 @@ class SalesRemoteDataSource {
                 'notes': item.notes!.trim(),
             },
         ],
+        // Left out entirely when there is nothing to pay, so the call stays
+        // exactly what an older database expects.
+        if (legs.isNotEmpty) 'p_payments': legs,
       },
     );
     if (rawId is! String || rawId.isEmpty) {
@@ -396,15 +514,16 @@ class SalesRemoteDataSource {
         cause: 'create_sale_draft returned no id.',
       );
     }
-    final String saleId = rawId;
+    return rawId;
+  }
 
-    final Map<String, dynamic> finalRow = await client
+  Future<SaleModel> _readSale(SupabaseClient client, String saleId) async {
+    final Map<String, dynamic> row = await client
         .from('sales')
         .select()
         .eq('id', saleId)
         .single();
-
-    return SaleModel.fromMap(finalRow);
+    return SaleModel.fromMap(row);
   }
 
   Future<SaleModel> updateDraft({
@@ -419,8 +538,58 @@ class SalesRemoteDataSource {
     required double taxAmount,
     required double paidAmount,
     String? notes,
+    List<SalePayment> payments = const <SalePayment>[],
   }) async {
     final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> legs = buildSalePaymentsPayload(payments);
+    final double paid =
+        salePaidAmount(payments: payments, fallback: paidAmount);
+
+    if (legs.isNotEmpty) {
+      try {
+        final Object? rawId = await client.rpc(
+          'update_sale_draft',
+          params: <String, dynamic>{
+            'p_sale_id': saleId,
+            'p_company_id': companyId,
+            'p_branch_id': branchId,
+            'p_customer_id': customerId,
+            'p_sale_date': _formatTimestamp(saleDate),
+            'p_discount': discount,
+            'p_tax_amount': taxAmount,
+            'p_paid_amount': paid,
+            'p_invoice_number': invoiceNumber,
+            'p_notes': notes,
+            'p_items': <Map<String, dynamic>>[
+              for (final SaleItemDraft item in items)
+                <String, dynamic>{
+                  'product_id': item.productId,
+                  'unit_id': item.unitId,
+                  'quantity': item.quantity,
+                  'unit_price': item.unitPrice,
+                  if (item.notes != null && item.notes!.trim().isNotEmpty)
+                    'notes': item.notes!.trim(),
+                },
+            ],
+            'p_payments': legs,
+          },
+        );
+        return await _readSale(
+          client,
+          rawId is String && rawId.isNotEmpty ? rawId : saleId,
+        );
+      } on PostgrestException catch (error, stackTrace) {
+        if (!isMissingRpcCapability(code: error.code, message: error.message)) {
+          rethrow;
+        }
+        AppLogger.error(
+          'update_sale_draft is missing; falling back to separate writes',
+          error,
+          stackTrace,
+        );
+      }
+    }
 
     final Map<String, dynamic> headerPayload = <String, dynamic>{
       'branch_id': branchId,
@@ -451,20 +620,14 @@ class SalesRemoteDataSource {
       );
     }
 
-    if (paidAmount > 0) {
+    if (paid > 0) {
       await client
           .from('sales')
-          .update(<String, dynamic>{'paid_amount': paidAmount})
+          .update(<String, dynamic>{'paid_amount': paid})
           .eq('id', saleId);
     }
 
-    final Map<String, dynamic> finalRow = await client
-        .from('sales')
-        .select()
-        .eq('id', saleId)
-        .single();
-
-    return SaleModel.fromMap(finalRow);
+    return _readSale(client, saleId);
   }
 
   Future<SaleModel> confirmSale(String saleId) async {
