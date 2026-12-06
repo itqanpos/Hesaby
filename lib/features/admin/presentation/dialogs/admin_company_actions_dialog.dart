@@ -98,14 +98,18 @@ class _AdminCompanyActionsDialogState
   _Phase _phase = _Phase.choose;
 
   final TextEditingController _reasonCtrl = TextEditingController();
-  final TextEditingController _planCtrl = TextEditingController();
+  /// `companies.plan_id` as the table accepts it: 'basic', 'pro' or null.
+  /// Free text used to live here, and the field's own hint suggested
+  /// "enterprise", which the table's CHECK rejects.
+  String? _planId;
   String _billingCycle = 'monthly';
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _planCtrl.text = widget.company.planId ?? '';
+    final String? current = widget.company.planId;
+    _planId = (current == 'basic' || current == 'pro') ? current : null;
     _billingCycle = widget.company.billingCycle == 'yearly' ||
             widget.company.billingCycle == 'lifetime'
         ? widget.company.billingCycle!
@@ -115,7 +119,6 @@ class _AdminCompanyActionsDialogState
   @override
   void dispose() {
     _reasonCtrl.dispose();
-    _planCtrl.dispose();
     super.dispose();
   }
 
@@ -178,14 +181,9 @@ class _AdminCompanyActionsDialogState
   }
 
   void _submitRenew() {
-    final String plan = _planCtrl.text.trim();
-    if (plan.isEmpty) {
-      setState(() => _error = 'اسم الخطة مطلوب.');
-      return;
-    }
     _emit(AdminSubscriptionChoice(
       action: AdminSubscriptionAction.renew,
-      planId: plan,
+      planId: _planId,
       billingCycle: _billingCycle,
     ));
   }
@@ -227,7 +225,8 @@ class _AdminCompanyActionsDialogState
                 ),
               _Phase.renew => _RenewView(
                   key: const ValueKey<String>('renew'),
-                  planController: _planCtrl,
+                  planId: _planId,
+                  onPlanChanged: (String? v) => setState(() => _planId = v),
                   billingCycle: _billingCycle,
                   onBillingCycleChanged: (String v) =>
                       setState(() => _billingCycle = v),
@@ -657,14 +656,16 @@ class _SuspensionView extends StatelessWidget {
 class _RenewView extends StatelessWidget {
   const _RenewView({
     super.key,
-    required this.planController,
+    required this.planId,
+    required this.onPlanChanged,
     required this.billingCycle,
     required this.onBillingCycleChanged,
     required this.error,
     required this.isCurrentLifetime,
   });
 
-  final TextEditingController planController;
+  final String? planId;
+  final ValueChanged<String?> onPlanChanged;
   final String billingCycle;
   final ValueChanged<String> onBillingCycleChanged;
   final String? error;
@@ -753,15 +754,37 @@ class _RenewView extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 12),
-        TextField(
-          controller: planController,
-          decoration: InputDecoration(
-            labelText: 'اسم الخطة (plan_id)',
-            hintText: 'مثال: basic, pro, enterprise',
-            border: const OutlineInputBorder(),
-            errorText: error,
+        DropdownButtonFormField<String?>(
+          initialValue: planId,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'الباقة',
+            border: OutlineInputBorder(),
+            isDense: true,
           ),
+          items: const <DropdownMenuItem<String?>>[
+            DropdownMenuItem<String?>(
+              value: null,
+              child: Text('بدون تغيير'),
+            ),
+            DropdownMenuItem<String?>(
+              value: 'basic',
+              child: Text('الأساسية'),
+            ),
+            DropdownMenuItem<String?>(
+              value: 'pro',
+              child: Text('برو'),
+            ),
+          ],
+          onChanged: onPlanChanged,
         ),
+        if (error != null) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            error!,
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+          ),
+        ],
       ],
     );
   }
