@@ -2,86 +2,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../../core/utils/logger.dart';
-import '../../../../core/errors/app_exception.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
-import '../../data/services/admin_user_service.dart';
-import 'tabs/admin_users_tab.dart';
-
-final platformTeamProvider = FutureProvider.autoDispose<List<AdminUser>>((ref) async {
-  final client = Supabase.instance.client;
-  final rpcResponse = await client.rpc('get_platform_team');
-
-  List<dynamic> membersResponse = [];
-  try {
-    membersResponse = await client.from('company_members').select('user_id, role, companies(name)');
-  } catch (error, stackTrace) {
-    AppLogger.error('تعذّر تحميل شركات المستخدمين', error, stackTrace);
-    throw NetworkException(
-      message: 'تعذّر تحميل شركات المستخدمين المرتبطة بالحسابات.',
-      cause: error,
-      stackTrace: stackTrace,
-    );
-  }
-
-  final Map<String, List<AdminUserCompany>> memberships = {};
-  for (final row in membersResponse) {
-    final userId = row['user_id'] as String?;
-    final companyData = row['companies'] as Map<String, dynamic>?;
-    if (userId != null && companyData != null) {
-      memberships.putIfAbsent(userId, () => []).add(
-        AdminUserCompany(
-          companyName: companyData['name'] as String? ?? 'شركة محذوفة',
-          role: row['role'] as String? ?? 'عضو',
-        ),
-      );
-    }
-  }
-
-  final List<AdminUser> users = [];
-  if (rpcResponse is List) {
-    for (final p in rpcResponse) {
-      final map = p as Map<String, dynamic>;
-      final userId = map['user_id'] as String?;
-      if (userId == null) continue;
-
-      users.add(
-        AdminUser(
-          id: userId,
-          fullName: map['full_name'] as String? ?? 'بدون اسم',
-          email: map['email'] as String? ?? 'غير متوفر',
-          isAdmin: map['is_platform_admin'] as bool? ?? false,
-          isStaff: map['is_platform_staff'] as bool? ?? false,
-          isBanned: map['banned_until'] != null && DateTime.tryParse(map['banned_until'].toString())?.isAfter(DateTime.now()) == true,
-          createdAt: _safeParseDate(map['created_at']),
-          companies: memberships[userId] ?? [],
-        ),
-      );
-    }
-  }
-  return users;
-});
-
-DateTime _safeParseDate(Object? value) {
-  if (value == null) return DateTime.now();
-  if (value is DateTime) return value;
-  if (value is String) {
-    DateTime? parsed = DateTime.tryParse(value);
-    if (parsed != null) return parsed;
-    String normalized = value.trim();
-    if (normalized.contains(' ')) normalized = normalized.replaceFirst(' ', 'T');
-    if (normalized.endsWith('+00')) normalized = normalized.replaceAll('+00', 'Z');
-    parsed = DateTime.tryParse(normalized);
-    if (parsed != null) return parsed;
-  }
-  return DateTime.now();
-}
+import '../../domain/entities/admin_user.dart';
+import '../providers/admin_users_providers.dart';
 
 class AdminPlatformTeamPage extends ConsumerStatefulWidget {
   const AdminPlatformTeamPage({super.key});
@@ -118,7 +46,7 @@ class _AdminPlatformTeamPageState extends ConsumerState<AdminPlatformTeamPage> {
     if (confirmed != true) return;
 
     try {
-      final service = AdminUserService(Supabase.instance.client);
+      final service = ref.read(adminUserServiceProvider);
       await service.updateUser(
         userId: user.id,
         isPlatformAdmin: !user.isAdmin,
@@ -147,7 +75,7 @@ class _AdminPlatformTeamPageState extends ConsumerState<AdminPlatformTeamPage> {
     if (confirmed != true) return;
 
     try {
-      final service = AdminUserService(Supabase.instance.client);
+      final service = ref.read(adminUserServiceProvider);
       await service.deleteUser(user.id);
       if (mounted) {
         ref.invalidate(platformTeamProvider);
@@ -343,7 +271,7 @@ class _AddPlatformAdminDialogState extends ConsumerState<_AddPlatformAdminDialog
     setState(() { _isLoading = true; _error = null; });
 
     try {
-      final service = AdminUserService(Supabase.instance.client);
+      final service = ref.read(adminUserServiceProvider);
       await service.createUser(
         email: _emailCtrl.text,
         password: _passwordCtrl.text,
