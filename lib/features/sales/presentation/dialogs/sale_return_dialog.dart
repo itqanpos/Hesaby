@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -177,11 +178,11 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
   }
 
   double get _returnTotal {
-    double sum = 0;
+    Money total = Money.zero;
     for (final SaleItem item in widget.saleItems) {
-      sum += _qtyFor(item) * item.unitPrice;
+      total = total + Money.fromDouble(item.unitPrice).times(_qtyFor(item));
     }
-    return sum;
+    return total.toDouble();
   }
 
   bool get _hasAnyQuantity =>

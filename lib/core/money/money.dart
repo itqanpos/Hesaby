@@ -73,6 +73,15 @@ class Money extends Equatable implements Comparable<Money> {
   /// Like [tryParse], but empty or invalid text means [zero].
   static Money parseOrZero(String? raw) => tryParse(raw) ?? zero;
 
+  /// Sums raw amounts exactly, for totals that arrive as doubles.
+  static Money sum(Iterable<double> values) {
+    Money total = zero;
+    for (final double value in values) {
+      total = total + Money.fromDouble(value);
+    }
+    return total;
+  }
+
   /// The amount in 1/10000 units.
   final int units;
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -44,7 +45,8 @@ class _ReturnCartLine {
   double unitPrice;
 
   String get key => '${product.id}::${unit.id}';
-  double get lineTotal => quantity * unitPrice;
+  double get lineTotal =>
+      Money.fromDouble(unitPrice).times(quantity).toDouble();
 }
 
 class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
@@ -64,10 +66,9 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
     super.dispose();
   }
 
-  double get _totalAmount => _cart.fold<double>(
-        0,
-        (double s, _ReturnCartLine l) => s + l.lineTotal,
-      );
+  double get _totalAmount => Money.sum(
+        _cart.map((_ReturnCartLine line) => line.lineTotal),
+      ).toDouble();
 
   void _addProduct(Product product) {
     final List<Unit> units =

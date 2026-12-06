@@ -84,6 +84,12 @@ void main() {
       expect(sum.compareTo(Money.fromDouble(0.3)), 0);
     });
 
+    test('sums raw amounts exactly', () {
+      expect(Money.sum(<double>[0.1, 0.2]), Money.fromDouble(0.3));
+      expect(Money.sum(<double>[0.1, 0.2, 0.3]), Money.fromDouble(0.6));
+      expect(Money.sum(const <double>[]), Money.zero);
+    });
+
     test('nonNegative floors at zero', () {
       final Money due = Money.fromDouble(5) - Money.fromDouble(8);
       expect(due.isNegative, isTrue);
