@@ -95,6 +95,25 @@ String renewalNote({required AdminSubscriptionPlan plan, DateTime? expiry}) {
   return 'تجديد — ${plan.label} — $end';
 }
 
+/// Arabic wording for `companies.subscription_status`.
+///
+/// The admin card used to print the raw column value ("الاشتراك: trial"), the
+/// one place in the admin area that showed an English enum to the operator.
+String subscriptionStatusLabel(String raw) {
+  switch (raw) {
+    case 'active':
+      return 'نشط';
+    case 'trial':
+      return 'تجربة';
+    case 'expired':
+      return 'منتهي';
+    case 'cancelled':
+      return 'ملغى';
+    default:
+      return raw;
+  }
+}
+
 /// A `companies` row as the admin directory lists it.
 @immutable
 class AdminCompanyDirectoryEntry {

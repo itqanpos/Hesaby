@@ -2,9 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' hide TextDirection;
-
 import '../../../../../core/errors/app_exception.dart';
+import '../../../../../core/utils/formatters.dart';
 
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
@@ -154,12 +153,12 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
                   ? const AppEmptyView(
                       icon: Icons.storefront_outlined,
                       title: 'لا توجد شركات',
-                      message: '',
+                      message: 'لم تُسجّل أي شركة على المنصة بعد.',
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                       itemCount: filtered.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final company = filtered[index];
                         return _CompanyCard(
@@ -197,9 +196,13 @@ class _CompanyCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: isActive ? scheme.outlineVariant : scheme.error.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: isActive
+              ? scheme.outlineVariant
+              : scheme.error.withValues(alpha: 0.5),
+        ),
       ),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -218,17 +221,25 @@ class _CompanyCard extends StatelessWidget {
                     if (company.isLifetime)
                       Text(
                         'مدى الحياة',
-                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       )
                     else if (company.subscriptionEnd != null)
                       Text(
-                        'ينتهي: ${DateFormat('yyyy/MM/dd').format(company.subscriptionEnd!)}',
-                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
+                        'ينتهي: ${AppFormatters.date(company.subscriptionEnd!)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       )
                     else
                       Text(
-                        'الاشتراك: ${company.subscriptionStatus}',
-                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                        'الاشتراك: ${subscriptionStatusLabel(company.subscriptionStatus)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),
@@ -240,24 +251,28 @@ class _CompanyCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
           const Divider(height: 1),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton.icon(
-                onPressed: onRenew,
-                icon: const Icon(Icons.workspace_premium, size: 18),
-                label: const Text('تجديد الاشتراك'),
-                style: TextButton.styleFrom(foregroundColor: const Color(0xFFEF6C00)),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: onRenew,
+              icon: const Icon(Icons.workspace_premium, size: 18),
+              label: const Text('تجديد الاشتراك'),
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFEF6C00),
+                visualDensity: VisualDensity.compact,
               ),
-            ],
+            ),
           ),
           if (!isActive && company.suspensionReason != null) ...[
             const SizedBox(height: 8),
             Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(8)),
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
               child: Text(
                 'سبب الإيقاف: ${company.suspensionReason}',
                 style: theme.textTheme.bodySmall?.copyWith(color: scheme.onErrorContainer),

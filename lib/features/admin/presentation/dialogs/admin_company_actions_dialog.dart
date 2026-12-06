@@ -321,7 +321,9 @@ class _DialogTitle extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Padding(
-          padding: const EdgeInsets.only(left: 8),
+          // Directional: the dialog is RTL, so a physical `left` inset pushed
+          // the company line toward the wrong edge.
+          padding: const EdgeInsetsDirectional.only(start: 8),
           child: Row(
             children: <Widget>[
               Icon(Icons.storefront_outlined,
@@ -380,14 +382,18 @@ class _StatusBadge extends StatelessWidget {
     if (c.isSuspended) {
       return (label: 'محظور', bg: scheme.error, fg: scheme.onError);
     }
-    if (c.billingCycle == 'lifetime') {
+    final CompanySubscription sub = CompanySubscription.fromCompany(c);
+    // A lifetime licence is `is_lifetime` or a `subscribed_until` in 2100.
+    // `billing_cycle` cannot be 'lifetime' (the table's CHECK allows monthly
+    // and yearly only), so the old test never matched and a lifetime company
+    // was shown as a plain "نشط".
+    if (sub.isLifetime) {
       return (
         label: 'مدى الحياة',
         bg: const Color(0xFFE1BEE7),
         fg: const Color(0xFF6A1B9A),
       );
     }
-    final CompanySubscription sub = CompanySubscription.fromCompany(c);
     if (sub.isExpired) {
       return (
         label: 'منتهي',
