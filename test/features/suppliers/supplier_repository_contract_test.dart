@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/features/suppliers/domain/entities/supplier.dart';
+import 'package:hesabi/features/suppliers/domain/entities/supplier_stats.dart';
 import 'package:hesabi/features/suppliers/domain/repositories/supplier_repository.dart';
 
 /// A minimal in-memory implementation of [SupplierRepository].
@@ -18,6 +19,14 @@ class _FakeSupplierRepository implements SupplierRepository {
     bool includeInactive = false,
   }) async =>
       const <Supplier>[];
+
+  @override
+  Future<SupplierCountSummary> loadCounts(String companyId) async =>
+      const SupplierCountSummary.zero();
+
+  @override
+  Future<Map<String, SupplierTotals>> loadBalances(String companyId) async =>
+      const <String, SupplierTotals>{};
 
   @override
   Future<Supplier> getSupplier(String supplierId) async =>

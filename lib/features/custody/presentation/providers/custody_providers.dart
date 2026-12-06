@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/supabase_client_provider.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/custody_repository.dart';
@@ -10,8 +12,7 @@ import '../../domain/entities/stock_item.dart';
 import '../../domain/entities/stock_request.dart';
 
 final custodyRepositoryProvider = Provider<CustodyRepository>((ref) {
-  SupabaseClient? client;
-  try { client = Supabase.instance.client; } on Object { client = null; }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return CustodyRepository(client);
 });
 
@@ -87,7 +88,7 @@ final ownCustodyDashboardProvider =
   );
   if (companyId == null) return null;
 
-  final userId = Supabase.instance.client.auth.currentUser?.id;
+  final String? userId = ref.watch(authProvider).session?.userId;
   if (userId == null) return null;
 
   final reps = await ref.read(custodyRepositoryProvider).listReps(companyId);

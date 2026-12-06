@@ -2,6 +2,7 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../domain/entities/supplier_stats.dart';
 import '../../domain/repositories/supplier_repository.dart';
 import '../models/supplier_model.dart';
 
@@ -164,6 +165,84 @@ class SupplierRemoteDataSource {
   }
 
   // ---------------------------------------------------------------------------
+  // Aggregates
+  // ---------------------------------------------------------------------------
+
+  /// Counts the suppliers of [companyId] with a single lightweight query.
+  ///
+  /// RLS applies the tenant boundary transparently.
+  Future<SupplierCountSummary> loadCounts(String companyId) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> rows = await client
+        .from('suppliers')
+        .select('id, is_active')
+        .eq('company_id', companyId);
+
+    int active = 0;
+    int inactive = 0;
+    for (final Map<String, dynamic> row in rows) {
+      final Object? flag = row['is_active'];
+      final bool isActive = flag is bool ? flag : true;
+      if (isActive) {
+        active++;
+      } else {
+        inactive++;
+      }
+    }
+
+    return SupplierCountSummary(
+      total: rows.length,
+      active: active,
+      inactive: inactive,
+    );
+  }
+
+  /// Aggregates confirmed purchases and payments per supplier.
+  ///
+  /// Two queries are issued in total and summed in Dart, so the suppliers
+  /// list costs two round-trips instead of one per supplier.
+  Future<Map<String, SupplierTotals>> loadBalances(String companyId) async {
+    final SupabaseClient client = _requireClient();
+
+    // Drafts and cancelled purchases do not affect the running balance.
+    final List<Map<String, dynamic>> purchases = await client
+        .from('purchases')
+        .select('supplier_id, total')
+        .eq('company_id', companyId)
+        .eq('status', 'confirmed');
+
+    final List<Map<String, dynamic>> payments = await client
+        .from('supplier_payments')
+        .select('supplier_id, amount')
+        .eq('company_id', companyId);
+
+    final Map<String, double> purchased = <String, double>{};
+    for (final Map<String, dynamic> row in purchases) {
+      final Object? id = row['supplier_id'];
+      if (id is! String) continue;
+      purchased[id] = (purchased[id] ?? 0) + _parseAmount(row['total']);
+    }
+
+    final Map<String, double> paid = <String, double>{};
+    for (final Map<String, dynamic> row in payments) {
+      final Object? id = row['supplier_id'];
+      if (id is! String) continue;
+      paid[id] = (paid[id] ?? 0) + _parseAmount(row['amount']);
+    }
+
+    final Set<String> ids = <String>{...purchased.keys, ...paid.keys};
+
+    return <String, SupplierTotals>{
+      for (final String id in ids)
+        id: SupplierTotals(
+          purchased: purchased[id] ?? 0,
+          paid: paid[id] ?? 0,
+        ),
+    };
+  }
+
+  // ---------------------------------------------------------------------------
   // Internal helpers
   // ---------------------------------------------------------------------------
 
@@ -180,4 +259,11 @@ class SupplierRemoteDataSource {
 
   static const String _supabaseUnavailableMessage =
       'Supabase client is not initialised.';
+
+  /// `numeric` columns may arrive as a number or as a string.
+  static double _parseAmount(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? 0;
+    return 0;
+  }
 }

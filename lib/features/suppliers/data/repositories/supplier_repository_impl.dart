@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/supplier.dart';
+import '../../domain/entities/supplier_stats.dart';
 import '../../domain/repositories/supplier_repository.dart';
 import '../datasources/supplier_remote_datasource.dart';
 import '../models/supplier_model.dart';
@@ -56,6 +57,36 @@ class SupplierRepositoryImpl implements SupplierRepository {
       rethrow;
     } on Object catch (error, stackTrace) {
       throw _mapUnknown(error, stackTrace, operation: 'listSuppliers');
+    }
+  }
+
+  @override
+  Future<SupplierCountSummary> loadCounts(String companyId) async {
+    try {
+      return await _remoteDataSource.loadCounts(companyId);
+    } on SupplierException {
+      rethrow;
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(error, stackTrace, operation: 'loadCounts');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'loadCounts');
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'loadCounts');
+    }
+  }
+
+  @override
+  Future<Map<String, SupplierTotals>> loadBalances(String companyId) async {
+    try {
+      return await _remoteDataSource.loadBalances(companyId);
+    } on SupplierException {
+      rethrow;
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(error, stackTrace, operation: 'loadBalances');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'loadBalances');
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'loadBalances');
     }
   }
 

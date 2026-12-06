@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
 import '../entities/supplier.dart';
+import '../entities/supplier_stats.dart';
 
 /// Categories of failures that the presentation layer can safely translate
 /// into localized user messages.
@@ -87,6 +88,17 @@ abstract interface class SupplierRepository {
     String companyId, {
     bool includeInactive = false,
   });
+
+  /// Counts the suppliers of [companyId] for the KPI row.
+  ///
+  /// Throws [SupplierException] when the request fails.
+  Future<SupplierCountSummary> loadCounts(String companyId);
+
+  /// Returns `supplierId -> confirmed purchases and payments` for
+  /// [companyId].
+  ///
+  /// Throws [SupplierException] when the request fails.
+  Future<Map<String, SupplierTotals>> loadBalances(String companyId);
 
   /// Returns a single supplier by id.
   ///
