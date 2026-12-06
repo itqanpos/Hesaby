@@ -69,7 +69,7 @@ $$;
 
 revoke all on function public.create_sale_return_draft(
   uuid, uuid, uuid, uuid, date, text, text, jsonb
-) from public;
+) from anon, public;
 grant execute on function public.create_sale_return_draft(
   uuid, uuid, uuid, uuid, date, text, text, jsonb
 ) to authenticated;
