@@ -1,9 +1,9 @@
 // lib/features/employees/presentation/providers/attendance_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/attendance_remote_datasource.dart';
@@ -17,12 +17,7 @@ import '../../domain/repositories/attendance_repository.dart';
 
 final Provider<AttendanceRepository> attendanceRepositoryProvider =
     Provider<AttendanceRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return AttendanceRepositoryImpl(AttendanceRemoteDataSource(client));
 });
 

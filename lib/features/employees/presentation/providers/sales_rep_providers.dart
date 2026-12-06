@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/supabase_client_provider.dart';
+import '../../../../core/utils/logger.dart';
+import '../../../companies/domain/entities/branch.dart';
+import '../../../companies/domain/repositories/company_repository.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/sales_rep_remote_datasource.dart';
@@ -12,12 +15,7 @@ import '../../domain/repositories/sales_rep_repository.dart';
 
 final Provider<SalesRepRepository> salesRepRepositoryProvider =
     Provider<SalesRepRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return SalesRepRepositoryImpl(SalesRepRemoteDataSource(client));
 });
 
@@ -123,20 +121,31 @@ final AsyncNotifierProvider<RepCandidatesNotifier, List<SalesRepCandidate>>
 );
 
 /// قائمة الفروع النشطة — تُستخدم في dropdown النموذج فقط.
+///
+/// تُقرأ من [CompanyRepository.getCompanyBranches] (فروع الشركة النشطة،
+/// مرتبة بالاسم). الفشل يُسجَّل ويُرجع قائمة فاضية كما كان الحال قبل ذلك.
 final FutureProvider<List<Map<String, dynamic>>> branchesForRepsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final CompanyContextState ctx = ref.watch(companyContextProvider);
-  final String? companyId = ctx.currentCompany?.id;
+  final String? companyId = ref.watch(
+    companyContextProvider.select(
+      (CompanyContextState s) => s.currentCompany?.id,
+    ),
+  );
   if (companyId == null) return const <Map<String, dynamic>>[];
+
   try {
-    final res = await Supabase.instance.client
-        .from('branches')
-        .select('id, name')
-        .eq('company_id', companyId)
-        .eq('is_active', true)
-        .order('name');
-    return (res as List).cast<Map<String, dynamic>>();
-  } on Object {
+    final List<Branch> branches =
+        await ref.read(companyRepositoryProvider).getCompanyBranches(companyId);
+    return <Map<String, dynamic>>[
+      for (final Branch branch in branches)
+        <String, dynamic>{'id': branch.id, 'name': branch.name},
+    ];
+  } on CompanyException catch (error, stackTrace) {
+    AppLogger.error(
+      'Failed to load branches for the sales rep form',
+      error,
+      stackTrace,
+    );
     return const <Map<String, dynamic>>[];
   }
 });
