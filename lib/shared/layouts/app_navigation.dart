@@ -61,6 +61,15 @@ const List<_NavSection> _sections = <_NavSection>[
         requiredPermission: MemberPermission.posUse,
         featureFlagKey: 'pos',
       ),
+      // No gate: the page is the rep's own custody, and it explains itself to
+      // anyone who is not an active rep. It was reachable by URL only, which
+      // left a rep with no way to open it.
+      _NavDestination(
+        label: 'عهدتي',
+        path: '/custody/me',
+        icon: Icons.account_balance_wallet_outlined,
+        color: Color(0xFF00695C),
+      ),
     ],
   ),
   _NavSection(
