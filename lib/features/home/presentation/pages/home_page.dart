@@ -11,7 +11,6 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/domain/repositories/company_repository.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
-import '../../../companies/presentation/widgets/subscription_banner.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../widgets/home_cards.dart';
@@ -53,8 +52,6 @@ class HomePage extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(top: 8, bottom: 32),
           children: <Widget>[
-            const HomeSubscriptionExpiryBanner(),
-            const SubscriptionBanner(),
             const HomeGreetingCard(),
             const SizedBox(height: 16),
             HomeContextArea(state: ctx),
