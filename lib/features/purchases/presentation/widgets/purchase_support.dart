@@ -1,0 +1,95 @@
+// lib/features/purchases/presentation/widgets/purchase_support.dart
+
+import 'package:flutter/material.dart';
+import '../../domain/entities/purchase.dart';
+import '../../domain/repositories/purchase_repository.dart';
+
+// ============================================================================
+// Localization helpers
+// ============================================================================
+
+String purchaseStatusLabel(String status) {
+  switch (status) {
+    case PurchaseStatus.draft:
+      return 'مسودة';
+    case PurchaseStatus.confirmed:
+      return 'مؤكدة';
+    case PurchaseStatus.cancelled:
+      return 'ملغاة';
+    default:
+      return 'غير معروفة';
+  }
+}
+
+(Color background, Color foreground) purchaseStatusColors(
+  ColorScheme scheme,
+  String status,
+) {
+  switch (status) {
+    case PurchaseStatus.draft:
+      return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
+    case PurchaseStatus.confirmed:
+      return (scheme.primaryContainer, scheme.onPrimaryContainer);
+    case PurchaseStatus.cancelled:
+      return (scheme.errorContainer, scheme.onErrorContainer);
+    default:
+      return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
+  }
+}
+
+String purchasePaymentMethodLabel(String method) {
+  switch (method) {
+    case 'cash':
+      return 'نقدي';
+    case 'card':
+      return 'بطاقة';
+    case 'bank_transfer':
+      return 'تحويل بنكي';
+    case 'instapay':
+      return 'InstaPay';
+    default:
+      return method;
+  }
+}
+
+void showPurchaseError(BuildContext context, PurchaseException error) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(purchaseFailureMessage(error.type))),
+  );
+}
+
+String purchaseErrorMessage(Object error) {
+  if (error is PurchaseException) {
+    return purchaseFailureMessage(error.type);
+  }
+  return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
+}
+
+String purchaseFailureMessage(PurchaseFailureType type) => switch (type) {
+      PurchaseFailureType.network =>
+        'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
+      PurchaseFailureType.unauthorized =>
+        'انتهت صلاحية الجلسة أو لا تملك صلاحية. يرجى تسجيل الدخول مجددًا.',
+      PurchaseFailureType.notFound =>
+        'الفاتورة المطلوبة غير موجودة أو تم حذفها.',
+      PurchaseFailureType.invalidStatusTransition =>
+        'لا يمكن إجراء هذه العملية على الفاتورة في حالتها الحالية.',
+      PurchaseFailureType.emptyPurchase =>
+        'لا يمكن تأكيد فاتورة بدون بنود.',
+      PurchaseFailureType.invoiceNumberConflict =>
+        'يوجد فاتورة أخرى بنفس الرقم في هذه الشركة.',
+      PurchaseFailureType.supplierNotFound =>
+        'المورد المختار غير متاح. يرجى إعادة اختياره.',
+      PurchaseFailureType.branchNotFound =>
+        'الفرع المختار غير متاح. يرجى إعادة اختياره.',
+      PurchaseFailureType.productNotFound =>
+        'أحد المنتجات المختارة غير متاح.',
+      PurchaseFailureType.unitNotFound =>
+        'إحدى الوحدات المختارة غير متاحة.',
+      PurchaseFailureType.insufficientStock =>
+        'لا يمكن عكس الفاتورة؛ بعض الكميات استُهلكت بالفعل.',
+      PurchaseFailureType.invalidResponse =>
+        'تعذّر قراءة بيانات الفاتورة. يرجى المحاولة لاحقًا.',
+      PurchaseFailureType.unknown =>
+        'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.',
+    };
