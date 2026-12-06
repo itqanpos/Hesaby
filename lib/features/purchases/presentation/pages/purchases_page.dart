@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -181,7 +182,8 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                         ref.read(purchasesProvider.future),
                         ref.read(suppliersProvider.future),
                       ]);
-                    } catch (_) {
+                    } on Object catch (error, stackTrace) {
+                      AppLogger.error('Purchases refresh failed', error, stackTrace);
                       // Errors are handled by the providers / UI
                     }
                   },

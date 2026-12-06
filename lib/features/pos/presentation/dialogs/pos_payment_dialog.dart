@@ -11,6 +11,7 @@ import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
 import '../../../../core/printing/app_print_engine.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../cash/domain/entities/cash_entities.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
@@ -520,7 +521,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
             ),
           ),
         );
-      } catch (_) {
+      } on Object catch (error, stackTrace) {
+        AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -551,7 +553,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         companyId: settings.companyId,
         logoUrl: settings.logoUrl,
       );
-    } catch (_) {
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
       return null;
     }
   }
@@ -1301,7 +1304,8 @@ class _PosReceiptDialogState extends ConsumerState<_PosReceiptDialog> {
           const SnackBar(content: Text('تعذّرت مشاركة الإيصال.')),
         );
       }
-    } catch (_) {
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
       if (!mounted) return;
       setState(() => _isSharing = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1318,7 +1322,8 @@ class _PosReceiptDialogState extends ConsumerState<_PosReceiptDialog> {
         companyId: settings.companyId,
         logoUrl: settings.logoUrl,
       );
-    } catch (_) {
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
       return null;
     }
   }
