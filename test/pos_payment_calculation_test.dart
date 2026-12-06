@@ -2,7 +2,8 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:hesabi/features/pos/pos_cart.dart';
+import 'package:hesabi/features/pos/domain/entities/pos_cart.dart';
+import 'package:hesabi/features/pos/domain/entities/pos_cart_line.dart';
 import 'package:hesabi/features/pos/pos_payment_calculation.dart';
 
 /// Unit tests for [PosPaymentCalculation].
@@ -15,13 +16,13 @@ import 'package:hesabi/features/pos/pos_payment_calculation.dart';
 ///
 /// Every test uses the direct constructor unless it is explicitly marked
 /// as testing the [PosPaymentCalculation.fromCart] factory — that way the
-/// logic is verified in isolation from `PosCartState`.
+/// logic is verified in isolation from `PosCart`.
 void main() {
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
 
-  /// Builds a calculation directly — skips `PosCartState`.
+  /// Builds a calculation directly — skips `PosCart`.
   PosPaymentCalculation calc({
     required String method,
     required double inputAmount,
@@ -42,7 +43,7 @@ void main() {
 
   /// Builds a cart with exactly one line whose total equals [subtotal].
   /// Pass [subtotal] = 0 to produce an empty cart.
-  PosCartState cartWith({
+  PosCart cartWith({
     double subtotal = 100,
     String? customerId,
     double customerBalance = 0,
@@ -62,7 +63,7 @@ void main() {
             ),
           ]
         : const <PosCartLine>[];
-    return PosCartState(
+    return PosCart(
       lines: lines,
       customerId: customerId,
       customerBalance: customerBalance,
@@ -355,7 +356,7 @@ void main() {
 
   group('PosPaymentCalculation.fromCart', () {
     test('reads total, balance, hasCustomer and isEmpty from the cart', () {
-      final PosCartState cart = cartWith(
+      final PosCart cart = cartWith(
         subtotal: 100,
         customerId: 'c-1',
         customerBalance: 25,
@@ -372,7 +373,7 @@ void main() {
     });
 
     test('detects an empty cart', () {
-      final PosCartState cart = cartWith(subtotal: 0);
+      final PosCart cart = cartWith(subtotal: 0);
       final PosPaymentCalculation c = PosPaymentCalculation.fromCart(
         cart: cart,
         method: PosPaymentMethod.cash,
@@ -383,7 +384,7 @@ void main() {
     });
 
     test('applies discount and tax to the total', () {
-      final PosCartState cart = cartWith(
+      final PosCart cart = cartWith(
         subtotal: 100,
         discount: 20,
         taxAmount: 10,
@@ -399,7 +400,7 @@ void main() {
     });
 
     test('a cash sale with no customer is valid when fully paid', () {
-      final PosCartState cart = cartWith(subtotal: 100);
+      final PosCart cart = cartWith(subtotal: 100);
       final PosPaymentCalculation c = PosPaymentCalculation.fromCart(
         cart: cart,
         method: PosPaymentMethod.cash,
