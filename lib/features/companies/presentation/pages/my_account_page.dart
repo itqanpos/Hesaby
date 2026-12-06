@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../support/domain/entities/company_ticket.dart';
 import '../../../support/domain/repositories/company_ticket_repository.dart';
 import '../../../support/presentation/pages/company_support_page.dart';
 import '../../../support/presentation/providers/company_ticket_providers.dart';

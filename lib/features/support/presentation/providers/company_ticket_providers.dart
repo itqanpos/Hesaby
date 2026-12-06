@@ -23,7 +23,7 @@ final Provider<CompanyTicketRepository> companyTicketRepositoryProvider =
 ///
 /// A failure is logged and re-thrown so the page keeps showing its error
 /// state, exactly as it did when the query lived in the page.
-final FutureProvider<List<CompanyTicket>> companyTicketsProvider =
+final companyTicketsProvider =
     FutureProvider.autoDispose<List<CompanyTicket>>((ref) async {
   final String? companyId = ref.watch(
     companyContextProvider.select(
