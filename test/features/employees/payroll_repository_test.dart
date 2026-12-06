@@ -155,28 +155,30 @@ void main() {
       );
     });
 
-    test('a net that should be zero stays at zero once stored', () {
-      // computeNet works in doubles, so 0.1 + 0.2 - 0.3 leaves a residue of
-      // about 5.6e-17. The column is numeric(15,4), so what reaches the
-      // database and the screen is 0.0000; the assertion is the stored
-      // precision, not bit-exact arithmetic.
-      final double net = EmployeeSalary.computeNet(
-        base: 0.1,
-        bonuses: 0.2,
-        deductions: 0.3,
-        advancesDeducted: 0,
+    test('a net that should be zero is exactly zero', () {
+      // Computed in Money, so 0.1 + 0.2 - 0.3 is zero and not the ~5.6e-17
+      // residue plain double arithmetic leaves behind.
+      expect(
+        EmployeeSalary.computeNet(
+          base: 0.1,
+          bonuses: 0.2,
+          deductions: 0.3,
+          advancesDeducted: 0,
+        ),
+        0,
       );
-      expect(net, closeTo(0, 0.00005));
     });
 
-    test('is accurate to the fourth decimal the database stores', () {
-      final double net = EmployeeSalary.computeNet(
-        base: 0.1,
-        bonuses: 0.2,
-        deductions: 0,
-        advancesDeducted: 0,
+    test('is exact to the fourth decimal the database stores', () {
+      expect(
+        EmployeeSalary.computeNet(
+          base: 0.1,
+          bonuses: 0.2,
+          deductions: 0,
+          advancesDeducted: 0,
+        ),
+        0.3,
       );
-      expect(net, closeTo(0.3, 0.00005));
     });
   });
 
