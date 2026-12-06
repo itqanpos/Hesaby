@@ -39,6 +39,27 @@ final Provider<ReturnsRepository> returnsRepositoryProvider = Provider<ReturnsRe
   return ReturnsRepositoryImpl(SalesRemoteDataSource(client));
 });
 
+/// Payment rows (`amount`, `payment_method`) recorded against one sale.
+///
+/// Receipts need these to print the real payment method; without them the
+/// printed receipt falls back to "آجل" for every sale.
+final salePaymentsProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>(
+  (ref, saleId) async {
+    try {
+      final SupabaseClient client = Supabase.instance.client;
+      final response = await client
+          .from('sale_payments')
+          .select('amount, payment_method')
+          .eq('sale_id', saleId);
+      return List<Map<String, dynamic>>.from(response);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('Failed to load sale payments', error, stackTrace);
+      return const <Map<String, dynamic>>[];
+    }
+  },
+);
+
 final FutureProvider<SalesCacheService?> salesCacheServiceProvider = FutureProvider<SalesCacheService?>((Ref ref) async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();

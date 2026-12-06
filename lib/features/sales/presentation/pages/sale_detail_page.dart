@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
@@ -21,20 +20,6 @@ import '../../domain/repositories/sales_repository.dart';
 import '../dialogs/sale_return_dialog.dart';
 import '../providers/sales_providers.dart';
 import '../services/sale_print_actions.dart';
-
-// ✅ مزود لجلب دفعات الفاتورة
-final salePaymentsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, saleId) async {
-  try {
-    final client = Supabase.instance.client;
-    final response = await client
-        .from('sale_payments')
-        .select('amount, payment_method')
-        .eq('sale_id', saleId);
-    return List<Map<String, dynamic>>.from(response);
-  } catch (_) {
-    return const [];
-  }
-});
 
 class SaleDetailPage extends ConsumerStatefulWidget {
   const SaleDetailPage({super.key, required this.saleId});
