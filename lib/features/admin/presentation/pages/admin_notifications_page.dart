@@ -3,7 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -44,7 +45,7 @@ class AdminNotification {
 }
 
 final notificationsProvider = FutureProvider.autoDispose<List<AdminNotification>>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client
       .from('admin_notifications')
       .select()
@@ -114,7 +115,7 @@ class _NotificationTile extends ConsumerWidget {
     return InkWell(
       onTap: () async {
         if (!notification.isRead) {
-          await Supabase.instance.client.from('admin_notifications').update({'is_read': true}).eq('id', notification.id);
+          await requireSupabaseClient(ref.read(supabaseClientProvider)).from('admin_notifications').update({'is_read': true}).eq('id', notification.id);
           ref.invalidate(notificationsProvider);
         }
       },
