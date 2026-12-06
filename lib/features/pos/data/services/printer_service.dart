@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_pos_printer_platform_image_3/flutter_pos_printer_platform_image_3.dart' as pos;
 
+import '../../../../core/utils/logger.dart';
 import '../../domain/entities/printer_device.dart';
 
 enum PrinterFailureType {
@@ -95,7 +96,9 @@ class PrinterServiceImpl implements PrinterService {
         await pos.PrinterManager.instance.disconnect(type: pos.PrinterType.network);
         await pos.PrinterManager.instance.disconnect(type: pos.PrinterType.bluetooth);
       }
-    } catch (_) {}
+    } catch (error, stackTrace) {
+      AppLogger.error('تعذّر فصل الطابعة', error, stackTrace);
+    }
     _isConnected = false;
     _activeType = null;
   }

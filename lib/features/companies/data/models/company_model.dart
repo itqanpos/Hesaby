@@ -169,16 +169,14 @@ class CompanyModel extends Equatable {
       DateTime? parsed = DateTime.tryParse(value);
       if (parsed != null) return parsed.toUtc();
 
-      try {
-        String normalized = value.trim().replaceFirst(' ', 'T');
-        if (normalized.endsWith('+00')) {
-          normalized = normalized.replaceAll('+00', 'Z');
-        } else if (normalized.endsWith('-00')) {
-          normalized = normalized.replaceAll('-00', 'Z');
-        }
-        parsed = DateTime.tryParse(normalized);
-        if (parsed != null) return parsed.toUtc();
-      } catch (_) {}
+      String normalized = value.trim().replaceFirst(' ', 'T');
+      if (normalized.endsWith('+00')) {
+        normalized = normalized.replaceAll('+00', 'Z');
+      } else if (normalized.endsWith('-00')) {
+        normalized = normalized.replaceAll('-00', 'Z');
+      }
+      parsed = DateTime.tryParse(normalized);
+      if (parsed != null) return parsed.toUtc();
     }
     return null;
   }
