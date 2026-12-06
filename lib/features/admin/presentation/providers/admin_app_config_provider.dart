@@ -1,8 +1,9 @@
 // lib/features/admin/presentation/providers/admin_app_config_provider.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/utils/logger.dart';
 
 class AppConfig {
@@ -62,7 +63,13 @@ class AppConfigNotifier extends AsyncNotifier<AppConfig> {
   @override
   Future<AppConfig> build() async {
     try {
-      final client = Supabase.instance.client;
+      final SupabaseClient? client = ref.watch(supabaseClientProvider);
+      if (client == null) {
+        AppLogger.warning(
+          'app_config unavailable: Supabase is not configured. Using defaults.',
+        );
+        return AppConfig.defaults();
+      }
       final response = await client
           .from('app_config')
           .select()
@@ -83,7 +90,10 @@ class AppConfigNotifier extends AsyncNotifier<AppConfig> {
   }
 
   Future<void> save(AppConfig config) async {
-    final client = Supabase.instance.client;
+    final SupabaseClient? client = ref.watch(supabaseClientProvider);
+    if (client == null) {
+      throw StateError('Supabase client is not initialised.');
+    }
     await client
         .from('app_config')
         .update(config.toMap())

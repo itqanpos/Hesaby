@@ -2,7 +2,10 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../../../../core/network/supabase_client_provider.dart';
+import '../../../../core/utils/logger.dart';
 
 import '../../data/models/app_release.dart';
 
@@ -26,7 +29,8 @@ final currentAppInfoProvider = FutureProvider<PackageInfo>((ref) async {
 /// إذا كان الجدول فارغاً، يُرجع `null`.
 final latestReleaseProvider = FutureProvider<AppRelease?>((ref) async {
   try {
-    final client = Supabase.instance.client;
+    final SupabaseClient? client = ref.watch(supabaseClientProvider);
+    if (client == null) return null;
     final response = await client
         .from('app_releases')
         .select()
@@ -36,8 +40,9 @@ final latestReleaseProvider = FutureProvider<AppRelease?>((ref) async {
 
     if (response == null) return null;
     return AppRelease.fromMap(response);
-  } catch (_) {
+  } on Object catch (error, stackTrace) {
     // إذا فشل الاتصال أو لم يكن الجدول موجوداً، نتعامل معه كـ "لا يوجد تحديث"
+    AppLogger.error('Failed to load the latest app release', error, stackTrace);
     return null;
   }
 });

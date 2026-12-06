@@ -3,6 +3,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/network/supabase_client_provider.dart';
+
 // ============================================================================
 // DTO (typed — مطابق لـ get_platform_overview RETURNS TABLE)
 // ============================================================================
@@ -146,8 +148,16 @@ class PlatformOverviewNotifier
     state = await AsyncValue.guard<PlatformOverview>(_fetch);
   }
 
+  SupabaseClient _requireClient() {
+    final SupabaseClient? client = ref.read(supabaseClientProvider);
+    if (client == null) {
+      throw StateError('Supabase client is not initialised.');
+    }
+    return client;
+  }
+
   Future<PlatformOverview> _fetch() async {
-    final SupabaseClient client = Supabase.instance.client;
+    final SupabaseClient client = _requireClient();
 
     final Object raw;
     try {

@@ -3,6 +3,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/network/supabase_client_provider.dart';
+
 // ============================================================================
 // DTOs (typed — مطابق لـ get_sync_overview RETURNS TABLE)
 // ============================================================================
@@ -118,8 +120,16 @@ class SyncOverviewNotifier
     state = await AsyncValue.guard<SyncOverview>(_fetch);
   }
 
+  SupabaseClient _requireClient() {
+    final SupabaseClient? client = ref.read(supabaseClientProvider);
+    if (client == null) {
+      throw StateError('Supabase client is not initialised.');
+    }
+    return client;
+  }
+
   Future<SyncOverview> _fetch() async {
-    final SupabaseClient client = Supabase.instance.client;
+    final SupabaseClient client = _requireClient();
 
     final Object raw;
     try {

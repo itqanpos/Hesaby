@@ -1,8 +1,9 @@
 // lib/features/admin/presentation/providers/admin_companies_provider.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../companies/data/datasources/company_remote_datasource.dart';
 import '../../../companies/data/repositories/company_repository_impl.dart';
@@ -20,12 +21,7 @@ import '../../../companies/domain/repositories/company_repository.dart';
 /// so creating a second instance costs nothing.
 final Provider<CompanyRepository> adminCompanyRepositoryProvider =
     Provider<CompanyRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return CompanyRepositoryImpl(CompanyRemoteDataSource(client));
 });
 
