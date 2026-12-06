@@ -9,7 +9,8 @@ import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
 import '../../../../../shared/widgets/app_text_field.dart';
 import '../../../domain/entities/admin_user.dart';
-import '../providers/admin_users_providers.dart';
+import '../../../data/services/admin_user_service.dart';
+import '../../providers/admin_users_providers.dart';
 
 // ============================================================================
 // UI

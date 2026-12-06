@@ -20,13 +20,11 @@ final Provider<AdminUserService> adminUserServiceProvider =
 );
 
 /// Platform users with the companies they belong to.
-final FutureProvider<List<AdminUser>> adminUsersProvider =
-    FutureProvider.autoDispose<List<AdminUser>>(
+final adminUsersProvider = FutureProvider.autoDispose<List<AdminUser>>(
   (ref) => ref.watch(adminUsersRepositoryProvider).fetchAdminUsers(),
 );
 
 /// Platform team members with the companies they belong to.
-final FutureProvider<List<AdminUser>> platformTeamProvider =
-    FutureProvider.autoDispose<List<AdminUser>>(
+final platformTeamProvider = FutureProvider.autoDispose<List<AdminUser>>(
   (ref) => ref.watch(adminUsersRepositoryProvider).fetchPlatformTeam(),
 );
