@@ -25,6 +25,13 @@ final adminCompanyDirectoryProvider =
   (ref) => ref.watch(adminCompaniesDirectoryRepositoryProvider).fetchCompanies(),
 );
 
+/// The newest renewal payment date per company, for the subscription cards.
+final adminLatestRenewalsProvider =
+    FutureProvider.autoDispose<Map<String, DateTime>>(
+  (ref) =>
+      ref.watch(adminCompaniesDirectoryRepositoryProvider).fetchLatestRenewals(),
+);
+
 /// Plans a company can be renewed onto.
 final adminSubscriptionPlansProvider =
     FutureProvider.autoDispose<List<AdminSubscriptionPlan>>(
