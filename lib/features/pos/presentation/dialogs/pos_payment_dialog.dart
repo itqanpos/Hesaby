@@ -491,7 +491,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
             defaultTargetPlatform == TargetPlatform.linux ||
             defaultTargetPlatform == TargetPlatform.macOS;
     final bool hasSavedPrinter =
-        ref.read(savedPrinterProvider).valueOrNull != null;
+        (await ref.read(savedPrinterProvider.future)) != null;
 
     if (directPrint && isDesktop && hasSavedPrinter) {
       try {

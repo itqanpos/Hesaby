@@ -23,7 +23,9 @@ class AppPrintEngine {
     required PrintStyleSettings style,
   }) async {
     try {
-      final savedPrinter = _ref.read(savedPrinterProvider).valueOrNull;
+      // Await the notifier: on a cold start `.valueOrNull` is still null
+      // while the saved printer loads.
+      final savedPrinter = await _ref.read(savedPrinterProvider.future);
       if (savedPrinter == null) return false;
 
       final service = _ref.read(printerServiceProvider);

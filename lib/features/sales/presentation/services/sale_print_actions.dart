@@ -38,10 +38,24 @@ Future<void> handleSalePrintFlow({
   required Map<String, String> unitNames,
   required bool forceShare,
 }) async {
+  // The receipt prints the payment method per payment row. Without these the
+  // builders fall back to "آجل" on every sale.
+  final List<Map<String, dynamic>> paymentRows =
+      await ref.read(salePaymentsProvider(sale.id).future);
+  final List<ReceiptPayment> payments = <ReceiptPayment>[
+    for (final Map<String, dynamic> row in paymentRows)
+      if ((row['amount'] as num? ?? 0) > 0)
+        ReceiptPayment(
+          method: (row['payment_method'] as String?) ?? 'cash',
+          amount: (row['amount'] as num).toDouble(),
+        ),
+  ];
+
   final Receipt receipt = buildReceiptFromSale(
     ref: ref,
     sale: sale,
     items: items,
+    payments: payments,
     customerName: customerName,
     productNames: productNames,
     unitNames: unitNames,
@@ -139,6 +153,7 @@ Receipt buildReceiptFromSale({
   required WidgetRef ref,
   required Sale sale,
   required List<SaleItem> items,
+  required List<ReceiptPayment> payments,
   required String customerName,
   String? customerAddress,
   String? customerPhone,
@@ -193,6 +208,7 @@ Receipt buildReceiptFromSale({
     taxAmount: sale.taxAmount,
     total: sale.total,
     paidAmount: sale.paidAmount,
+    payments: payments,
     customerName: sale.customerId != null ? customerName : null,
     customerAddress: sale.customerId != null ? customerAddress : null,
     customerPhone: sale.customerId != null ? customerPhone : null,

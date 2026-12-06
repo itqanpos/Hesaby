@@ -45,8 +45,10 @@ abstract final class DirectPrintService {
     required Receipt receipt,
   }) async {
     try {
+      // Await the notifier: on a cold start `.valueOrNull` is still null
+      // while the saved printer loads, which silently disabled direct print.
       final SavedPrinter? saved =
-          ref.read(savedPrinterProvider).valueOrNull;
+          await ref.read(savedPrinterProvider.future);
       if (saved == null) return false;
 
       final service = ref.read(printerServiceProvider);

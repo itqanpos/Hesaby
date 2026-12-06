@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../cash/domain/entities/cash_entities.dart';
+import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -53,6 +56,10 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
 
   DateTime _saleDate = DateTime.now();
   String? _customerId;
+
+  /// Payment method recorded for the paid amount of a new sale.
+  /// Values match the `sale_payments.payment_method` check constraint.
+  String _paymentMethod = 'cash';
   final List<_DraftItem> _items = <_DraftItem>[];
 
   bool _isLoadingExisting = false;
@@ -224,6 +231,10 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
   double get _taxAmount => double.tryParse(_taxController.text.trim()) ?? 0;
   double get _total => _subtotal - _discount + _taxAmount;
 
+  /// Amount typed into the paid field. Drives the payment-method selector:
+  /// a fully unpaid invoice stays credit and asks for no method.
+  double get _paidAmount => double.tryParse(_paidController.text.trim()) ?? 0;
+
   // ---------------------------------------------------------------------------
   // Submission
   // ---------------------------------------------------------------------------
@@ -305,6 +316,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
     final SalesNotifier notifier = ref.read(salesProvider.notifier);
     final String invoiceNumber = _invoiceNumberController.text.trim();
     final String notes = _notesController.text.trim();
+    bool paymentRecordFailed = false;
 
     try {
       Sale saved;
@@ -337,10 +349,46 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
 
       if (andConfirm) {
         await notifier.confirmSale(saved.id);
+
+        // Record the payment leg so the printed receipt shows the real
+        // method instead of falling back to "آجل". Only for a new sale: an
+        // edited draft may already have payment rows, and inserting another
+        // would double-count the cash movement.
+        if (!_isEditMode && paidAmount > 0) {
+          try {
+            await ref.read(cashRepositoryProvider).recordSalePayments(
+                  companyId: contextState.currentCompany?.id ?? '',
+                  saleId: saved.id,
+                  payments: <SalePaymentDraft>[
+                    SalePaymentDraft(
+                      amount: paidAmount,
+                      method: _paymentMethod,
+                    ),
+                  ],
+                );
+          } on Object catch (error, stackTrace) {
+            AppLogger.error(
+              'Failed to record the sale payment method',
+              error,
+              stackTrace,
+            );
+            paymentRecordFailed = true;
+          }
+        }
       }
 
       if (!mounted) {
         return;
+      }
+      if (paymentRecordFailed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'تم حفظ الفاتورة، لكن تعذّر تسجيل طريقة الدفع. '
+              'افتح الفاتورة وتأكد من طريقة الدفع المطبوعة.',
+            ),
+          ),
+        );
       }
       Navigator.of(context).pop(true);
     } on SaleException catch (error) {
@@ -691,6 +739,44 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                 return null;
               },
             ),
+            // New sales only: an edited draft may already have payment
+            // rows, so the method is not recorded from this page.
+            if (!_isEditMode && _paidAmount > 0) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _paymentMethod,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'طريقة الدفع',
+                  border: OutlineInputBorder(),
+                ),
+                items: const <DropdownMenuItem<String>>[
+                  DropdownMenuItem<String>(
+                    value: 'cash',
+                    child: Text('نقدي'),
+                  ),
+                  DropdownMenuItem<String>(
+                    value: 'card',
+                    child: Text('بطاقة'),
+                  ),
+                  DropdownMenuItem<String>(
+                    value: 'instapay',
+                    child: Text('InstaPay'),
+                  ),
+                  DropdownMenuItem<String>(
+                    value: 'bank_transfer',
+                    child: Text('تحويل بنكي'),
+                  ),
+                ],
+                onChanged: _isSubmitting
+                    ? null
+                    : (String? value) {
+                        if (value != null) {
+                          setState(() => _paymentMethod = value);
+                        }
+                      },
+              ),
+            ],
           ],
         ),
       ),
