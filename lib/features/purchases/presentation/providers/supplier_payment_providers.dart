@@ -1,8 +1,9 @@
 // lib/features/purchases/presentation/providers/supplier_payment_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -13,12 +14,7 @@ import '../../domain/repositories/supplier_payment_repository.dart';
 /// Provides the singleton [SupplierPaymentRepository].
 final Provider<SupplierPaymentRepository> supplierPaymentRepositoryProvider =
     Provider<SupplierPaymentRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return SupplierPaymentRepositoryImpl(client);
 });
 
