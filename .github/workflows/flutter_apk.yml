@@ -337,6 +337,26 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      - name: Clear old assets from "apk-latest"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The release keeps exactly one APK: the one this run uploads.
+          # Without this, every build leaves its APK behind and the release
+          # grows by one file per push to main.
+          if gh release view apk-latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release view apk-latest --repo "$GITHUB_REPOSITORY" \
+              --json assets --jq '.assets[].name' |
+            while IFS= read -r asset; do
+              [ -n "$asset" ] || continue
+              echo "Removing old asset: $asset"
+              gh release delete-asset apk-latest "$asset" \
+                --repo "$GITHUB_REPOSITORY" --yes
+            done
+          else
+            echo "No apk-latest release yet."
+          fi
+
       - name: Publish to "apk-latest" release
         uses: softprops/action-gh-release@v2
         with:
