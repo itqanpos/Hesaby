@@ -282,11 +282,28 @@ class AppDrawer extends StatelessWidget {
 // Shared body
 // ============================================================================
 
-class _NavigationBody extends ConsumerWidget {
+class _NavigationBody extends ConsumerStatefulWidget {
   const _NavigationBody();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_NavigationBody> createState() => _NavigationBodyState();
+}
+
+class _NavigationBodyState extends ConsumerState<_NavigationBody> {
+  /// The nav is taller than a short window (720px shows about eleven of the
+  /// fourteen destinations), so it has to scroll. On web a list scrolls only
+  /// with the wheel and gives no hint that anything is below the fold, so the
+  /// scrollbar stays visible.
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final String location = _currentLocation(context);
     final List<_NavSection> visible = _visibleSections(ref);
@@ -297,12 +314,17 @@ class _NavigationBody extends ConsumerWidget {
         const _Header(),
         Divider(height: 1, color: scheme.outlineVariant.withValues(alpha: 0.6)),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            children: <Widget>[
-              for (final _NavSection section in visible)
-                _SectionGroup(section: section, location: location),
-            ],
+          child: Scrollbar(
+            controller: _controller,
+            thumbVisibility: true,
+            child: ListView(
+              controller: _controller,
+              padding: const EdgeInsets.only(top: 4, bottom: 12),
+              children: <Widget>[
+                for (final _NavSection section in visible)
+                  _SectionGroup(section: section, location: location),
+              ],
+            ),
           ),
         ),
         Divider(height: 1, color: scheme.outlineVariant.withValues(alpha: 0.6)),
