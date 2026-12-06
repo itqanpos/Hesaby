@@ -1,8 +1,7 @@
 // lib/features/employees/presentation/providers/payroll_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -19,25 +18,17 @@ import '../../domain/repositories/employee_salary_repository.dart';
 // Repositories
 // ---------------------------------------------------------------------------
 
-SupabaseClient? _clientOrNull() {
-  try {
-    return Supabase.instance.client;
-  } on Object {
-    return null;
-  }
-}
-
 final Provider<EmployeeAdvanceRepository> advanceRepositoryProvider =
     Provider<EmployeeAdvanceRepository>((ref) {
   return EmployeeAdvanceRepositoryImpl(
-    EmployeePayrollRemoteDataSource(_clientOrNull()),
+    EmployeePayrollRemoteDataSource(ref.watch(supabaseClientProvider)),
   );
 });
 
 final Provider<EmployeeSalaryRepository> salaryRepositoryProvider =
     Provider<EmployeeSalaryRepository>((ref) {
   return EmployeeSalaryRepositoryImpl(
-    EmployeePayrollRemoteDataSource(_clientOrNull()),
+    EmployeePayrollRemoteDataSource(ref.watch(supabaseClientProvider)),
   );
 });
 
