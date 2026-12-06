@@ -4,9 +4,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient, AuthChangeEvent;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/storage/preferences_storage.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -20,12 +20,7 @@ import 'company_context_state.dart';
 /// Data source bound to the active Supabase client.
 final Provider<CompanyRemoteDataSource> companyRemoteDataSourceProvider =
     Provider<CompanyRemoteDataSource>((ref) {
-      SupabaseClient? client;
-      try {
-        client = Supabase.instance.client;
-      } on Object {
-        client = null;
-      }
+      final SupabaseClient? client = ref.watch(supabaseClientProvider);
       return CompanyRemoteDataSource(client);
     });
 
@@ -373,10 +368,12 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
 
     // ⬇️ انتظار جاهزية الجلسة (لتفادي أخطاء 401 / PGRST301 على الأندرويد)
     try {
-      final session = Supabase.instance.client.auth.currentSession;
-      if (session == null) {
-        await Supabase.instance.client.auth.onAuthStateChange
-            .firstWhere((e) => e.event == AuthChangeEvent.signedIn)
+      final bool hasSession = ref.read(authProvider).session != null;
+      if (!hasSession) {
+        await ref
+            .read(authRepositoryProvider)
+            .authStateChanges
+            .firstWhere((session) => session != null)
             .timeout(const Duration(seconds: 5));
       }
     } on Object {
