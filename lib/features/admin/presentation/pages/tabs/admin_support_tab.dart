@@ -4,127 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
-import '../../../../../core/network/supabase_client_provider.dart';
+import '../../../../../core/errors/app_exception.dart';
 
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
 import '../../../../../shared/widgets/app_text_field.dart';
 
-// ============================================================================
-// Models
-// ============================================================================
-
-class SupportTicket {
-  const SupportTicket({
-    required this.id,
-    required this.subject,
-    required this.description,
-    required this.status,
-    required this.priority,
-    required this.createdAt,
-    this.companyName,
-  });
-
-  final String id;
-  final String subject;
-  final String description;
-  final String status;
-  final String priority;
-  final DateTime createdAt;
-  final String? companyName;
-
-  factory SupportTicket.fromMap(Map<String, dynamic> map) {
-    String? compName;
-    if (map['companies'] != null && map['companies'] is Map) {
-      compName = (map['companies'] as Map)['name'] as String?;
-    }
-
-    return SupportTicket(
-      id: map['id'] as String,
-      subject: map['subject'] as String? ?? 'بدون عنوان',
-      description: map['description'] as String? ?? '',
-      status: map['status'] as String? ?? 'new',
-      priority: map['priority'] as String? ?? 'medium',
-      createdAt: _parseDate(map['created_at']),
-      companyName: compName,
-    );
-  }
-
-  static DateTime _parseDate(Object? value) {
-    if (value is DateTime) return value.toLocal();
-    if (value is String) {
-      DateTime? parsed = DateTime.tryParse(value);
-      if (parsed != null) return parsed.toLocal();
-      String normalized = value.trim();
-      if (normalized.contains(' ')) normalized = normalized.replaceFirst(' ', 'T');
-      if (normalized.endsWith('+00')) normalized = normalized.replaceAll('+00', 'Z');
-      parsed = DateTime.tryParse(normalized);
-      if (parsed != null) return parsed.toLocal();
-    }
-    return DateTime.now();
-  }
-
-  String get statusLabel {
-    switch (status) {
-      case 'new': return 'جديدة';
-      case 'in_progress': return 'قيد المعالجة';
-      case 'resolved': return 'تم الحل';
-      default: return status;
-    }
-  }
-
-  String get priorityLabel {
-    switch (priority) {
-      case 'high': return 'عالية';
-      case 'medium': return 'متوسطة';
-      case 'low': return 'منخفضة';
-      default: return priority;
-    }
-  }
-}
-
-class TicketReply {
-  const TicketReply({
-    required this.id,
-    required this.message,
-    required this.isAdminReply,
-    required this.createdAt,
-  });
-
-  final String id;
-  final String message;
-  final bool isAdminReply;
-  final DateTime createdAt;
-
-  factory TicketReply.fromMap(Map<String, dynamic> map) {
-    return TicketReply(
-      id: map['id'] as String,
-      message: map['message'] as String? ?? '',
-      isAdminReply: map['is_admin_reply'] as bool? ?? false,
-      createdAt: SupportTicket._parseDate(map['created_at']),
-    );
-  }
-}
-
-// ============================================================================
-// Providers
-// ============================================================================
-
-final ticketsProvider = FutureProvider.autoDispose<List<SupportTicket>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client
-      .from('support_tickets')
-      .select('*, companies(name)')
-      .order('created_at', ascending: false);
-
-  final List<dynamic> data = response as List<dynamic>;
-  // ⬇️ إصلاح: استخدام whereType كما يطلب الـ Linter
-  return data
-      .whereType<Map<String, dynamic>>()
-      .map((e) => SupportTicket.fromMap(e))
-      .toList();
-});
+import '../../../data/models/support_ticket.dart';
+import '../../providers/admin_support_providers.dart';
 
 // ============================================================================
 // UI
@@ -135,7 +23,7 @@ class AdminSupportTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncTickets = ref.watch(ticketsProvider);
+    final asyncTickets = ref.watch(adminTicketsProvider);
 
     return asyncTickets.when(
       loading: () => const AppLoader(),
@@ -143,9 +31,9 @@ class AdminSupportTab extends ConsumerWidget {
         title: 'تعذّر تحميل التذاكر',
         message: 'حدث خطأ: $error',
         retryLabel: 'إعادة المحاولة',
-        onRetry: () => ref.invalidate(ticketsProvider),
+        onRetry: () => ref.invalidate(adminTicketsProvider),
       ),
-      data: (List<SupportTicket> tickets) {
+      data: (List<AdminSupportTicket> tickets) {
         if (tickets.isEmpty) {
           return const AppEmptyView(
             icon: Icons.support_agent,
@@ -170,7 +58,7 @@ class AdminSupportTab extends ConsumerWidget {
 
 class _TicketCard extends StatelessWidget {
   const _TicketCard({required this.ticket});
-  final SupportTicket ticket;
+  final AdminSupportTicket ticket;
 
   @override
   Widget build(BuildContext context) {
@@ -256,7 +144,7 @@ class _TicketCard extends StatelessWidget {
 
 class _TicketDetailPage extends ConsumerStatefulWidget {
   final String ticketId;
-  final SupportTicket initialTicket;
+  final AdminSupportTicket initialTicket;
   const _TicketDetailPage({required this.ticketId, required this.initialTicket});
 
   @override
@@ -267,7 +155,7 @@ class _TicketDetailPageState extends ConsumerState<_TicketDetailPage> {
   final TextEditingController _replyController = TextEditingController();
   bool _isSending = false;
   String _currentStatus = 'new';
-  List<TicketReply> _replies = [];
+  List<AdminTicketReply> _replies = [];
   bool _isLoading = true;
 
   @override
@@ -285,46 +173,40 @@ class _TicketDetailPageState extends ConsumerState<_TicketDetailPage> {
 
   Future<void> _loadReplies() async {
     try {
-      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-      final response = await client
-          .from('ticket_replies')
-          .select()
-          .eq('ticket_id', widget.ticketId)
-          .order('created_at', ascending: true);
-      if (mounted) {
-        setState(() {
-          final List<dynamic> data = response as List<dynamic>;
-          // ⬇️ إصلاح: استخدام whereType كما يطلب الـ Linter
-          _replies = data
-              .whereType<Map<String, dynamic>>()
-              .map((e) => TicketReply.fromMap(e))
-              .toList();
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
+      final List<AdminTicketReply> replies = await ref
+          .read(adminSupportRepositoryProvider)
+          .fetchReplies(widget.ticketId);
+      if (!mounted) return;
+      setState(() {
+        _replies = replies;
+        _isLoading = false;
+      });
+    } on AppException catch (error) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
     }
   }
 
   Future<void> _sendReply() async {
-    final msg = _replyController.text.trim();
-    if (msg.isEmpty) return;
+    final String message = _replyController.text.trim();
+    if (message.isEmpty) return;
 
     setState(() => _isSending = true);
     try {
-      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-      await client.from('ticket_replies').insert({
-        'ticket_id': widget.ticketId,
-        'sender_id': client.auth.currentUser?.id,
-        'message': msg,
-        'is_admin_reply': true,
-      });
+      await ref.read(adminSupportRepositoryProvider).addReply(
+            ticketId: widget.ticketId,
+            message: message,
+          );
       _replyController.clear();
       await _loadReplies();
-    } catch (e) {
+    } on AppException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطأ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSending = false);
@@ -333,13 +215,20 @@ class _TicketDetailPageState extends ConsumerState<_TicketDetailPage> {
 
   Future<void> _updateStatus(String newStatus) async {
     try {
-      await requireSupabaseClient(ref.read(supabaseClientProvider)).from('support_tickets').update({'status': newStatus}).eq('id', widget.ticketId);
+      await ref.read(adminSupportRepositoryProvider).updateStatus(
+            ticketId: widget.ticketId,
+            status: newStatus,
+          );
       if (!mounted) return;
       setState(() => _currentStatus = newStatus);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث الحالة')));
-    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تحديث الحالة')),
+      );
+    } on AppException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطأ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
       }
     }
   }
@@ -433,7 +322,7 @@ class _TicketDetailPageState extends ConsumerState<_TicketDetailPage> {
 
 class _ReplyBubble extends StatelessWidget {
   const _ReplyBubble({required this.reply});
-  final TicketReply reply;
+  final AdminTicketReply reply;
 
   @override
   Widget build(BuildContext context) {

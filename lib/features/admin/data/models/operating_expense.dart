@@ -2,7 +2,7 @@
 
 import 'package:flutter/foundation.dart';
 
-import 'admin_report_rows.dart' show parseAdminDate;
+import 'admin_dates.dart';
 
 /// A platform operating expense (`operating_expenses`).
 @immutable
