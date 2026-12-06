@@ -211,19 +211,27 @@ class AdminCompanyDirectoryEntry {
   /// separator or a bare `+00` suffix that [DateTime.tryParse] rejects.
   /// Returns null when the value is missing or unreadable, so a broken date
   /// shows as "no date" instead of silently becoming "now".
+  static final RegExp _zoneSuffix = RegExp(r'(?:Z|[+-]\d{2}:?\d{2})$');
+
   static DateTime? _parseDate(Object? value) {
     if (value is DateTime) return value.toLocal();
     if (value is! String) return null;
-    DateTime? parsed = DateTime.tryParse(value);
-    if (parsed == null) {
-      String normalized = value.trim();
-      if (normalized.contains(' ')) normalized = normalized.replaceFirst(' ', 'T');
-      if (normalized.endsWith('+00')) {
-        normalized = normalized.replaceAll('+00', 'Z');
-      }
-      parsed = DateTime.tryParse(normalized);
+    String normalized = value.trim();
+    if (normalized.isEmpty) return null;
+    if (normalized.contains(' ')) {
+      normalized = normalized.replaceFirst(' ', 'T');
     }
-    return parsed?.toLocal();
+    if (normalized.endsWith('+00')) {
+      normalized = normalized.replaceAll('+00', 'Z');
+    }
+    // Postgres hands back timestamptz without a zone once it is a string, and
+    // that value is UTC. Parsing it as device-local moved every date by the
+    // phone's offset, so the same row read differently in Cairo and in London.
+    final bool hasTime = normalized.contains('T') || normalized.contains(':');
+    if (hasTime && !_zoneSuffix.hasMatch(normalized)) {
+      normalized = '${normalized}Z';
+    }
+    return DateTime.tryParse(normalized)?.toLocal();
   }
 }
 
@@ -243,10 +251,10 @@ class AdminCompanyPayment {
   final String? notes;
 
   factory AdminCompanyPayment.fromMap(Map<String, dynamic> map) {
-    final Object? rawDate = map['created_at'];
-    final DateTime createdAt = rawDate is String
-        ? (DateTime.tryParse(rawDate)?.toLocal() ?? DateTime.now())
-        : DateTime.now();
+    // Same rule as the directory entry: a zone-less timestamp is UTC.
+    final DateTime createdAt =
+        AdminCompanyDirectoryEntry._parseDate(map['created_at']) ??
+            DateTime.now();
     return AdminCompanyPayment(
       amount: (map['amount'] as num?)?.toDouble() ?? 0,
       createdAt: createdAt,
