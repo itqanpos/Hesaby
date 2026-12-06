@@ -19,11 +19,21 @@ final Provider<AdminCompaniesDirectoryRepository>
   return AdminCompaniesDirectoryRepository(client);
 });
 
-/// Every company on the platform, newest first.
+/// How many companies the directory asks the server for. "تحميل المزيد"
+/// raises it by [adminCompanyDirectoryPageSize].
+final adminCompanyDirectoryLimitProvider = StateProvider<int>((ref) => 50);
+
+/// The page size used when the admin asks for more companies.
+const int adminCompanyDirectoryPageSize = 50;
+
+/// Companies on the platform, newest first, up to the current limit.
 final adminCompanyDirectoryProvider =
-    FutureProvider.autoDispose<List<AdminCompanyDirectoryEntry>>(
-  (ref) => ref.watch(adminCompaniesDirectoryRepositoryProvider).fetchCompanies(),
-);
+    FutureProvider.autoDispose<List<AdminCompanyDirectoryEntry>>((ref) {
+  final int limit = ref.watch(adminCompanyDirectoryLimitProvider);
+  return ref
+      .watch(adminCompaniesDirectoryRepositoryProvider)
+      .fetchCompanies(limit: limit);
+});
 
 /// The newest renewal payment date per company, for the subscription cards.
 final adminLatestRenewalsProvider =

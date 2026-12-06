@@ -21,14 +21,25 @@ class AdminCompaniesDirectoryRepository {
 
   final SupabaseClient _client;
 
-  /// Every company on the platform, newest first.
-  Future<List<AdminCompanyDirectoryEntry>> fetchCompanies() async {
+  /// Companies on the platform, newest first.
+  ///
+  /// [limit] bounds the read with a server-side range. Without it the whole
+  /// table came down in one request, which gets slower every month.
+  Future<List<AdminCompanyDirectoryEntry>> fetchCompanies({int? limit}) async {
     final List<dynamic> rows;
     try {
-      rows = await _client
-          .from('companies')
-          .select()
-          .order('created_at', ascending: false);
+      if (limit == null) {
+        rows = await _client
+            .from('companies')
+            .select()
+            .order('created_at', ascending: false);
+      } else {
+        rows = await _client
+            .from('companies')
+            .select()
+            .order('created_at', ascending: false)
+            .range(0, limit - 1);
+      }
     } catch (error, stackTrace) {
       AppLogger.error('تعذّر تحميل قائمة الشركات', error, stackTrace);
       throw NetworkException(

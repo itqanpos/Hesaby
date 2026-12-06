@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/errors/app_exception.dart';
 import '../../../../../core/utils/formatters.dart';
 
+import '../../../../../shared/widgets/app_button.dart';
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
@@ -124,6 +125,7 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
   @override
   Widget build(BuildContext context) {
     final asyncCompanies = ref.watch(adminCompanyDirectoryProvider);
+    final int directoryLimit = ref.watch(adminCompanyDirectoryLimitProvider);
     // One query for the whole list; missing entries just mean no payment yet.
     final Map<String, DateTime> latestRenewals =
         ref.watch(adminLatestRenewalsProvider).valueOrNull ??
@@ -148,7 +150,7 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
               padding: const EdgeInsets.all(16),
               child: AppTextField(
                 controller: _searchController,
-                hint: 'ابحث عن شركة...',
+                hint: 'ابحث في الشركات المحمّلة...',
                 prefixIcon: Icons.search,
                 onChanged: (v) => setState(() => _searchQuery = v),
               ),
@@ -175,6 +177,19 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
                       },
                     ),
             ),
+            if (companies.length >= directoryLimit)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: AppButton(
+                  label: 'تحميل المزيد',
+                  icon: Icons.expand_more,
+                  expanded: true,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => ref
+                      .read(adminCompanyDirectoryLimitProvider.notifier)
+                      .update((int value) => value + adminCompanyDirectoryPageSize),
+                ),
+              ),
           ],
         );
       },
