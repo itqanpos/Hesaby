@@ -1,0 +1,85 @@
+// lib/features/admin/data/repositories/admin_releases_repository.dart
+
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/utils/logger.dart';
+import '../models/app_release.dart';
+
+/// Reads and writes the `app_releases` table.
+///
+/// The versions tab used to query it straight from its widget with its own
+/// copy of the [AppRelease] model, and the update banner had a second query.
+/// One repository now owns both, so a failure is logged and typed instead of
+/// reaching the widget as a raw PostgrestException.
+class AdminReleasesRepository {
+  const AdminReleasesRepository(this._client);
+
+  final SupabaseClient _client;
+
+  /// Every release, newest build first.
+  Future<List<AppRelease>> listReleases() async {
+    final List<dynamic> rows;
+    try {
+      rows = await _client
+          .from('app_releases')
+          .select()
+          .order('build_number', ascending: false);
+    } catch (error, stackTrace) {
+      AppLogger.error('تعذّر تحميل قائمة الإصدارات', error, stackTrace);
+      throw NetworkException(
+        message: 'تعذّر تحميل قائمة الإصدارات.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return <AppRelease>[
+      for (final dynamic row in rows)
+        if (row is Map<String, dynamic>) AppRelease.fromMap(row),
+    ];
+  }
+
+  /// The newest release, or `null` when the table is empty.
+  ///
+  /// A failure is logged and answered with `null` on purpose: the update banner
+  /// must never stop the app, and "no update" is the safe answer for it.
+  Future<AppRelease?> latestRelease() async {
+    try {
+      final Map<String, dynamic>? row = await _client
+          .from('app_releases')
+          .select()
+          .order('build_number', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      return row == null ? null : AppRelease.fromMap(row);
+    } catch (error, stackTrace) {
+      AppLogger.error('تعذّر تحميل آخر إصدار (غير حرج)', error, stackTrace);
+      return null;
+    }
+  }
+
+  /// Records a new release.
+  Future<void> createRelease({
+    required String versionName,
+    required int buildNumber,
+    required bool isMandatory,
+    String? releaseNotes,
+  }) async {
+    try {
+      await _client.from('app_releases').insert(<String, dynamic>{
+        'version_name': versionName,
+        'build_number': buildNumber,
+        'release_notes': releaseNotes,
+        'is_mandatory': isMandatory,
+      });
+    } catch (error, stackTrace) {
+      AppLogger.error('تعذّر تسجيل إصدار جديد', error, stackTrace);
+      throw NetworkException(
+        message: 'تعذّر تسجيل الإصدار الجديد.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+}
