@@ -3,8 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -13,87 +13,9 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
-
-// ============================================================================
-// Models (مبسطة للشركة)
-// ============================================================================
-
-class CompanyTicket {
-  const CompanyTicket({
-    required this.id,
-    required this.subject,
-    required this.description,
-    required this.status,
-    required this.createdAt,
-  });
-
-  final String id;
-  final String subject;
-  final String description;
-  final String status;
-  final DateTime createdAt;
-
-  factory CompanyTicket.fromMap(Map<String, dynamic> map) {
-    return CompanyTicket(
-      id: map['id'] as String,
-      subject: map['subject'] as String,
-      description: map['description'] as String,
-      status: map['status'] as String? ?? 'new',
-      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
-    );
-  }
-
-  String get statusLabel {
-    switch (status) {
-      case 'new': return 'جديدة';
-      case 'in_progress': return 'قيد المعالجة';
-      case 'resolved': return 'تم الحل';
-      default: return status;
-    }
-  }
-}
-
-class CompanyTicketReply {
-  const CompanyTicketReply({
-    required this.id,
-    required this.message,
-    required this.isAdminReply,
-    required this.createdAt,
-  });
-
-  final String id;
-  final String message;
-  final bool isAdminReply;
-  final DateTime createdAt;
-
-  factory CompanyTicketReply.fromMap(Map<String, dynamic> map) {
-    return CompanyTicketReply(
-      id: map['id'] as String,
-      message: map['message'] as String,
-      isAdminReply: map['is_admin_reply'] as bool? ?? false,
-      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
-    );
-  }
-}
-
-// ============================================================================
-// Providers
-// ============================================================================
-
-final companyTicketsProvider = FutureProvider.autoDispose<List<CompanyTicket>>((ref) async {
-  // استخدام select لجلب الـ id فقط، وتجنب إعادة البناء غير الضرورية
-  final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
-  if (companyId == null) return [];
-
-  final client = Supabase.instance.client;
-  final response = await client
-      .from('support_tickets')
-      .select()
-      .eq('company_id', companyId)
-      .order('created_at', ascending: false);
-
-  return (response as List).whereType<Map<String, dynamic>>().map((e) => CompanyTicket.fromMap(e)).toList();
-});
+import '../../domain/entities/company_ticket.dart';
+import '../../domain/repositories/company_ticket_repository.dart';
+import '../providers/company_ticket_providers.dart';
 
 // ============================================================================
 // UI
@@ -259,22 +181,17 @@ class _CompanyTicketDetailPageState extends ConsumerState<_CompanyTicketDetailPa
 
   Future<void> _loadReplies() async {
     try {
-      final client = Supabase.instance.client;
-      final response = await client
-          .from('ticket_replies')
-          .select()
-          .eq('ticket_id', widget.ticket.id)
-          .order('created_at', ascending: true);
+      final List<CompanyTicketReply> replies = await ref
+          .read(companyTicketRepositoryProvider)
+          .listReplies(widget.ticket.id);
       if (mounted) {
         setState(() {
-          _replies = (response as List)
-              .whereType<Map<String, dynamic>>()
-              .map((e) => CompanyTicketReply.fromMap(e))
-              .toList();
+          _replies = replies;
           _isLoading = false;
         });
       }
-    } catch (e) {
+    } on CompanyTicketException catch (error, stackTrace) {
+      AppLogger.error('Failed to load ticket replies', error, stackTrace);
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -285,17 +202,18 @@ class _CompanyTicketDetailPageState extends ConsumerState<_CompanyTicketDetailPa
 
     setState(() => _isSending = true);
     try {
-      final client = Supabase.instance.client;
-      await client.from('ticket_replies').insert({
-        'ticket_id': widget.ticket.id,
-        'sender_id': client.auth.currentUser?.id,
-        'message': msg,
-        'is_admin_reply': false,
-      });
+      await ref.read(companyTicketRepositoryProvider).replyToTicket(
+            ticketId: widget.ticket.id,
+            message: msg,
+          );
       _replyController.clear();
       await _loadReplies();
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطأ: $e')));
+    } on CompanyTicketException catch (error, stackTrace) {
+      AppLogger.error('Failed to send a ticket reply', error, stackTrace);
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('خطأ: $error')));
+      }
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
@@ -438,20 +356,18 @@ class _NewTicketDialogState extends ConsumerState<_NewTicketDialog> {
     setState(() { _isLoading = true; _error = null; });
 
     try {
-      final client = Supabase.instance.client;
-      await client.from('support_tickets').insert({
-        'company_id': companyId,
-        'user_id': client.auth.currentUser?.id,
-        'subject': subject,
-        'description': desc,
-        'status': 'new',
-        'priority': 'medium',
-      });
+      await ref.read(companyTicketRepositoryProvider).createTicket(
+            companyId: companyId,
+            subject: subject,
+            description: desc,
+            priority: 'medium',
+          );
       if (!mounted) return;
       Navigator.pop(context, true);
-    } catch (e) {
+    } on CompanyTicketException catch (error, stackTrace) {
+      AppLogger.error('Failed to create a support ticket', error, stackTrace);
       if (!mounted) return;
-      setState(() { _isLoading = false; _error = 'خطأ: $e'; });
+      setState(() { _isLoading = false; _error = 'خطأ: $error'; });
     }
   }
 

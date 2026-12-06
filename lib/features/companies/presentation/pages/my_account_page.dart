@@ -3,13 +3,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../support/domain/repositories/company_ticket_repository.dart';
 import '../../../support/presentation/pages/company_support_page.dart';
+import '../../../support/presentation/providers/company_ticket_providers.dart';
 // ⬇️ تصحيح المسار: كان ../domain/ والآن ../../domain/
 import '../../domain/entities/company_subscription.dart';
 import '../providers/company_context_provider.dart';
@@ -35,21 +38,20 @@ class _MyAccountPageState extends ConsumerState<MyAccountPage> {
   Future<void> _requestRenewal() async {
     final notes = _renewalNotesController.text.trim();
     final companyId = ref.read(companyContextProvider).currentCompany?.id;
-    final userId = Supabase.instance.client.auth.currentUser?.id;
+    final userId = ref.read(authProvider).session?.userId;
 
     if (companyId == null || userId == null) return;
 
     setState(() => _isRequestingRenewal = true);
 
     try {
-      await Supabase.instance.client.from('support_tickets').insert({
-        'company_id': companyId,
-        'user_id': userId,
-        'subject': 'طلب تجديد اشتراك',
-        'description': notes.isEmpty ? 'العميل يرغب في تجديد الاشتراك.' : notes,
-        'status': 'new',
-        'priority': 'high',
-      });
+      await ref.read(companyTicketRepositoryProvider).createTicket(
+            companyId: companyId,
+            subject: 'طلب تجديد اشتراك',
+            description:
+                notes.isEmpty ? 'العميل يرغب في تجديد الاشتراك.' : notes,
+            priority: 'high',
+          );
 
       if (!mounted) return;
       _renewalNotesController.clear();
@@ -59,9 +61,11 @@ class _MyAccountPageState extends ConsumerState<MyAccountPage> {
       
       ref.invalidate(companyTicketsProvider);
       Navigator.pop(context);
-    } catch (e) {
+    } on CompanyTicketException catch (error, stackTrace) {
+      AppLogger.error('Failed to create the renewal ticket', error, stackTrace);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطأ: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('خطأ: $error')));
       }
     } finally {
       if (mounted) setState(() => _isRequestingRenewal = false);
