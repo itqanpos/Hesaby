@@ -2,8 +2,9 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show Supabase, SupabaseClient;
+    show SupabaseClient;
 
+import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/category_remote_datasource.dart';
@@ -21,12 +22,7 @@ import '../../domain/repositories/category_repository.dart';
 /// state error.
 final Provider<CategoryRepository> categoryRepositoryProvider =
     Provider<CategoryRepository>((ref) {
-  SupabaseClient? client;
-  try {
-    client = Supabase.instance.client;
-  } on Object {
-    client = null;
-  }
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return CategoryRepositoryImpl(CategoryRemoteDataSource(client));
 });
 
