@@ -188,12 +188,14 @@ class CustomerStatement extends Equatable {
             return a.id.compareTo(b.id);
           });
 
-    double running = openingBalance;
+    Money running = Money.fromDouble(openingBalance);
     final List<CustomerStatementEntry> filled =
         <CustomerStatementEntry>[];
     for (final CustomerStatementEntry entry in sorted) {
-      running = running + entry.debit - entry.credit;
-      filled.add(entry.copyWith(balanceAfter: running));
+      running = running +
+          Money.fromDouble(entry.debit) -
+          Money.fromDouble(entry.credit);
+      filled.add(entry.copyWith(balanceAfter: running.toDouble()));
     }
 
     return CustomerStatement(
@@ -217,7 +219,10 @@ class CustomerStatement extends Equatable {
 
   /// Balance after the last entry. Always equals
   /// `openingBalance + totalDebit - totalCredit`.
-  final double closingBalance;
+  ///
+  /// Kept in exact [Money] units: the running balance is accumulated in
+  /// 1/10000 units, so the figure a customer sees never drifts.
+  final Money closingBalance;
 
   /// Inclusive lower bound of the filtered window, or `null` for "since the
   /// beginning".
@@ -247,10 +252,10 @@ class CustomerStatement extends Equatable {
       ).toDouble();
 
   /// Whether the customer still owes anything at the end of the period.
-  bool get isInDebt => closingBalance > 0;
+  bool get isInDebt => closingBalance > Money.zero;
 
   /// Whether the account is fully settled at the end of the period.
-  bool get isSettled => closingBalance <= 0;
+  bool get isSettled => closingBalance <= Money.zero;
 
   @override
   List<Object?> get props => <Object?>[

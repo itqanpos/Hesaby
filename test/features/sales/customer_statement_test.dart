@@ -57,7 +57,7 @@ void main() {
 
     expect(statement.entries.first.balanceAfter, 150);
     expect(statement.entries.last.balanceAfter, 120);
-    expect(statement.closingBalance, 120);
+    expect(statement.closingBalance, Money.parseOrZero('120'));
     expect(statement.totalDebit, 50);
     expect(statement.totalCredit, 30);
     expect(statement.isInDebt, isTrue);
@@ -98,7 +98,7 @@ void main() {
       statement.entries.map((CustomerStatementEntry e) => e.balanceAfter),
       <double>[100, 90, 50],
     );
-    expect(statement.closingBalance, 50);
+    expect(statement.closingBalance, Money.parseOrZero('50'));
   });
 
   test('two entries on the same day are ordered by id', () {
@@ -127,7 +127,7 @@ void main() {
       statement.entries.map((CustomerStatementEntry e) => e.id).toList(),
       <String>['a-sale', 'b-sale'],
     );
-    expect(statement.closingBalance, 30);
+    expect(statement.closingBalance, Money.parseOrZero('30'));
   });
 
   test('totals stay exact with decimal amounts', () {
@@ -150,11 +150,10 @@ void main() {
       ],
     );
 
-    // The totals go through Money, so they are exact.
+    // Both the totals and the running balance are exact now.
     expect(statement.totalDebit, Money.parseOrZero('0.3').toDouble());
-    // The running balance is plain double arithmetic; it is only used for
-    // display and never for storing a balance.
-    expect(statement.closingBalance, 0.1 + 0.2);
+    expect(statement.closingBalance, Money.parseOrZero('0.3'));
+    expect(statement.entries.last.balanceAfter, Money.parseOrZero('0.3').toDouble());
   });
 
   test('an overpayment settles the account with a credit balance', () {
@@ -171,7 +170,7 @@ void main() {
       ],
     );
 
-    expect(statement.closingBalance, -30);
+    expect(statement.closingBalance, Money.parseOrZero('-30'));
     expect(statement.isSettled, isTrue);
     expect(statement.isInDebt, isFalse);
   });
@@ -185,7 +184,7 @@ void main() {
 
     expect(statement.isEmpty, isTrue);
     expect(statement.entryCount, 0);
-    expect(statement.closingBalance, 75);
+    expect(statement.closingBalance, Money.parseOrZero('75'));
     expect(statement.totalDebit, 0);
     expect(statement.totalCredit, 0);
   });
