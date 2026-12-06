@@ -4,13 +4,11 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../../core/money/money.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
+import '../../../../core/money/money.dart';
 import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
 import '../../../../core/printing/app_print_engine.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../cash/domain/entities/cash_entities.dart';
@@ -27,45 +25,14 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../../settings/presentation/providers/user_profile_providers.dart';
 import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
-import '../../data/services/receipt_printer.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/entities/receipt.dart';
 import '../providers/printer_providers.dart';
 import '../state/pos_providers.dart';
-import 'pos_print_preview_dialog.dart';
-
-abstract final class PosPaymentMethod {
-  static const String cash = 'cash';
-  static const String card = 'card';
-  static const String instapay = 'instapay';
-  static const String bankTransfer = 'bank_transfer';
-  static const String other = 'other';
-
-  static const List<String> all = <String>[
-    cash,
-    card,
-    instapay,
-    bankTransfer,
-    other,
-  ];
-
-  static String label(String method) => switch (method) {
-        cash => 'نقدي',
-        card => 'بطاقة',
-        instapay => 'InstaPay',
-        bankTransfer => 'تحويل بنكي',
-        _ => 'أخرى',
-      };
-
-  static IconData icon(String method) => switch (method) {
-        cash => Icons.payments_outlined,
-        card => Icons.credit_card,
-        instapay => Icons.phone_iphone,
-        bankTransfer => Icons.account_balance_outlined,
-        _ => Icons.more_horiz,
-      };
-}
+import 'pos_payment_entry.dart';
+import 'pos_payment_widgets.dart';
+import 'pos_receipt_dialog.dart';
 
 /// Opens the POS payment dialog.
 Future<bool?> showPosPaymentDialog({required BuildContext context}) {
@@ -77,30 +44,6 @@ Future<bool?> showPosPaymentDialog({required BuildContext context}) {
     backgroundColor: Colors.transparent,
     builder: (BuildContext sheetContext) => const _PosPaymentSheet(),
   );
-}
-
-// ============================================================================
-// Payment entry
-// ============================================================================
-
-class _PaymentEntry {
-  _PaymentEntry({
-    required this.method,
-    required this.amount,
-  }) : controller = TextEditingController(
-          text: _formatAmount(amount),
-        );
-
-  String method;
-  double amount;
-  final TextEditingController controller;
-
-  void dispose() => controller.dispose();
-
-  static String _formatAmount(double value) {
-    if (value == value.roundToDouble()) return value.toInt().toString();
-    return value.toStringAsFixed(2);
-  }
 }
 
 // ============================================================================
@@ -118,7 +61,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   late final PosCart _cart;
   late final PosTotals _totals;
 
-  late final List<_PaymentEntry> _payments;
+  late final List<PosPaymentEntry> _payments;
 
   bool _isSubmitting = false;
   SalesFailureType? _serverFailure;
@@ -130,8 +73,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     _totals = ref.read(posTotalsProvider);
 
     // ✅ الإصلاح 1: لا نضع قيمة سالبة في الحقل
-    _payments = <_PaymentEntry>[
-      _PaymentEntry(
+    _payments = <PosPaymentEntry>[
+      PosPaymentEntry(
         method: PosPaymentMethod.cash,
         amount: _settlementTotal > 0 ? _settlementTotal : 0,
       ),
@@ -140,7 +83,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
   @override
   void dispose() {
-    for (final _PaymentEntry p in _payments) {
+    for (final PosPaymentEntry p in _payments) {
       p.dispose();
     }
     super.dispose();
@@ -156,7 +99,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
           .toDouble();
 
   double get _totalPaid =>
-      Money.sum(_payments.map((_PaymentEntry p) => p.amount)).toDouble();
+      Money.sum(_payments.map((PosPaymentEntry p) => p.amount)).toDouble();
 
   double get _remaining =>
       (Money.fromDouble(_settlementTotal) - Money.fromDouble(_totalPaid))
@@ -181,7 +124,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   void _addPayment() {
     setState(() {
       final double amount = _remaining > 0 ? _remaining : 0;
-      _payments.add(_PaymentEntry(
+      _payments.add(PosPaymentEntry(
         method: PosPaymentMethod.cash,
         amount: amount,
       ));
@@ -193,7 +136,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       _payments[index].dispose();
       _payments.removeAt(index);
       if (_payments.isEmpty) {
-        _payments.add(_PaymentEntry(
+        _payments.add(PosPaymentEntry(
           method: PosPaymentMethod.cash,
           amount: 0,
         ));
@@ -212,7 +155,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
   void _selectCredit() {
     setState(() {
-      for (final _PaymentEntry p in _payments) {
+      for (final PosPaymentEntry p in _payments) {
         p.dispose();
       }
       _payments.clear();
@@ -223,7 +166,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     setState(() {
       if (_payments.isEmpty) {
         // ✅ الإصلاح 4: clamp القيمة الافتراضية
-        _payments.add(_PaymentEntry(
+        _payments.add(PosPaymentEntry(
           method: PosPaymentMethod.cash,
           amount: _settlementTotal > 0 ? _settlementTotal : 0,
         ));
@@ -345,7 +288,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       if (appliedToSale > 0 && _payments.isNotEmpty) {
         final List<SalePaymentDraft> salePayments = <SalePaymentDraft>[];
         double remaining = appliedToSale;
-        for (final _PaymentEntry entry in _payments) {
+        for (final PosPaymentEntry entry in _payments) {
           if (remaining <= 0) break;
           final double amt =
               entry.amount < remaining ? entry.amount : remaining;
@@ -534,7 +477,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (BuildContext dialogContext) => _PosReceiptDialog(
+        builder: (BuildContext dialogContext) => PosReceiptDialog(
           receipt: receipt,
           isOffline: isOffline,
         ),
@@ -637,7 +580,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       payments: _isCredit
           ? const <ReceiptPayment>[]
           : <ReceiptPayment>[
-              for (final _PaymentEntry entry in _payments)
+              for (final PosPaymentEntry entry in _payments)
                 if (entry.amount > 0)
                   ReceiptPayment(
                     method: entry.method,
@@ -662,7 +605,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
     final String? validationError = _validationError();
     final String? failureMessage = _serverFailure != null
-        ? _failureMessageFor(_serverFailure!)
+        ? posFailureMessageFor(_serverFailure!)
         : null;
     final String? displayError = failureMessage ?? validationError;
     final bool canSubmit = !_isSubmitting && validationError == null;
@@ -708,9 +651,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                       ),
                     ],
                   ),
-                  _CustomerRow(customerName: _cart.customerName),
+                  PosCustomerRow(customerName: _cart.customerName),
                   const SizedBox(height: 12),
-                  _TotalsCard(
+                  PosTotalsCard(
                     saleTotal: _saleTotal,
                     customerBalance: _cart.customerBalance,
                     hasCustomer: _cart.hasCustomer,
@@ -749,7 +692,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                         style: theme.textTheme.labelLarge),
                     const SizedBox(height: 8),
                     for (int i = 0; i < _payments.length; i++) ...<Widget>[
-                      _PaymentEntryCard(
+                      PosPaymentEntryCard(
                         entry: _payments[i],
                         index: i,
                         canRemove: _payments.length > 1,
@@ -766,14 +709,14 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                       label: const Text('إضافة طريقة دفع'),
                     ),
                     const SizedBox(height: 8),
-                    _RemainingIndicator(
+                    PosRemainingIndicator(
                       remaining: _remaining,
                       overpay: _overpay,
                       totalPaid: _totalPaid,
                       hasNoDue: _hasNoDue,
                     ),
                   ] else ...<Widget>[
-                    _InfoBanner(
+                    PosInfoBanner(
                       icon: Icons.info_outline,
                       message: 'سيتم إضافة كامل قيمة الفاتورة إلى رصيد العميل.',
                     ),
@@ -781,7 +724,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
                   if (displayError != null) ...<Widget>[
                     const SizedBox(height: 12),
-                    _ErrorBanner(message: displayError),
+                    PosErrorBanner(message: displayError),
                   ],
 
                   const SizedBox(height: 20),
@@ -804,672 +747,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 }
 
 // ============================================================================
-// Payment entry card
-// ============================================================================
-
-class _PaymentEntryCard extends StatelessWidget {
-  const _PaymentEntryCard({
-    required this.entry,
-    required this.index,
-    required this.canRemove,
-    required this.enabled,
-    required this.onMethodChanged,
-    required this.onAmountChanged,
-    required this.onRemove,
-  });
-
-  final _PaymentEntry entry;
-  final int index;
-  final bool canRemove;
-  final bool enabled;
-  final ValueChanged<String> onMethodChanged;
-  final ValueChanged<String> onAmountChanged;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-        child: Row(
-          children: <Widget>[
-            PopupMenuButton<String>(
-              enabled: enabled,
-              tooltip: 'طريقة الدفع',
-              onSelected: onMethodChanged,
-              itemBuilder: (BuildContext _) => <PopupMenuEntry<String>>[
-                for (final String m in PosPaymentMethod.all)
-                  PopupMenuItem<String>(
-                    value: m,
-                    child: Row(
-                      children: <Widget>[
-                        Icon(PosPaymentMethod.icon(m), size: 18),
-                        const SizedBox(width: 8),
-                        Text(PosPaymentMethod.label(m)),
-                      ],
-                    ),
-                  ),
-              ],
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      PosPaymentMethod.icon(entry.method),
-                      size: 18,
-                      color: scheme.onPrimaryContainer,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      PosPaymentMethod.label(entry.method),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: scheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    Icon(
-                      Icons.arrow_drop_down,
-                      size: 16,
-                      color: scheme.onPrimaryContainer,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: entry.controller,
-                enabled: enabled,
-                textAlign: TextAlign.left,
-                textDirection: TextDirection.ltr,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-                decoration: const InputDecoration(
-                  hintText: '0',
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 10,
-                  ),
-                  suffixText: 'ج.م',
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: onAmountChanged,
-              ),
-            ),
-            if (canRemove)
-              IconButton(
-                tooltip: 'حذف',
-                icon: Icon(
-                  Icons.close,
-                  size: 18,
-                  color: scheme.onSurfaceVariant,
-                ),
-                onPressed: enabled ? onRemove : null,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================================
-// Remaining indicator (✅ محدَّث — حالة "الرصيد يغطي")
-// ============================================================================
-
-class _RemainingIndicator extends StatelessWidget {
-  const _RemainingIndicator({
-    required this.remaining,
-    required this.overpay,
-    required this.totalPaid,
-    required this.hasNoDue,
-  });
-
-  final double remaining;
-  final double overpay;
-  final double totalPaid;
-  final bool hasNoDue;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    final bool fullyPaid = remaining <= 0.01 && overpay <= 0.01;
-    final bool overpaid = overpay > 0.01;
-
-    final Color color = fullyPaid
-        ? const Color(0xFF2E7D32)
-        : overpaid
-            ? const Color(0xFF0F7B6C)
-            : scheme.error;
-
-    final IconData icon = fullyPaid
-        ? Icons.check_circle
-        : overpaid
-            ? Icons.trending_up
-            : Icons.pending_outlined;
-
-    // ✅ رسالة خاصة عندما الرصيد الدائن يغطي الفاتورة
-    final String label;
-    if (hasNoDue && !overpaid) {
-      label = 'الرصيد السابق يغطي الفاتورة — لا مبلغ مطلوب';
-    } else if (fullyPaid) {
-      label = 'المدفوع مطابق للمطلوب';
-    } else if (overpaid) {
-      label = 'زيادة: ${AppFormatters.money(overpay)}';
-    } else {
-      label = 'المتبقي: ${AppFormatters.money(remaining)}';
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Text(
-            AppFormatters.money(totalPaid),
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ============================================================================
-// Info banner
-// ============================================================================
-
-class _InfoBanner extends StatelessWidget {
-  const _InfoBanner({required this.icon, required this.message});
-
-  final IconData icon;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: <Widget>[
-            Icon(icon, color: scheme.primary, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(color: scheme.onSurface),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================================
-// Sub-widgets
-// ============================================================================
-
-class _CustomerRow extends StatelessWidget {
-  const _CustomerRow({required this.customerName});
-  final String? customerName;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool hasCustomer = customerName != null;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: <Widget>[
-            Icon(
-              hasCustomer ? Icons.person : Icons.person_outline,
-              color: scheme.primary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                hasCustomer ? customerName! : 'عميل نقدي',
-                style: theme.textTheme.titleMedium,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TotalsCard extends StatelessWidget {
-  const _TotalsCard({
-    required this.saleTotal,
-    required this.customerBalance,
-    required this.hasCustomer,
-  });
-
-  final double saleTotal;
-  final double customerBalance;
-  final bool hasCustomer;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool showBalance = hasCustomer && customerBalance != 0;
-    final double total =
-        showBalance ? customerBalance + saleTotal : saleTotal;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: showBalance
-            ? scheme.surfaceContainerHighest
-            : scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-        child: showBalance
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  _row(context, 'الرصيد السابق',
-                      AppFormatters.money(customerBalance.abs()),
-                      color: customerBalance > 0
-                          ? scheme.error
-                          : scheme.primary),
-                  const SizedBox(height: 6),
-                  _row(context, 'قيمة الفاتورة',
-                      AppFormatters.money(saleTotal)),
-                  const Divider(height: 16),
-                  _row(context, 'الإجمالي المطلوب',
-                      AppFormatters.money(total),
-                      emphasized: true,
-                      color: scheme.primary),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    'الإجمالي المطلوب',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    AppFormatters.money(total),
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w800,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-
-  Widget _row(
-    BuildContext context,
-    String label,
-    String value, {
-    bool emphasized = false,
-    Color? color,
-  }) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Text(
-            label,
-            style: emphasized
-                ? theme.textTheme.titleMedium
-                : theme.textTheme.bodyMedium,
-          ),
-        ),
-        Text(
-          value,
-          style: (emphasized
-                  ? theme.textTheme.headlineSmall
-                  : theme.textTheme.bodyLarge)
-              ?.copyWith(
-            color: color ?? scheme.onSurface,
-            fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: <Widget>[
-            Icon(Icons.error_outline,
-                color: scheme.onErrorContainer, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(
-                  color: scheme.onErrorContainer,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================================
-// Receipt Dialog
-// ============================================================================
-
-class _PosReceiptDialog extends ConsumerStatefulWidget {
-  const _PosReceiptDialog({
-    required this.receipt,
-    this.isOffline = false,
-  });
-
-  final Receipt receipt;
-  final bool isOffline;
-
-  @override
-  ConsumerState<_PosReceiptDialog> createState() => _PosReceiptDialogState();
-}
-
-class _PosReceiptDialogState extends ConsumerState<_PosReceiptDialog> {
-  static const ReceiptPrinter _pdfPrinter = ReceiptPrinterImpl();
-
-  bool _isSharing = false;
-  bool _isPrinting = false;
-
-  Future<void> _handlePrint() async {
-    if (!mounted) return;
-    setState(() => _isPrinting = true);
-    try {
-      await showPosPrintPreviewDialog(
-        context: context,
-        receipt: widget.receipt,
-      );
-    } finally {
-      if (mounted) setState(() => _isPrinting = false);
-    }
-  }
-
-  Future<void> _handleShare() async {
-    setState(() => _isSharing = true);
-    try {
-      final settings = ref.read(companySettingsProvider).valueOrNull;
-      final style = settings == null
-          ? const PrintStyleSettings.defaults()
-          : PrintStyleSettings.fromCompanySettings(settings);
-      final size = ref.read(posPaperSizeProvider).valueOrNull ??
-          PosPreferences.defaultPaperSize;
-
-      final logo = await _loadLogoBytes();
-
-      final bool ok = await _pdfPrinter.shareReceipt(
-        receipt: widget.receipt,
-        size: size,
-        style: style,
-        logoBytes: logo,
-      );
-
-      if (!mounted) return;
-      setState(() => _isSharing = false);
-
-      if (!ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّرت مشاركة الإيصال.')),
-        );
-      }
-    } on Object catch (error, stackTrace) {
-      AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
-      if (!mounted) return;
-      setState(() => _isSharing = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّرت مشاركة الإيصال.')),
-      );
-    }
-  }
-
-  Future<Uint8List?> _loadLogoBytes() async {
-    final settings = ref.read(companySettingsProvider).valueOrNull;
-    if (settings == null || settings.companyId.isEmpty) return null;
-    try {
-      return await const CompanyLogoLoader().load(
-        companyId: settings.companyId,
-        logoUrl: settings.logoUrl,
-      );
-    } on Object catch (error, stackTrace) {
-      AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
-      return null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool busy = _isSharing || _isPrinting;
-
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      backgroundColor: scheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Center(
-                child: Container(
-                  width: 88,
-                  height: 88,
-                  decoration: BoxDecoration(
-                    color: widget.isOffline
-                        ? scheme.tertiaryContainer
-                        : scheme.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    widget.isOffline
-                        ? Icons.cloud_done_outlined
-                        : Icons.check_circle,
-                    size: 52,
-                    color: widget.isOffline
-                        ? scheme.onTertiaryContainer
-                        : scheme.onPrimaryContainer,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              Text(
-                widget.isOffline
-                    ? 'تم الحفظ محلياً'
-                    : 'تم البيع بنجاح',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: scheme.onSurface,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              if (widget.isOffline) ...<Widget>[
-                const SizedBox(height: 6),
-                Text(
-                  'سيُرسل تلقائياً عند عودة الاتصال',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-
-              const SizedBox(height: 28),
-
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: busy ? null : _handlePrint,
-                  icon: _isPrinting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.print_outlined),
-                  label: const Text('طباعة الإيصال'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 58),
-                    textStyle: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: busy ? null : _handleShare,
-                      icon: _isSharing
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Icon(Icons.ios_share, size: 18),
-                      label: const Text('مشاركة'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        textStyle: theme.textTheme.bodyMedium,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: busy
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('فاتورة جديدة'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        textStyle: theme.textTheme.bodyMedium,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================================
 // Localization
 // ============================================================================
 
-String _failureMessageFor(SalesFailureType type) => switch (type) {
+String posFailureMessageFor(SalesFailureType type) => switch (type) {
       SalesFailureType.network =>
         'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
       SalesFailureType.unauthorized =>
