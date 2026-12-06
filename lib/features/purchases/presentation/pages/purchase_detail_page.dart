@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -165,16 +166,21 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
 
           // ⬇️ الإصلاح: منع حساب الدفعة الأولية مرتين
           final bool hasAutoInitialPayment = payments.any((p) => p.notes == 'دفعة عند الإنشاء');
-          final double dbPaymentsSum = payments.fold<double>(0, (s, p) => s + p.amount);
+          final double dbPaymentsSum =
+              Money.sum(payments.map((p) => p.amount)).toDouble();
 
           // إذا كانت الدفعة موجودة في الجدول (البيانات الحديثة)، نعتمد على مجموع الجدول فقط.
           // إذا لم تكن موجودة (بيانات قديمة)، نضيف purchase.paidAmount.
-          final double totalPaid = hasAutoInitialPayment
-              ? dbPaymentsSum
-              : purchase.paidAmount + dbPaymentsSum;
+          final Money totalPaidMoney = hasAutoInitialPayment
+              ? Money.fromDouble(dbPaymentsSum)
+              : Money.fromDouble(purchase.paidAmount) +
+                  Money.fromDouble(dbPaymentsSum);
+          final double totalPaid = totalPaidMoney.toDouble();
 
           final double remaining =
-              (purchase.total - totalPaid).clamp(0.0, double.infinity);
+              (Money.fromDouble(purchase.total) - totalPaidMoney)
+                  .nonNegative
+                  .toDouble();
 
           // فصل الدفعات اليدوية لعرضها بشكل منفصل تحت الدفعة الأولية
           final List<SupplierPayment> manualPayments = payments

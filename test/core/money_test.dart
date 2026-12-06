@@ -90,6 +90,14 @@ void main() {
       expect(Money.sum(const <double>[]), Money.zero);
     });
 
+    test('roundedToCents rounds to two decimals', () {
+      expect(Money.fromDouble(4.6662).roundedToCents(), Money.fromDouble(4.67));
+      expect(Money.fromDouble(4.6649).roundedToCents(), Money.fromDouble(4.66));
+      expect(Money.fromDouble(12.6).roundedToCents(), Money.fromDouble(12.6));
+      expect(Money.fromDouble(-4.6662).roundedToCents(),
+          Money.fromDouble(-4.67));
+    });
+
     test('nonNegative floors at zero', () {
       final Money due = Money.fromDouble(5) - Money.fromDouble(8);
       expect(due.isNegative, isTrue);

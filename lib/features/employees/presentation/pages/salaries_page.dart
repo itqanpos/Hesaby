@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -228,17 +229,17 @@ class SalariesPage extends ConsumerWidget {
             for (final Employee e in employees) e.id: e,
           };
 
-          final double totalNet = salaries.fold<double>(
-            0,
-            (double s, EmployeeSalary sal) => s + sal.netAmount,
+          final Money totalNetMoney = Money.sum(
+            salaries.map((EmployeeSalary sal) => sal.netAmount),
           );
-          final double paidNet = salaries
-              .where((EmployeeSalary s) => s.isPaid)
-              .fold<double>(
-                0,
-                (double s, EmployeeSalary sal) => s + sal.netAmount,
-              );
-          final double unpaidNet = totalNet - paidNet;
+          final Money paidNetMoney = Money.sum(
+            salaries
+                .where((EmployeeSalary s) => s.isPaid)
+                .map((EmployeeSalary sal) => sal.netAmount),
+          );
+          final double totalNet = totalNetMoney.toDouble();
+          final double paidNet = paidNetMoney.toDouble();
+          final double unpaidNet = (totalNetMoney - paidNetMoney).toDouble();
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

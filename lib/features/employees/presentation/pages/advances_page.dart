@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -120,14 +121,14 @@ class AdvancesPage extends ConsumerWidget {
         data: (List<EmployeeAdvance> all) {
           final int openCount =
               all.where((EmployeeAdvance a) => !a.isFullyDeducted).length;
-          final double openAmount = all
-              .where((EmployeeAdvance a) => !a.isFullyDeducted)
-              .fold<double>(0, (double s, EmployeeAdvance a) =>
-                  s + a.remainingAmount);
-          final double totalPaid = all.fold<double>(
-            0,
-            (double s, EmployeeAdvance a) => s + a.amount,
-          );
+          final double openAmount = Money.sum(
+            all
+                .where((EmployeeAdvance a) => !a.isFullyDeducted)
+                .map((EmployeeAdvance a) => a.remainingAmount),
+          ).toDouble();
+          final double totalPaid = Money.sum(
+            all.map((EmployeeAdvance a) => a.amount),
+          ).toDouble();
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -115,6 +115,13 @@ class Money extends Equatable implements Comparable<Money> {
     return Money._(result.round());
   }
 
+  /// Rounds to the currency's minor unit (2 decimals), half away from zero.
+  Money roundedToCents() {
+    final int sign = units < 0 ? -1 : 1;
+    final int cents = (units.abs() + 50) ~/ 100;
+    return Money._(sign * cents * 100);
+  }
+
   Money min(Money other) => units <= other.units ? this : other;
 
   Money max(Money other) => units >= other.units ? this : other;

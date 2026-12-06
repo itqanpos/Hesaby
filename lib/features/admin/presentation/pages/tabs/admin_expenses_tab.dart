@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../../core/money/money.dart';
 import '../../../../../shared/widgets/app_button.dart';
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
@@ -118,7 +119,8 @@ class _AdminExpensesTabState extends ConsumerState<AdminExpensesTab> {
         onRetry: () => ref.invalidate(expensesProvider),
       ),
       data: (List<OperatingExpense> expenses) {
-        final totalExpenses = expenses.fold<double>(0, (sum, e) => sum + e.amount);
+        final totalExpenses =
+            Money.sum(expenses.map((e) => e.amount)).toDouble();
         final money = NumberFormat.currency(locale: 'en_US', symbol: 'ج.م ');
 
         return Column(

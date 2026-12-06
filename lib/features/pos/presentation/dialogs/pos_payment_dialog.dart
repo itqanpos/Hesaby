@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
@@ -149,22 +150,23 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   // ---------------------------------------------------------------------------
 
   double get _saleTotal => _totals.total;
-  double get _settlementTotal => _cart.customerBalance + _saleTotal;
+  double get _settlementTotal =>
+      (Money.fromDouble(_cart.customerBalance) + Money.fromDouble(_saleTotal))
+          .toDouble();
 
   double get _totalPaid =>
-      _payments.fold<double>(0, (double s, _PaymentEntry p) => s + p.amount);
+      Money.sum(_payments.map((_PaymentEntry p) => p.amount)).toDouble();
 
-  double get _remaining {
-    final double r = _settlementTotal - _totalPaid;
-    return r > 0 ? r : 0;
-  }
+  double get _remaining =>
+      (Money.fromDouble(_settlementTotal) - Money.fromDouble(_totalPaid))
+          .nonNegative
+          .toDouble();
 
   // ✅ الإصلاح 2: الأساس هو max(settlementTotal, 0) — لا "زيادة" وهمية
-  double get _overpay {
-    final double base = _settlementTotal > 0 ? _settlementTotal : 0;
-    final double o = _totalPaid - base;
-    return o > 0 ? o : 0;
-  }
+  double get _overpay => (Money.fromDouble(_totalPaid) -
+          Money.fromDouble(_settlementTotal).nonNegative)
+      .nonNegative
+      .toDouble();
 
   bool get _isCredit => _payments.isEmpty;
 

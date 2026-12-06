@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -521,9 +522,11 @@ class _KpiRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double totalSalaries = employees
-        .where((Employee e) => e.isActive)
-        .fold<double>(0, (double s, Employee e) => s + e.baseSalary);
+    final double totalSalaries = Money.sum(
+      employees
+          .where((Employee e) => e.isActive)
+          .map((Employee e) => e.baseSalary),
+    ).toDouble();
 
     return Column(
       children: <Widget>[

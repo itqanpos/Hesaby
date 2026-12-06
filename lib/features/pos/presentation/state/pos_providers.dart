@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -126,7 +127,8 @@ final Provider<PosTotals> posTotalsProvider = Provider<PosTotals>((ref) {
   final PosCart cart = ref.watch(posCartProvider);
   final double defaultTaxRate = ref.watch(defaultTaxRateProvider);
 
-  final double afterDiscount = cart.subtotal - cart.discount;
+  final double afterDiscount =
+      (cart.subtotalMoney - Money.fromDouble(cart.discount)).toDouble();
   final double tax = PosTaxCalculator.taxFor(
     afterDiscount: afterDiscount,
     manualTax: cart.taxAmount,
