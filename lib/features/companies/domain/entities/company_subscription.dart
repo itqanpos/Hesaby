@@ -55,6 +55,7 @@ class CompanySubscription extends Equatable {
     this.trialEndsAt,
     this.subscribedUntil,
     this.startedAt,
+    this.isLifetime = false,
   });
 
   /// Builds a subscription from a company row.
@@ -73,7 +74,12 @@ class CompanySubscription extends Equatable {
     switch (raw) {
       case SubscriptionStatus.active:
         final DateTime? until = company.subscribedUntil;
-        effective = (until != null && until.isAfter(now))
+        // A lifetime licence has no real end date: the platform flags it with
+        // is_lifetime and/or parks subscribed_until in the year 2100. Either
+        // way the account is active for good, not expired.
+        effective = (company.isLifetime ||
+                isLifetimeEnd(until) ||
+                (until != null && until.isAfter(now)))
             ? SubscriptionStatus.active
             : SubscriptionStatus.expired;
       case SubscriptionStatus.trial:
@@ -93,6 +99,8 @@ class CompanySubscription extends Equatable {
       trialEndsAt: company.trialEndsAt,
       subscribedUntil: company.subscribedUntil,
       startedAt: company.subscriptionStartedAt,
+      isLifetime:
+          company.isLifetime || isLifetimeEnd(company.subscribedUntil),
     );
   }
 
@@ -111,6 +119,9 @@ class CompanySubscription extends Equatable {
   /// End of the paid period. Only meaningful for [status] `active`.
   final DateTime? subscribedUntil;
 
+  /// A licence with no end date (مدى الحياة).
+  final bool isLifetime;
+
   /// When the subscription (trial or first paid period) started.
   final DateTime? startedAt;
 
@@ -125,6 +136,28 @@ class CompanySubscription extends Equatable {
       status == SubscriptionStatus.cancelled;
   bool get isCancelled => status == SubscriptionStatus.cancelled;
 
+  /// The plan wording every screen shows.
+  ///
+  /// `companies.plan_id` is free text: the operator types a tier there and the
+  /// renewal RPC stores the `subscription_plans` row id, so it often does not
+  /// parse to a known tier. The billing cycle still says what was bought, so
+  /// it is used before falling back to the trial wording.
+  String get planLabel {
+    if (isLifetime) return 'مدى الحياة';
+    final SubscriptionPlan? tier = plan;
+    if (tier != null) return tier.label;
+    if (billingCycle == BillingCycle.yearly) return 'اشتراك سنوي';
+    if (billingCycle == BillingCycle.monthly) return 'اشتراك شهري';
+    return isTrial ? 'تجربة مجانية' : 'اشتراك مدفوع';
+  }
+
+  /// A `subscribed_until` this far out is how the platform records a lifetime
+  /// licence (2100-01-30). It must never be rendered as a date or a day count.
+  static const int lifetimeSentinelYear = 2100;
+
+  static bool isLifetimeEnd(DateTime? end) =>
+      end != null && end.year >= lifetimeSentinelYear;
+
   /// Whether the app must block write operations.
   bool get isBlocked => isExpired;
 
@@ -134,6 +167,9 @@ class CompanySubscription extends Equatable {
   /// Whole days remaining in the current period, or `null` when the
   /// account is not in a time-boxed state.
   int? get daysRemaining {
+    // A lifetime licence never counts down: the "26718 يوم" the admin list
+    // showed was 2100-01-30 being read as a real end date.
+    if (isLifetime) return null;
     final DateTime now = DateTime.now().toUtc();
     final DateTime? end =
         isTrial ? trialEndsAt : (isActive ? subscribedUntil : null);
@@ -159,6 +195,7 @@ class CompanySubscription extends Equatable {
     DateTime? trialEndsAt,
     DateTime? subscribedUntil,
     DateTime? startedAt,
+    bool? isLifetime,
   }) {
     return CompanySubscription(
       status: status ?? this.status,
@@ -167,6 +204,7 @@ class CompanySubscription extends Equatable {
       trialEndsAt: trialEndsAt ?? this.trialEndsAt,
       subscribedUntil: subscribedUntil ?? this.subscribedUntil,
       startedAt: startedAt ?? this.startedAt,
+      isLifetime: isLifetime ?? this.isLifetime,
     );
   }
 
@@ -178,6 +216,7 @@ class CompanySubscription extends Equatable {
         trialEndsAt,
         subscribedUntil,
         startedAt,
+        isLifetime,
       ];
 
   @override

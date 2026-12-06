@@ -515,6 +515,13 @@ class _CompanyCard extends StatelessWidget {
     CompanySubscription sub,
     ColorScheme scheme,
   ) {
+    if (sub.isLifetime) {
+      return _BadgeVisual(
+        label: 'مدى الحياة',
+        background: const Color(0xFFC8E6C9),
+        foreground: const Color(0xFF1B5E20),
+      );
+    }
     if (sub.isExpired) {
       return _BadgeVisual(
         label: 'منتهي',

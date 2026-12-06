@@ -23,12 +23,13 @@ String companiesCsv(List<AdminCompanyReportRow> rows) {
 
 String revenueCsv(List<AdminRevenueReportRow> rows) {
   final StringBuffer buffer = StringBuffer();
-  buffer.writeln('التاريخ,الشركة,الخطة,المبلغ,ملاحظات');
+  // No "الخطة" column: subscription_payments has no plan column, so it would
+  // be empty on every row. The plan sold is inside the note.
+  buffer.writeln('التاريخ,الشركة,المبلغ,ملاحظات');
   for (final AdminRevenueReportRow row in rows) {
     buffer.writeln(
       '${formatReportDate(row.paidAt)},${escapeCsv(row.companyName)},'
-      '${escapeCsv(row.planLabel)},${formatReportAmount(row.amount)},'
-      '${escapeCsv(row.notes)}',
+      '${formatReportAmount(row.amount)},${escapeCsv(row.notes)}',
     );
   }
   return buffer.toString();

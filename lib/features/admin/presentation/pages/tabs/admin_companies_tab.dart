@@ -215,7 +215,12 @@ class _CompanyCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(company.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                    if (company.subscriptionEnd != null)
+                    if (company.isLifetime)
+                      Text(
+                        'مدى الحياة',
+                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),
+                      )
+                    else if (company.subscriptionEnd != null)
                       Text(
                         'ينتهي: ${DateFormat('yyyy/MM/dd').format(company.subscriptionEnd!)}',
                         style: theme.textTheme.bodySmall?.copyWith(color: scheme.primary),

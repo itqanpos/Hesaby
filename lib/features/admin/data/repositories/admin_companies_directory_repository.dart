@@ -111,7 +111,8 @@ class AdminCompaniesDirectoryRepository {
       currentEnd: currentEnd,
     );
     final String? expiryIso = expiry?.toUtc().toIso8601String();
-    final String nowIso = now.toUtc().toIso8601String();
+    final String billingCycle = billingCycleFor(plan);
+    final String note = renewalNote(plan: plan, expiry: expiry);
 
     try {
       await _client.rpc(
@@ -119,7 +120,7 @@ class AdminCompaniesDirectoryRepository {
         params: <String, dynamic>{
           'p_company_id': companyId,
           'p_plan_id': plan.id,
-          'p_plan_name': plan.name,
+          'p_plan_name': plan.label,
           'p_amount': plan.price,
           'p_expiry_date': expiryIso,
         },
@@ -147,18 +148,18 @@ class AdminCompaniesDirectoryRepository {
     try {
       await _client.from('subscription_payments').insert(<String, dynamic>{
         'company_id': companyId,
-        'plan_id': plan.id,
         'amount': plan.price,
-        'expiry_date': expiryIso,
+        'payment_method': 'cash',
+        'notes': note,
         'created_by': _client.auth.currentUser?.id,
       });
       await _client.from('companies').update(<String, dynamic>{
-        'plan_id': plan.id,
-        'subscription_start': nowIso,
+        'subscription_status': 'active',
+        'subscribed_until': expiryIso,
         'subscription_end': expiryIso,
-        'subscription_status': plan.name,
+        'billing_cycle': billingCycle,
+        'is_lifetime': billingCycle == 'lifetime',
         'is_active': true,
-        'suspension_reason': null,
       }).eq('id', companyId);
     } catch (error, stackTrace) {
       AppLogger.error(

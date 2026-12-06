@@ -26,6 +26,7 @@ class Company extends Equatable {
     this.planId,
     this.billingCycle,
     this.subscribedUntil,
+    this.isLifetime = false,
     this.isSuspended = false,
     this.suspensionReason,
     this.maxUsers = 5,
@@ -59,6 +60,9 @@ class Company extends Equatable {
   final String? planId;
   final String? billingCycle;
   final DateTime? subscribedUntil;
+
+  /// A licence with no end date (مدى الحياة).
+  final bool isLifetime;
 
   // ---- Suspension & Limits ----
 
@@ -99,6 +103,7 @@ class Company extends Equatable {
     String? timezone,
     bool? isActive,
     DateTime? updatedAt,
+    bool? isLifetime,
     // Suspension & Limits
     bool? isSuspended,
     String? suspensionReason,
@@ -128,6 +133,7 @@ class Company extends Equatable {
       planId: planId,
       billingCycle: billingCycle,
       subscribedUntil: subscribedUntil,
+      isLifetime: isLifetime ?? this.isLifetime,
       isSuspended: isSuspended ?? this.isSuspended,
       suspensionReason:
           clearSuspensionReason ? null : (suspensionReason ?? this.suspensionReason),
@@ -157,6 +163,7 @@ class Company extends Equatable {
         planId,
         billingCycle,
         subscribedUntil,
+        isLifetime,
         isSuspended,
         suspensionReason,
         maxUsers,

@@ -39,26 +39,22 @@ class AdminRevenueReportRow {
     required this.amount,
     this.paidAt,
     this.companyName,
-    this.planLabel,
     this.notes,
   });
 
   final double? amount;
   final DateTime? paidAt;
   final String? companyName;
-  final String? planLabel;
   final String? notes;
 
   factory AdminRevenueReportRow.fromMap(Map<String, dynamic> map) {
     final Map<String, dynamic>? company = _nested(map['companies']);
-    final Map<String, dynamic>? plan = _nested(map['subscription_plans']);
     return AdminRevenueReportRow(
       amount: (map['amount'] as num?)?.toDouble(),
-      // The report has always read `payment_date`; rows written by the
-      // renewal dialog leave it empty, which shows as a blank date column.
-      paidAt: parseAdminDate(map['payment_date']),
+      // `subscription_payments` has no payment_date column: created_at is when
+      // the payment was recorded, and it is the only date the table carries.
+      paidAt: parseAdminDate(map['created_at']),
       companyName: company?['name'] as String?,
-      planLabel: plan?['label'] as String?,
       notes: map['notes'] as String?,
     );
   }

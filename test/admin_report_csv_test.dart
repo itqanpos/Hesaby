@@ -63,12 +63,12 @@ void main() {
   group('revenueCsv', () {
     test('keeps a payment without a date or a company name readable', () {
       final String csv = revenueCsv(const <AdminRevenueReportRow>[
-        AdminRevenueReportRow(amount: 1500, planLabel: 'سنوي'),
+        AdminRevenueReportRow(amount: 1500, notes: 'تجديد — اشتراك سنوي'),
       ]);
 
       final List<String> lines = csv.trim().split('\n');
-      expect(lines.first, 'التاريخ,الشركة,الخطة,المبلغ,ملاحظات');
-      expect(lines[1], ',,سنوي,1500,');
+      expect(lines.first, 'التاريخ,الشركة,المبلغ,ملاحظات');
+      expect(lines[1], ',,1500,تجديد — اشتراك سنوي');
     });
   });
 
