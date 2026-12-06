@@ -139,19 +139,17 @@ class CompanyMemberModel extends Equatable {
       if (parsed != null) return parsed.toUtc();
 
       // 2. المعالجة لتنسيق Postgres (مثل "2026-10-02 11:27:09.602636+00")
-      try {
-        String normalized = value.trim();
-        if (normalized.contains(' ')) {
-          normalized = normalized.replaceFirst(' ', 'T');
-        }
-        if (normalized.endsWith('+00')) {
-          normalized = normalized.replaceAll('+00', 'Z');
-        } else if (normalized.endsWith('-00')) {
-          normalized = normalized.replaceAll('-00', 'Z');
-        }
-        parsed = DateTime.tryParse(normalized);
-        if (parsed != null) return parsed.toUtc();
-      } catch (_) {}
+      String normalized = value.trim();
+      if (normalized.contains(' ')) {
+        normalized = normalized.replaceFirst(' ', 'T');
+      }
+      if (normalized.endsWith('+00')) {
+        normalized = normalized.replaceAll('+00', 'Z');
+      } else if (normalized.endsWith('-00')) {
+        normalized = normalized.replaceAll('-00', 'Z');
+      }
+      parsed = DateTime.tryParse(normalized);
+      if (parsed != null) return parsed.toUtc();
     }
     
     // بدلاً من رمي FormatException (الذي يسبب انهيار الشاشة)، نرجع الوقت الحالي

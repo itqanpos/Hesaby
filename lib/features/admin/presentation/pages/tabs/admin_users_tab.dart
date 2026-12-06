@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../../core/utils/logger.dart';
+import '../../../../../core/errors/app_exception.dart';
 import '../../../../../shared/widgets/app_button.dart';
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
@@ -54,7 +56,14 @@ final adminUsersProvider = FutureProvider.autoDispose<List<AdminUser>>((ref) asy
   List<dynamic> membersResponse = [];
   try {
     membersResponse = await client.from('company_members').select('user_id, role, companies(name)');
-  } catch (_) {}
+  } catch (error, stackTrace) {
+    AppLogger.error('تعذّر تحميل شركات المستخدمين', error, stackTrace);
+    throw NetworkException(
+      message: 'تعذّر تحميل شركات المستخدمين المرتبطة بالحسابات.',
+      cause: error,
+      stackTrace: stackTrace,
+    );
+  }
 
   final Map<String, List<AdminUserCompany>> memberships = {};
   for (final row in membersResponse) {
@@ -100,13 +109,11 @@ DateTime _safeParseDate(Object? value) {
   if (value is String) {
     DateTime? parsed = DateTime.tryParse(value);
     if (parsed != null) return parsed;
-    try {
-      String normalized = value.trim();
-      if (normalized.contains(' ')) normalized = normalized.replaceFirst(' ', 'T');
-      if (normalized.endsWith('+00')) normalized = normalized.replaceAll('+00', 'Z');
-      parsed = DateTime.tryParse(normalized);
-      if (parsed != null) return parsed;
-    } catch (_) {}
+    String normalized = value.trim();
+    if (normalized.contains(' ')) normalized = normalized.replaceFirst(' ', 'T');
+    if (normalized.endsWith('+00')) normalized = normalized.replaceAll('+00', 'Z');
+    parsed = DateTime.tryParse(normalized);
+    if (parsed != null) return parsed;
   }
   return DateTime.now();
 }
