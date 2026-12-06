@@ -202,6 +202,7 @@ class _CashierBody extends StatelessWidget {
     final CashierSales top = rows.first;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
         _TopCashierCard(cashier: top),

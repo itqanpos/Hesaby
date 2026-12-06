@@ -39,14 +39,6 @@ class SubscriptionPage extends ConsumerWidget {
     return AppShell(
       appBar: AppBar(
         title: const Text('الاشتراك'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            }
-          },
-        ),
       ),
       body: ListView(
         padding: const EdgeInsets.only(top: 12, bottom: 32),

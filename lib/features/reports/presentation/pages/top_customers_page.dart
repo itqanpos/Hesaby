@@ -155,6 +155,7 @@ class _Body extends StatelessWidget {
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
         _PeriodHeader(period: period),

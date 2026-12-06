@@ -1,6 +1,8 @@
 // lib/shared/widgets/app_empty.dart
 import 'package:flutter/material.dart';
 
+import 'pull_to_refresh.dart';
+
 /// Standard empty state used across HESABI.
 class AppEmptyView extends StatelessWidget {
   const AppEmptyView({
@@ -23,7 +25,7 @@ class AppEmptyView extends StatelessWidget {
     final String? titleText = title;
     final Widget? actionWidget = action;
 
-    return Center(
+    final Widget content = Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -48,6 +50,26 @@ class AppEmptyView extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    // Inside a PullToRefresh the message has to scroll, otherwise a pull on an
+    // empty page never reaches the indicator.
+    if (!PullToRefreshScope.of(context)) {
+      return content;
+    }
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (!constraints.hasBoundedHeight) {
+          return content;
+        }
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: content,
+          ),
+        );
+      },
     );
   }
 }

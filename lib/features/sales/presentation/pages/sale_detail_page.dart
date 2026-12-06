@@ -10,6 +10,7 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
@@ -182,7 +183,15 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
           ),
         ],
       ),
-      body: ListView(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(salesProvider);
+          ref.invalidate(saleItemsProvider(widget.saleId));
+          ref.invalidate(salePaymentsProvider(widget.saleId));
+          await ref.read(saleItemsProvider(widget.saleId).future);
+        },
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 24),
         children: <Widget>[
           _HeaderCard(sale: sale, customerName: customerName),
@@ -205,6 +214,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
           const SizedBox(height: 12),
           _ReturnsCard(sale: sale),
         ],
+      ),
       ),
     );
   }

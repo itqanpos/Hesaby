@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/unit.dart';
 import '../../domain/repositories/unit_repository.dart';
 import '../providers/unit_providers.dart';
@@ -38,7 +39,12 @@ class UnitsPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: unitsAsync.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(unitsProvider);
+          await ref.read(unitsProvider.future);
+        },
+        child: unitsAsync.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل الوحدات',
@@ -75,6 +81,7 @@ class UnitsPage extends ConsumerWidget {
             },
           );
         },
+      ),
       ),
     );
   }

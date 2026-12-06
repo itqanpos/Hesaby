@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../shared/layouts/app_shell.dart';
@@ -49,10 +48,6 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
     if (branchId == null) {
       return AppShell(
         appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.pop(),
-          ),
           title: const Text('سجل الحركات'),
         ),
         body: const AppEmptyView(
@@ -74,10 +69,6 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
 
     return AppShell(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
         title: const Text('سجل الحركات'),
       ),
       body: PullToRefresh(

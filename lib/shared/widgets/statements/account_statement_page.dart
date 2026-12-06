@@ -250,11 +250,6 @@ class _AccountStatementPageState<T>
 
     return AppShell(
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'رجوع',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
         title: Text(config.title),
         actions: <Widget>[
           _buildFilterButton(),
@@ -354,7 +349,6 @@ class _AccountStatementPageState<T>
           StatementReconciliationBanner(
             storedBalance: storedBalance,
             computedBalance: computed.closingBalance,
-            onRefresh: _refresh,
           ),
         StatementActiveFilterBar(
           preset: _preset,

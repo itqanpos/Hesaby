@@ -141,11 +141,6 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
 
     return AppShell(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'رجوع',
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
         title: const Text('إعدادات الشركة'),
       ),
       body: settingsAsync.when(

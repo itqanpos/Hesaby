@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/domain/entities/member_permission.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -98,7 +99,13 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
           ),
         ],
       ),
-      body: Builder(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(inventoryBalancesProvider(branchId));
+          ref.invalidate(productsProvider);
+          await ref.read(inventoryBalancesProvider(branchId).future);
+        },
+        child: Builder(
         builder: (BuildContext context) {
           if (anyLoading) {
             return const AppLoader();
@@ -207,6 +214,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                             message: 'لم يُطابق أي منتج معايير البحث أو الفلترة.',
                           )
                         : ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                             itemCount: filtered.length,
                             separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -238,6 +246,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
             ],
           );
         },
+      ),
       ),
     );
   }

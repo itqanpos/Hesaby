@@ -52,11 +52,6 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
     if (id == null || id.isEmpty) {
       return AppShell(
         appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'رجوع',
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.pop(),
-          ),
           title: const Text('تفاصيل الفاتورة'),
         ),
         body: const AppEmptyView(
@@ -95,11 +90,6 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
 
     return AppShell(
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'رجوع',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
         title: const Text('تفاصيل الفاتورة'),
         actions: <Widget>[
           IconButton(

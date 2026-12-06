@@ -6,10 +6,10 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
-import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/custody_ledger_entry.dart';
@@ -28,7 +28,12 @@ class MyCustodyPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('عهدتي'),
       ),
-      body: async.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(ownCustodyDashboardProvider);
+          ref.invalidate(ownCustodyLedgerProvider);
+        },
+        child: async.when(
         loading: () => const AppLoader(),
         error: (Object e, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل عهدتك',
@@ -45,21 +50,16 @@ class MyCustodyPage extends ConsumerWidget {
             );
           }
           if (d.repType != 'custody' || d.treasuryId == null) {
-            return AppEmptyView(
+            return const AppEmptyView(
               icon: Icons.inventory_2_outlined,
               title: 'لا توجد عهدة مفعّلة',
               message:
                   'لم تُفعَّل لك عهدة بعد. تواصل مع الإدارة لتفعيلها من شاشة الفريق.',
-              action: AppButton(
-                label: 'تحديث',
-                icon: Icons.refresh,
-                onPressed: () =>
-                    ref.invalidate(ownCustodyDashboardProvider),
-              ),
             );
           }
           return _MyCustodyView(dashboard: d);
         },
+      ),
       ),
     );
   }
