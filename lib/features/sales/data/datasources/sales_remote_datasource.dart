@@ -351,57 +351,40 @@ class SalesRemoteDataSource {
   }) async {
     final SupabaseClient client = _requireClient();
 
-    final String? createdBy = client.auth.currentUser?.id;
-
-    final Map<String, dynamic> headerPayload = <String, dynamic>{
-      'company_id': companyId,
-      'branch_id': branchId,
-      if (customerId != null) 'customer_id': customerId,
-      'sale_date': _formatTimestamp(saleDate),
-      'discount': discount,
-      'tax_amount': taxAmount,
-      'paid_amount': 0,
-      if (invoiceNumber != null && invoiceNumber.trim().isNotEmpty)
-        'invoice_number': invoiceNumber.trim(),
-      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
-      if (createdBy != null) 'created_by': createdBy,
-    };
-
-    final Map<String, dynamic> headerRow = await client
-        .from('sales')
-        .insert(headerPayload)
-        .select()
-        .single();
-
-    final Object? rawId = headerRow['id'];
+    // One atomic RPC: header + items + paid amount in a single DB
+    // transaction (see supabase/migrations/202612060001_*.sql).
+    final Object? rawId = await client.rpc(
+      'create_sale_draft',
+      params: <String, dynamic>{
+        'p_company_id': companyId,
+        'p_branch_id': branchId,
+        'p_customer_id': customerId,
+        'p_sale_date': _formatTimestamp(saleDate),
+        'p_discount': discount,
+        'p_tax_amount': taxAmount,
+        'p_paid_amount': paidAmount,
+        'p_invoice_number': invoiceNumber,
+        'p_notes': notes,
+        'p_items': <Map<String, dynamic>>[
+          for (final SaleItemDraft item in items)
+            <String, dynamic>{
+              'product_id': item.productId,
+              'unit_id': item.unitId,
+              'quantity': item.quantity,
+              'unit_price': item.unitPrice,
+              if (item.notes != null && item.notes!.trim().isNotEmpty)
+                'notes': item.notes!.trim(),
+            },
+        ],
+      },
+    );
     if (rawId is! String || rawId.isEmpty) {
       throw const SaleException(
         type: SalesFailureType.invalidResponse,
-        cause: 'Inserted sale is missing an id.',
+        cause: 'create_sale_draft returned no id.',
       );
     }
     final String saleId = rawId;
-
-    try {
-      if (items.isNotEmpty) {
-        await _insertItems(
-          client: client,
-          companyId: companyId,
-          saleId: saleId,
-          items: items,
-        );
-      }
-
-      if (paidAmount > 0) {
-        await client
-            .from('sales')
-            .update(<String, dynamic>{'paid_amount': paidAmount})
-            .eq('id', saleId);
-      }
-    } on Object {
-      await _bestEffortCancel(client, saleId);
-      rethrow;
-    }
 
     final Map<String, dynamic> finalRow = await client
         .from('sales')
@@ -761,20 +744,6 @@ class SalesRemoteDataSource {
     ];
 
     await client.from('sale_return_items').insert(payloads);
-  }
-
-  static Future<void> _bestEffortCancel(
-    SupabaseClient client,
-    String saleId,
-  ) async {
-    try {
-      await client
-          .from('sales')
-          .update(<String, dynamic>{'status': 'cancelled'})
-          .eq('id', saleId);
-    } on Object {
-      // Ignored by design.
-    }
   }
 
   static String _formatTimestamp(DateTime value) =>
