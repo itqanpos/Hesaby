@@ -3,22 +3,36 @@
 -- Live failure after 006:
 --   new row for relation "companies" violates check constraint
 --   "companies_plan_id_valid"
--- companies.plan_id is checked against ('basic', 'pro')
--- (202610200001_company_subscriptions.sql), and 006 wrote p_plan_id::text, a
+-- The constraint (202610200001_company_subscriptions.sql, confirmed on the live
+-- project) allows only NULL, 'basic' or 'pro'; 006 wrote p_plan_id::text, a
 -- subscription_plans row id. The UPDATE failed, so the whole call rolled back
 -- and no payment row was written.
 --
--- A renewal now leaves plan_id untouched. The tier stays whatever the
--- operator set in the actions dialog; the plan that was sold is recorded in
--- the payment note.
+-- `companies_billing_cycle_valid` allows only NULL, 'monthly' or 'yearly'
+-- (also confirmed live), so a 'lifetime' value would have been the next
+-- failure. A lifetime licence is now carried by is_lifetime plus
+-- subscribed_until = 2100-01-30, and billing_cycle is left as it was.
 --
--- companies_billing_cycle_valid allows ('monthly', 'yearly') in the repo
--- migration, so billing_cycle is only written for those two. A lifetime
--- licence is carried by is_lifetime + subscribed_until = 2100-01-30 and keeps
--- the existing billing_cycle.
+-- This version also stops reading subscription_plans entirely. The function
+-- used that table only to guess the billing cycle from the plan's duration, and
+-- a missing or unreadable plan row would have failed a renewal that has all it
+-- needs in its own arguments. The cycle is derived from the plan name the
+-- client already sends, falling back to the length of the period being sold.
 --
--- Same signature and parameter names as 005/006: the shipped client keeps
--- working.
+-- What a renewal writes on companies:
+--   subscription_status = 'active'
+--   subscribed_until    = the new end (or 2100-01-30 for a lifetime licence)
+--   subscription_end    = same value, kept in step for older reports
+--   billing_cycle       = 'monthly' | 'yearly', only when it can be told
+--   is_lifetime         = true for a lifetime licence
+--   subscription_started_at = unchanged if already set, else now()
+--   is_active           = true
+--   updated_at          = now()
+-- It never touches plan_id, is_suspended or suspension_reason: the tier and a
+-- suspension are separate operator decisions.
+--
+-- Same signature and parameter names as 005/006, so the deployed client keeps
+-- working without a rebuild.
 
 create or replace function public.admin_renew_subscription(
   p_company_id   uuid,
@@ -32,12 +46,10 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  v_plan        jsonb;
-  v_days        int;
-  v_cycle       text;
+  v_name        text;
   v_is_lifetime boolean;
   v_until       timestamptz;
-  v_label       text;
+  v_cycle       text;
   v_notes       text;
 begin
   if auth.uid() is null then
@@ -59,24 +71,24 @@ begin
       using errcode = '22023';
   end if;
 
-  select to_jsonb(sp) into v_plan
-    from public.subscription_plans sp
-   where sp.id = p_plan_id;
+  v_name := coalesce(nullif(trim(p_plan_name), ''), 'باقة');
 
-  v_days := case
-              when v_plan ? 'duration_days' then (v_plan ->> 'duration_days')::int
-            end;
-  v_label := coalesce(nullif(trim(p_plan_name), ''), v_plan ->> 'label');
-
+  -- No end date means a lifetime licence: that is how the client asks for one.
   v_is_lifetime := p_expiry_date is null;
   v_until := case
                when v_is_lifetime then timestamptz '2100-01-30 00:00:00+00'
                else p_expiry_date
              end;
+
+  -- 'lifetime' is not an allowed billing_cycle, so it stays null and the
+  -- existing value is kept (coalesce below).
   v_cycle := case
                when v_is_lifetime then null
-               when v_days is not null and v_days >= 365 then 'yearly'
-               when v_days is not null then 'monthly'
+               when v_name ilike '%سنه%' or v_name ilike '%سنو%'
+                 or v_name ilike '%سنوي%' or v_name ilike '%year%' then 'yearly'
+               when v_name ilike '%شهر%' or v_name ilike '%month%' then 'monthly'
+               when v_until - now() >= interval '300 days' then 'yearly'
+               else 'monthly'
              end;
 
   update public.companies
@@ -90,7 +102,9 @@ begin
          updated_at              = now()
    where id = p_company_id;
 
-  v_notes := 'تجديد — ' || coalesce(v_label, 'باقة') || ' — '
+  -- subscription_payments has no plan and no expiry column, so the note is the
+  -- only place the revenue report can learn what was sold and until when.
+  v_notes := 'تجديد — ' || v_name || ' — '
              || case
                   when v_is_lifetime then 'مدى الحياة'
                   else 'ينتهي ' || to_char(v_until, 'YYYY-MM-DD')
@@ -103,6 +117,9 @@ begin
   );
 end;
 $$;
+
+comment on function public.admin_renew_subscription(uuid, uuid, text, numeric, timestamptz) is
+  'Records the payment and extends companies.subscribed_until in one transaction. Never writes plan_id. Platform admins only.';
 
 revoke all on function public.admin_renew_subscription(uuid, uuid, text, numeric, timestamptz) from public;
 grant execute on function public.admin_renew_subscription(uuid, uuid, text, numeric, timestamptz) to authenticated;

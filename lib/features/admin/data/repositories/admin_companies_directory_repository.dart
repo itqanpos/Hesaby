@@ -72,10 +72,10 @@ class AdminCompaniesDirectoryRepository {
     String? suspensionReason,
   }) async {
     try {
-      await _client
-          .from('companies')
-          .update(renewalCompanyUpdate(plan: plan, expiry: expiry))
-          .eq('id', companyId);
+      await _client.from('companies').update(<String, dynamic>{
+        'is_active': isActive,
+        'suspension_reason': isActive ? null : suspensionReason,
+      }).eq('id', companyId);
     } catch (error, stackTrace) {
       AppLogger.error(
         'تعذّر ${isActive ? 'تفعيل' : 'إيقاف'} الشركة $companyId',
@@ -111,7 +111,6 @@ class AdminCompaniesDirectoryRepository {
       currentEnd: currentEnd,
     );
     final String? expiryIso = expiry?.toUtc().toIso8601String();
-    final String billingCycle = billingCycleFor(plan);
     final String note = renewalNote(plan: plan, expiry: expiry);
 
     try {
@@ -153,14 +152,10 @@ class AdminCompaniesDirectoryRepository {
         'notes': note,
         'created_by': _client.auth.currentUser?.id,
       });
-      await _client.from('companies').update(<String, dynamic>{
-        'subscription_status': 'active',
-        'subscribed_until': expiryIso,
-        'subscription_end': expiryIso,
-        'billing_cycle': billingCycle,
-        'is_lifetime': billingCycle == 'lifetime',
-        'is_active': true,
-      }).eq('id', companyId);
+      await _client
+          .from('companies')
+          .update(renewalCompanyUpdate(plan: plan, expiry: expiry))
+          .eq('id', companyId);
     } catch (error, stackTrace) {
       AppLogger.error(
         'فشل مسار التجديد الاحتياطي للشركة $companyId',
