@@ -95,7 +95,7 @@ $$;
 
 revoke all on function public.create_sale_draft(
   uuid, uuid, uuid, timestamptz, numeric, numeric, numeric, text, text, jsonb
-) from public;
+) from anon, public;
 grant execute on function public.create_sale_draft(
   uuid, uuid, uuid, timestamptz, numeric, numeric, numeric, text, text, jsonb
 ) to authenticated;
