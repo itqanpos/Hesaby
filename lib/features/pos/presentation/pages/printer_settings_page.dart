@@ -52,8 +52,20 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
   // ---------------------------------------------------------------------------
 
   Future<void> _autoConnect() async {
-    final SavedPrinter? saved = ref.read(savedPrinterProvider).valueOrNull;
-    if (saved == null) return;
+    // `savedPrinterProvider` reads its value from SharedPreferences
+    // asynchronously. Reading `.valueOrNull` on the first frame returns null
+    // while that future is still pending, so the saved printer was never
+    // reconnected and the user had to connect it again in every session.
+    final SavedPrinter? saved = await ref.read(savedPrinterProvider.future);
+    if (!mounted || saved == null) return;
+
+    // A print in this session may already have connected the printer;
+    // reflect that instead of reconnecting.
+    final PrinterService service = ref.read(printerServiceProvider);
+    if (service.isConnected) {
+      setState(() => _isConnected = true);
+      return;
+    }
     await _connect(saved);
   }
 
