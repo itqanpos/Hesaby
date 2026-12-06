@@ -398,7 +398,7 @@ class _LogoSectionState extends ConsumerState<_LogoSection> {
 
     try {
       final String extension = _extensionOf(file.name);
-      final String url = await logoStorageServiceFromSupabase.upload(
+      final String url = await ref.read(logoStorageServiceProvider).upload(
         companyId: companyId,
         bytes: bytes,
         fileExtension: extension,
@@ -441,7 +441,7 @@ class _LogoSectionState extends ConsumerState<_LogoSection> {
     });
 
     try {
-      await logoStorageServiceFromSupabase.delete(companyId);
+      await ref.read(logoStorageServiceProvider).delete(companyId);
       await ref
           .read(companySettingsProvider.notifier)
           .updateSettings(clearLogo: true);

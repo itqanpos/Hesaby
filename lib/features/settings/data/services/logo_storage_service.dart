@@ -3,7 +3,7 @@
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show FileOptions, StorageException, Supabase, SupabaseClient;
+    show FileOptions, StorageException, SupabaseClient;
 
 import '../../../../core/utils/logger.dart';
 
@@ -131,7 +131,3 @@ class LogoStorageService {
     return client;
   }
 }
-
-/// Bound to the active Supabase client.
-final LogoStorageService logoStorageServiceFromSupabase =
-    LogoStorageService(Supabase.instance.client);
