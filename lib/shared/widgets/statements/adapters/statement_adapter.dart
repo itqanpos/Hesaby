@@ -37,7 +37,7 @@ class CustomerStatementAdapter {
         statement.entries.map(_adaptEntry),
       ),
       openingBalance: statement.openingBalance,
-      closingBalance: statement.closingBalance,
+      closingBalance: statement.closingBalance.toDouble(),
       storedBalance: statement.customer.balance,
       fromDate: statement.fromDate,
       toDate: statement.toDate,

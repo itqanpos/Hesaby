@@ -346,7 +346,7 @@ abstract final class PdfStatementBuilder {
           pw.Divider(height: 8, thickness: 0.4),
           _summaryRowA4(
             'الرصيد النهائي',
-            PdfSharedFormat.money(statement.closingBalance),
+            PdfSharedFormat.money(statement.closingBalance.toDouble()),
             style,
             emphasized: true,
           ),
@@ -451,7 +451,7 @@ abstract final class PdfStatementBuilder {
                     fontWeight:
                         PdfSharedStyle.weight(style, emphasized: true),
                   )),
-              pw.Text(PdfSharedFormat.money(statement.closingBalance),
+              pw.Text(PdfSharedFormat.money(statement.closingBalance.toDouble()),
                   style: pw.TextStyle(
                     fontSize: 12,
                     fontWeight:
