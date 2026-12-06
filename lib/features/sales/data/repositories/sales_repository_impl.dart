@@ -2,6 +2,7 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/customer_adjustment.dart';
 import '../../domain/entities/customer_payment.dart';
@@ -424,11 +425,14 @@ class CustomerRepositoryImpl implements CustomerRepository {
       final List<CustomerStatementEntry> visible =
           _filterEntriesByWindow(allEntries, fromDate, toDate);
 
-      final double visibleDelta = visible.fold<double>(
-        0,
-        (double sum, CustomerStatementEntry e) => sum + e.debit - e.credit,
+      final Money visibleDeltaMoney = visible.fold<Money>(
+        Money.zero,
+        (Money sum, CustomerStatementEntry e) =>
+            sum + Money.fromDouble(e.debit) - Money.fromDouble(e.credit),
       );
-      final double openingBalance = customer.balance - visibleDelta;
+      final double visibleDelta = visibleDeltaMoney.toDouble();
+      final double openingBalance =
+          (Money.fromDouble(customer.balance) - visibleDeltaMoney).toDouble();
 
       return CustomerStatement.build(
         customer: customer.toEntity(),

@@ -1,14 +1,16 @@
 // lib/features/pos/domain/services/pos_tax_calculator.dart
 
+import '../../../../core/money/money.dart';
+
 /// Tax and total rules for a POS sale.
 ///
 /// Pure Dart, with no Flutter or Riverpod imports, so every screen (totals
 /// bar, pay button, bottom panel, payment dialog, receipt) can share it and
 /// it can be unit-tested directly.
 abstract final class PosTaxCalculator {
-  /// Rounds an amount to two decimals.
+  /// Rounds an amount to two decimals (the currency's minor unit).
   static double roundMoney(double value) =>
-      (value * 100).roundToDouble() / 100;
+      Money.fromDouble(value).roundedToCents().toDouble();
 
   /// Tax for a sale.
   ///
@@ -23,11 +25,11 @@ abstract final class PosTaxCalculator {
     if (manualTax > 0) {
       return roundMoney(manualTax);
     }
-    final double base = afterDiscount < 0 ? 0 : afterDiscount;
-    if (defaultTaxRate <= 0 || base == 0) {
+    final Money base = Money.fromDouble(afterDiscount).nonNegative;
+    if (defaultTaxRate <= 0 || base.isZero) {
       return 0;
     }
-    return roundMoney(base * defaultTaxRate / 100);
+    return base.times(defaultTaxRate / 100).roundedToCents().toDouble();
   }
 
   /// Net total: amount after discount plus tax. Never negative.
@@ -35,7 +37,7 @@ abstract final class PosTaxCalculator {
     required double afterDiscount,
     required double tax,
   }) {
-    final double base = afterDiscount < 0 ? 0 : afterDiscount;
-    return roundMoney(base + tax);
+    final Money base = Money.fromDouble(afterDiscount).nonNegative;
+    return (base + Money.fromDouble(tax)).roundedToCents().toDouble();
   }
 }

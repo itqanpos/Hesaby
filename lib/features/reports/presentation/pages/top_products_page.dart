@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/report_document.dart';
 import '../../domain/entities/report_period.dart';
@@ -135,10 +136,9 @@ class _Body extends StatelessWidget {
       return _EmptyState(period: period);
     }
 
-    final double totalRevenue = products.fold<double>(
-      0,
-      (double sum, TopProduct p) => sum + p.totalRevenue,
-    );
+    final double totalRevenue = Money.sum(
+      products.map((TopProduct p) => p.totalRevenue),
+    ).toDouble();
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),

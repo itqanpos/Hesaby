@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/money/money.dart';
 
 // ============================================================================
 // Cart line
@@ -43,7 +44,8 @@ class PosCartLine extends Equatable {
   final double unitPrice;
 
   /// Line total = quantity * unitPrice.
-  double get lineTotal => quantity * unitPrice;
+  double get lineTotal =>
+      Money.fromDouble(unitPrice).times(quantity).toDouble();
 
   /// Equality key for line identity within the cart.
   String get key => '$productId::$unitId';
@@ -131,18 +133,25 @@ class PosCartState extends Equatable {
         (double sum, PosCartLine line) => sum + line.quantity,
       );
 
-  double get subtotal => lines.fold<double>(
-        0,
-        (double sum, PosCartLine line) => sum + line.lineTotal,
+  Money get subtotalMoney => lines.fold<Money>(
+        Money.zero,
+        (Money sum, PosCartLine line) =>
+            sum + Money.fromDouble(line.lineTotal),
       );
 
-  double get total => subtotal - discount + taxAmount;
+  double get subtotal => subtotalMoney.toDouble();
+
+  double get total => (subtotalMoney -
+          Money.fromDouble(discount) +
+          Money.fromDouble(taxAmount))
+      .toDouble();
 
   bool get hasCustomer => customerId != null;
 
   /// Amount the customer will owe after this sale if nothing is paid now.
   /// Old balance + current invoice total.
-  double get settlementTotal => customerBalance + total;
+  double get settlementTotal =>
+      (Money.fromDouble(customerBalance) + Money.fromDouble(total)).toDouble();
 
   // ---------------------------------------------------------------------------
   // copyWith

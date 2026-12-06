@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/employee.dart';
@@ -203,10 +204,9 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                 a.employeeId == widget.employee.id &&
                 !a.isFullyDeducted)
             .toList(growable: false);
-    final double totalAvailableAdvances = employeeAdvances.fold<double>(
-      0,
-      (double s, EmployeeAdvance a) => s + a.remainingAmount,
-    );
+    final double totalAvailableAdvances = Money.sum(
+      employeeAdvances.map((EmployeeAdvance a) => a.remainingAmount),
+    ).toDouble();
 
     return Padding(
       padding: EdgeInsets.only(bottom: keyboardInset),

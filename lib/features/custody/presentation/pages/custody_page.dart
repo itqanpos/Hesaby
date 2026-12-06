@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -43,8 +44,9 @@ class CustodyPage extends ConsumerWidget {
                 'حدّد نوع أحد المندوبين كـ"عهدة" من تبويب المندوبين.',
           );
         }
-        final double totalCash = reps.fold<double>(
-            0, (double s, CustodyRepSummary r) => s + r.cashBalance);
+        final double totalCash = Money.sum(
+          reps.map((CustodyRepSummary r) => r.cashBalance),
+        ).toDouble();
         final int withCash =
             reps.where((CustodyRepSummary r) => r.hasCash).length;
 

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -145,7 +146,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         data: (List<Expense> all) {
           final List<Expense> filtered = _filter(all);
           final double total =
-              all.fold<double>(0, (double s, Expense e) => s + e.amount);
+              Money.sum(all.map((Expense e) => e.amount)).toDouble();
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

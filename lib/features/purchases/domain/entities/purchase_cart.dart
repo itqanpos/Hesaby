@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/money/money.dart';
 import 'purchase_cart_line.dart';
 
 /// Immutable snapshot of the purchase cart.
@@ -45,12 +46,18 @@ class PurchaseCart extends Equatable {
   bool get hasSupplier => supplierId != null;
   bool get hasPurchaseDate => purchaseDate != null;
 
-  double get subtotal => lines.fold<double>(
-        0,
-        (double sum, PurchaseCartLine line) => sum + line.lineTotal,
+  Money get subtotalMoney => lines.fold<Money>(
+        Money.zero,
+        (Money sum, PurchaseCartLine line) =>
+            sum + Money.fromDouble(line.lineTotal),
       );
 
-  double get total => subtotal - discount + taxAmount;
+  double get subtotal => subtotalMoney.toDouble();
+
+  double get total => (subtotalMoney -
+          Money.fromDouble(discount) +
+          Money.fromDouble(taxAmount))
+      .toDouble();
 
   // ---------------------------------------------------------------------------
   // Line lookup

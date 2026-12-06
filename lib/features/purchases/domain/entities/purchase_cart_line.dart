@@ -2,6 +2,7 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import '../../../../core/money/money.dart';
 
 /// A single line in the purchase cart (what we're buying from a supplier).
 ///
@@ -57,7 +58,8 @@ class PurchaseCartLine extends Equatable {
   // ---------------------------------------------------------------------------
 
   /// Line total = [quantity] × [unitCost].
-  double get lineTotal => quantity * unitCost;
+  double get lineTotal =>
+      Money.fromDouble(unitCost).times(quantity).toDouble();
 
   /// Stable key for merging / replacing operations inside the cart.
   String get key => '$productId::$unitId';

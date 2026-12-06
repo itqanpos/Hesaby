@@ -2,6 +2,7 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/supplier_payment.dart';
 import '../../domain/repositories/supplier_payment_repository.dart';
@@ -134,17 +135,17 @@ class SupplierPaymentRepositoryImpl implements SupplierPaymentRepository {
           .select('amount')
           .eq('supplier_id', supplierId);
 
-      double total = 0;
+      final List<double> amounts = <double>[];
       for (final Map<String, dynamic> row in rows) {
         final Object? raw = row['amount'];
         if (raw is num) {
-          total += raw.toDouble();
+          amounts.add(raw.toDouble());
         } else if (raw is String) {
           final double? parsed = double.tryParse(raw);
-          if (parsed != null) total += parsed;
+          if (parsed != null) amounts.add(parsed);
         }
       }
-      return total;
+      return Money.sum(amounts).toDouble();
     } on supabase.PostgrestException catch (error, stackTrace) {
       throw _mapPostgrest(
         error,
