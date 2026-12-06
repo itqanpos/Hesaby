@@ -1,6 +1,7 @@
 // lib/features/admin/data/repositories/admin_reports_repository.dart
 
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestException, SupabaseClient;
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/logger.dart';
@@ -12,6 +13,11 @@ class AdminReportsRepository {
 
   final SupabaseClient _client;
 
+  /// Postgres has something specific to say (a missing column, a broken
+  /// join); keep it so the admin can act on it instead of a generic failure.
+  static String _reportMessage(Object error, String fallback) =>
+      error is PostgrestException ? '$fallback ${error.message}' : fallback;
+
   Future<List<AdminCompanyReportRow>> fetchCompanyReport() async {
     final List<dynamic> rows;
     try {
@@ -22,7 +28,7 @@ class AdminReportsRepository {
     } catch (error, stackTrace) {
       AppLogger.error('تعذّر تحميل تقرير الشركات', error, stackTrace);
       throw NetworkException(
-        message: 'تعذّر تحميل تقرير الشركات.',
+        message: _reportMessage(error, 'تعذّر تحميل تقرير الشركات.'),
         cause: error,
         stackTrace: stackTrace,
       );
@@ -43,7 +49,7 @@ class AdminReportsRepository {
     } catch (error, stackTrace) {
       AppLogger.error('تعذّر تحميل تقرير الإيرادات', error, stackTrace);
       throw NetworkException(
-        message: 'تعذّر تحميل تقرير الإيرادات.',
+        message: _reportMessage(error, 'تعذّر تحميل تقرير الإيرادات.'),
         cause: error,
         stackTrace: stackTrace,
       );
@@ -61,7 +67,7 @@ class AdminReportsRepository {
     } catch (error, stackTrace) {
       AppLogger.error('تعذّر تحميل تقرير المستخدمين', error, stackTrace);
       throw NetworkException(
-        message: 'تعذّر تحميل تقرير المستخدمين.',
+        message: _reportMessage(error, 'تعذّر تحميل تقرير المستخدمين.'),
         cause: error,
         stackTrace: stackTrace,
       );
