@@ -3,15 +3,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/router.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../domain/repositories/auth_repository.dart';
+import '../providers/auth_provider.dart';
 
 /// صفحة إنشاء حساب جديد.
 ///
-/// تستخدم Supabase Auth مباشرة. عند النجاح:
+/// تستخدم [AuthRepository] — نفس المسار اللي بيستخدمه تسجيل الدخول،
+/// فالأخطاء بتيجي مصنّفة ومسجّلة بدل ما الصفحة تكلّم Supabase بنفسها.
+///
+/// عند النجاح:
 /// - إن كانت الجلسة جاهزة (تأكيد البريد معطّل) → ينتقل للرئيسية مباشرة.
 /// - إن كان التأكيد مطلوباً → يعود لتسجيل الدخول مع رسالة توضيحية.
 class SignUpPage extends ConsumerStatefulWidget {
@@ -49,17 +53,15 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     setState(() => _loading = true);
 
     try {
-      final response = await Supabase.instance.client.auth.signUp(
-        email: _emailCtrl.text.trim(),
-        password: _passwordCtrl.text,
-        data: <String, dynamic>{
-          'full_name': _nameCtrl.text.trim(),
-        },
-      );
+      final session = await ref.read(authRepositoryProvider).signUp(
+            email: _emailCtrl.text.trim(),
+            password: _passwordCtrl.text,
+            fullName: _nameCtrl.text.trim(),
+          );
 
       if (!mounted) return;
 
-      if (response.session != null) {
+      if (session != null) {
         // تأكيد البريد معطّل — المستخدم مسجّل الدخول فوراً
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
