@@ -1,8 +1,6 @@
 // lib/features/employees/presentation/providers/payroll_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
-
 import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../cash/presentation/providers/cash_providers.dart';
