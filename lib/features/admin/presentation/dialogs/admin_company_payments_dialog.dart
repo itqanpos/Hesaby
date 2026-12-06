@@ -1,34 +1,16 @@
-// lib/features/admin/presentation/dialogs/admin_company_payments_dialog.dart
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show PostgrestException;
 
-import '../../../../core/network/supabase_client_provider.dart';
+import '../../../../core/errors/app_exception.dart';
 
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../companies/domain/entities/company.dart';
 
-// ============================================================================
-// Provider
-// ============================================================================
-
-final companyPaymentsProvider =
-    FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>(
-        (ref, companyId) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client
-      .from('subscription_payments')
-      .select()
-      .eq('company_id', companyId)
-      .order('created_at', ascending: false);
-
-  return List<Map<String, dynamic>>.from(response);
-});
+import '../../data/models/admin_company_directory.dart';
+import '../providers/admin_companies_directory_providers.dart';
 
 // ============================================================================
 // Dialog
@@ -81,35 +63,31 @@ class _AdminCompanyPaymentsDialogState
     setState(() => _isSaving = true);
 
     try {
-      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-      await client.from('subscription_payments').insert(<String, dynamic>{
-        'company_id': widget.company.id,
-        'amount': amount,
-        'payment_method': _paymentMethod,
-        'notes': _notesController.text.trim().isEmpty
-            ? null
-            : _notesController.text.trim(),
-      });
+      await ref
+          .read(adminCompaniesDirectoryRepositoryProvider)
+          .addPayment(
+            companyId: widget.company.id,
+            amount: amount,
+            method: _paymentMethod,
+            notes: _notesController.text.trim().isEmpty
+                ? null
+                : _notesController.text.trim(),
+          );
 
       if (!mounted) return;
       _amountController.clear();
       _notesController.clear();
 
       // Refresh the list
-      ref.invalidate(companyPaymentsProvider(widget.company.id));
+      ref.invalidate(adminCompanyPaymentsProvider(widget.company.id));
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تسجيل الدفعة بنجاح.')),
       );
-    } on PostgrestException catch (e) {
+    } on AppException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('خطأ: ${e.message}')),
-      );
-    } on Object {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر حفظ الدفعة.')),
+        SnackBar(content: Text(error.message)),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -120,8 +98,8 @@ class _AdminCompanyPaymentsDialogState
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final AsyncValue<List<Map<String, dynamic>>> paymentsAsync =
-        ref.watch(companyPaymentsProvider(widget.company.id));
+    final AsyncValue<List<AdminCompanyPayment>> paymentsAsync =
+        ref.watch(adminCompanyPaymentsProvider(widget.company.id));
 
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
@@ -232,9 +210,14 @@ class _AdminCompanyPaymentsDialogState
               Expanded(
                 child: paymentsAsync.when(
                   loading: () => const AppLoader(),
-                  error: (Object e, StackTrace _) =>
-                      Center(child: Text('خطأ: $e')),
-                  data: (List<Map<String, dynamic>> payments) {
+                  error: (Object error, StackTrace _) => Center(
+                    child: Text(
+                      error is AppException
+                          ? error.message
+                          : 'تعذّر تحميل سجل المدفوعات.',
+                    ),
+                  ),
+                  data: (List<AdminCompanyPayment> payments) {
                     if (payments.isEmpty) {
                       return const Center(child: Text('لا توجد دفعات سابقة.'));
                     }
@@ -242,15 +225,8 @@ class _AdminCompanyPaymentsDialogState
                       itemCount: payments.length,
                       separatorBuilder: (_, __) => const Divider(),
                       itemBuilder: (BuildContext context, int index) {
-                        final Map<String, dynamic> p = payments[index];
-                        final double amount =
-                            (p['amount'] as num).toDouble();
-                        final DateTime date =
-                            DateTime.parse(p['created_at'] as String)
-                                .toLocal();
-                        final String method =
-                            p['payment_method'] as String;
-                        final String? notes = p['notes'] as String?;
+                        final AdminCompanyPayment payment = payments[index];
+                        final String? notes = payment.notes;
 
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -266,13 +242,13 @@ class _AdminCompanyPaymentsDialogState
                               locale: 'ar_EG',
                               symbol: 'ج.م',
                               decimalDigits: 2,
-                            ).format(amount),
+                            ).format(payment.amount),
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            '${DateFormat('yyyy/MM/dd - hh:mm a').format(date)}\n'
-                            'طريقة الدفع: ${_methodLabel(method)}'
+                            '${DateFormat('yyyy/MM/dd - hh:mm a').format(payment.createdAt)}\n'
+                            'طريقة الدفع: ${payment.methodLabel}'
                             '${notes != null ? '\n$notes' : ''}',
                           ),
                           isThreeLine: true,
@@ -289,16 +265,4 @@ class _AdminCompanyPaymentsDialogState
     );
   }
 
-  String _methodLabel(String method) {
-    switch (method) {
-      case 'cash':
-        return 'نقدي';
-      case 'card':
-        return 'بطاقة';
-      case 'bank':
-        return 'تحويل بنكي';
-      default:
-        return method;
-    }
-  }
 }

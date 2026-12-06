@@ -4,108 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
-import '../../../../../core/network/supabase_client_provider.dart';
+import '../../../../../core/errors/app_exception.dart';
 
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
 import '../../../../../shared/widgets/app_text_field.dart';
 
-// ============================================================================
-// Models
-// ============================================================================
-
-class SubscriptionPlan {
-  const SubscriptionPlan({
-    required this.id,
-    required this.name,
-    required this.label,
-    required this.price,
-    this.durationDays,
-  });
-  final String id;
-  final String name;
-  final String label;
-  final double price;
-  final int? durationDays;
-
-  factory SubscriptionPlan.fromMap(Map<String, dynamic> map) {
-    return SubscriptionPlan(
-      id: map['id'] as String,
-      name: map['name'] as String,
-      label: map['label'] as String,
-      price: (map['price'] as num).toDouble(),
-      durationDays: map['duration_days'] as int?,
-    );
-  }
-}
-
-class AdminCompany {
-  const AdminCompany({
-    required this.id,
-    required this.name,
-    required this.isActive,
-    required this.subscriptionStatus,
-    required this.createdAt,
-    this.phone,
-    this.suspensionReason,
-    this.subscriptionEnd,
-  });
-
-  final String id;
-  final String name;
-  final bool isActive;
-  final String subscriptionStatus;
-  final DateTime createdAt;
-  final String? phone;
-  final String? suspensionReason;
-  final DateTime? subscriptionEnd;
-
-  factory AdminCompany.fromMap(Map<String, dynamic> map) {
-    return AdminCompany(
-      id: map['id'] as String,
-      name: map['name'] as String? ?? 'شركة بدون اسم',
-      isActive: map['is_active'] as bool? ?? true,
-      subscriptionStatus: map['subscription_status'] as String? ?? 'trial',
-      createdAt: _parseDate(map['created_at']),
-      phone: map['phone'] as String?,
-      suspensionReason: map['suspension_reason'] as String?,
-      subscriptionEnd: map['subscription_end'] != null ? _parseDate(map['subscription_end']) : null,
-    );
-  }
-
-  static DateTime _parseDate(Object? value) {
-    if (value is DateTime) return value.toLocal();
-    if (value is String) {
-      DateTime? parsed = DateTime.tryParse(value);
-      if (parsed != null) return parsed.toLocal();
-      String normalized = value.trim();
-      if (normalized.contains(' ')) normalized = normalized.replaceFirst(' ', 'T');
-      if (normalized.endsWith('+00')) normalized = normalized.replaceAll('+00', 'Z');
-      parsed = DateTime.tryParse(normalized);
-      if (parsed != null) return parsed.toLocal();
-    }
-    return DateTime.now();
-  }
-}
-
-// ============================================================================
-// Providers
-// ============================================================================
-
-final adminCompaniesProvider = FutureProvider.autoDispose<List<AdminCompany>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client.from('companies').select().order('created_at', ascending: false);
-  final List<dynamic> data = response as List<dynamic>;
-  return data.map((e) => AdminCompany.fromMap(e as Map<String, dynamic>)).toList();
-});
-
-final subscriptionPlansProvider = FutureProvider.autoDispose<List<SubscriptionPlan>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client.from('subscription_plans').select();
-  final List<dynamic> data = response as List<dynamic>;
-  return data.map((e) => SubscriptionPlan.fromMap(e as Map<String, dynamic>)).toList();
-});
+import '../../../data/models/admin_company_directory.dart';
+import '../../../data/repositories/admin_companies_directory_repository.dart';
+import '../../providers/admin_companies_directory_providers.dart';
 
 // ============================================================================
 // UI
@@ -128,58 +36,59 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
     super.dispose();
   }
 
-  Future<void> _toggleCompanyStatus(AdminCompany company) async {
+  Future<void> _toggleCompanyStatus(AdminCompanyDirectoryEntry company) async {
+    final AdminCompaniesDirectoryRepository repository =
+        ref.read(adminCompaniesDirectoryRepositoryProvider);
+
     if (company.isActive) {
-      // ⬇️ استخدام context محلي آمن
       final BuildContext ctx = context;
       final String? reason = await _showSuspensionDialog(ctx);
-      if (reason == null) return;
-      if (!mounted) return; // ⬅️ فحص mounted
-      
+      if (reason == null || !mounted) return;
       try {
-        await requireSupabaseClient(ref.read(supabaseClientProvider)).from('companies').update({
-          'is_active': false,
-          'suspension_reason': reason,
-        }).eq('id', company.id);
-        ref.invalidate(adminCompaniesProvider);
+        await repository.setCompanyActive(
+          companyId: company.id,
+          isActive: false,
+          suspensionReason: reason,
+        );
         if (!mounted) return;
+        ref.invalidate(adminCompanyDirectoryProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تم إيقاف الشركة بنجاح.')),
         );
-      } catch (e) {
+      } on AppException catch (error) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ: $e')),
+          SnackBar(content: Text(error.message)),
         );
       }
     } else {
       try {
-        await requireSupabaseClient(ref.read(supabaseClientProvider)).from('companies').update({
-          'is_active': true,
-          'suspension_reason': null,
-        }).eq('id', company.id);
-        ref.invalidate(adminCompaniesProvider);
+        await repository.setCompanyActive(
+          companyId: company.id,
+          isActive: true,
+        );
         if (!mounted) return;
+        ref.invalidate(adminCompanyDirectoryProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تم تفعيل الشركة بنجاح.')),
         );
-      } catch (e) {
+      } on AppException catch (error) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ: $e')),
+          SnackBar(content: Text(error.message)),
         );
       }
     }
   }
 
-  Future<void> _showRenewSubscriptionDialog(AdminCompany company) async {
+  Future<void> _showRenewSubscriptionDialog(AdminCompanyDirectoryEntry company) async {
     final bool? renewed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _RenewSubscriptionDialog(company: company),
     );
     if (renewed == true) {
-      ref.invalidate(adminCompaniesProvider);
+      ref.invalidate(adminCompanyDirectoryProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تجديد الاشتراك بنجاح.')),
@@ -214,7 +123,7 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
 
   @override
   Widget build(BuildContext context) {
-    final asyncCompanies = ref.watch(adminCompaniesProvider);
+    final asyncCompanies = ref.watch(adminCompanyDirectoryProvider);
 
     return asyncCompanies.when(
       loading: () => const AppLoader(),
@@ -222,9 +131,9 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
         title: 'تعذّر تحميل الشركات',
         message: 'حدث خطأ أثناء جلب قائمة الشركات.',
         retryLabel: 'إعادة المحاولة',
-        onRetry: () => ref.invalidate(adminCompaniesProvider),
+        onRetry: () => ref.invalidate(adminCompanyDirectoryProvider),
       ),
-      data: (List<AdminCompany> companies) {
+      data: (List<AdminCompanyDirectoryEntry> companies) {
         final filtered = companies
             .where((c) => c.name.toLowerCase().contains(_searchQuery.toLowerCase()))
             .toList();
@@ -274,7 +183,7 @@ class _CompanyCard extends StatelessWidget {
     required this.onToggleStatus,
     required this.onRenew,
   });
-  final AdminCompany company;
+  final AdminCompanyDirectoryEntry company;
   final VoidCallback onToggleStatus;
   final VoidCallback onRenew;
 
@@ -361,7 +270,7 @@ class _CompanyCard extends StatelessWidget {
 // ============================================================================
 
 class _RenewSubscriptionDialog extends ConsumerStatefulWidget {
-  final AdminCompany company;
+  final AdminCompanyDirectoryEntry company;
   const _RenewSubscriptionDialog({required this.company});
   @override
   ConsumerState<_RenewSubscriptionDialog> createState() => _RenewSubscriptionDialogState();
@@ -373,54 +282,57 @@ class _RenewSubscriptionDialogState extends ConsumerState<_RenewSubscriptionDial
   String? _error;
 
   Future<void> _submit() async {
-    if (_selectedPlanId == null) {
+    final String? planId = _selectedPlanId;
+    if (planId == null) {
       setState(() => _error = 'الرجاء اختيار الخطة');
       return;
     }
-    setState(() { _isLoading = true; _error = null; });
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
 
     try {
-      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-      final plans = await ref.read(subscriptionPlansProvider.future);
-      final plan = plans.firstWhere((p) => p.id == _selectedPlanId);
-
-      DateTime? expiryDate;
-      if (plan.durationDays != null) {
-        final now = DateTime.now();
-        final baseDate = (widget.company.subscriptionEnd != null && widget.company.subscriptionEnd!.isAfter(now))
-            ? widget.company.subscriptionEnd!
-            : now;
-        expiryDate = baseDate.add(Duration(days: plan.durationDays!));
+      final List<AdminSubscriptionPlan> plans =
+          await ref.read(adminSubscriptionPlansProvider.future);
+      AdminSubscriptionPlan? plan;
+      for (final AdminSubscriptionPlan candidate in plans) {
+        if (candidate.id == planId) {
+          plan = candidate;
+          break;
+        }
+      }
+      if (plan == null) {
+        setState(() {
+          _isLoading = false;
+          _error = 'الخطة المختارة لم تعد متاحة. أغلق النافذة وأعد المحاولة.';
+        });
+        return;
       }
 
-      await client.from('subscription_payments').insert({
-        'company_id': widget.company.id,
-        'plan_id': plan.id,
-        'amount': plan.price,
-        'expiry_date': expiryDate?.toUtc().toIso8601String(),
-        'created_by': client.auth.currentUser?.id,
-      });
-
-      await client.from('companies').update({
-        'plan_id': plan.id,
-        'subscription_start': DateTime.now().toUtc().toIso8601String(),
-        'subscription_end': expiryDate?.toUtc().toIso8601String(),
-        'subscription_status': plan.name,
-        'is_active': true,
-        'suspension_reason': null,
-      }).eq('id', widget.company.id);
+      await ref
+          .read(adminCompaniesDirectoryRepositoryProvider)
+          .renewSubscription(
+            companyId: widget.company.id,
+            plan: plan,
+            now: DateTime.now(),
+            currentEnd: widget.company.subscriptionEnd,
+          );
 
       if (!mounted) return;
       Navigator.pop(context, true);
-    } catch (e) {
+    } on AppException catch (error) {
       if (!mounted) return;
-      setState(() { _isLoading = false; _error = 'خطأ: $e'; });
+      setState(() {
+        _isLoading = false;
+        _error = error.message;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final plansAsync = ref.watch(subscriptionPlansProvider);
+    final plansAsync = ref.watch(adminSubscriptionPlansProvider);
 
     return AlertDialog(
       title: Text('تجديد اشتراك: ${widget.company.name}'),

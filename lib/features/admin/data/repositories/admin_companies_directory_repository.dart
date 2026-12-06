@@ -1,0 +1,244 @@
+// lib/features/admin/data/repositories/admin_companies_directory_repository.dart
+
+// Only the client and the typed error: the full import also exports
+// storage_client's StorageException, which collides with ours below.
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestException, SupabaseClient;
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/utils/logger.dart';
+import '../models/admin_company_directory.dart';
+
+/// Reads and writes the company directory used by the admin screens.
+///
+/// The tab and its dialogs used to talk to Supabase directly: no typed
+/// errors, no logging, and the renewal flow wrote the payment row and the
+/// company row as two independent requests. Every call now goes through
+/// here, failures leave a log line and surface as an [AppException], and the
+/// renewal prefers the single `admin_renew_subscription` RPC.
+class AdminCompaniesDirectoryRepository {
+  const AdminCompaniesDirectoryRepository(this._client);
+
+  final SupabaseClient _client;
+
+  /// Every company on the platform, newest first.
+  Future<List<AdminCompanyDirectoryEntry>> fetchCompanies() async {
+    final List<dynamic> rows;
+    try {
+      rows = await _client
+          .from('companies')
+          .select()
+          .order('created_at', ascending: false);
+    } catch (error, stackTrace) {
+      AppLogger.error('تعذّر تحميل قائمة الشركات', error, stackTrace);
+      throw NetworkException(
+        message: 'تعذّر تحميل قائمة الشركات.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return <AdminCompanyDirectoryEntry>[
+      for (final dynamic row in rows)
+        if (row is Map<String, dynamic>)
+          AdminCompanyDirectoryEntry.fromMap(row),
+    ];
+  }
+
+  /// The plans a company can be renewed onto.
+  Future<List<AdminSubscriptionPlan>> fetchPlans() async {
+    final List<dynamic> rows;
+    try {
+      rows = await _client.from('subscription_plans').select();
+    } catch (error, stackTrace) {
+      AppLogger.error('تعذّر تحميل خطط الاشتراك', error, stackTrace);
+      throw NetworkException(
+        message: 'تعذّر تحميل خطط الاشتراك.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return <AdminSubscriptionPlan>[
+      for (final dynamic row in rows)
+        if (row is Map<String, dynamic>) AdminSubscriptionPlan.fromMap(row),
+    ];
+  }
+
+  /// Activates or suspends one company.
+  Future<void> setCompanyActive({
+    required String companyId,
+    required bool isActive,
+    String? suspensionReason,
+  }) async {
+    try {
+      await _client.from('companies').update(<String, dynamic>{
+        'is_active': isActive,
+        'suspension_reason': isActive ? null : suspensionReason,
+      }).eq('id', companyId);
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'تعذّر ${isActive ? 'تفعيل' : 'إيقاف'} الشركة $companyId',
+        error,
+        stackTrace,
+      );
+      throw StorageException(
+        message: isActive
+            ? 'تعذّر تفعيل الشركة.'
+            : 'تعذّر إيقاف الشركة.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Records a payment and extends the company's subscription.
+  ///
+  /// Uses the `admin_renew_subscription` RPC, which writes both rows inside
+  /// one transaction. While that function has not been applied to the
+  /// database yet, this falls back to the previous two writes and logs that
+  /// the fallback ran: the fallback is not atomic, so a failure between the
+  /// two leaves a payment row without a renewal.
+  Future<void> renewSubscription({
+    required String companyId,
+    required AdminSubscriptionPlan plan,
+    required DateTime now,
+    DateTime? currentEnd,
+  }) async {
+    final DateTime? expiry = subscriptionExpiryFor(
+      plan: plan,
+      now: now,
+      currentEnd: currentEnd,
+    );
+    final String? expiryIso = expiry?.toUtc().toIso8601String();
+    final String nowIso = now.toUtc().toIso8601String();
+
+    try {
+      await _client.rpc(
+        'admin_renew_subscription',
+        params: <String, dynamic>{
+          'p_company_id': companyId,
+          'p_plan_id': plan.id,
+          'p_plan_name': plan.name,
+          'p_amount': plan.price,
+          'p_expiry_date': expiryIso,
+        },
+      );
+      return;
+    } catch (error, stackTrace) {
+      if (!_isMissingFunction(error)) {
+        AppLogger.error(
+          'تعذّر تجديد اشتراك الشركة $companyId',
+          error,
+          stackTrace,
+        );
+        throw StorageException(
+          message: 'تعذّر تجديد الاشتراك.',
+          cause: error,
+          stackTrace: stackTrace,
+        );
+      }
+      AppLogger.warning(
+        'RPC admin_renew_subscription غير موجود في قاعدة البيانات، '
+        'تم الرجوع إلى عمليتي الكتابة المنفصلتين (غير ذرّيتين).',
+      );
+    }
+
+    try {
+      await _client.from('subscription_payments').insert(<String, dynamic>{
+        'company_id': companyId,
+        'plan_id': plan.id,
+        'amount': plan.price,
+        'expiry_date': expiryIso,
+        'created_by': _client.auth.currentUser?.id,
+      });
+      await _client.from('companies').update(<String, dynamic>{
+        'plan_id': plan.id,
+        'subscription_start': nowIso,
+        'subscription_end': expiryIso,
+        'subscription_status': plan.name,
+        'is_active': true,
+        'suspension_reason': null,
+      }).eq('id', companyId);
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'فشل مسار التجديد الاحتياطي للشركة $companyId',
+        error,
+        stackTrace,
+      );
+      throw StorageException(
+        message: 'تعذّر تجديد الاشتراك. راجع سجل المدفوعات قبل إعادة المحاولة.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Payments already recorded for one company, newest first.
+  Future<List<AdminCompanyPayment>> fetchPayments(String companyId) async {
+    final List<dynamic> rows;
+    try {
+      rows = await _client
+          .from('subscription_payments')
+          .select()
+          .eq('company_id', companyId)
+          .order('created_at', ascending: false);
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'تعذّر تحميل مدفوعات الشركة $companyId',
+        error,
+        stackTrace,
+      );
+      throw NetworkException(
+        message: 'تعذّر تحميل سجل المدفوعات.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return <AdminCompanyPayment>[
+      for (final dynamic row in rows)
+        if (row is Map<String, dynamic>) AdminCompanyPayment.fromMap(row),
+    ];
+  }
+
+  /// Records a payment that is not tied to a plan (cash, card or bank).
+  Future<void> addPayment({
+    required String companyId,
+    required double amount,
+    required String method,
+    String? notes,
+  }) async {
+    try {
+      await _client.from('subscription_payments').insert(<String, dynamic>{
+        'company_id': companyId,
+        'amount': amount,
+        'payment_method': method,
+        'notes': notes,
+      });
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'تعذّر حفظ دفعة للشركة $companyId',
+        error,
+        stackTrace,
+      );
+      throw StorageException(
+        message: 'تعذّر حفظ الدفعة.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// True when Postgres reports that the RPC does not exist yet.
+  ///
+  /// 42883 is `undefined_function`; PGRST202 is PostgREST's "no such
+  /// function in the schema cache".
+  static bool _isMissingFunction(Object error) {
+    if (error is! PostgrestException) return false;
+    if (error.code == '42883' || error.code == 'PGRST202') return true;
+    final String message = error.message.toLowerCase();
+    return message.contains('could not find the function') ||
+        message.contains('does not exist');
+  }
+}
