@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/features/pos/domain/entities/pos_cart.dart';
+import 'package:hesabi/features/pos/domain/entities/pos_cart_line.dart';
 import 'package:hesabi/features/pos/pos_payment_calculation.dart';
 
 /// Unit tests for [PosPaymentCalculation].
