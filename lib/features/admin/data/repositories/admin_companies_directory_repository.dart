@@ -133,7 +133,7 @@ class AdminCompaniesDirectoryRepository {
           stackTrace,
         );
         throw StorageException(
-          message: 'تعذّر تجديد الاشتراك.',
+          message: _storageMessage(error, 'تعذّر تجديد الاشتراك.'),
           cause: error,
           stackTrace: stackTrace,
         );
@@ -167,7 +167,10 @@ class AdminCompaniesDirectoryRepository {
         stackTrace,
       );
       throw StorageException(
-        message: 'تعذّر تجديد الاشتراك. راجع سجل المدفوعات قبل إعادة المحاولة.',
+        message: _storageMessage(
+          error,
+          'تعذّر تجديد الاشتراك. راجع سجل المدفوعات قبل إعادة المحاولة.',
+        ),
         cause: error,
         stackTrace: stackTrace,
       );
@@ -229,6 +232,11 @@ class AdminCompaniesDirectoryRepository {
       );
     }
   }
+
+  /// Postgres has something specific to say (a policy, a constraint); keep it
+  /// so the admin can act on it instead of a generic failure.
+  static String _storageMessage(Object error, String fallback) =>
+      error is PostgrestException ? '$fallback ${error.message}' : fallback;
 
   /// True when Postgres reports that the RPC does not exist yet.
   ///
