@@ -562,8 +562,8 @@ class _CompanyCard extends StatelessWidget {
     if (sub.isLifetime) {
       return _BadgeVisual(
         label: 'مدى الحياة',
-        background: const Color(0xFFC8E6C9),
-        foreground: const Color(0xFF1B5E20),
+        background: const Color(0xFF1B5E20),
+        foreground: Colors.white,
       );
     }
     if (sub.isExpired) {
@@ -577,15 +577,15 @@ class _CompanyCard extends StatelessWidget {
       final int? d = sub.daysRemaining;
       return _BadgeVisual(
         label: d == null ? 'تجربة' : 'تجربة · $d يوم',
-        background: const Color(0xFFFFECB3),
-        foreground: const Color(0xFF8D6E00),
+        background: const Color(0xFFEF6C00),
+        foreground: Colors.white,
       );
     }
     final int? d = sub.daysRemaining;
     return _BadgeVisual(
       label: d == null ? 'نشط' : 'نشط · $d يوم',
-      background: const Color(0xFFC8E6C9),
-      foreground: const Color(0xFF1B5E20),
+      background: const Color(0xFF0F7B6C),
+      foreground: Colors.white,
     );
   }
 }

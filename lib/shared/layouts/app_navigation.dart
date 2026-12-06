@@ -43,6 +43,13 @@ class _NavSection {
   final List<_NavDestination> items;
 }
 
+/// Trial: one accent for every destination.
+///
+/// The tiles used to carry five different hues (blue, teal, purple, orange),
+/// which reads as five unrelated products. Everything now uses the brand
+/// teal; the active state is carried by the tile's weight, not its hue.
+const Color _kBrand = Color(0xFF0F7B6C);
+
 const List<_NavSection> _sections = <_NavSection>[
   _NavSection(
     title: 'الرئيسية',
@@ -51,13 +58,13 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'لوحة التحكم',
         path: '/',
         icon: Icons.space_dashboard_outlined,
-        color: Color(0xFF0288D1),
+        color: _kBrand,
       ),
       _NavDestination(
         label: 'نقطة البيع',
         path: '/pos',
         icon: Icons.point_of_sale_outlined,
-        color: Color(0xFF0F7B6C),
+        color: _kBrand,
         requiredPermission: MemberPermission.posUse,
         featureFlagKey: 'pos',
       ),
@@ -70,14 +77,14 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'المنتجات',
         path: '/products',
         icon: Icons.inventory_2_outlined,
-        color: Color(0xFF0F7B6C),
+        color: _kBrand,
         requiredPermission: MemberPermission.productsView,
       ),
       _NavDestination(
         label: 'المخزون',
         path: '/inventory',
         icon: Icons.warehouse_outlined,
-        color: Color(0xFF5E35B1),
+        color: _kBrand,
         requiredPermission: MemberPermission.inventoryView,
         featureFlagKey: 'inventory',
       ),
@@ -85,14 +92,14 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'الفواتير',
         path: '/sales',
         icon: Icons.receipt_long_outlined,
-        color: Color(0xFF6A1B9A),
+        color: _kBrand,
         requiredPermission: MemberPermission.salesView,
       ),
       _NavDestination(
         label: 'المشتريات',
         path: '/purchases',
         icon: Icons.shopping_bag_outlined,
-        color: Color(0xFF0288D1),
+        color: _kBrand,
         requiredPermission: MemberPermission.purchasesView,
         featureFlagKey: 'purchases',
       ),
@@ -100,14 +107,14 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'المرتجعات',
         path: '/returns',
         icon: Icons.assignment_return_outlined,
-        color: Color(0xFF00838F),
+        color: _kBrand,
         requiredPermission: MemberPermission.returnsView,
       ),
       _NavDestination(
         label: 'الخزنة',
         path: '/cash',
         icon: Icons.account_balance_wallet_outlined,
-        color: Color(0xFFEF6C00),
+        color: _kBrand,
       ),
     ],
   ),
@@ -118,21 +125,21 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'العملاء',
         path: '/customers',
         icon: Icons.people_outline,
-        color: Color(0xFFEF6C00),
+        color: _kBrand,
         requiredPermission: MemberPermission.customersView,
       ),
       _NavDestination(
         label: 'الموردون',
         path: '/suppliers',
         icon: Icons.local_shipping_outlined,
-        color: Color(0xFF00838F),
+        color: _kBrand,
         requiredPermission: MemberPermission.suppliersView,
       ),
       _NavDestination(
         label: 'التقارير',
         path: '/reports',
         icon: Icons.analytics_outlined,
-        color: Color(0xFFB71C1C),
+        color: _kBrand,
         requiredPermission: MemberPermission.reportsView,
         featureFlagKey: 'reports',
       ),
@@ -145,7 +152,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'الإعدادات',
         path: '/settings',
         icon: Icons.settings_outlined,
-        color: Color(0xFF455A64),
+        color: _kBrand,
       ),
     ],
   ),
@@ -218,7 +225,7 @@ List<_NavSection> _visibleSections(WidgetRef ref) {
             label: 'لوحة تحكم المنصة',
             path: '/admin/dashboard',
             icon: Icons.admin_panel_settings_outlined,
-            color: Color(0xFFC62828),
+            color: _kBrand,
           ),
         ],
       ),
