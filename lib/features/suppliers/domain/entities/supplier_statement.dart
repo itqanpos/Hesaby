@@ -131,11 +131,13 @@ class SupplierStatement extends Equatable {
             return a.id.compareTo(b.id);
           });
 
-    double running = openingBalance;
+    Money running = Money.fromDouble(openingBalance);
     final List<SupplierStatementEntry> filled = <SupplierStatementEntry>[];
     for (final SupplierStatementEntry entry in sorted) {
-      running = running + entry.debit - entry.credit;
-      filled.add(entry.copyWith(balanceAfter: running));
+      running = running +
+          Money.fromDouble(entry.debit) -
+          Money.fromDouble(entry.credit);
+      filled.add(entry.copyWith(balanceAfter: running.toDouble()));
     }
 
     return SupplierStatement(
@@ -152,7 +154,9 @@ class SupplierStatement extends Equatable {
   final Supplier supplier;
   final List<SupplierStatementEntry> entries;
   final double openingBalance;
-  final double closingBalance;
+
+  /// Kept in exact [Money] units so the figure never drifts.
+  final Money closingBalance;
   final DateTime? fromDate;
   final DateTime? toDate;
   final DateTime generatedAt;
@@ -170,10 +174,10 @@ class SupplierStatement extends Equatable {
       ).toDouble();
 
   /// Whether we still owe the supplier at the end of the period.
-  bool get isOwedToSupplier => closingBalance > 0;
+  bool get isOwedToSupplier => closingBalance > Money.zero;
 
   /// Whether the account is settled (or in advance).
-  bool get isSettled => closingBalance <= 0;
+  bool get isSettled => closingBalance <= Money.zero;
 
   @override
   List<Object?> get props => <Object?>[

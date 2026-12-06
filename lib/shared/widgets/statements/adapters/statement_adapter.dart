@@ -94,7 +94,7 @@ class SupplierStatementAdapter {
         statement.entries.map(_adaptEntry),
       ),
       openingBalance: statement.openingBalance,
-      closingBalance: statement.closingBalance,
+      closingBalance: statement.closingBalance.toDouble(),
       // The `Supplier` domain entity does not carry a cached balance
       // column (unlike `Customer`). Leaving `storedBalance` null keeps
       // the reconciliation warning inert for supplier statements.
