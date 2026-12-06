@@ -68,7 +68,7 @@ void main() {
 
       final List<String> lines = csv.trim().split('\n');
       expect(lines.first, 'التاريخ,الشركة,المبلغ,ملاحظات');
-      expect(lines[1], ',1500,تجديد — اشتراك سنوي');
+      expect(lines[1], ',,1500,تجديد — اشتراك سنوي');
     });
   });
 
