@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -251,11 +252,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         title: const Text('فواتير البيع'),
         actions: <Widget>[
           const PendingOperationsBadge(),
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: anyLoading ? null : _refresh,
-            icon: const Icon(Icons.refresh),
-          ),
+
           IconButton(
             tooltip: 'بيع جديد (نقطة البيع)',
             onPressed: anyLoading || firstError != null || branchId == null

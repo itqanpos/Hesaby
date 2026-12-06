@@ -8,6 +8,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/domain/entities/company.dart';
 import '../../../companies/domain/entities/company_subscription.dart';
 import '../../../companies/domain/repositories/company_repository.dart';
@@ -145,17 +146,12 @@ class _AdminCompaniesPageState extends ConsumerState<AdminCompaniesPage> {
     return AppShell(
       appBar: AppBar(
         title: const Text('لوحة المالك'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref.read(adminCompaniesProvider.notifier).refresh();
-            },
-          ),
-        ],
       ),
-      body: !isAdmin
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.read(adminCompaniesProvider.notifier).refresh();
+        },
+        child: !isAdmin
           ? const AppEmptyView(
               icon: Icons.lock_outline,
               title: 'غير مصرّح',
@@ -218,7 +214,7 @@ class _AdminCompaniesPageState extends ConsumerState<AdminCompaniesPage> {
                                   ? 'لم يتم العثور على أي شركة في المنصة.'
                                   : 'لا توجد شركات تطابق الفلاتر الحالية.',
                             )
-                          : ListView.separated(
+                          : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                               padding:
                                   const EdgeInsets.only(bottom: 24),
                               itemCount: filtered.length,
@@ -237,6 +233,7 @@ class _AdminCompaniesPageState extends ConsumerState<AdminCompaniesPage> {
                 );
               },
             ),
+      ),
     );
   }
 

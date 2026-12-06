@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/attendance_record.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/repositories/attendance_repository.dart';
@@ -103,13 +104,6 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
     return AppShell(
       appBar: AppBar(
         title: const Text('سجل الحضور'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.read(attendanceProvider.notifier).refresh(),
-          ),
-        ],
       ),
       floatingActionButton: employeesAsync.valueOrNull == null
           ? null
@@ -122,7 +116,11 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
               icon: const Icon(Icons.done_all),
               label: const Text('تحضير الجميع'),
             ),
-      body: Builder(
+      body: PullToRefresh(
+        onRefresh: () async {
+          await ref.read(attendanceProvider.notifier).refresh();
+        },
+        child: Builder(
         builder: (BuildContext context) {
           if (isLoading) return const AppLoader();
 
@@ -186,7 +184,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                         title: 'لا يوجد موظفون',
                         message: 'قم بإضافة موظفين أولاً من صفحة الفريق.',
                       )
-                    : ListView.separated(
+                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 90),
                         itemCount: employees.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -209,6 +207,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
             ],
           );
         },
+      ),
       ),
     );
   }

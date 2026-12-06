@@ -7,7 +7,7 @@ import '../../core/network/operation_trigger.dart';
 import '../../core/responsive/responsive_helper.dart';
 import '../../features/admin/presentation/providers/admin_app_config_provider.dart';
 import '../../features/admin/presentation/providers/platform_admin_provider.dart';
-import '../widgets/company_status_banner.dart'; 
+import '../widgets/company_status_banner.dart';
 import '../widgets/sync_status_indicator.dart';
 import '../widgets/update_available_banner.dart';
 import 'app_navigation.dart';
@@ -50,6 +50,19 @@ class AppShell extends ConsumerWidget {
     final bool showSidebar = includeNavigation && hasAppBar && isWide;
     final bool showDrawer = includeNavigation && hasAppBar && !isWide;
 
+    // Material shows a drawer button instead of a back arrow on any Scaffold
+    // that has a drawer, so on phones every pushed page lost its back
+    // affordance. When the current route can pop we rebuild the bar with an
+    // explicit back button and keep the drawer reachable from a menu action.
+    final bool routeCanPop = ModalRoute.of(context)?.canPop ?? false;
+    PreferredSizeWidget? effectiveAppBar = appBar;
+    if (showDrawer && routeCanPop && appBar is AppBar) {
+      final AppBar bar = appBar! as AppBar;
+      if (bar.leading == null && bar.automaticallyImplyLeading) {
+        effectiveAppBar = _appBarWithBack(bar);
+      }
+    }
+
     final AppConfig? appConfig = ref.watch(adminAppConfigProvider).valueOrNull;
     final bool isAdmin = ref.watch(isPlatformAdminProvider);
     final bool underMaintenance = (appConfig?.maintenanceMode ?? false) && !isAdmin;
@@ -90,7 +103,7 @@ class AppShell extends ConsumerWidget {
 
     final Widget scaffold = Scaffold(
       backgroundColor: backgroundColor,
-      appBar: appBar,
+      appBar: effectiveAppBar,
       drawer: showDrawer ? const AppDrawer() : null,
       bottomNavigationBar: bottomNavigationBar,
       floatingActionButton: floatingActionButton,
@@ -108,6 +121,41 @@ class AppShell extends ConsumerWidget {
 
     return OperationTriggerScope(child: scaffold);
   }
+}
+
+/// Copy of [bar] with a back button as leading and the drawer moved to an
+/// action, so a pushed page has both "go back" and the navigation menu.
+AppBar _appBarWithBack(AppBar bar) {
+  return AppBar(
+    title: bar.title,
+    leading: BackButton(color: bar.foregroundColor),
+    automaticallyImplyLeading: bar.automaticallyImplyLeading,
+    actions: <Widget>[
+      ...?bar.actions,
+      Builder(
+        builder: (BuildContext context) => IconButton(
+          tooltip: 'القائمة',
+          icon: const Icon(Icons.menu),
+          onPressed: () => Scaffold.of(context).openDrawer(),
+        ),
+      ),
+    ],
+    bottom: bar.bottom,
+    backgroundColor: bar.backgroundColor,
+    foregroundColor: bar.foregroundColor,
+    elevation: bar.elevation,
+    shadowColor: bar.shadowColor,
+    surfaceTintColor: bar.surfaceTintColor,
+    shape: bar.shape,
+    centerTitle: bar.centerTitle,
+    titleSpacing: bar.titleSpacing,
+    titleTextStyle: bar.titleTextStyle,
+    toolbarHeight: bar.toolbarHeight,
+    leadingWidth: bar.leadingWidth,
+    flexibleSpace: bar.flexibleSpace,
+    systemOverlayStyle: bar.systemOverlayStyle,
+    scrolledUnderElevation: bar.scrolledUnderElevation,
+  );
 }
 
 class _MaintenanceView extends StatelessWidget {

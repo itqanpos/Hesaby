@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../purchases/presentation/dialogs/supplier_payment_dialog.dart';
 import '../../domain/entities/supplier.dart';
 import '../../domain/repositories/supplier_repository.dart';
@@ -70,22 +71,19 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
         title: const Text('الموردون'),
         actions: <Widget>[
           IconButton(
-            tooltip: 'تحديث',
-            onPressed: () {
-              ref.invalidate(suppliersProvider);
-              ref.invalidate(supplierCountsProvider);
-              ref.invalidate(supplierBalancesProvider);
-            },
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
             tooltip: 'إضافة مورد',
             onPressed: () => _openSupplierForm(context),
             icon: const Icon(Icons.add),
           ),
         ],
       ),
-      body: suppliersAsync.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          ref.invalidate(suppliersProvider);
+          ref.invalidate(supplierCountsProvider);
+          ref.invalidate(supplierBalancesProvider);
+        },
+        child: suppliersAsync.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل الموردين',
@@ -173,7 +171,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                               onPressed: _clearAllFilters,
                             ),
                           )
-                        : ListView.separated(
+                        : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.only(bottom: 24),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) =>
@@ -206,6 +204,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
             ],
           );
         },
+      ),
       ),
     );
   }

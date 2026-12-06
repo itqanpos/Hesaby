@@ -13,6 +13,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../custody/presentation/pages/custody_page.dart';
 import '../../../custody/presentation/providers/custody_providers.dart';
 import '../../domain/entities/employee.dart';
@@ -281,20 +282,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                   .read(employeesIncludeInactiveProvider.notifier)
                   .toggle(),
             ),
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              if (tabIndex == 0) {
-                ref.read(employeesProvider.notifier).refresh();
-              } else if (tabIndex == 1) {
-                ref.read(salesRepsProvider.notifier).refresh();
-                ref.invalidate(repCandidatesProvider);
-              } else {
-                ref.read(custodyRepsProvider.notifier).refresh();
-              }
-            },
-          ),
+
         ],
       ),
       floatingActionButton: showFab
@@ -315,8 +303,19 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       body: TabBarView(
         controller: _tabController,
         children: <Widget>[
-          _buildEmployeesTabContent(),
-          _buildSalesRepsTabContent(),
+          PullToRefresh(
+            onRefresh: () async {
+              await ref.read(employeesProvider.notifier).refresh();
+            },
+            child: _buildEmployeesTabContent(),
+          ),
+          PullToRefresh(
+            onRefresh: () async {
+              await ref.read(salesRepsProvider.notifier).refresh();
+              ref.invalidate(repCandidatesProvider);
+            },
+            child: _buildSalesRepsTabContent(),
+          ),
           const CustodyPage(),
         ],
       ),
@@ -391,6 +390,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                           : null,
                     )
                   : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.only(bottom: 90),
                       itemCount: filtered.length,
                       separatorBuilder: (_, __) =>
@@ -481,6 +481,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                           : null,
                     )
                   : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.only(bottom: 90),
                       itemCount: filtered.length,
                       separatorBuilder: (_, __) =>

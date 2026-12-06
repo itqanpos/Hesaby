@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../domain/entities/stock_count.dart';
@@ -61,17 +62,14 @@ class _StockCountSessionsPageState
     return AppShell(
       appBar: AppBar(
         title: const Text('جلسات الجرد'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: () => ref
-                .read(stockCountSessionsProvider(args).notifier)
-                .refresh(),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
       ),
-      body: Column(
+      body: PullToRefresh(
+        onRefresh: () async {
+          await ref
+              .read(stockCountSessionsProvider(args).notifier)
+              .refresh();
+        },
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
@@ -110,7 +108,7 @@ class _StockCountSessionsPageState
                   );
                 }
 
-                return ListView.separated(
+                return ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                   itemCount: sessions.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -126,6 +124,7 @@ class _StockCountSessionsPageState
             ),
           ),
         ],
+      ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _createSession(context, branchId),

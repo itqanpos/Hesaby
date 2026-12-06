@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/company_member.dart';
 import '../../domain/repositories/company_members_repository.dart';
 import '../providers/members_providers.dart';
@@ -71,15 +72,12 @@ class _MembersPageState extends ConsumerState<MembersPage> {
     return AppShell(
       appBar: AppBar(
         title: const Text('الأعضاء والصلاحيات'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: () => ref.read(membersProvider.notifier).refresh(),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
       ),
-      body: membersAsync.when(
+      body: PullToRefresh(
+        onRefresh: () async {
+          await ref.read(membersProvider.notifier).refresh();
+        },
+        child: membersAsync.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل الأعضاء',
@@ -126,7 +124,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                             title: 'لا نتائج',
                             message: 'لم يُطابق أي عضو كلمة البحث.',
                           )
-                        : ListView.separated(
+                        : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.only(bottom: 24),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) =>
@@ -149,6 +147,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
             ],
           );
         },
+      ),
       ),
     );
   }
