@@ -198,8 +198,6 @@ void main() {
       expect(params['p_tier'], 'pro');
     });
   });
-    });
-  });
 
   group('AdminCompanyDirectoryEntry.fromMap', () {
     test('reads the fields the directory shows', () {
