@@ -72,10 +72,10 @@ class AdminCompaniesDirectoryRepository {
     String? suspensionReason,
   }) async {
     try {
-      await _client.from('companies').update(<String, dynamic>{
-        'is_active': isActive,
-        'suspension_reason': isActive ? null : suspensionReason,
-      }).eq('id', companyId);
+      await _client
+          .from('companies')
+          .update(renewalCompanyUpdate(plan: plan, expiry: expiry))
+          .eq('id', companyId);
     } catch (error, stackTrace) {
       AppLogger.error(
         'تعذّر ${isActive ? 'تفعيل' : 'إيقاف'} الشركة $companyId',
