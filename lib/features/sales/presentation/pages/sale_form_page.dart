@@ -5,14 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/money/money.dart';
-import '../../../../core/utils/logger.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
-import '../../../cash/domain/entities/cash_entities.dart';
-import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -20,6 +17,7 @@ import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/entities/sale_payment.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../../domain/sale_totals.dart';
 import '../providers/sales_providers.dart';
@@ -323,12 +321,20 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
     }
     final double paidAmount = paidMoney.toDouble();
 
+    // The payment legs travel with the invoice, so the sale and its
+    // payment are written in one transaction. The cash movement is
+    // recorded when the invoice is confirmed.
+    final List<SalePayment> salePayments = paidAmount > 0
+        ? <SalePayment>[
+            SalePayment(amount: paidAmount, method: _paymentMethod),
+          ]
+        : const <SalePayment>[];
+
     setState(() => _isSubmitting = true);
 
     final SalesNotifier notifier = ref.read(salesProvider.notifier);
     final String invoiceNumber = _invoiceNumberController.text.trim();
     final String notes = _notesController.text.trim();
-    bool paymentRecordFailed = false;
 
     try {
       Sale saved;
@@ -344,6 +350,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
           taxAmount: _taxAmount,
           paidAmount: paidAmount,
           notes: notes.isEmpty ? null : notes,
+          payments: salePayments,
         );
       } else {
         saved = await notifier.createSale(
@@ -356,51 +363,16 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
           taxAmount: _taxAmount,
           paidAmount: paidAmount,
           notes: notes.isEmpty ? null : notes,
+          payments: salePayments,
         );
       }
 
       if (andConfirm) {
         await notifier.confirmSale(saved.id);
-
-        // Record the payment leg so the printed receipt shows the real
-        // method instead of falling back to "آجل". Only for a new sale: an
-        // edited draft may already have payment rows, and inserting another
-        // would double-count the cash movement.
-        if (!_isEditMode && paidAmount > 0) {
-          try {
-            await ref.read(cashRepositoryProvider).recordSalePayments(
-                  companyId: contextState.currentCompany?.id ?? '',
-                  saleId: saved.id,
-                  payments: <SalePaymentDraft>[
-                    SalePaymentDraft(
-                      amount: paidAmount,
-                      method: _paymentMethod,
-                    ),
-                  ],
-                );
-          } on Object catch (error, stackTrace) {
-            AppLogger.error(
-              'Failed to record the sale payment method',
-              error,
-              stackTrace,
-            );
-            paymentRecordFailed = true;
-          }
-        }
       }
 
       if (!mounted) {
         return;
-      }
-      if (paymentRecordFailed) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'تم حفظ الفاتورة، لكن تعذّر تسجيل طريقة الدفع. '
-              'افتح الفاتورة وتأكد من طريقة الدفع المطبوعة.',
-            ),
-          ),
-        );
       }
       Navigator.of(context).pop(true);
     } on SaleException catch (error) {

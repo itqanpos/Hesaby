@@ -183,6 +183,7 @@ abstract interface class SalesRepository {
     double taxAmount,
     double paidAmount,
     String? notes,
+    List<SalePayment> payments = const <SalePayment>[],
   });
 
   Future<Sale> updateDraft({
@@ -197,6 +198,7 @@ abstract interface class SalesRepository {
     double taxAmount,
     double paidAmount,
     String? notes,
+    List<SalePayment> payments = const <SalePayment>[],
   });
 
   Future<Sale> confirmSale(String saleId);
