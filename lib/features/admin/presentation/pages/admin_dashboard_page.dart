@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/network/supabase_client_provider.dart';
+import '../providers/admin_overview_providers.dart';
 
 import '../../../../app/router.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -25,13 +25,8 @@ import 'tabs/admin_storage_tab.dart';
 import 'tabs/admin_versions_tab.dart';
 import 'tabs/admin_reports_tab.dart';
 
-final unreadNotificationsCountProvider = FutureProvider.autoDispose<int>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client
-      .from('admin_notifications')
-      .select('id')
-      .eq('is_read', false);
-  return (response as List).length;
+final unreadNotificationsCountProvider = FutureProvider.autoDispose<int>((ref) {
+  return ref.watch(adminOverviewRepositoryProvider).countUnreadNotifications();
 });
 
 class AdminDashboardPage extends ConsumerWidget {
@@ -60,7 +55,10 @@ class AdminDashboardPage extends ConsumerWidget {
       );
     }
 
-    final int unreadCount = ref.watch(unreadNotificationsCountProvider).valueOrNull ?? 0;
+    // Null while the count is loading or after it failed. Showing a zero here
+    // would claim there is nothing to read when we simply do not know.
+    final int? unreadCount =
+        ref.watch(unreadNotificationsCountProvider).valueOrNull;
 
     return DefaultTabController(
       length: 11,
@@ -98,7 +96,7 @@ class AdminDashboardPage extends ConsumerWidget {
                     ref.invalidate(unreadNotificationsCountProvider);
                   },
                 ),
-                if (unreadCount > 0)
+                if (unreadCount != null && unreadCount > 0)
                   Positioned(
                     right: 6, top: 6,
                     child: Container(

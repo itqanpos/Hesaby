@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../../core/network/supabase_client_provider.dart';
+import '../../providers/admin_overview_providers.dart';
 
 import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
@@ -40,13 +40,9 @@ class DatabaseUsage {
 // ============================================================================
 
 final dbUsageProvider = FutureProvider.autoDispose<DatabaseUsage>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client.rpc('get_database_usage');
-  
-  if (response is! Map) {
-    throw Exception('Invalid response from database usage RPC');
-  }
-  return DatabaseUsage.fromJson(Map<String, dynamic>.from(response));
+  final Map<String, Object?> row =
+      await ref.watch(adminOverviewRepositoryProvider).fetchDatabaseUsage();
+  return DatabaseUsage.fromJson(Map<String, dynamic>.from(row));
 });
 
 // ============================================================================
