@@ -567,47 +567,40 @@ class SalesRemoteDataSource {
   }) async {
     final SupabaseClient client = _requireClient();
 
-    final String? createdBy = client.auth.currentUser?.id;
-
-    final Map<String, dynamic> headerPayload = <String, dynamic>{
-      'company_id': companyId,
-      'branch_id': branchId,
-      'sale_id': saleId, // يمكن أن يكون null
-      if (customerId != null) 'customer_id': customerId,
-      'return_date': _formatDateOnly(returnDate),
-      'refund_method': refundMethod,
-      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
-      if (createdBy != null) 'created_by': createdBy,
-    };
-
-    final Map<String, dynamic> headerRow = await client
-        .from('sale_returns')
-        .insert(headerPayload)
-        .select()
-        .single();
-
-    final Object? rawId = headerRow['id'];
+    // One atomic RPC: header + items in a single DB transaction
+    // (see supabase/migrations/202612060002_*.sql).
+    final Object? rawId = await client.rpc(
+      'create_sale_return_draft',
+      params: <String, dynamic>{
+        'p_company_id': companyId,
+        'p_branch_id': branchId,
+        'p_sale_id': saleId,
+        'p_customer_id': customerId,
+        'p_return_date': _formatDateOnly(returnDate),
+        'p_refund_method': refundMethod,
+        'p_notes': notes,
+        'p_items': <Map<String, dynamic>>[
+          for (final SaleReturnItemDraft item in items)
+            <String, dynamic>{
+              'sale_item_id': item.saleItemId,
+              'product_id': item.productId,
+              'unit_id': item.unitId,
+              'quantity': item.quantity,
+              'unit_price': item.unitPrice,
+              'line_total': item.lineTotal,
+              if (item.notes != null && item.notes!.trim().isNotEmpty)
+                'notes': item.notes!.trim(),
+            },
+        ],
+      },
+    );
     if (rawId is! String || rawId.isEmpty) {
       throw const ReturnException(
         type: ReturnFailureType.invalidResponse,
-        cause: 'Inserted return is missing an id.',
+        cause: 'create_sale_return_draft returned no id.',
       );
     }
     final String returnId = rawId;
-
-    try {
-      if (items.isNotEmpty) {
-        await _insertReturnItems(
-          client: client,
-          companyId: companyId,
-          returnId: returnId,
-          items: items,
-        );
-      }
-    } on Object {
-      await _bestEffortDeleteReturn(client, returnId);
-      rethrow;
-    }
 
     final Map<String, dynamic> finalRow = await client
         .from('sale_returns')
@@ -751,17 +744,6 @@ class SalesRemoteDataSource {
     ];
 
     await client.from('sale_return_items').insert(payloads);
-  }
-
-  static Future<void> _bestEffortDeleteReturn(
-    SupabaseClient client,
-    String returnId,
-  ) async {
-    try {
-      await client.from('sale_returns').delete().eq('id', returnId);
-    } on Object {
-      // Ignored by design.
-    }
   }
 
   static String _formatTimestamp(DateTime value) =>
