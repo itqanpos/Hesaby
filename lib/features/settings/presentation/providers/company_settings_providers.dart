@@ -1,13 +1,13 @@
 // lib/features/settings/presentation/providers/company_settings_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/repositories/company_settings_repository_impl.dart';
+import '../../data/services/logo_storage_service.dart';
 import '../../domain/entities/company_settings.dart';
 import '../../domain/repositories/company_settings_repository.dart';
 
@@ -253,4 +253,17 @@ final Provider<bool> showCurrencySymbolProvider = Provider<bool>((ref) {
       ref.watch(companySettingsProvider).valueOrNull ??
           CompanySettings.defaults('');
   return settings.showCurrencySymbol;
+});
+
+/// Storage access for company logos.
+///
+/// Replaces the old `logoStorageServiceFromSupabase` global, which read
+/// `Supabase.instance` the first time the file was touched.
+final Provider<LogoStorageService> logoStorageServiceProvider =
+    Provider<LogoStorageService>((ref) {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  if (client == null) {
+    throw StateError('Supabase client is not initialised.');
+  }
+  return LogoStorageService(client);
 });
