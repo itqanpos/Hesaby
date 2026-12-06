@@ -4,74 +4,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
-import '../../../../../core/network/supabase_client_provider.dart';
-
 import '../../../../../shared/widgets/app_button.dart';
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
 import '../../../../../shared/widgets/app_text_field.dart';
 
-// ============================================================================
-// Models
-// ============================================================================
-
-class AppRelease {
-  const AppRelease({
-    required this.id,
-    required this.versionName,
-    required this.buildNumber,
-    required this.isMandatory,
-    required this.createdAt,
-    this.releaseNotes,
-  });
-
-  final String id;
-  final String versionName;
-  final int buildNumber;
-  final bool isMandatory;
-  final DateTime createdAt;
-  final String? releaseNotes;
-
-  factory AppRelease.fromMap(Map<String, dynamic> map) {
-    return AppRelease(
-      id: map['id'] as String,
-      versionName: map['version_name'] as String,
-      buildNumber: (map['build_number'] as num).toInt(),
-      isMandatory: map['is_mandatory'] as bool? ?? false,
-      createdAt: _parseDate(map['created_at']),
-      releaseNotes: map['release_notes'] as String?,
-    );
-  }
-
-  static DateTime _parseDate(Object? value) {
-    if (value is DateTime) return value.toLocal();
-    if (value is String) {
-      DateTime? parsed = DateTime.tryParse(value);
-      if (parsed != null) return parsed.toLocal();
-      String normalized = value.trim();
-      if (normalized.contains(' ')) normalized = normalized.replaceFirst(' ', 'T');
-      if (normalized.endsWith('+00')) normalized = normalized.replaceAll('+00', 'Z');
-      parsed = DateTime.tryParse(normalized);
-      if (parsed != null) return parsed.toLocal();
-    }
-    return DateTime.now();
-  }
-}
+import '../../../data/models/app_release.dart';
+import '../../../data/repositories/admin_releases_repository.dart';
+import '../../providers/app_release_providers.dart';
 
 // ============================================================================
 // Provider
 // ============================================================================
 
-final appReleasesProvider = FutureProvider.autoDispose<List<AppRelease>>((ref) async {
-  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-  final response = await client
-      .from('app_releases')
-      .select()
-      .order('build_number', ascending: false);
-
-  final List<dynamic> data = response as List<dynamic>;
-  return data.whereType<Map<String, dynamic>>().map((e) => AppRelease.fromMap(e)).toList();
+final appReleasesProvider = FutureProvider.autoDispose<List<AppRelease>>((ref) {
+  final AdminReleasesRepository? repository =
+      ref.watch(adminReleasesRepositoryProvider);
+  if (repository == null) {
+    throw StateError('Supabase client is not initialised.');
+  }
+  return repository.listReleases();
 });
 
 // ============================================================================
@@ -250,13 +203,18 @@ class _AddReleaseDialogState extends ConsumerState<_AddReleaseDialog> {
     setState(() { _isLoading = true; _error = null; });
 
     try {
-      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
-      await client.from('app_releases').insert({
-        'version_name': version,
-        'build_number': buildNum,
-        'release_notes': _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
-        'is_mandatory': _isMandatory,
-      });
+      final AdminReleasesRepository? repository =
+          ref.read(adminReleasesRepositoryProvider);
+      if (repository == null) {
+        throw StateError('Supabase client is not initialised.');
+      }
+      await repository.createRelease(
+        versionName: version,
+        buildNumber: buildNum,
+        isMandatory: _isMandatory,
+        releaseNotes:
+            _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+      );
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {

@@ -8,6 +8,7 @@ import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/utils/logger.dart';
 
 import '../../data/models/app_release.dart';
+import '../../data/repositories/admin_releases_repository.dart';
 
 // ============================================================================
 // Current app info (from pubspec.yaml at build time)
@@ -24,27 +25,22 @@ final currentAppInfoProvider = FutureProvider<PackageInfo>((ref) async {
 // Latest release from database
 // ============================================================================
 
+/// Repository for the `app_releases` table (null when Supabase is not
+/// configured, which the admin screens already treat as "nothing to show").
+final Provider<AdminReleasesRepository?> adminReleasesRepositoryProvider =
+    Provider<AdminReleasesRepository?>((ref) {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  return client == null ? null : AdminReleasesRepository(client);
+});
+
 /// أحدث إصدار مسجل في جدول `app_releases`.
 ///
 /// إذا كان الجدول فارغاً، يُرجع `null`.
 final latestReleaseProvider = FutureProvider<AppRelease?>((ref) async {
-  try {
-    final SupabaseClient? client = ref.watch(supabaseClientProvider);
-    if (client == null) return null;
-    final response = await client
-        .from('app_releases')
-        .select()
-        .order('build_number', ascending: false)
-        .limit(1)
-        .maybeSingle();
-
-    if (response == null) return null;
-    return AppRelease.fromMap(response);
-  } on Object catch (error, stackTrace) {
-    // إذا فشل الاتصال أو لم يكن الجدول موجوداً، نتعامل معه كـ "لا يوجد تحديث"
-    AppLogger.error('Failed to load the latest app release', error, stackTrace);
-    return null;
-  }
+  final AdminReleasesRepository? repository =
+      ref.watch(adminReleasesRepositoryProvider);
+  if (repository == null) return null;
+  return repository.latestRelease();
 });
 
 // ============================================================================
