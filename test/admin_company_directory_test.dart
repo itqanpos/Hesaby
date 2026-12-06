@@ -132,6 +132,75 @@ void main() {
     });
   });
 
+  group('normalizeTier', () {
+    test('null and empty mean "leave plan_id alone"', () {
+      expect(normalizeTier(null), isNull);
+      expect(normalizeTier('   '), isNull);
+    });
+
+    test('the two values the table accepts pass through', () {
+      expect(normalizeTier('basic'), 'basic');
+      expect(normalizeTier(' pro '), 'pro');
+    });
+
+    test('anything else is rejected before it reaches the database', () {
+      // companies_plan_id_valid allows only NULL, basic, pro. A plan row uuid
+      // is what broke the renewal in production.
+      expect(
+        () => normalizeTier('3f1c2b4a-0000-4000-8000-000000000000'),
+        throwsArgumentError,
+      );
+      expect(() => normalizeTier('lifetime'), throwsArgumentError);
+      expect(() => normalizeTier('PRO'), throwsArgumentError);
+    });
+  });
+
+  group('renewalRpcParams', () {
+    final DateTime expiry = DateTime.utc(2027, 1, 5);
+
+    test('sends the five original arguments and a null tier by default', () {
+      final Map<String, dynamic> params = renewalRpcParams(
+        companyId: 'c1',
+        plan: monthly,
+        expiry: expiry,
+      );
+
+      expect(params['p_company_id'], 'c1');
+      expect(params['p_plan_id'], 'plan-monthly');
+      expect(params['p_plan_name'], 'اشتراك شهري');
+      expect(params['p_amount'], 150);
+      expect(params['p_expiry_date'], '2027-01-05T00:00:00.000Z');
+      expect(params['p_tier'], isNull);
+      expect(params.containsKey('p_tier'), isTrue,
+          reason: 'the key must be present so the RPC gets an explicit null');
+    });
+
+    test('carries the tier the operator picked', () {
+      final Map<String, dynamic> params = renewalRpcParams(
+        companyId: 'c1',
+        plan: monthly,
+        expiry: expiry,
+        tier: 'basic',
+      );
+
+      expect(params['p_tier'], 'basic');
+    });
+
+    test('a lifetime renewal sends no expiry date', () {
+      final Map<String, dynamic> params = renewalRpcParams(
+        companyId: 'c1',
+        plan: lifetime,
+        expiry: null,
+        tier: 'pro',
+      );
+
+      expect(params['p_expiry_date'], isNull);
+      expect(params['p_tier'], 'pro');
+    });
+  });
+    });
+  });
+
   group('AdminCompanyDirectoryEntry.fromMap', () {
     test('reads the fields the directory shows', () {
       final entry = AdminCompanyDirectoryEntry.fromMap(<String, dynamic>{
@@ -173,6 +242,16 @@ void main() {
 
       expect(entry.subscriptionEnd?.toUtc(), DateTime.utc(2026, 12, 13));
       expect(entry.subscriptionStatus, 'trial');
+    });
+
+    test('reads the tier so the renewal dialog can pre-select it', () {
+      final entry = AdminCompanyDirectoryEntry.fromMap(<String, dynamic>{
+        'id': 'c5',
+        'name': 'شركة برو',
+        'plan_id': 'pro',
+      });
+
+      expect(entry.planId, 'pro');
     });
 
     test('a paid end date wins over the trial one', () {

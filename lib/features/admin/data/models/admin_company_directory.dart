@@ -114,6 +114,39 @@ String subscriptionStatusLabel(String raw) {
   }
 }
 
+/// A `companies.plan_id` value the table accepts, or null for "leave it".
+///
+/// The live CHECK on the column (`companies_plan_id_valid`) allows only NULL,
+/// 'basic' and 'pro'. Anything else is rejected here, before it reaches the
+/// database, so a typo cannot turn into a failed renewal.
+String? normalizeTier(String? raw) {
+  final String value = (raw ?? '').trim();
+  if (value.isEmpty) return null;
+  if (value == 'basic' || value == 'pro') return value;
+  throw ArgumentError.value(raw, 'tier', 'must be null, basic or pro');
+}
+
+/// The arguments `admin_renew_subscription` takes.
+///
+/// Kept as a plain function so the exact payload the RPC receives is testable
+/// without a database: the renewal used to be written against columns that do
+/// not exist, and nothing in the tests would have caught it.
+Map<String, dynamic> renewalRpcParams({
+  required String companyId,
+  required AdminSubscriptionPlan plan,
+  required DateTime? expiry,
+  String? tier,
+}) {
+  return <String, dynamic>{
+    'p_company_id': companyId,
+    'p_plan_id': plan.id,
+    'p_plan_name': plan.label,
+    'p_amount': plan.price,
+    'p_expiry_date': expiry?.toUtc().toIso8601String(),
+    'p_tier': normalizeTier(tier),
+  };
+}
+
 /// A `companies` row as the admin directory lists it.
 @immutable
 class AdminCompanyDirectoryEntry {
@@ -125,6 +158,7 @@ class AdminCompanyDirectoryEntry {
     required this.createdAt,
     this.phone,
     this.suspensionReason,
+    this.planId,
     this.subscriptionEnd,
     this.isLifetime = false,
   });
@@ -136,6 +170,10 @@ class AdminCompanyDirectoryEntry {
   final DateTime createdAt;
   final String? phone;
   final String? suspensionReason;
+
+  /// `companies.plan_id` as stored: 'basic', 'pro' or null. It is the tier the
+  /// renewal dialog pre-selects, not a `subscription_plans` row id.
+  final String? planId;
 
   /// End of the current paid or trial period: `subscribed_until` for a paid
   /// company, `trial_ends_at` while it is on trial. `subscription_end` is a
@@ -157,6 +195,7 @@ class AdminCompanyDirectoryEntry {
       createdAt: _parseDate(map['created_at']) ?? DateTime.now(),
       phone: map['phone'] as String?,
       suspensionReason: map['suspension_reason'] as String?,
+      planId: map['plan_id'] as String?,
       subscriptionEnd: paidUntil ?? _parseDate(map['trial_ends_at']),
       isLifetime: (map['is_lifetime'] as bool? ?? false) ||
           (paidUntil?.year ?? 0) >= 2100,
