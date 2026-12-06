@@ -3,7 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../../shared/widgets/app_empty.dart';
 import '../../../../../shared/widgets/app_error.dart';
@@ -93,14 +94,14 @@ class AdminCompany {
 // ============================================================================
 
 final adminCompaniesProvider = FutureProvider.autoDispose<List<AdminCompany>>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client.from('companies').select().order('created_at', ascending: false);
   final List<dynamic> data = response as List<dynamic>;
   return data.map((e) => AdminCompany.fromMap(e as Map<String, dynamic>)).toList();
 });
 
 final subscriptionPlansProvider = FutureProvider.autoDispose<List<SubscriptionPlan>>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client.from('subscription_plans').select();
   final List<dynamic> data = response as List<dynamic>;
   return data.map((e) => SubscriptionPlan.fromMap(e as Map<String, dynamic>)).toList();
@@ -136,7 +137,7 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
       if (!mounted) return; // ⬅️ فحص mounted
       
       try {
-        await Supabase.instance.client.from('companies').update({
+        await requireSupabaseClient(ref.read(supabaseClientProvider)).from('companies').update({
           'is_active': false,
           'suspension_reason': reason,
         }).eq('id', company.id);
@@ -153,7 +154,7 @@ class _AdminCompaniesTabState extends ConsumerState<AdminCompaniesTab> {
       }
     } else {
       try {
-        await Supabase.instance.client.from('companies').update({
+        await requireSupabaseClient(ref.read(supabaseClientProvider)).from('companies').update({
           'is_active': true,
           'suspension_reason': null,
         }).eq('id', company.id);
@@ -379,7 +380,7 @@ class _RenewSubscriptionDialogState extends ConsumerState<_RenewSubscriptionDial
     setState(() { _isLoading = true; _error = null; });
 
     try {
-      final client = Supabase.instance.client;
+      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
       final plans = await ref.read(subscriptionPlansProvider.future);
       final plan = plans.firstWhere((p) => p.id == _selectedPlanId);
 

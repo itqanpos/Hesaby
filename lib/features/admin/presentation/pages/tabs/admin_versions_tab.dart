@@ -3,7 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../../shared/widgets/app_button.dart';
 import '../../../../../shared/widgets/app_empty.dart';
@@ -63,7 +64,7 @@ class AppRelease {
 // ============================================================================
 
 final appReleasesProvider = FutureProvider.autoDispose<List<AppRelease>>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client
       .from('app_releases')
       .select()
@@ -249,7 +250,7 @@ class _AddReleaseDialogState extends ConsumerState<_AddReleaseDialog> {
     setState(() { _isLoading = true; _error = null; });
 
     try {
-      final client = Supabase.instance.client;
+      final client = requireSupabaseClient(ref.read(supabaseClientProvider));
       await client.from('app_releases').insert({
         'version_name': version,
         'build_number': buildNum,

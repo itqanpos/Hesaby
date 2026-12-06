@@ -20,3 +20,14 @@ final Provider<SupabaseClient?> supabaseClientProvider =
     return null;
   }
 });
+
+/// The active client, or a [StateError] when Supabase is not configured.
+///
+/// Call it as `requireSupabaseClient(ref.read(supabaseClientProvider))` so it
+/// works from both a provider body and a widget.
+SupabaseClient requireSupabaseClient(SupabaseClient? client) {
+  if (client == null) {
+    throw StateError('Supabase client is not initialised.');
+  }
+  return client;
+}

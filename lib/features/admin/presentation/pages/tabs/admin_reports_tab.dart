@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../../core/network/supabase_client_provider.dart';
 
 import '../../../../../shared/widgets/app_button.dart';
 
@@ -13,13 +14,13 @@ import '../../../../../shared/widgets/app_button.dart';
 // ============================================================================
 
 final companiesReportProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client.from('companies').select().order('created_at', ascending: false);
   return (response as List).whereType<Map<String, dynamic>>().toList();
 });
 
 final revenueReportProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client
       .from('subscription_payments')
       .select('*, companies(name), subscription_plans(label)')
@@ -28,7 +29,7 @@ final revenueReportProvider = FutureProvider.autoDispose<List<Map<String, dynami
 });
 
 final usersReportProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final client = Supabase.instance.client;
+  final client = requireSupabaseClient(ref.read(supabaseClientProvider));
   final response = await client.rpc('get_admin_users');
   if (response is! List) return <Map<String, dynamic>>[];
   return response.whereType<Map<String, dynamic>>().toList();
