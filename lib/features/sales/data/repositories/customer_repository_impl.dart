@@ -1,0 +1,837 @@
+// lib/features/sales/data/repositories/customer_repository_impl.dart
+
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import '../../../../core/money/money.dart';
+import '../../../../core/utils/logger.dart';
+import '../../domain/entities/customer_adjustment.dart';
+import '../../domain/entities/customer_payment.dart';
+import '../../domain/entities/customer_statement.dart';
+import '../../domain/entities/sale_entities.dart';
+import '../../domain/entities/sale_return.dart';
+import '../../domain/repositories/sales_repository.dart';
+import '../datasources/sales_remote_datasource.dart';
+import '../models/customer_adjustment_model.dart';
+import '../models/customer_payment_model.dart';
+import '../models/sale_models.dart';
+import '../models/sale_return_model.dart';
+import 'sales_failure_helpers.dart';
+
+// ============================================================================
+// CustomerRepositoryImpl
+// ============================================================================
+
+/// Concrete implementation of [CustomerRepository] backed by Supabase.
+class CustomerRepositoryImpl implements CustomerRepository {
+  const CustomerRepositoryImpl(this._remoteDataSource);
+
+  final SalesRemoteDataSource _remoteDataSource;
+
+  @override
+  Future<List<Customer>> listCustomers(
+    String companyId, {
+    bool includeInactive = false,
+  }) async {
+    try {
+      final List<CustomerModel> models =
+          await _remoteDataSource.listCustomers(
+        companyId,
+        includeInactive: includeInactive,
+      );
+      return models
+          .map((CustomerModel model) => model.toEntity())
+          .toList(growable: false);
+    } on FormatException catch (error, stackTrace) {
+      throw _mapCustomerInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'listCustomers',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'listCustomers',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'listCustomers');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(error, stackTrace, operation: 'listCustomers');
+    }
+  }
+
+  @override
+  Future<Customer> getCustomer(String customerId) async {
+    try {
+      final CustomerModel model =
+          await _remoteDataSource.getCustomer(customerId);
+      return model.toEntity();
+    } on FormatException catch (error, stackTrace) {
+      throw _mapCustomerInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'getCustomer',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'getCustomer',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'getCustomer');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(error, stackTrace, operation: 'getCustomer');
+    }
+  }
+
+  @override
+  Future<Customer> createCustomer({
+    required String companyId,
+    required String name,
+    String? code,
+    String? phone,
+    String? email,
+    String? address,
+    String? notes,
+  }) async {
+    try {
+      final CustomerModel model = await _remoteDataSource.createCustomer(
+        companyId: companyId,
+        name: name,
+        code: code,
+        phone: phone,
+        email: email,
+        address: address,
+        notes: notes,
+      );
+      return model.toEntity();
+    } on FormatException catch (error, stackTrace) {
+      throw _mapCustomerInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'createCustomer',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'createCustomer',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'createCustomer');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(
+        error,
+        stackTrace,
+        operation: 'createCustomer',
+      );
+    }
+  }
+
+  @override
+  Future<Customer> updateCustomer({
+    required String customerId,
+    String? name,
+    String? code,
+    bool clearCode = false,
+    String? phone,
+    bool clearPhone = false,
+    String? email,
+    bool clearEmail = false,
+    String? address,
+    bool clearAddress = false,
+    String? notes,
+    bool clearNotes = false,
+    bool? isActive,
+  }) async {
+    try {
+      final CustomerModel model = await _remoteDataSource.updateCustomer(
+        customerId: customerId,
+        name: name,
+        code: code,
+        clearCode: clearCode,
+        phone: phone,
+        clearPhone: clearPhone,
+        email: email,
+        clearEmail: clearEmail,
+        address: address,
+        clearAddress: clearAddress,
+        notes: notes,
+        clearNotes: clearNotes,
+        isActive: isActive,
+      );
+      return model.toEntity();
+    } on FormatException catch (error, stackTrace) {
+      throw _mapCustomerInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'updateCustomer',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'updateCustomer',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'updateCustomer');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(
+        error,
+        stackTrace,
+        operation: 'updateCustomer',
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteCustomer(String customerId) async {
+    try {
+      await _remoteDataSource.deleteCustomer(customerId);
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'deleteCustomer',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'deleteCustomer');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(
+        error,
+        stackTrace,
+        operation: 'deleteCustomer',
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Payments
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<CustomerPayment>> listPayments(
+    String customerId, {
+    int? limit,
+  }) async {
+    try {
+      final List<CustomerPaymentModel> models =
+          await _remoteDataSource.listCustomerPayments(
+        customerId,
+        limit: limit,
+      );
+      return models
+          .map((CustomerPaymentModel model) => model.toEntity())
+          .toList(growable: false);
+    } on FormatException catch (error, stackTrace) {
+      throw _mapCustomerInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'listPayments',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'listPayments',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'listPayments');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(error, stackTrace, operation: 'listPayments');
+    }
+  }
+
+  @override
+  Future<CustomerPayment> recordPayment({
+    required String companyId,
+    required String customerId,
+    required double amount,
+    required String method,
+    String? reference,
+    String? notes,
+  }) async {
+    try {
+      final CustomerPaymentModel model =
+          await _remoteDataSource.recordCustomerPayment(
+        companyId: companyId,
+        customerId: customerId,
+        amount: amount,
+        method: method,
+        reference: reference,
+        notes: notes,
+      );
+      return model.toEntity();
+    } on FormatException catch (error, stackTrace) {
+      throw _mapCustomerInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'recordPayment',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'recordPayment',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'recordPayment');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(error, stackTrace, operation: 'recordPayment');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Adjustments
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<CustomerAdjustment>> listAdjustments(
+    String customerId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    try {
+      final List<CustomerAdjustmentModel> models =
+          await _remoteDataSource.listCustomerAdjustments(
+        customerId,
+        fromDate: fromDate,
+        toDate: toDate,
+      );
+      return models
+          .map((CustomerAdjustmentModel model) => model.toEntity())
+          .toList(growable: false);
+    } on FormatException catch (error, stackTrace) {
+      throw _mapCustomerInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'listAdjustments',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'listAdjustments',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'listAdjustments');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(
+        error,
+        stackTrace,
+        operation: 'listAdjustments',
+      );
+    }
+  }
+
+  @override
+  Future<CustomerAdjustment> addAdjustment({
+    required String companyId,
+    required String customerId,
+    required double amount,
+    required String reason,
+    String? notes,
+  }) async {
+    try {
+      final CustomerAdjustmentModel model =
+          await _remoteDataSource.addCustomerAdjustment(
+        companyId: companyId,
+        customerId: customerId,
+        amount: amount,
+        reason: reason,
+        notes: notes,
+      );
+      return model.toEntity();
+    } on FormatException catch (error, stackTrace) {
+      throw _mapCustomerInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'addAdjustment',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'addAdjustment',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'addAdjustment');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(
+        error,
+        stackTrace,
+        operation: 'addAdjustment',
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Statement
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<CustomerStatement> buildStatement({
+    required String customerId,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    try {
+      final List<Object> results = await Future.wait<Object>(<Future<Object>>[
+        _remoteDataSource.getCustomer(customerId),
+        _remoteDataSource.listCustomerSales(customerId),
+        _remoteDataSource.listCustomerPayments(customerId, limit: 1000),
+        _remoteDataSource.listCustomerAdjustments(customerId),
+        _remoteDataSource.listCustomerReturns(customerId),
+      ]);
+
+      final CustomerModel customer = results[0] as CustomerModel;
+      final List<SaleModel> sales = (results[1] as List<SaleModel>);
+      final List<CustomerPaymentModel> payments =
+          (results[2] as List<CustomerPaymentModel>);
+      final List<CustomerAdjustmentModel> adjustments =
+          (results[3] as List<CustomerAdjustmentModel>);
+      final List<SaleReturnModel> returns =
+          (results[4] as List<SaleReturnModel>);
+
+      final List<CustomerStatementEntry> allEntries =
+          <CustomerStatementEntry>[
+        ..._buildSaleEntries(sales),
+        ..._buildReturnEntries(returns),
+        ..._buildPaymentEntries(payments),
+        ..._buildAdjustmentEntries(adjustments),
+      ]..sort(
+          (CustomerStatementEntry a, CustomerStatementEntry b) =>
+              b.date.compareTo(a.date),
+        );
+
+      final List<CustomerStatementEntry> visible =
+          _filterEntriesByWindow(allEntries, fromDate, toDate);
+
+      final Money visibleDeltaMoney = visible.fold<Money>(
+        Money.zero,
+        (Money sum, CustomerStatementEntry e) =>
+            sum + Money.fromDouble(e.debit) - Money.fromDouble(e.credit),
+      );
+      final double openingBalance =
+          (Money.fromDouble(customer.balance) - visibleDeltaMoney).toDouble();
+
+      return CustomerStatement.build(
+        customer: customer.toEntity(),
+        entries: visible,
+        openingBalance: openingBalance,
+        fromDate: fromDate,
+        toDate: toDate,
+      );
+    } on FormatException catch (error, stackTrace) {
+      throw _mapCustomerInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'buildStatement',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapCustomerPostgrest(
+        error,
+        stackTrace,
+        operation: 'buildStatement',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapCustomerAuth(error, stackTrace, operation: 'buildStatement');
+    } on CustomerException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapCustomerUnknown(
+        error,
+        stackTrace,
+        operation: 'buildStatement',
+      );
+    }
+  }
+}
+
+
+// ============================================================================
+// Statement entry builders
+// ============================================================================
+
+/// Converts confirmed / cancelled sales into statement entries.
+List<CustomerStatementEntry> _buildSaleEntries(List<SaleModel> sales) {
+  final List<CustomerStatementEntry> entries = <CustomerStatementEntry>[];
+
+  for (final SaleModel sale in sales) {
+    final double deferred = sale.total - sale.paidAmount;
+    if (deferred <= 0) {
+      continue;
+    }
+
+    if (sale.status == SaleStatus.confirmed) {
+      entries.add(
+        CustomerStatementEntry(
+          id: '${sale.id}::confirm',
+          type: StatementEntryType.sale,
+          date: sale.confirmedAt ?? sale.saleDate,
+          debit: deferred,
+          credit: 0,
+          reference: sale.invoiceNumber,
+          description: 'فاتورة بيع آجلة',
+        ),
+      );
+    } else if (sale.status == SaleStatus.cancelled &&
+        sale.confirmedAt != null &&
+        sale.cancelledAt != null) {
+      entries.add(
+        CustomerStatementEntry(
+          id: '${sale.id}::confirm',
+          type: StatementEntryType.sale,
+          date: sale.confirmedAt!,
+          debit: deferred,
+          credit: 0,
+          reference: sale.invoiceNumber,
+          description: 'فاتورة بيع آجلة',
+        ),
+      );
+      entries.add(
+        CustomerStatementEntry(
+          id: '${sale.id}::cancel',
+          type: StatementEntryType.saleReversal,
+          date: sale.cancelledAt!,
+          debit: 0,
+          credit: deferred,
+          reference: sale.invoiceNumber,
+          description: 'إلغاء فاتورة آجلة',
+        ),
+      );
+    }
+  }
+
+  return entries;
+}
+
+/// Converts sale returns into statement entries.
+List<CustomerStatementEntry> _buildReturnEntries(
+  List<SaleReturnModel> returns,
+) {
+  final List<CustomerStatementEntry> entries = <CustomerStatementEntry>[];
+
+  for (final SaleReturnModel r in returns) {
+    if (r.refundMethod != RefundMethod.creditNote) {
+      continue;
+    }
+    if (r.total <= 0) {
+      continue;
+    }
+
+    if (r.status == ReturnStatus.confirmed) {
+      entries.add(
+        CustomerStatementEntry(
+          id: '${r.id}::confirm',
+          type: StatementEntryType.saleReversal,
+          date: r.returnDate,
+          debit: 0,
+          credit: r.total,
+          reference: r.returnNumber,
+          description: 'مرتجع مبيعات — رصيد',
+        ),
+      );
+    } else if (r.status == ReturnStatus.cancelled) {
+      entries.add(
+        CustomerStatementEntry(
+          id: '${r.id}::confirm',
+          type: StatementEntryType.saleReversal,
+          date: r.returnDate,
+          debit: 0,
+          credit: r.total,
+          reference: r.returnNumber,
+          description: 'مرتجع مبيعات — رصيد',
+        ),
+      );
+      entries.add(
+        CustomerStatementEntry(
+          id: '${r.id}::cancel',
+          type: StatementEntryType.sale,
+          date: r.returnDate,
+          debit: r.total,
+          credit: 0,
+          reference: r.returnNumber,
+          description: 'إلغاء مرتجع مبيعات',
+        ),
+      );
+    }
+  }
+
+  return entries;
+}
+
+/// Converts payments into statement entries.
+List<CustomerStatementEntry> _buildPaymentEntries(
+  List<CustomerPaymentModel> payments,
+) {
+  return payments
+      .map(
+        (CustomerPaymentModel payment) => CustomerStatementEntry(
+          id: payment.id,
+          type: StatementEntryType.payment,
+          date: payment.createdAt,
+          debit: 0,
+          credit: payment.amount,
+          reference: payment.reference,
+          description: 'دفعة — ${_methodLabel(payment.method)}',
+        ),
+      )
+      .toList(growable: false);
+}
+
+/// Converts manual adjustments into statement entries.
+List<CustomerStatementEntry> _buildAdjustmentEntries(
+  List<CustomerAdjustmentModel> adjustments,
+) {
+  return adjustments.map((CustomerAdjustmentModel adjustment) {
+    final bool isIncrease = adjustment.amount > 0;
+    final double magnitude =
+        isIncrease ? adjustment.amount : -adjustment.amount;
+
+    return CustomerStatementEntry(
+      id: adjustment.id,
+      type: StatementEntryType.adjustment,
+      date: adjustment.createdAt,
+      debit: isIncrease ? magnitude : 0,
+      credit: isIncrease ? 0 : magnitude,
+      reference: null,
+      description: _reasonLabel(adjustment.reason),
+      notes: adjustment.notes,
+    );
+  }).toList(growable: false);
+}
+
+/// Keeps only entries inside the `[fromDate, toDate]` window (inclusive).
+List<CustomerStatementEntry> _filterEntriesByWindow(
+  List<CustomerStatementEntry> entries,
+  DateTime? fromDate,
+  DateTime? toDate,
+) {
+  if (fromDate == null && toDate == null) {
+    return entries;
+  }
+  final DateTime? fromUtc = fromDate?.toUtc();
+  final DateTime? toUtc = toDate?.toUtc();
+  return entries.where((CustomerStatementEntry entry) {
+    if (fromUtc != null && entry.date.isBefore(fromUtc)) {
+      return false;
+    }
+    if (toUtc != null && entry.date.isAfter(toUtc)) {
+      return false;
+    }
+    return true;
+  }).toList(growable: false);
+}
+
+/// Localised label for [CustomerPayment.method].
+String _methodLabel(String method) {
+  switch (method) {
+    case PaymentMethod.cash:
+      return 'نقدي';
+    case PaymentMethod.card:
+      return 'بطاقة';
+    case PaymentMethod.transfer:
+      return 'تحويل';
+    default:
+      return method;
+  }
+}
+
+/// Localised label for [CustomerAdjustment.reason].
+String _reasonLabel(String reason) {
+  switch (reason) {
+    case AdjustmentReason.openingBalance:
+      return 'رصيد افتتاحي';
+    case AdjustmentReason.correction:
+      return 'تصحيح رصيد';
+    case AdjustmentReason.discount:
+      return 'خصم على العميل';
+    case AdjustmentReason.penalty:
+      return 'غرامة';
+    case AdjustmentReason.other:
+      return 'تعديل يدوي';
+    default:
+      return 'تعديل يدوي';
+  }
+}
+
+// ============================================================================
+// Customer error mapping
+// ============================================================================
+
+CustomerException _mapCustomerInvalidResponse(
+  FormatException error,
+  StackTrace stackTrace, {
+  required String operation,
+}) {
+  AppLogger.error(
+    'Customer invalid response during "$operation" (FormatException).',
+    error,
+    stackTrace,
+  );
+  return CustomerException(
+    type: CustomerFailureType.invalidResponse,
+    cause: error,
+    stackTrace: stackTrace,
+  );
+}
+
+CustomerException _mapCustomerPostgrest(
+  supabase.PostgrestException error,
+  StackTrace stackTrace, {
+  required String operation,
+}) {
+  final CustomerFailureType type = _classifyCustomerPostgrest(error);
+
+  AppLogger.warning(
+    'Customer PostgREST error during "$operation" mapped to ${type.name} '
+    '(code: ${error.code ?? 'n/a'}).',
+  );
+
+  return CustomerException(
+    type: type,
+    cause: error,
+    stackTrace: stackTrace,
+  );
+}
+
+CustomerException _mapCustomerAuth(
+  supabase.AuthException error,
+  StackTrace stackTrace, {
+  required String operation,
+}) {
+  AppLogger.warning(
+    'Customer auth error during "$operation" mapped to unauthorized '
+    '(code: ${error.code ?? 'n/a'}).',
+  );
+  return CustomerException(
+    type: CustomerFailureType.unauthorized,
+    cause: error,
+    stackTrace: stackTrace,
+  );
+}
+
+CustomerException _mapCustomerUnknown(
+  Object error,
+  StackTrace stackTrace, {
+  required String operation,
+}) {
+  final CustomerFailureType type = looksLikeNetworkFailure(error)
+      ? CustomerFailureType.network
+      : CustomerFailureType.unknown;
+
+  AppLogger.error(
+    'Unhandled customer error during "$operation" '
+    '(runtimeType: ${error.runtimeType}, mapped: ${type.name}).',
+    error,
+    stackTrace,
+  );
+
+  return CustomerException(
+    type: type,
+    cause: error,
+    stackTrace: stackTrace,
+  );
+}
+
+CustomerFailureType _classifyCustomerPostgrest(
+  supabase.PostgrestException error,
+) {
+  final String code = (error.code ?? '').toUpperCase();
+  final String message = error.message.toLowerCase();
+  final String full = error.toString().toLowerCase();
+
+  if (code == '23505') {
+    if (full.contains('uniq_customers_company_code')) {
+      return CustomerFailureType.codeConflict;
+    }
+    if (full.contains('uniq_customers_company_phone')) {
+      return CustomerFailureType.phoneConflict;
+    }
+    return CustomerFailureType.nameConflict;
+  }
+
+  if (code == '23503') {
+    if (message.contains('not found') ||
+        (full.contains('customer') && message.contains('not found'))) {
+      return CustomerFailureType.notFound;
+    }
+    return CustomerFailureType.inUse;
+  }
+
+  if (code == '23514') {
+    if (full.contains('customer_payments_amount_positive') ||
+        full.contains('customer_balance_adjustments_amount_non_zero')) {
+      return CustomerFailureType.invalidAmount;
+    }
+    if (message.contains('negative') ||
+        full.contains('make customer balance negative')) {
+      return CustomerFailureType.insufficientBalance;
+    }
+    return CustomerFailureType.invalidResponse;
+  }
+
+  if (code == 'PGRST116') {
+    return CustomerFailureType.notFound;
+  }
+
+  if (code.startsWith('42501') || code.startsWith('28')) {
+    return CustomerFailureType.unauthorized;
+  }
+
+  if (code.startsWith('42')) {
+    return CustomerFailureType.invalidResponse;
+  }
+
+  if (message.contains('permission denied') ||
+      message.contains('row level security') ||
+      message.contains('jwt')) {
+    return CustomerFailureType.unauthorized;
+  }
+
+  if (full.contains('uniq_customers_company_code')) {
+    return CustomerFailureType.codeConflict;
+  }
+  if (full.contains('uniq_customers_company_phone')) {
+    return CustomerFailureType.phoneConflict;
+  }
+  if (full.contains('customers_company_name_unique')) {
+    return CustomerFailureType.nameConflict;
+  }
+
+  if (message.contains('duplicate key') ||
+      message.contains('unique constraint')) {
+    return CustomerFailureType.nameConflict;
+  }
+
+  if (message.contains('foreign key') ||
+      message.contains('violates foreign key')) {
+    return CustomerFailureType.inUse;
+  }
+
+  if (messageLooksLikeNetwork(message)) {
+    return CustomerFailureType.network;
+  }
+
+  return CustomerFailureType.unknown;
+}
