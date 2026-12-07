@@ -52,7 +52,9 @@ class PosPaymentEntry {
 
   void dispose() => controller.dispose();
 
+  /// الحقل بيبدأ فاضي: الكاشير هو اللي بيكتب المبلغ.
   static String _formatAmount(double value) {
+    if (value.abs() < 0.005) return '';
     if (value == value.roundToDouble()) return value.toInt().toString();
     return value.toStringAsFixed(2);
   }
