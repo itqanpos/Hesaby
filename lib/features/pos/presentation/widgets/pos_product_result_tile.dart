@@ -58,10 +58,12 @@ class PosProductResultTile extends ConsumerWidget {
     );
 
     double? available;
+    bool stockFailed = false;
     if (branchId != null) {
       final AsyncValue<List<InventoryBalance>> balancesAsync = ref.watch(
         inventoryBalancesProvider(branchId),
       );
+      stockFailed = balancesAsync.hasError && !balancesAsync.hasValue;
       available = balancesAsync.maybeWhen(
         data: (List<InventoryBalance> balances) {
           for (final InventoryBalance balance in balances) {
@@ -135,6 +137,15 @@ class PosProductResultTile extends ConsumerWidget {
                             outOfStock: outOfStock,
                             lowStock: lowStock,
                             number: number,
+                            theme: theme,
+                            scheme: scheme,
+                          )
+                        else
+                          // المخزون لسه بيتحمّل أو فشل تحميله. من غير الحالة دي
+                          // الصنف بيبان كأنه متاح، والكاشير بيدوس وبيشوف رسالة
+                          // عابرة إن مفيش مخزون — فيفتكر إن الدوسة ماعملتش حاجة.
+                          _StockUnknownBadge(
+                            failed: stockFailed,
                             theme: theme,
                             scheme: scheme,
                           ),
@@ -226,6 +237,44 @@ class _StockBadge extends StatelessWidget {
         const SizedBox(width: 3),
         Text(
           label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Badge for the window where the branch's balances are still loading, or
+/// failed to load. It is deliberately visible: an empty space reads as
+/// "available" to a cashier standing at the counter.
+class _StockUnknownBadge extends StatelessWidget {
+  const _StockUnknownBadge({
+    required this.failed,
+    required this.theme,
+    required this.scheme,
+  });
+
+  final bool failed;
+  final ThemeData theme;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = failed ? scheme.error : scheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(
+          failed ? Icons.cloud_off_outlined : Icons.hourglass_empty,
+          size: 12,
+          color: color,
+        ),
+        const SizedBox(width: 3),
+        Text(
+          failed ? 'تعذّر تحميل المخزون' : 'المخزون…',
           style: theme.textTheme.labelSmall?.copyWith(
             color: color,
             fontWeight: FontWeight.w600,
