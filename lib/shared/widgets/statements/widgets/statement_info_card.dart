@@ -111,7 +111,7 @@ class StatementInfoCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  AppFormatters.money(bal.abs()),
+                  AppFormatters.balanceWithCurrency(bal),
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: balanceColor,
                     fontWeight: FontWeight.w800,

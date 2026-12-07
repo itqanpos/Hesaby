@@ -3,12 +3,10 @@
 // Generic account statement page — customer, supplier, and any future
 // party (employee, cashbox, …).
 //
-// **Phase 4 update (filter redesign):** the two chip rows were merged
-// into a single AppBar filter button that opens
-// `statement_filter_sheet.dart`. A `Badge.count` shows the number of
-// active filters (0–2). A compact `StatementActiveFilterBar` appears
-// under the summary bar only when at least one filter is active.
-// The `custom` period preset was removed.
+// **Filter row:** the entry-type chips (الكل / فواتير / مرتجعات / دفعات), the
+// from/to dates and the print button live inline in `StatementFilterBar`,
+// directly above the table, so the accountant changes the view without losing
+// sight of the numbers.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -20,14 +18,12 @@ import 'package:printing/printing.dart' show Printing;
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
-import 'models/statement_filters.dart';
 import 'models/statement_models.dart';
 import 'statement_csv_export.dart';
-import 'widgets/statement_active_filter_bar.dart';
 import 'widgets/statement_closing_balance_card.dart';
 import 'widgets/statement_empty_view.dart';
 import 'widgets/statement_entry_row.dart';
-import 'widgets/statement_filter_sheet.dart';
+import 'widgets/statement_filter_bar.dart';
 import 'widgets/statement_info_card.dart';
 import 'widgets/statement_reconciliation_banner.dart';
 import 'widgets/statement_summary_bar.dart';
@@ -119,8 +115,9 @@ class AccountStatementPage<T> extends ConsumerStatefulWidget {
 
 class _AccountStatementPageState<T>
     extends ConsumerState<AccountStatementPage<T>> {
-  StatementPeriodPreset _preset = StatementPeriodPreset.all;
   StatementEntryFilter _entryFilter = StatementEntryFilter.all;
+  DateTime? _from;
+  DateTime? _to;
   bool _isPrinting = false;
   bool _isExporting = false;
 
@@ -128,16 +125,9 @@ class _AccountStatementPageState<T>
   // Derived period bounds
   // ---------------------------------------------------------------------------
 
-  DateTime? get _fromDate => _preset.computeFrom(now: DateTime.now());
+  DateTime? get _fromDate => _from;
 
-  DateTime? get _toDate => _preset.computeTo(now: DateTime.now());
-
-  int get _activeFilterCount {
-    int count = 0;
-    if (_preset != StatementPeriodPreset.all) count++;
-    if (_entryFilter != StatementEntryFilter.all) count++;
-    return count;
-  }
+  DateTime? get _toDate => _to;
 
   // ---------------------------------------------------------------------------
   // Actions
@@ -147,24 +137,30 @@ class _AccountStatementPageState<T>
     await widget.config.refresh(ref, _fromDate, _toDate);
   }
 
-  Future<void> _openFilterSheet() async {
-    final StatementFilterResult? result = await showStatementFilterSheet(
+  Future<void> _pickRange() async {
+    final DateTime now = DateTime.now();
+    final DateTimeRange? picked = await showDateRangePicker(
       context: context,
-      initialPreset: _preset,
-      initialEntryFilter: _entryFilter,
-      partyKind: widget.config.partyKind,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      initialDateRange: (_from != null && _to != null)
+          ? DateTimeRange(start: _from!, end: _to!)
+          : null,
+      helpText: 'الفترة',
+      saveText: 'تم',
     );
-    if (result == null || !mounted) return;
+    if (picked == null || !mounted) return;
     setState(() {
-      _preset = result.preset;
-      _entryFilter = result.entryFilter;
+      _from = picked.start;
+      _to = DateTime(picked.end.year, picked.end.month, picked.end.day,
+          23, 59, 59);
     });
   }
 
-  void _clearFilters() {
+  void _clearRange() {
     setState(() {
-      _preset = StatementPeriodPreset.all;
-      _entryFilter = StatementEntryFilter.all;
+      _from = null;
+      _to = null;
     });
   }
 
@@ -252,7 +248,6 @@ class _AccountStatementPageState<T>
       appBar: AppBar(
         title: Text(config.title),
         actions: <Widget>[
-          _buildFilterButton(),
           if (config.extraAction != null)
             IconButton(
               tooltip: config.extraAction!.tooltip,
@@ -278,21 +273,8 @@ class _AccountStatementPageState<T>
           retryLabel: 'إعادة المحاولة',
           onRetry: _refresh,
         ),
-        data: (T rawData) => _buildBody(config.adapt(rawData)),
+        data: (T rawData) => _buildBody(config.adapt(rawData), rawData),
       ),
-    );
-  }
-
-  Widget _buildFilterButton() {
-    final Widget icon = const Icon(Icons.filter_alt_outlined);
-    final int count = _activeFilterCount;
-
-    return IconButton(
-      tooltip: 'تصفية',
-      icon: count > 0
-          ? Badge.count(count: count, child: icon)
-          : icon,
-      onPressed: _openFilterSheet,
     );
   }
 
@@ -316,7 +298,7 @@ class _AccountStatementPageState<T>
   // Body
   // ---------------------------------------------------------------------------
 
-  Widget _buildBody(StatementView view) {
+  Widget _buildBody(StatementView view, T rawStatement) {
     final ComputedStatement computed = ComputedStatement.from(view);
     final List<StatementEntryFilter> filters =
         availableEntryFilters(view.partyKind);
@@ -350,10 +332,19 @@ class _AccountStatementPageState<T>
             storedBalance: storedBalance,
             computedBalance: computed.closingBalance,
           ),
-        StatementActiveFilterBar(
-          preset: _preset,
-          entryFilter: activeFilter,
-          onClear: _clearFilters,
+        StatementFilterBar(
+          filters: filters,
+          activeFilter: activeFilter,
+          onFilterChanged: (StatementEntryFilter filter) =>
+              setState(() => _entryFilter = filter),
+          fromDate: _from,
+          toDate: _to,
+          onPickRange: _pickRange,
+          onClearRange: _clearRange,
+          onPrint: widget.config.print == null
+              ? null
+              : () => _print(rawStatement),
+          isPrinting: _isPrinting,
         ),
         if (view.hasEntries) const StatementTableHeader(),
         Expanded(

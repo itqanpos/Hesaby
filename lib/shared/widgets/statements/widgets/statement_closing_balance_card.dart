@@ -83,7 +83,7 @@ class StatementClosingBalanceCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                AppFormatters.money(closingBalance.abs()),
+                AppFormatters.balanceWithCurrency(closingBalance),
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                   color: fg,

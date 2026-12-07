@@ -36,6 +36,20 @@ abstract final class AppFormatters {
   /// `12,345.67` (no currency symbol).
   static String moneyPlain(double value) => _moneyPlain.format(value);
 
+  /// Balance as a human reads it: a credit balance (the customer is owed) is
+  /// shown as `له 200.00`, a debit balance as a plain number. The signed value
+  /// stays untouched in the data layer — this is display only.
+  static String balanceText(double value) {
+    if (value < -0.005) return 'له ${_moneyPlain.format(-value)}';
+    return _moneyPlain.format(value);
+  }
+
+  /// Same as [balanceText] but with the currency symbol.
+  static String balanceWithCurrency(double value) {
+    if (value < -0.005) return 'له ${_money.format(-value)}';
+    return _money.format(value);
+  }
+
   /// Signed money, e.g. `+ 500.00 ج.م` / `− 500.00 ج.م`.
   ///
   /// Uses a real Unicode minus (U+2212) for better readability in Arabic
