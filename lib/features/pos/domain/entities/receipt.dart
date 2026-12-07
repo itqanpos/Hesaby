@@ -57,6 +57,7 @@ class Receipt extends Equatable {
     required this.taxAmount,
     required this.total,
     required this.paidAmount,
+    this.changeDue = 0,
     this.payments = const <ReceiptPayment>[],
     this.documentType = DocumentType.sale,
     this.invoiceNumber,
@@ -89,6 +90,12 @@ class Receipt extends Equatable {
 
   /// Amount the customer paid toward the invoice + old balance.
   final double paidAmount;
+
+  /// الباقي اللي بيرجع للعميل كاش.
+  ///
+  /// بيبقى أكبر من صفر لما العميل يدفع أكتر من المطلوب ومفيش عميل مسجل يتحمّل
+  /// الزيادة على رصيده — يعني الزيادة بترجع له في إيده، مش بتضيع.
+  final double changeDue;
 
   /// تفاصيل الدفعات (لدعم الدفع المختلط).
   /// إذا كانت القائمة فارغة، فهذا يعني أن الفاتورة آجلة (أو غير مدفوع).
@@ -257,6 +264,7 @@ class Receipt extends Equatable {
         taxAmount,
         total,
         paidAmount,
+        changeDue,
         payments,
         documentType,
         companyAddress,

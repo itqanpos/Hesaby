@@ -452,6 +452,20 @@ void main() {
       expect(c.resultingBalance, closeTo(200, 0.001));
     });
 
+    test('cash overpay for a walk-in is change, not debt', () {
+      // عميل نقدي دفع 100 على فاتورة 60: الزيادة باقي بيرجع له، ومفيش رصيد
+      // يتسجل عليه. قبل كده كانت بتضيع.
+      final PosPaymentCalculation c = calc(
+        method: PosPaymentMethod.cash,
+        inputAmount: 100,
+        cartTotal: 60,
+      );
+      expect(c.appliedToSale, closeTo(60, 0.001));
+      expect(c.addedToBalance, 0);
+      expect(c.changeToCustomer, closeTo(40, 0.001));
+      expect(c.error, isNull);
+    });
+
     test('isFullyPaid is true when change == 0 && addedToBalance == 0', () {
       final PosPaymentCalculation c = calc(
         method: PosPaymentMethod.cash,
