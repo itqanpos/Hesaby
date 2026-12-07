@@ -152,7 +152,7 @@ class _RepTargetCard extends ConsumerWidget {
   Widget _numbers(ThemeData theme, RepTargetInfo info) {
     final String targetText = info.hasTarget
         ? 'الهدف: ${AppFormatters.money(info.target)} '
-            '(${info.progressPercent.toStringAsFixed(0)}%)'
+            '(${AppFormatters.percent(info.progressPercent)})'
         : 'الهدف: مش محدد';
     final String commissionText = info.commissionRate > 0
         ? 'العمولة: ${info.commissionRate.toStringAsFixed(2)}%'
