@@ -439,16 +439,17 @@ class _TotalsCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    double? previousBalance;
-    double? newBalance;
-    if (customer != null) {
-      final double currentBalance = customer!.balance;
-      newBalance = currentBalance;
-      previousBalance = currentBalance - sale.total + sale.paidAmount;
-    }
-
-    final bool hasPrev = previousBalance != null && previousBalance != 0;
-    final double totalOwed = sale.total + (previousBalance ?? 0);
+    // This card reports the invoice's own numbers. It used to derive a
+    // "previous balance" as `customer.balance - sale.total + sale.paidAmount`
+    // and show `sale.total + previousBalance` as "المطلوب". That derivation is
+    // wrong for any invoice that is not the customer's latest one (later sales
+    // and payments move the stored balance), and when the stored balance is
+    // stale it produced the impossible "رصيد سابق 30 + فاتورة 30 = المطلوب 0".
+    // The invoice's remaining amount and the customer's current balance are
+    // both shown as they are, so nothing here is inferred.
+    final double invoiceDue = sale.total - sale.paidAmount;
+    final double dueAmount = invoiceDue > 0 ? invoiceDue : 0;
+    final Customer? accountOwner = customer;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -473,21 +474,9 @@ class _TotalsCard extends StatelessWidget {
               child: Column(
                 children: <Widget>[
                   _row(scheme, 'إجمالي الفاتورة', AppFormatters.money(sale.total)),
-                  
-                  if (hasPrev)
-                    _row(scheme, 'الرصيد السابق', AppFormatters.money(previousBalance.abs())),
 
                   const Divider(height: 20),
-                  
-                  _row(
-                    scheme,
-                    hasPrev ? 'المطلوب' : 'إجمالي الفاتورة',
-                    AppFormatters.money(totalOwed),
-                    emphasized: true,
-                  ),
 
-                  const Divider(height: 20),
-                  
                   if (payments.isNotEmpty) ...[
                     if (payments.length == 1)
                       _row(scheme, 'طريقة الدفع', _methodLabel(payments.first.method))
@@ -502,17 +491,30 @@ class _TotalsCard extends StatelessWidget {
                   ],
 
                   const Divider(height: 20),
-                  
-                  _row(scheme, 'المدفوع', AppFormatters.money(sale.paidAmount), emphasized: true),
 
-                  if (newBalance != null) ...[
+                  _row(scheme, 'المدفوع', AppFormatters.money(sale.paidAmount)),
+
+                  const Divider(height: 20),
+
+                  _row(
+                    scheme,
+                    'المتبقي على الفاتورة',
+                    AppFormatters.money(dueAmount),
+                    emphasized: true,
+                    color: dueAmount > 0 ? scheme.error : null,
+                  ),
+
+                  if (accountOwner != null) ...[
                     const Divider(height: 20),
                     _row(
                       scheme,
-                      'الرصيد الجديد',
-                      AppFormatters.money(newBalance.abs()),
-                      emphasized: true,
-                      color: newBalance > 0 ? scheme.error : (newBalance < 0 ? const Color(0xFF0F7B6C) : null),
+                      'رصيد العميل الحالي',
+                      AppFormatters.money(accountOwner.balance.abs()),
+                      color: accountOwner.balance > 0
+                          ? scheme.error
+                          : (accountOwner.balance < 0
+                              ? const Color(0xFF0F7B6C)
+                              : null),
                     ),
                   ],
                 ],
