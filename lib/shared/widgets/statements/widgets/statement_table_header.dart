@@ -2,19 +2,17 @@
 //
 // Sticky table header row for the account statement.
 //
-// **Sticky, not scrolled:** unlike v14 (where the header lived at index 0
-// of the ListView and scrolled away), this header is placed by the parent
-// in a `Column` above the `ListView`. The parent must therefore render it
-// only when `!statement.isEmpty`.
+// **Sticky, not scrolled:** the parent places this header in a `Column` above
+// the `ListView`, so it must render it only when the statement has entries.
 //
-// **Column widths** are exported via the `StatementColumns` class so the
-// row widget in `statement_entry_row.dart` can consume the exact same
-// constants — no risk of drift between header and rows.
+// **Column widths** are exported via `StatementColumns` so the row widget in
+// `statement_entry_row.dart` consumes the exact same constants — no drift
+// between header and rows.
 //
 // Column order (RTL visual order is the reverse of the widget order, i.e.
-// `Date` appears rightmost, `CurrentBalance` leftmost — matching v14):
+// `Date` appears rightmost and `Balance` leftmost):
 //
-//   [Date] | [Description (Expanded)] | [PrevBalance] | [Paid] | [CurrentBalance]
+//   [Date] | [Type] | [Description (Expanded)] | [Debit] | [Credit] | [Balance]
 
 import 'package:flutter/material.dart';
 
@@ -22,17 +20,20 @@ import 'package:flutter/material.dart';
 ///
 /// Changing any value here automatically affects both.
 abstract final class StatementColumns {
-  /// Fits `dd/MM/yy` at fontSize 11 (~48px text) plus ~14px of padding.
-  static const double date = 62;
+  /// Fits `dd/MM/yy` at fontSize 11.
+  static const double date = 60;
 
-  /// Fits `+1,234.56` at fontSize 11.
-  static const double prevBalance = 70;
+  /// Fits the type badge (`فاتورة`, `مرتجع`, `دفعة`, `تسوية`).
+  static const double type = 52;
 
   /// Fits `1,234.56` at fontSize 11.
-  static const double paid = 70;
+  static const double debit = 58;
 
-  /// Fits `+1,234.56` at fontSize 11 with bold weight.
-  static const double currentBalance = 84;
+  /// Fits `1,234.56` at fontSize 11.
+  static const double credit = 58;
+
+  /// Fits `له 1,234.56` at fontSize 11 with bold weight.
+  static const double balance = 78;
 }
 
 class StatementTableHeader extends StatelessWidget {
@@ -48,7 +49,7 @@ class StatementTableHeader extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
         color: scheme.surface,
         border: Border(
@@ -68,20 +69,25 @@ class StatementTableHeader extends StatelessWidget {
             isExpanded: true,
           ),
           _HeaderCell(
-            width: StatementColumns.prevBalance,
+            width: StatementColumns.type,
+            text: 'النوع',
+            style: style,
+          ),
+          _HeaderCell(
+            width: StatementColumns.debit,
+            text: 'مدين',
+            style: style,
+            alignRight: true,
+          ),
+          _HeaderCell(
+            width: StatementColumns.credit,
+            text: 'دائن',
+            style: style,
+            alignRight: true,
+          ),
+          _HeaderCell(
+            width: StatementColumns.balance,
             text: 'الرصيد',
-            style: style,
-            alignRight: true,
-          ),
-          _HeaderCell(
-            width: StatementColumns.paid,
-            text: 'المدفوع',
-            style: style,
-            alignRight: true,
-          ),
-          _HeaderCell(
-            width: StatementColumns.currentBalance,
-            text: 'الرصيد الحالي',
             style: style,
             alignRight: true,
           ),
@@ -114,6 +120,8 @@ class _HeaderCell extends StatelessWidget {
         text,
         style: style,
         textAlign: alignRight ? TextAlign.right : TextAlign.left,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
 

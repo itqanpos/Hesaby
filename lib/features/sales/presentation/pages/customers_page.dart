@@ -1,5 +1,6 @@
 // lib/features/sales/presentation/pages/customers_page.dart
 
+import '../../../../core/utils/formatters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -387,7 +388,7 @@ class _CustomerCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'الرصيد: ${customer.balance.toStringAsFixed(2)}',
+                          'الرصيد: ${AppFormatters.balanceText(customer.balance)}',
                           style: theme.textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: balanceColor,

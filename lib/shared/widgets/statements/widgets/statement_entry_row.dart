@@ -2,16 +2,13 @@
 //
 // Single row of the account statement table.
 //
-// Visual parity with the v14 `_EntryRow` (customer + supplier), driven
-// entirely by [AugmentedEntry]. Differences from v14 — see the batch 2c
-// design decisions announced in chat:
-// * Date column is `dd/MM/yy` at [StatementColumns.date] (62px).
-// * Numeric columns use `moneyPlain` + [FittedBox] to prevent overflow.
-// * The invoice breakdown lines ("قيمة" / "مدفوع") use `money` (with
-//   currency) because the description cell has horizontal room.
-// * The row is tappable **only** when [onTap] is provided by the parent;
-//   otherwise it renders as a plain `Container` (no Material/InkWell
-//   overhead per row).
+// Layout (RTL: rightmost first): date | type badge | description | debit |
+// credit | balance after the movement. One balance column only — the balance
+// before a movement is the previous row's balance, so printing both columns
+// said the same thing twice.
+//
+// A credit balance (the customer is owed) never renders as a negative number:
+// it reads `له 200.00` in green. The signed value stays in the data layer.
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -19,6 +16,10 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../../core/utils/formatters.dart';
 import '../models/statement_models.dart';
 import 'statement_table_header.dart';
+
+/// Red: the customer owes more. Green: the customer owes less.
+const Color kStatementDebitColor = Color(0xFFC0392B);
+const Color kStatementCreditColor = Color(0xFF1E8E63);
 
 class StatementEntryRow extends StatelessWidget {
   const StatementEntryRow({
@@ -46,51 +47,51 @@ class StatementEntryRow extends StatelessWidget {
         ? scheme.surface
         : scheme.surfaceContainerHighest.withValues(alpha: 0.3);
 
-    final Color typeColor =
-        entry.debit > 0 ? scheme.error : const Color(0xFF1B5E20);
-
     final Widget content = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          // Date
           SizedBox(
             width: StatementColumns.date,
             child: Text(
-              DateFormat('dd/MM/yy', 'en_US')
-                  .format(entry.date.toLocal()),
-              style: const TextStyle(fontSize: 11),
+              DateFormat('dd/MM/yy', 'en_US').format(entry.date.toLocal()),
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
           ),
-          // Description
           Expanded(
-            child: _DescriptionCell(entry: entry, typeColor: typeColor),
+            child: _DescriptionCell(entry: entry),
           ),
-          // Previous balance
-          _NumericCell(
-            width: StatementColumns.prevBalance,
-            text: _balanceText(aug.previousBalance),
-            color: _balanceColor(aug.previousBalance, scheme),
-            weight: FontWeight.w600,
+          SizedBox(
+            width: StatementColumns.type,
+            child: _TypeBadge(entry: entry),
           ),
-          // Paid (this movement's credit)
           _NumericCell(
-            width: StatementColumns.paid,
+            width: StatementColumns.debit,
+            text: entry.debit > 0
+                ? AppFormatters.moneyPlain(entry.debit)
+                : '—',
+            color: entry.debit > 0
+                ? kStatementDebitColor
+                : scheme.onSurfaceVariant,
+            weight: entry.debit > 0 ? FontWeight.w700 : FontWeight.normal,
+          ),
+          _NumericCell(
+            width: StatementColumns.credit,
             text: entry.credit > 0
                 ? AppFormatters.moneyPlain(entry.credit)
                 : '—',
             color: entry.credit > 0
-                ? const Color(0xFF1B5E20)
+                ? kStatementCreditColor
                 : scheme.onSurfaceVariant,
-            weight:
-                entry.credit > 0 ? FontWeight.w600 : FontWeight.normal,
+            weight: entry.credit > 0 ? FontWeight.w700 : FontWeight.normal,
           ),
-          // Current balance
           _NumericCell(
-            width: StatementColumns.currentBalance,
-            text: _balanceText(aug.currentBalance),
-            color: _balanceColor(aug.currentBalance, scheme),
+            width: StatementColumns.balance,
+            text: AppFormatters.balanceText(aug.currentBalance),
+            color: balanceColor(aug.currentBalance, scheme),
             weight: FontWeight.w800,
           ),
         ],
@@ -108,21 +109,87 @@ class StatementEntryRow extends StatelessWidget {
       ),
     );
   }
+}
 
-  static String _balanceText(double balance) {
-    if (balance > 0.01) {
-      return '+${AppFormatters.moneyPlain(balance)}';
+/// Colour for a balance value: red when the customer owes, green when the
+/// balance is a credit in their favour, muted at zero.
+Color balanceColor(double balance, ColorScheme scheme) {
+  if (balance > 0.01) return kStatementDebitColor;
+  if (balance < -0.01) return kStatementCreditColor;
+  return scheme.onSurfaceVariant;
+}
+
+// ============================================================================
+// Type badge
+// ============================================================================
+
+class _TypeBadge extends StatelessWidget {
+  const _TypeBadge({required this.entry});
+
+  final StatementEntryView entry;
+
+  /// Badge text for the movement. A cancelled invoice is a reversal, not a
+  /// customer return, so it keeps its own label.
+  String get _label {
+    if (entry.kind == StatementEntryKind.saleReversal &&
+        (entry.description ?? '').contains('إلغاء')) {
+      return 'إلغاء';
     }
-    if (balance < -0.01) {
-      return '−${AppFormatters.moneyPlain(balance.abs())}';
+    switch (entry.kind) {
+      case StatementEntryKind.sale:
+        return 'فاتورة';
+      case StatementEntryKind.purchase:
+        return 'مشتريات';
+      case StatementEntryKind.saleReversal:
+        return 'مرتجع';
+      case StatementEntryKind.payment:
+        return 'دفعة';
+      case StatementEntryKind.adjustment:
+        return 'تسوية';
+      case StatementEntryKind.unknown:
+        return 'حركة';
     }
-    return '0.00';
   }
 
-  static Color _balanceColor(double balance, ColorScheme scheme) {
-    if (balance > 0.01) return scheme.error;
-    if (balance < -0.01) return const Color(0xFF1B5E20);
-    return scheme.onSurfaceVariant;
+  Color get _color {
+    switch (entry.kind) {
+      case StatementEntryKind.sale:
+      case StatementEntryKind.purchase:
+        return kStatementDebitColor;
+      case StatementEntryKind.saleReversal:
+        return const Color(0xFFB26A00);
+      case StatementEntryKind.payment:
+        return kStatementCreditColor;
+      case StatementEntryKind.adjustment:
+        return const Color(0xFF4A6FA5);
+      case StatementEntryKind.unknown:
+        return const Color(0xFF6B7B78);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = _color;
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          _label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -131,65 +198,56 @@ class StatementEntryRow extends StatelessWidget {
 // ============================================================================
 
 class _DescriptionCell extends StatelessWidget {
-  const _DescriptionCell({
-    required this.entry,
-    required this.typeColor,
-  });
+  const _DescriptionCell({required this.entry});
 
   final StatementEntryView entry;
-  final Color typeColor;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool showBreakdown = entry.showsInvoiceBreakdown;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          entry.hasDescription
-              ? entry.description!
-              : entry.kind.arabicLabel,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: typeColor,
-          ),
-        ),
-        if (showBreakdown && entry.debit > 0) ...<Widget>[
-          const SizedBox(height: 2),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
           Text(
-            'قيمة: ${AppFormatters.money(entry.debit)}',
-            style: TextStyle(fontSize: 10, color: scheme.error),
-          ),
-        ],
-        if (showBreakdown && entry.credit > 0) ...<Widget>[
-          const SizedBox(height: 1),
-          Text(
-            'مدفوع: ${AppFormatters.money(entry.credit)}',
-            style: const TextStyle(
-              fontSize: 10,
-              color: Color(0xFF1B5E20),
-            ),
-          ),
-        ],
-        if (entry.hasReference) ...<Widget>[
-          const SizedBox(height: 2),
-          Text(
-            entry.reference!,
-            maxLines: 1,
+            entry.hasDescription ? entry.description! : entry.kind.arabicLabel,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 10,
-              color: scheme.onSurfaceVariant,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface,
             ),
           ),
+          if (entry.hasReference) ...<Widget>[
+            const SizedBox(height: 2),
+            Text(
+              entry.reference!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (entry.hasNotes) ...<Widget>[
+            const SizedBox(height: 2),
+            Text(
+              entry.notes!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -223,6 +281,7 @@ class _NumericCell extends StatelessWidget {
           child: Text(
             text,
             textAlign: TextAlign.right,
+            maxLines: 1,
             style: TextStyle(
               fontSize: 11,
               fontWeight: weight,

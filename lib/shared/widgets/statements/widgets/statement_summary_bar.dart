@@ -16,6 +16,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/formatters.dart';
+import 'statement_entry_row.dart' show kStatementCreditColor, kStatementDebitColor;
 
 class StatementSummaryBar extends StatelessWidget {
   const StatementSummaryBar({
@@ -39,30 +40,32 @@ class StatementSummaryBar extends StatelessWidget {
     final bool closingWeOwe = closingBalance > 0.01;
     final bool closingTheyOweUs = closingBalance < -0.01;
     final Color closingColor = closingWeOwe
-        ? scheme.error
+        ? kStatementDebitColor
         : closingTheyOweUs
-            ? const Color(0xFF1B5E20)
+            ? kStatementCreditColor
             : scheme.onSurfaceVariant;
 
     final List<_Cell> cells = <_Cell>[
       _Cell(
-        label: 'افتتاحي',
-        value: openingBalance.abs(),
-        color: scheme.onSurfaceVariant,
+        label: 'رصيد افتتاحي',
+        text: AppFormatters.balanceText(openingBalance),
+        color: openingBalance < -0.01
+            ? kStatementCreditColor
+            : scheme.onSurfaceVariant,
       ),
       _Cell(
-        label: 'مدين',
-        value: totalDebit,
-        color: scheme.error,
+        label: 'إجمالي مدين',
+        text: AppFormatters.moneyPlain(totalDebit),
+        color: kStatementDebitColor,
       ),
       _Cell(
-        label: 'دائن',
-        value: totalCredit,
-        color: const Color(0xFF1B5E20),
+        label: 'إجمالي دائن',
+        text: AppFormatters.moneyPlain(totalCredit),
+        color: kStatementCreditColor,
       ),
       _Cell(
-        label: 'ختامي',
-        value: closingBalance.abs(),
+        label: 'رصيد ختامي',
+        text: AppFormatters.balanceText(closingBalance),
         color: closingColor,
         bold: true,
       ),
@@ -96,13 +99,13 @@ class StatementSummaryBar extends StatelessWidget {
 class _Cell {
   const _Cell({
     required this.label,
-    required this.value,
+    required this.text,
     required this.color,
     this.bold = false,
   });
 
   final String label;
-  final double value;
+  final String text;
   final Color color;
   final bool bold;
 }
@@ -135,7 +138,7 @@ class _CellView extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: Alignment.center,
           child: Text(
-            AppFormatters.moneyPlain(cell.value),
+            cell.text,
             style: theme.textTheme.bodyMedium?.copyWith(
               fontSize: 12,
               fontWeight:
