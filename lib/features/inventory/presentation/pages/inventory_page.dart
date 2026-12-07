@@ -26,6 +26,7 @@ import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/inventory_balance.dart';
 import '../../domain/entities/stock_movement.dart';
 import '../../domain/repositories/inventory_repository.dart';
+import '../../../warehouse_transfer/presentation/dialogs/warehouse_transfer_dialog.dart';
 import '../providers/inventory_providers.dart';
 
 /// Inventory page: current stock levels for the selected branch.
@@ -45,6 +46,25 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// تحويل بضاعة بين مخزنين رئيسيين. الكتابة بتحصل على السيرفر في
+  /// `transfer_stock`، وبعد النجاح بنحدّث أرصدة الفرع.
+  Future<void> _openTransfer(BuildContext context, String branchId) async {
+    final String? companyId =
+        ref.read(companyContextProvider).currentCompany?.id;
+    if (companyId == null) return;
+
+    final bool? done = await WarehouseTransferDialog.show(
+      context,
+      companyId: companyId,
+    );
+    if (done != true || !context.mounted) return;
+
+    ref.invalidate(inventoryBalancesProvider(branchId));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم التحويل واتحدّثت الأرصدة')),
+    );
   }
 
   @override
@@ -97,6 +117,12 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                 : () => _openMovements(context, branchId: branchId),
             icon: const Icon(Icons.history),
           ),
+          if (canAdjust)
+            IconButton(
+              tooltip: 'تحويل بين المخازن',
+              onPressed: () => _openTransfer(context, branchId),
+              icon: const Icon(Icons.swap_horiz),
+            ),
         ],
       ),
       body: PullToRefresh(
