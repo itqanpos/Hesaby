@@ -153,6 +153,7 @@ class PosRemainingIndicator extends StatelessWidget {
     required this.totalPaid,
     required this.hasNoDue,
     required this.hasCustomer,
+    this.excessToBalance = true,
   });
 
   final double remaining;
@@ -162,6 +163,9 @@ class PosRemainingIndicator extends StatelessWidget {
 
   /// هل في عميل مسجل يتحمّل الزيادة على رصيده؟
   final bool hasCustomer;
+
+  /// لما في عميل مسجل: هل الزيادة رايحة على رصيده ولا بترجع باقي كاش؟
+  final bool excessToBalance;
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +194,9 @@ class PosRemainingIndicator extends StatelessWidget {
     } else if (fullyPaid) {
       label = 'المدفوع مطابق للمطلوب';
     } else if (overpaid && hasCustomer) {
-      label = 'زيادة تُضاف لرصيد العميل: ${AppFormatters.money(overpay)}';
+      label = excessToBalance
+          ? 'زيادة تُضاف لرصيد العميل: ${AppFormatters.money(overpay)}'
+          : 'الباقي للعميل: ${AppFormatters.money(overpay)}';
     } else if (overpaid) {
       // عميل نقدي: مفيش حد يتحمّل الزيادة، فبترجع له باقي.
       label = 'الباقي للعميل: ${AppFormatters.money(overpay)}';
@@ -224,6 +230,65 @@ class PosRemainingIndicator extends StatelessWidget {
               color: color,
               fontWeight: FontWeight.w800,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// Excess choice
+// ============================================================================
+
+/// لما عميل مسجل يدفع أكتر من الفاتورة: تحويل الزيادة لرصيده ولا إرجاعها باقي.
+class PosExcessChoice extends StatelessWidget {
+  const PosExcessChoice({
+    super.key,
+    required this.amount,
+    required this.toBalance,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final double amount;
+  final bool toBalance;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'الزيادة ${AppFormatters.money(amount)} — تعمل فيها إيه؟',
+            style: theme.textTheme.labelLarge,
+          ),
+          const SizedBox(height: 8),
+          SegmentedButton<bool>(
+            segments: const <ButtonSegment<bool>>[
+              ButtonSegment<bool>(
+                value: true,
+                label: Text('أضف لرصيد العميل'),
+                icon: Icon(Icons.account_balance_wallet_outlined, size: 16),
+              ),
+              ButtonSegment<bool>(
+                value: false,
+                label: Text('ارجّع الباقي كاش'),
+                icon: Icon(Icons.redeem_outlined, size: 16),
+              ),
+            ],
+            selected: <bool>{toBalance},
+            onSelectionChanged:
+                enabled ? (Set<bool> selection) => onChanged(selection.first) : null,
           ),
         ],
       ),

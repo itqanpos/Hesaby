@@ -63,10 +63,18 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   late final List<PosPaymentEntry> _payments;
 
   bool _isSubmitting = false;
+
+  /// هل الكاشير كتب مبلغ في أي خانة؟ لحد ما يكتب، مش بنعرض خطأ «أدخل مبلغاً»
+  /// على شيت لسه مفتوح — الزرار نفسه قافل أصلاً.
+  bool _touchedPayment = false;
   SalesFailureType? _serverFailure;
 
   /// الباقي اللي بيرجع للعميل كاش في البيعة اللي بتتم دلوقتي.
   double _changeDue = 0;
+
+  /// لما عميل مسجل يدفع أكتر من الفاتورة: تحويل الزيادة لرصيده (الافتراضي)
+  /// ولا إرجاعها باقي كاش. العميل النقدي ملوش اختيار — باقي دايماً.
+  bool _excessToBalance = true;
 
   @override
   void initState() {
@@ -74,11 +82,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     _cart = ref.read(posCartProvider);
     _totals = ref.read(posTotalsProvider);
 
-    // ✅ الإصلاح 1: لا نضع قيمة سالبة في الحقل
+    // ✅ الحقل بيبدأ فاضي — الكاشير بيكتب المبلغ بنفسه.
     _payments = <PosPaymentEntry>[
       PosPaymentEntry(
         method: PosPaymentMethod.cash,
-        amount: _settlementTotal > 0 ? _settlementTotal : 0,
+        amount: 0,
       ),
     ];
   }
@@ -114,6 +122,19 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       .nonNegative
       .toDouble();
 
+  /// تقسيم الزيادة: لرصيد العميل ولا باقي كاش.
+  ({double toBalance, double change}) _splitExcess(
+    double totalPaid,
+    double saleTotal,
+  ) {
+    final double excess = totalPaid > saleTotal ? totalPaid - saleTotal : 0;
+    if (excess <= 0) return (toBalance: 0, change: 0);
+    if (_cart.customerId == null) return (toBalance: 0, change: excess);
+    return _excessToBalance
+        ? (toBalance: excess, change: 0)
+        : (toBalance: 0, change: excess);
+  }
+
   bool get _isCredit => _payments.isEmpty;
 
   /// لا يوجد مبلغ مطلوب (الرصيد الدائن يغطي)
@@ -125,10 +146,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
   void _addPayment() {
     setState(() {
-      final double amount = _remaining > 0 ? _remaining : 0;
       _payments.add(PosPaymentEntry(
         method: PosPaymentMethod.cash,
-        amount: amount,
+        amount: 0,
       ));
     });
   }
@@ -152,7 +172,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
   void _updateAmount(int index, String raw) {
     final double parsed = double.tryParse(raw.trim()) ?? 0;
-    setState(() => _payments[index].amount = parsed < 0 ? 0 : parsed);
+    setState(() {
+      _touchedPayment = true;
+      _payments[index].amount = parsed < 0 ? 0 : parsed;
+    });
   }
 
   void _selectCredit() {
@@ -167,10 +190,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   void _selectPayNow() {
     setState(() {
       if (_payments.isEmpty) {
-        // ✅ الإصلاح 4: clamp القيمة الافتراضية
         _payments.add(PosPaymentEntry(
           method: PosPaymentMethod.cash,
-          amount: _settlementTotal > 0 ? _settlementTotal : 0,
+          amount: 0,
         ));
       }
     });
@@ -263,11 +285,12 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       final double saleTotal = _saleTotal;
       final double totalPaid = _isCredit ? 0 : _totalPaid;
       final double appliedToSale = totalPaid < saleTotal ? totalPaid : saleTotal;
-      // الزيادة: للعميل المسجل بتروح على رصيده، وللعميل النقدي بترجع باقي في
-      // إيده. قبل كده كانت بتضيع لو مفيش عميل مسجل.
-      final double excess = totalPaid > saleTotal ? (totalPaid - saleTotal) : 0;
-      final double appliedToBalance = _cart.customerId != null ? excess : 0;
-      _changeDue = _cart.customerId == null ? excess : 0;
+      // الزيادة: العميل النقدي بترجع له باقي دايماً، والعميل المسجل الكاشير
+      // بيختار بين رصيد ولا باقي كاش.
+      final ({double toBalance, double change}) excessSplit =
+          _splitExcess(totalPaid, saleTotal);
+      final double appliedToBalance = excessSplit.toBalance;
+      _changeDue = excessSplit.change;
 
       // The legs go with the invoice: one transaction, and the cash register
       // sees the money when the invoice is confirmed.
@@ -372,9 +395,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     final double saleTotal = _saleTotal;
     final double totalPaid = _isCredit ? 0 : _totalPaid;
     final double appliedToSale = totalPaid < saleTotal ? totalPaid : saleTotal;
-    final double excess = totalPaid > saleTotal ? (totalPaid - saleTotal) : 0;
-    final double appliedToBalance = _cart.customerId != null ? excess : 0;
-    _changeDue = _cart.customerId == null ? excess : 0;
+    final ({double toBalance, double change}) excessSplit =
+        _splitExcess(totalPaid, saleTotal);
+    final double appliedToBalance = excessSplit.toBalance;
+    _changeDue = excessSplit.change;
 
     final String? paymentMethod = _isCredit
         ? null
@@ -540,8 +564,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     }
 
     final double totalPaid = _isCredit ? 0 : _totalPaid;
+    // الباقي اللي بيرجع كاش مبيقلّلش من اللي اتحصّل من العميل.
+    final double settledAmount = totalPaid - _changeDue;
     final double newBalance = (_cart.hasCustomer)
-        ? _cart.customerBalance + _saleTotal - totalPaid
+        ? _cart.customerBalance + _saleTotal - settledAmount
         : 0;
 
     return Receipt(
@@ -605,7 +631,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     final String? failureMessage = _serverFailure != null
         ? posFailureMessageFor(_serverFailure!)
         : null;
-    final String? displayError = failureMessage ?? validationError;
+    final String? displayError =
+        failureMessage ?? (_touchedPayment ? validationError : null);
     final bool canSubmit = !_isSubmitting && validationError == null;
 
     return Padding(
@@ -713,7 +740,18 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                       totalPaid: _totalPaid,
                       hasNoDue: _hasNoDue,
                       hasCustomer: _cart.hasCustomer,
+                      excessToBalance: _excessToBalance,
                     ),
+                    if (_cart.hasCustomer && _overpay > 0.01) ...<Widget>[
+                      const SizedBox(height: 8),
+                      PosExcessChoice(
+                        amount: _overpay,
+                        toBalance: _excessToBalance,
+                        enabled: !_isSubmitting,
+                        onChanged: (bool value) =>
+                            setState(() => _excessToBalance = value),
+                      ),
+                    ],
                   ] else ...<Widget>[
                     PosInfoBanner(
                       icon: Icons.info_outline,
