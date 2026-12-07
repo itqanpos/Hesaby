@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/inventory/presentation/providers/inventory_providers.dart';
 import '../../features/reports/presentation/providers/reports_providers.dart';
 import '../../features/sales/presentation/providers/sales_providers.dart';
 
@@ -43,6 +44,14 @@ abstract final class DataInvalidation {
     ref.invalidate(customerStatementProvider);
     ref.invalidate(customerPaymentsProvider);
     ref.invalidate(returnsProvider);
+
+    // ---- Inventory feature ----
+    // The sale wrote a stock movement, so the balances the POS tiles read are
+    // stale until these are refetched. Without this the tile keeps showing the
+    // pre-sale quantity until a full reload, and a product that just sold out
+    // still looks available.
+    ref.invalidate(inventoryBalancesProvider);
+    ref.invalidate(stockMovementsProvider);
 
     // ---- Reports feature ----
     ref.invalidate(lowStockProvider);
