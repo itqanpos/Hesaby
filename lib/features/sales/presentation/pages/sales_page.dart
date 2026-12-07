@@ -263,7 +263,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       ),
       body: Builder(
         builder: (BuildContext context) {
-          if (anyLoading) {
+          // اللودر الكامل للتحميل الأول بس. أثناء «تحميل المزيد» القايمة بتفضل
+          // مكانها والزر هو اللي بيلف.
+          if (anyLoading && salesAsync.value == null) {
             return const AppLoader();
           }
 
@@ -387,13 +389,27 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                           ),
                         );
                       }
+                      // القايمة بتيجي على دفعات من السيرفر، فلو وصلنا لآخر
+                      // الدفعة بنقول للمستخدم إن فيه أقدم منها ونخليه يطلبها،
+                      // بدل ما الفواتير القديمة تختفي من غير ما حد يعرف.
+                      final int pageLimit =
+                          ref.watch(salesListLimitProvider);
+                      final bool hasMore = realSales.length >= pageLimit;
                       return ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 24),
-                        itemCount: filtered.length,
+                        itemCount: filtered.length + (hasMore ? 1 : 0),
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: 8),
                         itemBuilder: (BuildContext context, int index) {
+                          if (index >= filtered.length) {
+                            return _LoadMoreSalesButton(
+                              loading: salesAsync.isLoading,
+                              onPressed: () => ref
+                                  .read(salesProvider.notifier)
+                                  .loadMore(),
+                            );
+                          }
                           final Sale sale = filtered[index];
                           return _SaleCard(
                             sale: sale,
@@ -946,3 +962,44 @@ String _failureMessage(SalesFailureType type) => switch (type) {
       SalesFailureType.unknown =>
         'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.',
     };
+
+// -----------------------------------------------------------------------------
+// Load more
+// -----------------------------------------------------------------------------
+
+class _LoadMoreSalesButton extends StatelessWidget {
+  const _LoadMoreSalesButton({required this.loading, required this.onPressed});
+
+  final bool loading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        children: <Widget>[
+          Text(
+            'دي آخر $salesListPageSize فاتورة محمّلة',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: loading ? null : onPressed,
+            icon: loading
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.expand_more, size: 18),
+            label: const Text('تحميل المزيد'),
+          ),
+        ],
+      ),
+    );
+  }
+}
