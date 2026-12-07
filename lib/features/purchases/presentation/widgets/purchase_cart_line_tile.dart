@@ -10,11 +10,11 @@ import '../state/purchase_providers.dart';
 
 /// A single line in the purchase cart — single-row layout.
 ///
-/// Quantity and unit cost are edited **by typing** in each field. The tile
-/// commits values on submit / focus-loss. When the corresponding line is
-/// added via [PurchaseResultsList], [focusedCartLineProvider] is set to its
-/// key, and the tile auto-focuses its quantity field — matching the POS
-/// mobile experience.
+/// Quantity and unit cost are edited **by typing** in each field. Every valid
+/// keystroke commits straight to the cart, and submit / focus-loss still
+/// normalise the text. When the corresponding line is added via
+/// [PurchaseResultsList], [focusedCartLineProvider] is set to its key, and the
+/// tile auto-focuses its quantity field — matching the POS mobile experience.
 class PurchaseCartLineTile extends ConsumerStatefulWidget {
   const PurchaseCartLineTile({
     super.key,
@@ -122,6 +122,37 @@ class _PurchaseCartLineTileState
   void _onCostFocusChange() {
     if (mounted) setState(() {});
     if (!_costFocus.hasFocus) _commitCost();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Live commit
+  // ---------------------------------------------------------------------------
+  //
+  // The cart is the source of truth when the invoice is saved, and the field
+  // used to reach it only through `onSubmitted` (Enter) or a focus loss. A tap
+  // on "حفظ وتأكيد" right after typing fired neither in time, so the invoice
+  // was saved with the previous cost (typed 25, saved 20). Committing every
+  // valid keystroke keeps the cart in step with what the field shows, whatever
+  // the user taps next.
+
+  void _onQuantityChanged(String raw) {
+    final double? parsed = double.tryParse(raw.trim());
+    if (parsed == null || parsed <= 0) return;
+    if (widget.onSetQuantity(parsed)) {
+      if (_quantityError != null && mounted) {
+        setState(() => _quantityError = null);
+      }
+    }
+  }
+
+  void _onCostChanged(String raw) {
+    final double? parsed = double.tryParse(raw.trim());
+    if (parsed == null || parsed < 0) return;
+    if (widget.onSetCost(parsed)) {
+      if (_costError != null && mounted) {
+        setState(() => _costError = null);
+      }
+    }
   }
 
   void _commitQuantity() {
@@ -247,6 +278,7 @@ class _PurchaseCartLineTileState
               controller: _quantityController,
               focusNode: _quantityFocus,
               errorText: _quantityError,
+              onChanged: _onQuantityChanged,
               onSubmitted: _commitQuantity,
             ),
           ),
@@ -270,6 +302,7 @@ class _PurchaseCartLineTileState
               controller: _costController,
               focusNode: _costFocus,
               errorText: _costError,
+              onChanged: _onCostChanged,
               onSubmitted: _commitCost,
             ),
           ),
@@ -307,12 +340,14 @@ class _CompactField extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.onSubmitted,
+    this.onChanged,
     this.errorText,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onSubmitted;
+  final ValueChanged<String>? onChanged;
   final String? errorText;
 
   @override
@@ -332,6 +367,7 @@ class _CompactField extends StatelessWidget {
       style: theme.textTheme.bodyMedium?.copyWith(
         fontWeight: FontWeight.w700,
       ),
+      onChanged: onChanged,
       onSubmitted: (_) => onSubmitted(),
       onTapOutside: (_) => FocusScope.of(context).unfocus(),
       decoration: InputDecoration(
