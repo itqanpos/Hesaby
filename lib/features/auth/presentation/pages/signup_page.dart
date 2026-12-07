@@ -5,15 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
-import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/auth_scaffold.dart';
 
 /// صفحة إنشاء حساب جديد.
 ///
 /// تستخدم [AuthRepository] — نفس المسار اللي بيستخدمه تسجيل الدخول،
 /// فالأخطاء بتيجي مصنّفة ومسجّلة بدل ما الصفحة تكلّم Supabase بنفسها.
+///
+/// الإطار (الخلفية والكارت وهيدر البراند) جاي من [AuthScaffold]، وهو نفسه
+/// اللي شاشة الدخول بتستخدمه — عشان الشاشتين يبقوا شكل واحد.
 ///
 /// عند النجاح:
 /// - إن كانت الجلسة جاهزة (تأكيد البريد معطّل) → ينتقل للرئيسية مباشرة.
@@ -124,274 +128,130 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     };
   }
 
+  void _togglePasswordVisibility() {
+    setState(() => _obscure = !_obscure);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return AppShell(
-      backgroundColor: Colors.transparent,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[
-              scheme.primaryContainer.withValues(alpha: 0.15),
-              scheme.surface,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                vertical: 24,
-                horizontal: 16,
-              ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.5),
-                    ),
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 24,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          // ── Header ──
-                          Center(
-                            child: Container(
-                              width: 64,
-                              height: 64,
-                              decoration: BoxDecoration(
-                                color: scheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                              child: Icon(
-                                Icons.person_add_alt_1_outlined,
-                                color: scheme.onPrimaryContainer,
-                                size: 32,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            'إنشاء حساب جديد',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: scheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'ابدأ بإدارة أعمالك من مكان واحد',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-
-                          // ── الاسم ──
-                          TextFormField(
-                            controller: _nameCtrl,
-                            enabled: !_loading,
-                            textInputAction: TextInputAction.next,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: const InputDecoration(
-                              labelText: 'الاسم الكامل',
-                              prefixIcon: Icon(Icons.person_outline),
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (String? v) {
-                              final String t = (v ?? '').trim();
-                              if (t.isEmpty) return 'الرجاء إدخال الاسم';
-                              if (t.length < 2) return 'الاسم قصير جداً';
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 14),
-
-                          // ── البريد ──
-                          TextFormField(
-                            controller: _emailCtrl,
-                            enabled: !_loading,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            textDirection: TextDirection.ltr,
-                            decoration: const InputDecoration(
-                              labelText: 'البريد الإلكتروني',
-                              prefixIcon: Icon(Icons.email_outlined),
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (String? v) {
-                              final String t = (v ?? '').trim();
-                              if (t.isEmpty) return 'الرجاء إدخال البريد';
-                              final RegExp re = RegExp(
-                                r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                              );
-                              if (!re.hasMatch(t)) return 'بريد غير صحيح';
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 14),
-
-                          // ── كلمة المرور ──
-                          TextFormField(
-                            controller: _passwordCtrl,
-                            enabled: !_loading,
-                            obscureText: _obscure,
-                            textInputAction: TextInputAction.next,
-                            textDirection: TextDirection.ltr,
-                            decoration: InputDecoration(
-                              labelText: 'كلمة المرور',
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              suffixIcon: IconButton(
-                                onPressed: _loading
-                                    ? null
-                                    : () => setState(
-                                          () => _obscure = !_obscure,
-                                        ),
-                                icon: Icon(
-                                  _obscure
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
-                              ),
-                              border: const OutlineInputBorder(),
-                            ),
-                            validator: (String? v) {
-                              final String t = v ?? '';
-                              if (t.length < 8) {
-                                return 'كلمة المرور 8 أحرف على الأقل';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 14),
-
-                          // ── تأكيد كلمة المرور ──
-                          TextFormField(
-                            controller: _confirmCtrl,
-                            enabled: !_loading,
-                            obscureText: _obscure,
-                            textInputAction: TextInputAction.done,
-                            textDirection: TextDirection.ltr,
-                            onFieldSubmitted: (_) => _submit(),
-                            decoration: const InputDecoration(
-                              labelText: 'تأكيد كلمة المرور',
-                              prefixIcon: Icon(Icons.lock_outline),
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (String? v) {
-                              if (v != _passwordCtrl.text) {
-                                return 'كلمتا المرور غير متطابقتين';
-                              }
-                              return null;
-                            },
-                          ),
-
-                          // ── خطأ ──
-                          if (_error != null) ...<Widget>[
-                            const SizedBox(height: 14),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: scheme.errorContainer,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Icon(
-                                      Icons.error_outline,
-                                      color: scheme.onErrorContainer,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        _error!,
-                                        style: TextStyle(
-                                          color: scheme.onErrorContainer,
-                                          fontSize: 13,
-                                          height: 1.4,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-
-                          const SizedBox(height: 22),
-
-                          // ── زر الإرسال ──
-                          AppButton(
-                            label: 'إنشاء الحساب',
-                            icon: Icons.check_circle_outline,
-                            expanded: true,
-                            size: AppButtonSize.large,
-                            isLoading: _loading,
-                            onPressed: _loading ? null : _submit,
-                          ),
-
-                          const SizedBox(height: 14),
-
-                          // ── رابط تسجيل الدخول ──
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: <Widget>[
-                              Text(
-                                'لديك حساب بالفعل؟',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: _loading
-                                    ? null
-                                    : () => context.goNamed(
-                                          AppRouter.loginName,
-                                        ),
-                                child: const Text(
-                                  'تسجيل الدخول',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+    return AuthScaffold(
+      child: Form(
+        key: _formKey,
+        child: AuthCard(
+          children: <Widget>[
+            const AuthScreenHeader(
+              title: 'إنشاء حساب جديد',
+              subtitle: 'ابدأ بإدارة أعمالك من مكان واحد',
             ),
-          ),
+            const SizedBox(height: 24),
+
+            // ── الاسم ──
+            AppTextField(
+              controller: _nameCtrl,
+              label: 'الاسم الكامل',
+              enabled: !_loading,
+              autofocus: true,
+              textInputAction: TextInputAction.next,
+              prefixIcon: Icons.person_outline,
+              validator: (String? v) {
+                final String t = (v ?? '').trim();
+                if (t.isEmpty) return 'الرجاء إدخال الاسم';
+                if (t.length < 2) return 'الاسم قصير جداً';
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+
+            // ── البريد ──
+            AppTextField(
+              controller: _emailCtrl,
+              label: 'البريد الإلكتروني',
+              hint: 'example@domain.com',
+              enabled: !_loading,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              prefixIcon: Icons.email_outlined,
+              validator: (String? v) {
+                final String t = (v ?? '').trim();
+                if (t.isEmpty) return 'الرجاء إدخال البريد';
+                final RegExp re = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+                if (!re.hasMatch(t)) return 'بريد غير صحيح';
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+
+            // ── كلمة المرور ──
+            AppTextField(
+              controller: _passwordCtrl,
+              label: 'كلمة المرور',
+              hint: '8 أحرف على الأقل',
+              enabled: !_loading,
+              obscureText: _obscure,
+              textInputAction: TextInputAction.next,
+              prefixIcon: Icons.lock_outline,
+              suffixIcon: IconButton(
+                onPressed: _loading ? null : _togglePasswordVisibility,
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+                tooltip: _obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+              ),
+              validator: (String? v) {
+                final String t = v ?? '';
+                if (t.length < 8) {
+                  return 'كلمة المرور 8 أحرف على الأقل';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+
+            // ── تأكيد كلمة المرور ──
+            AppTextField(
+              controller: _confirmCtrl,
+              label: 'تأكيد كلمة المرور',
+              enabled: !_loading,
+              obscureText: _obscure,
+              textInputAction: TextInputAction.done,
+              prefixIcon: Icons.lock_outline,
+              validator: (String? v) {
+                if (v != _passwordCtrl.text) {
+                  return 'كلمتا المرور غير متطابقتين';
+                }
+                return null;
+              },
+              onSubmitted: (_) => _loading ? null : _submit(),
+            ),
+
+            // ── خطأ ──
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 16),
+              AuthErrorBanner(message: _error!),
+            ],
+
+            const SizedBox(height: 22),
+
+            // ── زر الإرسال ──
+            AppButton(
+              label: 'إنشاء الحساب',
+              icon: Icons.check_circle_outline,
+              expanded: true,
+              size: AppButtonSize.large,
+              isLoading: _loading,
+              onPressed: _loading ? null : _submit,
+            ),
+
+            // ── رابط تسجيل الدخول ──
+            AuthFooterLink(
+              question: 'لديك حساب بالفعل؟',
+              actionLabel: 'تسجيل الدخول',
+              onPressed:
+                  _loading ? null : () => context.goNamed(AppRouter.loginName),
+            ),
+          ],
         ),
       ),
     );

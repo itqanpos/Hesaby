@@ -8,6 +8,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../providers/auth_provider.dart';
+import 'auth_scaffold.dart';
 
 /// Arabic RTL sign-in form.
 ///
@@ -84,7 +85,6 @@ class _LoginFormState extends ConsumerState<LoginForm> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final AuthFailureType? failure = _failureType;
 
     return AutofillGroup(
@@ -94,24 +94,10 @@ class _LoginFormState extends ConsumerState<LoginForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(
-              'تسجيل الدخول',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'أدخل بريدك الإلكتروني أو كود الدخول للمتابعة',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 24),
             AppTextField(
               controller: _identityController,
               label: 'البريد أو كود الدخول',
-              hint: 'example@domain.com · ahmed01',
+              hint: 'example@domain.com',
               textInputAction: TextInputAction.next,
               prefixIcon: Icons.alternate_email,
               enabled: !_isSubmitting,
@@ -144,7 +130,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             ),
             if (failure != null) ...<Widget>[
               const SizedBox(height: 16),
-              _FailureBanner(message: _failureMessage(failure)),
+              AuthErrorBanner(message: _failureMessage(failure)),
             ],
             const SizedBox(height: 28),
             AppButton(
@@ -217,42 +203,3 @@ String _failureMessage(AuthFailureType type) => switch (type) {
       AuthFailureType.unknown =>
         'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
     };
-
-class _FailureBanner extends StatelessWidget {
-  const _FailureBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Icon(
-              Icons.error_outline,
-              color: scheme.onErrorContainer,
-              size: 20,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(color: scheme.onErrorContainer),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
