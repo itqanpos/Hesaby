@@ -173,14 +173,24 @@ class CustomerStatementNotifier extends FamilyAsyncNotifier<CustomerStatement, C
 }
 final customerStatementProvider = AsyncNotifierProvider.family<CustomerStatementNotifier, CustomerStatement, CustomerStatementArgs>(CustomerStatementNotifier.new);
 
+/// عدد الفواتير المطلوب تحميلها في كل مرة.
+///
+/// القايمة بتبدأ بـ 100 وتزيد 100 كل ما المستخدم يدوس «تحميل المزيد»، عشان
+/// ما توقفش عند سقف مخفي من غير ما حد يعرف إن فيه فواتير أقدم.
+final StateProvider<int> salesListLimitProvider = StateProvider<int>((ref) => 100);
+
+/// كل مرة بنزوّد فيها 100 فاتورة.
+const int salesListPageSize = 100;
+
 class SalesNotifier extends AsyncNotifier<List<Sale>> {
   @override
   Future<List<Sale>> build() async {
     final String? companyId = ref.watch(companyContextProvider.select((CompanyContextState state) => state.currentCompany?.id));
     if (companyId == null) return const <Sale>[];
+    final int limit = ref.watch(salesListLimitProvider);
     final SalesCacheService? cache = await ref.watch(salesCacheServiceProvider.future);
     try {
-      final List<Sale> sales = await ref.read(salesRepositoryProvider).listSales(companyId);
+      final List<Sale> sales = await ref.read(salesRepositoryProvider).listSales(companyId, limit: limit);
       if (cache != null) await cache.save(companyId, sales);
       return sales;
     } on SaleException catch (error) {
@@ -191,6 +201,13 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
       }
       rethrow;
     }
+  }
+
+  /// توسيع نافذة الفواتير المحمّلة بجولة إضافية.
+  Future<void> loadMore() async {
+    ref.read(salesListLimitProvider.notifier).state =
+        ref.read(salesListLimitProvider) + salesListPageSize;
+    await future;
   }
 
   Future<Sale> createSale({required String branchId, String? customerId, required DateTime saleDate, List<SaleItemDraft> items = const <SaleItemDraft>[], String? invoiceNumber, double discount = 0, double taxAmount = 0, double paidAmount = 0, String? notes, List<SalePayment> payments = const <SalePayment>[]}) async {
