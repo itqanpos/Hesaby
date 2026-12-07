@@ -207,6 +207,16 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/statement-screen-tablet.png'),
     );
+
+    // Desktop: 1280 logical px is where the balance column used to be cut.
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/statement-screen-1280.png'),
+    );
   });
 
   testWidgets('statement screen credit', (WidgetTester tester) async {
