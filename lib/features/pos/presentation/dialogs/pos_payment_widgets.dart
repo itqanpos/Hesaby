@@ -112,7 +112,7 @@ class PosPaymentEntryCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
                 decoration: const InputDecoration(
-                  hintText: '0',
+                  // مفيش hint برقم: الحقل فاضي فعلًا لحد ما الكاشير يكتب.
                   isDense: true,
                   contentPadding: EdgeInsets.symmetric(
                     horizontal: 10,
@@ -224,13 +224,15 @@ class PosRemainingIndicator extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            AppFormatters.money(totalPaid),
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
+          // مش بنعرض مبلغ إلا لو الكاشير كتب حاجة فعلًا — صفر مش مبلغ.
+          if (totalPaid > 0.01)
+            Text(
+              AppFormatters.money(totalPaid),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
         ],
       ),
     );
