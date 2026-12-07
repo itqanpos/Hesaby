@@ -412,16 +412,36 @@ class CustomerRepositoryImpl implements CustomerRepository {
       final List<SaleReturnModel> returns =
           (results[4] as List<SaleReturnModel>);
 
+      // Every payment row of these invoices is a movement of its own.
+      final List<String> saleIds = <String>[
+        for (final SaleModel sale in sales) sale.id,
+      ];
+      final List<Map<String, dynamic>> salePaymentRows =
+          await _remoteDataSource.listSalePaymentsForSales(saleIds);
+      // A cancelled invoice is already reversed by its own pair of rows; its
+      // payments were refunded, so they must not credit the balance again.
+      final Set<String> cancelledSaleIds = <String>{
+        for (final SaleModel sale in sales)
+          if (sale.status == SaleStatus.cancelled) sale.id,
+      };
+      salePaymentRows.removeWhere(
+        (Map<String, dynamic> row) =>
+            cancelledSaleIds.contains('${row['sale_id'] ?? ''}'),
+      );
+
       final List<CustomerStatementEntry> allEntries =
           <CustomerStatementEntry>[
         ..._buildSaleEntries(sales),
         ..._buildReturnEntries(returns),
+        ..._buildSalePaymentEntries(
+          salePaymentRows,
+          <String, SaleModel>{
+            for (final SaleModel sale in sales) sale.id: sale,
+          },
+        ),
         ..._buildPaymentEntries(payments),
         ..._buildAdjustmentEntries(adjustments),
-      ]..sort(
-          (CustomerStatementEntry a, CustomerStatementEntry b) =>
-              b.date.compareTo(a.date),
-        );
+      ]..sort(_newestFirst);
 
       final List<CustomerStatementEntry> visible =
           _filterEntriesByWindow(allEntries, fromDate, toDate);
@@ -473,12 +493,17 @@ class CustomerRepositoryImpl implements CustomerRepository {
 // ============================================================================
 
 /// Converts confirmed / cancelled sales into statement entries.
+///
+/// A confirmed invoice is a debit for its **full** total, never net of what
+/// was collected: the money that came in is its own credit row (see
+/// [_buildSalePaymentEntries]). Netting the payment into the invoice hid the
+/// payment completely and dropped fully paid invoices from the statement.
 List<CustomerStatementEntry> _buildSaleEntries(List<SaleModel> sales) {
   final List<CustomerStatementEntry> entries = <CustomerStatementEntry>[];
 
   for (final SaleModel sale in sales) {
-    final double deferred = sale.total - sale.paidAmount;
-    if (deferred <= 0) {
+    final double total = sale.total;
+    if (total <= 0) {
       continue;
     }
 
@@ -488,10 +513,10 @@ List<CustomerStatementEntry> _buildSaleEntries(List<SaleModel> sales) {
           id: '${sale.id}::confirm',
           type: StatementEntryType.sale,
           date: sale.confirmedAt ?? sale.saleDate,
-          debit: deferred,
+          debit: total,
           credit: 0,
           reference: sale.invoiceNumber,
-          description: 'فاتورة بيع آجلة',
+          description: 'فاتورة بيع',
         ),
       );
     } else if (sale.status == SaleStatus.cancelled &&
@@ -502,10 +527,10 @@ List<CustomerStatementEntry> _buildSaleEntries(List<SaleModel> sales) {
           id: '${sale.id}::confirm',
           type: StatementEntryType.sale,
           date: sale.confirmedAt!,
-          debit: deferred,
+          debit: total,
           credit: 0,
           reference: sale.invoiceNumber,
-          description: 'فاتورة بيع آجلة',
+          description: 'فاتورة بيع',
         ),
       );
       entries.add(
@@ -514,14 +539,68 @@ List<CustomerStatementEntry> _buildSaleEntries(List<SaleModel> sales) {
           type: StatementEntryType.saleReversal,
           date: sale.cancelledAt!,
           debit: 0,
-          credit: deferred,
+          credit: total,
           reference: sale.invoiceNumber,
-          description: 'إلغاء فاتورة آجلة',
+          description: 'إلغاء فاتورة بيع',
         ),
       );
     }
   }
 
+  return entries;
+}
+
+/// The instant a return happened.
+///
+/// `returnDate` is stored date-only (midnight), so every return on the same day
+/// collapses onto the same timestamp and the statement cannot order them. The
+/// confirm / create timestamps carry the real time.
+DateTime _returnInstant(SaleReturnModel r) => r.confirmedAt ?? r.createdAt;
+
+/// Parses a PostgREST timestamp without throwing.
+DateTime? _instant(Object? value) {
+  if (value is DateTime) return value;
+  if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
+  return null;
+}
+
+/// Converts a sale's payment rows into their own credit entries, so the
+/// statement shows the money that came in instead of folding it into the
+/// invoice debit.
+List<CustomerStatementEntry> _buildSalePaymentEntries(
+  List<Map<String, dynamic>> rows,
+  Map<String, SaleModel> saleById,
+) {
+  final List<CustomerStatementEntry> entries = <CustomerStatementEntry>[];
+  for (final Map<String, dynamic> row in rows) {
+    final Object? rawAmount = row['amount'];
+    final double amount =
+        rawAmount is num ? rawAmount.toDouble() : 0;
+    if (amount <= 0) {
+      continue;
+    }
+    final String saleId = '${row['sale_id'] ?? ''}';
+    final SaleModel? sale = saleById[saleId];
+    final String method = _methodLabel('${row['payment_method'] ?? ''}');
+    final DateTime at = _instant(row['created_at']) ??
+        sale?.confirmedAt ??
+        sale?.saleDate ??
+        DateTime.now();
+    final String? invoice = sale?.invoiceNumber;
+    entries.add(
+      CustomerStatementEntry(
+        id: '${row['id'] ?? '$saleId::pay'}',
+        type: StatementEntryType.payment,
+        date: at,
+        debit: 0,
+        credit: amount,
+        reference: invoice,
+        description: invoice == null
+            ? 'دفعة — $method'
+            : 'دفعة — سداد فاتورة $invoice · $method',
+      ),
+    );
+  }
   return entries;
 }
 
@@ -544,7 +623,7 @@ List<CustomerStatementEntry> _buildReturnEntries(
         CustomerStatementEntry(
           id: '${r.id}::confirm',
           type: StatementEntryType.saleReversal,
-          date: r.returnDate,
+          date: _returnInstant(r),
           debit: 0,
           credit: r.total,
           reference: r.returnNumber,
@@ -556,7 +635,7 @@ List<CustomerStatementEntry> _buildReturnEntries(
         CustomerStatementEntry(
           id: '${r.id}::confirm',
           type: StatementEntryType.saleReversal,
-          date: r.returnDate,
+          date: _returnInstant(r),
           debit: 0,
           credit: r.total,
           reference: r.returnNumber,
@@ -567,7 +646,7 @@ List<CustomerStatementEntry> _buildReturnEntries(
         CustomerStatementEntry(
           id: '${r.id}::cancel',
           type: StatementEntryType.sale,
-          date: r.returnDate,
+          date: r.cancelledAt ?? _returnInstant(r),
           debit: r.total,
           credit: 0,
           reference: r.returnNumber,
@@ -619,6 +698,14 @@ List<CustomerStatementEntry> _buildAdjustmentEntries(
       notes: adjustment.notes,
     );
   }).toList(growable: false);
+}
+
+/// Newest first, with a deterministic tie-break so two movements that share a
+/// timestamp never swap places between rebuilds (List.sort is not stable).
+int _newestFirst(CustomerStatementEntry a, CustomerStatementEntry b) {
+  final int byDate = b.date.compareTo(a.date);
+  if (byDate != 0) return byDate;
+  return b.id.compareTo(a.id);
 }
 
 /// Keeps only entries inside the `[fromDate, toDate]` window (inclusive).

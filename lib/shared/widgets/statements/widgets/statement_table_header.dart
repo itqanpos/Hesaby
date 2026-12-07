@@ -21,10 +21,10 @@ import 'package:flutter/material.dart';
 /// Changing any value here automatically affects both.
 abstract final class StatementColumns {
   /// Fits `dd/MM/yy` at fontSize 11.
-  static const double date = 60;
+  static const double date = 58;
 
   /// Fits the type badge (`فاتورة`, `مرتجع`, `دفعة`, `تسوية`).
-  static const double type = 52;
+  static const double type = 48;
 
   /// Fits `1,234.56` at fontSize 11.
   static const double debit = 58;
@@ -32,8 +32,9 @@ abstract final class StatementColumns {
   /// Fits `1,234.56` at fontSize 11.
   static const double credit = 58;
 
-  /// Fits `له 1,234.56` at fontSize 11 with bold weight.
-  static const double balance = 78;
+  /// Fits `له 1,234.56` at fontSize 11 in bold, plus the cell's horizontal
+  /// padding. 78 clipped the له off a credit balance on a 1280-wide window.
+  static const double balance = 104;
 }
 
 class StatementTableHeader extends StatelessWidget {

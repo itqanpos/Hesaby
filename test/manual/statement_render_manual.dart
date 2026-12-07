@@ -39,7 +39,7 @@ Customer _customer() => Customer(
       name: 'عميل تجربة QA',
       code: 'C-0001',
       phone: '01000000001',
-      balance: 90,
+      balance: 30,
       isActive: true,
       createdAt: DateTime(2026, 12, 1),
       updatedAt: DateTime(2026, 12, 7),
@@ -66,29 +66,37 @@ CustomerStatementEntry _entry(
 }
 
 CustomerStatement _statement() {
+  // The real QA customer on شركة اختبار: 4 confirmed invoices (30, 30, 30, 90),
+  // 3 credit-note returns (30 each) and the 2 sale payments that came in.
+  // Debit 180.00, credit 150.00, closing 30.00, stored balance 30.00.
   final List<CustomerStatementEntry> entries = <CustomerStatementEntry>[
     _entry('e1', StatementEntryType.sale, DateTime(2026, 12, 7, 16, 43), 30, 0,
-        'INV-2026-0003', 'فاتورة بيع آجلة INV-2026-0003'),
-    _entry('e2', StatementEntryType.saleReversal, DateTime(2026, 12, 7, 16, 45),
-        0, 30, 'RET-2026-0001', 'مرتجع مبيعات RET-2026-0001'),
-    _entry('e3', StatementEntryType.saleReversal, DateTime(2026, 12, 7, 16, 47),
-        0, 30, 'RET-2026-0003', 'مرتجع مبيعات RET-2026-0003'),
-    _entry('e4', StatementEntryType.sale, DateTime(2026, 12, 7, 20, 46, 10), 30, 0,
-        'INV-2026-0005', 'فاتورة بيع نقدي INV-2026-0005'),
-    _entry('e5', StatementEntryType.payment, DateTime(2026, 12, 7, 20, 46, 40), 0,
+        'INV-2026-0003', 'فاتورة بيع'),
+    _entry('e2', StatementEntryType.saleReversal,
+        DateTime(2026, 12, 7, 16, 44), 0, 30, 'RET-2026-0001',
+        'مرتجع مبيعات — رصيد'),
+    _entry('e3', StatementEntryType.saleReversal,
+        DateTime(2026, 12, 7, 16, 45), 0, 30, 'RET-2026-0002',
+        'مرتجع مبيعات — رصيد'),
+    _entry('e4', StatementEntryType.saleReversal,
+        DateTime(2026, 12, 7, 16, 51), 0, 30, 'RET-2026-0003',
+        'مرتجع مبيعات — رصيد'),
+    _entry('e5', StatementEntryType.sale, DateTime(2026, 12, 7, 20, 46), 30, 0,
+        'INV-2026-0005', 'فاتورة بيع'),
+    _entry('e6', StatementEntryType.payment, DateTime(2026, 12, 7, 20, 46, 22), 0,
         30, 'INV-2026-0005', 'دفعة — سداد فاتورة INV-2026-0005 · نقدي'),
-    _entry('e6', StatementEntryType.sale, DateTime(2026, 12, 7, 20, 49), 30, 0,
-        'INV-2026-0006', 'فاتورة بيع آجلة INV-2026-0006'),
-    _entry('e7', StatementEntryType.sale, DateTime(2026, 12, 7, 20, 51, 10), 90, 0,
-        'INV-2026-0007', 'فاتورة بيع آجلة INV-2026-0007'),
-    _entry('e8', StatementEntryType.payment, DateTime(2026, 12, 7, 20, 51, 40), 0,
+    _entry('e7', StatementEntryType.sale, DateTime(2026, 12, 7, 20, 49), 30, 0,
+        'INV-2026-0006', 'فاتورة بيع'),
+    _entry('e8', StatementEntryType.sale, DateTime(2026, 12, 7, 20, 51), 90, 0,
+        'INV-2026-0007', 'فاتورة بيع'),
+    _entry('e9', StatementEntryType.payment, DateTime(2026, 12, 7, 20, 51, 3), 0,
         30, 'INV-2026-0007', 'دفعة — سداد فاتورة INV-2026-0007 · نقدي'),
   ];
 
   return CustomerStatement.build(
     customer: _customer(),
     entries: entries,
-    openingBalance: 30,
+    openingBalance: 0,
     fromDate: DateTime(2026, 12, 1),
     toDate: DateTime(2026, 12, 7, 23, 59, 59),
   );
