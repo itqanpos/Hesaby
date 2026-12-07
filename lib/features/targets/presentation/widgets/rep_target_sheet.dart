@@ -308,7 +308,7 @@ class _ProgressBlock extends StatelessWidget {
                 ),
               ),
               Text(
-                '${info.progressPercent.toStringAsFixed(0)}%',
+                AppFormatters.percent(info.progressPercent),
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: info.achieved ? scheme.primary : scheme.onSurface,
