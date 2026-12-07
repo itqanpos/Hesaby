@@ -64,12 +64,9 @@ class SettingsPage extends ConsumerWidget {
             subtitle: 'إضافة وتعديل فروع الشركة',
             onTap: () => context.pushNamed(AppRouter.branchesName),
           ),
-          _SettingsTile(
-            icon: Icons.badge_outlined,
-            title: 'الفريق',
-            subtitle: 'الموظفون، حسابات الدخول، الصلاحيات',
-            onTap: () => context.pushNamed(AppRouter.employeesName),
-          ),
+          // الفريق مش هنا عن قصد: مدخله من السايد بار، ونفس الصفحة فيها تبويبات
+          // الموظفين والمناديب والعهد والتارجتس. وجوده في الإعدادات كان بيفتحها
+          // لأدوار مش مسموحة ليها من السايد بار.
           _SettingsTile(
             icon: Icons.payments_outlined,
             title: 'السلف',
