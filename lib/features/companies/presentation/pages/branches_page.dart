@@ -11,10 +11,17 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../../../shared/widgets/role_gate.dart';
+import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
+import '../../../warehouse_transfer/presentation/providers/warehouse_transfer_providers.dart';
+import '../../../warehouses/presentation/dialogs/add_warehouse_dialog.dart';
+import '../../../warehouses/presentation/providers/warehouse_providers.dart';
 import '../../domain/entities/branch.dart';
+import '../../domain/entities/company_member.dart';
 import '../../domain/repositories/company_repository.dart';
 import '../providers/company_context_provider.dart';
 import '../providers/company_context_state.dart';
+import '../providers/members_providers.dart';
 
 /// Branches management page.
 ///
@@ -32,6 +39,19 @@ class BranchesPage extends ConsumerWidget {
         ref.watch(companyContextProvider);
     final AsyncValue<List<Branch>> branchesAsync =
         ref.watch(companyAllBranchesProvider);
+
+    // المخازن بنقراها مرة واحدة للصفحة كلها: بتظهر تحت كل فرع، وبتغذّي
+    // ديالوج الإضافة بقايمة الموجود عشان نمنع تكرار الاسم قبل ما ننادي السيرفر.
+    final String? companyId = contextState.currentCompany?.id;
+    final AsyncValue<List<WarehouseOption>> warehousesAsync = companyId == null
+        ? const AsyncValue<List<WarehouseOption>>.data(<WarehouseOption>[])
+        : ref.watch(companyWarehousesProvider(companyId));
+    final List<WarehouseOption> warehouses =
+        warehousesAsync.valueOrNull ?? const <WarehouseOption>[];
+    final bool canAddWarehouse = RoleGate.allows(
+      ref.watch(currentMemberProvider).valueOrNull,
+      const <String>[MemberRole.owner, MemberRole.admin],
+    );
 
     if (contextState.currentCompany == null) {
       return AppShell(
@@ -91,8 +111,21 @@ class BranchesPage extends ConsumerWidget {
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (BuildContext itemContext, int index) {
               final Branch branch = branches[index];
-              return _BranchCard(
+              final List<WarehouseOption> branchWarehouses =
+                  AddWarehouseDialog.inBranch(warehouses, branch.id);
+              return BranchCard(
                 branch: branch,
+                warehouses: branchWarehouses,
+                canAddWarehouse: canAddWarehouse,
+                onAddWarehouse: companyId == null
+                    ? null
+                    : () => _addWarehouse(
+                          context,
+                          ref,
+                          companyId,
+                          branch,
+                          branchWarehouses,
+                        ),
                 onEdit: () => context.pushNamed(
                   AppRouter.branchEditName,
                   pathParameters: <String, String>{'id': branch.id},
@@ -110,6 +143,38 @@ class BranchesPage extends ConsumerWidget {
       ),
       ),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Add a main warehouse under a branch
+  // ---------------------------------------------------------------------------
+
+  Future<void> _addWarehouse(
+    BuildContext context,
+    WidgetRef ref,
+    String companyId,
+    Branch branch,
+    List<WarehouseOption> existing,
+  ) async {
+    final WarehouseOption? created = await AddWarehouseDialog.show(
+      context,
+      companyId: companyId,
+      branch: branch,
+      existing: existing,
+    );
+    if (created == null) {
+      return;
+    }
+
+    ref.invalidate(companyWarehousesProvider(companyId));
+    // شاشة التحويل بتقرا المخازن من بروفايدر تاني، فبنصفّيه كمان عشان المخزن
+    // الجديد يبان في القايمة على طول.
+    ref.invalidate(mainWarehousesProvider(companyId));
+
+    if (!context.mounted) {
+      return;
+    }
+    _showSnack(context, 'تمت إضافة المخزن "${created.name}".');
   }
 
   // ---------------------------------------------------------------------------
@@ -203,14 +268,22 @@ class BranchesPage extends ConsumerWidget {
 // Branch card
 // ============================================================================
 
-class _BranchCard extends StatelessWidget {
-  const _BranchCard({
+/// كارت الفرع: اسمه وتفاصيله، عدد المخازن الرئيسية اللي فيه، وزر إضافة مخزن.
+class BranchCard extends StatelessWidget {
+  const BranchCard({
+    super.key,
     required this.branch,
+    required this.warehouses,
+    required this.canAddWarehouse,
+    required this.onAddWarehouse,
     required this.onEdit,
     required this.onToggleActive,
   });
 
   final Branch branch;
+  final List<WarehouseOption> warehouses;
+  final bool canAddWarehouse;
+  final VoidCallback? onAddWarehouse;
   final VoidCallback onEdit;
   final VoidCallback onToggleActive;
 
@@ -285,10 +358,34 @@ class _BranchCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      warehouses.isEmpty
+                          ? 'مفيش مخزن رئيسي'
+                          : 'المخازن الرئيسية: ${warehouses.length}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: warehouses.isEmpty
+                            ? scheme.error
+                            : scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),
               const SizedBox(width: 4),
+              if (canAddWarehouse)
+                TextButton.icon(
+                  onPressed: onAddWarehouse,
+                  icon: const Icon(Icons.add_business_outlined, size: 18),
+                  label: const Text('إضافة مخزن'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                ),
               PopupMenuButton<_BranchAction>(
                 tooltip: 'خيارات',
                 icon: const Icon(Icons.more_vert),
@@ -296,6 +393,8 @@ class _BranchCard extends StatelessWidget {
                   switch (action) {
                     case _BranchAction.edit:
                       onEdit();
+                    case _BranchAction.addWarehouse:
+                      onAddWarehouse?.call();
                     case _BranchAction.activate:
                     case _BranchAction.deactivate:
                       onToggleActive();
@@ -311,6 +410,16 @@ class _BranchCard extends StatelessWidget {
                       title: Text('تعديل'),
                     ),
                   ),
+                  if (canAddWarehouse)
+                    const PopupMenuItem<_BranchAction>(
+                      value: _BranchAction.addWarehouse,
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.add_business_outlined),
+                        title: Text('إضافة مخزن'),
+                      ),
+                    ),
                   if (isActive)
                     const PopupMenuItem<_BranchAction>(
                       value: _BranchAction.deactivate,
@@ -358,7 +467,7 @@ class _BranchCard extends StatelessWidget {
   }
 }
 
-enum _BranchAction { edit, activate, deactivate }
+enum _BranchAction { edit, addWarehouse, activate, deactivate }
 
 class _InactiveBadge extends StatelessWidget {
   const _InactiveBadge({required this.scheme});
