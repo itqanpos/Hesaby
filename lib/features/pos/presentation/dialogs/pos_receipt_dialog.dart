@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../settings/data/services/company_logo_loader.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
@@ -164,7 +165,44 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                 ),
               ],
 
-              const SizedBox(height: 28),
+              const SizedBox(height: 18),
+
+              // الكاشير لازم يشوف رقم الفاتورة والإجمالي من غير ما يفتح حاجة
+              // تانية، ويعرف الباقي اللي بيرجع للعميل لو فيه.
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: <Widget>[
+                    _ReceiptSummaryRow(
+                      label: 'رقم الفاتورة',
+                      value: widget.receipt.invoiceNumber ?? 'لسه — أوفلاين',
+                    ),
+                    const SizedBox(height: 8),
+                    _ReceiptSummaryRow(
+                      label: 'إجمالي الفاتورة',
+                      value: AppFormatters.money(widget.receipt.total),
+                      emphasized: true,
+                    ),
+                    if (widget.receipt.changeDue > 0.01) ...<Widget>[
+                      const SizedBox(height: 8),
+                      _ReceiptSummaryRow(
+                        label: 'الباقي للعميل',
+                        value: AppFormatters.money(widget.receipt.changeDue),
+                        highlight: true,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
 
               SizedBox(
                 width: double.infinity,
@@ -233,6 +271,57 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ============================================================================
+// Receipt summary row
+// ============================================================================
+
+class _ReceiptSummaryRow extends StatelessWidget {
+  const _ReceiptSummaryRow({
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+    this.highlight = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasized;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final Color valueColor = highlight
+        ? const Color(0xFF2E7D32)
+        : emphasized
+            ? scheme.primary
+            : scheme.onSurface;
+
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: valueColor,
+            fontWeight: emphasized || highlight
+                ? FontWeight.w800
+                : FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -152,12 +152,16 @@ class PosRemainingIndicator extends StatelessWidget {
     required this.overpay,
     required this.totalPaid,
     required this.hasNoDue,
+    required this.hasCustomer,
   });
 
   final double remaining;
   final double overpay;
   final double totalPaid;
   final bool hasNoDue;
+
+  /// هل في عميل مسجل يتحمّل الزيادة على رصيده؟
+  final bool hasCustomer;
 
   @override
   Widget build(BuildContext context) {
@@ -185,8 +189,11 @@ class PosRemainingIndicator extends StatelessWidget {
       label = 'الرصيد السابق يغطي الفاتورة — لا مبلغ مطلوب';
     } else if (fullyPaid) {
       label = 'المدفوع مطابق للمطلوب';
+    } else if (overpaid && hasCustomer) {
+      label = 'زيادة تُضاف لرصيد العميل: ${AppFormatters.money(overpay)}';
     } else if (overpaid) {
-      label = 'زيادة: ${AppFormatters.money(overpay)}';
+      // عميل نقدي: مفيش حد يتحمّل الزيادة، فبترجع له باقي.
+      label = 'الباقي للعميل: ${AppFormatters.money(overpay)}';
     } else {
       label = 'المتبقي: ${AppFormatters.money(remaining)}';
     }

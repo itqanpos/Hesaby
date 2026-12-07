@@ -133,6 +133,25 @@ class SalesRepositoryImpl implements SalesRepository {
     String? notes,
     List<SalePayment> payments = const <SalePayment>[],
   }) async {
+    // المدفوع ما يعديش إجمالي الفاتورة، ومجموع الدفعات ما يعديش المدفوع:
+    // أي زيادة على الاتنين دول فلوس مالهاش مكان، فبنرفضها هنا بدل ما تتبعت
+    // للسيرفر وتضيع.
+    final double itemsTotal = items.fold<double>(
+      0,
+      (double sum, SaleItemDraft item) => sum + (item.quantity * item.unitPrice),
+    );
+    final double expectedTotal = itemsTotal - discount + taxAmount;
+    if (paidAmount > expectedTotal + 0.01) {
+      throw const SaleException(type: SalesFailureType.invalidPayment);
+    }
+    final double paymentsTotal = payments.fold<double>(
+      0,
+      (double sum, SalePayment payment) => sum + payment.amount,
+    );
+    if (paymentsTotal > paidAmount + 0.01) {
+      throw const SaleException(type: SalesFailureType.invalidPayment);
+    }
+
     try {
       final SaleModel model = await _remoteDataSource.createSale(
         companyId: companyId,

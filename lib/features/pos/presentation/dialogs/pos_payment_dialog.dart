@@ -65,6 +65,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   bool _isSubmitting = false;
   SalesFailureType? _serverFailure;
 
+  /// الباقي اللي بيرجع للعميل كاش في البيعة اللي بتتم دلوقتي.
+  double _changeDue = 0;
+
   @override
   void initState() {
     super.initState();
@@ -260,8 +263,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       final double saleTotal = _saleTotal;
       final double totalPaid = _isCredit ? 0 : _totalPaid;
       final double appliedToSale = totalPaid < saleTotal ? totalPaid : saleTotal;
-      final double appliedToBalance =
-          totalPaid > saleTotal ? (totalPaid - saleTotal) : 0;
+      // الزيادة: للعميل المسجل بتروح على رصيده، وللعميل النقدي بترجع باقي في
+      // إيده. قبل كده كانت بتضيع لو مفيش عميل مسجل.
+      final double excess = totalPaid > saleTotal ? (totalPaid - saleTotal) : 0;
+      final double appliedToBalance = _cart.customerId != null ? excess : 0;
+      _changeDue = _cart.customerId == null ? excess : 0;
 
       // The legs go with the invoice: one transaction, and the cash register
       // sees the money when the invoice is confirmed.
@@ -366,8 +372,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     final double saleTotal = _saleTotal;
     final double totalPaid = _isCredit ? 0 : _totalPaid;
     final double appliedToSale = totalPaid < saleTotal ? totalPaid : saleTotal;
-    final double appliedToBalance =
-        totalPaid > saleTotal ? (totalPaid - saleTotal) : 0;
+    final double excess = totalPaid > saleTotal ? (totalPaid - saleTotal) : 0;
+    final double appliedToBalance = _cart.customerId != null ? excess : 0;
+    _changeDue = _cart.customerId == null ? excess : 0;
 
     final String? paymentMethod = _isCredit
         ? null
@@ -567,6 +574,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       taxAmount: _totals.taxAmount,
       total: _saleTotal,
       paidAmount: totalPaid,
+      changeDue: _changeDue,
       payments: _isCredit
           ? const <ReceiptPayment>[]
           : <ReceiptPayment>[
@@ -704,6 +712,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                       overpay: _overpay,
                       totalPaid: _totalPaid,
                       hasNoDue: _hasNoDue,
+                      hasCustomer: _cart.hasCustomer,
                     ),
                   ] else ...<Widget>[
                     PosInfoBanner(
