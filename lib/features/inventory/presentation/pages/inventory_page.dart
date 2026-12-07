@@ -228,10 +228,11 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               // ---- List ----
               Expanded(
                 child: balances.isEmpty
-                    ? const AppEmptyView(
-                        icon: Icons.inventory_2_outlined,
-                        title: 'لا يوجد مخزون',
-                        message: 'لم تُسجَّل أي حركات مخزون في هذا الفرع بعد.',
+                    ? _InventoryStartView(
+                        hasProducts: products.isNotEmpty,
+                        onStartCount: () => _openStockCount(context),
+                        onAddProduct: () =>
+                            context.pushNamed(AppRouter.productsName),
                       )
                     : filtered.isEmpty
                         ? const AppEmptyView(
@@ -1206,3 +1207,61 @@ String _failureMessage(InventoryFailureType type) => switch (type) {
       InventoryFailureType.unknown =>
         'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.',
     };
+
+// -----------------------------------------------------------------------------
+// First-run view
+// -----------------------------------------------------------------------------
+
+/// صفحة المخزون لشركة لسه بادئة: مفيش أرقام، فبنقول له يبدأ منين بدل ما
+/// يسيب الشاشة فاضية من غير أي زرار.
+class _InventoryStartView extends StatelessWidget {
+  const _InventoryStartView({
+    required this.hasProducts,
+    required this.onStartCount,
+    required this.onAddProduct,
+  });
+
+  final bool hasProducts;
+  final VoidCallback onStartCount;
+  final VoidCallback onAddProduct;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!hasProducts) {
+      return AppEmptyView(
+        icon: Icons.inventory_2_outlined,
+        title: 'لسه مفيش منتجات',
+        message: 'ضيف منتجاتك الأول، وبعدها سجّل رصيدك الافتتاحي من جلسة جرد.',
+        action: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            AppButton(
+              label: 'إضافة منتج',
+              icon: Icons.add,
+              onPressed: onAddProduct,
+            ),
+            const SizedBox(height: 8),
+            AppButton(
+              label: 'جلسات الجرد',
+              icon: Icons.fact_check_outlined,
+              variant: AppButtonVariant.secondary,
+              onPressed: onStartCount,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return AppEmptyView(
+      icon: Icons.fact_check_outlined,
+      title: 'لسه مفيش رصيد في الفرع ده',
+      message: 'سجّل رصيدك الافتتاحي من جلسة جرد: بتدخل الكميات اللي عندك على '
+          'الأرض، والنظام يبني عليها الحركة والتكلفة.',
+      action: AppButton(
+        label: 'بدء جرد افتتاحي',
+        icon: Icons.fact_check_outlined,
+        onPressed: onStartCount,
+      ),
+    );
+  }
+}
