@@ -23,6 +23,7 @@ import '../features/companies/presentation/pages/my_account_page.dart';
 import '../features/custody/presentation/pages/my_custody_page.dart';
 import '../features/employees/presentation/pages/advances_page.dart';
 import '../features/employees/presentation/pages/employees_page.dart';
+import '../shared/widgets/role_gate.dart';
 import '../features/employees/presentation/pages/salaries_page.dart';
 import '../features/expenses/presentation/pages/expenses_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
@@ -395,8 +396,11 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRouter.employeesPath,
         name: AppRouter.employeesName,
-        builder: (BuildContext context, GoRouterState state) =>
-            const EmployeesPage(),
+        // صفحة الفريق للمالك والمديرين بس — نفس القاعدة في السايدبار.
+        builder: (BuildContext context, GoRouterState state) => const RoleGate(
+          roles: teamPageRoles,
+          child: EmployeesPage(),
+        ),
       ),
       GoRoute(
         path: AppRouter.myCustodyPath,

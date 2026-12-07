@@ -12,6 +12,7 @@ import '../../features/companies/presentation/providers/company_context_state.da
 import '../../features/companies/presentation/providers/members_providers.dart';
 import '../../features/admin/presentation/providers/platform_admin_provider.dart';
 import '../../features/admin/presentation/providers/admin_app_config_provider.dart';
+import '../widgets/role_gate.dart';
 
 // ============================================================================
 // Destinations
@@ -25,6 +26,7 @@ class _NavDestination {
     required this.icon,
     required this.color,
     this.requiredPermission,
+    this.requiredRoles,
     this.featureFlagKey,
   });
 
@@ -33,6 +35,9 @@ class _NavDestination {
   final IconData icon;
   final Color color;
   final String? requiredPermission;
+
+  /// أدوار مسموح لها بالعنصر ده. المالك بيمرّ دايمًا.
+  final List<String>? requiredRoles;
   final String? featureFlagKey;
 }
 
@@ -139,6 +144,8 @@ const List<_NavSection> _sections = <_NavSection>[
         path: '/employees',
         icon: Icons.groups_outlined,
         color: Color(0xFF6A1B9A),
+        requiredPermission: MemberPermission.employeesView,
+        requiredRoles: teamPageRoles,
       ),
       _NavDestination(
         label: 'التقارير',
@@ -203,7 +210,17 @@ List<_NavSection> _visibleSections(WidgetRef ref) {
     
     for (final _NavSection section in _sections) {
       final List<_NavDestination> visible = section.items.where((d) {
-        if (d.requiredPermission != null && member != null && !member.hasPermission(d.requiredPermission!)) {
+        // المالك بيمرّ دايمًا: صلاحية مسحوبة ما تقدرش تقفل عليه شركته.
+        if (d.requiredPermission != null &&
+            member != null &&
+            !member.isOwner &&
+            !member.hasPermission(d.requiredPermission!)) {
+          return false;
+        }
+        if (d.requiredRoles != null &&
+            member != null &&
+            !member.isOwner &&
+            !d.requiredRoles!.contains(member.role)) {
           return false;
         }
         if (!isFeatureEnabled(d.featureFlagKey)) {

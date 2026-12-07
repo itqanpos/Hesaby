@@ -1,0 +1,86 @@
+// lib/shared/widgets/role_gate.dart
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../features/companies/domain/entities/company_member.dart';
+import '../../features/companies/presentation/providers/members_providers.dart';
+
+/// الأدوار اللي مسموح لها تفتح صفحة الفريق.
+const List<String> teamPageRoles = <String>[
+  MemberRole.owner,
+  MemberRole.admin,
+  MemberRole.manager,
+];
+
+/// بوابة على مستوى الشاشة: الصفحة بتتفتح لأدوار محددة بس.
+///
+/// - المالك بيمرّ دايمًا: صلاحية مسحوبة أو دور متغيّر ما يقدروش يقفلوا عليه
+///   شركته.
+/// - العضو لسه بيتحمّل → بنعرض الصفحة، عشان ما يبانش «ممنوع» وهو لسه بيقرا.
+class RoleGate extends ConsumerWidget {
+  const RoleGate({super.key, required this.roles, required this.child});
+
+  final List<String> roles;
+  final Widget child;
+
+  static bool allows(CompanyMember? member, List<String> roles) {
+    if (member == null) return true;
+    if (member.isOwner) return true;
+    if (!member.isActive) return false;
+    return roles.contains(member.role);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final CompanyMember? member = ref.watch(currentMemberProvider).valueOrNull;
+    if (allows(member, roles)) return child;
+    return const _NoAccessPage();
+  }
+}
+
+class _NoAccessPage extends StatelessWidget {
+  const _NoAccessPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('الفريق')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.lock_outline,
+                size: 48,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'الصفحة دي للمالك والمديرين بس',
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'كلّم مالك الحساب لو محتاج صلاحية.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: const Text('رجوع'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
