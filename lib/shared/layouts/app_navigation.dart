@@ -130,6 +130,16 @@ const List<_NavSection> _sections = <_NavSection>[
         color: Color(0xFF00838F),
         requiredPermission: MemberPermission.suppliersView,
       ),
+      // الفريق جنب العملاء والموردين: كلهم ناس الشركة بتتعامل معاهم، وصاحب
+      // المحل بيدوّر على مناديبه في نفس المكان. الصفحة نفسها مالهاش بوابة
+      // صلاحية لحد دلوقتي (كانت بتتفتح من الإعدادات للكل)، فالعنصر ده مش
+      // بيوسّع الوصول — بس بيخلّيه يتلاقى.
+      _NavDestination(
+        label: 'الفريق',
+        path: '/employees',
+        icon: Icons.groups_outlined,
+        color: Color(0xFF6A1B9A),
+      ),
       _NavDestination(
         label: 'التقارير',
         path: '/reports',
