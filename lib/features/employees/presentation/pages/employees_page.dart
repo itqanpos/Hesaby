@@ -20,6 +20,7 @@ import '../../domain/repositories/employee_repository.dart';
 import '../../domain/repositories/sales_rep_repository.dart';
 import '../providers/employee_providers.dart';
 import '../providers/sales_rep_providers.dart';
+import '../widgets/rep_targets_tab.dart';
 import '../widgets/employee_card_widgets.dart';
 import '../widgets/employee_form_sheet.dart';
 import '../widgets/employee_login_dialog.dart';
@@ -47,7 +48,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(() => setState(() {}));
   }
 
@@ -265,6 +266,10 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
               text: 'العهدة',
               icon: Icon(Icons.inventory_2_outlined, size: 18),
             ),
+            Tab(
+              text: 'الأهداف والعمولات',
+              icon: Icon(Icons.flag_outlined, size: 18),
+            ),
           ],
         ),
         actions: <Widget>[
@@ -333,6 +338,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
             child: _buildSalesRepsTabContent(),
           ),
           const CustodyPage(),
+          const RepTargetsTab(),
         ],
       ),
     );
