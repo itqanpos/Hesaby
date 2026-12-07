@@ -61,15 +61,8 @@ const List<_NavSection> _sections = <_NavSection>[
         requiredPermission: MemberPermission.posUse,
         featureFlagKey: 'pos',
       ),
-      // No gate: the page is the rep's own custody, and it explains itself to
-      // anyone who is not an active rep. It was reachable by URL only, which
-      // left a rep with no way to open it.
-      _NavDestination(
-        label: 'عهدتي',
-        path: '/custody/me',
-        icon: Icons.account_balance_wallet_outlined,
-        color: Color(0xFF00695C),
-      ),
+      // عهدتي اتشالت من السايد بار: نفس الصفحة موجودة كتبويب في صفحة الفريق،
+      // والمسار /custody/me لسه شغال لأي حد يوصله بالرابط.
     ],
   ),
   _NavSection(
@@ -137,6 +130,16 @@ const List<_NavSection> _sections = <_NavSection>[
         color: Color(0xFF00838F),
         requiredPermission: MemberPermission.suppliersView,
       ),
+      // الفريق جنب العملاء والموردين: كلهم ناس الشركة بتتعامل معاهم، وصاحب
+      // المحل بيدوّر على مناديبه في نفس المكان. الصفحة نفسها مالهاش بوابة
+      // صلاحية لحد دلوقتي (كانت بتتفتح من الإعدادات للكل)، فالعنصر ده مش
+      // بيوسّع الوصول — بس بيخلّيه يتلاقى.
+      _NavDestination(
+        label: 'الفريق',
+        path: '/employees',
+        icon: Icons.groups_outlined,
+        color: Color(0xFF6A1B9A),
+      ),
       _NavDestination(
         label: 'التقارير',
         path: '/reports',
@@ -145,14 +148,8 @@ const List<_NavSection> _sections = <_NavSection>[
         requiredPermission: MemberPermission.reportsView,
         featureFlagKey: 'reports',
       ),
-      // No permission gate: a rep has to reach their own target, and the page
-      // itself decides between "my numbers" and the rep picker.
-      _NavDestination(
-        label: 'الأهداف والعمولات',
-        path: '/targets',
-        icon: Icons.flag_outlined,
-        color: Color(0xFF00838F),
-      ),
+      // الأهداف والعمولات بقت تبويب في صفحة الفريق (لكل مندوب على حدة).
+      // المسار /targets لسه شغال، والمندوب بيشوف أرقامه منه.
     ],
   ),
   _NavSection(
