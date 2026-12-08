@@ -591,6 +591,17 @@ revoke all on function public.mark_all_notifications_read() from anon;
 grant execute on function public.mark_all_notifications_read() to authenticated;
 
 
+-- ============================================================================
+-- 7) Make the new tables and functions visible to PostgREST immediately
+-- ============================================================================
+
+-- PostgREST keeps its own schema cache. Until it reloads, the app can get
+-- PGRST202 ("Could not find the function public.my_notifications") for objects
+-- that already exist. This asks for the reload as part of the same run, so the
+-- migration needs no separate step. NOTIFY with nothing listening is a no-op.
+notify pgrst, 'reload schema';
+
+
 -- ----------------------------------------------------------------------------
 -- End of migration
 -- ----------------------------------------------------------------------------
