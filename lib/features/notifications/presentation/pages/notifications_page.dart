@@ -119,6 +119,8 @@ class NotificationsPage extends ConsumerWidget {
         return AppRouter.salesName;
       case 'subscription':
         return AppRouter.subscriptionName;
+      case 'custody-requests':
+        return AppRouter.custodyRequestsName;
       default:
         return null;
     }
