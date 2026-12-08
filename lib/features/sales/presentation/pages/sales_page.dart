@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -24,6 +25,7 @@ import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
+import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../widgets/sales_kpi_row.dart';
 
@@ -241,6 +243,10 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     final AsyncValue<List<Sale>> salesAsync = ref.watch(salesProvider);
     final AsyncValue<List<Customer>> customersAsync =
         ref.watch(customersProvider);
+    final Map<String, String> sellerNames = ref.watch(saleSellerNamesProvider);
+    final String? currentUserId = ref.watch(
+      authProvider.select((AuthState state) => state.session?.userId),
+    );
 
     final bool anyLoading =
         salesAsync.isLoading || customersAsync.isLoading;
@@ -416,6 +422,11 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                             customerName: _resolveCardCustomerName(
                               customerNames,
                               sale.customerId,
+                            ),
+                            sellerLabel: saleSellerLabel(
+                              createdBy: sale.createdBy,
+                              names: sellerNames,
+                              currentUserId: currentUserId,
                             ),
                             isPrinting: _printingIds.contains(sale.id),
                             isSharing: _sharingIds.contains(sale.id),
@@ -658,6 +669,7 @@ class _SaleCard extends StatelessWidget {
   const _SaleCard({
     required this.sale,
     required this.customerName,
+    required this.sellerLabel,
     required this.isPrinting,
     required this.isSharing,
     required this.onTap,
@@ -667,6 +679,9 @@ class _SaleCard extends StatelessWidget {
 
   final Sale sale;
   final String customerName;
+
+  /// Who sold the invoice, already resolved to a readable name.
+  final String sellerLabel;
   final bool isPrinting;
   final bool isSharing;
   final VoidCallback onTap;
@@ -749,6 +764,26 @@ class _SaleCard extends StatelessWidget {
                           customerName,
                           style: theme.textTheme.bodyMedium,
                           overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.person_outline,
+                              size: 14,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'البائع: $sellerLabel',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         Row(
