@@ -41,16 +41,16 @@ abstract final class PdfReportBuilder {
       // 🔴 طباعة حرارية: ملخص
       // The receipt is one long page: grow it with the content instead of
       // clipping everything past a fixed 250mm.
-      final int lineCount = document.sections.fold<int>(
-        0,
-        (int acc, ReportSection section) =>
-            acc +
-            (section.lines?.length ?? 0) +
-            (section.kpis?.length ?? 0) +
-            (section.table?.rows.length ?? 0),
-      );
+      int tableRows = 0;
+      int otherLines = 0;
+      for (final ReportSection section in document.sections) {
+        tableRows += section.table?.rows.length ?? 0;
+        otherLines += (section.lines?.length ?? 0) + (section.kpis?.length ?? 0);
+      }
+      // A table row is taller than a plain line: it carries a border, padding
+      // and usually a product name that wraps at 80mm.
       final double heightMm =
-          (70 + lineCount * 7.5).clamp(150.0, 1200.0).toDouble();
+          (70 + tableRows * 11 + otherLines * 7.5).clamp(150.0, 1200.0).toDouble();
       pdf.addPage(
         pw.Page(
           pageFormat: PdfPageFormat(
@@ -355,9 +355,11 @@ abstract final class PdfReportBuilder {
   /// the header instead of a bare row.
   static List<pw.Widget> _buildTableWidgets(
     ReportTable table,
-    PrintStyleSettings style,
-  ) {
-    final double fontSize = PdfSharedStyle.size(style, 9);
+    PrintStyleSettings style, {
+    double baseFontSize = 9,
+    bool paginate = true,
+  }) {
+    final double fontSize = PdfSharedStyle.size(style, baseFontSize);
 
     final Map<int, pw.TableColumnWidth> columnWidths =
         <int, pw.TableColumnWidth>{};
@@ -414,6 +416,13 @@ abstract final class PdfReportBuilder {
     final double rowHeight = fontSize * 3.2;
     final int perPage = (usable / rowHeight).floor().clamp(8, 40);
     final int firstPageRows = (perPage * 0.7).floor();
+
+    if (!paginate) {
+      return <pw.Widget>[
+        headerRow(),
+        for (int r = 0; r < table.rows.length; r++) bodyRow(r),
+      ];
+    }
 
     final List<pw.Widget> widgets = <pw.Widget>[];
     int row = 0;
@@ -511,18 +520,13 @@ abstract final class PdfReportBuilder {
             for (final ReportLine line in section.lines!)
               _thermRow(line.label, line.value, style),
           if (section.table != null && section.table!.rows.isNotEmpty) ...<pw.Widget>[
-            pw.SizedBox(height: 2),
-            for (final List<String> row in section.table!.rows)
-              _thermRow(
-                _thermalLabel(section.table!, row),
-                row.length >
-                        (section.table!.thermalValueColumn ??
-                            section.table!.columnCount - 1)
-                    ? row[section.table!.thermalValueColumn ??
-                        section.table!.columnCount - 1]
-                    : '',
-                style,
-              ),
+            pw.SizedBox(height: 4),
+            ..._buildTableWidgets(
+              section.table!,
+              style,
+              baseFontSize: 7,
+              paginate: false,
+            ),
           ],
           pw.Divider(thickness: 0.3, color: PdfColors.grey400),
         ],
@@ -530,17 +534,6 @@ abstract final class PdfReportBuilder {
         PdfSharedFooter.build(context, style, showPageNumber: false),
       ],
     );
-  }
-
-  /// The label an 80mm receipt prints for a table row, with its detail column
-  /// (the unit, say) in brackets when the table names one.
-  static String _thermalLabel(ReportTable table, List<String> row) {
-    final int labelIndex = table.thermalLabelColumn ?? 0;
-    final String label = labelIndex < row.length ? row[labelIndex] : '';
-    final int? detailIndex = table.thermalDetailColumn;
-    if (detailIndex == null || detailIndex >= row.length) return label;
-    final String detail = row[detailIndex].trim();
-    return detail.isEmpty ? label : '$label ($detail)';
   }
 
   static pw.Widget _thermRow(
