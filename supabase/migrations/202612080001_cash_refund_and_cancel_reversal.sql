@@ -283,11 +283,26 @@ comment on function public.trg_cash_from_sale_return() is
   'Records the cash-out movement of a confirmed return whose refund method is
    cash. One movement per return.';
 
+-- Two triggers, not one, so that an edit to a return that is already
+-- confirmed never moves money. A single AFTER INSERT OR UPDATE trigger cannot
+-- tell the two apart in its WHEN clause (OLD is not available on INSERT), so
+-- it would write a refund the first time anybody edited an old confirmed
+-- return, for example to correct a note. Money moves exactly twice in the life
+-- of a return: when it becomes confirmed, and when a confirmed one is
+-- cancelled (section 5).
 drop trigger if exists trg_cash_sale_return_confirm on public.sale_returns;
-create trigger trg_cash_sale_return_confirm
-after insert or update on public.sale_returns
+drop trigger if exists trg_cash_sale_return_insert on public.sale_returns;
+
+create trigger trg_cash_sale_return_insert
+after insert on public.sale_returns
 for each row
 when (new.status = 'confirmed')
+execute function public.trg_cash_from_sale_return();
+
+create trigger trg_cash_sale_return_confirm
+after update on public.sale_returns
+for each row
+when (old.status is distinct from 'confirmed' and new.status = 'confirmed')
 execute function public.trg_cash_from_sale_return();
 
 
