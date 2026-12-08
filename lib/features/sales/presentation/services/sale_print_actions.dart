@@ -165,21 +165,18 @@ Receipt buildReceiptFromSale({
   final CompanyContextState contextState = ref.read(companyContextProvider);
   final CompanySettings? settings = ref.read(companySettingsProvider).valueOrNull;
 
-  double? previousBalance;
-  double? newBalance;
-
-  if (sale.customerId != null) {
-    final AsyncValue<List<Customer>> customersAsync = ref.read(customersProvider);
-    final List<Customer>? customers = customersAsync.valueOrNull;
-    if (customers != null) {
-      final Customer? customer = customers.cast<Customer?>().firstWhere((Customer? c) => c?.id == sale.customerId, orElse: () => null);
-      if (customer != null) {
-        final double currentBalance = customer.balance;
-        newBalance = currentBalance;
-        previousBalance = currentBalance - sale.total + sale.paidAmount;
-      }
-    }
-  }
+  // The receipt prints the invoice's own numbers only.
+  //
+  // It used to derive a previous balance as
+  // `customer.balance - sale.total + sale.paidAmount` and print
+  // `sale.total + previousBalance` as "المطلوب". That is wrong on any invoice
+  // that is not the customer's latest — later sales and payments move the
+  // stored balance — and it printed the impossible "رصيد سابق 30 + فاتورة 30
+  // = المطلوب 0" whenever the stored balance was stale. A printed sheet leaves
+  // the shop, so it must not carry an inferred number. The customer's account
+  // balance belongs on the statement, where it is read from the account.
+  const double? previousBalance = null;
+  const double? newBalance = null;
 
   return Receipt(
     saleId: sale.id,
