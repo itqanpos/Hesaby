@@ -224,6 +224,17 @@ class CachedCustomerRepositoryImpl implements CustomerRepository {
   }
 
   @override
+  Future<double> customerBalanceBefore({
+    required String customerId,
+    required DateTime before,
+  }) {
+    return _remote.customerBalanceBefore(
+      customerId: customerId,
+      before: before,
+    );
+  }
+
+  @override
   Future<CustomerStatement> buildStatement({
     required String customerId,
     DateTime? fromDate,

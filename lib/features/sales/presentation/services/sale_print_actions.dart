@@ -52,6 +52,20 @@ Future<void> handleSalePrintFlow({
         ),
   ];
 
+  double? previousBalance;
+  if (sale.customerId != null) {
+    try {
+      previousBalance = await ref
+          .read(customerRepositoryProvider)
+          .customerBalanceBefore(
+            customerId: sale.customerId!,
+            before: sale.createdAt,
+          );
+    } on Object catch (error) {
+      AppLogger.warning('Previous balance lookup failed (non-fatal): $error');
+    }
+  }
+
   final Receipt receipt = buildReceiptFromSale(
     ref: ref,
     sale: sale,
@@ -60,6 +74,7 @@ Future<void> handleSalePrintFlow({
     customerName: customerName,
     productNames: productNames,
     unitNames: unitNames,
+    previousBalance: previousBalance,
   );
 
   if (!forceShare) {
@@ -161,25 +176,18 @@ Receipt buildReceiptFromSale({
   String? cashierName,
   required Map<String, String> productNames,
   required Map<String, String> unitNames,
+  double? previousBalance,
 }) {
   final CompanyContextState contextState = ref.read(companyContextProvider);
   final CompanySettings? settings = ref.read(companySettingsProvider).valueOrNull;
 
-  double? previousBalance;
-  double? newBalance;
-
-  if (sale.customerId != null) {
-    final AsyncValue<List<Customer>> customersAsync = ref.read(customersProvider);
-    final List<Customer>? customers = customersAsync.valueOrNull;
-    if (customers != null) {
-      final Customer? customer = customers.cast<Customer?>().firstWhere((Customer? c) => c?.id == sale.customerId, orElse: () => null);
-      if (customer != null) {
-        final double currentBalance = customer.balance;
-        newBalance = currentBalance;
-        previousBalance = currentBalance - sale.total + sale.paidAmount;
-      }
-    }
-  }
+  // The previous balance is handed in by the caller, taken from the ledger, so
+  // the printed receipt and the invoice screen show the same figure. It used to
+  // be inferred as `customers.balance - total + paid`, which is wrong for any
+  // invoice that is not the customer's latest one.
+  final double? newBalance = previousBalance == null
+      ? null
+      : previousBalance + sale.total - sale.paidAmount;
 
   return Receipt(
     saleId: sale.id,

@@ -389,6 +389,22 @@ class CustomerRepositoryImpl implements CustomerRepository {
   // ---------------------------------------------------------------------------
 
   @override
+  Future<double> customerBalanceBefore({
+    required String customerId,
+    required DateTime before,
+  }) async {
+    final CustomerStatement statement =
+        await buildStatement(customerId: customerId);
+    double balance = 0;
+    for (final CustomerStatementEntry entry in statement.entries) {
+      if (entry.date.isBefore(before)) {
+        balance += entry.debit - entry.credit;
+      }
+    }
+    return balance;
+  }
+
+  @override
   Future<CustomerStatement> buildStatement({
     required String customerId,
     DateTime? fromDate,
