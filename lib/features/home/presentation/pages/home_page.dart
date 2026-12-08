@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/domain/repositories/company_repository.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../notifications/presentation/widgets/notifications_bell.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../widgets/home_cards.dart';
@@ -39,6 +40,7 @@ class HomePage extends ConsumerWidget {
         title: const Text('الرئيسية'),
         actions: <Widget>[
           // ✅ تم إزالة زر التحديث من هنا
+          const NotificationsBell(),
           IconButton(
             tooltip: 'الإعدادات',
             icon: const Icon(Icons.settings_outlined),
