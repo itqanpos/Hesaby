@@ -116,6 +116,15 @@ abstract interface class CustomerRepository {
     DateTime? fromDate,
     DateTime? toDate,
   });
+
+  /// The customer's balance immediately before [before], summed from the
+  /// ledger entries themselves (confirmed sales, returns, payments and
+  /// adjustments). Never read from the stored customers.balance column, so it
+  /// stays correct while that column is being repaired.
+  Future<double> customerBalanceBefore({
+    required String customerId,
+    required DateTime before,
+  });
 }
 
 // ============================================================================

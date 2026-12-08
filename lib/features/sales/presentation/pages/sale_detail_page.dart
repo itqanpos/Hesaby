@@ -114,6 +114,13 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
 
     final Customer? customer = _findCustomer(customers, sale.customerId);
     final String customerName = customer?.name ?? 'عميل نقدي';
+
+    // The customer's balance immediately before this invoice, built from the
+    // ledger so the screen and the printed receipt read the same figure. It is
+    // deliberately outside the loading gate: while it is missing the card just
+    // omits the row, exactly as the receipt does when there is no customer.
+    final double? previousBalance =
+        ref.watch(salePreviousBalanceProvider(widget.saleId)).valueOrNull;
     
     final Map<String, String> productNames = <String, String>{
       for (final Product product in products) product.id: product.name,
@@ -211,7 +218,12 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
             unitNames: unitNames,
           ),
           const SizedBox(height: 12),
-          _TotalsCard(sale: sale, payments: payments, customer: customer),
+          _TotalsCard(
+            sale: sale,
+            payments: payments,
+            customer: customer,
+            previousBalance: previousBalance,
+          ),
           const SizedBox(height: 12),
           _ReturnsCard(sale: sale),
         ],
@@ -428,11 +440,18 @@ class _TotalsCard extends StatelessWidget {
     required this.sale,
     required this.payments,
     this.customer,
+    this.previousBalance,
   });
 
   final Sale sale;
   final List<SalePayment> payments;
   final Customer? customer;
+
+  /// The customer's balance immediately before this invoice, built from the
+  /// ledger. Null when the sale has no customer or the figure could not be
+  /// read; the card then shows no previous-balance row, exactly like the
+  /// printed receipt.
+  final double? previousBalance;
 
   @override
   Widget build(BuildContext context) {
@@ -447,9 +466,14 @@ class _TotalsCard extends StatelessWidget {
     // stale it produced the impossible "رصيد سابق 30 + فاتورة 30 = المطلوب 0".
     // The invoice's remaining amount and the customer's current balance are
     // both shown as they are, so nothing here is inferred.
-    final double invoiceDue = sale.total - sale.paidAmount;
-    final double dueAmount = invoiceDue > 0 ? invoiceDue : 0;
     final Customer? accountOwner = customer;
+    final double previous = previousBalance ?? 0;
+    final bool hasPrevious = accountOwner != null && previous != 0;
+    // What the customer owes once this invoice is on the books, the same three
+    // numbers the receipt prints: previous + total = required, and the new
+    // balance is that minus what was paid.
+    final double required = sale.total + previous;
+    final double newBalance = required - sale.paidAmount;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -475,6 +499,27 @@ class _TotalsCard extends StatelessWidget {
                 children: <Widget>[
                   _row(scheme, 'إجمالي الفاتورة', AppFormatters.money(sale.total)),
 
+                  if (hasPrevious) ...[
+                    const Divider(height: 20),
+                    _row(
+                      scheme,
+                      'الرصيد السابق',
+                      AppFormatters.money(previous.abs()),
+                      color: previous > 0
+                          ? scheme.error
+                          : const Color(0xFF0F7B6C),
+                    ),
+                  ],
+
+                  const Divider(height: 20),
+
+                  _row(
+                    scheme,
+                    hasPrevious ? 'المطلوب' : 'إجمالي الفاتورة',
+                    AppFormatters.money(required),
+                    emphasized: true,
+                  ),
+
                   const Divider(height: 20),
 
                   if (payments.isNotEmpty) ...[
@@ -494,25 +539,20 @@ class _TotalsCard extends StatelessWidget {
 
                   _row(scheme, 'المدفوع', AppFormatters.money(sale.paidAmount)),
 
-                  const Divider(height: 20),
-
-                  _row(
-                    scheme,
-                    'المتبقي على الفاتورة',
-                    AppFormatters.money(dueAmount),
-                    emphasized: true,
-                    color: dueAmount > 0 ? scheme.error : null,
-                  ),
-
                   if (accountOwner != null) ...[
                     const Divider(height: 20),
                     _row(
                       scheme,
-                      'رصيد العميل الحالي',
-                      AppFormatters.money(accountOwner.balance.abs()),
-                      color: accountOwner.balance > 0
+                      newBalance > 0
+                          ? 'الرصيد الجديد على العميل'
+                          : (newBalance < 0
+                              ? 'الرصيد الجديد (له عندنا)'
+                              : 'الرصيد الجديد'),
+                      AppFormatters.money(newBalance.abs()),
+                      emphasized: true,
+                      color: newBalance > 0
                           ? scheme.error
-                          : (accountOwner.balance < 0
+                          : (newBalance < 0
                               ? const Color(0xFF0F7B6C)
                               : null),
                     ),
