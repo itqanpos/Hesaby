@@ -459,18 +459,23 @@ class CustomerRepositoryImpl implements CustomerRepository {
       final List<String> saleIds = <String>[
         for (final SaleModel sale in sales) sale.id,
       ];
-      final List<Map<String, dynamic>> salePaymentRows =
-          await _remoteDataSource.listSalePaymentsForSales(saleIds);
       // A cancelled invoice is already reversed by its own pair of rows; its
       // payments were refunded, so they must not credit the balance again.
       final Set<String> cancelledSaleIds = <String>{
         for (final SaleModel sale in sales)
           if (sale.status == SaleStatus.cancelled) sale.id,
       };
-      salePaymentRows.removeWhere(
-        (Map<String, dynamic> row) =>
-            cancelledSaleIds.contains('${row['sale_id'] ?? ''}'),
-      );
+      // Filtered into a new list instead of mutating the datasource's answer:
+      // with no invoices at all the datasource returns a `const []`, and
+      // `removeWhere` on it threw `UnsupportedError`. That surfaced as an
+      // unknown failure, so a period with no movements showed
+      // «تعذّر تحميل كشف الحساب» instead of an empty statement.
+      final List<Map<String, dynamic>> salePaymentRows =
+          <Map<String, dynamic>>[
+        for (final Map<String, dynamic> row
+            in await _remoteDataSource.listSalePaymentsForSales(saleIds))
+          if (!cancelledSaleIds.contains('${row['sale_id'] ?? ''}')) row,
+      ];
 
       final List<CustomerStatementEntry> allEntries =
           <CustomerStatementEntry>[
