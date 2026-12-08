@@ -6,10 +6,10 @@
 --   notify_company() as the only writer, and a trigger that raises low-stock
 --   alerts. Nothing ever wrote a row for a supply request (طلب توريد بضاعة),
 --   which is why the team screen shows an orange banner while the notifications
---   screen stays empty: the banner counts pending rows of stock_requests, and
+--   screen stays empty: the banner counts pending rows of custody_stock_requests, and
 --   the inbox has never heard of them.
 --
---   This migration adds one AFTER INSERT trigger on public.stock_requests that
+--   This migration adds one AFTER INSERT trigger on public.custody_stock_requests that
 --   calls notify_company(). One notification per request, addressed to the
 --   whole company, with a dedupe key tied to the request id so a re-run or a
 --   duplicate delivery cannot produce two rows.
@@ -25,7 +25,7 @@
 --             untouched: members keep reading their own company's rows.
 -- Repeatable: the function is created or replaced, the trigger is dropped and
 --             recreated, and the whole trigger step is skipped with a notice if
---             public.stock_requests does not exist in this database.
+--             public.custody_stock_requests does not exist in this database.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -86,26 +86,29 @@ end;
 $$;
 
 comment on function public.notify_stock_request_created() is
-  'AFTER INSERT trigger on stock_requests: writes one company notification per new pending supply request.';
+  'AFTER INSERT trigger on custody_stock_requests: writes one company notification per new pending supply request.';
 
 -- ----------------------------------------------------------------------------
 -- 2) The trigger
 -- ----------------------------------------------------------------------------
--- public.stock_requests is not created by a migration in this repository (the
--- rep app and the custody work created it directly), so the trigger step is
--- guarded: a database without the table gets a notice instead of a failed
--- migration, and everything above still installs.
+-- public.custody_stock_requests is the table the team screen reads through
+-- admin_list_stock_requests(): confirmed on the live project by probing
+-- PostgREST (the table answers 200; public.stock_requests answers PGRST205).
+-- Its columns that this migration relies on are id, company_id, status and
+-- items. The table is not created by a migration in this repository, so the
+-- trigger step is still guarded: a database without it gets a notice instead of
+-- a failed migration, and everything above still installs.
 
 do $$
 begin
-  if to_regclass('public.stock_requests') is null then
-    raise notice 'public.stock_requests is missing; the supply-request trigger was not installed';
+  if to_regclass('public.custody_stock_requests') is null then
+    raise notice 'public.custody_stock_requests is missing; the supply-request trigger was not installed';
     return;
   end if;
 
-  execute 'drop trigger if exists trg_notify_stock_request_created on public.stock_requests';
+  execute 'drop trigger if exists trg_notify_stock_request_created on public.custody_stock_requests';
   execute 'create trigger trg_notify_stock_request_created
-             after insert on public.stock_requests
+             after insert on public.custody_stock_requests
              for each row execute function public.notify_stock_request_created()';
 end;
 $$;
