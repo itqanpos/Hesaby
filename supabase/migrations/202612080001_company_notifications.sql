@@ -239,10 +239,16 @@ begin
     return new;
   end if;
 
-  -- Only fire when the balance crosses the threshold, not on every movement
-  -- below it. The daily dedupe key below covers the rest of the day.
+  -- Fire on the crossing only, not on every movement that stays below the
+  -- minimum. An UPDATE from 2 to 0 crosses from "low" into "empty" and must
+  -- still raise the stronger alert, so the check looks at what the balance was,
+  -- not only at whether it was already under the minimum.
   if tg_op = 'UPDATE' then
-    if old.quantity_on_hand <= v_min then
+    if v_qty <= 0 then
+      if old.quantity_on_hand <= 0 then
+        return new;
+      end if;
+    elsif old.quantity_on_hand <= v_min then
       return new;
     end if;
   end if;
