@@ -18,6 +18,7 @@ import '../providers/cash_providers.dart';
 import '../widgets/add_cash_transaction_sheet.dart';
 import '../widgets/close_shift_dialog.dart';
 import '../widgets/open_shift_dialog.dart';
+import 'shifts_page.dart';
 
 class CashRegisterPage extends ConsumerStatefulWidget {
   const CashRegisterPage({super.key});
