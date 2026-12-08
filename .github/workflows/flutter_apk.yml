@@ -398,7 +398,7 @@ jobs:
             exit 1
           fi
 
-          ACTUAL=$(echo "$CERTS" | awk -F': ' '/certificate SHA-256 digest/ {print $2}' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          ACTUAL=$(echo "$CERTS" | sed -n 's/.*certificate SHA-256 digest: *//p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
           if [ "$ACTUAL" != "$EXPECTED_SHA256" ]; then
             echo "::error::The APK is signed with $ACTUAL, not the app's release key ($EXPECTED_SHA256). A different key cannot update an installed app."
             exit 1
