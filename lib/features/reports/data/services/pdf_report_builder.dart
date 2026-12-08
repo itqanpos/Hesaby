@@ -328,14 +328,16 @@ abstract final class PdfReportBuilder {
     );
   }
 
-  /// A table emitted as one widget for the header and one per row.
+  /// A table emitted one row at a time, with the column header repeated at the
+  /// top of every page the table runs onto.
   ///
   /// `pw.Table` cannot split across pages, and `pw.MultiPage` only notices an
   /// unbreakable child that is too tall inside an `assert`. Release builds (the
-  /// deployed web app) have no asserts, so a long table makes the layout loop
-  /// forever: the export future never completes and the print dialog spins with
-  /// no file. One widget per row lets MultiPage break between rows, and every
-  /// row still shares the same column widths.
+  /// deployed web app) have no asserts, so a long table made the layout loop
+  /// forever: the export future never completed and the print dialog spun with
+  /// no file. Rows are emitted one by one so the layout can break between them,
+  /// and the break is taken explicitly so a continuation page always starts with
+  /// the header instead of a bare row.
   static List<pw.Widget> _buildTableWidgets(
     ReportTable table,
     PrintStyleSettings style,
@@ -351,29 +353,25 @@ abstract final class PdfReportBuilder {
       columnWidths[i] = pw.FlexColumnWidth(flex);
     }
 
-    final List<pw.Widget> widgets = <pw.Widget>[
-      pw.Table(
-        border: PdfSharedTable.border,
-        columnWidths: columnWidths,
-        children: <pw.TableRow>[
-          pw.TableRow(
-            decoration: PdfSharedTable.headerDecoration,
-            children: <pw.Widget>[
-              for (final String h in table.headers)
-                _cell(h,
-                    fontSize: fontSize,
-                    style: style,
-                    emphasized: true,
-                    center: true),
-            ],
-          ),
-        ],
-      ),
-    ];
+    pw.Widget headerRow() => pw.Table(
+          border: PdfSharedTable.border,
+          columnWidths: columnWidths,
+          children: <pw.TableRow>[
+            pw.TableRow(
+              decoration: PdfSharedTable.headerDecoration,
+              children: <pw.Widget>[
+                for (final String h in table.headers)
+                  _cell(h,
+                      fontSize: fontSize,
+                      style: style,
+                      emphasized: true,
+                      center: true),
+              ],
+            ),
+          ],
+        );
 
-    for (int r = 0; r < table.rows.length; r++) {
-      widgets.add(
-        pw.Table(
+    pw.Widget bodyRow(int r) => pw.Table(
           border: PdfSharedTable.border,
           columnWidths: columnWidths,
           children: <pw.TableRow>[
@@ -390,10 +388,30 @@ abstract final class PdfReportBuilder {
               ],
             ),
           ],
-        ),
-      );
-    }
+        );
 
+    // Rows per page, deliberately conservative: A4 height minus the page
+    // margins, the running page header and the footer, divided by a row that
+    // may wrap to two lines. Fewer rows than fit leaves white space at the
+    // bottom of a page; more rows would push a row past the break with no
+    // header above it.
+    const double usable = 662;
+    final double rowHeight = fontSize * 3.2;
+    final int perPage = (usable / rowHeight).floor().clamp(8, 40);
+    final int firstPageRows = (perPage * 0.7).floor();
+
+    final List<pw.Widget> widgets = <pw.Widget>[];
+    int row = 0;
+    bool first = true;
+    while (row < table.rows.length) {
+      final int take = first ? firstPageRows : perPage;
+      if (!first) widgets.add(pw.NewPage());
+      widgets.add(headerRow());
+      for (int i = 0; i < take && row < table.rows.length; i++, row++) {
+        widgets.add(bodyRow(row));
+      }
+      first = false;
+    }
     return widgets;
   }
 
