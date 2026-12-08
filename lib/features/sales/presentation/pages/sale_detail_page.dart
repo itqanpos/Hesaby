@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
@@ -21,6 +22,7 @@ import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../dialogs/sale_return_dialog.dart';
 import '../providers/sales_providers.dart';
+import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 
 class SaleDetailPage extends ConsumerStatefulWidget {
@@ -51,6 +53,10 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
     final AsyncValue<List<SalePayment>> paymentsAsync =
         ref.watch(salePaymentsProvider(widget.saleId));
+    final Map<String, String> sellerNames = ref.watch(saleSellerNamesProvider);
+    final String? currentUserId = ref.watch(
+      authProvider.select((AuthState state) => state.session?.userId),
+    );
 
     final bool anyLoading = salesAsync.isLoading ||
         itemsAsync.isLoading ||
@@ -195,7 +201,15 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 24),
         children: <Widget>[
-          _HeaderCard(sale: sale, customerName: customerName),
+          _HeaderCard(
+            sale: sale,
+            customerName: customerName,
+            sellerLabel: saleSellerLabel(
+              createdBy: sale.createdBy,
+              names: sellerNames,
+              currentUserId: currentUserId,
+            ),
+          ),
           const SizedBox(height: 12),
           _ActionsCard(
             sale: sale,
@@ -568,10 +582,17 @@ class _TotalsCard extends StatelessWidget {
 // ============================================================================
 
 class _HeaderCard extends StatelessWidget {
-  const _HeaderCard({required this.sale, required this.customerName});
+  const _HeaderCard({
+    required this.sale,
+    required this.customerName,
+    required this.sellerLabel,
+  });
 
   final Sale sale;
   final String customerName;
+
+  /// Who sold the invoice, already resolved to a readable name.
+  final String sellerLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -633,6 +654,24 @@ class _HeaderCard extends StatelessWidget {
                 Text(
                   AppFormatters.dateTime(sale.saleDate),
                   style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: <Widget>[
+                Icon(
+                  Icons.person_outline,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'البائع: $sellerLabel',
+                    style: theme.textTheme.bodyMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),
