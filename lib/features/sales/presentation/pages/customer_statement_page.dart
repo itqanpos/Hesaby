@@ -209,11 +209,15 @@ Future<void> _print(
       style: _readA4Style(ref),
       logoBytes: logo,
       size: selectedSize,
-      // companyName / branchName from companyContextProvider.
-      // address / phone / taxNumber / commercialRegister: null for now
-      // (they live on Company/Branch entities — not on CompanySettings).
+      // The header of the printed statement is the company's own identity, the
+      // same lines the invoice carries: address, phone, tax number and
+      // commercial register, each left out when it is empty.
       companyName: companyCtx.currentCompany?.name,
       branchName: companyCtx.currentBranch?.name,
+      companyAddress: companyCtx.currentCompany?.address,
+      companyPhone: companyCtx.currentCompany?.phone,
+      taxNumber: companyCtx.currentCompany?.taxNumber,
+      commercialRegister: companyCtx.currentCompany?.commercialRegister,
     );
 
     final String fileName =
