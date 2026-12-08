@@ -3,6 +3,17 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+/// What a printed document shows above its content.
+enum ReportHeaderStyle {
+  /// Logo, company, branch, report title and the period / issue-date box.
+  full,
+
+  /// The company name and the report title only: no branch, no period, no
+  /// issue date, no department count. Used by the price quote, which the owner
+  /// wants to be a list of products with prices and nothing else.
+  companyAndTitle,
+}
+
 /// A printable representation of any report.
 @immutable
 class ReportDocument extends Equatable {
@@ -13,6 +24,7 @@ class ReportDocument extends Equatable {
     required this.sections,
     this.periodLabel,
     this.branchName,
+    this.headerStyle = ReportHeaderStyle.full,
   });
 
   final String title;
@@ -25,6 +37,7 @@ class ReportDocument extends Equatable {
   final String? branchName;
   final DateTime generatedAt;
   final List<ReportSection> sections;
+  final ReportHeaderStyle headerStyle;
 
   ReportDocument copyWith({
     String? title,
@@ -33,6 +46,7 @@ class ReportDocument extends Equatable {
     String? branchName,
     DateTime? generatedAt,
     List<ReportSection>? sections,
+    ReportHeaderStyle? headerStyle,
   }) {
     return ReportDocument(
       title: title ?? this.title,
@@ -41,6 +55,7 @@ class ReportDocument extends Equatable {
       branchName: branchName ?? this.branchName,
       generatedAt: generatedAt ?? this.generatedAt,
       sections: sections ?? this.sections,
+      headerStyle: headerStyle ?? this.headerStyle,
     );
   }
 
@@ -52,6 +67,7 @@ class ReportDocument extends Equatable {
         branchName,
         generatedAt,
         sections,
+        headerStyle,
       ];
 }
 
@@ -119,6 +135,9 @@ class ReportTable extends Equatable {
     required this.headers,
     required this.rows,
     this.flex,
+    this.thermalLabelColumn,
+    this.thermalValueColumn,
+    this.thermalDetailColumn,
   });
 
   final List<String> headers;
@@ -128,8 +147,24 @@ class ReportTable extends Equatable {
   /// [headers] when provided.
   final List<double>? flex;
 
+  /// Which columns an 80mm receipt prints as its label and its value. Defaults
+  /// to the first and last column.
+  final int? thermalLabelColumn;
+  final int? thermalValueColumn;
+
+  /// A column the 80mm receipt prints in brackets after the label, such as the
+  /// unit of a quoted product.
+  final int? thermalDetailColumn;
+
   int get columnCount => headers.length;
 
   @override
-  List<Object?> get props => <Object?>[headers, rows, flex];
+  List<Object?> get props => <Object?>[
+        headers,
+        rows,
+        flex,
+        thermalLabelColumn,
+        thermalValueColumn,
+        thermalDetailColumn,
+      ];
 }
