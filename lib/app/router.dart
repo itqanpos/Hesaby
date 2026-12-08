@@ -21,6 +21,7 @@ import '../features/companies/presentation/pages/member_permissions_page.dart';
 import '../features/companies/presentation/pages/members_page.dart';
 import '../features/companies/presentation/pages/my_account_page.dart';
 import '../features/custody/presentation/pages/my_custody_page.dart';
+import '../features/custody/presentation/pages/custody_requests_page.dart';
 import '../features/employees/presentation/pages/advances_page.dart';
 import '../features/employees/presentation/pages/employees_page.dart';
 import '../shared/widgets/role_gate.dart';
@@ -205,6 +206,10 @@ abstract final class AppRouter {
   // ✅ مسار عهدة المندوب الشخصية (لواجهة المندوب)
   static const String myCustodyPath = '/custody/me';
   static const String myCustodyName = 'my-custody';
+
+  // طلبات توريد البضاعة — يفتحها المالك والمديرين من شاشة الفريق، ومن الإشعارات.
+  static const String custodyRequestsPath = '/custody/requests';
+  static const String custodyRequestsName = 'custody-requests';
 
   static const String advancesPath = '/advances';
   static const String advancesName = 'advances';
@@ -414,6 +419,14 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.myCustodyName,
         builder: (BuildContext context, GoRouterState state) =>
             const MyCustodyPage(),
+      ),
+      GoRoute(
+        path: AppRouter.custodyRequestsPath,
+        name: AppRouter.custodyRequestsName,
+        builder: (BuildContext context, GoRouterState state) => const RoleGate(
+          roles: teamPageRoles,
+          child: CustodyRequestsPage(),
+        ),
       ),
       GoRoute(
         path: AppRouter.targetsPath,
