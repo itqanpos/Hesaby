@@ -121,6 +121,19 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              // A visible way out. The dialog is not barrier-dismissible (a
+              // stray tap must not lose the receipt), so without this the
+              // cashier is stuck on the card after the sale already saved.
+              Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: IconButton(
+                  tooltip: 'إغلاق',
+                  icon: const Icon(Icons.close),
+                  onPressed: busy
+                      ? null
+                      : () => Navigator.of(context).pop(),
+                ),
+              ),
               Center(
                 child: Container(
                   width: 88,

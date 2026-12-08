@@ -18,7 +18,8 @@ class PosBottomPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
     final PosCart cart = ref.watch(posCartProvider);
     final PosTotals totals = ref.watch(posTotalsProvider);
     final double maxDiscountPercent = ref.watch(maxDiscountPercentProvider);
@@ -46,6 +47,22 @@ class PosBottomPanel extends ConsumerWidget {
                 discount: cart.discount,
                 maxDiscountValue: maxDiscountValue,
               ),
+              // With a discount on, the pre-discount total has to stay visible:
+              // otherwise the customer sees one number and no way to check it.
+              if (cart.discount > 0) ...<Widget>[
+                const SizedBox(height: 2),
+                _SummaryLine(label: 'الإجمالي', value: cart.subtotal),
+              ],
+              if (cart.discount > cart.subtotal) ...<Widget>[
+                const SizedBox(height: 2),
+                Text(
+                  'الخصم أكبر من الإجمالي (${_SummaryLine.format(cart.subtotal)}).',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.error,
+                  ),
+                  textAlign: TextAlign.end,
+                ),
+              ],
               const SizedBox(height: 6),
               if (totals.taxAmount > 0) ...<Widget>[
                 _TaxRow(tax: totals.taxAmount),
@@ -112,6 +129,47 @@ class _TopRow extends ConsumerWidget {
           'ج.م',
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A quiet one-line total, used for the pre-discount الإجمالي.
+class _SummaryLine extends StatelessWidget {
+  const _SummaryLine({required this.label, required this.value});
+
+  final String label;
+  final double value;
+
+  static final NumberFormat _money = NumberFormat.currency(
+    locale: 'en_US',
+    symbol: 'ج.م ',
+    decimalDigits: 2,
+  );
+
+  static String format(double value) => _money.format(value);
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Row(
+      children: <Widget>[
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const Spacer(),
+        Text(
+          format(value),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
