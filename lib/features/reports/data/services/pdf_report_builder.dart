@@ -37,11 +37,23 @@ abstract final class PdfReportBuilder {
 
     if (size != ReceiptPaperSize.a4) {
       // 🔴 طباعة حرارية: ملخص
+      // The receipt is one long page: grow it with the content instead of
+      // clipping everything past a fixed 250mm.
+      final int lineCount = document.sections.fold<int>(
+        0,
+        (int acc, ReportSection section) =>
+            acc +
+            (section.lines?.length ?? 0) +
+            (section.kpis?.length ?? 0) +
+            (section.table?.rows.length ?? 0),
+      );
+      final double heightMm =
+          (70 + lineCount * 7.5).clamp(150.0, 1200.0).toDouble();
       pdf.addPage(
         pw.Page(
           pageFormat: PdfPageFormat(
             80 * PdfPageFormat.mm,
-            250 * PdfPageFormat.mm,
+            heightMm * PdfPageFormat.mm,
             marginAll: 0,
           ),
           margin: const pw.EdgeInsets.all(6),
@@ -93,7 +105,7 @@ abstract final class PdfReportBuilder {
       _buildTitleBlock(document, style),
       pw.SizedBox(height: 12),
       for (int i = 0; i < document.sections.length; i++) ...<pw.Widget>[
-        _buildSection(document.sections[i], style),
+        ..._buildSectionWidgets(document.sections[i], style),
         if (i < document.sections.length - 1) pw.SizedBox(height: 14),
       ],
     ];
@@ -153,7 +165,12 @@ abstract final class PdfReportBuilder {
     );
   }
 
-  static pw.Widget _buildSection(
+  /// A section as a flat list of widgets.
+  ///
+  /// Flat, because `pw.MultiPage` can only break a page between the widgets it
+  /// is given. A table wrapped in a `Column` is one unbreakable block, and a
+  /// block taller than a page hangs the layout in release builds.
+  static List<pw.Widget> _buildSectionWidgets(
     ReportSection section,
     PrintStyleSettings style,
   ) {
@@ -198,13 +215,10 @@ abstract final class PdfReportBuilder {
     }
 
     if (section.table != null && section.table!.rows.isNotEmpty) {
-      children.add(_buildTable(section.table!, style));
+      children.addAll(_buildTableWidgets(section.table!, style));
     }
 
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-      children: children,
-    );
+    return children;
   }
 
   static pw.Widget _buildKpiGrid(
@@ -314,7 +328,15 @@ abstract final class PdfReportBuilder {
     );
   }
 
-  static pw.Widget _buildTable(
+  /// A table emitted as one widget for the header and one per row.
+  ///
+  /// `pw.Table` cannot split across pages, and `pw.MultiPage` only notices an
+  /// unbreakable child that is too tall inside an `assert`. Release builds (the
+  /// deployed web app) have no asserts, so a long table makes the layout loop
+  /// forever: the export future never completes and the print dialog spins with
+  /// no file. One widget per row lets MultiPage break between rows, and every
+  /// row still shares the same column widths.
+  static List<pw.Widget> _buildTableWidgets(
     ReportTable table,
     PrintStyleSettings style,
   ) {
@@ -329,36 +351,50 @@ abstract final class PdfReportBuilder {
       columnWidths[i] = pw.FlexColumnWidth(flex);
     }
 
-    return pw.Table(
-      border: PdfSharedTable.border,
-      columnWidths: columnWidths,
-      children: <pw.TableRow>[
-        pw.TableRow(
-          decoration: PdfSharedTable.headerDecoration,
-          children: <pw.Widget>[
-            for (final String h in table.headers)
-              _cell(h,
-                  fontSize: fontSize,
-                  style: style,
-                  emphasized: true,
-                  center: true),
-          ],
-        ),
-        for (int r = 0; r < table.rows.length; r++)
+    final List<pw.Widget> widgets = <pw.Widget>[
+      pw.Table(
+        border: PdfSharedTable.border,
+        columnWidths: columnWidths,
+        children: <pw.TableRow>[
           pw.TableRow(
-            decoration: PdfSharedTable.zebraDecoration(r.isOdd),
+            decoration: PdfSharedTable.headerDecoration,
             children: <pw.Widget>[
-              for (int i = 0; i < table.columnCount; i++)
-                _cell(
-                  i < table.rows[r].length ? table.rows[r][i] : '',
-                  fontSize: fontSize,
-                  style: style,
-                  center: i > 0,
-                ),
+              for (final String h in table.headers)
+                _cell(h,
+                    fontSize: fontSize,
+                    style: style,
+                    emphasized: true,
+                    center: true),
             ],
           ),
-      ],
-    );
+        ],
+      ),
+    ];
+
+    for (int r = 0; r < table.rows.length; r++) {
+      widgets.add(
+        pw.Table(
+          border: PdfSharedTable.border,
+          columnWidths: columnWidths,
+          children: <pw.TableRow>[
+            pw.TableRow(
+              decoration: PdfSharedTable.zebraDecoration(r.isOdd),
+              children: <pw.Widget>[
+                for (int i = 0; i < table.columnCount; i++)
+                  _cell(
+                    i < table.rows[r].length ? table.rows[r][i] : '',
+                    fontSize: fontSize,
+                    style: style,
+                    center: i > 0,
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return widgets;
   }
 
   static pw.Widget _cell(
