@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../providers/auth_provider.dart';
 import 'auth_scaffold.dart';
+import 'google_sign_in_button.dart';
 
 /// Arabic RTL sign-in form.
 ///
@@ -142,6 +143,8 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               onPressed: _isSubmitting ? null : _submit,
             ),
             // ⬇️ تمت إزالة رسالة "تواصل مع إدارة المنصة" بناءً على طلبك
+            const SizedBox(height: 16),
+            const GoogleSignInButton(),
           ],
         ),
       ),
