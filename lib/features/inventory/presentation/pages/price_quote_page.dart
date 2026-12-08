@@ -47,7 +47,6 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
   final TextEditingController _customerController = TextEditingController();
 
   String _search = '';
-  bool _seeded = false;
 
   @override
   void initState() {
@@ -80,24 +79,22 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
     setState(() => _search = next);
   }
 
-  /// Creates one price / quantity field per active product. Prices start at the
-  /// catalog selling price and quantities at one, so the sheet opens as a
-  /// complete price list.
+  /// Creates one price / quantity field per active product that does not have
+  /// one yet. Prices start at the catalog selling price and quantities at one,
+  /// so the sheet opens as a complete price list, and a product added in
+  /// another tab gets its field the next time the catalog reloads.
   void _seed(List<Product> products) {
-    if (_seeded) return;
+    bool added = false;
     for (final Product product in products) {
       if (!product.isActive) continue;
-      _priceControllers.putIfAbsent(
-        product.id,
-        () => TextEditingController(text: _moneyText(product.sellingPrice)),
-      );
-      _qtyControllers.putIfAbsent(
-        product.id,
-        () => TextEditingController(text: '1'),
-      );
+      if (_priceControllers.containsKey(product.id)) continue;
+      _priceControllers[product.id] =
+          TextEditingController(text: _moneyText(product.sellingPrice));
+      _qtyControllers[product.id] = TextEditingController(text: '1');
+      added = true;
     }
-    if (!mounted) return;
-    setState(() => _seeded = true);
+    if (!added || !mounted) return;
+    setState(() {});
   }
 
   void _resetPrices(List<Product> products) {
@@ -211,7 +208,7 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
     ref.listen<AsyncValue<List<Product>>>(productsProvider,
         (AsyncValue<List<Product>>? previous, AsyncValue<List<Product>> next) {
       final List<Product>? products = next.valueOrNull;
-      if (products == null || _seeded) return;
+      if (products == null) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _seed(products);
       });
