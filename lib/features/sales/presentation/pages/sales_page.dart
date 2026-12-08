@@ -993,6 +993,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'الرصيد غير كافٍ. لا يمكن إتمام الفاتورة.',
       SalesFailureType.invalidPayment =>
         'المبلغ المدفوع أكبر من إجمالي الفاتورة.',
+      SalesFailureType.shiftRequired =>
+          'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       SalesFailureType.unknown =>

@@ -360,6 +360,11 @@ SalesFailureType _classifySalePostgrest(
   final String message = error.message.toLowerCase();
   final String full = error.toString().toLowerCase();
 
+  // The database refuses a cash movement that has no open shift to join.
+  if (message.contains('shift_required') || full.contains('shift_required')) {
+    return SalesFailureType.shiftRequired;
+  }
+
   if (code == '23505') {
     if (full.contains('uniq_sales_company_invoice_number') ||
         message.contains('invoice_number')) {
