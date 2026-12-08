@@ -1,5 +1,13 @@
 -- Read-only checks after 202612080005. Nothing here writes.
 
+-- 0) The table this feature hangs on really is the one the app reads.
+select c.relname as table_name
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'public'
+   and c.relname in ('custody_stock_requests', 'stock_requests', 'notifications')
+ order by c.relname;
+
 -- 1) The trigger is on the table the rep app writes to.
 select t.tgname              as trigger_name,
        c.relname             as table_name,
@@ -11,7 +19,7 @@ select t.tgname              as trigger_name,
   join pg_proc p on p.oid = t.tgfoid
  where n.nspname = 'public'
    and not t.tgisinternal
-   and c.relname = 'stock_requests';
+   and c.relname = 'custody_stock_requests';
 
 -- 2) The writer exists and is SECURITY DEFINER.
 select p.proname             as function_name,
@@ -52,9 +60,10 @@ select n.created_at,
 -- 5) Requests that exist but have no notification row (should be empty after
 --    the first insert that happens post-migration).
 select s.id, s.company_id, s.status, s.created_at
-  from public.stock_requests s
+  from public.custody_stock_requests s
   left join public.notifications n
          on n.dedupe_key = 'stock_request:' || s.id::text
+        and n.company_id = s.company_id
  where n.id is null
  order by s.created_at desc
  limit 20;
