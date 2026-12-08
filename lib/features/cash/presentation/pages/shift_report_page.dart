@@ -112,7 +112,7 @@ class ShiftReportPage extends ConsumerWidget {
   }
 
   static String _sourceLabel(String sourceType) => switch (sourceType) {
-        'sale' => 'بيع', 'purchase' => 'مشتريات', 'expense' => 'مصروف', 'salary' => 'راتب', 'advance' => 'سلفة', 'manual' => 'حركة يدوية', _ => sourceType,
+        'sale' => 'بيع', 'sale_return' => 'مرتجع بيع', 'purchase' => 'مشتريات', 'expense' => 'مصروف', 'salary' => 'راتب', 'advance' => 'سلفة', 'manual' => 'حركة يدوية', _ => sourceType,
       };
 
   @override
