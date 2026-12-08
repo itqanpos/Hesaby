@@ -902,6 +902,8 @@ String _failureMessageFor(CustomerFailureType type) {
       return 'التخفيض يتجاوز الرصيد الحالي.';
     case CustomerFailureType.invalidResponse:
       return 'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.';
+    case CustomerFailureType.serverBusy:
+      return 'الخادم مشغول الآن. انتظر لحظة ثم أعد المحاولة.';
     case CustomerFailureType.unknown:
       return 'تعذّر تسجيل العملية. يرجى المحاولة مرة أخرى.';
   }

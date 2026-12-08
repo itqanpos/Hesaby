@@ -393,14 +393,41 @@ class CustomerRepositoryImpl implements CustomerRepository {
     required String customerId,
     DateTime? fromDate,
     DateTime? toDate,
+  }) {
+    // The statement is six round trips. One of them losing a connection or
+    // hitting the database's statement timeout used to end the whole screen,
+    // and pressing «إعادة المحاولة» a moment later looked like it did nothing
+    // because the failure had already surfaced. One automatic second attempt
+    // absorbs that blip; a real failure still reaches the caller.
+    return _withTransientRetry<CustomerStatement>(
+      operation: 'buildStatement',
+      attempt: () => _buildStatementOnce(
+        customerId: customerId,
+        fromDate: fromDate,
+        toDate: toDate,
+      ),
+    );
+  }
+
+  Future<CustomerStatement> _buildStatementOnce({
+    required String customerId,
+    DateTime? fromDate,
+    DateTime? toDate,
   }) async {
     try {
       final List<Object> results = await Future.wait<Object>(<Future<Object>>[
         _remoteDataSource.getCustomer(customerId),
-        _remoteDataSource.listCustomerSales(customerId),
-        _remoteDataSource.listCustomerPayments(customerId, limit: 1000),
+        _remoteDataSource.listCustomerSales(customerId, fromDate: fromDate),
+        _remoteDataSource.listCustomerPayments(
+          customerId,
+          limit: 5000,
+          fromDate: fromDate,
+        ),
         _remoteDataSource.listCustomerAdjustments(customerId),
-        _remoteDataSource.listCustomerReturns(customerId),
+        _remoteDataSource.listCustomerReturns(
+          customerId,
+          fromDate: fromDate,
+        ),
       ]);
 
       final CustomerModel customer = results[0] as CustomerModel;
@@ -916,9 +943,54 @@ CustomerFailureType _classifyCustomerPostgrest(
     return CustomerFailureType.inUse;
   }
 
+  // The database answered but could not finish: a statement timeout (57014), a
+  // connection-pool timeout (PGRST003), a dropped connection (08xxx), or a
+  // proxy returning 502/503/504. Retryable, and not the shop's internet.
+  if (code == '57014' ||
+      code == 'PGRST003' ||
+      code.startsWith('08') ||
+      code.startsWith('53300') ||
+      code.startsWith('53400') ||
+      code == '502' ||
+      code == '503' ||
+      code == '504') {
+    return CustomerFailureType.serverBusy;
+  }
+
+  if (message.contains('statement timeout') ||
+      message.contains('canceling statement') ||
+      message.contains('connection pool') ||
+      message.contains('timed out') ||
+      message.contains('timeout')) {
+    return CustomerFailureType.serverBusy;
+  }
+
   if (messageLooksLikeNetwork(message)) {
     return CustomerFailureType.network;
   }
 
   return CustomerFailureType.unknown;
 }
+
+/// Runs [attempt], and once more after a short pause when the failure is one a
+/// second attempt can survive: the database was busy, or the socket dropped.
+Future<T> _withTransientRetry<T>({
+  required String operation,
+  required Future<T> Function() attempt,
+}) async {
+  try {
+    return await attempt();
+  } on CustomerException catch (error) {
+    if (!_isTransientCustomerFailure(error.type)) rethrow;
+    AppLogger.warning(
+      'Transient customer failure during "$operation" '
+      '(${error.type.name}); trying once more.',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    return attempt();
+  }
+}
+
+bool _isTransientCustomerFailure(CustomerFailureType type) =>
+    type == CustomerFailureType.serverBusy ||
+    type == CustomerFailureType.network;

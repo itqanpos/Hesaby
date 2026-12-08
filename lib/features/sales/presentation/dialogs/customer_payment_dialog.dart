@@ -678,6 +678,8 @@ String _failureMessageFor(CustomerFailureType type) {
       return 'الرصيد غير كافٍ لإتمام العملية.';
     case CustomerFailureType.invalidResponse:
       return 'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.';
+    case CustomerFailureType.serverBusy:
+      return 'الخادم مشغول الآن. انتظر لحظة ثم أعد المحاولة.';
     case CustomerFailureType.unknown:
       return 'تعذّر تسجيل الدفعة. يرجى المحاولة مرة أخرى.';
   }
