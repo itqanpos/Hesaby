@@ -100,7 +100,10 @@ class _CartHint extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'ستظهر النتائج هنا، وستبقى السلة على اليسار.',
+              // The side depends on the text direction, so the hint does not
+              // name one: naming the wrong side sends the cashier looking at
+              // the wrong pane.
+              'ستظهر النتائج هنا، وتبقى السلة في اللوحة المجاورة.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),

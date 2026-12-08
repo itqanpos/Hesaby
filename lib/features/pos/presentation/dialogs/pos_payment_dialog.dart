@@ -450,63 +450,84 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   }
 
   Future<void> _afterSubmit(Receipt receipt, {bool isOffline = false}) async {
-    final bool directPrint =
-        ref.read(companySettingsProvider).valueOrNull?.printDirectEnabled ??
-            false;
-    final bool isDesktop =
-        defaultTargetPlatform == TargetPlatform.windows ||
-            defaultTargetPlatform == TargetPlatform.linux ||
-            defaultTargetPlatform == TargetPlatform.macOS;
-    final bool hasSavedPrinter =
-        (await ref.read(savedPrinterProvider.future)) != null;
+    // The sale is already saved when this runs, so the pay button stops
+    // spinning now. Whatever happens while the receipt is on screen, the
+    // cashier must never be left looking at a sheet that is still
+    // "submitting" a sale that already went through.
+    if (mounted) setState(() => _isSubmitting = false);
 
-    if (directPrint && isDesktop && hasSavedPrinter) {
-      try {
-        final engine = ref.read(appPrintEngineProvider);
-        final logo = await _loadLogoBytes();
-        final style = _readStyle();
-        final bool ok = await engine.printThermal(
-          receipt: receipt,
-          paperWidthDots: _thermalWidthDots(),
-          logoBytes: logo,
-          style: style,
-        );
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ok
-                  ? (isOffline
-                      ? 'تم الحفظ محلياً والطباعة المباشرة.'
-                      : 'تم إتمام البيع والطباعة المباشرة.')
-                  : (isOffline
-                      ? 'تم الحفظ محلياً، لكن تعذّرت الطباعة.'
-                      : 'تم إتمام البيع، لكن تعذّرت الطباعة.'),
+    try {
+      final bool directPrint =
+          ref.read(companySettingsProvider).valueOrNull?.printDirectEnabled ??
+              false;
+      final bool isDesktop =
+          defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.linux ||
+              defaultTargetPlatform == TargetPlatform.macOS;
+      final bool hasSavedPrinter =
+          (await ref.read(savedPrinterProvider.future)) != null;
+
+      if (directPrint && isDesktop && hasSavedPrinter) {
+        try {
+          final engine = ref.read(appPrintEngineProvider);
+          final logo = await _loadLogoBytes();
+          final style = _readStyle();
+          final bool ok = await engine.printThermal(
+            receipt: receipt,
+            paperWidthDots: _thermalWidthDots(),
+            logoBytes: logo,
+            style: style,
+          );
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                ok
+                    ? (isOffline
+                        ? 'تم الحفظ محلياً والطباعة المباشرة.'
+                        : 'تم إتمام البيع والطباعة المباشرة.')
+                    : (isOffline
+                        ? 'تم الحفظ محلياً، لكن تعذّرت الطباعة.'
+                        : 'تم إتمام البيع، لكن تعذّرت الطباعة.'),
+              ),
             ),
-          ),
-        );
-      } on Object catch (error, stackTrace) {
-        AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تم الحفظ، لكن حدث خطأ أثناء الطباعة.'),
+          );
+        } on Object catch (error, stackTrace) {
+          AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('تم الحفظ، لكن حدث خطأ أثناء الطباعة.'),
+            ),
+          );
+        }
+      } else {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext dialogContext) => PosReceiptDialog(
+            receipt: receipt,
+            isOffline: isOffline,
           ),
         );
       }
-    } else {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext dialogContext) => PosReceiptDialog(
-          receipt: receipt,
-          isOffline: isOffline,
-        ),
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        'POS payment dialog: could not show the receipt',
+        error,
+        stackTrace,
       );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تم حفظ الفاتورة، لكن تعذّر عرض الإيصال.'),
+          ),
+        );
+      }
+    } finally {
+      // One way out of the sheet, always: the sale is done.
+      if (mounted) Navigator.of(context).pop(true);
     }
-
-    if (!mounted) return;
-    Navigator.of(context).pop(true);
   }
 
   Future<Uint8List?> _loadLogoBytes() async {

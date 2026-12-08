@@ -135,7 +135,18 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     final double? parsed = double.tryParse(raw);
     if (parsed == null || parsed <= 0) {
       _resetQuantity();
-      if (mounted) setState(() => _quantityError = 'رقم غير صحيح');
+      if (mounted) {
+        setState(() => _quantityError = 'رقم غير صحيح');
+        // A red border alone says nothing: say what is wrong, and put the old
+        // quantity back so the cashier sees what the line actually holds.
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('الكمية يجب أن تكون أكبر من صفر.'),
+            ),
+          );
+      }
       return;
     }
 
@@ -183,7 +194,20 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     final double? parsed = double.tryParse(raw);
     if (parsed == null || parsed < 0) {
       _resetPrice();
-      if (mounted) setState(() => _priceError = 'رقم غير صحيح');
+      if (mounted) {
+        setState(() => _priceError = 'رقم غير صحيح');
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                parsed != null && parsed < 0
+                    ? 'السعر لا يمكن أن يكون سالباً.'
+                    : 'أدخل سعراً صحيحاً.',
+              ),
+            ),
+          );
+      }
       return;
     }
 
@@ -343,6 +367,9 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   controller: _priceController,
                   focusNode: _priceFocus,
                   errorText: _priceError,
+                  // A typed minus has to reach the parser: filtering it out
+                  // turned -5 into a silent 5.00.
+                  allowNegative: true,
                   onSubmitted: _commitPrice,
                 ),
               ),
@@ -381,12 +408,14 @@ class _CompactField extends StatelessWidget {
     required this.focusNode,
     required this.onSubmitted,
     this.errorText,
+    this.allowNegative = false,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onSubmitted;
   final String? errorText;
+  final bool allowNegative;
 
   @override
   Widget build(BuildContext context) {
@@ -399,7 +428,9 @@ class _CompactField extends StatelessWidget {
       textAlign: TextAlign.center,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+        FilteringTextInputFormatter.allow(
+          allowNegative ? RegExp(r'[0-9.\-]') : RegExp(r'[0-9.]'),
+        ),
       ],
       textInputAction: TextInputAction.done,
       style: theme.textTheme.bodyMedium?.copyWith(

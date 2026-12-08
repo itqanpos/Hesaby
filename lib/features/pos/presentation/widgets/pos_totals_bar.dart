@@ -43,10 +43,25 @@ class PosTotalsBar extends ConsumerWidget {
           const SizedBox(height: 8),
           _DiscountRow(
             discount: totals.discount,
+            maxAllowed: totals.subtotal,
             money: _money,
             onChanged: (double value) =>
                 ref.read(posCartProvider.notifier).setDiscount(value),
           ),
+          // The payment sheet refuses this discount anyway; saying it here
+          // means the cashier hears about it while typing, not after opening
+          // the sheet and finding «إتمام البيع» disabled.
+          if (totals.discount > totals.subtotal)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'الخصم أكبر من الإجمالي (${_money.format(totals.subtotal)}).',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.error,
+                ),
+                textAlign: TextAlign.end,
+              ),
+            ),
           const Divider(height: 24),
           _TotalsRow(
             label: 'الصافي',
@@ -96,11 +111,15 @@ class _TotalsRow extends StatelessWidget {
 class _DiscountRow extends StatefulWidget {
   const _DiscountRow({
     required this.discount,
+    required this.maxAllowed,
     required this.money,
     required this.onChanged,
   });
 
   final double discount;
+
+  /// The invoice subtotal: a discount above it makes the invoice invalid.
+  final double maxAllowed;
   final NumberFormat money;
   final ValueChanged<double> onChanged;
 
@@ -150,6 +169,7 @@ class _DiscountRowState extends State<_DiscountRow> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final bool tooLarge = widget.discount > widget.maxAllowed;
 
     return Row(
       children: <Widget>[
@@ -172,6 +192,14 @@ class _DiscountRowState extends State<_DiscountRow> {
               hintText: '0',
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
               isDense: true,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(
+                  color: tooLarge
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.outlineVariant,
+                ),
+              ),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             ),
           ),
