@@ -76,10 +76,14 @@ class SalesSummary extends Equatable {
   // ---------------------------------------------------------------------------
 
   /// Gross sales minus confirmed returns.
-  double get netSales {
-    final double net = totalSales - returnTotal;
-    return net < 0 ? 0 : net;
-  }
+  ///
+  /// Not clamped at zero: a month where returns exceed sales is a real and
+  /// important state (the shop is down money), and printing 0.00 next to
+  /// إجمالي المبيعات 78.00 hides exactly the number the owner needs to see.
+  double get netSales => totalSales - returnTotal;
+
+  /// True when returns in the period exceed sales, so the screen can say so.
+  bool get returnsExceedSales => returnTotal > totalSales;
 
   /// Average invoice value (gross sales / confirmed count). Zero when no
   /// confirmed invoices exist.
