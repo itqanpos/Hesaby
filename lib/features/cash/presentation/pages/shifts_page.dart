@@ -17,10 +17,14 @@ import '../widgets/close_shift_dialog.dart';
 class ShiftsPage extends ConsumerWidget {
   const ShiftsPage({super.key});
 
-  /// The end-of-day reminder. It is a sentence in the app, not a phone
-  /// notification: no new dependency, and it cannot be missed by opening the
-  /// screen. The default hour is 21:00 and it is easy to change here.
-  static const int reminderHour = 21;
+  /// When the reminder starts. Midnight, the moment the working day turns
+  /// over, so the reminder and the refusal share one boundary: a shift from an
+  /// earlier day is open, close it first. This is the only place the hour is
+  /// written; a settings entry can read it from here later.
+  ///
+  /// The day itself is the company's day (Africa/Cairo), decided by the
+  /// database when the shift was stamped, not by the phone's clock.
+  static const int reminderHour = 0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,8 +46,12 @@ class ShiftsPage extends ConsumerWidget {
             onRetry: () => ref.invalidate(todayShiftsProvider),
           ),
           data: (List<Shift> list) {
-            final bool lateOpen = DateTime.now().hour >= reminderHour &&
-                list.any((Shift s) => s.isOpen);
+            final DateTime now = DateTime.now();
+            final bool previousDayOpen = list.any(
+              (Shift s) => s.isOpen && s.isFromPreviousDay(now),
+            );
+            final bool lateOpen = previousDayOpen ||
+                (now.hour >= reminderHour && list.any((Shift s) => s.isOpen));
             if (list.isEmpty) {
               return ListView(
                 children: const <Widget>[
