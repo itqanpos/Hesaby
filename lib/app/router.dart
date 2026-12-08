@@ -28,6 +28,7 @@ import '../features/employees/presentation/pages/salaries_page.dart';
 import '../features/expenses/presentation/pages/expenses_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/inventory/presentation/pages/inventory_page.dart';
+import '../features/inventory/presentation/pages/price_quote_page.dart';
 import '../features/inventory/presentation/pages/stock_count_session_detail_page.dart';
 import '../features/inventory/presentation/pages/stock_count_sessions_page.dart';
 import '../features/inventory/presentation/pages/stock_movements_page.dart';
@@ -95,6 +96,8 @@ abstract final class AppRouter {
 
   static const String inventoryPath = '/inventory';
   static const String inventoryName = 'inventory';
+
+  static const String inventoryQuoteName = 'inventory-quote';
 
   static const String stockMovementsPath = '/inventory/movements';
   static const String stockMovementsName = 'stock-movements';
@@ -459,6 +462,14 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.inventoryName,
         builder: (BuildContext context, GoRouterState state) =>
             const InventoryPage(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'quote',
+            name: AppRouter.inventoryQuoteName,
+            builder: (BuildContext context, GoRouterState state) =>
+                const PriceQuotePage(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRouter.stockMovementsPath,
