@@ -865,6 +865,96 @@ class SalesRemoteDataSource {
     return SaleReturnModel.fromMap(row);
   }
 
+  /// How much of each product can still be returned.
+  ///
+  /// Sold on confirmed invoices, minus what already came back on confirmed
+  /// returns. A product that never sold on a confirmed invoice is absent from
+  /// the result: the caller must treat "absent" as "no ceiling", the same way
+  /// the database does, so a shop that started using the app mid-life can
+  /// still return older goods.
+  ///
+  /// The reads join the parent row so the status filter runs on the server:
+  /// only confirmed invoices and confirmed returns are counted. A failure
+  /// returns an empty map rather than throwing: the ceiling is a guard, not a
+  /// reason to block the screen.
+  Future<Map<String, double>> fetchReturnableQuantities({
+    required String companyId,
+    required List<String> productIds,
+  }) async {
+    if (productIds.isEmpty) return const <String, double>{};
+
+    final SupabaseClient client = _requireClient();
+    final Map<String, double> sold = <String, double>{};
+    final Map<String, double> returned = <String, double>{};
+
+    try {
+      // The join keeps the status filter on the server, so this never has to
+      // page through every invoice the company ever wrote.
+      final List<Map<String, dynamic>> soldLines = await client
+          .from('sale_items')
+          .select('product_id, quantity, sales!inner(status)')
+          .eq('company_id', companyId)
+          .inFilter('product_id', productIds)
+          .eq('sales.status', 'confirmed');
+
+      for (final Map<String, dynamic> row in soldLines) {
+        final Object? productId = row['product_id'];
+        if (productId is! String) continue;
+        sold[productId] =
+            (sold[productId] ?? 0) + _toDouble(row['quantity']);
+      }
+
+      final List<Map<String, dynamic>> returnedLines = await client
+          .from('sale_return_items')
+          .select('product_id, quantity, sale_returns!inner(status)')
+          .eq('company_id', companyId)
+          .inFilter('product_id', productIds)
+          .eq('sale_returns.status', 'confirmed');
+
+      for (final Map<String, dynamic> row in returnedLines) {
+        final Object? productId = row['product_id'];
+        if (productId is! String) continue;
+        returned[productId] =
+            (returned[productId] ?? 0) + _toDouble(row['quantity']);
+      }
+
+      // A capped page means the sums are short, and a short sum would block a
+      // legitimate return. No ceiling is better than a wrong one here: the
+      // database still refuses an over-return when the return is confirmed.
+      if (soldLines.length >= _postgrestPageLimit ||
+          returnedLines.length >= _postgrestPageLimit) {
+        AppLogger.warning(
+          'Returnable quantities reached the PostgREST page limit; this '
+          'screen applies no ceiling.',
+        );
+        return const <String, double>{};
+      }
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        'Could not read the returnable quantities; the return screen keeps '
+        'working without a ceiling.',
+        error,
+        stackTrace,
+      );
+      return const <String, double>{};
+    }
+
+    return <String, double>{
+      for (final MapEntry<String, double> entry in sold.entries)
+        entry.key: entry.value > (returned[entry.key] ?? 0)
+            ? entry.value - (returned[entry.key] ?? 0)
+            : 0,
+    };
+  }
+
+  /// PostgREST answers at most this many rows per request by default.
+  static const int _postgrestPageLimit = 1000;
+
+  static double _toDouble(Object? value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
   // ===========================================================================
   // Internal helpers
   // ===========================================================================
