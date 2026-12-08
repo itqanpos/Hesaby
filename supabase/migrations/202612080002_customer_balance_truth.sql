@@ -93,10 +93,6 @@ begin
     return new;
   end if;
 
-  if new.status is not distinct from old.status then
-    return new;
-  end if;
-
   if old.status = 'draft' and new.status = 'confirmed' then
     v_delta := new.total - new.paid_amount;
     if v_delta <> 0 then
@@ -112,6 +108,18 @@ begin
          set balance = balance - v_delta
        where id = old.customer_id
          and company_id = old.company_id;
+    end if;
+  elsif old.status = 'confirmed' and new.status = 'confirmed'
+        and new.paid_amount is distinct from old.paid_amount then
+    -- The paid amount of a confirmed invoice was edited (the app writes
+    -- paid_amount directly). What is owed moves by the opposite amount: paying
+    -- more lowers the balance, correcting a payment back up raises it.
+    v_delta := old.paid_amount - new.paid_amount;
+    if v_delta <> 0 then
+      update public.customers
+         set balance = balance + v_delta
+       where id = new.customer_id
+         and company_id = new.company_id;
     end if;
   end if;
 
@@ -135,7 +143,9 @@ execute function public.apply_sale_balance_change();
 create trigger trg_sales_apply_balance_change
 after update on public.sales
 for each row
-when (old.status is distinct from new.status)
+when (old.status is distinct from new.status
+      or (new.status = 'confirmed'
+          and old.paid_amount is distinct from new.paid_amount))
 execute function public.apply_sale_balance_change();
 
 
