@@ -145,48 +145,27 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
       title: 'عرض أسعار',
       companyName: context.currentCompany?.name ?? '—',
       generatedAt: DateTime.now(),
-      // The quote is the products and their prices under the company name:
-      // no branch, no period, no department count, no customer block.
+      // The quote is the product list with its prices under the company name:
+      // no branch, no period, no department count, no customer block, and no
+      // quantities or line totals, so the price columns carry it on their own.
       headerStyle: ReportHeaderStyle.companyAndTitle,
       sections: <ReportSection>[
         ReportSection(
           table: ReportTable(
-            headers: <String>[
-              '#',
-              'الصنف',
-              'الوحدة',
-              'الكمية',
-              'السعر',
-              'الإجمالي',
-            ],
-            flex: <double>[0.4, 2.6, 0.9, 0.8, 1.0, 1.1],
-            thermalLabelColumn: 1,
-            thermalValueColumn: 5,
+            headers: <String>['الصنف', 'الوحدة', 'السعر'],
+            flex: <double>[2.6, 0.9, 1.0],
+            thermalLabelColumn: 0,
+            thermalValueColumn: 2,
+            thermalDetailColumn: 1,
             rows: <List<String>>[
-              for (int i = 0; i < lines.length; i++)
+              for (final PriceQuoteLine line in lines)
                 <String>[
-                  '${i + 1}',
-                  lines[i].name,
-                  lines[i].unitName,
-                  AppFormatters.quantity(lines[i].quantity),
-                  AppFormatters.money(lines[i].price.toDouble()),
-                  AppFormatters.money(lines[i].lineTotal.toDouble()),
+                  line.name,
+                  line.unitName,
+                  AppFormatters.money(line.price.toDouble()),
                 ],
             ],
           ),
-        ),
-        ReportSection(
-          lines: <ReportLine>[
-            ReportLine(
-              label: 'عدد الأصناف',
-              value: AppFormatters.integer(quote.includedCount),
-            ),
-            ReportLine(
-              label: 'الإجمالي',
-              value: AppFormatters.money(quote.total.toDouble()),
-              emphasized: true,
-            ),
-          ],
         ),
       ],
     );

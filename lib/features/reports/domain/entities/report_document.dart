@@ -137,6 +137,7 @@ class ReportTable extends Equatable {
     this.flex,
     this.thermalLabelColumn,
     this.thermalValueColumn,
+    this.thermalDetailColumn,
   });
 
   final List<String> headers;
@@ -151,9 +152,19 @@ class ReportTable extends Equatable {
   final int? thermalLabelColumn;
   final int? thermalValueColumn;
 
+  /// A column the 80mm receipt prints in brackets after the label, such as the
+  /// unit of a quoted product.
+  final int? thermalDetailColumn;
+
   int get columnCount => headers.length;
 
   @override
-  List<Object?> get props =>
-      <Object?>[headers, rows, flex, thermalLabelColumn, thermalValueColumn];
+  List<Object?> get props => <Object?>[
+        headers,
+        rows,
+        flex,
+        thermalLabelColumn,
+        thermalValueColumn,
+        thermalDetailColumn,
+      ];
 }

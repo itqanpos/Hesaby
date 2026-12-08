@@ -14,14 +14,14 @@ import 'package:hesabi/features/reports/data/services/pdf_report_builder.dart';
 import 'package:hesabi/features/reports/domain/entities/report_document.dart';
 
 const List<List<String>> _rows = <List<String>>[
-  <String>['1', 'زيت عافية عباد الشمس 1 لتر', 'كرتونة', '12', '210.00 ج.م', '2,520.00 ج.م'],
-  <String>['2', 'سكر السويس 1 كجم', 'شوال', '5', '480.00 ج.م', '2,400.00 ج.م'],
-  <String>['3', 'شاي العروسة 250 جرام', 'كرتونة', '8', '315.00 ج.م', '2,520.00 ج.م'],
-  <String>['4', 'أرز أبو كاس 5 كجم', 'شيكارة', '10', '265.00 ج.م', '2,650.00 ج.م'],
-  <String>['5', 'مكرونة الملكة 400 جرام', 'كرتونة', '20', '96.00 ج.م', '1,920.00 ج.م'],
-  <String>['6', 'صلصة الطيب 320 جرام', 'كرتونة', '15', '132.00 ج.م', '1,980.00 ج.م'],
-  <String>['7', 'مسحوق أريال 4 كجم', 'كرتونة', '6', '395.00 ج.م', '2,370.00 ج.م'],
-  <String>['8', 'مناديل فاين 550 ورقة', 'كرتونة', '9', '168.00 ج.م', '1,512.00 ج.م'],
+  <String>['زيت عافية عباد الشمس 1 لتر', 'كرتونة', '210.00 ج.م'],
+  <String>['سكر السويس 1 كجم', 'شوال', '480.00 ج.م'],
+  <String>['شاي العروسة 250 جرام', 'كرتونة', '315.00 ج.م'],
+  <String>['أرز أبو كاس 5 كجم', 'شيكارة', '265.00 ج.م'],
+  <String>['مكرونة الملكة 400 جرام', 'كرتونة', '96.00 ج.م'],
+  <String>['صلصة الطيب 320 جرام', 'كرتونة', '132.00 ج.م'],
+  <String>['مسحوق أريال 4 كجم', 'كرتونة', '395.00 ج.م'],
+  <String>['مناديل فاين 550 ورقة', 'كرتونة', '168.00 ج.م'],
 ];
 
 ReportDocument _quote() => ReportDocument(
@@ -32,25 +32,13 @@ ReportDocument _quote() => ReportDocument(
       sections: <ReportSection>[
         ReportSection(
           table: ReportTable(
-            headers: const <String>[
-              '#',
-              'الصنف',
-              'الوحدة',
-              'الكمية',
-              'السعر',
-              'الإجمالي',
-            ],
-            flex: const <double>[0.4, 2.6, 0.9, 0.8, 1.0, 1.1],
-            thermalLabelColumn: 1,
-            thermalValueColumn: 5,
+            headers: const <String>['الصنف', 'الوحدة', 'السعر'],
+            flex: const <double>[2.6, 0.9, 1.0],
+            thermalLabelColumn: 0,
+            thermalValueColumn: 2,
+            thermalDetailColumn: 1,
             rows: _rows,
           ),
-        ),
-        ReportSection(
-          lines: const <ReportLine>[
-            ReportLine(label: 'عدد الأصناف', value: '8'),
-            ReportLine(label: 'الإجمالي', value: '17,872.00 ج.م', emphasized: true),
-          ],
         ),
       ],
     );

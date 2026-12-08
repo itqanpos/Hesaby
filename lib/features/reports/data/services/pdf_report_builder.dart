@@ -514,9 +514,7 @@ abstract final class PdfReportBuilder {
             pw.SizedBox(height: 2),
             for (final List<String> row in section.table!.rows)
               _thermRow(
-                row.length > (section.table!.thermalLabelColumn ?? 0)
-                    ? row[section.table!.thermalLabelColumn ?? 0]
-                    : '',
+                _thermalLabel(section.table!, row),
                 row.length >
                         (section.table!.thermalValueColumn ??
                             section.table!.columnCount - 1)
@@ -532,6 +530,17 @@ abstract final class PdfReportBuilder {
         PdfSharedFooter.build(context, style, showPageNumber: false),
       ],
     );
+  }
+
+  /// The label an 80mm receipt prints for a table row, with its detail column
+  /// (the unit, say) in brackets when the table names one.
+  static String _thermalLabel(ReportTable table, List<String> row) {
+    final int labelIndex = table.thermalLabelColumn ?? 0;
+    final String label = labelIndex < row.length ? row[labelIndex] : '';
+    final int? detailIndex = table.thermalDetailColumn;
+    if (detailIndex == null || detailIndex >= row.length) return label;
+    final String detail = row[detailIndex].trim();
+    return detail.isEmpty ? label : '$label ($detail)';
   }
 
   static pw.Widget _thermRow(
