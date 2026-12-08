@@ -164,33 +164,12 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
         );
     } on CompanyException catch (error) {
       if (!mounted) return;
+      // The banner under the form carries the reason; a snackbar on top of it
+      // only repeats it, and used to print the raw exception for debugging.
       setState(() => _saveFailure = error.type);
-      // TEMP DIAGNOSTIC — remove after fixing.
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'DEBUG: type=${error.type.name}\n'
-              'cause=${error.cause}',
-            ),
-            duration: const Duration(seconds: 20),
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
-    } on Object catch (error) {
+    } on Object catch (_) {
       if (!mounted) return;
       setState(() => _saveFailure = CompanyFailureType.unknown);
-      // TEMP DIAGNOSTIC — remove after fixing.
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('DEBUG unknown: $error'),
-            duration: const Duration(seconds: 20),
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
