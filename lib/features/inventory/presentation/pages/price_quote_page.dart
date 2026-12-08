@@ -144,34 +144,12 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
     return ReportDocument(
       title: 'عرض أسعار',
       companyName: context.currentCompany?.name ?? '—',
-      branchName: context.currentBranch?.name,
       generatedAt: DateTime.now(),
+      // The quote is the products and their prices under the company name:
+      // no branch, no period, no department count, no customer block.
+      headerStyle: ReportHeaderStyle.companyAndTitle,
       sections: <ReportSection>[
-        if (quote.customerName.isNotEmpty)
-          ReportSection(
-            lines: <ReportLine>[
-              ReportLine(label: 'العميل', value: quote.customerName),
-              ReportLine(
-                label: 'التاريخ',
-                value: AppFormatters.date(DateTime.now()),
-              ),
-            ],
-          ),
         ReportSection(
-          kpis: <ReportKpi>[
-            ReportKpi(
-              label: 'عدد الأصناف',
-              value: AppFormatters.integer(quote.includedCount),
-            ),
-            ReportKpi(
-              label: 'الإجمالي',
-              value: AppFormatters.money(quote.total.toDouble()),
-              emphasized: true,
-            ),
-          ],
-        ),
-        ReportSection(
-          title: 'الأصناف',
           table: ReportTable(
             headers: <String>[
               '#',
@@ -182,6 +160,8 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
               'الإجمالي',
             ],
             flex: <double>[0.4, 2.6, 0.9, 0.8, 1.0, 1.1],
+            thermalLabelColumn: 1,
+            thermalValueColumn: 5,
             rows: <List<String>>[
               for (int i = 0; i < lines.length; i++)
                 <String>[
@@ -194,6 +174,19 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
                 ],
             ],
           ),
+        ),
+        ReportSection(
+          lines: <ReportLine>[
+            ReportLine(
+              label: 'عدد الأصناف',
+              value: AppFormatters.integer(quote.includedCount),
+            ),
+            ReportLine(
+              label: 'الإجمالي',
+              value: AppFormatters.money(quote.total.toDouble()),
+              emphasized: true,
+            ),
+          ],
         ),
       ],
     );

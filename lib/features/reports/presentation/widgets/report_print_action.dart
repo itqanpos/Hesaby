@@ -53,9 +53,13 @@ class ReportPrintAction extends ConsumerWidget {
     }
 
     final CompanyContextState ctx = ref.read(companyContextProvider);
+    // A quote prints the company name only, so the branch is not filled in
+    // for it: nothing would read it.
     final ReportDocument doc = raw.copyWith(
       companyName: ctx.currentCompany?.name ?? raw.companyName,
-      branchName: ctx.currentBranch?.name ?? raw.branchName,
+      branchName: raw.headerStyle == ReportHeaderStyle.full
+          ? (ctx.currentBranch?.name ?? raw.branchName)
+          : raw.branchName,
     );
 
     // Reports are always A4 by default, but we pass the style anyway.
@@ -221,10 +225,24 @@ class _PrintDialogState extends ConsumerState<_PrintDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             _infoRow(theme, 'الشركة', doc.companyName),
-            if (doc.branchName != null)
-              _infoRow(theme, 'الفرع', doc.branchName!),
-            _infoRow(theme, 'الفترة', doc.periodLabel ?? 'الكل'),
-            _infoRow(theme, 'عدد الأقسام', doc.sections.length.toString()),
+            if (doc.headerStyle == ReportHeaderStyle.full) ...<Widget>[
+              if (doc.branchName != null)
+                _infoRow(theme, 'الفرع', doc.branchName!),
+              _infoRow(theme, 'الفترة', doc.periodLabel ?? 'الكل'),
+              _infoRow(theme, 'عدد الأقسام', doc.sections.length.toString()),
+            ] else
+              _infoRow(
+                theme,
+                'عدد الأصناف',
+                doc.sections
+                    .where((ReportSection s) => s.table != null)
+                    .fold<int>(
+                      0,
+                      (int acc, ReportSection s) =>
+                          acc + (s.table?.rows.length ?? 0),
+                    )
+                    .toString(),
+              ),
             const SizedBox(height: 16),
             
             // اختيار مقاس الطباعة

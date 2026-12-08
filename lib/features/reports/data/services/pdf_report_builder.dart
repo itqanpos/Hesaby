@@ -27,6 +27,8 @@ abstract final class PdfReportBuilder {
     ReceiptPaperSize size = ReceiptPaperSize.a4,
   }) async {
     final pw.ThemeData theme = await PdfSharedFonts.loadTheme();
+    final bool compact =
+        document.headerStyle == ReportHeaderStyle.companyAndTitle;
 
     final pw.Document pdf = pw.Document(
       theme: theme,
@@ -73,19 +75,29 @@ abstract final class PdfReportBuilder {
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(28),
           textDirection: pw.TextDirection.rtl,
-          header: (pw.Context context) => PdfSharedHeader.build(
-            title: 'تقرير',
-            subtitle: document.title,
-            companyName: document.companyName,
-            branchName: document.branchName,
-            style: style,
-            logoBytes: logoBytes,
-            logoWidth: 70,
-            titleFontSize: 16,
-          ),
+          header: (pw.Context context) => compact
+              ? PdfSharedHeader.build(
+                  title: document.title,
+                  companyName: document.companyName,
+                  style: style,
+                  logoBytes: logoBytes,
+                  logoWidth: 70,
+                  titleFontSize: 16,
+                )
+              : PdfSharedHeader.build(
+                  title: 'تقرير',
+                  subtitle: document.title,
+                  companyName: document.companyName,
+                  branchName: document.branchName,
+                  style: style,
+                  logoBytes: logoBytes,
+                  logoWidth: 70,
+                  titleFontSize: 16,
+                ),
           footer: (pw.Context context) =>
               PdfSharedFooter.build(context, style),
-          build: (pw.Context context) => _buildA4Content(document, style),
+          build: (pw.Context context) =>
+              _buildA4Content(document, style, compact: compact),
         ),
       );
     }
@@ -99,11 +111,14 @@ abstract final class PdfReportBuilder {
 
   static List<pw.Widget> _buildA4Content(
     ReportDocument document,
-    PrintStyleSettings style,
-  ) {
+    PrintStyleSettings style, {
+    bool compact = false,
+  }) {
     return <pw.Widget>[
-      _buildTitleBlock(document, style),
-      pw.SizedBox(height: 12),
+      if (!compact) ...<pw.Widget>[
+        _buildTitleBlock(document, style),
+        pw.SizedBox(height: 12),
+      ],
       for (int i = 0; i < document.sections.length; i++) ...<pw.Widget>[
         ..._buildSectionWidgets(document.sections[i], style),
         if (i < document.sections.length - 1) pw.SizedBox(height: 14),
@@ -450,20 +465,31 @@ abstract final class PdfReportBuilder {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: <pw.Widget>[
-        PdfSharedHeader.build(
-          title: 'تقرير',
-          subtitle: document.title,
-          companyName: document.companyName,
-          branchName: document.branchName,
-          style: style,
-          logoBytes: logoBytes,
-          logoWidth: 80,
-          titleFontSize: 12,
-        ),
-        pw.Divider(thickness: 0.5),
-        _thermRow('الفترة', document.periodLabel ?? 'الكل', style),
-        _thermRow(
-            'التاريخ', PdfSharedFormat.date(document.generatedAt), style),
+        if (document.headerStyle == ReportHeaderStyle.companyAndTitle)
+          PdfSharedHeader.build(
+            title: document.title,
+            companyName: document.companyName,
+            style: style,
+            logoBytes: logoBytes,
+            logoWidth: 80,
+            titleFontSize: 12,
+          )
+        else ...<pw.Widget>[
+          PdfSharedHeader.build(
+            title: 'تقرير',
+            subtitle: document.title,
+            companyName: document.companyName,
+            branchName: document.branchName,
+            style: style,
+            logoBytes: logoBytes,
+            logoWidth: 80,
+            titleFontSize: 12,
+          ),
+          pw.Divider(thickness: 0.5),
+          _thermRow('الفترة', document.periodLabel ?? 'الكل', style),
+          _thermRow(
+              'التاريخ', PdfSharedFormat.date(document.generatedAt), style),
+        ],
         pw.Divider(thickness: 0.5),
         for (final ReportSection section in document.sections) ...<pw.Widget>[
           if (section.title != null) ...<pw.Widget>[
@@ -485,15 +511,20 @@ abstract final class PdfReportBuilder {
             for (final ReportLine line in section.lines!)
               _thermRow(line.label, line.value, style),
           if (section.table != null && section.table!.rows.isNotEmpty) ...<pw.Widget>[
-            pw.SizedBox(height: 4),
-            pw.Text(
-              'الجدول التفصيلي متاح في نسخة A4 فقط.',
-              style: pw.TextStyle(
-                fontSize: 8,
-                color: PdfColors.grey600,
-                fontStyle: pw.FontStyle.italic,
+            pw.SizedBox(height: 2),
+            for (final List<String> row in section.table!.rows)
+              _thermRow(
+                row.length > (section.table!.thermalLabelColumn ?? 0)
+                    ? row[section.table!.thermalLabelColumn ?? 0]
+                    : '',
+                row.length >
+                        (section.table!.thermalValueColumn ??
+                            section.table!.columnCount - 1)
+                    ? row[section.table!.thermalValueColumn ??
+                        section.table!.columnCount - 1]
+                    : '',
+                style,
               ),
-            ),
           ],
           pw.Divider(thickness: 0.3, color: PdfColors.grey400),
         ],
