@@ -134,7 +134,13 @@ class _AccountStatementPageState<T>
   // ---------------------------------------------------------------------------
 
   Future<void> _refresh() async {
-    await widget.config.refresh(ref, _fromDate, _toDate);
+    try {
+      await widget.config.refresh(ref, _fromDate, _toDate);
+    } on Object {
+      // The provider already holds the failure and the page rebuilds from it,
+      // so there is nothing to report here. Rethrowing would only escape as an
+      // unhandled async error, and the retry button would look broken.
+    }
   }
 
   Future<void> _pickRange() async {

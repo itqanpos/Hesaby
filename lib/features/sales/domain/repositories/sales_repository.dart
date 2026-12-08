@@ -16,6 +16,11 @@ import '../entities/sale_return.dart';
 
 enum CustomerFailureType {
   network,
+
+  /// The database answered, but could not finish the work in time: a statement
+  /// timeout, a connection-pool timeout, or a 502/503/504 from a proxy in front
+  /// of it. It says nothing about the shop's internet, and it is worth retrying.
+  serverBusy,
   unauthorized,
   notFound,
   nameConflict,

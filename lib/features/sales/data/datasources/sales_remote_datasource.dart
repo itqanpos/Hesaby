@@ -148,16 +148,26 @@ class SalesRemoteDataSource {
   Future<List<CustomerPaymentModel>> listCustomerPayments(
     String customerId, {
     int? limit,
+    DateTime? fromDate,
   }) async {
     final SupabaseClient client = _requireClient();
 
     final int effectiveLimit =
         (limit == null || limit <= 0) ? defaultLimit : limit;
 
-    final List<Map<String, dynamic>> rows = await client
+    var query = client
         .from('customer_payments')
         .select()
-        .eq('customer_id', customerId)
+        .eq('customer_id', customerId);
+
+    // A statement window never shows anything before `fromDate`, so the rows
+    // older than it are not fetched at all. Without the window the statement
+    // pulled the customer's whole history on every open.
+    if (fromDate != null) {
+      query = query.gte('created_at', _formatTimestamp(fromDate));
+    }
+
+    final List<Map<String, dynamic>> rows = await query
         .order('created_at', ascending: false)
         .limit(effectiveLimit);
 
@@ -261,16 +271,23 @@ class SalesRemoteDataSource {
   // ===========================================================================
 
   Future<List<SaleReturnModel>> listCustomerReturns(
-    String customerId,
-  ) async {
+    String customerId, {
+    DateTime? fromDate,
+  }) async {
     final SupabaseClient client = _requireClient();
 
-    final List<Map<String, dynamic>> rows = await client
+    var query = client
         .from('sale_returns')
         .select()
         .eq('customer_id', customerId)
-        .neq('status', 'draft')
-        .order('return_date', ascending: true);
+        .neq('status', 'draft');
+
+    if (fromDate != null) {
+      query = query.gte('return_date', _formatTimestamp(fromDate));
+    }
+
+    final List<Map<String, dynamic>> rows =
+        await query.order('return_date', ascending: true);
 
     return rows.map(SaleReturnModel.fromMap).toList(growable: false);
   }
@@ -307,15 +324,24 @@ class SalesRemoteDataSource {
     return rows.map(SaleModel.fromMap).toList(growable: false);
   }
 
-  Future<List<SaleModel>> listCustomerSales(String customerId) async {
+  Future<List<SaleModel>> listCustomerSales(
+    String customerId, {
+    DateTime? fromDate,
+  }) async {
     final SupabaseClient client = _requireClient();
 
-    final List<Map<String, dynamic>> rows = await client
+    var query = client
         .from('sales')
         .select()
         .eq('customer_id', customerId)
-        .neq('status', 'draft')
-        .order('sale_date', ascending: true);
+        .neq('status', 'draft');
+
+    if (fromDate != null) {
+      query = query.gte('sale_date', _formatTimestamp(fromDate));
+    }
+
+    final List<Map<String, dynamic>> rows =
+        await query.order('sale_date', ascending: true);
 
     return rows.map(SaleModel.fromMap).toList(growable: false);
   }
