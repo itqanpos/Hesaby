@@ -256,6 +256,16 @@ class OperationProcessor {
       return true;
     }
 
+    // A cash movement that cannot join a shift is not a broken operation: it
+    // is waiting for the person to open one, or to close the shift of an
+    // earlier day. Keep it in the queue, spend none of its attempts, and let
+    // the next trigger deliver it — the sale is never re-typed and never
+    // dropped.
+    if (description.contains('shift_required') ||
+        description.contains('shift_previous_day_open')) {
+      return true;
+    }
+
     // PostgREST 5xx errors surface either with an HTTP-status hint in the
     // message or with a PG code that starts with '5' (rare). We catch the
     // common text patterns.

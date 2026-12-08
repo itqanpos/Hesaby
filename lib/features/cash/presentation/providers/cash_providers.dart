@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/operation_trigger.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
@@ -119,6 +120,10 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
       openingBalance: openingBalance,
     );
     await refresh();
+    // Sales that were queued while there was no shift can now be delivered:
+    // the person opened the drawer they belong to, so the queue runs itself
+    // instead of waiting for the next cold start.
+    await ref.read(operationTriggerProvider).triggerIfPossible();
     return shift;
   }
   Future<Shift> closeShift({required double countedCash, String? notes}) async {
@@ -128,6 +133,9 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
     await refresh();
     ref.invalidate(cashOverviewProvider);
     ref.invalidate(cashTransactionsProvider);
+    ref.invalidate(todayShiftsProvider);
+    // Closing the shift of an earlier day unblocks the queue as well.
+    await ref.read(operationTriggerProvider).triggerIfPossible();
     return shift;
   }
 }
