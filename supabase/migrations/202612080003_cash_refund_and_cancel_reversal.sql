@@ -1,5 +1,10 @@
 -- ============================================================================
--- Migration : 202612080001_cash_refund_and_cancel_reversal.sql
+-- Migration : 202612080003_cash_refund_and_cancel_reversal.sql
+-- Version   : renumbered from 202612080001. 202612080001 is taken by
+--             202612080001_company_notifications.sql, which was applied to the
+--             live project first and keeps that version. This file was not
+--             applied when it was renumbered, and every statement below is
+--             idempotent, so running it under the new version is safe.
 -- Purpose   : Two holes in the cash register, both of them money that the app
 --             said had moved but the drawer never saw.
 --
@@ -27,7 +32,7 @@
 -- Nothing here changes how a sale records its money. The existing
 -- cash_record_sale_payment() path and its unique index are untouched.
 --
--- Run supabase/checks/202612080001_cash_refund_and_cancel_reversal.sql first:
+-- Run supabase/checks/202612080003_cash_refund_and_cancel_reversal.sql first:
 -- it is read-only and shows the constraint on cash_transactions.source_type
 -- (this migration refuses to run if that constraint does not allow
 -- 'sale_return') and the historic movements that the fix would have caught.

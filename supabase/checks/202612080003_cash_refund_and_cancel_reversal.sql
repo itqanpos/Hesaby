@@ -1,5 +1,6 @@
 -- ============================================================================
--- Check queries : 202612080001_cash_refund_and_cancel_reversal.sql
+-- Check queries : 202612080003_cash_refund_and_cancel_reversal.sql
+--                 (renumbered from 202612080001; the file it guards moved with it)
 -- Purpose       : Read-only. Run these BEFORE the migration and keep the
 --                 output. Query 1 decides whether the migration can run at
 --                 all; the rest show the money the fix would have caught.
