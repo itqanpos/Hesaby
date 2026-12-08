@@ -151,6 +151,9 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
             thermalLabelColumn: 0,
             thermalValueColumn: 2,
             thermalDetailColumn: 1,
+            // The product name is flush left on the printed quote, in the A4 and
+            // the 80mm version alike, and the on-screen table matches it.
+            leftAlignedColumns: const <int>[0],
             rows: <List<String>>[
               for (final PriceQuoteLine line in lines)
                 <String>[

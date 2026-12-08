@@ -37,6 +37,7 @@ ReportDocument _quote() => ReportDocument(
             thermalLabelColumn: 0,
             thermalValueColumn: 2,
             thermalDetailColumn: 1,
+            leftAlignedColumns: const <int>[0],
             rows: _rows,
           ),
         ),

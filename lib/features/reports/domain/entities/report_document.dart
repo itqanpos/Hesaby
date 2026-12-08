@@ -138,6 +138,7 @@ class ReportTable extends Equatable {
     this.thermalLabelColumn,
     this.thermalValueColumn,
     this.thermalDetailColumn,
+    this.leftAlignedColumns = const <int>[],
   });
 
   final List<String> headers;
@@ -156,6 +157,12 @@ class ReportTable extends Equatable {
   /// unit of a quoted product.
   final int? thermalDetailColumn;
 
+  /// Column indices whose body cells are drawn flush to the left edge of the
+  /// cell, in the A4 and the 80mm documents alike. The text keeps its own
+  /// direction and shaping; only its alignment changes. Empty means the usual
+  /// right-aligned first column and centred remaining columns.
+  final List<int> leftAlignedColumns;
+
   int get columnCount => headers.length;
 
   @override
@@ -166,5 +173,6 @@ class ReportTable extends Equatable {
         thermalLabelColumn,
         thermalValueColumn,
         thermalDetailColumn,
+        leftAlignedColumns,
       ];
 }
