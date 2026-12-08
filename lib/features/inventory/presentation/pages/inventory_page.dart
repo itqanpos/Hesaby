@@ -106,6 +106,11 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
         title: const Text('المخزون'),
         actions: <Widget>[
           IconButton(
+            tooltip: 'عرض أسعار',
+            onPressed: () => context.pushNamed(AppRouter.inventoryQuoteName),
+            icon: const Icon(Icons.request_quote_outlined),
+          ),
+          IconButton(
             tooltip: 'جلسات الجرد',
             onPressed: () => _openStockCount(context),
             icon: const Icon(Icons.fact_check_outlined),
