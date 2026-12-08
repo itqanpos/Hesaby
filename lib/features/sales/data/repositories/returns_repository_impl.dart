@@ -267,6 +267,28 @@ class ReturnsRepositoryImpl implements ReturnsRepository {
       throw _mapReturnUnknown(error, stackTrace, operation: 'cancelReturn');
     }
   }
+  @override
+  Future<Map<String, double>> returnableQuantities({
+    required String companyId,
+    required List<String> productIds,
+  }) async {
+    try {
+      return await _remoteDataSource.fetchReturnableQuantities(
+        companyId: companyId,
+        productIds: productIds,
+      );
+    } on Object catch (error, stackTrace) {
+      // The ceiling is a guard on the screen, not a reason to block it: an
+      // unreadable count means "no ceiling here", and the database still
+      // refuses an over-return when the return is confirmed.
+      AppLogger.error(
+        'Could not read the returnable quantities.',
+        error,
+        stackTrace,
+      );
+      return const <String, double>{};
+    }
+  }
 }
 
 

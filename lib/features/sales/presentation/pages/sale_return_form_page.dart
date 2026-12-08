@@ -1,5 +1,7 @@
 // lib/features/sales/presentation/pages/sale_return_form_page.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,6 +61,12 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
   String _refundMethod = RefundMethod.cash;
   bool _isSubmitting = false;
 
+  /// How much of each product can still come back: sold on confirmed invoices
+  /// minus what already came back on confirmed returns. A product missing from
+  /// this map has no known ceiling and is not blocked.
+  final Map<String, double> _returnable = <String, double>{};
+  final Set<String> _returnableLoaded = <String>{};
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -70,7 +78,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
         _cart.map((_ReturnCartLine line) => line.lineTotal),
       ).toDouble();
 
-  void _addProduct(Product product) {
+  Future<void> _addProduct(Product product) async {
     final List<Unit> units =
         ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
     Unit? defaultUnit;
@@ -85,16 +93,33 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
       return;
     }
 
+    await _loadReturnable(<String>[product.id]);
+    if (!mounted) return;
+
+    // The ceiling is what was sold and not yet returned. Returning more of a
+    // product than the shop ever sold is how a slipped digit turned a 3-unit
+    // return into a multi-million refund.
+    final double? ceiling = _returnable[product.id];
+    if (ceiling != null && ceiling <= 0) {
+      _searchController.clear();
+      setState(() => _searchQuery = '');
+      _snack(
+        'لا يمكن إرجاع «${product.name}»: تم إرجاع كل الكمية المبيعة منه '
+        'ولا يوجد رصيد متبقٍ للإرجاع.',
+      );
+      return;
+    }
+
     final String key = '${product.id}::${defaultUnit.id}';
     final int existing = _cart.indexWhere((_ReturnCartLine l) => l.key == key);
     if (existing >= 0) {
-      setState(() => _cart[existing].quantity += 1);
+      _increaseLine(existing, ceiling);
     } else {
       setState(() {
         _cart.add(_ReturnCartLine(
           product: product,
           unit: defaultUnit!,
-          quantity: 1, // ✅ تمرير صريح (كان مصدر التحذير)
+          quantity: ceiling != null && ceiling < 1 ? ceiling : 1,
           unitPrice: product.sellingPrice,
         ));
       });
@@ -103,10 +128,58 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
     setState(() => _searchQuery = '');
   }
 
+  /// Reads the returnable quantity for the products we do not know yet.
+  Future<void> _loadReturnable(List<String> productIds) async {
+    final List<String> missing = <String>[
+      for (final String id in productIds)
+        if (!_returnableLoaded.contains(id)) id,
+    ];
+    if (missing.isEmpty) return;
+
+    final String? companyId =
+        ref.read(companyContextProvider).currentCompany?.id;
+    if (companyId == null) return;
+
+    final Map<String, double> quantities =
+        await ref.read(returnsRepositoryProvider).returnableQuantities(
+              companyId: companyId,
+              productIds: missing,
+            );
+
+    if (!mounted) return;
+    setState(() {
+      _returnableLoaded.addAll(missing);
+      for (final MapEntry<String, double> entry in quantities.entries) {
+        _returnable[entry.key] = entry.value;
+      }
+    });
+  }
+
+  void _increaseLine(int index, double? ceiling) {
+    final double next = _cart[index].quantity + 1;
+    if (ceiling != null && next > ceiling) {
+      _snack(
+        'الكمية المتاحة للإرجاع من «${_cart[index].product.name}»: '
+        '${AppFormatters.quantity(ceiling)} فقط.',
+      );
+      return;
+    }
+    setState(() => _cart[index].quantity = next);
+  }
+
   void _removeLine(int index) => setState(() => _cart.removeAt(index));
 
   void _updateQuantity(int index, double qty) {
     if (qty <= 0) return;
+    final double? ceiling = _returnable[_cart[index].product.id];
+    if (ceiling != null && qty > ceiling) {
+      setState(() => _cart[index].quantity = ceiling);
+      _snack(
+        'الكمية المتاحة للإرجاع من «${_cart[index].product.name}»: '
+        '${AppFormatters.quantity(ceiling)} فقط.',
+      );
+      return;
+    }
     setState(() => _cart[index].quantity = qty);
   }
 
@@ -127,6 +200,24 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
         _selectedCustomerId == null) {
       _snack('استرداد الرصيد يتطلب اختيار عميل.');
       return;
+    }
+
+    // Last look at the ceiling before anything is written: the quantity may
+    // have been typed before the count was known, or the count may have moved
+    // while this screen was open.
+    await _loadReturnable(
+      <String>[for (final _ReturnCartLine line in _cart) line.product.id],
+    );
+    if (!mounted) return;
+    for (final _ReturnCartLine line in _cart) {
+      final double? ceiling = _returnable[line.product.id];
+      if (ceiling != null && line.quantity > ceiling) {
+        _snack(
+          'الكمية في «${line.product.name}» أكبر من المتاح للإرجاع '
+          '(${AppFormatters.quantity(ceiling)}).',
+        );
+        return;
+      }
     }
 
     final CompanyContextState ctx = ref.read(companyContextProvider);
@@ -284,7 +375,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                     subtitle: Text(
                       '${AppFormatters.money(p.sellingPrice)} · ${unitNames[p.defaultUnitId] ?? 'وحدة'}',
                     ),
-                    onTap: () => _addProduct(p),
+                    onTap: () => unawaited(_addProduct(p)),
                   );
                 },
               ),
@@ -308,6 +399,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                       return _ReturnLineTile(
                         line: line,
                         unitName: unitNames[line.unit.id] ?? line.unit.name,
+                        available: _returnable[line.product.id],
                         onQuantityChanged: (double q) => _updateQuantity(index, q),
                         onPriceChanged: (double p) => _updatePrice(index, p),
                         onRemove: () => _removeLine(index),
@@ -483,10 +575,14 @@ class _ReturnLineTile extends StatefulWidget {
     required this.onQuantityChanged,
     required this.onPriceChanged,
     required this.onRemove,
+    this.available,
   });
 
   final _ReturnCartLine line;
   final String unitName;
+
+  /// What can still come back of this product, when the count is known.
+  final double? available;
   final ValueChanged<double> onQuantityChanged;
   final ValueChanged<double> onPriceChanged;
   final VoidCallback onRemove;
@@ -560,6 +656,19 @@ class _ReturnLineTileState extends State<_ReturnLineTile> {
               ),
             ],
           ),
+          if (widget.available != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, right: 2),
+              child: Text(
+                'المتاح للإرجاع: ${AppFormatters.quantity(widget.available!)}',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: line.quantity > widget.available!
+                      ? scheme.error
+                      : scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           const SizedBox(height: 4),
           Row(
             children: <Widget>[

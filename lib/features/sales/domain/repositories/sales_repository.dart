@@ -287,4 +287,14 @@ abstract interface class ReturnsRepository {
   Future<SaleReturn> confirmReturn(String returnId);
 
   Future<SaleReturn> cancelReturn(String returnId);
+
+  /// How much of each product can still be returned: sold on confirmed
+  /// invoices minus what already came back on confirmed returns.
+  ///
+  /// A product that never sold on a confirmed invoice is absent from the map.
+  /// The caller treats "absent" as "no ceiling".
+  Future<Map<String, double>> returnableQuantities({
+    required String companyId,
+    required List<String> productIds,
+  });
 }
