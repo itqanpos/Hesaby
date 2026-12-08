@@ -32,13 +32,16 @@ ReportDocument _quote() => ReportDocument(
       sections: <ReportSection>[
         ReportSection(
           table: ReportTable(
-            headers: const <String>['الصنف', 'الوحدة', 'السعر'],
-            flex: const <double>[2.6, 0.9, 1.0],
-            thermalLabelColumn: 0,
-            thermalValueColumn: 2,
+            headers: const <String>['السعر', 'الوحدة', 'الصنف'],
+            flex: const <double>[1.0, 0.9, 2.6],
+            thermalLabelColumn: 2,
+            thermalValueColumn: 0,
             thermalDetailColumn: 1,
-            leftAlignedColumns: const <int>[0],
-            rows: _rows,
+            leftAlignedColumns: const <int>[2],
+            rows: <List<String>>[
+              for (final List<String> row in _rows)
+                <String>[row[2], row[1], row[0]],
+            ],
           ),
         ),
       ],

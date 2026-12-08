@@ -146,20 +146,20 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
       sections: <ReportSection>[
         ReportSection(
           table: ReportTable(
-            headers: <String>['الصنف', 'الوحدة', 'السعر'],
-            flex: <double>[2.6, 0.9, 1.0],
-            thermalLabelColumn: 0,
-            thermalValueColumn: 2,
+            headers: <String>['السعر', 'الوحدة', 'الصنف'],
+            flex: <double>[1.0, 0.9, 2.6],
+            thermalLabelColumn: 2,
+            thermalValueColumn: 0,
             thermalDetailColumn: 1,
-            // The product name is flush left on the printed quote, in the A4 and
-            // the 80mm version alike, and the on-screen table matches it.
-            leftAlignedColumns: const <int>[0],
+            // The name keeps its flush-left alignment inside its own cell, in the
+            // A4 and the 80mm version alike. The on-screen table is not affected.
+            leftAlignedColumns: const <int>[2],
             rows: <List<String>>[
               for (final PriceQuoteLine line in lines)
                 <String>[
-                  line.name,
-                  line.unitName,
                   AppFormatters.money(line.price.toDouble()),
+                  line.unitName,
+                  line.name,
                 ],
             ],
           ),
