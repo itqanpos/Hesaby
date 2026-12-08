@@ -382,7 +382,7 @@ abstract final class PdfReportBuilder {
                       fontSize: fontSize,
                       style: style,
                       emphasized: true,
-                      center: true),
+                      align: pw.TextAlign.center),
               ],
             ),
           ],
@@ -400,7 +400,9 @@ abstract final class PdfReportBuilder {
                     i < table.rows[r].length ? table.rows[r][i] : '',
                     fontSize: fontSize,
                     style: style,
-                    center: i > 0,
+                    align: table.leftAlignedColumns.contains(i)
+                        ? pw.TextAlign.left
+                        : (i > 0 ? pw.TextAlign.center : pw.TextAlign.right),
                   ),
               ],
             ),
@@ -444,7 +446,7 @@ abstract final class PdfReportBuilder {
     required double fontSize,
     required PrintStyleSettings style,
     bool emphasized = false,
-    bool center = false,
+    pw.TextAlign align = pw.TextAlign.right,
   }) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
@@ -455,7 +457,7 @@ abstract final class PdfReportBuilder {
           fontWeight:
               PdfSharedStyle.weight(style, emphasized: emphasized),
         ),
-        textAlign: center ? pw.TextAlign.center : pw.TextAlign.right,
+        textAlign: align,
         softWrap: true,
       ),
     );
