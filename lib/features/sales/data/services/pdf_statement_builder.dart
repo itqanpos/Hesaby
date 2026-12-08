@@ -302,9 +302,7 @@ abstract final class PdfStatementBuilder {
     CustomerStatementEntry entry,
     double fontSize,
   ) {
-    final String description = entry.hasDescription
-        ? entry.description!
-        : _typeLabel(entry.type);
+    final String description = entryLabel(entry);
     final double balance = entry.balanceAfter ?? 0;
 
     return pw.TableRow(
@@ -627,9 +625,7 @@ abstract final class PdfStatementBuilder {
                 ltr: true,
               ),
               _thermCell(
-                entry.hasDescription
-                    ? entry.description!
-                    : _typeLabel(entry.type),
+                entryLabel(entry),
                 base - 0.5,
               ),
               _thermCell(
@@ -825,6 +821,24 @@ abstract final class PdfStatementBuilder {
           from.toLocal().year != to.toLocal().year;
     }
     return false;
+  }
+
+  /// The movement column of a printed row: the entry's own description, with
+  /// its reference appended when the description does not already carry it.
+  ///
+  /// A payment row carries the invoice number in its own description
+  /// («دفعة — سداد فاتورة INV-2026-0007 · نقدي»), but a sale row only said
+  /// «فاتورة بيع»: the invoice number sat in `reference`, which neither layout
+  /// printed. Both layouts now show «فاتورة بيع INV-2026-0007».
+  static String entryLabel(CustomerStatementEntry entry) {
+    final String base = entry.hasDescription
+        ? entry.description!.trim()
+        : _typeLabel(entry.type);
+    final String? reference = entry.reference?.trim();
+    if (reference == null || reference.isEmpty || base.contains(reference)) {
+      return base;
+    }
+    return '$base $reference';
   }
 
   static String _typeLabel(String type) {
