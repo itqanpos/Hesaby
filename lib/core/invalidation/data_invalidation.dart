@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/cash/presentation/providers/cash_providers.dart';
 import '../../features/inventory/presentation/providers/inventory_providers.dart';
 import '../../features/reports/presentation/providers/reports_providers.dart';
 import '../../features/sales/presentation/providers/sales_providers.dart';
@@ -64,6 +65,8 @@ abstract final class DataInvalidation {
     ref.invalidate(profitLossProvider);
     ref.invalidate(stockValuationProvider);
     ref.invalidate(deadStockProvider);
+
+    _afterCashMovement(ref);
   }
 
   // ---------------------------------------------------------------------------
@@ -96,6 +99,8 @@ abstract final class DataInvalidation {
     ref.invalidate(customerAgingProvider);
     ref.invalidate(topCustomersProvider);
     ref.invalidate(salesProvider);
+
+    _afterCashMovement(ref);
   }
 
   // ---------------------------------------------------------------------------
@@ -111,5 +116,22 @@ abstract final class DataInvalidation {
     ref.invalidate(payablesProvider);
     ref.invalidate(supplierAgingProvider);
     ref.invalidate(profitLossProvider);
+
+    _afterCashMovement(ref);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cash
+  // ---------------------------------------------------------------------------
+
+  /// After anything that moves money in or out of an account.
+  ///
+  /// الخزنة caches its balance and its movement list. Without this, recording a
+  /// supplier payment and then opening الخزنة in the same session showed the
+  /// old, higher balance with no payment line until a full page reload, which
+  /// invites paying the same supplier twice.
+  static void _afterCashMovement(WidgetRef ref) {
+    ref.invalidate(cashOverviewProvider);
+    ref.invalidate(cashTransactionsProvider);
   }
 }

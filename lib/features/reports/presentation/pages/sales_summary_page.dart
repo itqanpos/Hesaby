@@ -128,7 +128,9 @@ class _SalesSummaryPageState extends ConsumerState<SalesSummaryPage> {
               label: 'نسبة المرتجعات',
               value: summary.totalSales > 0
                   ? _ratio(summary.returnTotal / summary.totalSales)
-                  : '—',
+                  : (summary.returnCount > 0
+                      ? 'مرتجعات بدون مبيعات'
+                      : '—'),
             ),
           ],
         ),
@@ -214,6 +216,15 @@ class _SummaryBody extends StatelessWidget {
           subtitle: 'من '
               '${AppFormatters.integer(summary.confirmedCount)} فاتورة مؤكدة',
         ),
+        if (summary.returnsExceedSales) ...<Widget>[
+          const SizedBox(height: 8),
+          _WarningNote(
+            'المرتجعات أكبر من المبيعات في هذه الفترة '
+            '(${AppFormatters.money(summary.returnTotal)} مرتجعات مقابل '
+            '${AppFormatters.money(summary.totalSales)} مبيعات)، '
+            'فصافي المبيعات سالب.',
+          ),
+        ],
         const SizedBox(height: 12),
         _StatsGrid(summary: summary),
         const SizedBox(height: 16),
@@ -268,11 +279,53 @@ class _SummaryBody extends StatelessWidget {
               'نسبة المرتجعات',
               summary.totalSales > 0
                   ? _ratio(summary.returnTotal / summary.totalSales)
-                  : '—',
+                  : (summary.returnCount > 0
+                      ? 'مرتجعات بدون مبيعات'
+                      : '—'),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// A plain warning strip: the numbers above are real, and they are bad.
+class _WarningNote extends StatelessWidget {
+  const _WarningNote(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 18,
+            color: scheme.onErrorContainer,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onErrorContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

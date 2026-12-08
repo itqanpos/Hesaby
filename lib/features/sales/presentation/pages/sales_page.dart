@@ -751,13 +751,17 @@ class _SaleCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
-                        Row(
+                        // A Wrap, not a Row: at 360 the payment badge used to
+                        // overflow the card and get clipped to «ير مدفوعة».
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: <Widget>[
                             Text(
                               AppFormatters.dateTime(sale.saleDate),
                               style: theme.textTheme.bodySmall,
                             ),
-                            const SizedBox(width: 12),
                             Text(
                               AppFormatters.money(sale.total),
                               style: theme.textTheme.titleSmall?.copyWith(
@@ -765,15 +769,13 @@ class _SaleCard extends StatelessWidget {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            if (sale.isUnpaid) ...<Widget>[
-                              const SizedBox(width: 8),
+                            if (sale.isUnpaid)
                               _PaymentBadge(
                                 label: 'غير مدفوعة',
                                 background: scheme.errorContainer,
                                 foreground: scheme.onErrorContainer,
-                              ),
-                            ] else if (sale.isPartiallyPaid) ...<Widget>[
-                              const SizedBox(width: 8),
+                              )
+                            else if (sale.isPartiallyPaid)
                               _PaymentBadge(
                                 label: 'مدفوع جزئيًا '
                                     '(${AppFormatters.money(sale.amountDue)} '
@@ -781,7 +783,6 @@ class _SaleCard extends StatelessWidget {
                                 background: scheme.tertiaryContainer,
                                 foreground: scheme.onTertiaryContainer,
                               ),
-                            ],
                           ],
                         ),
                       ],

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
 
+import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/repositories/supplier_payment_repository_impl.dart';
@@ -63,6 +64,9 @@ class SupplierPaymentsNotifier
     if (purchaseId != null && purchaseId.isNotEmpty) {
       ref.invalidate(supplierPaymentsForPurchaseProvider(purchaseId));
     }
+    // The money left an account: الخزنة must not keep showing the old balance.
+    ref.invalidate(cashOverviewProvider);
+    ref.invalidate(cashTransactionsProvider);
 
     return created;
   }
@@ -73,6 +77,8 @@ class SupplierPaymentsNotifier
         .read(supplierPaymentRepositoryProvider)
         .deletePayment(paymentId);
     ref.invalidateSelf();
+    ref.invalidate(cashOverviewProvider);
+    ref.invalidate(cashTransactionsProvider);
   }
 
   String _requireCurrentCompanyId() {
