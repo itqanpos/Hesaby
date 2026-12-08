@@ -344,6 +344,32 @@ class SalesRemoteDataSource {
     return rows.map(SaleItemModel.fromMap).toList(growable: false);
   }
 
+  /// Every payment row of the given sales, with the timestamp so a statement
+  /// can print each payment as its own movement.
+  ///
+  /// Chunked like the other `.inFilter` callers so a customer with hundreds of
+  /// invoices cannot produce an oversized request.
+  Future<List<Map<String, dynamic>>> listSalePaymentsForSales(
+    List<String> saleIds,
+  ) async {
+    if (saleIds.isEmpty) return const <Map<String, dynamic>>[];
+    final SupabaseClient client = _requireClient();
+    const int chunkSize = 150;
+    final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+    for (int i = 0; i < saleIds.length; i += chunkSize) {
+      final int end = (i + chunkSize < saleIds.length)
+          ? i + chunkSize
+          : saleIds.length;
+      final List<Map<String, dynamic>> page = await client
+          .from('sale_payments')
+          .select('id, sale_id, amount, payment_method, reference, created_at')
+          .inFilter('sale_id', saleIds.sublist(i, end))
+          .order('created_at', ascending: true);
+      rows.addAll(page);
+    }
+    return rows;
+  }
+
   Future<List<SalePaymentModel>> listSalePayments(String saleId) async {
     final SupabaseClient client = _requireClient();
 

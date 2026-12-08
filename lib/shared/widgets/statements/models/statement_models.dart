@@ -385,10 +385,14 @@ class ComputedStatement {
   /// Recomputes the running balance from the statement's declared
   /// [StatementView.openingBalance].
   ///
-  /// Ordering rule (kept byte-for-byte identical to v14's legacy
-  /// implementation, see the class doc):
+  /// Ordering rule:
   /// 1. ascending by date,
-  /// 2. for the same date: descending by original index (LIFO).
+  /// 2. for the same instant: ascending by original index, so the order is
+  ///    stable and does not depend on List.sort being stable.
+  ///
+  /// The running balance is computed in this (chronological) order and the
+  /// screen renders [displayEntries], which is this list reversed. That makes
+  /// every row's balance the balance **after** that movement, newest first.
   factory ComputedStatement.from(StatementView source) {
     final List<_Indexed> indexed = <_Indexed>[];
     for (int i = 0; i < source.entries.length; i++) {
@@ -398,7 +402,7 @@ class ComputedStatement {
     indexed.sort((_Indexed a, _Indexed b) {
       final int byDate = a.entry.date.compareTo(b.entry.date);
       if (byDate != 0) return byDate;
-      return b.originalIndex.compareTo(a.originalIndex);
+      return a.originalIndex.compareTo(b.originalIndex);
     });
 
     double balance = source.openingBalance;
