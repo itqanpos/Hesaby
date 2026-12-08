@@ -37,11 +37,23 @@ abstract final class PdfReportBuilder {
 
     if (size != ReceiptPaperSize.a4) {
       // 🔴 طباعة حرارية: ملخص
+      // The receipt is one long page: grow it with the content instead of
+      // clipping everything past a fixed 250mm.
+      final int lineCount = document.sections.fold<int>(
+        0,
+        (int acc, ReportSection section) =>
+            acc +
+            (section.lines?.length ?? 0) +
+            (section.kpis?.length ?? 0) +
+            (section.table?.rows.length ?? 0),
+      );
+      final double heightMm =
+          (70 + lineCount * 7.5).clamp(150.0, 1200.0).toDouble();
       pdf.addPage(
         pw.Page(
           pageFormat: PdfPageFormat(
             80 * PdfPageFormat.mm,
-            250 * PdfPageFormat.mm,
+            heightMm * PdfPageFormat.mm,
             marginAll: 0,
           ),
           margin: const pw.EdgeInsets.all(6),
@@ -93,7 +105,7 @@ abstract final class PdfReportBuilder {
       _buildTitleBlock(document, style),
       pw.SizedBox(height: 12),
       for (int i = 0; i < document.sections.length; i++) ...<pw.Widget>[
-        _buildSection(document.sections[i], style),
+        ..._buildSectionWidgets(document.sections[i], style),
         if (i < document.sections.length - 1) pw.SizedBox(height: 14),
       ],
     ];
@@ -153,7 +165,12 @@ abstract final class PdfReportBuilder {
     );
   }
 
-  static pw.Widget _buildSection(
+  /// A section as a flat list of widgets.
+  ///
+  /// Flat, because `pw.MultiPage` can only break a page between the widgets it
+  /// is given. A table wrapped in a `Column` is one unbreakable block, and a
+  /// block taller than a page hangs the layout in release builds.
+  static List<pw.Widget> _buildSectionWidgets(
     ReportSection section,
     PrintStyleSettings style,
   ) {
@@ -198,13 +215,10 @@ abstract final class PdfReportBuilder {
     }
 
     if (section.table != null && section.table!.rows.isNotEmpty) {
-      children.add(_buildTable(section.table!, style));
+      children.addAll(_buildTableWidgets(section.table!, style));
     }
 
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-      children: children,
-    );
+    return children;
   }
 
   static pw.Widget _buildKpiGrid(
@@ -314,7 +328,17 @@ abstract final class PdfReportBuilder {
     );
   }
 
-  static pw.Widget _buildTable(
+  /// A table emitted one row at a time, with the column header repeated at the
+  /// top of every page the table runs onto.
+  ///
+  /// `pw.Table` cannot split across pages, and `pw.MultiPage` only notices an
+  /// unbreakable child that is too tall inside an `assert`. Release builds (the
+  /// deployed web app) have no asserts, so a long table made the layout loop
+  /// forever: the export future never completed and the print dialog spun with
+  /// no file. Rows are emitted one by one so the layout can break between them,
+  /// and the break is taken explicitly so a continuation page always starts with
+  /// the header instead of a bare row.
+  static List<pw.Widget> _buildTableWidgets(
     ReportTable table,
     PrintStyleSettings style,
   ) {
@@ -329,36 +353,66 @@ abstract final class PdfReportBuilder {
       columnWidths[i] = pw.FlexColumnWidth(flex);
     }
 
-    return pw.Table(
-      border: PdfSharedTable.border,
-      columnWidths: columnWidths,
-      children: <pw.TableRow>[
-        pw.TableRow(
-          decoration: PdfSharedTable.headerDecoration,
-          children: <pw.Widget>[
-            for (final String h in table.headers)
-              _cell(h,
-                  fontSize: fontSize,
-                  style: style,
-                  emphasized: true,
-                  center: true),
+    pw.Widget headerRow() => pw.Table(
+          border: PdfSharedTable.border,
+          columnWidths: columnWidths,
+          children: <pw.TableRow>[
+            pw.TableRow(
+              decoration: PdfSharedTable.headerDecoration,
+              children: <pw.Widget>[
+                for (final String h in table.headers)
+                  _cell(h,
+                      fontSize: fontSize,
+                      style: style,
+                      emphasized: true,
+                      center: true),
+              ],
+            ),
           ],
-        ),
-        for (int r = 0; r < table.rows.length; r++)
-          pw.TableRow(
-            decoration: PdfSharedTable.zebraDecoration(r.isOdd),
-            children: <pw.Widget>[
-              for (int i = 0; i < table.columnCount; i++)
-                _cell(
-                  i < table.rows[r].length ? table.rows[r][i] : '',
-                  fontSize: fontSize,
-                  style: style,
-                  center: i > 0,
-                ),
-            ],
-          ),
-      ],
-    );
+        );
+
+    pw.Widget bodyRow(int r) => pw.Table(
+          border: PdfSharedTable.border,
+          columnWidths: columnWidths,
+          children: <pw.TableRow>[
+            pw.TableRow(
+              decoration: PdfSharedTable.zebraDecoration(r.isOdd),
+              children: <pw.Widget>[
+                for (int i = 0; i < table.columnCount; i++)
+                  _cell(
+                    i < table.rows[r].length ? table.rows[r][i] : '',
+                    fontSize: fontSize,
+                    style: style,
+                    center: i > 0,
+                  ),
+              ],
+            ),
+          ],
+        );
+
+    // Rows per page, deliberately conservative: A4 height minus the page
+    // margins, the running page header and the footer, divided by a row that
+    // may wrap to two lines. Fewer rows than fit leaves white space at the
+    // bottom of a page; more rows would push a row past the break with no
+    // header above it.
+    const double usable = 662;
+    final double rowHeight = fontSize * 3.2;
+    final int perPage = (usable / rowHeight).floor().clamp(8, 40);
+    final int firstPageRows = (perPage * 0.7).floor();
+
+    final List<pw.Widget> widgets = <pw.Widget>[];
+    int row = 0;
+    bool first = true;
+    while (row < table.rows.length) {
+      final int take = first ? firstPageRows : perPage;
+      if (!first) widgets.add(pw.NewPage());
+      widgets.add(headerRow());
+      for (int i = 0; i < take && row < table.rows.length; i++, row++) {
+        widgets.add(bodyRow(row));
+      }
+      first = false;
+    }
+    return widgets;
   }
 
   static pw.Widget _cell(

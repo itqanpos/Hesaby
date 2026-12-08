@@ -21,19 +21,34 @@ abstract final class PdfSharedFonts {
   static Future<pw.Font>? _regularFuture;
   static Future<pw.Font>? _boldFuture;
 
+  /// How long an export waits for a font from the network when the bundled
+  /// file is missing. Without a bound, a stalled download leaves the export
+  /// future pending and the print dialog spins forever.
+  static const Duration networkTimeout = Duration(seconds: 10);
+
   static Future<pw.ThemeData> loadTheme() async {
     final pw.Font regular = await _regular();
     final pw.Font bold = await _bold();
-    return pw.ThemeData.withFont(base: regular, bold: bold);
+    // The italic slots are set too: without them any italic run (the footer's
+    // thank-you line) falls back to Helvetica, which has no Arabic glyphs.
+    return pw.ThemeData.withFont(
+      base: regular,
+      bold: bold,
+      italic: regular,
+      boldItalic: bold,
+    );
   }
 
   static Future<pw.Font> _regular() => _regularFuture ??=
-      _loadBundledOr('Cairo-Regular.ttf', PdfGoogleFonts.cairoRegular);
+      _load('Cairo-Regular.ttf', PdfGoogleFonts.cairoRegular);
 
-  static Future<pw.Font> _bold() => _boldFuture ??=
-      _loadBundledOr('Cairo-Bold.ttf', PdfGoogleFonts.cairoBold);
+  static Future<pw.Font> _bold() =>
+      _boldFuture ??= _load('Cairo-Bold.ttf', PdfGoogleFonts.cairoBold);
 
-  static Future<pw.Font> _loadBundledOr(
+  /// The bundled font first, so printing never depends on the network; the
+  /// downloadable font is a bounded fallback and Helvetica the last resort.
+  /// This never throws, so the caller can never hang on a font.
+  static Future<pw.Font> _load(
     String fileName,
     Future<pw.Font> Function() fallback,
   ) async {
@@ -41,7 +56,12 @@ abstract final class PdfSharedFonts {
       final ByteData data = await rootBundle.load('assets/fonts/$fileName');
       return pw.Font.ttf(data);
     } on Object {
-      return fallback();
+      // Not bundled in this build. Fall through to the network.
+    }
+    try {
+      return await fallback().timeout(networkTimeout);
+    } on Object {
+      return pw.Font.helvetica();
     }
   }
 }
