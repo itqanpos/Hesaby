@@ -41,8 +41,6 @@ class PriceQuotePage extends ConsumerStatefulWidget {
 class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
   final Map<String, TextEditingController> _priceControllers =
       <String, TextEditingController>{};
-  final Map<String, TextEditingController> _qtyControllers =
-      <String, TextEditingController>{};
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _customerController = TextEditingController();
 
@@ -67,9 +65,6 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
     for (final TextEditingController controller in _priceControllers.values) {
       controller.dispose();
     }
-    for (final TextEditingController controller in _qtyControllers.values) {
-      controller.dispose();
-    }
     super.dispose();
   }
 
@@ -79,10 +74,10 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
     setState(() => _search = next);
   }
 
-  /// Creates one price / quantity field per active product that does not have
-  /// one yet. Prices start at the catalog selling price and quantities at one,
-  /// so the sheet opens as a complete price list, and a product added in
-  /// another tab gets its field the next time the catalog reloads.
+  /// Creates one price field per active product that does not have one yet.
+  /// Prices start at the catalog selling price, so the sheet opens as a
+  /// complete price list, and a product added in another tab gets its field the
+  /// next time the catalog reloads.
   void _seed(List<Product> products) {
     bool added = false;
     for (final Product product in products) {
@@ -90,7 +85,6 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
       if (_priceControllers.containsKey(product.id)) continue;
       _priceControllers[product.id] =
           TextEditingController(text: _moneyText(product.sellingPrice));
-      _qtyControllers[product.id] = TextEditingController(text: '1');
       added = true;
     }
     if (!added || !mounted) return;
@@ -100,7 +94,6 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
   void _resetPrices(List<Product> products) {
     for (final Product product in products) {
       _priceControllers[product.id]?.text = _moneyText(product.sellingPrice);
-      _qtyControllers[product.id]?.text = '1';
     }
     setState(() {});
   }
@@ -119,7 +112,8 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
           productId: product.id,
           name: product.name,
           unitName: unitNames[product.defaultUnitId] ?? '',
-          quantity: _parseQuantity(_qtyControllers[product.id]?.text),
+          // The quote is a price list: one line per product, no quantity.
+          quantity: 1,
           price: Money.tryParse(_priceControllers[product.id]?.text) ??
               Money.zero,
           minPrice: _moneyOrNull(product.minSellingPrice),
@@ -253,6 +247,7 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
               ),
               if (invalid.isNotEmpty)
                 _InvalidBanner(count: invalid.length, first: invalid.first),
+              const _QuoteTableHeader(),
               Expanded(
                 child: ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -265,7 +260,6 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
                       product: product,
                       line: linesById[product.id],
                       priceController: _priceControllers[product.id],
-                      quantityController: _qtyControllers[product.id],
                       onChanged: () => setState(() {}),
                     );
                   },
@@ -276,15 +270,6 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
         },
       ),
     );
-  }
-
-  static double _parseQuantity(String? raw) {
-    if (raw == null) return 0;
-    final String text = raw.trim().replaceAll(',', '.');
-    if (text.isEmpty) return 0;
-    final double? value = double.tryParse(text);
-    if (value == null || value.isNaN || value.isInfinite) return 0;
-    return value < 0 ? 0 : value;
   }
 
   static Money? _moneyOrNull(double? value) =>
@@ -359,7 +344,6 @@ class _QuoteHeader extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'الكمية صفر تستبعد الصنف من العرض. '
             'الأسعار تتحرك بين الحد الأدنى والأقصى المسجّلين لكل صنف.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
@@ -410,6 +394,42 @@ class _Stat extends StatelessWidget {
   }
 }
 
+/// Column labels for the quote list, so the screen reads as the same three
+/// columns as the printed quote: الصنف، الوحدة، السعر.
+class _QuoteTableHeader extends StatelessWidget {
+  const _QuoteTableHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final TextStyle? style = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      fontWeight: FontWeight.w700,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 6, 28, 2),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text('الصنف', textAlign: TextAlign.start, style: style),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 110,
+            child: Text('الوحدة', textAlign: TextAlign.center, style: style),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 130,
+            child: Text('السعر', textAlign: TextAlign.center, style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _InvalidBanner extends StatelessWidget {
   const _InvalidBanner({required this.count, required this.first});
 
@@ -455,14 +475,12 @@ class _QuoteRow extends StatelessWidget {
     required this.product,
     required this.line,
     required this.priceController,
-    required this.quantityController,
     required this.onChanged,
   });
 
   final Product product;
   final PriceQuoteLine? line;
   final TextEditingController? priceController;
-  final TextEditingController? quantityController;
   final VoidCallback onChanged;
 
   @override
@@ -502,30 +520,12 @@ class _QuoteRow extends StatelessWidget {
       onChanged: onChanged,
     );
 
-    final Widget quantityField = _NumberField(
-      controller: quantityController,
-      label: 'الكمية',
-      onChanged: onChanged,
-    );
-
-    final Widget lineTotal = Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        Text(
-          'الإجمالي',
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        Text(
-          current == null
-              ? '—'
-              : AppFormatters.money(current.lineTotal.toDouble()),
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
+    final Widget unit = Text(
+      current?.unitName.isNotEmpty == true ? current!.unitName : '—',
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodyMedium,
     );
 
     return Container(
@@ -559,15 +559,13 @@ class _QuoteRow extends StatelessWidget {
                   ),
                 const SizedBox(height: 8),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
-                    Expanded(child: priceField),
+                    Expanded(child: unit),
                     const SizedBox(width: 8),
-                    SizedBox(width: 92, child: quantityField),
+                    SizedBox(width: 120, child: priceField),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Align(alignment: AlignmentDirectional.centerEnd, child: lineTotal),
               ],
             );
           }
@@ -594,11 +592,9 @@ class _QuoteRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              SizedBox(width: 130, child: priceField),
-              const SizedBox(width: 8),
-              SizedBox(width: 92, child: quantityField),
+              SizedBox(width: 110, child: unit),
               const SizedBox(width: 12),
-              SizedBox(width: 120, child: lineTotal),
+              SizedBox(width: 130, child: priceField),
             ],
           );
         },
