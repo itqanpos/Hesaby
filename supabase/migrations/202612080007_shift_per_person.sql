@@ -176,9 +176,10 @@ begin
     return new;
   end if;
 
-  -- Only the two paths that are a shop transaction. Manual entries, transfers
-  -- and anything else keep working exactly as they did.
-  if new.source_type not in ('sale', 'sale_return') then
+  -- Every path that moves the shop's cash: a sale, a refund, and a manual
+  -- entry typed in الخزنة. Opening and closing a shift write no cash movement
+  -- at all, so nothing needs excluding for them.
+  if new.source_type not in ('sale', 'sale_return', 'manual') then
     return new;
   end if;
 
@@ -230,7 +231,7 @@ end;
 $$;
 
 comment on function public.trg_cash_transactions_require_open_shift() is
-  'Stamps a cash movement with the shift of the person who recorded it, and refuses the movement when that person has no shift open or has one open from an earlier day.';
+  'Stamps every cash movement (sale, refund, manual entry) with the shift of the person who recorded it, and refuses it when that person has no shift open or has one open from an earlier day.';
 
 drop trigger if exists trg_cash_transactions_require_open_shift on public.cash_transactions;
 
