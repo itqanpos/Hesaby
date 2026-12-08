@@ -92,6 +92,11 @@ class CashRepositoryImpl implements CashRepository {
     openingBalance: _requireDouble(m, 'opening_balance'), expectedClosingBalance: _optionalDouble(m, 'expected_closing_balance'),
     actualClosingBalance: _optionalDouble(m, 'actual_closing_balance'), difference: _optionalDouble(m, 'difference'),
     status: _requireString(m, 'status'), notes: _optionalString(m, 'notes'),
+    userId: _optionalString(m, 'user_id'),
+    businessDate: _optionalTimestamp(m, 'business_date'),
+    openingFloat: _optionalDouble(m, 'opening_float'),
+    countedCash: _optionalDouble(m, 'counted_cash'),
+    variance: _optionalDouble(m, 'variance'),
   );
 
   @override
@@ -175,11 +180,20 @@ class CashRepositoryImpl implements CashRepository {
   }
 
   @override
-  Future<Shift?> getActiveShift(String companyId) async {
+  Future<Shift?> getActiveShift(String companyId, String userId) async {
     try {
-      final row = await _remote.fetchActiveShift(companyId);
+      final row = await _remote.fetchActiveShift(companyId, userId);
       return row == null ? null : _mapShift(row);
     } catch (e, s) { throw _unknown(e, s, 'getActiveShift'); }
+  }
+
+  @override
+  Future<List<Shift>> listShifts(String companyId, DateTime day) async {
+    try {
+      final DateTime start = DateTime(day.year, day.month, day.day);
+      final rows = await _remote.fetchShiftsSince(companyId: companyId, since: start);
+      return [for (final r in rows) _mapShift(r)];
+    } catch (e, s) { throw _unknown(e, s, 'listShifts'); }
   }
 
   @override
@@ -190,29 +204,34 @@ class CashRepositoryImpl implements CashRepository {
   }
 
   @override
-  Future<Shift> openShift({required String companyId, required String cashierId, String? branchId, required double openingBalance}) async {
+  Future<Shift> openShift({
+    required String companyId,
+    required String cashierId,
+    required String userId,
+    String? branchId,
+    required double openingBalance,
+  }) async {
     try {
-      return _mapShift(await _remote.insertShift(companyId: companyId, cashierId: cashierId, branchId: branchId, openingBalance: openingBalance));
+      return _mapShift(await _remote.insertShift(
+        companyId: companyId,
+        cashierId: cashierId,
+        userId: userId,
+        branchId: branchId,
+        openingBalance: openingBalance,
+      ));
     } catch (e, s) { throw _unknown(e, s, 'openShift'); }
   }
 
   @override
-  Future<Shift> closeShift({required String shiftId, required double actualClosingBalance, String? notes}) async {
+  Future<Shift> closeShift({required String shiftId, required double countedCash, String? notes}) async {
     try {
-      final current = await _remote.fetchShiftById(shiftId);
-      final opening = _requireDouble(current, 'opening_balance');
-      final openedAt = _requireTimestamp(current, 'opened_at');
-      final companyId = _requireString(current, 'company_id');
-      
-      final txRows = await _remote.fetchTransactions(companyId: companyId, shiftId: shiftId, fromDate: openedAt, limit: 10000);
-      double netMovement = 0;
-      for (var row in txRows) {
-        final dir = row['direction'] as String;
-        final amt = _parseNum(row['amount']);
-        netMovement += dir == 'in' ? amt : -amt;
-      }
-      final expected = opening + netMovement;
-      return _mapShift(await _remote.updateShiftClose(shiftId: shiftId, actualClosingBalance: actualClosingBalance, expectedClosingBalance: expected, notes: notes));
+      // The expected drawer and the variance are computed in one place, in the
+      // database, so the number on the report is the number that was stored.
+      return _mapShift(await _remote.closeShiftWithCount(
+        shiftId: shiftId,
+        countedCash: countedCash,
+        notes: notes,
+      ));
     } catch (e, s) { throw _unknown(e, s, 'closeShift'); }
   }
 

@@ -376,6 +376,14 @@ ReturnFailureType _classifyReturnPostgrest(supabase.PostgrestException error) {
   final String message = error.message.toLowerCase();
   final String full = error.toString().toLowerCase();
 
+  // The database refuses a cash refund that cannot join a shift of today.
+  if (message.contains('shift_previous_day_open') || full.contains('shift_previous_day_open')) {
+    return ReturnFailureType.shiftPreviousDayOpen;
+  }
+  if (message.contains('shift_required') || full.contains('shift_required')) {
+    return ReturnFailureType.shiftRequired;
+  }
+
   if (code == '23505') {
     return ReturnFailureType.invalidResponse;
   }

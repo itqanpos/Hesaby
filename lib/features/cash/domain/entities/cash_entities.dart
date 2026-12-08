@@ -153,6 +153,11 @@ class Shift extends Equatable {
     required this.openingBalance,
     required this.status,
     this.branchId,
+    this.userId,
+    this.businessDate,
+    this.openingFloat,
+    this.countedCash,
+    this.variance,
     this.closedAt,
     this.expectedClosingBalance,
     this.actualClosingBalance,
@@ -173,7 +178,36 @@ class Shift extends Equatable {
   final String status;
   final String? notes;
 
+  /// The person whose drawer this shift is. One open shift per person.
+  final String? userId;
+
+  /// The working day the shift belongs to (Africa/Cairo).
+  final DateTime? businessDate;
+
+  /// Cash in the drawer when the shift opened.
+  final double? openingFloat;
+
+  /// Cash the person counted at closing, typed by hand.
+  final double? countedCash;
+
+  /// counted - expected at closing. Positive means more cash than expected.
+  final double? variance;
+
   bool get isOpen => status == 'open';
+
+  /// True when this shift belongs to a day before [today], which means it must
+  /// be closed before any cash moves today.
+  bool isFromPreviousDay(DateTime today) {
+    final DateTime? day = businessDate;
+    if (day == null || !isOpen) {
+      return false;
+    }
+    return DateTime(day.year, day.month, day.day)
+        .isBefore(DateTime(today.year, today.month, today.day));
+  }
+
+  /// The drawer this shift started with.
+  double get float => openingFloat ?? openingBalance;
 
   @override
   List<Object?> get props => <Object?>[id, status];

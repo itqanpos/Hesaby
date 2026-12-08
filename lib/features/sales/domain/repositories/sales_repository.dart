@@ -149,6 +149,8 @@ enum SalesFailureType {
   unitNotFound,
   insufficientStock,
   invalidPayment,
+  shiftRequired,
+  shiftPreviousDayOpen,
   invalidResponse,
   unknown,
 }
@@ -235,6 +237,8 @@ enum ReturnFailureType {
   invalidStatusTransition,
   immutableConfirmedReturn,
   referenceNotFound,
+  shiftRequired,
+  shiftPreviousDayOpen,
   invalidResponse,
   unknown,
 }

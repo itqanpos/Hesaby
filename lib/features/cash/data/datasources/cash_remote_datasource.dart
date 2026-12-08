@@ -88,9 +88,34 @@ class CashRemoteDataSource {
     return await client.from('cash_transactions').select('account_id, direction, amount').eq('company_id', companyId);
   }
 
-  Future<Map<String, dynamic>?> fetchActiveShift(String companyId) async {
+  /// The open shift of one person. A drawer belongs to a person, so the
+  /// company alone is not enough to find it.
+  Future<Map<String, dynamic>?> fetchActiveShift(String companyId, String userId) async {
     final client = _requireClient();
-    return await client.from('shifts').select().eq('company_id', companyId).eq('status', 'open').order('opened_at', ascending: false).limit(1).maybeSingle();
+    return await client
+        .from('shifts')
+        .select()
+        .eq('company_id', companyId)
+        .eq('user_id', userId)
+        .eq('status', 'open')
+        .order('opened_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+  }
+
+  /// Every shift opened during one working day, open and closed.
+  Future<List<Map<String, dynamic>>> fetchShiftsSince({
+    required String companyId,
+    required DateTime since,
+  }) async {
+    final client = _requireClient();
+    return await client
+        .from('shifts')
+        .select()
+        .eq('company_id', companyId)
+        .gte('opened_at', since.toUtc().toIso8601String())
+        .order('opened_at', ascending: false)
+        .limit(200);
   }
 
   Future<Map<String, dynamic>> fetchShiftById(String shiftId) async {
@@ -98,15 +123,46 @@ class CashRemoteDataSource {
     return await client.from('shifts').select().eq('id', shiftId).single();
   }
 
-  Future<Map<String, dynamic>> insertShift({required String companyId, required String cashierId, String? branchId, required double openingBalance}) async {
+  Future<Map<String, dynamic>> insertShift({
+    required String companyId,
+    required String cashierId,
+    required String userId,
+    String? branchId,
+    required double openingBalance,
+  }) async {
     final client = _requireClient();
+    final DateTime now = DateTime.now();
+    final DateTime day = DateTime(now.year, now.month, now.day);
     return await client.from('shifts').insert({
       'company_id': companyId,
       'cashier_id': cashierId,
+      'user_id': userId,
       'branch_id': branchId,
       'opening_balance': openingBalance,
+      'opening_float': openingBalance,
+      'business_date': '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}',
       'status': 'open',
     }).select().single();
+  }
+
+  /// Closing goes through the database so the expected drawer, the counted
+  /// cash and the variance are written in one place, together.
+  Future<Map<String, dynamic>> closeShiftWithCount({
+    required String shiftId,
+    required double countedCash,
+    String? notes,
+  }) async {
+    final client = _requireClient();
+    final dynamic res = await client.rpc('close_shift_with_count', params: <String, dynamic>{
+      'p_shift_id': shiftId,
+      'p_counted_cash': countedCash,
+      'p_notes': notes,
+    });
+    if (res is Map<String, dynamic>) return res;
+    if (res is List<dynamic> && res.isNotEmpty && res.first is Map<String, dynamic>) {
+      return res.first as Map<String, dynamic>;
+    }
+    throw const CashException(type: CashFailureType.invalidResponse, cause: 'close_shift_with_count returned no row.');
   }
 
   Future<Map<String, dynamic>> updateShiftClose({required String shiftId, required double actualClosingBalance, required double expectedClosingBalance, String? notes}) async {

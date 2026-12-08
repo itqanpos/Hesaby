@@ -26,6 +26,7 @@ import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../domain/entities/receipt.dart';
 import '../providers/printer_providers.dart';
 import '../state/pos_providers.dart';
@@ -278,6 +279,20 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     required CompanyContextState contextState,
     required String branchId,
   }) async {
+    // A cash leg is money in the drawer, and the drawer belongs to a person
+    // and to a day. Ask for the shift before anything is written.
+    final bool hasCashLeg = !_isCredit &&
+        _payments.any((PosPaymentEntry e) => e.method == 'cash');
+    if (hasCashLeg) {
+      final bool ready = await ensureShiftReadyForCash(context, ref);
+      if (!ready || !mounted) {
+        if (mounted) {
+          setState(() => _isSubmitting = false);
+        }
+        return;
+      }
+    }
+
     final SalesNotifier notifier = ref.read(salesProvider.notifier);
     Sale? createdSale;
 
@@ -830,6 +845,10 @@ String posFailureMessageFor(SalesFailureType type) => switch (type) {
         'الرصيد غير كافٍ. يرجى تقليل الكمية أو تحديث المخزون.',
       SalesFailureType.invalidPayment =>
         'قيمة الدفع غير صحيحة. يرجى مراجعة المبلغ والطريقة.',
+      SalesFailureType.shiftRequired =>
+          'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
+      SalesFailureType.shiftPreviousDayOpen =>
+          'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.',
       SalesFailureType.unknown =>
