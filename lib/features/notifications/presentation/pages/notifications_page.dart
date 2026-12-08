@@ -1,0 +1,226 @@
+// lib/features/notifications/presentation/pages/notifications_page.dart
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/app_error.dart';
+import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../data/models/company_notification.dart';
+import '../providers/notifications_providers.dart';
+
+/// The notification inbox of the current company.
+class NotificationsPage extends ConsumerWidget {
+  const NotificationsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<List<CompanyNotification>> notificationsAsync =
+        ref.watch(notificationsProvider);
+
+    return AppShell(
+      appBar: AppBar(
+        title: const Text('الإشعارات'),
+        actions: <Widget>[
+          IconButton(
+            tooltip: 'تعليم الكل كمقروء',
+            icon: const Icon(Icons.done_all),
+            onPressed: () => _markAllRead(context, ref),
+          ),
+        ],
+      ),
+      body: PullToRefresh(
+        onRefresh: () => ref.read(notificationsProvider.notifier).refresh(),
+        child: notificationsAsync.when(
+          loading: () => const AppLoader(),
+          error: (Object error, StackTrace _) => AppErrorView(
+            title: 'تعذّر تحميل الإشعارات',
+            message: _errorMessage(error),
+            retryLabel: 'إعادة المحاولة',
+            onRetry: () => ref.read(notificationsProvider.notifier).refresh(),
+          ),
+          data: (List<CompanyNotification> notifications) {
+            if (notifications.isEmpty) {
+              return const AppEmptyView(
+                icon: Icons.notifications_none,
+                title: 'لا توجد إشعارات',
+                message: 'ستظهر هنا تنبيهات المخزون والفواتير الآجلة '
+                    'وقرب انتهاء الاشتراك.',
+              );
+            }
+            return ListView.separated(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: notifications.length,
+              separatorBuilder: (BuildContext _, int __) =>
+                  const Divider(height: 1),
+              itemBuilder: (BuildContext context, int index) =>
+                  _NotificationTile(
+                notification: notifications[index],
+                onTap: () => _open(context, ref, notifications[index]),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _markAllRead(BuildContext context, WidgetRef ref) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      final int marked =
+          await ref.read(notificationsProvider.notifier).markAllRead();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              marked > 0 ? 'تم تعليم $marked إشعار كمقروء.' : 'كل الإشعارات مقروءة.',
+            ),
+          ),
+        );
+    } on Object {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('تعذّر تعليم الإشعارات كمقروءة.')),
+        );
+    }
+  }
+
+  /// Marks the row read and opens the screen it points at, when it has one.
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref,
+    CompanyNotification notification,
+  ) async {
+    if (!notification.isRead) {
+      await ref.read(notificationsProvider.notifier).markRead(notification.id);
+    }
+    if (!context.mounted) return;
+
+    final String? routeName = _routeName(notification.route);
+    if (routeName == null) return;
+    context.pushNamed(routeName);
+  }
+
+  /// The notification stores the app route *name*, so a screen that is renamed
+  /// or removed only loses the jump instead of breaking the inbox.
+  static String? _routeName(String? route) {
+    switch (route) {
+      case 'inventory':
+        return AppRouter.inventoryName;
+      case 'sales':
+        return AppRouter.salesName;
+      case 'subscription':
+        return AppRouter.subscriptionName;
+      default:
+        return null;
+    }
+  }
+
+  static String _errorMessage(Object error) {
+    final String text = error.toString();
+    if (text.contains('PGRST202') ||
+        text.contains('Could not find the function') ||
+        text.contains('does not exist')) {
+      return 'الإشعارات غير مفعّلة على قاعدة البيانات بعد. '
+          'لازم تتشغّل migration 202612080001 مرة واحدة.';
+    }
+    return 'تعذّر تحميل الإشعارات. اسحب لأسفل للمحاولة مرة أخرى.';
+  }
+}
+
+// ============================================================================
+// Row
+// ============================================================================
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({required this.notification, required this.onTap});
+
+  final CompanyNotification notification;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final Color accent = _accent(scheme, notification.severity);
+    final bool unread = !notification.isRead;
+
+    return ListTile(
+      onTap: onTap,
+      leading: CircleAvatar(
+        radius: 20,
+        backgroundColor: accent.withValues(alpha: 0.12),
+        child: Icon(_icon(notification.type), color: accent, size: 20),
+      ),
+      title: Text(
+        notification.title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: unread ? FontWeight.w800 : FontWeight.w500,
+        ),
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (notification.body != null && notification.body!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(notification.body!, style: theme.textTheme.bodySmall),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              AppFormatters.relative(notification.createdAt),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+      trailing: unread
+          ? Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: scheme.error,
+                shape: BoxShape.circle,
+              ),
+            )
+          : null,
+    );
+  }
+
+  static Color _accent(ColorScheme scheme, NotificationSeverity severity) {
+    switch (severity) {
+      case NotificationSeverity.critical:
+        return scheme.error;
+      case NotificationSeverity.warning:
+        return const Color(0xFFB26A00);
+      case NotificationSeverity.info:
+        return scheme.primary;
+    }
+  }
+
+  static IconData _icon(String type) {
+    switch (type) {
+      case 'low_stock':
+        return Icons.inventory_2_outlined;
+      case 'out_of_stock':
+        return Icons.remove_shopping_cart_outlined;
+      case 'unpaid_sales':
+        return Icons.receipt_long_outlined;
+      case 'subscription_expiring':
+        return Icons.event_busy_outlined;
+      default:
+        return Icons.notifications_none;
+    }
+  }
+}

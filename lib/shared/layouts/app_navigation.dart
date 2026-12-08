@@ -59,6 +59,12 @@ const List<_NavSection> _sections = <_NavSection>[
         color: Color(0xFF0288D1),
       ),
       _NavDestination(
+        label: 'الإشعارات',
+        path: '/notifications',
+        icon: Icons.notifications_outlined,
+        color: Color(0xFFEF6C00),
+      ),
+      _NavDestination(
         label: 'نقطة البيع',
         path: '/pos',
         icon: Icons.point_of_sale_outlined,

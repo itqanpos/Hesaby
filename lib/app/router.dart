@@ -31,6 +31,7 @@ import '../features/inventory/presentation/pages/inventory_page.dart';
 import '../features/inventory/presentation/pages/stock_count_session_detail_page.dart';
 import '../features/inventory/presentation/pages/stock_count_sessions_page.dart';
 import '../features/inventory/presentation/pages/stock_movements_page.dart';
+import '../features/notifications/presentation/pages/notifications_page.dart';
 import '../features/pos/presentation/pages/pos_page.dart';
 import '../features/pos/presentation/pages/printer_settings_page.dart';
 import '../features/products/presentation/pages/categories_page.dart';
@@ -255,6 +256,9 @@ abstract final class AppRouter {
   static const String posPath = '/pos';
   static const String posName = 'pos';
 
+  static const String notificationsPath = '/notifications';
+  static const String notificationsName = 'notifications';
+
   static String? _featureFlagForPath(String path) {
     if (path.startsWith(posPath)) return 'pos';
     if (path.startsWith(inventoryPath)) return 'inventory';
@@ -461,6 +465,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.stockMovementsName,
         builder: (BuildContext context, GoRouterState state) =>
             const StockMovementsPage(),
+      ),
+      GoRoute(
+        path: AppRouter.notificationsPath,
+        name: AppRouter.notificationsName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const NotificationsPage(),
       ),
       GoRoute(
         path: AppRouter.stockCountSessionsPath,
