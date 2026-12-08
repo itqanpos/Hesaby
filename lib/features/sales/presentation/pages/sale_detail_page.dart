@@ -458,14 +458,14 @@ class _TotalsCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    // This card reports the invoice's own numbers. It used to derive a
-    // "previous balance" as `customer.balance - sale.total + sale.paidAmount`
-    // and show `sale.total + previousBalance` as "المطلوب". That derivation is
-    // wrong for any invoice that is not the customer's latest one (later sales
-    // and payments move the stored balance), and when the stored balance is
-    // stale it produced the impossible "رصيد سابق 30 + فاتورة 30 = المطلوب 0".
-    // The invoice's remaining amount and the customer's current balance are
-    // both shown as they are, so nothing here is inferred.
+    // This card shows the same six figures the printed receipt shows, in the
+    // same order and under the same labels, because a cashier holds the paper
+    // next to the screen. The previous balance is not inferred here: it is
+    // passed in, taken from the customer's ledger (see
+    // salePreviousBalanceProvider), so the two renderings cannot disagree.
+    // Deriving it from the stored customers.balance, which this card used to
+    // avoid and the receipt used to do, is wrong for any invoice that is not
+    // the customer's latest one.
     final Customer? accountOwner = customer;
     final double previous = previousBalance ?? 0;
     final bool hasPrevious = accountOwner != null && previous != 0;
