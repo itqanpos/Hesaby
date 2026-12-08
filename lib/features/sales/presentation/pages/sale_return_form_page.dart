@@ -21,7 +21,6 @@ import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
-import '../../../cash/presentation/widgets/shift_required_dialog.dart';
 import '../providers/sales_providers.dart';
 
 /// صفحة إنشاء مرتجع مستقل (Standalone Return).
@@ -228,15 +227,6 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
     if (companyId == null || branchId == null) {
       _snack('الشركة أو الفرع غير محدد.');
       return;
-    }
-
-    // A confirmed cash refund takes money out of the drawer, so it needs the
-    // shift that owns that drawer.
-    if (andConfirm && _refundMethod == RefundMethod.cash) {
-      final bool ready = await ensureOpenShiftForCash(context, ref);
-      if (!ready || !mounted) {
-        return;
-      }
     }
 
     setState(() => _isSubmitting = true);
@@ -573,8 +563,6 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
         ReturnFailureType.immutableConfirmedReturn =>
           'المرتجع المؤكد غير قابل للتعديل.',
         ReturnFailureType.referenceNotFound => 'أحد المراجع غير موجود.',
-        ReturnFailureType.shiftRequired =>
-            'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
         ReturnFailureType.invalidResponse => 'تعذّر قراءة البيانات.',
         ReturnFailureType.unknown => 'تعذّر إتمام العملية.',
       };
