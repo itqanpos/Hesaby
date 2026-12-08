@@ -226,19 +226,58 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then exit 1; fi
+          # The release APK has to carry the app's real key: an APK signed with
+          # a different key cannot be installed over an existing install. This
+          # step used to exit 1 with no message when the secret was missing.
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 is not set. The release APK must be signed with the app's release keystore (see docs/release-signing.md)."
+            exit 1
+          fi
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/upload-keystore.jks
+          if [ ! -s android/app/upload-keystore.jks ]; then
+            echo "::error::KEYSTORE_BASE64 did not decode into a keystore file."
+            exit 1
+          fi
+          echo "Keystore decoded ($(wc -c < android/app/upload-keystore.jks) bytes)."
+
+      - name: Read the key alias from the keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          # The alias is a property of the keystore, not a separate secret: the
+          # file holds exactly one key, so read it from there. A second alias
+          # means somebody uploaded the wrong file, and guessing would sign the
+          # release with the wrong key.
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::KEYSTORE_PASSWORD is not set."
+            exit 1
+          fi
+          ALIASES=$(keytool -list -keystore android/app/upload-keystore.jks \
+              -storepass "$KEYSTORE_PASSWORD" 2>/dev/null \
+            | awk -F, '/PrivateKeyEntry/ {print $1}' \
+            | sed 's/^Alias name: //' | tr -d '[:space:]' | sort -u)
+          COUNT=$(printf '%s\n' "$ALIASES" | grep -c . || true)
+          if [ "$COUNT" -ne 1 ]; then
+            echo "::error::Expected exactly one key in the keystore, found $COUNT."
+            printf '%s\n' "$ALIASES"
+            exit 1
+          fi
+          echo "ALIAS=$ALIASES" >> "$GITHUB_ENV"
+          echo "Alias read from the keystore: $ALIASES"
 
       - name: Create key.properties
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
+          if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::KEYSTORE_PASSWORD and KEY_PASSWORD must both be set."
+            exit 1
+          fi
           cat > android/key.properties <<EOF
           storePassword=$KEYSTORE_PASSWORD
           keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
+          keyAlias=$ALIAS
           storeFile=upload-keystore.jks
           EOF
 
@@ -329,6 +368,43 @@ jobs:
           cp "build/app/outputs/flutter-apk/app-$BUILD_TYPE.apk" "build/apk/$APK_NAME"
           echo "APK_NAME=$APK_NAME" >> $GITHUB_ENV
 
+      - name: Verify the APK carries the release key
+        if: ${{ (github.event.inputs.build_type || 'release') == 'release' }}
+        env:
+          # SHA-256 of the app's release certificate. This is public: it is in
+          # every APK that shipped. It is pinned here so a changed or rotated
+          # keystore fails the build instead of quietly shipping an APK that no
+          # installed app can update over. Change it only when the key is
+          # rotated on purpose, in the same commit.
+          EXPECTED_SHA256: "13202bf55b32e7064f42c8fcfd33f109625c5918a7c539162278afe0fcd131cd"
+        run: |
+          set -euo pipefail
+          APK="build/apk/$APK_NAME"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER=$(find "$SDK/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$APKSIGNER" ]; then
+            APKSIGNER=$(find /usr/local/lib/android -maxdepth 4 -name apksigner -type f 2>/dev/null | sort -V | tail -1 || true)
+          fi
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found; cannot prove the APK is release-signed."
+            exit 1
+          fi
+
+          CERTS=$("$APKSIGNER" verify --print-certs "$APK")
+          echo "$CERTS"
+
+          if echo "$CERTS" | grep -q 'CN=Android Debug'; then
+            echo "::error::The release APK is DEBUG-signed. It cannot update an installed app and must not be published."
+            exit 1
+          fi
+
+          ACTUAL=$(echo "$CERTS" | sed -n 's/.*certificate SHA-256 digest: *//p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          if [ "$ACTUAL" != "$EXPECTED_SHA256" ]; then
+            echo "::error::The APK is signed with $ACTUAL, not the app's release key ($EXPECTED_SHA256). A different key cannot update an installed app."
+            exit 1
+          fi
+          echo "Signed with the release key: $ACTUAL"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -338,6 +414,9 @@ jobs:
           if-no-files-found: error
 
       - name: Clear old assets from "apk-latest"
+        # Only main publishes: a build from a branch must never replace the APK
+        # people download.
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -358,6 +437,7 @@ jobs:
           fi
 
       - name: Publish to "apk-latest" release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
@@ -367,7 +447,7 @@ jobs:
             **Build #${{ github.run_number }}**
             - Commit: `${{ github.sha }}`
             - Built from: `${{ github.ref_name }}`
-            - Signed with: release keystore (stable signature)
+            - Signed with: the app's release key, SHA-256 `13:20:2B:F5:5B:32:E7:06:4F:42:C8:FC:FD:33:F1:09:62:5C:59:18:A7:C5:39:16:22:78:AF:E0:FC:D1:31:CD`
             - Target: Android ARM64 + ARMv7
           files: build/apk/*.apk
           make_latest: true
