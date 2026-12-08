@@ -15,6 +15,7 @@ import '../../../products/domain/entities/unit.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 
 /// Opens the "create sale return" dialog for [sale].
@@ -230,6 +231,14 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
     if (branchId == null) {
       setState(() => _serverFailure = ReturnFailureType.unauthorized);
       return;
+    }
+
+    // A confirmed cash refund takes money out of the drawer.
+    if (andConfirm && _refundMethod == RefundMethod.cash) {
+      final bool ready = await ensureShiftReadyForCash(context, ref);
+      if (!ready || !mounted) {
+        return;
+      }
     }
 
     setState(() {
@@ -851,6 +860,8 @@ String _failureMessageFor(ReturnFailureType type) {
       return 'لا يمكن تعديل مرتجع مؤكد (باستثناء الملاحظات).';
     case ReturnFailureType.referenceNotFound:
       return 'أحد البنود المرجعية غير موجود.';
+    case ReturnFailureType.shiftRequired: return 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
+    case ReturnFailureType.shiftPreviousDayOpen: return 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
     case ReturnFailureType.invalidResponse:
       return 'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.';
     case ReturnFailureType.unknown:

@@ -97,8 +97,9 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
   @override
   Future<Shift?> build() async {
     final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
-    if (companyId == null) return null;
-    return ref.read(cashRepositoryProvider).getActiveShift(companyId);
+    final String? userId = ref.watch(currentMemberProvider.select((m) => m.valueOrNull?.userId));
+    if (companyId == null || userId == null) return null;
+    return ref.read(cashRepositoryProvider).getActiveShift(companyId, userId);
   }
   Future<void> refresh() async {
     ref.invalidateSelf();
@@ -110,14 +111,20 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
     final member = ref.read(currentMemberProvider).valueOrNull;
     if (member == null) throw const CashException(type: CashFailureType.unauthorized, cause: 'No member');
     final branchId = ref.read(companyContextProvider).currentBranch?.id;
-    final shift = await ref.read(cashRepositoryProvider).openShift(companyId: companyId, cashierId: member.id, branchId: branchId, openingBalance: openingBalance);
+    final shift = await ref.read(cashRepositoryProvider).openShift(
+      companyId: companyId,
+      cashierId: member.id,
+      userId: member.userId,
+      branchId: branchId,
+      openingBalance: openingBalance,
+    );
     await refresh();
     return shift;
   }
-  Future<Shift> closeShift({required double actualClosingBalance, String? notes}) async {
+  Future<Shift> closeShift({required double countedCash, String? notes}) async {
     final current = state.valueOrNull;
     if (current == null) throw const CashException(type: CashFailureType.notFound, cause: 'No active shift');
-    final shift = await ref.read(cashRepositoryProvider).closeShift(shiftId: current.id, actualClosingBalance: actualClosingBalance, notes: notes);
+    final shift = await ref.read(cashRepositoryProvider).closeShift(shiftId: current.id, countedCash: countedCash, notes: notes);
     await refresh();
     ref.invalidate(cashOverviewProvider);
     ref.invalidate(cashTransactionsProvider);
@@ -125,6 +132,14 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
   }
 }
 final activeShiftProvider = AsyncNotifierProvider<ActiveShiftNotifier, Shift?>(ActiveShiftNotifier.new);
+
+/// Every shift opened today, open and closed: the screen that answers «كل
+/// مندوب معاه كام، وقفل إزاي».
+final todayShiftsProvider = FutureProvider<List<Shift>>((ref) async {
+  final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
+  if (companyId == null) return const <Shift>[];
+  return ref.read(cashRepositoryProvider).listShifts(companyId, DateTime.now());
+});
 
 final shiftByIdProvider = FutureProvider.family<Shift, String>((ref, String id) async {
   return ref.read(cashRepositoryProvider).getShiftById(id);

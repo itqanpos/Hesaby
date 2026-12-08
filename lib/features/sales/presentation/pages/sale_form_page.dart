@@ -20,6 +20,7 @@ import '../../domain/entities/sale_entities.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../../domain/sale_totals.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 
 /// Sale form page — creates or edits a draft sale.
@@ -329,6 +330,15 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
             SalePayment(amount: paidAmount, method: _paymentMethod),
           ]
         : const <SalePayment>[];
+
+    // A cash sale is money in the drawer, and the drawer belongs to a person
+    // and to a day. Ask for the shift here, before anything is written.
+    if (paidAmount > 0 && _paymentMethod == 'cash') {
+      final bool ready = await ensureShiftReadyForCash(context, ref);
+      if (!ready || !mounted) {
+        return;
+      }
+    }
 
     setState(() => _isSubmitting = true);
 
@@ -1180,6 +1190,10 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'الرصيد غير كافٍ. لا يمكن إتمام الفاتورة.',
       SalesFailureType.invalidPayment =>
         'المبلغ المدفوع أكبر من إجمالي الفاتورة.',
+      SalesFailureType.shiftRequired =>
+          'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
+      SalesFailureType.shiftPreviousDayOpen =>
+          'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
       SalesFailureType.invalidResponse =>
         'القيم المُدخلة غير صحيحة. يرجى التحقق من الكميات والأسعار.',
       SalesFailureType.unknown =>

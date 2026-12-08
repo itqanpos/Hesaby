@@ -59,17 +59,23 @@ abstract interface class CashRepository {
     required CashCategoryKind kind,
   });
 
-  Future<Shift?> getActiveShift(String companyId);
+  Future<Shift?> getActiveShift(String companyId, String userId);
+
+  /// Every shift of one working day, open and closed, newest first.
+  Future<List<Shift>> listShifts(String companyId, DateTime day);
   Future<Shift> getShiftById(String shiftId);
   Future<Shift> openShift({
     required String companyId,
     required String cashierId,
+    required String userId,
     String? branchId,
     required double openingBalance,
   });
+  /// Closes a shift with the cash the person counted. The database stores the
+  /// variance against the expected drawer; nothing is auto-closed.
   Future<Shift> closeShift({
     required String shiftId,
-    required double actualClosingBalance,
+    required double countedCash,
     String? notes,
   });
 }

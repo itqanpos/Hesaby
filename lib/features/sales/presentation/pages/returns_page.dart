@@ -1179,6 +1179,8 @@ String _failureMessage(ReturnFailureType type) {
       return 'المرتجع المؤكد غير قابل للتعديل.';
     case ReturnFailureType.referenceNotFound:
       return 'أحد المراجع غير موجود.';
+    case ReturnFailureType.shiftRequired: return 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
+    case ReturnFailureType.shiftPreviousDayOpen: return 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
     case ReturnFailureType.invalidResponse:
       return 'تعذّر قراءة البيانات.';
     case ReturnFailureType.unknown:

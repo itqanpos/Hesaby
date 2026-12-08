@@ -35,7 +35,7 @@ class _CloseShiftDialogState extends ConsumerState<_CloseShiftDialog> {
     final actual = double.tryParse(_actualController.text.trim()) ?? 0;
     setState(() { _isSubmitting = true; _error = null; });
     try {
-      final closed = await ref.read(activeShiftProvider.notifier).closeShift(actualClosingBalance: actual, notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim());
+      final closed = await ref.read(activeShiftProvider.notifier).closeShift(countedCash: actual, notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim());
       if (!mounted) return;
       Navigator.of(context).pop(closed);
     } on CashException catch (e) {
