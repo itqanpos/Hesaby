@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/logger.dart';
+import 'platform/notification_channel.dart';
 import 'platform/web_push_platform.dart';
 import 'push_config.dart';
 
@@ -99,6 +100,9 @@ class PushService {
           await Firebase.initializeApp();
         }
       }
+      // Android drops a push that names a channel the app never created,
+      // so the channel exists before the first token is even registered.
+      await ensureNotificationChannel();
       _initialised = true;
       AppLogger.info('Firebase initialised for push notifications.');
       return true;

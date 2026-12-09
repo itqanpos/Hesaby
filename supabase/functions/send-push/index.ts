@@ -143,10 +143,12 @@ function message(projectId: string, token: DeviceToken, row: NotificationRow) {
       },
       android: {
         priority: "high",
-        // No channel_id on purpose: the app has no custom channel yet, and
-        // naming a channel that does not exist only logs a warning on the
-        // device before FCM falls back to its default one.
-        notification: { sound: "default" },
+        // Must match alertsChannelId in the app
+        // (lib/core/push/platform/notification_channel_io.dart). The channel
+        // is created at app startup with importance high and the device's
+        // default sound; Android ignores the sound here and uses the
+        // channel's settings, so both halves have to agree.
+        notification: { channel_id: "hesaby_alerts", sound: "default" },
       },
       webpush: {
         fcm_options: { link: route ? `/${route.replace(/^\/+/, "")}` : "/" },
