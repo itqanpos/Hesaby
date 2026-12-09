@@ -15,6 +15,10 @@ select t.tgname,
    and not t.tgisinternal
  order by t.tgname;
 
+-- 1b) The guard function that is actually installed, so you can see which
+--     source types it refuses (sale, sale_return, manual, customer_payment).
+select pg_get_functiondef('public.trg_cash_transactions_require_open_shift()'::regprocedure) as guard_function;
+
 -- 2) A guard switch left on at database or role level would silently turn the
 --    guard off for every insert. Expect zero rows.
 select d.setdatabase, d.setrole, d.setconfig

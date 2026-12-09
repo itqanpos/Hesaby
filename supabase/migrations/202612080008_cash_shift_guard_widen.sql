@@ -19,12 +19,14 @@
 --      cheque and "other" accounts are not drawer money; anything else
 --      (including a NULL type) is.
 --   2) A cash movement is attached to the person's open shift whenever there
---      is one, for every source type. Only the shop's interactive paths
---      (sale, sale_return, manual) are refused when there is no open shift or
---      the open shift is from an earlier day. A customer payment, a supplier
---      payment or any future cash source is attached when possible and is
---      never blocked, so a back-office entry cannot be stopped by a rule
---      about the drawer.
+--      is one, for every source type. The paths that take money across the
+--      counter are refused when there is no open shift or the open shift is
+--      from an earlier day: sale, sale_return, manual, and customer_payment
+--      (a cash collection is cash the cashier received, so it belongs to his
+--      shift exactly like a sale — the owner's decision on 2026-12-09).
+--      A supplier payment or any future cash source is attached when possible
+--      and is never blocked, so a back-office entry cannot be stopped by a
+--      rule about the drawer.
 --   3) A shift that still carries only the old cashier column can be found
 --      (user_id is null and cashier_id = the actor), so a shift opened before
 --      202612080007 does not make every movement unattached.
@@ -93,11 +95,13 @@ begin
     return new;
   end if;
 
-  -- The paths the shop refuses when nobody has a shift open: a sale, a refund
-  -- and a movement typed by hand in الخزنة. Everything else is attached when
-  -- there is an open shift and never blocked.
+  -- The paths the shop refuses when nobody has a shift open: a sale, a refund,
+  -- a movement typed by hand in الخزنة, and a cash collection from a customer
+  -- (the cashier received the cash, so it is his drawer). Everything else is
+  -- attached when there is an open shift and never blocked.
   v_must_refuse := new.source_type is null
-                   or new.source_type in ('sale', 'sale_return', 'manual');
+                   or new.source_type in ('sale', 'sale_return', 'manual',
+                                          'customer_payment');
 
   v_actor := coalesce(new.recorded_by, auth.uid());
   v_today := (now() at time zone 'Africa/Cairo')::date;
@@ -145,7 +149,7 @@ end;
 $$;
 
 comment on function public.trg_cash_transactions_require_open_shift() is
-  'Attaches every drawer cash movement to the open shift of the person who recorded it. Refuses a sale, a refund or a manual movement when that person has no shift open or has one open from an earlier day. Non-cash accounts and compensating movements are left alone.';
+  'Attaches every drawer cash movement to the open shift of the person who recorded it. Refuses a sale, a refund, a manual movement and a cash customer collection when that person has no shift open or has one open from an earlier day. Non-cash accounts and compensating movements are left alone.';
 
 -- Recreate the trigger itself, so the function above is the one in force even
 -- if the live database lost it.
