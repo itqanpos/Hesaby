@@ -20,9 +20,18 @@ select t.tgname,
 select pg_get_functiondef('public.trg_cash_transactions_require_open_shift()'::regprocedure) as guard_function;
 
 -- 2) A guard switch left on at database or role level would silently turn the
---    guard off for every insert. Expect zero rows.
-select d.setdatabase, d.setrole, d.setconfig
-  from pg_db_role_setting d;
+--    guard off for every insert. Expect zero rows, and expect the session
+--    value to be '(unset)'. After 202612080008 the guard reads the new key
+--    hesaby.cash_shift_guard_off, so an old value can no longer switch it off,
+--    but this shows whether one is still stored.
+select coalesce(current_setting('hesaby.cash_shift_guard', true), '(unset)')      as old_guard_switch,
+       coalesce(current_setting('hesaby.cash_shift_guard_off', true), '(unset)')  as new_guard_switch;
+
+select d.setdatabase, d.setrole, d.setconfig,
+       db.datname, ro.rolname
+  from pg_db_role_setting d
+  left join pg_database db on db.oid = d.setdatabase
+  left join pg_roles    ro on ro.oid = d.setrole;
 
 -- 3) Which source types actually reach the table, and how many are attached
 --    to a shift. `without_shift_today` is the number that matters right now.

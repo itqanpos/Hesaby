@@ -36,9 +36,11 @@
 --     category is touched.
 --   * Compensating movements (reversal_of is not null) are still exempt, so
 --     cancelling a sale or a return stays possible.
---   * The repair/import escape still works:
---         select set_config('hesaby.cash_shift_guard', 'off', true);
---     It is transaction-local on purpose; do not set it for a session.
+--   * The repair/import escape moves to a new key, so a value left behind on
+--     the old one can never switch the guard off again:
+--         select set_config('hesaby.cash_shift_guard_off', 'on', true);
+--     It is transaction-local on purpose; never set it on a database or a
+--     role, which is what happened here (see section 0).
 --   * Refusals keep the same codes and messages the app already maps
 --     (shift_required, shift_previous_day_open).
 --
@@ -47,6 +49,64 @@
 -- ============================================================================
 
 begin;
+
+-- ----------------------------------------------------------------------------
+-- 0) Report and clear a guard switch left on the database or on a role
+-- ----------------------------------------------------------------------------
+-- 202612080007 read `hesaby.cash_shift_guard`. A value stored with
+-- `alter database ... set` or `alter role ... set` applies to every new
+-- connection, so one forgotten line switches the guard off for everybody and
+-- every movement passes unstamped. That matches what the live test showed:
+-- both triggers enabled, a cash sale on a cash account, and shift_id NULL.
+-- The guard below reads a different key, so a leftover value is inert from now
+-- on; this block reports it and clears it as well.
+do $guc$
+declare
+  r       record;
+  v_found integer := 0;
+begin
+  raise notice 'this session: hesaby.cash_shift_guard = %',
+    coalesce(current_setting('hesaby.cash_shift_guard', true), '(unset)');
+
+  for r in
+    select d.setdatabase,
+           d.setrole,
+           d.setconfig,
+           db.datname,
+           ro.rolname
+      from pg_db_role_setting d
+      left join pg_database db on db.oid = d.setdatabase
+      left join pg_roles    ro on ro.oid = d.setrole
+     where exists (
+             select 1 from unnest(d.setconfig) c
+              where c like 'hesaby.cash_shift_guard=%'
+           )
+  loop
+    v_found := v_found + 1;
+    raise notice 'stored guard switch: database=% role=% setting=%',
+      coalesce(r.datname, '(all databases)'),
+      coalesce(r.rolname, '(all roles)'),
+      r.setconfig;
+
+    begin
+      if r.setdatabase <> 0 then
+        execute format('alter database %I reset hesaby.cash_shift_guard', r.datname);
+        raise notice 'cleared it on database %', r.datname;
+      end if;
+      if r.setrole <> 0 then
+        execute format('alter role %I reset hesaby.cash_shift_guard', r.rolname);
+        raise notice 'cleared it on role %', r.rolname;
+      end if;
+    exception when others then
+      raise notice 'could not clear it (%): %', sqlstate, sqlerrm;
+    end;
+  end loop;
+
+  if v_found = 0 then
+    raise notice 'no stored hesaby.cash_shift_guard on any database or role';
+  end if;
+end
+$guc$;
 
 create or replace function public.trg_cash_transactions_require_open_shift()
 returns trigger
@@ -69,8 +129,10 @@ begin
     return new;
   end if;
 
-  -- A repair or an import can stand the guard down for its own transaction.
-  if coalesce(current_setting('hesaby.cash_shift_guard', true), 'on') = 'off' then
+  -- A repair or an import can stand the guard down for its own transaction,
+  -- on a fresh key so a value left on the old one cannot switch it off:
+  --   select set_config('hesaby.cash_shift_guard_off', 'on', true);
+  if current_setting('hesaby.cash_shift_guard_off', true) = 'on' then
     return new;
   end if;
 
