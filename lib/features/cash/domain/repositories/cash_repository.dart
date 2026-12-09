@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../entities/cash_entities.dart';
 
 enum CashFailureType {
-  network, unauthorized, notFound, invalidInput, invalidResponse, unknown,
+  network, unauthorized, notFound, invalidInput, invalidResponse, shiftRequired, unknown,
 }
 
 @immutable

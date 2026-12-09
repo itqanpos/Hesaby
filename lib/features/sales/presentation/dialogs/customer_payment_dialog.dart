@@ -363,7 +363,10 @@ class _CustomerPaymentSheetState
 
                   if (displayError != null) ...<Widget>[
                     const SizedBox(height: 12),
-                    _ErrorBanner(message: displayError),
+                    if (_serverFailure == CustomerFailureType.shiftRequired)
+                      const CashShiftRequiredBanner()
+                    else
+                      _ErrorBanner(message: displayError),
                   ],
 
                   const SizedBox(height: 16),
@@ -694,6 +697,8 @@ String _failureMessageFor(CustomerFailureType type) {
       return 'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.';
     case CustomerFailureType.serverBusy:
       return 'الخادم مشغول الآن. انتظر لحظة ثم أعد المحاولة.';
+    case CustomerFailureType.shiftRequired:
+      return 'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.';
     case CustomerFailureType.unknown:
       return 'تعذّر تسجيل الدفعة. يرجى المحاولة مرة أخرى.';
   }

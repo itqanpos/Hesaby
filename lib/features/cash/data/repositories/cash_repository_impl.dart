@@ -250,7 +250,11 @@ class CashRepositoryImpl implements CashRepository {
 
   static CashException _unknown(Object e, StackTrace s, String op) {
     final desc = e.toString().toLowerCase();
-    final type = (desc.contains('socket') || desc.contains('network') || desc.contains('timeout')) ? CashFailureType.network : CashFailureType.unknown;
+    final type = desc.contains('shift_required')
+        ? CashFailureType.shiftRequired
+        : (desc.contains('socket') || desc.contains('network') || desc.contains('timeout'))
+            ? CashFailureType.network
+            : CashFailureType.unknown;
     AppLogger.error('Cash unknown error "$op".', e, s);
     return CashException(type: type, cause: e, stackTrace: s);
   }

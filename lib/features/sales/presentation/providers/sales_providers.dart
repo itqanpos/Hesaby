@@ -102,6 +102,11 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
     );
   }
 
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+
   Future<Customer> createCustomer({required String name, String? code, String? phone, String? email, String? address, String? notes}) async {
     final String companyId = _requireCurrentCompanyId();
     final Customer created = await ref.read(customerRepositoryProvider).createCustomer(
@@ -238,7 +243,9 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     final Sale created = await ref.read(salesRepositoryProvider).createSale(
       companyId: companyId, branchId: branchId, customerId: customerId, saleDate: saleDate, items: items, invoiceNumber: invoiceNumber, discount: discount, taxAmount: taxAmount, paidAmount: paidAmount, notes: notes, payments: payments,
     );
-    await _reload();
+    // The database write has succeeded. Don't turn a later list refresh into a
+    // failed create, which can make callers queue or retry the same sale.
+    ref.invalidateSelf();
     return created;
   }
 
@@ -252,11 +259,25 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     return updated;
   }
 
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+
   Future<Sale> confirmSale(String saleId) async {
     final Sale confirmed = await ref.read(salesRepositoryProvider).confirmSale(saleId);
     ref.invalidate(saleItemsProvider(saleId));
     _invalidateSaleReturns(saleId);
-    await _reload();
+    try {
+      await _reload();
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('Sale confirmed, but refreshing the sales list failed.', error, stackTrace);
+      throw SaleException(
+        type: SalesFailureType.refreshFailed,
+        cause: confirmed,
+        stackTrace: stackTrace,
+      );
+    }
     return confirmed;
   }
 

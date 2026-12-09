@@ -30,6 +30,7 @@ enum CustomerFailureType {
   invalidAmount,
   insufficientBalance,
   invalidResponse,
+  shiftRequired,
   unknown,
 }
 
@@ -152,6 +153,7 @@ enum SalesFailureType {
   invalidPayment,
   shiftRequired,
   shiftPreviousDayOpen,
+  refreshFailed,
   invalidResponse,
   unknown,
 }

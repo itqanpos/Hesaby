@@ -70,6 +70,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   /// على شيت لسه مفتوح — الزرار نفسه قافل أصلاً.
   bool _touchedPayment = false;
   SalesFailureType? _serverFailure;
+  Sale? _confirmedSale;
+  bool _refreshFailure = false;
+  bool _isRefreshingAfterSale = false;
 
   /// الباقي اللي بيرجع للعميل كاش في البيعة اللي بتتم دلوقتي.
   double _changeDue = 0;
@@ -351,6 +354,12 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       createdSale = sale;
 
       final Sale confirmed = await notifier.confirmSale(sale.id);
+      _confirmedSale = confirmed;
+      DataInvalidation.afterSale(ref);
+      ref.invalidate(activeShiftProvider);
+      ref.invalidate(cashOverviewProvider);
+      ref.invalidate(cashTransactionsProvider);
+      ref.invalidate(shiftTransactionsProvider);
 
       if (appliedToBalance > 0 && _cart.customerId != null) {
         final String method =
@@ -359,12 +368,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               customerId: _cart.customerId!,
               amount: appliedToBalance,
               method: method,
+              shiftId: method == 'cash' ? cashShiftId : null,
               notes: 'دفعة زيادة من فاتورة '
                   '${confirmed.invoiceNumber ?? confirmed.id}',
             );
       }
-
-      DataInvalidation.afterSale(ref);
 
       if (!mounted) return;
 
@@ -378,6 +386,18 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       ref.read(posCartProvider.notifier).reset();
       await _afterSubmit(receipt);
     } on SaleException catch (error) {
+      if (error.type == SalesFailureType.refreshFailed || _confirmedSale != null) {
+        _confirmedSale ??= error.cause is Sale ? error.cause! as Sale : null;
+        if (_confirmedSale != null) ref.read(posCartProvider.notifier).reset();
+        if (!mounted) return;
+        setState(() {
+          _isSubmitting = false;
+          _refreshFailure = true;
+          _serverFailure = null;
+        });
+        await _refreshAfterConfirmedSale();
+        return;
+      }
       if (error.type == SalesFailureType.network && createdSale == null) {
         if (!mounted) return;
         await _submitOffline(contextState: contextState, branchId: branchId);
@@ -389,16 +409,73 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         _serverFailure =
             createdSale == null ? error.type : SalesFailureType.unknown;
       });
+    } on CustomerException catch (error) {
+      if (!mounted) return;
+      if (_confirmedSale != null) {
+        ref.read(posCartProvider.notifier).reset();
+        setState(() {
+          _isSubmitting = false;
+          _refreshFailure = true;
+          _serverFailure = null;
+        });
+        await _refreshAfterConfirmedSale();
+        return;
+      }
+      setState(() {
+        _isSubmitting = false;
+        _serverFailure = error.type == CustomerFailureType.shiftRequired
+            ? SalesFailureType.shiftRequired
+            : SalesFailureType.unknown;
+      });
     } on Object {
       if (!mounted) return;
       if (createdSale != null) {
+        ref.read(posCartProvider.notifier).reset();
         setState(() {
           _isSubmitting = false;
-          _serverFailure = SalesFailureType.unknown;
+          _refreshFailure = true;
+          _serverFailure = null;
         });
+        await _refreshAfterConfirmedSale();
         return;
       }
       await _submitOffline(contextState: contextState, branchId: branchId);
+    }
+  }
+
+  Future<void> _refreshAfterConfirmedSale() async {
+    if (_isRefreshingAfterSale || !mounted) return;
+    setState(() => _isRefreshingAfterSale = true);
+    try {
+      final List<Future<void>> refreshes = <Future<void>>[
+        ref.read(salesProvider.notifier).refresh(),
+        ref.read(cashOverviewProvider.notifier).refresh(),
+        ref.read(cashTransactionsProvider.notifier).refresh(),
+        ref.read(activeShiftProvider.notifier).refresh(),
+      ];
+      final String? customerId = _cart.customerId;
+      if (customerId != null) {
+        refreshes.add(ref.read(customersProvider.notifier).refresh());
+        refreshes.add(ref.read(customerPaymentsProvider(customerId).notifier).refresh());
+      }
+      await Future.wait<void>(refreshes);
+      if (!mounted) return;
+      setState(() {
+        _refreshFailure = false;
+        _isRefreshingAfterSale = false;
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('تم تسجيل البيع وتحديث البيانات من الخادم.')),
+        );
+      // The transaction is confirmed. Close the payment sheet instead of
+      // leaving an enabled submit button that could charge the same sale twice.
+      Navigator.of(context).pop(true);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('Sale saved; cash/shift refresh failed.', error, stackTrace);
+      if (!mounted) return;
+      setState(() => _isRefreshingAfterSale = false);
     }
   }
 
@@ -679,7 +756,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         : null;
     final String? displayError =
         failureMessage ?? (_touchedPayment ? validationError : null);
-    final bool canSubmit = !_isSubmitting && validationError == null;
+    final bool canSubmit = !_isSubmitting && !_refreshFailure && _confirmedSale == null && validationError == null;
 
     return Padding(
       padding: EdgeInsets.only(bottom: keyboardInset),
@@ -805,20 +882,36 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                     ),
                   ],
 
-                  if (displayError != null) ...<Widget>[
+                  if (_refreshFailure) ...<Widget>[
                     const SizedBox(height: 12),
-                    PosErrorBanner(message: displayError),
+                    PosErrorBanner(
+                      message: 'تم تسجيل البيع، لكن تعذّر تحديث بعض البيانات. لا تعِد البيع، أعد التحديث فقط.',
+                    ),
+                    const SizedBox(height: 8),
+                    AppButton(
+                      label: _isRefreshingAfterSale ? 'جارٍ التحديث…' : 'إعادة تحديث البيانات',
+                      icon: Icons.refresh,
+                      isLoading: _isRefreshingAfterSale,
+                      onPressed: _isRefreshingAfterSale ? null : _refreshAfterConfirmedSale,
+                    ),
+                  ] else if (displayError != null) ...<Widget>[
+                    const SizedBox(height: 12),
+                    if (_serverFailure == SalesFailureType.shiftRequired)
+                      const CashShiftRequiredBanner()
+                    else
+                      PosErrorBanner(message: displayError),
                   ],
 
                   const SizedBox(height: 20),
-                  AppButton(
-                    label: 'إتمام البيع',
-                    icon: Icons.check_circle_outline,
-                    expanded: true,
-                    size: AppButtonSize.large,
-                    isLoading: _isSubmitting,
-                    onPressed: canSubmit ? _submit : null,
-                  ),
+                  if (_confirmedSale == null)
+                    AppButton(
+                      label: 'إتمام البيع',
+                      icon: Icons.check_circle_outline,
+                      expanded: true,
+                      size: AppButtonSize.large,
+                      isLoading: _isSubmitting,
+                      onPressed: canSubmit ? _submit : null,
+                    ),
                 ],
               ),
             ),
@@ -859,6 +952,8 @@ String posFailureMessageFor(SalesFailureType type) => switch (type) {
           'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       SalesFailureType.shiftPreviousDayOpen =>
           'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
+      SalesFailureType.refreshFailed =>
+          'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.',
       SalesFailureType.unknown =>

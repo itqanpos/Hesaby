@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
+import 'shift_gate.dart';
 
 Future<CashTransaction?> showAddCashTransactionSheet({
   required BuildContext context,
@@ -373,7 +374,10 @@ class _AddCashTransactionSheetState
                   _FailureBanner(message: _customError!),
                 ] else if (_failure != null) ...<Widget>[
                   const SizedBox(height: 12),
-                  _FailureBanner(message: _failureMessage(_failure!)),
+                  if (_failure == CashFailureType.shiftRequired)
+                    const CashShiftRequiredBanner()
+                  else
+                    _FailureBanner(message: _failureMessage(_failure!)),
                 ],
 
                 const SizedBox(height: 20),
@@ -528,5 +532,7 @@ String _failureMessage(CashFailureType type) => switch (type) {
         'تحقق من المبلغ والحساب والتصنيف.',
       CashFailureType.invalidResponse =>
         'تعذّر قراءة البيانات من الخادم.',
+      CashFailureType.shiftRequired =>
+        'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
       CashFailureType.unknown => 'حدث خطأ غير متوقع. حاول مرة أخرى.',
     };

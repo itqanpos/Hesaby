@@ -122,7 +122,7 @@ class _ShiftTile extends ConsumerWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    isMine ? 'ورديتي' : 'وردية ${shift.cashierId.substring(0, 6)}',
+                    isMine ? 'ورديتي · ${shift.id.substring(0, 6)}' : 'وردية ${shift.id.substring(0, 6)}',
                     style: theme.textTheme.titleSmall,
                   ),
                 ),

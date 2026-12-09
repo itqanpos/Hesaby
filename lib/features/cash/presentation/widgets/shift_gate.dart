@@ -1,7 +1,9 @@
 // lib/features/cash/presentation/widgets/shift_gate.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../providers/cash_providers.dart';
@@ -129,4 +131,61 @@ class _ShiftGateDialog extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Error shown when the database refuses a cash movement because the active
+/// user has no eligible shift. The current form remains in place so it can be
+/// retried after the user opens a shift.
+class CashShiftRequiredBanner extends StatelessWidget {
+  const CashShiftRequiredBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
+              style: TextStyle(color: scheme.onErrorContainer),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.icon(
+                onPressed: () => context.pushNamed(AppRouter.cashRegisterName),
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('افتح وردية'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Snack-bar variant for operations whose failure is reported outside a form.
+void showShiftRequiredSnackBar(BuildContext context) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: const Text(
+          'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
+        ),
+        action: SnackBarAction(
+          label: 'افتح وردية',
+          onPressed: () => context.pushNamed(AppRouter.cashRegisterName),
+        ),
+      ),
+    );
 }
