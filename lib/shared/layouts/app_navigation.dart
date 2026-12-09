@@ -58,12 +58,7 @@ const List<_NavSection> _sections = <_NavSection>[
         icon: Icons.space_dashboard_outlined,
         color: Color(0xFF0288D1),
       ),
-      _NavDestination(
-        label: 'الإشعارات',
-        path: '/notifications',
-        icon: Icons.notifications_outlined,
-        color: Color(0xFFEF6C00),
-      ),
+      // الإشعارات اتشالت من السايد بار: الصفحة موجودة ووصلها من أيقونة الجرس.
       _NavDestination(
         label: 'نقطة البيع',
         path: '/pos',
