@@ -10,6 +10,8 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/entities/customer_payment.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../../cash/presentation/providers/cash_providers.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 
 /// Opens the customer-payment dialog.
@@ -164,6 +166,17 @@ class _CustomerPaymentSheetState
         ? null
         : _notesController.text.trim();
 
+    // A cash collection is money the cashier took, so it belongs to his shift
+    // exactly like a sale: ask for the shift first, then carry its id.
+    String? cashShiftId;
+    if (_method == 'cash') {
+      final bool ready = await ensureShiftReadyForCash(context, ref);
+      if (!ready || !mounted) {
+        return;
+      }
+      cashShiftId = ref.read(activeShiftProvider).valueOrNull?.id;
+    }
+
     try {
       await ref.read(customersProvider.notifier).recordPayment(
             customerId: widget.customerId,
@@ -171,6 +184,7 @@ class _CustomerPaymentSheetState
             method: _method,
             reference: reference,
             notes: notes,
+            shiftId: cashShiftId,
           );
 
       // Fetch the fresh customer directly from the repository so the

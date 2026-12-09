@@ -130,10 +130,10 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
     await _reload();
   }
 
-  Future<CustomerPayment> recordPayment({required String customerId, required double amount, required String method, String? reference, String? notes}) async {
+  Future<CustomerPayment> recordPayment({required String customerId, required double amount, required String method, String? reference, String? notes, String? shiftId}) async {
     final String companyId = _requireCurrentCompanyId();
     final CustomerPayment payment = await ref.read(customerRepositoryProvider).recordPayment(
-      companyId: companyId, customerId: customerId, amount: amount, method: method, reference: reference, notes: notes,
+      companyId: companyId, customerId: customerId, amount: amount, method: method, reference: reference, notes: notes, shiftId: shiftId,
     );
     ref.invalidate(customerPaymentsProvider(customerId));
     _invalidateStatements();

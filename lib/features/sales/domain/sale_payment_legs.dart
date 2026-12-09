@@ -21,6 +21,8 @@ List<Map<String, dynamic>> buildSalePaymentsPayload(
     payload.add(<String, dynamic>{
       'amount': amount,
       'payment_method': payment.method,
+      if (payment.shiftId != null && payment.shiftId!.isNotEmpty)
+        'shift_id': payment.shiftId,
     });
   }
   return payload;

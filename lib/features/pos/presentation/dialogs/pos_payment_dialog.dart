@@ -26,6 +26,7 @@ import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
+import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../domain/entities/receipt.dart';
 import '../providers/printer_providers.dart';
@@ -293,6 +294,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       }
     }
 
+    // The shift travels with the cash leg, so the database stamps the
+    // movement with it instead of working the shift out by itself.
+    final String? cashShiftId =
+        hasCashLeg ? ref.read(activeShiftProvider).valueOrNull?.id : null;
+
     final SalesNotifier notifier = ref.read(salesProvider.notifier);
     Sale? createdSale;
 
@@ -315,7 +321,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         if (remaining <= 0) break;
         final double amt = entry.amount < remaining ? entry.amount : remaining;
         if (amt > 0) {
-          salePayments.add(SalePayment(amount: amt, method: entry.method));
+          salePayments.add(SalePayment(
+            amount: amt,
+            method: entry.method,
+            shiftId: entry.method == 'cash' ? cashShiftId : null,
+          ));
           remaining -= amt;
         }
       }

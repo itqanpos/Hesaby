@@ -9,11 +9,15 @@ import 'package:flutter/foundation.dart';
 /// back to "آجل" on every sale.
 @immutable
 class SalePayment extends Equatable {
-  const SalePayment({required this.amount, required this.method});
+  const SalePayment({required this.amount, required this.method, this.shiftId});
 
   final double amount;
   final String method;
 
+  /// The shift the money belongs to. A cash leg carries it so the database
+  /// stamps the cash movement with it instead of working the shift out itself.
+  final String? shiftId;
+
   @override
-  List<Object?> get props => <Object?>[amount, method];
+  List<Object?> get props => <Object?>[amount, method, shiftId];
 }
