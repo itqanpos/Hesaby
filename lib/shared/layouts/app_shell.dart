@@ -8,6 +8,7 @@ import '../../core/responsive/responsive_helper.dart';
 import '../../features/admin/presentation/providers/admin_app_config_provider.dart';
 import '../../features/admin/presentation/providers/platform_admin_provider.dart';
 import '../../features/notifications/presentation/providers/notifications_live_provider.dart';
+import '../../features/sales/presentation/providers/customers_live_provider.dart';
 import '../widgets/company_status_banner.dart';
 import '../widgets/sync_status_indicator.dart';
 import '../widgets/update_available_banner.dart';
@@ -42,6 +43,10 @@ class AppShell extends ConsumerWidget {
     // فتح قناة Realtime للإشعارات مع بداية أي شاشة جوه الـshell،
     // فجرس الإشعارات يتحدث لوحده بدل ما يحتاج فتح الصندوق.
     ref.watch(notificationsLiveProvider);
+
+    // ونفس الشيء لأرصدة العملاء: أي حركة على الرصيد (فاتورة، مرتجع، دفعة،
+    // تسوية) بتوصل للشاشات المفتوحة على طول بدل ما تحتاج إعادة تحميل.
+    ref.watch(customersLiveProvider);
 
     final DeviceType deviceType = context.deviceType;
     final double horizontalPadding = applyHorizontalPadding
