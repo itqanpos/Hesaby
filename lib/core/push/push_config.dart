@@ -31,8 +31,9 @@ abstract final class PushConfig {
   static const String storageBucket = '$projectId.firebasestorage.app';
 
   /// Web Push certificate (VAPID) public key: Cloud Messaging -> Web Push
-  /// certificates -> Key pair.
-  static const String vapidKey = '';
+  /// certificates -> Key pair. The matching private key never leaves Google.
+  static const String vapidKey =
+      'BGwWMiuhGsOywEZ1lJFLZE2SRDeSJeeG0xiErxUc5kA8eFFX7hiG-CFDxM3JwrS27QXKCcDxj06dZFhZJvKophM';
 
   /// True when the web app has enough configuration to initialise Firebase.
   static bool get hasWebConfig =>
