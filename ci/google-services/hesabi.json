@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "527614074210",
+    "firebase_url": "https://fooddist-web-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "fooddist-web",
+    "storage_bucket": "fooddist-web.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:527614074210:android:0c081b251242e91d02a03b",
+        "android_client_info": {
+          "package_name": "com.itqanpos.hesabi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC0HuJn7EcGpKK9yKr1Uw7dhF6ixAIzZCA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

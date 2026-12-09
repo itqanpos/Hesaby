@@ -13,6 +13,7 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../data/models/company_notification.dart';
 import '../providers/notifications_providers.dart';
+import '../widgets/push_enable_card.dart';
 
 /// The notification inbox of the current company.
 class NotificationsPage extends ConsumerWidget {
@@ -34,38 +35,47 @@ class NotificationsPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: PullToRefresh(
-        onRefresh: () => ref.read(notificationsProvider.notifier).refresh(),
-        child: notificationsAsync.when(
-          loading: () => const AppLoader(),
-          error: (Object error, StackTrace _) => AppErrorView(
-            title: 'تعذّر تحميل الإشعارات',
-            message: _errorMessage(error),
-            retryLabel: 'إعادة المحاولة',
-            onRetry: () => ref.read(notificationsProvider.notifier).refresh(),
-          ),
-          data: (List<CompanyNotification> notifications) {
-            if (notifications.isEmpty) {
-              return const AppEmptyView(
-                icon: Icons.notifications_none,
-                title: 'لا توجد إشعارات',
-                message: 'ستظهر هنا تنبيهات المخزون والفواتير الآجلة '
-                    'وقرب انتهاء الاشتراك.',
-              );
-            }
-            return ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: notifications.length,
-              separatorBuilder: (BuildContext _, int __) =>
-                  const Divider(height: 1),
-              itemBuilder: (BuildContext context, int index) =>
-                  _NotificationTile(
-                notification: notifications[index],
-                onTap: () => _open(context, ref, notifications[index]),
+      body: Column(
+        children: <Widget>[
+          const PushEnableCard(app: 'hesaby'),
+          Expanded(
+            child: PullToRefresh(
+              onRefresh: () =>
+                  ref.read(notificationsProvider.notifier).refresh(),
+              child: notificationsAsync.when(
+                loading: () => const AppLoader(),
+                error: (Object error, StackTrace _) => AppErrorView(
+                  title: 'تعذّر تحميل الإشعارات',
+                  message: _errorMessage(error),
+                  retryLabel: 'إعادة المحاولة',
+                  onRetry: () =>
+                      ref.read(notificationsProvider.notifier).refresh(),
+                ),
+                data: (List<CompanyNotification> notifications) {
+                  if (notifications.isEmpty) {
+                    return const AppEmptyView(
+                      icon: Icons.notifications_none,
+                      title: 'لا توجد إشعارات',
+                      message: 'ستظهر هنا تنبيهات المخزون والفواتير الآجلة '
+                          'وقرب انتهاء الاشتراك.',
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: notifications.length,
+                    separatorBuilder: (BuildContext _, int __) =>
+                        const Divider(height: 1),
+                    itemBuilder: (BuildContext context, int index) =>
+                        _NotificationTile(
+                      notification: notifications[index],
+                      onTap: () => _open(context, ref, notifications[index]),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -80,7 +90,9 @@ class NotificationsPage extends ConsumerWidget {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              marked > 0 ? 'تم تعليم $marked إشعار كمقروء.' : 'كل الإشعارات مقروءة.',
+              marked > 0
+                  ? 'تم تعليم $marked إشعار كمقروء.'
+                  : 'كل الإشعارات مقروءة.',
             ),
           ),
         );

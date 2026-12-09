@@ -1,0 +1,281 @@
+// lib/core/push/push_service.dart
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../utils/logger.dart';
+import 'platform/notification_channel.dart';
+import 'platform/web_push_platform.dart';
+import 'push_config.dart';
+
+/// What the device can do about push right now.
+enum PushAvailability {
+  /// The platform has no push support in this build.
+  unsupported,
+
+  /// Push is possible but the Firebase configuration is incomplete.
+  notConfigured,
+
+  /// Push is ready to ask the user for permission.
+  ready,
+}
+
+/// What this browser can do about web push.
+enum PushSupport {
+  /// Ready to ask.
+  supported,
+
+  /// Firebase configuration is incomplete.
+  notConfigured,
+
+  /// iOS opened in a Safari tab: Apple only allows push to a site added to
+  /// the home screen and running standalone.
+  needsHomeScreen,
+
+  /// iOS older than 16.4, which has no web push at all.
+  iosTooOld,
+
+  /// An in-app browser or a browser without the notification APIs.
+  unsupported,
+}
+
+/// The outcome of asking the user to allow notifications.
+enum PushPermission {
+  granted,
+  denied,
+  notAsked,
+}
+
+/// Talks to Firebase Cloud Messaging and keeps the device token in Supabase.
+///
+/// The token is what the server pushes to, so it is stored per user rather
+/// than per company: the same person may work in more than one company and
+/// should get the alerts of whichever one they are signed into.
+class PushService {
+  PushService(this._client);
+
+  final SupabaseClient? _client;
+
+  bool _initialised = false;
+  bool _initialising = false;
+
+  /// Where the app stores tokens. Created by
+  /// `supabase/migrations/202612090003_device_tokens.sql`.
+  static const String tableName = 'device_tokens';
+
+  PushAvailability get availability {
+    if (!kIsWeb) {
+      // Android reads its configuration from google-services.json, so the
+      // build either has it or the app cannot start Firebase at all.
+      return PushAvailability.ready;
+    }
+    return PushConfig.hasWebConfig
+        ? PushAvailability.ready
+        : PushAvailability.notConfigured;
+  }
+
+  /// Initialises Firebase once. Safe to call from every screen.
+  Future<bool> ensureInitialised() async {
+    if (_initialised) return true;
+    if (_initialising) return false;
+    if (availability != PushAvailability.ready) return false;
+
+    _initialising = true;
+    try {
+      if (Firebase.apps.isEmpty) {
+        if (kIsWeb) {
+          await Firebase.initializeApp(
+            options: const FirebaseOptions(
+              apiKey: PushConfig.webApiKey,
+              appId: PushConfig.webAppId,
+              messagingSenderId: PushConfig.messagingSenderId,
+              projectId: PushConfig.projectId,
+              authDomain: PushConfig.authDomain,
+              storageBucket: PushConfig.storageBucket,
+            ),
+          );
+        } else {
+          await Firebase.initializeApp();
+        }
+      }
+      // Android drops a push that names a channel the app never created,
+      // so the channel exists before the first token is even registered.
+      await ensureNotificationChannel();
+      _initialised = true;
+      AppLogger.info('Firebase initialised for push notifications.');
+      return true;
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('Firebase could not be initialised.', error, stackTrace);
+      return false;
+    } finally {
+      _initialising = false;
+    }
+  }
+
+  /// Whether this browser can do web push, and why not when it cannot.
+  ///
+  /// Firebase is started first on purpose: `isSupported()` is answered by the
+  /// Firebase messaging script, and asking before that script is loaded
+  /// reports "unsupported" on every browser, iOS included.
+  Future<PushSupport> support() async {
+    if (!kIsWeb) return PushSupport.supported;
+    if (!PushConfig.hasWebConfig) return PushSupport.notConfigured;
+    if (!await ensureInitialised()) return PushSupport.notConfigured;
+
+    bool firebaseSaysSupported = false;
+    try {
+      firebaseSaysSupported = await FirebaseMessaging.instance.isSupported();
+    } on Object catch (error) {
+      AppLogger.warning('Firebase could not answer isSupported: $error');
+    }
+    if (firebaseSaysSupported) return PushSupport.supported;
+
+    final WebPushPlatform platform = readWebPushPlatform();
+    if (platform.isIos) {
+      // Safari in a tab never gets push, whatever the version: Apple requires
+      // the site to be on the home screen and opened standalone.
+      if (!platform.isStandalone) return PushSupport.needsHomeScreen;
+      if (!platform.hasPushManager || !platform.hasNotificationApi) {
+        return PushSupport.iosTooOld;
+      }
+    }
+    return PushSupport.unsupported;
+  }
+
+  /// The permission as it already stands, without asking the user.
+  ///
+  /// Used at startup so a browser that was allowed last time does not have to
+  /// show the "turn on notifications" card again.
+  Future<PushPermission> currentPermission() async {
+    if (!await ensureInitialised()) return PushPermission.notAsked;
+
+    try {
+      final NotificationSettings settings =
+          await FirebaseMessaging.instance.getNotificationSettings();
+      switch (settings.authorizationStatus) {
+        case AuthorizationStatus.authorized:
+        case AuthorizationStatus.provisional:
+          return PushPermission.granted;
+        case AuthorizationStatus.denied:
+        case AuthorizationStatus.deniedPermanently:
+          return PushPermission.denied;
+        case AuthorizationStatus.notDetermined:
+          return PushPermission.notAsked;
+      }
+    } on Object catch (error) {
+      AppLogger.warning('Could not read the push permission: $error');
+      return PushPermission.notAsked;
+    }
+  }
+
+  /// Asks the browser or the phone for permission. Returns the answer.
+  Future<PushPermission> requestPermission() async {
+    if (!await ensureInitialised()) return PushPermission.notAsked;
+
+    try {
+      final NotificationSettings settings =
+          await FirebaseMessaging.instance.requestPermission();
+      switch (settings.authorizationStatus) {
+        case AuthorizationStatus.authorized:
+        case AuthorizationStatus.provisional:
+          return PushPermission.granted;
+        case AuthorizationStatus.denied:
+        case AuthorizationStatus.deniedPermanently:
+          return PushPermission.denied;
+        case AuthorizationStatus.notDetermined:
+          return PushPermission.notAsked;
+      }
+    } on Object catch (error) {
+      AppLogger.warning('Push permission request failed: $error');
+      return PushPermission.notAsked;
+    }
+  }
+
+  /// The current device token, registering the device for push first when the
+  /// platform needs it.
+  Future<String?> token() async {
+    if (!await ensureInitialised()) return null;
+
+    try {
+      if (kIsWeb) {
+        if (!PushConfig.hasWebPushConfig) {
+          AppLogger.warning(
+            'Web push needs a VAPID key before a token can be requested.',
+          );
+          return null;
+        }
+        // The replacement API needs a stream listener; this path asks once.
+        // ignore: deprecated_member_use
+        return await FirebaseMessaging.instance.getToken(
+          vapidKey: PushConfig.vapidKey,
+        );
+      }
+      // ignore: deprecated_member_use
+      return await FirebaseMessaging.instance.getToken();
+    } on Object catch (error) {
+      AppLogger.warning('Could not read the push token: $error');
+      return null;
+    }
+  }
+
+  /// Stores the token for the signed-in user so the server knows where to
+  /// send. Returns false when the row could not be written.
+  Future<bool> registerToken({
+    required String token,
+    required String app,
+  }) async {
+    final SupabaseClient? client = _client;
+    if (client == null || token.isEmpty) return false;
+
+    final User? user = client.auth.currentUser;
+    if (user == null) {
+      AppLogger.warning('No signed-in user; push token not registered.');
+      return false;
+    }
+
+    try {
+      await client.from(tableName).upsert(
+        <String, dynamic>{
+          'user_id': user.id,
+          'token': token,
+          'platform': kIsWeb ? 'web' : 'android',
+          'app': app,
+          'last_seen_at': DateTime.now().toUtc().toIso8601String(),
+        },
+        onConflict: 'token',
+      );
+      AppLogger.info(
+          'Push token registered for ${kIsWeb ? 'web' : 'android'}.');
+      return true;
+    } on Object catch (error) {
+      AppLogger.warning('Push token could not be stored: $error');
+      return false;
+    }
+  }
+
+  /// Removes the token on sign-out so a shared device stops receiving alerts
+  /// for the user who left.
+  Future<void> unregisterToken(String token) async {
+    final SupabaseClient? client = _client;
+    if (client == null || token.isEmpty) return;
+    try {
+      await client.from(tableName).delete().eq('token', token);
+    } on Object catch (error) {
+      AppLogger.warning('Push token could not be removed: $error');
+    }
+  }
+
+  /// Stops the token from being used, then forgets it.
+  Future<void> disable() async {
+    try {
+      if (_initialised) {
+        // ignore: deprecated_member_use
+        await FirebaseMessaging.instance.deleteToken();
+      }
+    } on Object catch (error) {
+      AppLogger.warning('Push token could not be deleted: $error');
+    }
+  }
+}

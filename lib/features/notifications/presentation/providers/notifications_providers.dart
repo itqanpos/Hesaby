@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
+import '../../../../core/push/platform/app_badge.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -101,12 +102,18 @@ final FutureProvider<int> unreadNotificationsCountProvider =
   );
   if (companyId == null) return 0;
 
+  int unread;
   try {
-    return await ref
+    unread = await ref
         .read(notificationsRepositoryProvider)
         .unreadCount(companyId: companyId);
   } on Object catch (error) {
     AppLogger.warning('Unread notification count failed: $error');
     return 0;
   }
+
+  // The icon carries the same number as the bell. Every invalidation of this
+  // provider (realtime insert, app resumed, inbox opened) refreshes it.
+  await setAppBadge(unread);
+  return unread;
 });
