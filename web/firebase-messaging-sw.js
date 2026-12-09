@@ -21,11 +21,16 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+// The send-push function sends a `notification` block, and FCM draws that
+// itself as soon as the service worker receives it. Drawing it here as well is
+// what made every alert show up twice, so this handler only covers data-only
+// messages, which FCM does not display on its own.
 messaging.onBackgroundMessage((payload) => {
-  const notification = payload.notification || {};
+  if (payload.notification) return;
+
   const data = payload.data || {};
-  self.registration.showNotification(notification.title || 'حسابي', {
-    body: notification.body || '',
+  self.registration.showNotification('حسابي', {
+    body: data.body || '',
     icon: '/icons/Icon-192.png',
     badge: '/icons/Icon-192.png',
     tag: data.notification_id || undefined,
@@ -36,7 +41,10 @@ messaging.onBackgroundMessage((payload) => {
 // Clicking the notification opens the app at the route it points to.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || '/';
+  const data = event.notification.data || {};
+  // Our own notifications carry `url`; the ones FCM drew carry the message.
+  const fcm = (data.FCM_MSG && data.FCM_MSG.data) || {};
+  const target = data.url || (fcm.route ? '/' + String(fcm.route).replace(/^\/+/, '') : '/');
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {
