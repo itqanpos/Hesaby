@@ -2,6 +2,10 @@
 //
 // Sends a push notification for a row in public.notifications.
 //
+// A row addressed to one person (user_id set) goes to that person's devices.
+// A company-wide row (user_id null) fans out to every active member of the
+// notification's company who has a device registered.
+//
 // Wiring (done once, in the Supabase dashboard):
 //   Database -> Webhooks -> Create a new hook
 //     table: notifications, events: INSERT
@@ -32,6 +36,7 @@ interface ServiceAccount {
 interface NotificationRow {
   id: string;
   user_id: string | null;
+  company_id: string | null;
   title: string;
   body: string | null;
   route: string | null;
@@ -47,6 +52,12 @@ interface DeviceToken {
 }
 
 const SCOPES = "https://www.googleapis.com/auth/firebase.messaging";
+
+/// A company-wide alert fans out to every active member. These caps keep one
+/// runaway company from turning a single insert into thousands of FCM calls
+/// (and past the edge runtime's wall clock).
+const MAX_MEMBERS = 500;
+const MAX_TOKENS = 1000;
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
@@ -197,7 +208,7 @@ serve(async (request: Request): Promise<Response> => {
   if (!row) {
     const { data, error } = await client
       .from("notifications")
-      .select("id, user_id, title, body, route, type, severity")
+      .select("id, user_id, company_id, title, body, route, type, severity")
       .eq("id", notificationId)
       .maybeSingle();
     if (error) return json({ error: `could not read notification: ${error.message}` }, 500);
@@ -205,20 +216,51 @@ serve(async (request: Request): Promise<Response> => {
   }
 
   if (!row) return json({ error: "notification not found" }, 404);
-  if (!row.user_id) {
-    // Company-wide rows are not addressed to a person, so there is nobody to
-    // push to. The inbox still shows them.
-    return json({ skipped: "notification has no user_id" });
+
+  // Who should hear about this row:
+  //   * a row with user_id is addressed to that one person;
+  //   * a company-wide row (user_id null) is news for the whole company, so it
+  //     goes to every active member with a device registered.
+  let userIds: string[];
+  if (row.user_id) {
+    userIds = [row.user_id];
+  } else {
+    if (!row.company_id) {
+      return json({ skipped: "notification has neither user nor company" });
+    }
+    const { data: members, error: memberError } = await client
+      .from("company_members")
+      .select("user_id")
+      .eq("company_id", row.company_id)
+      .eq("is_active", true)
+      .limit(MAX_MEMBERS);
+    if (memberError) {
+      return json({ error: `could not read company members: ${memberError.message}` }, 500);
+    }
+    // One person may appear twice (a re-added membership); the set keeps the
+    // fan-out to one entry per user.
+    const memberRows = (members ?? []) as { user_id: string }[];
+    userIds = [...new Set(memberRows.map((member) => member.user_id))];
   }
+  if (userIds.length === 0) return json({ skipped: "nobody to notify" });
 
   const { data: tokens, error: tokenError } = await client
     .from("device_tokens")
-    .select("id, token, platform, app")
-    .eq("user_id", row.user_id);
+    .select("id, token, platform, app, user_id")
+    .in("user_id", userIds)
+    .limit(MAX_TOKENS);
   if (tokenError) return json({ error: `could not read tokens: ${tokenError.message}` }, 500);
 
-  const devices = (tokens ?? []) as DeviceToken[];
-  if (devices.length === 0) return json({ sent: 0, failed: 0, reason: "no devices" });
+  // The same phone can be registered under two accounts (an owner who also
+  // works as a rep), so dedupe on the token itself, not the row id.
+  const byToken = new Map<string, DeviceToken>();
+  for (const device of (tokens ?? []) as DeviceToken[]) {
+    if (!byToken.has(device.token)) byToken.set(device.token, device);
+  }
+  const devices = [...byToken.values()];
+  if (devices.length === 0) {
+    return json({ sent: 0, failed: 0, recipients: userIds.length, reason: "no devices" });
+  }
 
   let access: string;
   try {
@@ -261,5 +303,11 @@ serve(async (request: Request): Promise<Response> => {
     await client.from("device_tokens").delete().in("id", stale);
   }
 
-  return json({ sent, failed, removed: stale.length, devices: devices.length });
+  return json({
+    sent,
+    failed,
+    removed: stale.length,
+    devices: devices.length,
+    recipients: userIds.length,
+  });
 });
