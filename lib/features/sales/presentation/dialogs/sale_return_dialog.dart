@@ -439,7 +439,10 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
               ),
               if (displayError != null) ...<Widget>[
                 const SizedBox(height: 12),
-                _ErrorBanner(message: displayError),
+                if (_serverFailure == ReturnFailureType.shiftRequired)
+                  const CashShiftRequiredBanner()
+                else
+                  _ErrorBanner(message: displayError),
               ],
               const SizedBox(height: 12),
               _TotalPreview(

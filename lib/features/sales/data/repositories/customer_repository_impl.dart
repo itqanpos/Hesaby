@@ -898,6 +898,10 @@ CustomerFailureType _classifyCustomerPostgrest(
   final String message = error.message.toLowerCase();
   final String full = error.toString().toLowerCase();
 
+  if (message.contains('shift_required') || full.contains('shift_required')) {
+    return CustomerFailureType.shiftRequired;
+  }
+
   if (code == '23505') {
     if (full.contains('uniq_customers_company_code')) {
       return CustomerFailureType.codeConflict;

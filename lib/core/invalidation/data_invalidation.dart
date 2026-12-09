@@ -133,5 +133,9 @@ abstract final class DataInvalidation {
   static void _afterCashMovement(WidgetRef ref) {
     ref.invalidate(cashOverviewProvider);
     ref.invalidate(cashTransactionsProvider);
+    ref.invalidate(activeShiftProvider);
+    ref.invalidate(todayShiftsProvider);
+    ref.invalidate(shiftByIdProvider);
+    ref.invalidate(shiftTransactionsProvider);
   }
 }

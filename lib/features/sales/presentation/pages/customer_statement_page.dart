@@ -293,6 +293,8 @@ String _failureMessage(CustomerFailureType type) {
       return 'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.';
     case CustomerFailureType.serverBusy:
       return 'الخادم مشغول الآن. انتظر لحظة ثم أعد المحاولة.';
+    case CustomerFailureType.shiftRequired:
+      return 'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.';
     case CustomerFailureType.unknown:
       return 'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.';
   }

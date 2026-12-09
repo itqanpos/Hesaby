@@ -34,6 +34,8 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
   Future<void> _refresh() async {
     ref.invalidate(cashOverviewProvider);
     ref.invalidate(cashTransactionsProvider);
+    ref.invalidate(shiftByIdProvider);
+    ref.invalidate(shiftTransactionsProvider);
     ref.invalidate(cashAccountsProvider);
     ref.invalidate(cashCategoriesProvider);
     ref.invalidate(activeShiftProvider);
@@ -154,6 +156,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
     CashFailureType.notFound => 'الحساب غير موجود.',
     CashFailureType.invalidInput => 'بيانات غير صحيحة.',
     CashFailureType.invalidResponse => 'تعذّر قراءة البيانات من الخادم.',
+    CashFailureType.shiftRequired => 'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
     CashFailureType.unknown => 'حدث خطأ غير متوقع.',
   };
 }

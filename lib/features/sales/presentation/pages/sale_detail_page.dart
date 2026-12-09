@@ -20,6 +20,7 @@ import '../../domain/entities/sale_entities.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../dialogs/sale_return_dialog.dart';
 import '../providers/sales_providers.dart';
 import '../seller_names.dart';
@@ -1220,6 +1221,10 @@ String _refundMethodLabel(String method) {
 }
 
 void _showError(BuildContext context, SaleException error) {
+  if (error.type == SalesFailureType.shiftRequired) {
+    showShiftRequiredSnackBar(context);
+    return;
+  }
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text(_failureMessage(error.type))),
   );
@@ -1261,6 +1266,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
           'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       SalesFailureType.shiftPreviousDayOpen =>
           'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
+      SalesFailureType.refreshFailed =>
+          'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       SalesFailureType.unknown =>

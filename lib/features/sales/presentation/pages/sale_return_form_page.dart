@@ -287,7 +287,11 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
     } on ReturnException catch (error) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      _snack(_failureMessage(error.type));
+      if (error.type == ReturnFailureType.shiftRequired) {
+        showShiftRequiredSnackBar(context);
+      } else {
+        _snack(_failureMessage(error.type));
+      }
     } on Object {
       if (!mounted) return;
       setState(() => _isSubmitting = false);

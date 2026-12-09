@@ -482,7 +482,10 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                   _buildNotesSection(),
                   if (_failureType != null) ...<Widget>[
                     const SizedBox(height: 12),
-                    _FailureBanner(message: _failureMessage(_failureType!)),
+                    if (_failureType == SalesFailureType.shiftRequired)
+                      const CashShiftRequiredBanner()
+                    else
+                      _FailureBanner(message: _failureMessage(_failureType!)),
                   ],
                   const SizedBox(height: 24),
                   _buildActions(),
@@ -1202,6 +1205,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
           'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       SalesFailureType.shiftPreviousDayOpen =>
           'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
+      SalesFailureType.refreshFailed =>
+          'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'القيم المُدخلة غير صحيحة. يرجى التحقق من الكميات والأسعار.',
       SalesFailureType.unknown =>

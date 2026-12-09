@@ -50,6 +50,7 @@ class _OpenShiftDialogState extends ConsumerState<_OpenShiftDialog> {
     CashFailureType.notFound => 'الحساب غير موجود.',
     CashFailureType.invalidInput => 'تحقق من المبلغ المُدخل.',
     CashFailureType.invalidResponse => 'تعذّر قراءة البيانات.',
+    CashFailureType.shiftRequired => 'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
     CashFailureType.unknown => 'حدث خطأ غير متوقع.',
   };
 

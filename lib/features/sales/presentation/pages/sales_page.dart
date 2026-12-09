@@ -997,6 +997,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
           'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       SalesFailureType.shiftPreviousDayOpen =>
           'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
+      SalesFailureType.refreshFailed =>
+          'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       SalesFailureType.unknown =>
