@@ -139,6 +139,17 @@ async function accessToken(account: ServiceAccount): Promise<string> {
   return cachedToken.value;
 }
 
+/// Where a web token's site lives.
+///
+/// FCM wants an absolute URL in `webpush.fcm_options.link`: a relative one is
+/// rejected outright, which is why a web push can look "sent" on the server and
+/// never arrive. The two apps are hosted on different origins and share this
+/// function, so the token's app decides.
+function siteOrigin(app: string): string {
+  if (app === "rep") return "https://itqanpos.github.io/hesabi_sales_rep";
+  return "https://hesaby.pages.dev";
+}
+
 /// Builds the FCM v1 message for one device.
 function message(projectId: string, token: DeviceToken, row: NotificationRow) {
   const route = row.route ?? "";
@@ -162,8 +173,15 @@ function message(projectId: string, token: DeviceToken, row: NotificationRow) {
         notification: { channel_id: "hesaby_alerts", sound: "default" },
       },
       webpush: {
-        fcm_options: { link: route ? `/${route.replace(/^\/+/, "")}` : "/" },
-        notification: { icon: "/icons/Icon-192.png" },
+        // Absolute, or FCM rejects the whole message.
+        fcm_options: {
+          link: route
+            ? `${siteOrigin(token.app)}/${route.replace(/^\/+/, "")}`
+            : `${siteOrigin(token.app)}/`,
+        },
+        notification: {
+          icon: `${siteOrigin(token.app)}/icons/Icon-192.png`,
+        },
       },
     },
   };
