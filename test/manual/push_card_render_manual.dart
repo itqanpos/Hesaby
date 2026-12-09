@@ -109,6 +109,20 @@ void main() {
     );
   });
 
+  testWidgets('push card — browser cannot show notifications', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 300));
+    await tester.pumpWidget(
+      _app(const PushStatus(PushState.unsupportedBrowser)),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/hesaby_push_card_unsupported.png'),
+    );
+  });
+
   testWidgets('push card — could not register', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 260));
     await tester.pumpWidget(

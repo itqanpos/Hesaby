@@ -17,6 +17,10 @@ enum PushState {
   /// This build cannot do push at all.
   unsupported,
 
+  /// The browser cannot show notifications (an in-app browser, or iOS before
+  /// the site is added to the home screen).
+  unsupportedBrowser,
+
   /// Push is possible but the Firebase configuration is incomplete.
   notConfigured,
 
@@ -73,6 +77,10 @@ class PushController extends Notifier<PushStatus> {
   /// the user to press.
   Future<void> _restoreRegistration() async {
     final PushService service = ref.read(pushServiceProvider);
+    if (!await service.isSupported()) {
+      state = const PushStatus(PushState.unsupportedBrowser);
+      return;
+    }
     if (await service.currentPermission() != PushPermission.granted) return;
 
     final String? token = await service.token();
@@ -93,6 +101,11 @@ class PushController extends Notifier<PushStatus> {
 
     final PushService service = ref.read(pushServiceProvider);
     state = const PushStatus(PushState.working);
+
+    if (!await service.isSupported()) {
+      state = const PushStatus(PushState.unsupportedBrowser);
+      return;
+    }
 
     final PushPermission permission = await service.requestPermission();
     if (permission == PushPermission.denied) {

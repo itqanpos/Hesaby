@@ -90,6 +90,22 @@ class PushService {
     }
   }
 
+  /// Whether this browser can do web push at all.
+  ///
+  /// In-app browsers (the one inside WhatsApp, Facebook or Instagram) do not
+  /// expose the Notification API, and neither does iOS Safari until the site
+  /// is added to the home screen. Those are a different answer from "the user
+  /// said no", and the card has to say so.
+  Future<bool> isSupported() async {
+    if (!kIsWeb) return true;
+    try {
+      return await FirebaseMessaging.instance.isSupported();
+    } on Object catch (error) {
+      AppLogger.warning('Could not ask whether push is supported: $error');
+      return false;
+    }
+  }
+
   /// The permission as it already stands, without asking the user.
   ///
   /// Used at startup so a browser that was allowed last time does not have to

@@ -28,34 +28,44 @@ class PushEnableCard extends ConsumerWidget {
       case PushState.idle:
       case PushState.working:
       case PushState.denied:
+      case PushState.unsupportedBrowser:
       case PushState.failed:
         break;
     }
 
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
-    final bool denied = status.state == PushState.denied;
+    final bool unsupported = status.state == PushState.unsupportedBrowser;
+    final bool denied = status.state == PushState.denied || unsupported;
     final bool failed = status.state == PushState.failed;
     final bool busy = status.isBusy;
 
-    final IconData icon = denied
-        ? Icons.notifications_off_outlined
-        : failed
-            ? Icons.error_outline
-            : Icons.notifications_active_outlined;
+    final IconData icon = unsupported
+        ? Icons.public_off
+        : denied
+            ? Icons.notifications_off_outlined
+            : failed
+                ? Icons.error_outline
+                : Icons.notifications_active_outlined;
 
-    final String title = denied
-        ? 'الإشعارات متقفلة من المتصفح'
-        : failed
-            ? 'مقدرناش نفعّل الإشعارات'
-            : 'فعّل الإشعارات على الجهاز';
+    final String title = unsupported
+        ? 'المتصفح ده مش بيدعم الإشعارات'
+        : denied
+            ? 'الإشعارات متقفلة من المتصفح'
+            : failed
+                ? 'مقدرناش نفعّل الإشعارات'
+                : 'فعّل الإشعارات على الجهاز';
 
-    final String body = denied
-        ? 'فعّلها من إعدادات الموقع في المتصفح، وبعدين ارجع هنا تاني.'
-        : failed
-            ? (status.message ?? 'حصل خطأ غير متوقع.')
-            : 'هيوصلك تنبيه أول ما يحصل جديد: مخزون قرب يخلص، '
-                'فاتورة متأخرة، أو طلب بضاعة.';
+    final String body = unsupported
+        ? 'افتح حسابي من Chrome أو Safari. على الآيفون لازم تضيف الموقع '
+            'للشاشة الرئيسية الأول. المتصفح اللي جوّه واتساب أو فيسبوك '
+            'مش بيدعم الإشعارات.'
+        : denied
+            ? 'فعّلها من إعدادات الموقع في المتصفح، وبعدين ارجع هنا تاني.'
+            : failed
+                ? (status.message ?? 'حصل خطأ غير متوقع.')
+                : 'هيوصلك تنبيه أول ما يحصل جديد: مخزون قرب يخلص، '
+                    'فاتورة متأخرة، أو طلب بضاعة.';
 
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
