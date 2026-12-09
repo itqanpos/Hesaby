@@ -60,7 +60,26 @@ class PushController extends Notifier<PushStatus> {
       case PushAvailability.notConfigured:
         return const PushStatus(PushState.notConfigured);
       case PushAvailability.ready:
+        // The permission may already be granted from a previous visit; check
+        // without prompting so the card does not come back after a reload.
+        Future<void>.microtask(_restoreRegistration);
         return const PushStatus(PushState.idle);
+    }
+  }
+
+  /// Re-registers the device when the browser already allows notifications.
+  ///
+  /// Silent by design: no prompt, and a failure leaves the card in place for
+  /// the user to press.
+  Future<void> _restoreRegistration() async {
+    final PushService service = ref.read(pushServiceProvider);
+    if (await service.currentPermission() != PushPermission.granted) return;
+
+    final String? token = await service.token();
+    if (token == null || token.isEmpty) return;
+
+    if (await service.registerToken(token: token, app: 'hesaby')) {
+      state = const PushStatus(PushState.enabled);
     }
   }
 

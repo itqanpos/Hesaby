@@ -90,6 +90,32 @@ class PushService {
     }
   }
 
+  /// The permission as it already stands, without asking the user.
+  ///
+  /// Used at startup so a browser that was allowed last time does not have to
+  /// show the "turn on notifications" card again.
+  Future<PushPermission> currentPermission() async {
+    if (!await ensureInitialised()) return PushPermission.notAsked;
+
+    try {
+      final NotificationSettings settings =
+          await FirebaseMessaging.instance.getNotificationSettings();
+      switch (settings.authorizationStatus) {
+        case AuthorizationStatus.authorized:
+        case AuthorizationStatus.provisional:
+          return PushPermission.granted;
+        case AuthorizationStatus.denied:
+        case AuthorizationStatus.deniedPermanently:
+          return PushPermission.denied;
+        case AuthorizationStatus.notDetermined:
+          return PushPermission.notAsked;
+      }
+    } on Object catch (error) {
+      AppLogger.warning('Could not read the push permission: $error');
+      return PushPermission.notAsked;
+    }
+  }
+
   /// Asks the browser or the phone for permission. Returns the answer.
   Future<PushPermission> requestPermission() async {
     if (!await ensureInitialised()) return PushPermission.notAsked;
