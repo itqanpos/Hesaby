@@ -18,6 +18,7 @@ Fails loudly rather than producing an APK that silently has no push.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -78,6 +79,42 @@ def enable_core_library_desugaring(app_gradle: Path) -> None:
     app_gradle.write_text(text)
     if "isCoreLibraryDesugaringEnabled" not in app_gradle.read_text():
         fail("core library desugaring was not enabled")
+
+
+POS_PRINTER_GLOB = (
+    "hosted/pub.dev/flutter_pos_printer_platform_image_3-*/"
+    "android/src/main/kotlin/**/BluetoothService.kt"
+)
+POS_PRINTER_GUARD = "if (bleScanner == null) return"
+POS_PRINTER_PATCHED = "val bleScanner = bleScanner ?: return"
+
+
+def patch_pos_printer_smart_cast() -> None:
+    """Reads the BLE scanner into a local so Kotlin can smart-cast it.
+
+    flutter_pos_printer_platform_image_3 1.2.4 (the newest release) checks
+    `bleScanner` for null and then calls a method on it. The Kotlin that ships
+    with current Flutter refuses that smart cast on a delegated property, so the
+    plugin does not compile. A local non-null val is the same behaviour with a
+    cast the compiler accepts.
+    """
+    cache = Path(os.environ.get("PUB_CACHE") or (Path.home() / ".pub-cache"))
+    sources = sorted(cache.glob(POS_PRINTER_GLOB))
+    if not sources:
+        print("   pos printer plugin not in the pub cache, nothing to patch")
+        return
+
+    for source in sources:
+        text = source.read_text()
+        if POS_PRINTER_PATCHED in text:
+            continue
+        patched = text.replace(POS_PRINTER_GUARD, POS_PRINTER_PATCHED)
+        if patched == text:
+            fail(f"{source}: the bleScanner null guard was not found")
+        source.write_text(patched)
+        if POS_PRINTER_PATCHED not in source.read_text():
+            fail(f"{source}: the smart cast patch did not apply")
+        print(f"   patched {source.name} for the Kotlin smart cast rule")
 
 
 def main() -> None:
@@ -141,6 +178,8 @@ def main() -> None:
 
     enable_core_library_desugaring(app_gradle)
     print("   core library desugaring enabled for flutter_local_notifications")
+
+    patch_pos_printer_smart_cast()
 
 
 if __name__ == "__main__":
