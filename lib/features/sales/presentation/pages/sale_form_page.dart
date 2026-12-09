@@ -23,6 +23,7 @@ import '../../domain/sale_totals.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Sale form page — creates or edits a draft sale.
 ///
@@ -662,7 +663,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
     final ThemeData theme = Theme.of(context);
     final NumberFormat moneyFormat = NumberFormat.currency(
       locale: 'ar_EG',
-      symbol: 'ج.م ',
+      symbol: '${AppFormatters.currencySymbol} ',
       decimalDigits: 2,
     );
 
@@ -950,7 +951,7 @@ class _ItemRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final NumberFormat moneyFormat = NumberFormat.currency(
       locale: 'ar_EG',
-      symbol: 'ج.م ',
+      symbol: '${AppFormatters.currencySymbol} ',
       decimalDigits: 2,
     );
 

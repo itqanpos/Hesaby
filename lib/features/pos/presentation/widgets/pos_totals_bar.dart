@@ -6,13 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../state/pos_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 class PosTotalsBar extends ConsumerWidget {
   const PosTotalsBar({super.key});
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 
@@ -205,7 +206,7 @@ class _DiscountRowState extends State<_DiscountRow> {
           ),
         ),
         const SizedBox(width: 6),
-        Text('ج.م', style: theme.textTheme.bodyMedium),
+        Text('${AppFormatters.currencySymbol}', style: theme.textTheme.bodyMedium),
       ],
     );
   }

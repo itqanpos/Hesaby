@@ -13,6 +13,7 @@ import '../../data/services/pos_preferences.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_print_settings_sheet.dart';
 import '../state/pos_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Opens the POS actions menu.
 Future<void> showPosActionsSheet({required BuildContext context}) {
@@ -31,9 +32,9 @@ final heldCartProvider = StateProvider<PosCart?>((ref) => null);
 class _PosActionsSheet extends ConsumerWidget {
   const _PosActionsSheet();
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 

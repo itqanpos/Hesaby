@@ -17,6 +17,7 @@ import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Opens the "create sale return" dialog for [sale].
 ///
@@ -78,9 +79,9 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
   Object? _loadError;
   ReturnFailureType? _serverFailure;
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'ar_EG',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
   static final DateFormat _dateFormat = DateFormat.yMd('ar_EG');

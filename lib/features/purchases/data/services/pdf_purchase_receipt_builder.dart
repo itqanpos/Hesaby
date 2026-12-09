@@ -10,6 +10,7 @@ import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/purchase_receipt.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Builds a PDF document from a [PurchaseReceipt].
 ///
@@ -18,7 +19,7 @@ import '../../domain/entities/purchase_receipt.dart';
 /// **Unified Template:** now uses `PdfSharedHeader`, `PdfSharedFooter`, and
 /// `PdfSharedFormat` for visual consistency across the app.
 abstract final class PdfPurchaseReceiptBuilder {
-  static const String _currency = 'ج.م';
+  static String get _currency => AppFormatters.currencySymbol;
   static const double _thermalFixedMm = 130;
   static const double _thermalPerLineMm = 14;
 

@@ -19,6 +19,7 @@ import '../../data/services/printer_service.dart';
 import '../../domain/entities/printer_device.dart';
 import '../providers/printer_providers.dart';
 import '../widgets/printer_scan_sheet.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Printer settings page.
 class PrinterSettingsPage extends ConsumerStatefulWidget {
@@ -510,7 +511,7 @@ class _PrintOptionsSection extends ConsumerWidget {
           const Divider(height: 1),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-            title: const Text('إظهار رمز العملة (ج.م)'),
+            title: Text('إظهار رمز العملة (${AppFormatters.currencySymbol})'),
             subtitle: const Text(
               'عند التعطيل تُطبع المبالغ أرقامًا فقط بدون رمز العملة.',
             ),

@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../domain/entities/purchase_receipt.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Builds an ESC/POS byte stream from a [PurchaseReceipt].
 ///
@@ -731,7 +732,7 @@ class _Painter {
     } else {
       number = value.toStringAsFixed(2);
     }
-    return '$number ج.م';
+    return '$number ${AppFormatters.currencySymbol}';
   }
 
   static String _qty(double value) {

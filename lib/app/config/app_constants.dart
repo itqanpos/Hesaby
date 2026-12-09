@@ -1,5 +1,6 @@
 // lib/app/config/app_constants.dart
 /// Application-wide constant values.
+
 abstract final class AppConstants {
   /// Latin application name, used for platform-level titles.
   static const String appName = 'Hesabi';

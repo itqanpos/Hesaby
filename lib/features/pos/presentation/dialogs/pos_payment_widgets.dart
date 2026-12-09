@@ -111,14 +111,14 @@ class PosPaymentEntryCard extends StatelessWidget {
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   // مفيش hint برقم: الحقل فاضي فعلًا لحد ما الكاشير يكتب.
                   isDense: true,
                   contentPadding: EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 10,
                   ),
-                  suffixText: 'ج.م',
+                  suffixText: '${AppFormatters.currencySymbol}',
                   border: OutlineInputBorder(),
                 ),
                 onChanged: onAmountChanged,

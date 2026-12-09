@@ -13,6 +13,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Opens the customer-payment dialog.
 ///
@@ -74,9 +75,9 @@ class _CustomerPaymentSheetState
   bool _isSubmitting = false;
   CustomerFailureType? _serverFailure;
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 
@@ -552,7 +553,7 @@ class _AmountField extends StatelessWidget {
       ],
       decoration: InputDecoration(
         hintText: '0',
-        suffixText: 'ج.م',
+        suffixText: '${AppFormatters.currencySymbol}',
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 18,

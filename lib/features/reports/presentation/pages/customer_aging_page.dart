@@ -9,6 +9,7 @@ import '../../domain/entities/report_document.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Customer aging report — distribution of each customer's outstanding
 /// balance across four time buckets (0–30 / 31–60 / 61–90 / 90+ days).
@@ -19,9 +20,9 @@ import '../widgets/report_print_action.dart';
 class CustomerAgingPage extends ConsumerWidget {
   const CustomerAgingPage({super.key});
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'ar_EG',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 

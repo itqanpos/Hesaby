@@ -20,9 +20,12 @@ abstract class AppLocalizations {
   ///
   /// Because `ar_EG` is listed first, it is also the fallback locale used
   /// when the device locale is not supported.
+  /// مؤقتًا العربي بس.
+  ///
+  /// الإنجليزي بيرجع لما كتالوج النصوص يبقى موجود: نصوص التطبيق دلوقتي
+  /// عربي مثبتة، فلو اللغة بقت en الاتجاه بيتقلب LTR والنص يفضل عربي.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar', 'EG'),
-    Locale('en'),
   ];
 
   /// The delegate that resolves [AppLocalizations] for a [Locale].

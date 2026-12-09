@@ -144,7 +144,7 @@ class _PurchaseBottomPanelState
                       isDense: true,
                       labelText: 'المبلغ المدفوع',
                       hintText: '0',
-                      suffixText: 'ج.م',
+                      suffixText: '${AppFormatters.currencySymbol}',
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 10,

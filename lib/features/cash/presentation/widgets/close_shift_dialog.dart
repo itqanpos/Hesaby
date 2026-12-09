@@ -75,7 +75,7 @@ class _CloseShiftDialogState extends ConsumerState<_CloseShiftDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
             textAlign: TextAlign.center,
-            decoration: const InputDecoration(labelText: 'النقدية الفعلية', hintText: '0.00', border: OutlineInputBorder(), suffixText: 'ج.م'),
+            decoration: InputDecoration(labelText: 'النقدية الفعلية', hintText: '0.00', border: OutlineInputBorder(), suffixText: '${AppFormatters.currencySymbol}'),
             validator: (v) {
               final d = double.tryParse((v ?? '').trim());
               if (d == null || d < 0) return 'أدخل مبلغاً صحيحاً';

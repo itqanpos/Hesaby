@@ -9,6 +9,7 @@ import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../inventory/domain/entities/inventory_balance.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../products/domain/entities/product.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// A single search-result row in the POS.
 ///
@@ -45,7 +46,7 @@ class PosProductResultTile extends ConsumerWidget {
     final ColorScheme scheme = theme.colorScheme;
     final NumberFormat money = NumberFormat.currency(
       locale: 'en_US',
-      symbol: 'ج.م ',
+      symbol: '${AppFormatters.currencySymbol} ',
       decimalDigits: 2,
     );
     final NumberFormat number = NumberFormat.decimalPattern('en_US');

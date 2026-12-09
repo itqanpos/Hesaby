@@ -6,6 +6,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 Future<Shift?> showOpenShiftDialog({required BuildContext context}) {
   return showDialog<Shift>(context: context, barrierDismissible: false, builder: (_) => const _OpenShiftDialog());
@@ -70,7 +71,7 @@ class _OpenShiftDialogState extends ConsumerState<_OpenShiftDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
             textAlign: TextAlign.center,
-            decoration: const InputDecoration(labelText: 'الرصيد الافتتاحي', hintText: '0.00', border: OutlineInputBorder(), suffixText: 'ج.م'),
+            decoration: InputDecoration(labelText: 'الرصيد الافتتاحي', hintText: '0.00', border: OutlineInputBorder(), suffixText: '${AppFormatters.currencySymbol}'),
             validator: (v) {
               final d = double.tryParse((v ?? '').trim());
               if (d == null || d < 0) return 'أدخل مبلغاً صحيحاً';

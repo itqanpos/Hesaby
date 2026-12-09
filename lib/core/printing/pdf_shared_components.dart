@@ -12,6 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' show PdfGoogleFonts;
 
 import '../../features/settings/domain/entities/print_style_settings.dart';
+import '../utils/formatters.dart';
 
 // ============================================================================
 // Fonts
@@ -101,7 +102,11 @@ abstract final class PdfSharedStyle {
 // ============================================================================
 
 abstract final class PdfSharedFormat {
-  static const String defaultCurrency = 'ج.م';
+  /// رمز العملة الحالية للشركة.
+  ///
+  /// ما ينفعش يبقى `const` زي الأول: الرمز بيتغيّر مع إعداد العملة في
+  /// «بيانات الشركة»، ومصدره الوحيد [AppFormatters].
+  static String get defaultCurrency => AppFormatters.currencySymbol;
 
   static String norm(String input) {
     final StringBuffer out = StringBuffer();
@@ -137,11 +142,11 @@ abstract final class PdfSharedFormat {
 
   static String money(
     double value, {
-    String currency = defaultCurrency,
+    String? currency,
     bool showCurrency = true,
   }) {
     final String num = _groupThousands(value);
-    return showCurrency ? '$num $currency' : num;
+    return showCurrency ? '$num ${currency ?? defaultCurrency}' : num;
   }
 
   static String quantity(double value) {

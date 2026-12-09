@@ -11,6 +11,7 @@ import '../../../reports/domain/entities/inventory_reports.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 // ============================================================================
 // KPI grid
@@ -19,9 +20,9 @@ import '../../../sales/presentation/providers/sales_providers.dart';
 class HomeKpiGrid extends ConsumerWidget {
   const HomeKpiGrid();
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 0,
   );
 
@@ -328,7 +329,7 @@ class HomeQuickTile extends StatelessWidget {
 class HomeLowStockSection extends ConsumerWidget {
   const HomeLowStockSection();
 
-  static final NumberFormat _qty = NumberFormat.decimalPattern('en_US');
+  static NumberFormat get _qty => NumberFormat.decimalPattern('en_US');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -422,9 +423,9 @@ class HomeLowStockRow extends StatelessWidget {
 class HomeReceivablesSection extends ConsumerWidget {
   const HomeReceivablesSection();
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 0,
   );
 

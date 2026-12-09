@@ -12,6 +12,7 @@ import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../state/pos_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Opens the POS unit selector sheet for [product].
 ///
@@ -59,9 +60,9 @@ class _PosUnitSelectorSheetState
   String? _selectedUnitId;
   bool _initialized = false;
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 
@@ -461,7 +462,7 @@ class _PosUnitSelectorSheetState
                               vertical: 14,
                               horizontal: 12,
                             ),
-                            suffixText: 'ج.م',
+                            suffixText: '${AppFormatters.currencySymbol}',
                             errorText: priceValid
                                 ? null
                                 : 'السعر خارج النطاق المسموح.',

@@ -11,6 +11,7 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Compact bottom panel used by the POS **mobile** layout.
 class PosBottomPanel extends ConsumerWidget {
@@ -126,7 +127,7 @@ class _TopRow extends ConsumerWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          'ج.م',
+          '${AppFormatters.currencySymbol}',
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
@@ -143,9 +144,9 @@ class _SummaryLine extends StatelessWidget {
   final String label;
   final double value;
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 
@@ -182,9 +183,9 @@ class _TaxRow extends StatelessWidget {
 
   final double tax;
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 
@@ -219,9 +220,9 @@ class _TotalRow extends StatelessWidget {
 
   final double total;
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 

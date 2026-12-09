@@ -283,12 +283,9 @@ class SettingsPage extends ConsumerWidget {
             subtitle: 'الواجهة بالعربية',
             icon: Icons.translate,
           ),
-          _PickerOption<_LocaleChoice>(
-            value: _LocaleChoice.en,
-            label: 'English',
-            subtitle: 'English interface',
-            icon: Icons.translate,
-          ),
+          // English مقفول مؤقتًا: نصوص التطبيق لسه عربي مثبتة، فاختياره
+          // بيقلب اتجاه الشاشة لـLTR والنص يفضل عربي. القيمة المحفوظة
+          // بتتساب زي ما هي، وبيترجع مع كتالوج الترجمة.
         ],
         current: _currentLocaleChoice(current),
       ),
@@ -304,13 +301,13 @@ class SettingsPage extends ConsumerWidget {
 
   static _LocaleChoice _currentLocaleChoice(Locale? locale) {
     if (locale == null) return _LocaleChoice.system;
-    if (locale.languageCode == 'en') return _LocaleChoice.en;
+    // الإنجليزي مقفول دلوقتي، فأي قيمة محفوظة له بتتعرض كالعربية لأن ده
+    // اللي بيتطبق فعلاً.
     return _LocaleChoice.ar;
   }
 
   static String _localeLabel(Locale? locale) {
     if (locale == null) return 'تلقائي (لغة النظام)';
-    if (locale.languageCode == 'en') return 'English';
     return 'العربية';
   }
 

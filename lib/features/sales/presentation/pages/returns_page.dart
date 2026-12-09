@@ -26,6 +26,7 @@ import '../dialogs/return_print_dialog.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
 import 'sale_return_form_page.dart'; // ⬅️ المدخل الجديد
+import '../../../../core/utils/formatters.dart';
 
 /// Returns list page.
 class ReturnsPage extends ConsumerStatefulWidget {
@@ -470,7 +471,7 @@ class _ReturnsKpiRow extends StatelessWidget {
     // ✅ English numerals, Arabic currency symbol preserved
     final NumberFormat money = NumberFormat.currency(
       locale: 'en_US',
-      symbol: 'ج.م ',
+      symbol: '${AppFormatters.currencySymbol} ',
       decimalDigits: 2,
     );
 
@@ -800,7 +801,7 @@ class _ReturnCard extends StatelessWidget {
     // ✅ English numerals, Arabic currency symbol preserved
     final NumberFormat money = NumberFormat.currency(
       locale: 'en_US',
-      symbol: 'ج.م ',
+      symbol: '${AppFormatters.currencySymbol} ',
       decimalDigits: 2,
     );
     // ✅ English date format (e.g., 11/14/2026)
@@ -932,7 +933,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
     // ✅ English numerals
     final NumberFormat money = NumberFormat.currency(
       locale: 'en_US',
-      symbol: 'ج.م ',
+      symbol: '${AppFormatters.currencySymbol} ',
       decimalDigits: 2,
     );
     final NumberFormat qty = NumberFormat.decimalPattern('en_US');

@@ -306,11 +306,11 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                   inputFormatters: <TextInputFormatter>[
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'الراتب الأساسي *',
                     hintText: '0',
                     border: OutlineInputBorder(),
-                    suffixText: 'ج.م',
+                    suffixText: '${AppFormatters.currencySymbol}',
                   ),
                   validator: (String? v) {
                     final String t = (v ?? '').trim();

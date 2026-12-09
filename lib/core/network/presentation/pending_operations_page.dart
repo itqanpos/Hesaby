@@ -13,6 +13,7 @@ import '../network_status_provider.dart';
 import '../operation_processor_providers.dart';
 import '../operation_queue_providers.dart';
 import '../pending_operation.dart';
+import '../../utils/formatters.dart';
 
 /// Full-page view of every queued offline operation for the current
 /// company.
@@ -496,7 +497,7 @@ String _relativeTime(DateTime dateTime) {
 
 final NumberFormat _moneyFormat = NumberFormat.currency(
   locale: 'en_US',
-  symbol: 'ج.م ',
+  symbol: '${AppFormatters.currencySymbol} ',
   decimalDigits: 2,
 );
 

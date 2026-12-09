@@ -2,6 +2,8 @@
 
 import 'package:intl/intl.dart';
 
+import '../money/app_currency.dart';
+
 /// Centralised number, currency and date formatters used across the app.
 ///
 /// **Why this file exists**
@@ -22,11 +24,34 @@ abstract final class AppFormatters {
   // Money
   // ---------------------------------------------------------------------------
 
-  static final NumberFormat _money = NumberFormat.currency(
-    locale: 'en_US',
-    symbol: 'ج.م ',
-    decimalDigits: 2,
-  );
+  /// كود العملة الحالية للشركة، ورمزها. `HesabiApp` بيضبطهم لما الشركة
+  /// تتحمّل، فكل رقم في التطبيق بيتحرّك مع إعداد العملة بدل ما يكون
+  /// «ج.م» مكتوب بالإيد في كل شاشة.
+  static String _currencyCode = AppCurrency.fallbackCode;
+  static String get currencyCode => _currencyCode;
+  static String get currencySymbol => AppCurrency.symbolOf(_currencyCode);
+
+  static void setCurrencyCode(String? code) {
+    _currencyCode = AppCurrency.normalize(code);
+  }
+
+  static String? _moneySymbol;
+  static NumberFormat? _moneyFormat;
+
+  /// `NumberFormat` مبني على رمز العملة الحالية، وبيتعاد بناؤه لما الرمز
+  /// يتغيّر بس.
+  static NumberFormat get _money {
+    final String symbol = currencySymbol;
+    if (_moneySymbol != symbol) {
+      _moneySymbol = symbol;
+      _moneyFormat = NumberFormat.currency(
+        locale: 'en_US',
+        symbol: '$symbol ',
+        decimalDigits: 2,
+      );
+    }
+    return _moneyFormat!;
+  }
 
   static final NumberFormat _moneyPlain = NumberFormat('#,##0.00', 'en_US');
 
@@ -55,9 +80,9 @@ abstract final class AppFormatters {
   /// Uses a real Unicode minus (U+2212) for better readability in Arabic
   /// contexts.
   static String signedMoney(double value) {
-    if (value < 0) return '− ${_moneyPlain.format(-value)} ج.م';
-    if (value > 0) return '+ ${_moneyPlain.format(value)} ج.م';
-    return '0.00 ج.م';
+    if (value < 0) return '− ${_moneyPlain.format(-value)} $currencySymbol';
+    if (value > 0) return '+ ${_moneyPlain.format(value)} $currencySymbol';
+    return '0.00 $currencySymbol';
   }
 
   // ---------------------------------------------------------------------------

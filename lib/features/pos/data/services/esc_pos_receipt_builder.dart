@@ -11,6 +11,7 @@ import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/receipt.dart';
 import '../../domain/services/receipt_number_format.dart';
+import '../../../../core/utils/formatters.dart';
 
 abstract final class EscPosReceiptBuilder {
   static const List<int> _init = <int>[0x1B, 0x40];
@@ -208,7 +209,7 @@ class _Painter {
     required this.baseWeight,
   }) : _scale = paperWidthDots / 576.0;
 
-  String _currencyLabel = 'ج.م';
+  String _currencyLabel = '${AppFormatters.currencySymbol}';
 
   final ui.Canvas canvas;
   final int paperWidthDots;
@@ -248,7 +249,7 @@ class _Painter {
   double get totalHeight => _y + _paddingBottom;
 
   Future<void> paint(Receipt r, Uint8List? logoBytes) async {
-    _currencyLabel = r.showCurrencySymbol ? 'ج.م' : '';
+    _currencyLabel = r.showCurrencySymbol ? '${AppFormatters.currencySymbol}' : '';
     canvas.drawRect(
       Rect.fromLTWH(0, 0, paperWidthDots.toDouble(), 100000),
       Paint()..color = const Color(0xFFFFFFFF),
