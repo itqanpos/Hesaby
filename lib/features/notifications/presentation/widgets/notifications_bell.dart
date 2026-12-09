@@ -12,11 +12,40 @@ import '../providers/notifications_providers.dart';
 /// The badge shows the unread count of the current company and disappears at
 /// zero, so a company with nothing to report gets a plain bell instead of a
 /// "0".
-class NotificationsBell extends ConsumerWidget {
+///
+/// The count is refreshed when the app comes back from the background, because
+/// a phone that was closed for a while has no Realtime connection and would
+/// otherwise keep showing the count it had when it went to sleep.
+class NotificationsBell extends ConsumerStatefulWidget {
   const NotificationsBell({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsBell> createState() => _NotificationsBellState();
+}
+
+class _NotificationsBellState extends ConsumerState<NotificationsBell>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    ref.invalidate(unreadNotificationsCountProvider);
+    ref.invalidate(notificationsProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final int unread =
         ref.watch(unreadNotificationsCountProvider).valueOrNull ?? 0;
     final ColorScheme scheme = Theme.of(context).colorScheme;
