@@ -117,6 +117,38 @@ def patch_pos_printer_smart_cast() -> None:
         print(f"   patched {source.name} for the Kotlin smart cast rule")
 
 
+def disable_lint_vital() -> None:
+    """Stops the release build from running Android Lint.
+
+    Lint crashes on a plugin's Kotlin sources with a NoSuchMethodError inside
+    its own JavaDoc parser (a known lint/toolchain bug, not a finding about
+    our code), and a release build has no business failing on a lint crash.
+    Only the lintVital tasks are turned off; `flutter analyze` and the tests
+    still gate the build.
+    """
+    root = Path("android") / "build.gradle.kts"
+    if not root.is_file():
+        root = Path("android") / "build.gradle"
+    if not root.is_file():
+        fail("android/build.gradle(.kts) is missing")
+
+    text = root.read_text()
+    if "lintVital" in text:
+        return
+    text += (
+        "\n\n// Added by scripts/patch_android_push.py: lintVitalRelease crashes inside\n"
+        "// lint's own JavaDoc parser on a plugin's Kotlin sources.\n"
+        "subprojects {\n"
+        "    tasks.matching { it.name.startsWith(\"lintVital\") }.configureEach {\n"
+        "        enabled = false\n"
+        "    }\n"
+        "}\n"
+    )
+    root.write_text(text)
+    if "lintVital" not in root.read_text():
+        fail("the lintVital guard was not written")
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         fail("usage: patch_android_push.py <google-services.json>")
@@ -180,6 +212,8 @@ def main() -> None:
     print("   core library desugaring enabled for flutter_local_notifications")
 
     patch_pos_printer_smart_cast()
+
+    disable_lint_vital()
 
 
 if __name__ == "__main__":
