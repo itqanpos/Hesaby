@@ -2,8 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../../shared/widgets/customer_balance_chip.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../domain/entities/pos_cart.dart';
@@ -28,14 +28,13 @@ class PosCustomerBar extends ConsumerWidget {
     final ColorScheme scheme = theme.colorScheme;
     final PosCart cart = ref.watch(posCartProvider);
 
-    final bool hasCustomer = cart.hasCustomer;
-    final bool hasBalance = cart.hasCustomerBalance;
+    // A balance moves while the cart is open — a payment taken at the shop, a
+    // return, another cashier's invoice. Follow the live customers list and
+    // push the fresh number into the cart, so the bar and the payment dialog
+    // both use it without a reload.
+    _syncLiveBalance(ref, cart);
 
-    final NumberFormat money = NumberFormat.currency(
-      locale: 'en_US',
-      symbol: 'ج.م ',
-      decimalDigits: 2,
-    );
+    final bool hasCustomer = cart.hasCustomer;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
@@ -75,15 +74,13 @@ class PosCustomerBar extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (hasBalance)
-                        Text(
-                          'الرصيد: ${money.format(cart.customerBalance)}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.error,
-                            fontWeight: FontWeight.w600,
+                      if (hasCustomer)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: CustomerBalanceChip(
+                            balance: cart.customerBalance,
+                            dense: true,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                     ],
                   ),
@@ -189,14 +186,8 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
     final AsyncValue<List<Customer>> customersAsync =
         ref.watch(customersProvider);
-    final NumberFormat money = NumberFormat.currency(
-      locale: 'en_US',
-      symbol: 'ج.م ',
-      decimalDigits: 2,
-    );
 
     return DraggableScrollableSheet(
       initialChildSize: 0.85,
@@ -288,15 +279,11 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
                         subtitle: customer.hasPhone
                             ? Text(customer.phone!)
                             : null,
-                        trailing: customer.balance > 0
-                            ? Text(
-                                money.format(customer.balance),
-                                style: TextStyle(
-                                  color: scheme.error,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              )
-                            : null,
+                        trailing: CustomerBalanceChip(
+                          balance: customer.balance,
+                          dense: true,
+                          withCurrency: false,
+                        ),
                         onTap: () =>
                             Navigator.of(context).pop(customer),
                       );
@@ -309,5 +296,41 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
         );
       },
     );
+  }
+}
+
+
+/// Pushes the live balance of the attached customer into the cart.
+///
+/// The cart keeps a snapshot (`PosCart.customerBalance`) because the payment
+/// dialog needs a number even when the customers list has not loaded. That
+/// snapshot is refreshed here whenever the live list disagrees with it, which
+/// is how a payment recorded somewhere else reaches an open POS.
+void _syncLiveBalance(WidgetRef ref, PosCart cart) {
+  final String? customerId = cart.customerId;
+  if (customerId == null) {
+    return;
+  }
+
+  final List<Customer>? customers = ref.watch(
+    customersProvider.select(
+      (AsyncValue<List<Customer>> value) => value.valueOrNull,
+    ),
+  );
+  if (customers == null) {
+    return;
+  }
+
+  for (final Customer customer in customers) {
+    if (customer.id != customerId) {
+      continue;
+    }
+    if ((customer.balance - cart.customerBalance).abs() <= 0.005) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(posCartProvider.notifier).updateCustomerBalance(customer.balance);
+    });
+    return;
   }
 }

@@ -1,6 +1,5 @@
 // lib/features/sales/presentation/pages/customers_page.dart
 
-import '../../../../core/utils/formatters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +10,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/customer_balance_chip.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
@@ -108,7 +108,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                             itemBuilder:
                                 (BuildContext context, int index) {
                               final Customer customer = filtered[index];
-                              return _CustomerCard(
+                              return CustomerCard(
                                 customer: customer,
                                 onStatement: () =>
                                     _openStatement(context, customer),
@@ -271,8 +271,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
 // Customer card
 // -----------------------------------------------------------------------------
 
-class _CustomerCard extends StatelessWidget {
-  const _CustomerCard({
+class CustomerCard extends StatelessWidget {
+  const CustomerCard({
     required this.customer,
     required this.onStatement,
     required this.onEdit,
@@ -304,13 +304,6 @@ class _CustomerCard extends StatelessWidget {
     } else if (email != null && email.isNotEmpty) {
       meta.add(email);
     }
-
-    // ✅ تحديد لون الرصيد
-    final Color balanceColor = customer.isDebtor
-        ? Colors.red.shade700
-        : (customer.balance < 0
-            ? Colors.green.shade700
-            : scheme.onSurfaceVariant);
 
     return Material(
       color: scheme.surface,
@@ -379,22 +372,9 @@ class _CustomerCard extends StatelessWidget {
                     ),
                     // ✅ عرض الرصيد هنا
                     const SizedBox(height: 6),
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.account_balance_wallet_outlined,
-                          size: 16,
-                          color: balanceColor,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'الرصيد: ${AppFormatters.balanceText(customer.balance)}',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: balanceColor,
-                          ),
-                        ),
-                      ],
+                    CustomerBalanceChip(
+                      balance: customer.balance,
+                      dense: true,
                     ),
                   ],
                 ),
