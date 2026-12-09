@@ -143,6 +143,24 @@ jobs:
                   text = re.sub(r'compileSdk\s*=\s*[0-9]+', 'compileSdk = 37', text)
                   text = re.sub(r'compileSdk\(\s*[0-9]+\s*\)', 'compileSdk(37)', text)
                   text = re.sub(r'\bcompileSdk\s+[0-9]+\b', 'compileSdk 37', text)
+                  # Plugins that follow the Flutter default instead of a number
+                  # (shared_preferences_android does) would otherwise stay at 36
+                  # while a dependency of theirs needs 37.
+                  text = re.sub(
+                      r'compileSdkVersion\s*=?\s*(?:project\.)?flutter\.compileSdkVersion',
+                      'compileSdkVersion 37',
+                      text,
+                  )
+                  text = re.sub(
+                      r'compileSdk\s*=\s*(?:project\.)?flutter\.compileSdkVersion',
+                      'compileSdk = 37',
+                      text,
+                  )
+                  text = re.sub(
+                      r'compileSdk\s+flutter\.compileSdkVersion',
+                      'compileSdk 37',
+                      text,
+                  )
                   if text != original:
                       f.write_text(text)
                       patched += 1
