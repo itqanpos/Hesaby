@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../domain/entities/pos_cart_line.dart';
 import '../state/pos_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// A single line in the POS cart — **single row layout**.
 class PosCartLineTile extends ConsumerStatefulWidget {
@@ -28,9 +29,9 @@ class PosCartLineTile extends ConsumerStatefulWidget {
 }
 
 class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 

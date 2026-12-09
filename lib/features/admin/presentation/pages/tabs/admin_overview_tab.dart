@@ -8,6 +8,7 @@ import '../../providers/admin_overview_providers.dart';
 
 import '../../../../../shared/widgets/app_error.dart';
 import '../../../../../shared/widgets/app_loader.dart';
+import '../../../../../core/utils/formatters.dart';
 
 // ============================================================================
 // Provider
@@ -117,7 +118,7 @@ class AdminOverviewTab extends ConsumerWidget {
                 _KpiCard(
                   icon: Icons.payments,
                   label: 'إجمالي الإيرادات',
-                  value: NumberFormat.currency(locale: 'en_US', symbol: 'ج.م ').format(data.totalRevenue),
+                  value: NumberFormat.currency(locale: 'en_US', symbol: '${AppFormatters.currencySymbol} ').format(data.totalRevenue),
                   color: const Color(0xFFEF6C00),
                   isWide: true,
                 ),

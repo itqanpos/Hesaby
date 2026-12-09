@@ -481,7 +481,7 @@ class _RenewSubscriptionDialogState extends ConsumerState<_RenewSubscriptionDial
                     children: plans.map((p) => RadioListTile<String>(
                       value: p.id,
                       title: Text(p.label),
-                      subtitle: Text('${p.price} ج.م'),
+                      subtitle: Text('${p.price} ${AppFormatters.currencySymbol}'),
                     )).toList(),
                   ),
                 ),

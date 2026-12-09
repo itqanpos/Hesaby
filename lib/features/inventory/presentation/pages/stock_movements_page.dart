@@ -17,6 +17,7 @@ import '../../../products/presentation/providers/product_providers.dart';
 import '../../domain/entities/stock_movement.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Stock movements ledger page.
 class StockMovementsPage extends ConsumerStatefulWidget {
@@ -333,7 +334,7 @@ class _MovementCard extends StatelessWidget {
     final NumberFormat numberFormat = NumberFormat.decimalPattern('en_US');
     final NumberFormat moneyFormat = NumberFormat.currency(
       locale: 'en_US',
-      symbol: 'ج.م ',
+      symbol: '${AppFormatters.currencySymbol} ',
       decimalDigits: 2,
     );
 

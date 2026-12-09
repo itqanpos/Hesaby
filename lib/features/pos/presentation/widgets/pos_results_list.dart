@@ -19,6 +19,7 @@ import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../dialogs/pos_unit_quick_add_sheet.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// ✅ Provider: مخزون كل المنتجات في الفرع الحالي (مفتاح = productId)
 final posStockMapProvider = FutureProvider.family<Map<String, double>, String>(
@@ -436,7 +437,7 @@ class _ProductList extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Text(
-                  '${_formatPrice(product.sellingPrice)} ج.م',
+                  '${_formatPrice(product.sellingPrice)} ${AppFormatters.currencySymbol}',
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: scheme.primary,
                     fontWeight: FontWeight.w800,
@@ -538,7 +539,7 @@ class _ProductGridCardState extends State<_ProductGridCard> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${widget.product.sellingPrice} ج.م',
+                      '${widget.product.sellingPrice} ${AppFormatters.currencySymbol}',
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: scheme.primary,
                         fontWeight: FontWeight.w800,

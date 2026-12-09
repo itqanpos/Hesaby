@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/preferences/app_preferences_providers.dart';
+import '../core/utils/formatters.dart';
+import '../features/companies/presentation/providers/company_context_provider.dart';
+import '../features/companies/presentation/providers/company_context_state.dart';
 import '../l10n/app_localizations.dart';
 import 'config/app_constants.dart';
 import 'router.dart';
@@ -25,7 +28,19 @@ class HesabiApp extends ConsumerWidget {
 
     final ThemeMode themeMode =
         ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.system;
-    final Locale? locale = ref.watch(localeProvider).valueOrNull;
+
+    // العملة: رمز العرض مصدره الشركة الحالية، وكل الشاشات والطباعة بتقراه من
+    // AppFormatters.
+    final CompanyContextState companyContext =
+        ref.watch(companyContextProvider);
+    AppFormatters.setCurrencyCode(companyContext.currentCompany?.currency);
+
+    // الإنجليزي لسه مش موجود: نصوص التطبيق عربي، فاختيار en بيقلب الاتجاه
+    // لـLTR والنص يفضل عربي. القيمة المحفوظة بتتساب زي ما هي، بس مش بتتطبق
+    // لحد ما كتالوج النصوص يبقى جاهز.
+    final Locale? storedLocale = ref.watch(localeProvider).valueOrNull;
+    final Locale? locale =
+        storedLocale?.languageCode == 'en' ? null : storedLocale;
 
     return MaterialApp.router(
       title: AppConstants.appName,

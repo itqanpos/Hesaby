@@ -11,6 +11,7 @@ import '../../../companies/domain/entities/company.dart';
 
 import '../../data/models/admin_company_directory.dart';
 import '../providers/admin_companies_directory_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 // ============================================================================
 // Dialog
@@ -240,7 +241,7 @@ class _AdminCompanyPaymentsDialogState
                           title: Text(
                             NumberFormat.currency(
                               locale: 'ar_EG',
-                              symbol: 'ج.م',
+                              symbol: '${AppFormatters.currencySymbol}',
                               decimalDigits: 2,
                             ).format(payment.amount),
                             style:

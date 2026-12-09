@@ -11,6 +11,7 @@ import '../../domain/entities/plan_limits.dart';
 import '../providers/company_context_provider.dart';
 import '../providers/company_context_state.dart';
 import '../providers/subscription_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Subscription page.
 ///
@@ -443,7 +444,7 @@ class _PriceTag extends StatelessWidget {
                 ),
                 const SizedBox(width: 3),
                 Text(
-                  'ج.م',
+                  '${AppFormatters.currencySymbol}',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),

@@ -225,11 +225,11 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'المبلغ',
                     hintText: '0',
                     border: OutlineInputBorder(),
-                    suffixText: 'ج.م',
+                    suffixText: '${AppFormatters.currencySymbol}',
                   ),
                   validator: (String? v) {
                     final double? d = double.tryParse((v ?? '').trim());

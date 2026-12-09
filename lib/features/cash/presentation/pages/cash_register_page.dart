@@ -28,7 +28,7 @@ class CashRegisterPage extends ConsumerStatefulWidget {
 }
 
 class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
-  static final NumberFormat _money = NumberFormat.currency(locale: 'en_US', symbol: 'ج.م ', decimalDigits: 2);
+  static NumberFormat get _money => NumberFormat.currency(locale: 'en_US', symbol: '${AppFormatters.currencySymbol} ', decimalDigits: 2);
   static final DateFormat _dateTime = DateFormat('yyyy/MM/dd HH:mm');
 
   Future<void> _refresh() async {

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../providers/custody_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 class AdminRepReportsPage extends ConsumerStatefulWidget {
   final String repId;
@@ -234,7 +235,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   ),
                 ),
                 Text(
-                  '${netTotal.toStringAsFixed(2)} ج.م',
+                  '${netTotal.toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
@@ -280,7 +281,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           title: Text((m['day'] ?? '').toString()),
           subtitle: Text('$invoices فاتورة'),
           trailing: Text(
-            '${total.toStringAsFixed(2)} ج.م',
+            '${total.toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         );
@@ -303,7 +304,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           title: Text(name),
           subtitle: Text('الكمية: ${qty.toStringAsFixed(2)}'),
           trailing: Text(
-            '${total.toStringAsFixed(2)} ج.م',
+            '${total.toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         );
@@ -323,7 +324,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           title: Text((m['customer_name'] ?? '').toString()),
           subtitle: Text('${_int(m['invoices'])} فاتورة'),
           trailing: Text(
-            '${_num(m['total']).toStringAsFixed(2)} ج.م',
+            '${_num(m['total']).toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         );
@@ -343,7 +344,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           title: Text((m['customer_name'] ?? '').toString()),
           subtitle: Text((m['phone'] ?? '').toString()),
           trailing: Text(
-            '${_num(m['balance']).toStringAsFixed(2)} ج.م',
+            '${_num(m['balance']).toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               color: Colors.red,

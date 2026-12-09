@@ -12,6 +12,7 @@ import '../../../../../shared/widgets/app_text_field.dart';
 
 import '../../../data/models/operating_expense.dart';
 import '../../providers/admin_expenses_providers.dart';
+import '../../../../../core/utils/formatters.dart';
 
 // ============================================================================
 // UI
@@ -55,7 +56,7 @@ class _AdminExpensesTabState extends ConsumerState<AdminExpensesTab> {
       data: (List<OperatingExpense> expenses) {
         final totalExpenses =
             Money.sum(expenses.map((e) => e.amount)).toDouble();
-        final money = NumberFormat.currency(locale: 'en_US', symbol: 'ج.م ');
+        final money = NumberFormat.currency(locale: 'en_US', symbol: '${AppFormatters.currencySymbol} ');
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,7 +129,7 @@ class _ExpenseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final money = NumberFormat.currency(locale: 'en_US', symbol: 'ج.م ');
+    final money = NumberFormat.currency(locale: 'en_US', symbol: '${AppFormatters.currencySymbol} ');
 
     return Container(
       decoration: BoxDecoration(
@@ -248,7 +249,7 @@ class _AddExpenseDialogState extends ConsumerState<_AddExpenseDialog> {
             const SizedBox(height: 12),
             AppTextField(
               controller: _amountCtrl,
-              label: 'المبلغ (ج.م)',
+              label: 'المبلغ (${AppFormatters.currencySymbol})',
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
             ),
             const SizedBox(height: 12),

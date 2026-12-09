@@ -8,6 +8,7 @@ import '../../domain/entities/company_settings.dart';
 import '../../domain/repositories/company_settings_repository.dart';
 import '../providers/company_settings_providers.dart';
 import '../../domain/entities/print_style_settings.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Settings section that lets the user tune font size + weight for both
 /// thermal receipts and A4 / PDF documents.
@@ -327,7 +328,7 @@ class _ThermalPreview extends StatelessWidget {
               children: <Widget>[
                 Text('سكر 1 كجم', style: TextStyle(fontSize: base)),
                 const Spacer(),
-                Text('200 ج.م', style: TextStyle(fontSize: base)),
+                Text('200 ${AppFormatters.currencySymbol}', style: TextStyle(fontSize: base)),
               ],
             ),
             const SizedBox(height: 4),
@@ -335,7 +336,7 @@ class _ThermalPreview extends StatelessWidget {
               children: <Widget>[
                 Text('زيت 1 لتر', style: TextStyle(fontSize: base)),
                 const Spacer(),
-                Text('80 ج.م', style: TextStyle(fontSize: base)),
+                Text('80 ${AppFormatters.currencySymbol}', style: TextStyle(fontSize: base)),
               ],
             ),
             const Divider(height: 16),
@@ -347,7 +348,7 @@ class _ThermalPreview extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  '280 ج.م',
+                  '280 ${AppFormatters.currencySymbol}',
                   style: TextStyle(fontSize: base * 1.1, fontWeight: w),
                 ),
               ],
@@ -412,17 +413,17 @@ class _A4Preview extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             _A4Row(
-              cells: const <String>['01/10', 'أحمد محمد', '1,200 ج.م'],
+              cells: <String>['01/10', 'أحمد محمد', '1,200 ${AppFormatters.currencySymbol}'],
               fontSize: base,
               weight: FontWeight.w400,
             ),
             _A4Row(
-              cells: const <String>['02/10', 'سارة علي', '850 ج.م'],
+              cells: <String>['02/10', 'سارة علي', '850 ${AppFormatters.currencySymbol}'],
               fontSize: base,
               weight: FontWeight.w400,
             ),
             _A4Row(
-              cells: const <String>['03/10', 'خالد حسن', '2,400 ج.م'],
+              cells: <String>['03/10', 'خالد حسن', '2,400 ${AppFormatters.currencySymbol}'],
               fontSize: base,
               weight: FontWeight.w400,
             ),

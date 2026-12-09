@@ -249,7 +249,7 @@ class _RepTargetSheetState extends State<RepTargetSheet> {
                 ],
                 decoration: InputDecoration(
                   labelText: _kind == _TargetKind.monthlyTarget
-                      ? 'الهدف الشهري (ج.م)'
+                      ? 'الهدف الشهري (${AppFormatters.currencySymbol})'
                       : 'النسبة من صافي البيع (%)',
                   border: const OutlineInputBorder(),
                 ),

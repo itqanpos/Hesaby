@@ -8,6 +8,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/widgets/subscription_guard.dart';
 import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// The primary POS pay button.
 ///
@@ -26,9 +27,9 @@ import '../state/pos_providers.dart';
 class PosPayButton extends ConsumerWidget {
   const PosPayButton({super.key});
 
-  static final NumberFormat _money = NumberFormat.currency(
+  static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: 'ج.م ',
+    symbol: '${AppFormatters.currencySymbol} ',
     decimalDigits: 2,
   );
 

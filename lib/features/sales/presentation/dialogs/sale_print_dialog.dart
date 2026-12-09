@@ -6,6 +6,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart';
 import '../../../pos/data/services/receipt_printer.dart';
 import '../../../pos/domain/entities/receipt.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Opens the sale-print dialog for [receipt].
 ///
@@ -293,6 +294,6 @@ class _SalePrintDialogState extends State<_SalePrintDialog> {
 
   static String _formatMoney(double value) {
     final String fixed = value.toStringAsFixed(2);
-    return '$fixed ج.م';
+    return '$fixed ${AppFormatters.currencySymbol}';
   }
 }

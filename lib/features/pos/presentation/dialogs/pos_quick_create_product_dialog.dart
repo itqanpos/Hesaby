@@ -10,6 +10,7 @@ import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../state/pos_providers.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Opens a sheet that lists every sellable unit of [product].
 ///
@@ -270,7 +271,7 @@ class _UnitCard extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
     final NumberFormat money = NumberFormat.currency(
       locale: 'en_US',
-      symbol: 'ج.م ',
+      symbol: '${AppFormatters.currencySymbol} ',
       decimalDigits: 2,
     );
 
