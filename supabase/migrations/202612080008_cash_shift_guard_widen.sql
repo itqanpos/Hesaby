@@ -15,7 +15,11 @@
 --             failure modes.
 --
 -- What it changes:
---   0) The shift now travels with the money. sale_payments and
+--   0a) The hand-made trg_auto_assign_shift is dropped: it stamped the first
+--      open shift of the company, which belonged to nobody and to another day.
+--   0b) A shift that arrives with a movement is checked, never trusted: it
+--      must be that person's open shift for today, or it is replaced.
+--   0c) The shift now travels with the money. sale_payments and
 --      customer_payments gain shift_id, create_sale_draft and
 --      update_sale_draft store the shift_id the client sends with each leg,
 --      and the guard validates that shift (same company, open, that person,
@@ -55,6 +59,55 @@
 -- ============================================================================
 
 begin;
+
+-- ----------------------------------------------------------------------------
+-- 0a) Remove the hand-made trigger that stamped the wrong shift
+-- ----------------------------------------------------------------------------
+-- trg_auto_assign_shift (function auto_assign_shift_to_transaction) is not in
+-- this repository: it was created by hand on the live database, BEFORE INSERT
+-- on cash_transactions, and it sets shift_id to the first open shift of the
+-- company. The live shifts it found were three old rows with user_id NULL
+-- (2 Nov, 2 Dec, 7 Dec), so today's sales were stamped with another day's
+-- drawer and the person's own shift showed no movements.
+--
+-- Its only defensible purpose was "some shift is better than none", and that is
+-- exactly the wrong rule: money belongs to the drawer of the person who took
+-- it, on the day they took it. The guard below does that, per person and per
+-- day. There is nothing left for this trigger to do.
+--
+-- The trigger and its function are dropped after their definitions are printed,
+-- so the record of what was there survives in the migration output.
+do $auto$
+declare
+  r       record;
+  v_found integer := 0;
+begin
+  for r in
+    select t.tgname, pg_get_triggerdef(t.oid) as trigger_def,
+           n.nspname as schema_name, p.proname
+      from pg_trigger t
+      join pg_proc p      on p.oid = t.tgfoid
+      join pg_namespace n on n.oid = p.pronamespace
+     where t.tgrelid = 'public.cash_transactions'::regclass
+       and t.tgname   = 'trg_auto_assign_shift'
+  loop
+    v_found := v_found + 1;
+    raise notice 'dropping hand-made trigger %: %', r.tgname, r.trigger_def;
+    execute format('drop trigger if exists %I on public.cash_transactions', r.tgname);
+
+    begin
+      execute format('drop function if exists %I.%I()', r.schema_name, r.proname);
+      raise notice 'dropped its function %.%()', r.schema_name, r.proname;
+    exception when others then
+      raise notice 'kept the function %.%() (%): %', r.schema_name, r.proname, sqlstate, sqlerrm;
+    end;
+  end loop;
+
+  if v_found = 0 then
+    raise notice 'trg_auto_assign_shift is not on public.cash_transactions (already gone)';
+  end if;
+end
+$auto$;
 
 -- ----------------------------------------------------------------------------
 -- 0) Report and clear a guard switch left on the database or on a role
@@ -421,12 +474,6 @@ declare
   v_shift_status  text;
   v_shift_owner   uuid;
 begin
-  -- Already attached to a shift (an import, a repair, or a caller that knows
-  -- the shift itself): leave it alone.
-  if new.shift_id is not null then
-    return new;
-  end if;
-
   -- A repair or an import can stand the guard down for its own transaction,
   -- on a fresh key so a value left on the old one cannot switch it off:
   --   select set_config('hesaby.cash_shift_guard_off', 'on', true);
@@ -444,10 +491,35 @@ begin
   v_today := (now() at time zone 'Africa/Cairo')::date;
 
   -- --------------------------------------------------------------------------
-  -- 1) The shift the client sent with the operation.
-  --    This is the path that counts: the app knows which shift is open, and
-  --    the database only checks it. Nothing here depends on a trigger finding
-  --    the right shift by itself.
+  -- 1) A shift that arrives with the movement is checked, never trusted.
+  --    This is where the hand-made trg_auto_assign_shift did the damage: it
+  --    stamped the first open shift in the company, which belonged to nobody
+  --    and to another day, and the old guard waved it through.
+  -- --------------------------------------------------------------------------
+  if new.shift_id is not null then
+    select s.id, s.status, s.user_id,
+           coalesce(s.business_date, (s.opened_at at time zone 'Africa/Cairo')::date)
+      into v_shift_id, v_shift_status, v_shift_owner, v_shift_day
+      from public.shifts s
+     where s.id = new.shift_id
+       and s.company_id = new.company_id;
+
+    if v_shift_id is not null
+       and v_shift_status = 'open'
+       and v_shift_owner = v_actor
+       and v_shift_day = v_today then
+      -- It really is this person's open shift for today.
+      return new;
+    end if;
+
+    raise notice 'cash movement % arrived with shift % (owner %, day %, status %), which is not the open shift of % for %: replacing it',
+      new.id, new.shift_id, v_shift_owner, v_shift_day, v_shift_status, v_actor, v_today;
+
+    new.shift_id := null;
+  end if;
+
+  -- --------------------------------------------------------------------------
+  -- 2) The shift the client sent with the operation, checked the same way.
   -- --------------------------------------------------------------------------
   if new.source_type = 'sale' and new.sale_payment_id is not null then
     select sp.shift_id
@@ -472,31 +544,21 @@ begin
      where s.id = v_explicit
        and s.company_id = new.company_id;
 
-    if v_shift_id is null
-       or v_shift_status <> 'open'
-       or (v_shift_owner is not null and v_shift_owner <> v_actor) then
-      raise exception using
-        errcode = 'P0001',
-        message = 'shift_required',
-        detail  = 'The movement arrived with a shift that is not the open shift of the person recording it.',
-        hint    = 'Open a shift, then repeat the operation.';
+    if v_shift_id is not null
+       and v_shift_status = 'open'
+       and v_shift_owner = v_actor
+       and v_shift_day = v_today then
+      new.shift_id := v_shift_id;
+      return new;
     end if;
 
-    if v_shift_day is not null and v_shift_day < v_today then
-      raise exception using
-        errcode = 'P0001',
-        message = 'shift_previous_day_open',
-        detail  = format('The shift sent with the movement belongs to %s, which is before today (%s).', v_shift_day, v_today),
-        hint    = 'Close the earlier shift first, with counted cash and the variance, then repeat the operation.';
-    end if;
-
-    new.shift_id := v_shift_id;
-    return new;
+    raise notice 'cash movement % arrived with client shift % (owner %, day %, status %), which is not the open shift of % for %: ignoring it',
+      new.id, v_explicit, v_shift_owner, v_shift_day, v_shift_status, v_actor, v_today;
   end if;
 
   -- --------------------------------------------------------------------------
-  -- 2) Safety net, for a caller that sends no shift: decide by the account and
-  --    attach the movement to the person's open shift when there is one.
+  -- 3) Safety net: decide by the account and use the person's own open shift
+  --    for today, or refuse when the movement is one of the counter paths.
   -- --------------------------------------------------------------------------
   select a.type into v_account_type
     from public.cash_accounts a
@@ -522,11 +584,7 @@ begin
     from public.shifts s
    where s.company_id = new.company_id
      and s.status = 'open'
-     and (
-           s.user_id = v_actor
-           or (s.user_id is null
-               and (to_jsonb(s) ->> 'cashier_id') = v_actor::text)
-         )
+     and s.user_id = v_actor
    order by s.opened_at desc
    limit 1;
 
@@ -558,7 +616,7 @@ end;
 $$;
 
 comment on function public.trg_cash_transactions_require_open_shift() is
-  'Stamps every drawer cash movement with the shift the client sent with the operation, after checking it is that person''s open shift for today; when no shift is sent it falls back to the person''s open shift. Refuses a sale, a refund, a manual movement and a cash customer collection when that person has no shift open or has one open from an earlier day. Non-cash accounts and compensating movements are left alone.';
+  'Stamps every drawer cash movement with the person''s own open shift for today. A shift that arrives with the movement, from the client or from another trigger, is checked against the person and the day and replaced when it does not match; when the person has no open shift for today, the counter paths are refused. Refuses a sale, a refund, a manual movement and a cash customer collection when that person has no shift open or has one open from an earlier day. Non-cash accounts and compensating movements are left alone.';
 
 -- Recreate the trigger itself, so the function above is the one in force even
 -- if the live database lost it.
@@ -600,6 +658,10 @@ begin
    where transaction_date >= (now() at time zone 'Africa/Cairo')::date;
 
   raise notice 'guard_trigger_installed = %', v_trigger_ok;
+  raise notice 'trg_auto_assign_shift still present = %',
+    exists (select 1 from pg_trigger
+             where tgrelid = 'public.cash_transactions'::regclass
+               and tgname  = 'trg_auto_assign_shift');
   raise notice 'cash movements today without a shift = %', v_unattached;
   raise notice 'source types seen today = %', coalesce(v_types, '(none)');
 end

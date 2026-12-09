@@ -57,6 +57,35 @@ select a.type  as account_type,
  group by a.type, t.source_type
  order by without_shift desc;
 
+
+-- 4b) Movements from the last two days whose shift is not the recorder's own
+--     shift for that day: the damage the hand-made trg_auto_assign_shift did.
+--     Expect zero rows after the repair in supabase/repairs/.
+select t.id,
+       t.transaction_date,
+       t.source_type,
+       t.direction,
+       t.amount,
+       t.recorded_by,
+       t.shift_id,
+       s.user_id                          as shift_owner,
+       coalesce(s.business_date,
+                (s.opened_at at time zone 'Africa/Cairo')::date) as shift_day,
+       (t.transaction_date at time zone 'Africa/Cairo')::date     as movement_day
+  from public.cash_transactions t
+  left join public.shifts s on s.id = t.shift_id
+ where t.recorded_by is not null
+   and t.transaction_date >= now() - interval '2 days'
+   and (
+         t.shift_id is null
+         or s.id is null
+         or s.user_id is distinct from t.recorded_by
+         or coalesce(s.business_date,
+                     (s.opened_at at time zone 'Africa/Cairo')::date)
+            is distinct from (t.transaction_date at time zone 'Africa/Cairo')::date
+       )
+ order by t.transaction_date desc;
+
 -- 5) The open shifts right now, one row per person.
 select company_id, user_id, id, status, business_date, opened_at
   from public.shifts
