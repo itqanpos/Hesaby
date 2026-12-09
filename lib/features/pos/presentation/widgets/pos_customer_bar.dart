@@ -8,7 +8,6 @@ import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../state/pos_providers.dart';
-import '../../../../core/utils/formatters.dart';
 
 /// Compact bar showing the customer attached to the POS cart.
 ///
