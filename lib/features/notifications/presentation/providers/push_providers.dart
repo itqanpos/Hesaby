@@ -17,9 +17,14 @@ enum PushState {
   /// This build cannot do push at all.
   unsupported,
 
-  /// The browser cannot show notifications (an in-app browser, or iOS before
-  /// the site is added to the home screen).
+  /// The browser cannot show notifications at all (an in-app browser).
   unsupportedBrowser,
+
+  /// iOS opened in a Safari tab; Apple needs the site on the home screen.
+  needsHomeScreen,
+
+  /// iOS older than 16.4, which has no web push.
+  iosTooOld,
 
   /// Push is possible but the Firebase configuration is incomplete.
   notConfigured,
@@ -77,8 +82,9 @@ class PushController extends Notifier<PushStatus> {
   /// the user to press.
   Future<void> _restoreRegistration() async {
     final PushService service = ref.read(pushServiceProvider);
-    if (!await service.isSupported()) {
-      state = const PushStatus(PushState.unsupportedBrowser);
+    final PushSupport support = await service.support();
+    if (support != PushSupport.supported) {
+      state = PushStatus(_stateFor(support));
       return;
     }
     if (await service.currentPermission() != PushPermission.granted) return;
@@ -102,8 +108,9 @@ class PushController extends Notifier<PushStatus> {
     final PushService service = ref.read(pushServiceProvider);
     state = const PushStatus(PushState.working);
 
-    if (!await service.isSupported()) {
-      state = const PushStatus(PushState.unsupportedBrowser);
+    final PushSupport support = await service.support();
+    if (support != PushSupport.supported) {
+      state = PushStatus(_stateFor(support));
       return;
     }
 
@@ -139,6 +146,22 @@ class PushController extends Notifier<PushStatus> {
     }
 
     state = const PushStatus(PushState.enabled);
+  }
+}
+
+/// Maps what the browser can do onto what the card shows.
+PushState _stateFor(PushSupport support) {
+  switch (support) {
+    case PushSupport.supported:
+      return PushState.idle;
+    case PushSupport.notConfigured:
+      return PushState.notConfigured;
+    case PushSupport.needsHomeScreen:
+      return PushState.needsHomeScreen;
+    case PushSupport.iosTooOld:
+      return PushState.iosTooOld;
+    case PushSupport.unsupported:
+      return PushState.unsupportedBrowser;
   }
 }
 

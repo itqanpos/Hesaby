@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/logger.dart';
+import 'platform/web_push_platform.dart';
 import 'push_config.dart';
 
 /// What the device can do about push right now.
@@ -18,6 +19,25 @@ enum PushAvailability {
 
   /// Push is ready to ask the user for permission.
   ready,
+}
+
+/// What this browser can do about web push.
+enum PushSupport {
+  /// Ready to ask.
+  supported,
+
+  /// Firebase configuration is incomplete.
+  notConfigured,
+
+  /// iOS opened in a Safari tab: Apple only allows push to a site added to
+  /// the home screen and running standalone.
+  needsHomeScreen,
+
+  /// iOS older than 16.4, which has no web push at all.
+  iosTooOld,
+
+  /// An in-app browser or a browser without the notification APIs.
+  unsupported,
 }
 
 /// The outcome of asking the user to allow notifications.
@@ -90,20 +110,34 @@ class PushService {
     }
   }
 
-  /// Whether this browser can do web push at all.
+  /// Whether this browser can do web push, and why not when it cannot.
   ///
-  /// In-app browsers (the one inside WhatsApp, Facebook or Instagram) do not
-  /// expose the Notification API, and neither does iOS Safari until the site
-  /// is added to the home screen. Those are a different answer from "the user
-  /// said no", and the card has to say so.
-  Future<bool> isSupported() async {
-    if (!kIsWeb) return true;
+  /// Firebase is started first on purpose: `isSupported()` is answered by the
+  /// Firebase messaging script, and asking before that script is loaded
+  /// reports "unsupported" on every browser, iOS included.
+  Future<PushSupport> support() async {
+    if (!kIsWeb) return PushSupport.supported;
+    if (!PushConfig.hasWebConfig) return PushSupport.notConfigured;
+    if (!await ensureInitialised()) return PushSupport.notConfigured;
+
+    bool firebaseSaysSupported = false;
     try {
-      return await FirebaseMessaging.instance.isSupported();
+      firebaseSaysSupported = await FirebaseMessaging.instance.isSupported();
     } on Object catch (error) {
-      AppLogger.warning('Could not ask whether push is supported: $error');
-      return false;
+      AppLogger.warning('Firebase could not answer isSupported: $error');
     }
+    if (firebaseSaysSupported) return PushSupport.supported;
+
+    final WebPushPlatform platform = readWebPushPlatform();
+    if (platform.isIos) {
+      // Safari in a tab never gets push, whatever the version: Apple requires
+      // the site to be on the home screen and opened standalone.
+      if (!platform.isStandalone) return PushSupport.needsHomeScreen;
+      if (!platform.hasPushManager || !platform.hasNotificationApi) {
+        return PushSupport.iosTooOld;
+      }
+    }
+    return PushSupport.unsupported;
   }
 
   /// The permission as it already stands, without asking the user.
