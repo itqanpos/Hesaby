@@ -15,10 +15,10 @@ Widget _bell(int unread) {
     overrides: <Override>[
       unreadNotificationsCountProvider.overrideWith((ref) async => unread),
     ],
-    child: const MaterialApp(
+    child: MaterialApp(
       home: Scaffold(
         appBar: AppBar(
-          actions: <Widget>[NotificationsBell()],
+          actions: const <Widget>[NotificationsBell()],
         ),
       ),
     ),
