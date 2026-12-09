@@ -96,7 +96,7 @@ jobs:
           sed -i 's/android:label="hesabi"/android:label="حسابي"/' \
             android/app/src/main/AndroidManifest.xml
 
-      - name: Set minSdkVersion 23 / compileSdkVersion 36 / targetSdkVersion 36
+      - name: Set minSdkVersion 23 / compileSdkVersion 37 / targetSdkVersion 36
         run: |
           for f in android/app/build.gradle android/app/build.gradle.kts; do
             if [ -f "$f" ]; then
@@ -104,10 +104,10 @@ jobs:
               sed -i 's/minSdk = flutter\.minSdkVersion/minSdk = 23/' "$f" || true
               sed -i 's/minSdkVersion 21/minSdkVersion 23/' "$f" || true
               sed -i 's/minSdk = 21/minSdk = 23/' "$f" || true
-              sed -i 's/compileSdkVersion flutter\.compileSdkVersion/compileSdkVersion 36/' "$f" || true
-              sed -i 's/compileSdk = flutter\.compileSdkVersion/compileSdk = 36/' "$f" || true
-              sed -i 's/compileSdkVersion [0-9]*/compileSdkVersion 36/' "$f" || true
-              sed -i 's/compileSdk = [0-9]*/compileSdk = 36/' "$f" || true
+              sed -i 's/compileSdkVersion flutter\.compileSdkVersion/compileSdkVersion 37/' "$f" || true
+              sed -i 's/compileSdk = flutter\.compileSdkVersion/compileSdk = 37/' "$f" || true
+              sed -i 's/compileSdkVersion [0-9]*/compileSdkVersion 37/' "$f" || true
+              sed -i 's/compileSdk = [0-9]*/compileSdk = 37/' "$f" || true
               sed -i 's/targetSdkVersion flutter\.targetSdkVersion/targetSdkVersion 36/' "$f" || true
               sed -i 's/targetSdk = flutter\.targetSdkVersion/targetSdk = 36/' "$f" || true
               sed -i 's/targetSdkVersion [0-9]*/targetSdkVersion 36/' "$f" || true
@@ -138,11 +138,11 @@ jobs:
                   total += 1
                   text = f.read_text()
                   original = text
-                  text = re.sub(r'compileSdkVersion\s*=?\s*[0-9]+', 'compileSdkVersion 36', text)
-                  text = re.sub(r'compileSdkVersion\(\s*[0-9]+\s*\)', 'compileSdkVersion(36)', text)
-                  text = re.sub(r'compileSdk\s*=\s*[0-9]+', 'compileSdk = 36', text)
-                  text = re.sub(r'compileSdk\(\s*[0-9]+\s*\)', 'compileSdk(36)', text)
-                  text = re.sub(r'\bcompileSdk\s+[0-9]+\b', 'compileSdk 36', text)
+                  text = re.sub(r'compileSdkVersion\s*=?\s*[0-9]+', 'compileSdkVersion 37', text)
+                  text = re.sub(r'compileSdkVersion\(\s*[0-9]+\s*\)', 'compileSdkVersion(37)', text)
+                  text = re.sub(r'compileSdk\s*=\s*[0-9]+', 'compileSdk = 37', text)
+                  text = re.sub(r'compileSdk\(\s*[0-9]+\s*\)', 'compileSdk(37)', text)
+                  text = re.sub(r'\bcompileSdk\s+[0-9]+\b', 'compileSdk 37', text)
                   if text != original:
                       f.write_text(text)
                       patched += 1

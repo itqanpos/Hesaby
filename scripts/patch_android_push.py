@@ -47,6 +47,39 @@ def insert_into_plugins_block(text: str, line: str, path: Path) -> str:
     return f"{text[:end]}{line}\n{text[end:]}"
 
 
+DESUGAR_VERSION = "2.1.5"
+
+
+def enable_core_library_desugaring(app_gradle: Path) -> None:
+    """Turns on core library desugaring in the generated Android project.
+
+    flutter_local_notifications uses java.time and other Java 8 APIs that
+    Android below API 26 does not have, and Gradle refuses to build without
+    this flag. The android/ folder is recreated by CI on every run, so the flag
+    has to be re-applied here rather than committed.
+    """
+    text = app_gradle.read_text()
+    if "isCoreLibraryDesugaringEnabled" not in text:
+        text += (
+            "\n\n// Added by scripts/patch_android_push.py: flutter_local_notifications\n"
+            "// uses java.time, which Android below API 26 does not provide.\n"
+            "android {\n"
+            "    compileOptions {\n"
+            "        isCoreLibraryDesugaringEnabled = true\n"
+            "    }\n"
+            "}\n"
+        )
+    if "desugar_jdk_libs" not in text:
+        text += (
+            "\ndependencies {\n"
+            f'    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:{DESUGAR_VERSION}")\n'
+            "}\n"
+        )
+    app_gradle.write_text(text)
+    if "isCoreLibraryDesugaringEnabled" not in app_gradle.read_text():
+        fail("core library desugaring was not enabled")
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         fail("usage: patch_android_push.py <google-services.json>")
@@ -105,6 +138,9 @@ def main() -> None:
         fail("the plugin was not applied in app/build.gradle.kts")
 
     print("   google-services plugin wired into the Android build")
+
+    enable_core_library_desugaring(app_gradle)
+    print("   core library desugaring enabled for flutter_local_notifications")
 
 
 if __name__ == "__main__":
