@@ -6,9 +6,12 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../companies/domain/entities/company_member.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../providers/cash_providers.dart';
 import '../widgets/close_shift_dialog.dart';
+import 'shift_display_labels.dart';
 
 /// Every shift of today, open and closed, with the numbers that matter:
 /// what the drawer should hold, what was counted, and the difference.
@@ -30,6 +33,22 @@ class ShiftsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<Shift>> shifts = ref.watch(todayShiftsProvider);
     final AsyncValue<Shift?> mine = ref.watch(activeShiftProvider);
+    final List<CompanyMember> members =
+        ref.watch(membersProvider).valueOrNull ?? const <CompanyMember>[];
+    final CompanyMember? currentMember =
+        ref.watch(currentMemberProvider).valueOrNull;
+    final Map<String, String> memberNames = <String, String>{
+      for (final CompanyMember member in members)
+        if ((member.displayName ?? '').trim().isNotEmpty) ...<String, String>{
+          member.userId: member.displayName!.trim(),
+          member.id: member.displayName!.trim(),
+        },
+      if (currentMember != null &&
+          (currentMember.displayName ?? '').trim().isNotEmpty) ...<String, String>{
+        currentMember.userId: currentMember.displayName!.trim(),
+        currentMember.id: currentMember.displayName!.trim(),
+      },
+    };
 
     return Scaffold(
       appBar: AppBar(title: const Text('الورديات')),
@@ -46,6 +65,8 @@ class ShiftsPage extends ConsumerWidget {
             onRetry: () => ref.invalidate(todayShiftsProvider),
           ),
           data: (List<Shift> list) {
+            final Map<String, String> shiftLabels =
+                buildShiftDisplayLabels(shifts: list, memberNames: memberNames);
             final DateTime now = DateTime.now();
             final bool previousDayOpen = list.any(
               (Shift s) => s.isOpen && s.isFromPreviousDay(now),
@@ -82,7 +103,12 @@ class ShiftsPage extends ConsumerWidget {
                       ),
                     ),
                   ),
-                for (final Shift shift in list) _ShiftTile(shift: shift, mine: mine.valueOrNull),
+                for (final Shift shift in list)
+                  _ShiftTile(
+                    shift: shift,
+                    label: shiftLabels[shift.id] ?? 'كاشير/مندوب',
+                    mine: mine.valueOrNull,
+                  ),
               ],
             );
           },
@@ -93,8 +119,9 @@ class ShiftsPage extends ConsumerWidget {
 }
 
 class _ShiftTile extends ConsumerWidget {
-  const _ShiftTile({required this.shift, this.mine});
+  const _ShiftTile({required this.shift, required this.label, this.mine});
   final Shift shift;
+  final String label;
   final Shift? mine;
 
   @override
@@ -122,7 +149,9 @@ class _ShiftTile extends ConsumerWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    isMine ? 'ورديتي · ${shift.id.substring(0, 6)}' : 'وردية ${shift.id.substring(0, 6)}',
+                    isMine && !label.startsWith('كاشير/مندوب')
+                        ? '$label · ورديتي'
+                        : label,
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
