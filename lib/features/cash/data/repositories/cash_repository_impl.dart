@@ -52,6 +52,19 @@ class CashRepositoryImpl implements CashRepository {
     }
     throw FormatException('Cash: "$k" is not a timestamp.');
   }
+  /// A calendar date (`yyyy-mm-dd`) carries no time and no zone. Converting it
+  /// to UTC moves it a day back in every timezone ahead of UTC — Cairo is
+  /// UTC+2, so a shift of today became yesterday and the day-boundary rule
+  /// refused every cash movement of the day it was opened.
+  static DateTime? _optionalDate(Map<String, dynamic> m, String k) {
+    final v = m[k];
+    if (v is DateTime) return DateTime(v.year, v.month, v.day);
+    if (v is String) {
+      final d = DateTime.tryParse(v);
+      if (d != null) return DateTime(d.year, d.month, d.day);
+    }
+    return null;
+  }
   static DateTime? _optionalTimestamp(Map<String, dynamic> m, String k) {
     final v = m[k];
     if (v == null) return null;
@@ -93,7 +106,7 @@ class CashRepositoryImpl implements CashRepository {
     actualClosingBalance: _optionalDouble(m, 'actual_closing_balance'), difference: _optionalDouble(m, 'difference'),
     status: _requireString(m, 'status'), notes: _optionalString(m, 'notes'),
     userId: _optionalString(m, 'user_id'),
-    businessDate: _optionalTimestamp(m, 'business_date'),
+    businessDate: _optionalDate(m, 'business_date'),
     openingFloat: _optionalDouble(m, 'opening_float'),
     countedCash: _optionalDouble(m, 'counted_cash'),
     variance: _optionalDouble(m, 'variance'),
