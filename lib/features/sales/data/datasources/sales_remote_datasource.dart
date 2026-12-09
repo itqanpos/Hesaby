@@ -181,6 +181,7 @@ class SalesRemoteDataSource {
     required String method,
     String? reference,
     String? notes,
+    String? shiftId,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -195,6 +196,7 @@ class SalesRemoteDataSource {
         'reference': reference.trim(),
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       if (createdBy != null) 'created_by': createdBy,
+      if (shiftId != null && shiftId.isNotEmpty) 'shift_id': shiftId,
     };
 
     final Map<String, dynamic> row = await client
@@ -427,6 +429,7 @@ class SalesRemoteDataSource {
           'sale_id': saleId,
           'amount': leg['amount'],
           'payment_method': leg['payment_method'],
+          if (leg['shift_id'] != null) 'shift_id': leg['shift_id'],
         },
     ]);
   }

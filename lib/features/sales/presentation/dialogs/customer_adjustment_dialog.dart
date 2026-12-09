@@ -11,6 +11,8 @@ import '../../domain/entities/customer_adjustment.dart';
 import '../../domain/entities/customer_payment.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../../cash/presentation/providers/cash_providers.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 
 /// The three operations the adjustment sheet can perform.
@@ -179,6 +181,17 @@ class _CustomerAdjustmentSheetState
   }
 
   Future<void> _submitCollect({required String? notes}) async {
+    // A cash collection is money the cashier took, so it belongs to his shift
+    // exactly like a sale: ask for the shift first, then carry its id.
+    String? cashShiftId;
+    if (_paymentMethod == 'cash') {
+      final bool ready = await ensureShiftReadyForCash(context, ref);
+      if (!ready || !mounted) {
+        return;
+      }
+      cashShiftId = ref.read(activeShiftProvider).valueOrNull?.id;
+    }
+
     // NOTE: `CustomersNotifier.recordPayment` resolves the active company
     // id itself, so it is NOT passed here.
     final String? reference = _referenceController.text.trim().isEmpty
@@ -191,6 +204,7 @@ class _CustomerAdjustmentSheetState
           method: _paymentMethod,
           reference: reference,
           notes: notes,
+          shiftId: cashShiftId,
         );
   }
 

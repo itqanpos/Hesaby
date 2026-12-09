@@ -20,6 +20,7 @@ import '../../domain/entities/sale_entities.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../../domain/sale_totals.dart';
+import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 
@@ -322,23 +323,30 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
     }
     final double paidAmount = paidMoney.toDouble();
 
-    // The payment legs travel with the invoice, so the sale and its
-    // payment are written in one transaction. The cash movement is
-    // recorded when the invoice is confirmed.
-    final List<SalePayment> salePayments = paidAmount > 0
-        ? <SalePayment>[
-            SalePayment(amount: paidAmount, method: _paymentMethod),
-          ]
-        : const <SalePayment>[];
-
     // A cash sale is money in the drawer, and the drawer belongs to a person
-    // and to a day. Ask for the shift here, before anything is written.
+    // and to a day. Ask for the shift here, before anything is written, and
+    // carry its id on the leg so the database stamps the movement with it.
+    String? cashShiftId;
     if (paidAmount > 0 && _paymentMethod == 'cash') {
       final bool ready = await ensureShiftReadyForCash(context, ref);
       if (!ready || !mounted) {
         return;
       }
+      cashShiftId = ref.read(activeShiftProvider).valueOrNull?.id;
     }
+
+    // The payment legs travel with the invoice, so the sale and its
+    // payment are written in one transaction. The cash movement is
+    // recorded when the invoice is confirmed.
+    final List<SalePayment> salePayments = paidAmount > 0
+        ? <SalePayment>[
+            SalePayment(
+              amount: paidAmount,
+              method: _paymentMethod,
+              shiftId: cashShiftId,
+            ),
+          ]
+        : const <SalePayment>[];
 
     setState(() => _isSubmitting = true);
 

@@ -15,7 +15,13 @@
 --             failure modes.
 --
 -- What it changes:
---   1) The guard decides by the account: card, bank, instapay, wallet,
+--   0) The shift now travels with the money. sale_payments and
+--      customer_payments gain shift_id, create_sale_draft and
+--      update_sale_draft store the shift_id the client sends with each leg,
+--      and the guard validates that shift (same company, open, that person,
+--      today) and stamps the movement with it. The calculation no longer
+--      depends on a trigger working out which shift is open.
+--   1) The safety net decides by the account: card, bank, instapay, wallet,
 --      cheque and "other" accounts are not drawer money; anything else
 --      (including a NULL type) is.
 --   2) A cash movement is attached to the person's open shift whenever there
@@ -108,6 +114,295 @@ begin
 end
 $guc$;
 
+-- ----------------------------------------------------------------------------
+-- 0b) The shift travels with the money
+-- ----------------------------------------------------------------------------
+-- The app knows which shift is open when it rings a sale or takes a cash
+-- collection, so it sends that shift with the operation and the movement is
+-- stamped from it. The guard checks it (company, open, the person, today)
+-- before it is used, and the resolution inside the guard stays only as a
+-- safety net for a caller that does not send one.
+
+do $cols$
+begin
+  if to_regclass('public.sale_payments') is not null then
+    alter table public.sale_payments
+      add column if not exists shift_id uuid references public.shifts (id) on delete set null;
+    comment on column public.sale_payments.shift_id is
+      'The shift the client sent with this payment leg. The guard on cash_transactions checks it is that person''s open shift for today and stamps the cash movement with it.';
+  end if;
+
+  if to_regclass('public.customer_payments') is not null then
+    alter table public.customer_payments
+      add column if not exists shift_id uuid references public.shifts (id) on delete set null;
+    comment on column public.customer_payments.shift_id is
+      'The shift the cashier sent with this collection. The guard checks it and stamps the cash movement with it.';
+  end if;
+end
+$cols$;
+
+-- ----------------------------------------------------------------------------
+-- 0c) The two sale RPCs store the shift the client sends with each leg
+-- ----------------------------------------------------------------------------
+-- Same functions as 202612060004, with shift_id taken from the leg JSON. No
+-- other line changed.
+
+create or replace function public.create_sale_draft(
+  p_company_id     uuid,
+  p_branch_id      uuid,
+  p_customer_id    uuid,
+  p_sale_date      timestamptz,
+  p_discount       numeric,
+  p_tax_amount     numeric,
+  p_paid_amount    numeric,
+  p_invoice_number text,
+  p_notes          text,
+  p_items          jsonb,
+  p_payments       jsonb default '[]'::jsonb
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_sale_id uuid;
+  v_item    jsonb;
+  v_pay     jsonb;
+  v_qty     numeric(15,4);
+  v_price   numeric(15,4);
+  v_leg     numeric(15,4);
+  v_sum     numeric(15,4) := 0;
+  v_paid    numeric(15,4);
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated' using errcode = '28000';
+  end if;
+
+  insert into public.sales (
+    company_id, branch_id, customer_id, sale_date,
+    discount, tax_amount, paid_amount,
+    invoice_number, notes, created_by
+  )
+  values (
+    p_company_id,
+    p_branch_id,
+    p_customer_id,
+    coalesce(p_sale_date, now()),
+    coalesce(p_discount, 0),
+    coalesce(p_tax_amount, 0),
+    0,
+    nullif(btrim(coalesce(p_invoice_number, '')), ''),
+    nullif(btrim(coalesce(p_notes, '')), ''),
+    auth.uid()
+  )
+  returning id into v_sale_id;
+
+  for v_item in
+    select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb))
+  loop
+    v_qty   := (v_item->>'quantity')::numeric;
+    v_price := (v_item->>'unit_price')::numeric;
+
+    insert into public.sale_items (
+      company_id, sale_id, product_id, unit_id,
+      quantity, unit_price, line_total, notes
+    )
+    values (
+      p_company_id,
+      v_sale_id,
+      (v_item->>'product_id')::uuid,
+      (v_item->>'unit_id')::uuid,
+      v_qty,
+      v_price,
+      v_qty * v_price,
+      nullif(btrim(coalesce(v_item->>'notes', '')), '')
+    );
+  end loop;
+
+  -- Payment legs, in the same transaction as the invoice they belong to.
+  -- The cash movement waits for the confirmation (section 4).
+  for v_pay in
+    select * from jsonb_array_elements(coalesce(p_payments, '[]'::jsonb))
+  loop
+    v_leg := coalesce((v_pay->>'amount')::numeric, 0);
+    -- sale_payments rejects amount <= 0; a zero leg means "nothing paid".
+    continue when v_leg <= 0;
+
+    insert into public.sale_payments (
+      company_id, sale_id, amount, payment_method, reference, notes, created_by,
+      shift_id
+    )
+    values (
+      p_company_id,
+      v_sale_id,
+      v_leg,
+      v_pay->>'payment_method',
+      nullif(btrim(coalesce(v_pay->>'reference', '')), ''),
+      nullif(btrim(coalesce(v_pay->>'notes', '')), ''),
+      auth.uid(),
+      -- The shift the client says the money belongs to. The guard on
+      -- cash_transactions checks it before it is used.
+      nullif(btrim(coalesce(v_pay->>'shift_id', '')), '')::uuid
+    );
+
+    v_sum := v_sum + v_leg;
+  end loop;
+
+  -- With legs, the money that moved is their sum. Without legs, the caller's
+  -- paid amount is all there is (paid_amount <= total needs the item total
+  -- first, so this update comes last).
+  v_paid := case
+    when jsonb_array_length(coalesce(p_payments, '[]'::jsonb)) > 0 then v_sum
+    else coalesce(p_paid_amount, 0)
+  end;
+
+  if v_paid > 0 then
+    update public.sales
+       set paid_amount = v_paid
+     where id = v_sale_id;
+  end if;
+
+  return v_sale_id;
+end;
+$$;
+
+create or replace function public.update_sale_draft(
+  p_sale_id        uuid,
+  p_company_id     uuid,
+  p_branch_id      uuid,
+  p_customer_id    uuid,
+  p_sale_date      timestamptz,
+  p_discount       numeric,
+  p_tax_amount     numeric,
+  p_paid_amount    numeric,
+  p_invoice_number text,
+  p_notes          text,
+  p_items          jsonb,
+  p_payments       jsonb default '[]'::jsonb
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_status text;
+  v_item   jsonb;
+  v_pay    jsonb;
+  v_qty    numeric(15,4);
+  v_price  numeric(15,4);
+  v_leg    numeric(15,4);
+  v_sum    numeric(15,4) := 0;
+  v_paid   numeric(15,4);
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated' using errcode = '28000';
+  end if;
+
+  select status into v_status
+    from public.sales
+   where id = p_sale_id;
+
+  if v_status is null then
+    raise exception 'Sale % not found', p_sale_id using errcode = 'P0002';
+  end if;
+  if v_status <> 'draft' then
+    raise exception 'Only a draft sale can be edited (sale % is %)',
+      p_sale_id, v_status
+      using errcode = 'check_violation';
+  end if;
+
+  -- paid_amount, discount and tax_amount go to zero first. The total is
+  -- recomputed from the item rows on every statement, and while the items are
+  -- being rewritten the subtotal passes through zero: a discount left in place
+  -- would make the total negative and fail sales_total_non_negative.
+  update public.sales
+     set branch_id      = p_branch_id,
+         customer_id    = p_customer_id,
+         sale_date      = coalesce(p_sale_date, sale_date),
+         discount       = 0,
+         tax_amount     = 0,
+         paid_amount    = 0,
+         invoice_number = nullif(btrim(coalesce(p_invoice_number, '')), ''),
+         notes          = nullif(btrim(coalesce(p_notes, '')), '')
+   where id = p_sale_id;
+
+  delete from public.sale_items where sale_id = p_sale_id;
+
+  for v_item in
+    select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb))
+  loop
+    v_qty   := (v_item->>'quantity')::numeric;
+    v_price := (v_item->>'unit_price')::numeric;
+
+    insert into public.sale_items (
+      company_id, sale_id, product_id, unit_id,
+      quantity, unit_price, line_total, notes
+    )
+    values (
+      p_company_id,
+      p_sale_id,
+      (v_item->>'product_id')::uuid,
+      (v_item->>'unit_id')::uuid,
+      v_qty,
+      v_price,
+      v_qty * v_price,
+      nullif(btrim(coalesce(v_item->>'notes', '')), '')
+    );
+  end loop;
+
+  -- The discount and the tax come back now that the subtotal is correct.
+  update public.sales
+     set discount   = coalesce(p_discount, 0),
+         tax_amount = coalesce(p_tax_amount, 0)
+   where id = p_sale_id;
+
+  -- The legs are rewritten, not appended: the draft has not been confirmed, so
+  -- none of them produced a cash movement yet.
+  delete from public.sale_payments where sale_id = p_sale_id;
+
+  for v_pay in
+    select * from jsonb_array_elements(coalesce(p_payments, '[]'::jsonb))
+  loop
+    v_leg := coalesce((v_pay->>'amount')::numeric, 0);
+    continue when v_leg <= 0;
+
+    insert into public.sale_payments (
+      company_id, sale_id, amount, payment_method, reference, notes, created_by,
+      shift_id
+    )
+    values (
+      p_company_id,
+      p_sale_id,
+      v_leg,
+      v_pay->>'payment_method',
+      nullif(btrim(coalesce(v_pay->>'reference', '')), ''),
+      nullif(btrim(coalesce(v_pay->>'notes', '')), ''),
+      auth.uid(),
+      -- The shift the client says the money belongs to. The guard on
+      -- cash_transactions checks it before it is used.
+      nullif(btrim(coalesce(v_pay->>'shift_id', '')), '')::uuid
+    );
+
+    v_sum := v_sum + v_leg;
+  end loop;
+
+  v_paid := case
+    when jsonb_array_length(coalesce(p_payments, '[]'::jsonb)) > 0 then v_sum
+    else coalesce(p_paid_amount, 0)
+  end;
+
+  if v_paid > 0 then
+    update public.sales
+       set paid_amount = v_paid
+     where id = p_sale_id;
+  end if;
+
+  return p_sale_id;
+end;
+$$;
+
 create or replace function public.trg_cash_transactions_require_open_shift()
 returns trigger
 language plpgsql
@@ -115,13 +410,16 @@ security definer
 set search_path = public
 as $$
 declare
-  v_account_type text;
-  v_is_cash      boolean;
-  v_must_refuse  boolean;
-  v_actor        uuid;
-  v_shift_id     uuid;
-  v_shift_day    date;
-  v_today        date;
+  v_account_type  text;
+  v_is_cash       boolean;
+  v_must_refuse   boolean;
+  v_actor         uuid;
+  v_shift_id      uuid;
+  v_shift_day     date;
+  v_today         date;
+  v_explicit      uuid;
+  v_shift_status  text;
+  v_shift_owner   uuid;
 begin
   -- Already attached to a shift (an import, a repair, or a caller that knows
   -- the shift itself): leave it alone.
@@ -142,9 +440,64 @@ begin
     return new;
   end if;
 
-  -- Only drawer money belongs to a shift. Decide by the account, not by the
-  -- source type: a card, bank, instapay or wallet account is not cash in the
-  -- drawer, and any other account type (or none) is.
+  v_actor := coalesce(new.recorded_by, auth.uid());
+  v_today := (now() at time zone 'Africa/Cairo')::date;
+
+  -- --------------------------------------------------------------------------
+  -- 1) The shift the client sent with the operation.
+  --    This is the path that counts: the app knows which shift is open, and
+  --    the database only checks it. Nothing here depends on a trigger finding
+  --    the right shift by itself.
+  -- --------------------------------------------------------------------------
+  if new.source_type = 'sale' and new.sale_payment_id is not null then
+    select sp.shift_id
+      into v_explicit
+      from public.sale_payments sp
+     where sp.id = new.sale_payment_id;
+
+  elsif new.source_type = 'customer_payment'
+        and new.source_id is not null
+        and to_regclass('public.customer_payments') is not null then
+    select cp.shift_id
+      into v_explicit
+      from public.customer_payments cp
+     where cp.id = new.source_id;
+  end if;
+
+  if v_explicit is not null then
+    select s.id, s.status, s.user_id,
+           coalesce(s.business_date, (s.opened_at at time zone 'Africa/Cairo')::date)
+      into v_shift_id, v_shift_status, v_shift_owner, v_shift_day
+      from public.shifts s
+     where s.id = v_explicit
+       and s.company_id = new.company_id;
+
+    if v_shift_id is null
+       or v_shift_status <> 'open'
+       or (v_shift_owner is not null and v_shift_owner <> v_actor) then
+      raise exception using
+        errcode = 'P0001',
+        message = 'shift_required',
+        detail  = 'The movement arrived with a shift that is not the open shift of the person recording it.',
+        hint    = 'Open a shift, then repeat the operation.';
+    end if;
+
+    if v_shift_day is not null and v_shift_day < v_today then
+      raise exception using
+        errcode = 'P0001',
+        message = 'shift_previous_day_open',
+        detail  = format('The shift sent with the movement belongs to %s, which is before today (%s).', v_shift_day, v_today),
+        hint    = 'Close the earlier shift first, with counted cash and the variance, then repeat the operation.';
+    end if;
+
+    new.shift_id := v_shift_id;
+    return new;
+  end if;
+
+  -- --------------------------------------------------------------------------
+  -- 2) Safety net, for a caller that sends no shift: decide by the account and
+  --    attach the movement to the person's open shift when there is one.
+  -- --------------------------------------------------------------------------
   select a.type into v_account_type
     from public.cash_accounts a
    where a.id = new.account_id;
@@ -158,15 +511,10 @@ begin
   end if;
 
   -- The paths the shop refuses when nobody has a shift open: a sale, a refund,
-  -- a movement typed by hand in الخزنة, and a cash collection from a customer
-  -- (the cashier received the cash, so it is his drawer). Everything else is
-  -- attached when there is an open shift and never blocked.
+  -- a movement typed by hand in الخزنة, and a cash collection from a customer.
   v_must_refuse := new.source_type is null
                    or new.source_type in ('sale', 'sale_return', 'manual',
                                           'customer_payment');
-
-  v_actor := coalesce(new.recorded_by, auth.uid());
-  v_today := (now() at time zone 'Africa/Cairo')::date;
 
   select s.id,
          coalesce(s.business_date, (s.opened_at at time zone 'Africa/Cairo')::date)
@@ -176,7 +524,6 @@ begin
      and s.status = 'open'
      and (
            s.user_id = v_actor
-           -- a shift opened before 202612080007 may carry only cashier_id
            or (s.user_id is null
                and (to_jsonb(s) ->> 'cashier_id') = v_actor::text)
          )
@@ -211,7 +558,7 @@ end;
 $$;
 
 comment on function public.trg_cash_transactions_require_open_shift() is
-  'Attaches every drawer cash movement to the open shift of the person who recorded it. Refuses a sale, a refund, a manual movement and a cash customer collection when that person has no shift open or has one open from an earlier day. Non-cash accounts and compensating movements are left alone.';
+  'Stamps every drawer cash movement with the shift the client sent with the operation, after checking it is that person''s open shift for today; when no shift is sent it falls back to the person''s open shift. Refuses a sale, a refund, a manual movement and a cash customer collection when that person has no shift open or has one open from an earlier day. Non-cash accounts and compensating movements are left alone.';
 
 -- Recreate the trigger itself, so the function above is the one in force even
 -- if the live database lost it.

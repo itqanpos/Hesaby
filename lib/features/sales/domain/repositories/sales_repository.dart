@@ -100,6 +100,7 @@ abstract interface class CustomerRepository {
     required String method,
     String? reference,
     String? notes,
+    String? shiftId,
   });
 
   Future<List<CustomerAdjustment>> listAdjustments(
