@@ -51,6 +51,9 @@ create policy device_tokens_delete_own on public.device_tokens
   for delete to authenticated
   using (user_id = auth.uid());
 
+-- The app writes its own row; nothing else gets near this table.
+grant select, insert, update, delete on public.device_tokens to authenticated;
+
 drop trigger if exists device_tokens_set_updated_at on public.device_tokens;
 create trigger device_tokens_set_updated_at
   before update on public.device_tokens

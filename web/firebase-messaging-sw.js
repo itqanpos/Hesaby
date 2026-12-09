@@ -11,7 +11,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 
 firebase.initializeApp({
-  apiKey: '',
+  apiKey: 'AIzaSyAC8oWtV_03-A0pV6uWsYy3dn3s72jWNwE',
   appId: '1:527614074210:web:02f6ad63a37917a302a03b',
   messagingSenderId: '527614074210',
   projectId: 'fooddist-web',

@@ -21,8 +21,9 @@ abstract final class PushConfig {
   static const String messagingSenderId = '527614074210';
 
   /// Web API key: Firebase console -> Project settings -> General -> Your apps
-  /// -> Web app -> `apiKey`.
-  static const String webApiKey = '';
+  /// -> Web app -> `apiKey`. A public identifier, not a credential: Firebase
+  /// security is enforced by its rules, not by hiding this value.
+  static const String webApiKey = 'AIzaSyAC8oWtV_03-A0pV6uWsYy3dn3s72jWNwE';
 
   /// Auth domain Firebase uses for its helpers.
   static const String authDomain = '$projectId.firebaseapp.com';
