@@ -143,7 +143,10 @@ function message(projectId: string, token: DeviceToken, row: NotificationRow) {
       },
       android: {
         priority: "high",
-        notification: { channel_id: "hesaby_alerts", sound: "default" },
+        // No channel_id on purpose: the app has no custom channel yet, and
+        // naming a channel that does not exist only logs a warning on the
+        // device before FCM falls back to its default one.
+        notification: { sound: "default" },
       },
       webpush: {
         fcm_options: { link: route ? `/${route.replace(/^\/+/, "")}` : "/" },

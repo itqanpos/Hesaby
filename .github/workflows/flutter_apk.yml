@@ -76,6 +76,18 @@ jobs:
       - name: Re-install dependencies after android generation
         run: flutter pub get
 
+      - name: Wire Firebase push into the Android project
+        # android/ is generated on every run, so the client configuration is
+        # copied in here instead of living in the repository's Android tree.
+        # Until the file exists the APK is simply built without push.
+        run: |
+          CONFIG="ci/google-services/hesabi.json"
+          if [ ! -f "$CONFIG" ]; then
+            echo "::notice::No $CONFIG yet, so this APK is built without push notifications."
+            exit 0
+          fi
+          python3 scripts/patch_android_push.py "$CONFIG"
+
       - name: Remove default widget test
         run: rm -f test/widget_test.dart
 
