@@ -9,6 +9,7 @@ import '../../../companies/presentation/widgets/subscription_guard.dart';
 import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// The primary POS pay button.
 ///
@@ -38,8 +39,8 @@ class PosPayButton extends ConsumerWidget {
     final PosTotals totals = ref.watch(posTotalsProvider);
     final bool isEmpty = totals.isEmpty;
     final String label = isEmpty
-        ? 'دفع'
-        : 'دفع ${_money.format(totals.total)}';
+        ? L10n.current.pay
+        : L10n.current.pay2(_money.format(totals.total));
 
     return AppButton(
       label: label,

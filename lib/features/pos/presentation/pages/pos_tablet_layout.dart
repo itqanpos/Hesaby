@@ -11,6 +11,7 @@ import '../widgets/pos_pay_button.dart';
 import '../widgets/pos_results_list.dart';
 import '../widgets/pos_search_field.dart';
 import '../widgets/pos_totals_bar.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// POS layout for tablet screens (600 ≤ width < 1024 dp).
 class PosTabletLayout extends ConsumerWidget {
@@ -94,7 +95,7 @@ class _CartHint extends StatelessWidget {
             Icon(Icons.search, size: 56, color: scheme.outline),
             const SizedBox(height: 12),
             Text(
-              'ابحث عن منتج أو امسح الباركود',
+              L10n.current.searchForAProductOrScanTheBarcode,
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
@@ -103,7 +104,7 @@ class _CartHint extends StatelessWidget {
               // The side depends on the text direction, so the hint does not
               // name one: naming the wrong side sends the cashier looking at
               // the wrong pane.
-              'ستظهر النتائج هنا، وتبقى السلة في اللوحة المجاورة.',
+              L10n.current.resultsAppearHereAndTheCartStaysInThePanelNextTo,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),

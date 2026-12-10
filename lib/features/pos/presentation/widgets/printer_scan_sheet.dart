@@ -6,6 +6,7 @@ import 'package:flutter_pos_printer_platform_image_3/flutter_pos_printer_platfor
 
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/printer_device.dart';
+import '../../../../l10n/app_localizations.dart';
 
 Future<PrinterDevice?> showPrinterScanSheet({required BuildContext context}) {
   return showModalBottomSheet<PrinterDevice>(
@@ -45,7 +46,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
       List<PrinterDevice> found = [];
 
       if (kIsWeb) {
-        _errorMessage = 'الطباعة المباشرة غير مدعومة على متصفح الويب.';
+        _errorMessage = L10n.current.directPrintingIsNotSupportedInAWebBrowser;
       } else if (defaultTargetPlatform == TargetPlatform.windows ||
           defaultTargetPlatform == TargetPlatform.linux ||
           defaultTargetPlatform == TargetPlatform.macOS) {
@@ -56,7 +57,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
 
         found = usbDevices.map((d) {
           return PrinterDevice(
-            name: d.name.isEmpty ? 'طابعة USB' : d.name,
+            name: d.name.isEmpty ? L10n.current.usbPrinter : d.name,
             address: '${d.vendorId ?? "0"}:${d.productId ?? "0"}',
             connectionType: PrinterConnectionType.usb,
             vendorId: d.vendorId,
@@ -71,7 +72,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
 
         found = btDevices.map((d) {
           return PrinterDevice(
-            name: d.name.isEmpty ? 'طابعة بلوتوث' : d.name,
+            name: d.name.isEmpty ? L10n.current.bluetoothPrinter : d.name,
             address: d.address ?? '',
             connectionType: PrinterConnectionType.bluetoothClassic,
           );
@@ -88,7 +89,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
       AppLogger.error('Printer scan failed', e, s);
       if (mounted) {
         setState(() {
-          _errorMessage = 'تعذّر البحث عن الطابعات. تأكد من تشغيل البلوتوث أو توصيل كابل USB.';
+          _errorMessage = L10n.current.couldNotSearchForPrintersCheckThatBluetoothIsOnO;
           _isLoading = false;
         });
       }
@@ -112,7 +113,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'اختيار طابعة',
+                  L10n.current.chooseAPrinter,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -154,7 +155,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
                   Icon(Icons.print_disabled_outlined, size: 40, color: scheme.onSurfaceVariant),
                   const SizedBox(height: 12),
                   Text(
-                    'لم يتم العثور على طابعات.',
+                    L10n.current.noPrintersFound,
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 6),
@@ -162,8 +163,8 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
                     defaultTargetPlatform == TargetPlatform.windows ||
                             defaultTargetPlatform == TargetPlatform.linux ||
                             defaultTargetPlatform == TargetPlatform.macOS
-                        ? 'تأكد من توصيل الطابعة بكابل USB وتعريفها في النظام.'
-                        : 'تأكد من تشغيل البلوتوث وإقران الطابعة.',
+                        ? L10n.current.checkThatThePrinterIsConnectedByUsbAndInstalledO
+                        : L10n.current.checkThatBluetoothIsOnAndThePrinterIsPaired,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                   ),
@@ -213,7 +214,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
             FilledButton.icon(
               onPressed: _scan,
               icon: const Icon(Icons.search),
-              label: const Text('بحث مرة أخرى'),
+              label: Text(L10n.current.searchAgain),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
               ),

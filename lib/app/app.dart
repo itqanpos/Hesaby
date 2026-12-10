@@ -10,6 +10,7 @@ import '../core/utils/formatters.dart';
 import '../features/companies/presentation/providers/company_context_provider.dart';
 import '../features/companies/presentation/providers/company_context_state.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/app_localizations_ar.dart';
 import 'config/app_constants.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
@@ -53,6 +54,14 @@ class HesabiApp extends ConsumerWidget {
       locale: locale,
       routerConfig: router,
       supportedLocales: AppLocalizations.supportedLocales,
+      // الخدمات (باني الإيصال الحراري وPDF) مش عندها BuildContext، فبتقرا
+      // نصوص اللغة الحالية من هنا.
+      builder: (BuildContext context, Widget? child) {
+        L10n.current =
+            Localizations.of<AppLocalizations>(context, AppLocalizations) ??
+                const AppLocalizationsAr();
+        return child ?? const SizedBox.shrink();
+      },
       localizationsDelegates: const <LocalizationsDelegate<Object>>[
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,

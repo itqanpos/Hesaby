@@ -10,12 +10,13 @@ import '../../../inventory/domain/entities/inventory_balance.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// A single search-result row in the POS.
 ///
 /// Layout (right-to-left in RTL):
 /// * Product name (title), with an optional SKU / barcode subtitle.
-/// * Stock badge (only when known): "متاح: 15", "آخر 3", or "غير متوفر".
+/// * Stock badge (only when known): "متاح: 15", "آخر 3", or L10n.current.outOfStock.
 /// * Selling price in the company currency, for the **default unit**.
 /// * Default unit name.
 ///
@@ -226,9 +227,9 @@ class _StockBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (String label, Color color) = switch (true) {
-      _ when outOfStock => ('غير متوفر', scheme.error),
-      _ when lowStock => ('آخر ${number.format(available)}', scheme.tertiary),
-      _ => ('متاح: ${number.format(available)}', scheme.onSurfaceVariant),
+      _ when outOfStock => (L10n.current.outOfStock, scheme.error),
+      _ when lowStock => (L10n.current.last(number.format(available)), scheme.tertiary),
+      _ => (L10n.current.available2(number.format(available)), scheme.onSurfaceVariant),
     };
 
     return Row(
@@ -275,7 +276,7 @@ class _StockUnknownBadge extends StatelessWidget {
         ),
         const SizedBox(width: 3),
         Text(
-          failed ? 'تعذّر تحميل المخزون' : 'المخزون…',
+          failed ? L10n.current.couldNotLoadTheStock : L10n.current.stock,
           style: theme.textTheme.labelSmall?.copyWith(
             color: color,
             fontWeight: FontWeight.w600,

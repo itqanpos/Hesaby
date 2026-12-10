@@ -8,11 +8,12 @@ import '../../../companies/domain/entities/branch.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import 'pos_actions_sheet.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// POS header — compact AppBar with the current branch as a subtitle.
 ///
 /// Layout:
-/// * First line: "نقطة البيع".
+/// * First line: L10n.current.pointOfSale.
 /// * Second line: the active branch name.
 /// * Trailing actions (visually on the left in RTL):
 ///   * on desktop/Windows, a labelled «الإجراءات» button that opens the
@@ -31,7 +32,7 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
     final ColorScheme scheme = theme.colorScheme;
     final CompanyContextState state = ref.watch(companyContextProvider);
 
-    final String branchName = state.currentBranch?.name ?? 'لا يوجد فرع';
+    final String branchName = state.currentBranch?.name ?? L10n.current.noBranch;
     final bool canSwitch = state.branches.length > 1;
 
     return AppBar(
@@ -40,7 +41,7 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Text(
-            'نقطة البيع',
+            L10n.current.pointOfSale,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -63,7 +64,7 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
           TextButton.icon(
             onPressed: () => showPosActionsSheet(context: context),
             icon: const Icon(Icons.tune, size: 18),
-            label: const Text('الإجراءات'),
+            label: Text(L10n.current.actions),
             style: TextButton.styleFrom(
               foregroundColor: scheme.primary,
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -72,14 +73,14 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
           )
         else
           IconButton(
-            tooltip: 'خيارات',
+            tooltip: L10n.current.options,
             icon: const Icon(Icons.more_vert),
             onPressed: () => showPosActionsSheet(context: context),
           ),
         // ---- Branch picker ----
         if (canSwitch)
           IconButton(
-            tooltip: 'تغيير الفرع',
+            tooltip: L10n.current.changeBranch,
             icon: const Icon(Icons.store_outlined),
             onPressed: () => _openBranchPicker(context, ref),
           ),
@@ -119,7 +120,7 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Text(
-                  'اختر الفرع',
+                  L10n.current.chooseTheBranch,
                   style: theme.textTheme.titleLarge,
                 ),
               ),

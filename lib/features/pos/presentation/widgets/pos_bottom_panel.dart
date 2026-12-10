@@ -12,6 +12,7 @@ import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// Compact bottom panel used by the POS **mobile** layout.
 class PosBottomPanel extends ConsumerWidget {
@@ -52,12 +53,12 @@ class PosBottomPanel extends ConsumerWidget {
               // otherwise the customer sees one number and no way to check it.
               if (cart.discount > 0) ...<Widget>[
                 const SizedBox(height: 2),
-                _SummaryLine(label: 'الإجمالي', value: cart.subtotal),
+                _SummaryLine(label: L10n.current.total, value: cart.subtotal),
               ],
               if (cart.discount > cart.subtotal) ...<Widget>[
                 const SizedBox(height: 2),
                 Text(
-                  'الخصم أكبر من الإجمالي (${_SummaryLine.format(cart.subtotal)}).',
+                  L10n.current.theDiscountIsLargerThanTheTotal(_SummaryLine.format(cart.subtotal)),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.error,
                   ),
@@ -105,7 +106,7 @@ class _TopRow extends ConsumerWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          'الأصناف: $lineCount',
+          L10n.current.items(lineCount),
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
@@ -113,7 +114,7 @@ class _TopRow extends ConsumerWidget {
         ),
         const Spacer(),
         Text(
-          'الخصم',
+          L10n.current.discount,
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
@@ -197,7 +198,7 @@ class _TaxRow extends StatelessWidget {
     return Row(
       children: <Widget>[
         Text(
-          'الضريبة',
+          L10n.current.tax,
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
@@ -235,7 +236,7 @@ class _TotalRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         Text(
-          'الصافي',
+          L10n.current.net,
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -265,18 +266,18 @@ class _ActionButtons extends ConsumerWidget {
     final bool? confirm = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('إلغاء الفاتورة'),
-        content: const Text(
-          'هل أنت متأكد من إلغاء الفاتورة الحالية وحذف جميع الأصناف؟',
+        title: Text(L10n.current.cancelInvoice),
+        content: Text(
+          L10n.current.cancelTheCurrentInvoiceAndRemoveEveryLine,
         ),
         actions: <Widget>[
           AppButton(
-            label: 'تراجع',
+            label: L10n.current.back,
             variant: AppButtonVariant.text,
             onPressed: () => Navigator.of(ctx).pop(false),
           ),
           AppButton(
-            label: 'نعم، إلغاء',
+            label: L10n.current.yesCancel,
             variant: AppButtonVariant.danger,
             onPressed: () => Navigator.of(ctx).pop(true),
           ),
@@ -305,7 +306,7 @@ class _ActionButtons extends ConsumerWidget {
       children: <Widget>[
         Expanded(
           child: AppButton(
-            label: 'إلغاء',
+            label: L10n.current.cancel,
             icon: Icons.delete_outline,
             variant: AppButtonVariant.outline,
             expanded: true,
@@ -317,7 +318,7 @@ class _ActionButtons extends ConsumerWidget {
         Expanded(
           flex: 2,
           child: AppButton(
-            label: 'دفع',
+            label: L10n.current.pay,
             icon: Icons.check_circle_outline,
             expanded: true,
             size: AppButtonSize.large,

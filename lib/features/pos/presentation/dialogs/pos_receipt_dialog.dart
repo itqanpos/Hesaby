@@ -12,6 +12,7 @@ import '../../data/services/pos_preferences.dart';
 import '../../data/services/receipt_printer.dart';
 import '../../domain/entities/receipt.dart';
 import 'pos_print_preview_dialog.dart';
+import '../../../../l10n/app_localizations.dart';
 
 // ============================================================================
 // Receipt Dialog
@@ -74,7 +75,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
 
       if (!ok) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّرت مشاركة الإيصال.')),
+          SnackBar(content: Text(L10n.current.couldNotShareTheReceipt)),
         );
       }
     } on Object catch (error, stackTrace) {
@@ -82,7 +83,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
       if (!mounted) return;
       setState(() => _isSharing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّرت مشاركة الإيصال.')),
+        SnackBar(content: Text(L10n.current.couldNotShareTheReceipt)),
       );
     }
   }
@@ -127,7 +128,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
               Align(
                 alignment: AlignmentDirectional.topEnd,
                 child: IconButton(
-                  tooltip: 'إغلاق',
+                  tooltip: L10n.current.close,
                   icon: const Icon(Icons.close),
                   onPressed: busy
                       ? null
@@ -159,8 +160,8 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
 
               Text(
                 widget.isOffline
-                    ? 'تم الحفظ محلياً'
-                    : 'تم البيع بنجاح',
+                    ? L10n.current.savedOnThisDevice
+                    : L10n.current.saleCompleted,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: scheme.onSurface,
@@ -170,7 +171,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
               if (widget.isOffline) ...<Widget>[
                 const SizedBox(height: 6),
                 Text(
-                  'سيُرسل تلقائياً عند عودة الاتصال',
+                  L10n.current.itWillBeSentAutomaticallyWhenTheConnectionIsBack,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -194,19 +195,19 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                 child: Column(
                   children: <Widget>[
                     _ReceiptSummaryRow(
-                      label: 'رقم الفاتورة',
-                      value: widget.receipt.invoiceNumber ?? 'لسه — أوفلاين',
+                      label: L10n.current.invoiceNumber,
+                      value: widget.receipt.invoiceNumber ?? L10n.current.notYetOffline,
                     ),
                     const SizedBox(height: 8),
                     _ReceiptSummaryRow(
-                      label: 'إجمالي الفاتورة',
+                      label: L10n.current.invoiceTotal,
                       value: AppFormatters.money(widget.receipt.total),
                       emphasized: true,
                     ),
                     if (widget.receipt.changeDue > 0.01) ...<Widget>[
                       const SizedBox(height: 8),
                       _ReceiptSummaryRow(
-                        label: 'الباقي للعميل',
+                        label: L10n.current.changeForTheCustomer2,
                         value: AppFormatters.money(widget.receipt.changeDue),
                         highlight: true,
                       ),
@@ -231,7 +232,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                           ),
                         )
                       : const Icon(Icons.print_outlined),
-                  label: const Text('طباعة الإيصال'),
+                  label: Text(L10n.current.printReceipt),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 58),
                     textStyle: theme.textTheme.titleMedium?.copyWith(
@@ -257,7 +258,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                               ),
                             )
                           : const Icon(Icons.ios_share, size: 18),
-                      label: const Text('مشاركة'),
+                      label: Text(L10n.current.share),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
                         textStyle: theme.textTheme.bodyMedium,
@@ -271,7 +272,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                           ? null
                           : () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('فاتورة جديدة'),
+                      label: Text(L10n.current.newInvoice),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
                         textStyle: theme.textTheme.bodyMedium,
