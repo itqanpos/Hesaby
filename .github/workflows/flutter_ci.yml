@@ -52,6 +52,17 @@ jobs:
       - name: Test
         run: flutter test
 
+      - name: AOT check on build-time configuration
+        # A release APK runs AOT code, where a non-const String.fromEnvironment
+        # quietly returns the default instead of the value the build was
+        # compiled with. This compiles the real configuration with a known value
+        # and fails if that value does not come back.
+        run: |
+          dart compile exe tool/aot_env_smoke.dart \
+            -DGOOGLE_DRIVE_CLIENT_ID=smoke-client \
+            -o /tmp/aot_env_smoke
+          /tmp/aot_env_smoke
+
   build-web:
     name: Build Web (release)
     runs-on: ubuntu-24.04

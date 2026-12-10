@@ -146,13 +146,19 @@ Future<void> _pump(
   required BackupExportRepository repository,
   required BackupFileService files,
   DriveLinkService? drive,
+  bool driveThrows = false,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
         backupExportRepositoryProvider.overrideWithValue(repository),
         backupFileServiceProvider.overrideWithValue(files),
-        driveLinkServiceProvider.overrideWithValue(drive ?? _FakeDrive()),
+        if (driveThrows)
+          driveLinkServiceProvider.overrideWith(
+            (Ref ref) => throw StateError('no build configuration'),
+          )
+        else
+          driveLinkServiceProvider.overrideWithValue(drive ?? _FakeDrive()),
         backupAppVersionProvider.overrideWith((Ref ref) async => 'test'),
       ],
       child: const MaterialApp(
@@ -342,6 +348,28 @@ void main() {
     expect(files.records, isEmpty);
     expect(find.textContaining('النسخة اتحفظت على جهازك'), findsOneWidget);
     expect(find.text('جرّب الرفع على Drive تاني'), findsOneWidget);
+  });
+
+  testWidgets('a Drive configuration that cannot even be built leaves the page usable',
+      (WidgetTester tester) async {
+    final _FakeFileService files = _FakeFileService();
+    final _FakeExportRepository repository = _FakeExportRepository();
+
+    // This is what a release build did when the build-time configuration was
+    // read the wrong way: the provider threw, and the page fell back to saying
+    // Drive is not available.
+    await _pump(
+      tester,
+      repository: repository,
+      files: files,
+      driveThrows: true,
+    );
+
+    expect(find.text('إنشاء نسخة الآن'), findsOneWidget);
+    expect(
+      find.text('النسخ على Google Drive مش متنفذ في النسخة دي.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no restore control exists on this page',
