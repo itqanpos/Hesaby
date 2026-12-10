@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/version/app_version_text.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/login_form.dart';
 
@@ -30,6 +31,14 @@ class LoginPage extends ConsumerWidget {
             question: 'ليس لديك حساب؟',
             actionLabel: 'إنشاء حساب جديد',
             onPressed: () => context.go('/signup'),
+          ),
+          const SizedBox(height: 12),
+          // Which build this is: the number people quote when they report a bug.
+          AppVersionText(
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ),

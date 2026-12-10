@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/preferences/app_preferences_providers.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../core/version/app_version_text.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../admin/presentation/providers/platform_admin_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -181,7 +182,10 @@ class SettingsPage extends ConsumerWidget {
           const _SettingsTile(
             icon: Icons.info_outline,
             title: 'الإصدار',
-            subtitle: 'v1.1.0',
+            // The build the phone is actually running, read from the platform:
+            // a typed-in string goes stale on the next build.
+            subtitleWidget: AppVersionText(prefix: 'v', textAlign: TextAlign.end),
+            subtitle: '',
             enabled: false,
           ),
           const _SettingsTile(
@@ -375,7 +379,8 @@ class _SettingsTile extends StatelessWidget {
   const _SettingsTile({
     required this.icon,
     required this.title,
-    required this.subtitle,
+    this.subtitle = '',
+    this.subtitleWidget,
     this.onTap,
     this.enabled = true,
     this.isDestructive = false,
@@ -384,6 +389,10 @@ class _SettingsTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+
+  /// Shown instead of [subtitle] when the value is not a plain string, such as
+  /// the build number read from the platform.
+  final Widget? subtitleWidget;
   final VoidCallback? onTap;
   final bool enabled;
   final bool isDestructive;
@@ -434,14 +443,15 @@ class _SettingsTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                subtitleWidget ??
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
               ],
             ),
           ),
