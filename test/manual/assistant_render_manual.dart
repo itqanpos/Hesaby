@@ -76,7 +76,6 @@ Future<void> _loadFonts() async {
 }
 
 Widget _app({ThemeMode mode = ThemeMode.light}) {
-  final bool isDark = mode == ThemeMode.dark;
   return ProviderScope(
     overrides: <Override>[
       supabaseClientProvider.overrideWithValue(null),
@@ -114,6 +113,17 @@ void _sizeTo(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
+/// بينزل لآخر صفحة الإعدادات، لأن قسم المساعد بقى فوق سطر الإصدار والمطور.
+Future<void> _scrollToBottom(WidgetTester tester) async {
+  // قسم المساعد بقى فوق سطر الإصدار والمطور، فبننزل لآخر الصفحة قبل اللقطة.
+  final Finder list = find.byType(ListView).first;
+  for (int i = 0; i < 10; i++) {
+    await tester.drag(list, const Offset(0, -400));
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 Future<void> _openAssistant(WidgetTester tester) async {
   await tester.tap(find.text('المساعد'));
   await tester.pump();
@@ -123,12 +133,15 @@ Future<void> _openAssistant(WidgetTester tester) async {
 void main() {
   setUpAll(_loadFonts);
 
-  testWidgets('settings — the assistant section closed', (WidgetTester tester) async {
+  testWidgets('settings — the assistant section closed',
+      (WidgetTester tester) async {
     _sizeTo(tester, const Size(430, 900));
 
     await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+
+    await _scrollToBottom(tester);
 
     await expectLater(
       find.byType(MaterialApp),
@@ -136,13 +149,15 @@ void main() {
     );
   });
 
-  testWidgets('settings — the assistant section open', (WidgetTester tester) async {
+  testWidgets('settings — the assistant section open',
+      (WidgetTester tester) async {
     _sizeTo(tester, const Size(430, 1100));
 
     await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
+    await _scrollToBottom(tester);
     await _openAssistant(tester);
 
     await expectLater(
@@ -151,13 +166,15 @@ void main() {
     );
   });
 
-  testWidgets('settings — search inside the assistant', (WidgetTester tester) async {
+  testWidgets('settings — search inside the assistant',
+      (WidgetTester tester) async {
     _sizeTo(tester, const Size(430, 1000));
 
     await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
+    await _scrollToBottom(tester);
     await _openAssistant(tester);
     await tester.enterText(find.byType(TextField), 'رصيد');
     await tester.pump();
@@ -176,6 +193,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
+    await _scrollToBottom(tester);
     await _openAssistant(tester);
     await tester.enterText(find.byType(TextField), 'نسخة احتياطية');
     await tester.pump();
@@ -198,6 +216,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
+    await _scrollToBottom(tester);
     await _openAssistant(tester);
 
     await expectLater(

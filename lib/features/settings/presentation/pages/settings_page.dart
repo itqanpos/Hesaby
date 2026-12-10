@@ -32,13 +32,6 @@ class SettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
         children: <Widget>[
-          // ---- المساعد ----
-          // الشرح كله هنا بدل ما يتكتب جوه الشاشات: الصفحات تفضل بالعناوين
-          // والزرار الأساسية، والتفاصيل تتلاقى في مكان واحد. القسم مقفول في
-          // الأول، فصفحة الإعدادات تفضل زي ما هي.
-          const AssistantSection(),
-          const SizedBox(height: 8),
-
           // ---- الحساب ----
           const _SectionHeader(title: 'الحساب'),
           _SettingsTile(
@@ -183,6 +176,13 @@ class SettingsPage extends ConsumerWidget {
             onTap: () => _confirmLogout(context, ref),
           ),
 
+          const SizedBox(height: 8),
+
+          // ---- المساعد ----
+          // آخر قسم في الإعدادات، فوق سطر الإصدار وسطر المطور: الشرح كله هنا
+          // بدل ما يتكتب جوه الشاشات، فالصفحات تفضل بالعناوين والزرار
+          // الأساسية. القسم مقفول في الأول عشان الإعدادات تفضل زي ما هي.
+          const AssistantSection(),
           const SizedBox(height: 8),
 
           // ---- حول التطبيق ----
