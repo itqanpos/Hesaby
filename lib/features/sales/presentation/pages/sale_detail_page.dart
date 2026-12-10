@@ -122,12 +122,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final Customer? customer = _findCustomer(customers, sale.customerId);
     final String customerName = customer?.name ?? 'عميل نقدي';
 
-    // The customer's balance immediately before this invoice, built from the
-    // ledger so the screen and the printed receipt read the same figure. It is
-    // deliberately outside the loading gate: while it is missing the card just
-    // omits the row, exactly as the receipt does when there is no customer.
-    final double? previousBalance =
-        ref.watch(salePreviousBalanceProvider(widget.saleId)).valueOrNull;
+
     
     final Map<String, String> productNames = <String, String>{
       for (final Product product in products) product.id: product.name,
@@ -233,11 +228,10 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
             unitNames: unitNames,
           ),
           const SizedBox(height: 12),
-          _TotalsCard(
+          InvoiceTotalsCard(
             sale: sale,
             payments: payments,
             customer: customer,
-            previousBalance: previousBalance,
           ),
           const SizedBox(height: 12),
           _ReturnsCard(sale: sale),
@@ -450,23 +444,17 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
 // Totals Card
 // ============================================================================
 
-class _TotalsCard extends StatelessWidget {
-  const _TotalsCard({
+class InvoiceTotalsCard extends StatelessWidget {
+  const InvoiceTotalsCard({
+    super.key,
     required this.sale,
     required this.payments,
     this.customer,
-    this.previousBalance,
   });
 
   final Sale sale;
   final List<SalePayment> payments;
   final Customer? customer;
-
-  /// The customer's balance immediately before this invoice, built from the
-  /// ledger. Null when the sale has no customer or the figure could not be
-  /// read; the card then shows no previous-balance row, exactly like the
-  /// printed receipt.
-  final double? previousBalance;
 
   @override
   Widget build(BuildContext context) {
@@ -475,20 +463,14 @@ class _TotalsCard extends StatelessWidget {
 
     // This card shows the same six figures the printed receipt shows, in the
     // same order and under the same labels, because a cashier holds the paper
-    // next to the screen. The previous balance is not inferred here: it is
-    // passed in, taken from the customer's ledger (see
-    // salePreviousBalanceProvider), so the two renderings cannot disagree.
-    // Deriving it from the stored customers.balance, which this card used to
-    // avoid and the receipt used to do, is wrong for any invoice that is not
-    // the customer's latest one.
+    // next to the screen. Every figure is read from the snapshot frozen on the
+    // invoice, so a reprint months later cannot drift.
     final Customer? accountOwner = customer;
-    final double previous = previousBalance ?? 0;
-    final bool hasPrevious = accountOwner != null && previous != 0;
-    // What the customer owes once this invoice is on the books, the same three
-    // numbers the receipt prints: previous + total = required, and the new
-    // balance is that minus what was paid.
-    final double required = sale.total + previous;
-    final double newBalance = required - sale.paidAmount;
+    final bool hasSnapshot = sale.hasBalanceSnapshot;
+    final double previous = sale.previousBalance ?? 0;
+    final bool hasPrevious = accountOwner != null && hasSnapshot && previous != 0;
+    final double required = sale.totalRequired ?? (sale.total + previous);
+    final double newBalance = sale.newBalance ?? (required - sale.paidAmount);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -512,7 +494,12 @@ class _TotalsCard extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Column(
                 children: <Widget>[
-                  _row(scheme, 'إجمالي الفاتورة', AppFormatters.money(sale.total)),
+                  _row(
+                    scheme,
+                    'إجمالي الفاتورة',
+                    AppFormatters.money(sale.total),
+                    emphasized: !hasPrevious,
+                  ),
 
                   if (hasPrevious) ...[
                     const Divider(height: 20),
@@ -524,16 +511,14 @@ class _TotalsCard extends StatelessWidget {
                           ? scheme.error
                           : const Color(0xFF0F7B6C),
                     ),
+                    const Divider(height: 20),
+                    _row(
+                      scheme,
+                      'المطلوب',
+                      AppFormatters.money(required),
+                      emphasized: true,
+                    ),
                   ],
-
-                  const Divider(height: 20),
-
-                  _row(
-                    scheme,
-                    hasPrevious ? 'المطلوب' : 'إجمالي الفاتورة',
-                    AppFormatters.money(required),
-                    emphasized: true,
-                  ),
 
                   const Divider(height: 20),
 
@@ -554,7 +539,7 @@ class _TotalsCard extends StatelessWidget {
 
                   _row(scheme, 'المدفوع', AppFormatters.money(sale.paidAmount)),
 
-                  if (accountOwner != null) ...[
+                  if (accountOwner != null && hasSnapshot) ...[
                     const Divider(height: 20),
                     _row(
                       scheme,
@@ -570,6 +555,16 @@ class _TotalsCard extends StatelessWidget {
                           : (newBalance < 0
                               ? const Color(0xFF0F7B6C)
                               : null),
+                    ),
+                  ],
+
+                  if (accountOwner != null && !hasSnapshot) ...[
+                    const Divider(height: 20),
+                    Text(
+                      'أرقام الرصيد مش محفوظة للفاتورة دي',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ],

@@ -207,6 +207,11 @@ class SaleModel extends Equatable {
     this.createdBy,
     this.confirmedAt,
     this.cancelledAt,
+    this.previousBalance,
+    this.totalRequired,
+    this.paidAtSale,
+    this.newBalance,
+    this.balanceSnapshotAt,
   });
 
   factory SaleModel.fromMap(Map<String, dynamic> map) {
@@ -230,6 +235,11 @@ class SaleModel extends Equatable {
       cancelledAt: _optionalTimestamp(map, 'cancelled_at'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
+      previousBalance: _optionalDouble(map, 'previous_balance'),
+      totalRequired: _optionalDouble(map, 'total_required'),
+      paidAtSale: _optionalDouble(map, 'paid_at_sale'),
+      newBalance: _optionalDouble(map, 'new_balance'),
+      balanceSnapshotAt: _optionalTimestamp(map, 'balance_snapshot_at'),
     );
   }
 
@@ -252,6 +262,11 @@ class SaleModel extends Equatable {
   final DateTime? cancelledAt;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final double? previousBalance;
+  final double? totalRequired;
+  final double? paidAtSale;
+  final double? newBalance;
+  final DateTime? balanceSnapshotAt;
 
   Sale toEntity() => Sale(
         id: id,
@@ -273,6 +288,11 @@ class SaleModel extends Equatable {
         cancelledAt: cancelledAt,
         createdAt: createdAt,
         updatedAt: updatedAt,
+        previousBalance: previousBalance,
+        totalRequired: totalRequired,
+        paidAtSale: paidAtSale,
+        newBalance: newBalance,
+        balanceSnapshotAt: balanceSnapshotAt,
       );
 
   static String _requireString(Map<String, dynamic> map, String key) {
@@ -283,6 +303,27 @@ class SaleModel extends Equatable {
     throw FormatException(
       'SaleModel: missing or invalid required column "$key".',
     );
+  }
+
+  /// Null when the column is absent (an invoice saved before the balance
+  /// snapshot existed) or holds null, which is the signal that this invoice has
+  /// no frozen balance.
+  static double? _optionalDouble(Map<String, dynamic> map, String key) {
+    final Object? value = map[key];
+    if (value == null) {
+      return null;
+    }
+    if (value is num) {
+      return value.toDouble();
+    }
+    if (value is String) {
+      final String trimmed = value.trim();
+      if (trimmed.isEmpty) {
+        return null;
+      }
+      return double.tryParse(trimmed);
+    }
+    return null;
   }
 
   static String? _optionalString(Map<String, dynamic> map, String key) {

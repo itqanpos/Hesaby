@@ -360,6 +360,7 @@ abstract final class PdfReceiptBuilder {
       _money(receipt.total, receipt),
       s,
       style,
+      emphasized: !hasPrev,
     ));
 
     if (hasPrev) {
@@ -369,17 +370,15 @@ abstract final class PdfReceiptBuilder {
         s,
         style,
       ));
+      children.add(_pdfDivider(s));
+      children.add(_pdfRow(
+        'المطلوب',
+        _money(totalOwed, receipt),
+        s,
+        style,
+        emphasized: true,
+      ));
     }
-
-    children.add(_pdfDivider(s));
-
-    children.add(_pdfRow(
-      hasPrev ? 'المطلوب' : 'إجمالي الفاتورة',
-      _money(totalOwed, receipt),
-      s,
-      style,
-      emphasized: true,
-    ));
 
     children.add(_pdfDivider(s));
 

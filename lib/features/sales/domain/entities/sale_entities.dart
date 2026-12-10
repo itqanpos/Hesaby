@@ -149,7 +149,24 @@ class Sale extends Equatable {
     this.createdBy,
     this.confirmedAt,
     this.cancelledAt,
+    this.previousBalance,
+    this.totalRequired,
+    this.paidAtSale,
+    this.newBalance,
+    this.balanceSnapshotAt,
   });
+
+  /// The balance figures frozen on the invoice when it was confirmed. Null when
+  /// the invoice has no snapshot; the screen and the receipt then say the
+  /// figures are unavailable instead of computing them again, because a printed
+  /// invoice must keep showing the same numbers months later.
+  final double? previousBalance;
+  final double? totalRequired;
+  final double? paidAtSale;
+  final double? newBalance;
+  final DateTime? balanceSnapshotAt;
+
+  bool get hasBalanceSnapshot => balanceSnapshotAt != null;
 
   final String id;
   final String companyId;
