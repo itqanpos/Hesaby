@@ -55,12 +55,14 @@ jobs:
         id: get_version
         run: |
           FULL_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
-          VERSION_NAME=$(echo "$FULL_VERSION" | cut -d'+' -f1)
-          # versionCode has to grow with every build or Android refuses to
-          # install the new APK over the old one. The number in pubspec.yaml is
-          # typed by hand and goes stale; the run number is monotonic and never
-          # repeats, so every build is an update the phone accepts.
+          # major.minor come from pubspec; the patch is the build number, so the
+          # version the user reads on screen changes with every build
+          # (1.1.161, 1.1.162 ...). versionCode has to grow with every build too
+          # or Android refuses to install the new APK over the old one, and the
+          # run number is monotonic and never repeats.
+          BASE=$(echo "$FULL_VERSION" | cut -d'+' -f1 | cut -d'.' -f1,2)
           VERSION_CODE=${{ github.run_number }}
+          VERSION_NAME="$BASE.$VERSION_CODE"
           echo "VERSION_NAME=$VERSION_NAME" >> $GITHUB_ENV
           echo "VERSION_CODE=$VERSION_CODE" >> $GITHUB_ENV
           echo "Detected version: $VERSION_NAME+$VERSION_CODE"
