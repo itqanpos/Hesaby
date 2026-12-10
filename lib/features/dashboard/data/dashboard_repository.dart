@@ -1,0 +1,299 @@
+// lib/features/dashboard/data/dashboard_repository.dart
+
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+import '../../cash/domain/entities/cash_entities.dart';
+import '../../cash/domain/repositories/cash_repository.dart';
+import '../domain/entities/dashboard_models.dart';
+
+/// قراءات لوحة التحكم.
+///
+/// كل استعلام مقيّد بالشركة (وبالفرع والكاشير لو الفلتر شغّال) وبالنافذة
+/// الزمنية، فالأرقام على الشاشة بتيجي من الداتا نفسها مش من حساب محلي على
+/// قايمة محمّلة جزئياً.
+class DashboardRepository {
+  DashboardRepository({required SupabaseClient? client, required CashRepository cash})
+      : _client = client,
+        _cash = cash;
+
+  final SupabaseClient? _client;
+  final CashRepository _cash;
+
+  static const int _chunkSize = 150;
+
+  SupabaseClient _requireClient() {
+    final SupabaseClient? client = _client;
+    if (client == null) {
+      throw StateError('DashboardRepository: Supabase client is not available.');
+    }
+    return client;
+  }
+
+  Future<DashboardSnapshot> load({
+    required String companyId,
+    required DashboardPeriod period,
+    String? branchId,
+    String? cashierUserId,
+    String? cashierName,
+    String? currentUserId,
+    String? currentUserName,
+    required Map<String, String> productNames,
+    required Map<String, String> customerNames,
+    required double receivables,
+    required int receivablesCustomers,
+    required int lowStockCount,
+    required int outOfStockCount,
+  }) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> current = await _salesIn(
+      client,
+      companyId: companyId,
+      branchId: branchId,
+      cashierUserId: cashierUserId,
+      from: period.from,
+      to: period.to,
+    );
+    final List<Map<String, dynamic>> previous = await _salesIn(
+      client,
+      companyId: companyId,
+      branchId: branchId,
+      cashierUserId: cashierUserId,
+      from: period.previousFrom,
+      to: period.previousTo,
+    );
+
+    // مخطط آخر ٧ أيام مستقل عن نافذة الفلترة: بيفضل بيجاوب على نفس السؤال.
+    final DateTime today = DateTime.now();
+    final DateTime trendFrom =
+        DateTime(today.year, today.month, today.day).subtract(const Duration(days: 6));
+    final List<Map<String, dynamic>> trend = await _salesIn(
+      client,
+      companyId: companyId,
+      branchId: branchId,
+      cashierUserId: cashierUserId,
+      from: trendFrom,
+      to: today,
+    );
+
+    final List<Map<String, dynamic>> confirmed = current
+        .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
+        .toList(growable: false);
+    final List<Map<String, dynamic>> confirmedPrevious = previous
+        .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
+        .toList(growable: false);
+
+    final List<String> saleIds = confirmed
+        .map((Map<String, dynamic> row) => '${row['id']}')
+        .toList(growable: false);
+
+    final List<Map<String, dynamic>> payments = await _paymentsFor(client, saleIds);
+    final Map<String, String> methodBySale = <String, String>{};
+    for (final Map<String, dynamic> row in payments) {
+      final String saleId = '${row['sale_id']}';
+      methodBySale.putIfAbsent(saleId, () => '${row['payment_method'] ?? ''}');
+    }
+
+    final Map<String, double> paymentsByMethod = <String, double>{};
+    for (final Map<String, dynamic> row in payments) {
+      final String method = '${row['payment_method'] ?? ''}';
+      final String key = method.isEmpty ? 'other' : method;
+      paymentsByMethod[key] = (paymentsByMethod[key] ?? 0) + _asDouble(row['amount']);
+    }
+
+    final List<Map<String, dynamic>> items = await _itemsFor(client, saleIds);
+    final Map<String, double> revenueByProduct = <String, double>{};
+    for (final Map<String, dynamic> row in items) {
+      final String productId = '${row['product_id']}';
+      revenueByProduct[productId] =
+          (revenueByProduct[productId] ?? 0) + _asDouble(row['line_total']);
+    }
+    final List<TopProductRow> topProducts = revenueByProduct.entries
+        .map((MapEntry<String, double> e) => TopProductRow(
+              productId: e.key,
+              name: productNames[e.key] ?? 'صنف محذوف',
+              revenue: e.value,
+            ))
+        .toList()
+      ..sort((TopProductRow a, TopProductRow b) => b.revenue.compareTo(a.revenue));
+
+    final List<RecentInvoiceRow> recent = confirmed
+        .take(7)
+        .map((Map<String, dynamic> row) {
+          final String id = '${row['id']}';
+          final String? customerId = row['customer_id'] as String?;
+          return RecentInvoiceRow(
+            id: id,
+            number: '${row['invoice_number'] ?? '—'}',
+            customerName: (customerId == null ? null : customerNames[customerId]) ?? 'عميل نقدي',
+            at: _asDate(row['sale_date'] ?? row['created_at']),
+            method: methodBySale[id] ?? 'credit',
+            status: '${row['status']}',
+            total: _asDouble(row['total']),
+          );
+        })
+        .toList(growable: false);
+
+    final List<DailySalesPoint> daily = _dailySeries(trend, days: 7);
+
+    final DrawerSummary? drawer = await _drawer(
+      companyId: companyId,
+      cashierUserId: cashierUserId ?? currentUserId,
+      cashierName: cashierName ?? currentUserName ?? 'الكاشير',
+    );
+
+    return DashboardSnapshot(
+      period: period,
+      salesTotal: confirmed.fold<double>(0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total'])),
+      previousSalesTotal: confirmedPrevious.fold<double>(
+          0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total'])),
+      invoiceCount: confirmed.length,
+      previousInvoiceCount: confirmedPrevious.length,
+      daily: daily,
+      payments: paymentsByMethod.entries
+          .map((MapEntry<String, double> e) => PaymentSlice(method: e.key, amount: e.value))
+          .toList()
+        ..sort((PaymentSlice a, PaymentSlice b) => b.amount.compareTo(a.amount)),
+      topProducts: topProducts.take(5).toList(growable: false),
+      recent: recent,
+      receivables: receivables,
+      receivablesCustomers: receivablesCustomers,
+      lowStockCount: lowStockCount,
+      outOfStockCount: outOfStockCount,
+      drawer: drawer,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> _salesIn(
+    SupabaseClient client, {
+    required String companyId,
+    required String? branchId,
+    required String? cashierUserId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    var query = client
+        .from('sales')
+        .select(
+          'id, invoice_number, total, status, paid_amount, payment_status, '
+          'customer_id, created_by, sale_date, created_at',
+        )
+        .eq('company_id', companyId)
+        .gte('sale_date', from.toUtc().toIso8601String())
+        .lte('sale_date', to.toUtc().toIso8601String());
+    if (branchId != null) {
+      query = query.eq('branch_id', branchId);
+    }
+    if (cashierUserId != null) {
+      query = query.eq('created_by', cashierUserId);
+    }
+    final List<Map<String, dynamic>> rows =
+        await query.order('sale_date', ascending: false);
+    return rows;
+  }
+
+  Future<List<Map<String, dynamic>>> _paymentsFor(
+    SupabaseClient client,
+    List<String> saleIds,
+  ) async {
+    if (saleIds.isEmpty) return const <Map<String, dynamic>>[];
+    final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+    for (int i = 0; i < saleIds.length; i += _chunkSize) {
+      final int end = i + _chunkSize < saleIds.length ? i + _chunkSize : saleIds.length;
+      final List<Map<String, dynamic>> page = await client
+          .from('sale_payments')
+          .select('sale_id, amount, payment_method')
+          .inFilter('sale_id', saleIds.sublist(i, end));
+      rows.addAll(page);
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, dynamic>>> _itemsFor(
+    SupabaseClient client,
+    List<String> saleIds,
+  ) async {
+    if (saleIds.isEmpty) return const <Map<String, dynamic>>[];
+    final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+    for (int i = 0; i < saleIds.length; i += _chunkSize) {
+      final int end = i + _chunkSize < saleIds.length ? i + _chunkSize : saleIds.length;
+      final List<Map<String, dynamic>> page = await client
+          .from('sale_items')
+          .select('sale_id, product_id, quantity, line_total')
+          .inFilter('sale_id', saleIds.sublist(i, end));
+      rows.addAll(page);
+    }
+    return rows;
+  }
+
+  Future<DrawerSummary?> _drawer({
+    required String companyId,
+    required String? cashierUserId,
+    required String cashierName,
+  }) async {
+    if (cashierUserId == null) return null;
+    final Shift? shift = await _cash.getActiveShift(companyId, cashierUserId);
+    if (shift == null) return null;
+    final List<CashTransaction> transactions = await _cash.listTransactions(
+      companyId: companyId,
+      shiftId: shift.id,
+      limit: 10000,
+    );
+    double cashIn = 0;
+    double cashOut = 0;
+    for (final CashTransaction t in transactions) {
+      if (t.direction == CashDirection.inFlow) {
+        cashIn += t.amount;
+      } else {
+        cashOut += t.amount;
+      }
+    }
+    final double expected = shift.openingBalance + cashIn - cashOut;
+    return DrawerSummary(
+      cashierName: cashierName,
+      openedAt: shift.openedAt,
+      openingBalance: shift.openingBalance,
+      cashIn: cashIn,
+      cashOut: cashOut,
+      expected: expected,
+      counted: shift.actualClosingBalance,
+      difference: shift.difference,
+      isOpen: shift.closedAt == null,
+    );
+  }
+
+  List<DailySalesPoint> _dailySeries(
+    List<Map<String, dynamic>> rows, {
+    required int days,
+  }) {
+    final DateTime today = DateTime.now();
+    final DateTime firstDay = DateTime(today.year, today.month, today.day)
+        .subtract(Duration(days: days - 1));
+    final List<DailySalesPoint> points = <DailySalesPoint>[];
+    for (int i = 0; i < days; i++) {
+      final DateTime day = firstDay.add(Duration(days: i));
+      double total = 0;
+      for (final Map<String, dynamic> row in rows) {
+        if (row['status'] != 'confirmed') continue;
+        final DateTime at = _asDate(row['sale_date'] ?? row['created_at']).toLocal();
+        if (at.year == day.year && at.month == day.month && at.day == day.day) {
+          total += _asDouble(row['total']);
+        }
+      }
+      points.add(DailySalesPoint(day: day, total: total));
+    }
+    return points;
+  }
+
+  static double _asDouble(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  static DateTime _asDate(Object? value) {
+    if (value is DateTime) return value;
+    if (value is String) return DateTime.tryParse(value)?.toLocal() ?? DateTime.now();
+    return DateTime.now();
+  }
+}

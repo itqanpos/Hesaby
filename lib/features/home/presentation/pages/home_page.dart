@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/domain/repositories/company_repository.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../dashboard/presentation/pages/dashboard_view.dart';
 import '../../../notifications/presentation/widgets/notifications_bell.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
@@ -54,8 +55,6 @@ class HomePage extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(top: 8, bottom: 32),
           children: <Widget>[
-            const HomeGreetingCard(),
-            const SizedBox(height: 16),
             HomeContextArea(state: ctx),
             const SizedBox(height: 32),
             HomeInfrastructureFooter(config: config),
@@ -127,26 +126,8 @@ class HomeDashboardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        HomePosHeroBanner(),
-        SizedBox(height: 20),
-        HomeKpiGrid(),
-        SizedBox(height: 24),
-        HomeSectionHeader(
-          title: 'إجراءات سريعة',
-          icon: Icons.flash_on_outlined,
-        ),
-        SizedBox(height: 10),
-        HomeQuickActionsGrid(),
-        SizedBox(height: 24),
-        HomeLowStockSection(),
-        SizedBox(height: 16),
-        HomeReceivablesSection(),
-        SizedBox(height: 24),
-        HomeReportsBanner(),
-      ],
-    );
+    // لوحة التحكم v3: شريط فلترة ومؤشرات ومخططات. المؤشرات القديمة
+    // (مخزون منخفض / مستحقات) بقت جوه صف المؤشرات الجديد.
+    return const DashboardView();
   }
 }
