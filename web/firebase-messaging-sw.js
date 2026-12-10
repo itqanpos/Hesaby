@@ -56,12 +56,15 @@ messaging.onBackgroundMessage((payload) => {
   if (payload.notification) return;
 
   const data = payload.data || {};
+  // Every path is resolved against the worker's own scope: on GitHub Pages the
+  // app lives under a sub-path, so '/icons/...' would point outside it.
+  const scope = self.registration.scope;
   self.registration.showNotification('حسابي', {
     body: data.body || '',
-    icon: '/icons/Icon-192.png',
-    badge: '/icons/Icon-192.png',
+    icon: new URL('icons/Icon-192.png', scope).href,
+    badge: new URL('icons/Icon-192.png', scope).href,
     tag: data.notification_id || undefined,
-    data: { url: data.route ? '/' + data.route : '/' },
+    data: { url: new URL(String(data.route || '').replace(/^\/+/, ''), scope).href },
   });
 });
 
@@ -71,7 +74,9 @@ self.addEventListener('notificationclick', (event) => {
   const data = event.notification.data || {};
   // Our own notifications carry `url`; the ones FCM drew carry the message.
   const fcm = (data.FCM_MSG && data.FCM_MSG.data) || {};
-  const target = data.url || (fcm.route ? '/' + String(fcm.route).replace(/^\/+/, '') : '/');
+  const target =
+    data.url ||
+    new URL(String(fcm.route || '').replace(/^\/+/, ''), self.registration.scope).href;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {

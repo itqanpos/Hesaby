@@ -41,3 +41,12 @@ WebPushPlatform readWebPushPlatform() {
     hasServiceWorker: (navigator as JSObject).has('serviceWorker'),
   );
 }
+
+/// Where `firebase-messaging-sw.js` lives for this deployment.
+///
+/// The plugin's default is `/firebase-messaging-sw.js` at the origin root. On
+/// GitHub Pages the app is served from a sub-path, so that URL is a 404 and the
+/// token request fails with `failed-service-worker-registration`. The build's
+/// `<base href>` is the one URL that is right on every host.
+String webServiceWorkerPath() =>
+    Uri.parse(web.document.baseURI).resolve('firebase-messaging-sw.js').path;

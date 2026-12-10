@@ -207,9 +207,13 @@ class PushService {
           return null;
         }
         // The replacement API needs a stream listener; this path asks once.
+        // The worker is registered here instead of being left to the plugin:
+        // its default path is `/firebase-messaging-sw.js` at the origin root,
+        // and this app is served from a sub-path, where that URL is a 404.
         // ignore: deprecated_member_use
         return await FirebaseMessaging.instance.getToken(
           vapidKey: PushConfig.vapidKey,
+          serviceWorkerScriptPath: webServiceWorkerPath(),
         );
       }
       // ignore: deprecated_member_use
