@@ -11,7 +11,6 @@ import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
 import '../../../../core/printing/app_print_engine.dart';
 import '../../../../core/responsive/responsive_helper.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -35,13 +34,34 @@ import '../../domain/entities/receipt.dart';
 import '../../pos_payment_split.dart';
 import '../providers/printer_providers.dart';
 import '../state/pos_providers.dart';
-import '../widgets/pos_cash_received_field.dart';
 import 'pos_payment_entry.dart';
 import 'pos_payment_widgets.dart';
 import 'pos_receipt_dialog.dart';
 
 /// Opens the POS payment dialog.
+///
+/// The phone gets the bottom sheet it has always had. Desktop/Windows gets a
+/// centred modal with room for the balance block, the payment row and the
+/// print/submit buttons side by side, sized for a mouse and a keyboard.
 Future<bool?> showPosPaymentDialog({required BuildContext context}) {
+  if (context.isDesktopOrWider) {
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880, maxHeight: 760),
+          child: const _PosPaymentSheet(modal: true),
+        ),
+      ),
+    );
+  }
+
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -57,7 +77,10 @@ Future<bool?> showPosPaymentDialog({required BuildContext context}) {
 // ============================================================================
 
 class _PosPaymentSheet extends ConsumerStatefulWidget {
-  const _PosPaymentSheet();
+  const _PosPaymentSheet({this.modal = false});
+
+  /// Rendered inside a centred dialog instead of a bottom sheet.
+  final bool modal;
 
   @override
   ConsumerState<_PosPaymentSheet> createState() => _PosPaymentSheetState();
@@ -149,35 +172,6 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
   /// الزيادة عن المطلوب كله (مش عن الفاتورة لوحدها).
   double get _overpay => _split.excess;
-
-  /// على الديسكتوب: خانة واحدة نقدي، فالمبلغ المستلم بيتعرض لوحده فوق.
-  bool get _singleCashLeg =>
-      _desktop &&
-      _payments.length == 1 &&
-      _payments.first.method == PosPaymentMethod.cash;
-
-  /// السطر تحت خانة «المبلغ المستلم»: الباقي للعميل أو مطابقة المبلغ.
-  /// المتبقي على العميل مكتوب في كارت الأرصدة فوق.
-  String? get _cashNote {
-    if (_totalPaid <= 0.005) return null;
-    final PosPaymentSplit split = _split;
-    if (split.excess > 0.005) {
-      if (_cart.hasCustomer && _excessToBalance) {
-        return 'زيادة تُضاف لرصيد العميل: '
-            '${AppFormatters.money(split.addedToBalance)}';
-      }
-      return 'الباقي للعميل: ${AppFormatters.money(split.changeToCustomer)}';
-    }
-    if (split.remaining > 0.005) return null;
-    return 'المبلغ مطابق للمطلوب';
-  }
-
-  Color? get _cashNoteColor {
-    final PosPaymentSplit split = _split;
-    if (split.excess > 0.005) return const Color(0xFF0F7B6C);
-    if (split.remaining <= 0.005) return const Color(0xFF2E7D32);
-    return null;
-  }
 
   bool get _isCredit => _payments.isEmpty;
 
@@ -795,6 +789,199 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Pieces shared by the phone sheet and the desktop dialog
+  // ---------------------------------------------------------------------------
+
+  Widget _headerRow(BuildContext context, {required bool withHandle}) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (withHandle) ...<Widget>[
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: scheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        Row(
+          children: <Widget>[
+            Text('الدفع', style: theme.textTheme.titleLarge),
+            const Spacer(),
+            IconButton(
+              onPressed:
+                  _isSubmitting ? null : () => Navigator.of(context).pop(false),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _modeSwitch() {
+    return SegmentedButton<bool>(
+      segments: const <ButtonSegment<bool>>[
+        ButtonSegment<bool>(
+          value: false,
+          label: Text('دفع'),
+          icon: Icon(Icons.payments_outlined, size: 16),
+        ),
+        ButtonSegment<bool>(
+          value: true,
+          label: Text('آجل'),
+          icon: Icon(Icons.schedule, size: 16),
+        ),
+      ],
+      selected: <bool>{_isCredit},
+      onSelectionChanged: _isSubmitting
+          ? null
+          : (Set<bool> s) {
+              if (s.first) {
+                _selectCredit();
+              } else {
+                _selectPayNow();
+              }
+            },
+    );
+  }
+
+  Widget _paymentsSection(ThemeData theme) {
+    if (_isCredit) {
+      return const PosInfoBanner(
+        icon: Icons.info_outline,
+        message: 'سيتم إضافة كامل قيمة الفاتورة إلى رصيد العميل.',
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text('طرق الدفع', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        for (int i = 0; i < _payments.length; i++) ...<Widget>[
+          PosPaymentEntryCard(
+            entry: _payments[i],
+            index: i,
+            canRemove: _payments.length > 1,
+            enabled: !_isSubmitting,
+            onMethodChanged: (String m) => _updateMethod(i, m),
+            onAmountChanged: (String v) => _updateAmount(i, v),
+            onRemove: () => _removePayment(i),
+          ),
+          const SizedBox(height: 8),
+        ],
+        TextButton.icon(
+          onPressed: _isSubmitting ? null : _addPayment,
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('إضافة طريقة دفع'),
+        ),
+        const SizedBox(height: 8),
+        PosRemainingIndicator(
+          remaining: _remaining,
+          overpay: _overpay,
+          totalPaid: _totalPaid,
+          hasNoDue: _hasNoDue,
+          hasCustomer: _cart.hasCustomer,
+          excessToBalance: _excessToBalance,
+          showRemainingLine: !_desktop,
+        ),
+        if (_cart.hasCustomer && _overpay > 0.01) ...<Widget>[
+          const SizedBox(height: 8),
+          PosExcessChoice(
+            amount: _overpay,
+            toBalance: _excessToBalance,
+            enabled: !_isSubmitting,
+            onChanged: (bool value) => setState(() => _excessToBalance = value),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _errorSection(String? displayError) {
+    if (_refreshFailure) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            PosErrorBanner(
+              message:
+                  'تم تسجيل البيع، لكن تعذّر تحديث بعض البيانات. لا تعِد البيع، أعد التحديث فقط.',
+            ),
+            const SizedBox(height: 8),
+            AppButton(
+              label: _isRefreshingAfterSale
+                  ? 'جارٍ التحديث…'
+                  : 'إعادة تحديث البيانات',
+              icon: Icons.refresh,
+              isLoading: _isRefreshingAfterSale,
+              onPressed:
+                  _isRefreshingAfterSale ? null : _refreshAfterConfirmedSale,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (displayError == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: _serverFailure == SalesFailureType.shiftRequired
+          ? const CashShiftRequiredBanner()
+          : PosErrorBanner(message: displayError),
+    );
+  }
+
+  Widget _submitSection(bool canSubmit) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (_desktop) ...<Widget>[
+          PosPrintToggle(
+            value: _printReceipt,
+            enabled: !_isSubmitting,
+            onChanged: (bool value) => setState(() => _printReceipt = value),
+          ),
+          const SizedBox(height: 10),
+        ],
+        AppButton(
+          label: _desktop
+              ? (_printReceipt
+                  ? 'إتمام البيع والطباعة'
+                  : (_isCredit ? 'تسجيل البيع الآجل' : 'دفع'))
+              : 'إتمام البيع',
+          icon: _desktop && _printReceipt
+              ? Icons.print_outlined
+              : Icons.check_circle_outline,
+          expanded: true,
+          size: AppButtonSize.large,
+          isLoading: _isSubmitting,
+          onPressed: canSubmit ? _submit : null,
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Layouts
+  // ---------------------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -810,6 +997,73 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         !_refreshFailure &&
         _confirmedSale == null &&
         validationError == null;
+
+    final Widget balancesCard = PosTotalsCard(
+      saleTotal: _saleTotal,
+      customerBalance: _cart.customerBalance,
+      hasCustomer: _cart.hasCustomer,
+      paidAmount: _isCredit ? 0 : _totalPaid,
+      remaining: _isCredit ? _settlementTotal : _remaining,
+      desktopStyle: _desktop,
+    );
+
+    if (widget.modal) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: keyboardInset),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(28, 22, 28, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _headerRow(context, withHandle: false),
+                const SizedBox(height: 16),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            PosCustomerRow(customerName: _cart.customerName),
+                            const SizedBox(height: 14),
+                            balancesCard,
+                            const SizedBox(height: 18),
+                            _modeSwitch(),
+                            const SizedBox(height: 18),
+                            _paymentsSection(theme),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 28),
+                      Expanded(
+                        flex: 4,
+                        child: Column(
+                          // زر البيع تحت خالص، على نفس سطر آخر خانة في
+                          // الناحية التانية — زي نوافذ ويندوز.
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            _errorSection(displayError),
+                            const SizedBox(height: 16),
+                            if (_confirmedSale == null)
+                              _submitSection(canSubmit),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: keyboardInset),
@@ -829,177 +1083,17 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: scheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: <Widget>[
-                      Text('الدفع', style: theme.textTheme.titleLarge),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: _isSubmitting
-                            ? null
-                            : () => Navigator.of(context).pop(false),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
+                  _headerRow(context, withHandle: true),
                   PosCustomerRow(customerName: _cart.customerName),
                   const SizedBox(height: 12),
-                  PosTotalsCard(
-                    saleTotal: _saleTotal,
-                    customerBalance: _cart.customerBalance,
-                    hasCustomer: _cart.hasCustomer,
-                    paidAmount: _isCredit ? 0 : _totalPaid,
-                    remaining: _isCredit ? _settlementTotal : _remaining,
-                    desktopStyle: _desktop,
-                  ),
+                  balancesCard,
                   const SizedBox(height: 16),
-                  SegmentedButton<bool>(
-                    segments: const <ButtonSegment<bool>>[
-                      ButtonSegment<bool>(
-                        value: false,
-                        label: Text('دفع'),
-                        icon: Icon(Icons.payments_outlined, size: 16),
-                      ),
-                      ButtonSegment<bool>(
-                        value: true,
-                        label: Text('آجل'),
-                        icon: Icon(Icons.schedule, size: 16),
-                      ),
-                    ],
-                    selected: <bool>{_isCredit},
-                    onSelectionChanged: _isSubmitting
-                        ? null
-                        : (Set<bool> s) {
-                            if (s.first) {
-                              _selectCredit();
-                            } else {
-                              _selectPayNow();
-                            }
-                          },
-                  ),
+                  _modeSwitch(),
                   const SizedBox(height: 16),
-                  if (!_isCredit) ...<Widget>[
-                    // على الديسكتوب المبلغ المستلم بيبقى تحت بلوك الأرصدة
-                    // على طول: الكاشير يشوف الرصيد السابق والفاتورة والإجمالي
-                    // المطلوب الأول، وبعدين يكتب اللي استلمه.
-                    if (_singleCashLeg) ...<Widget>[
-                      PosCashReceivedField(
-                        controller: _payments.first.controller,
-                        enabled: !_isSubmitting,
-                        onChanged: (String v) => _updateAmount(0, v),
-                        note: _cashNote,
-                        noteColor: _cashNoteColor,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    Text('طرق الدفع', style: theme.textTheme.labelLarge),
-                    const SizedBox(height: 8),
-                    for (int i = 0; i < _payments.length; i++) ...<Widget>[
-                      PosPaymentEntryCard(
-                        entry: _payments[i],
-                        index: i,
-                        canRemove: _payments.length > 1,
-                        enabled: !_isSubmitting,
-                        // الخانة موجودة فوق باسم «المبلغ المستلم» — مش هنكررها.
-                        showAmountField: !(_singleCashLeg && i == 0),
-                        onMethodChanged: (String m) => _updateMethod(i, m),
-                        onAmountChanged: (String v) => _updateAmount(i, v),
-                        onRemove: () => _removePayment(i),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    TextButton.icon(
-                      onPressed: _isSubmitting ? null : _addPayment,
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('إضافة طريقة دفع'),
-                    ),
-                    const SizedBox(height: 8),
-                    if (!_singleCashLeg)
-                      PosRemainingIndicator(
-                        remaining: _remaining,
-                        overpay: _overpay,
-                        totalPaid: _totalPaid,
-                        hasNoDue: _hasNoDue,
-                        hasCustomer: _cart.hasCustomer,
-                        excessToBalance: _excessToBalance,
-                        showRemainingLine: !_desktop,
-                      ),
-                    if (_cart.hasCustomer && _overpay > 0.01) ...<Widget>[
-                      const SizedBox(height: 8),
-                      PosExcessChoice(
-                        amount: _overpay,
-                        toBalance: _excessToBalance,
-                        enabled: !_isSubmitting,
-                        onChanged: (bool value) =>
-                            setState(() => _excessToBalance = value),
-                      ),
-                    ],
-                  ] else ...<Widget>[
-                    PosInfoBanner(
-                      icon: Icons.info_outline,
-                      message: 'سيتم إضافة كامل قيمة الفاتورة إلى رصيد العميل.',
-                    ),
-                  ],
-                  if (_refreshFailure) ...<Widget>[
-                    const SizedBox(height: 12),
-                    PosErrorBanner(
-                      message:
-                          'تم تسجيل البيع، لكن تعذّر تحديث بعض البيانات. لا تعِد البيع، أعد التحديث فقط.',
-                    ),
-                    const SizedBox(height: 8),
-                    AppButton(
-                      label: _isRefreshingAfterSale
-                          ? 'جارٍ التحديث…'
-                          : 'إعادة تحديث البيانات',
-                      icon: Icons.refresh,
-                      isLoading: _isRefreshingAfterSale,
-                      onPressed: _isRefreshingAfterSale
-                          ? null
-                          : _refreshAfterConfirmedSale,
-                    ),
-                  ] else if (displayError != null) ...<Widget>[
-                    const SizedBox(height: 12),
-                    if (_serverFailure == SalesFailureType.shiftRequired)
-                      const CashShiftRequiredBanner()
-                    else
-                      PosErrorBanner(message: displayError),
-                  ],
+                  _paymentsSection(theme),
+                  _errorSection(displayError),
                   const SizedBox(height: 20),
-                  if (_confirmedSale == null) ...<Widget>[
-                    if (_desktop) ...<Widget>[
-                      PosPrintToggle(
-                        value: _printReceipt,
-                        enabled: !_isSubmitting,
-                        onChanged: (bool value) =>
-                            setState(() => _printReceipt = value),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                    AppButton(
-                      label: _desktop
-                          ? (_printReceipt
-                              ? 'إتمام البيع والطباعة'
-                              : (_isCredit ? 'تسجيل البيع الآجل' : 'دفع'))
-                          : 'إتمام البيع',
-                      icon: _desktop && _printReceipt
-                          ? Icons.print_outlined
-                          : Icons.check_circle_outline,
-                      expanded: true,
-                      size: AppButtonSize.large,
-                      isLoading: _isSubmitting,
-                      onPressed: canSubmit ? _submit : null,
-                    ),
-                  ],
+                  if (_confirmedSale == null) _submitSection(canSubmit),
                 ],
               ),
             ),

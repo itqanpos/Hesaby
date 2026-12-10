@@ -192,6 +192,16 @@ void main() {
     );
   });
 
+  testWidgets('desktop dialog on a 1366x768 Windows laptop',
+      (WidgetTester tester) async {
+    await _openSheet(tester, size: const Size(1366, 768), amount: '2500');
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/hesaby_payment_dialog_windows_1366.png'),
+    );
+  });
+
   testWidgets('phone sale footer — no amount box', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 520);
     tester.view.devicePixelRatio = 1.0;

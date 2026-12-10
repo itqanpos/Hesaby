@@ -1,8 +1,9 @@
 // test/pos_payment_dialog_layout_test.dart
 //
 // Mohamed wants the new payment flow on the Windows/desktop build only: the
-// phone version keeps the shape it has today. The payment sheet is one widget
-// shared by both layouts, so these tests pin which parts each layout gets.
+// phone version keeps the shape it has today, and the amount is typed in the
+// payment-method row on both layouts (one box, never two). The payment sheet
+// is one widget shared by both layouts, so these tests pin what each gets.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,6 @@ import 'package:hesabi/features/pos/presentation/dialogs/pos_payment_dialog.dart
 import 'package:hesabi/features/pos/presentation/dialogs/pos_payment_widgets.dart';
 import 'package:hesabi/features/pos/presentation/state/pos_cart_notifier.dart';
 import 'package:hesabi/features/pos/presentation/state/pos_providers.dart';
-import 'package:hesabi/features/pos/presentation/widgets/pos_cash_received_field.dart';
 
 const PosCart _cart = PosCart(
   customerId: 'c1',
@@ -76,24 +76,25 @@ void main() {
   testWidgets('phone sheet keeps its old shape', (WidgetTester tester) async {
     await _openSheet(tester, size: const Size(390, 844));
 
-    // Same button, same wording as before the desktop work.
+    // Same button and same wording as before the desktop work.
     expect(find.text('إتمام البيع'), findsOneWidget);
 
-    // No print switch, no amount box of its own, no "remaining" line inside
-    // the totals card.
+    // No print switch, no "remaining" row inside the totals card.
     expect(find.byType(PosPrintToggle), findsNothing);
-    expect(find.byType(PosCashReceivedField), findsNothing);
     expect(find.text('المتبقي على العميل'), findsNothing);
 
     // The previous balance keeps its old label.
     expect(find.text('الرصيد السابق'), findsOneWidget);
     expect(find.text('رصيد سابق ليه'), findsNothing);
 
-    // The remaining amount still shows in the indicator, as it always did.
+    // One amount box, and the remaining still shows in the indicator.
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '2500');
+    await tester.pumpAndSettle();
     expect(find.textContaining('المتبقي:'), findsOneWidget);
   });
 
-  testWidgets('desktop sheet shows balances, remaining and the print switch',
+  testWidgets('desktop sheet adds balances, remaining and the print switch',
       (WidgetTester tester) async {
     await _openSheet(tester, size: const Size(1440, 900));
 
@@ -101,13 +102,50 @@ void main() {
     expect(find.text('إتمام البيع والطباعة'), findsOneWidget);
     expect(find.text('الرصيد السابق'), findsOneWidget);
 
-    // The amount received sits in the sheet, under the balance block.
-    expect(find.byType(PosCashReceivedField), findsOneWidget);
-    expect(find.text('المبلغ المستلم'), findsOneWidget);
+    // Exactly one amount box — the one beside the payment method.
+    expect(find.byType(TextField), findsOneWidget);
 
-    // Remaining appears once an amount is typed.
-    await tester.enterText(find.byType(TextField).first, '2500');
+    // Before typing, nothing is owed "after the amount".
+    expect(find.text('المتبقي على العميل'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '2500');
     await tester.pumpAndSettle();
+
+    // The remaining shows once in the totals card, not twice.
     expect(find.text('المتبقي على العميل'), findsOneWidget);
+    expect(find.textContaining('المتبقي:'), findsNothing);
+  });
+
+  testWidgets('desktop opens as a centred Windows dialog, not a bottom sheet',
+      (WidgetTester tester) async {
+    await _openSheet(tester, size: const Size(1440, 900));
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+
+    final Rect surface = tester.getRect(find
+        .descendant(
+          of: find.byType(Dialog),
+          matching: find.byType(Material),
+        )
+        .first);
+
+    // 880 wide: room for the balances block and the payment row side by side,
+    // and nothing like the narrow sheet the phone gets.
+    expect(surface.width, closeTo(880, 1));
+    expect(surface.height, lessThanOrEqualTo(760));
+    // Centred on the screen with space above it: a modal, not a bottom sheet.
+    expect((surface.center.dx - 720).abs(), lessThan(24));
+    expect(surface.top, greaterThan(40));
+    expect(surface.bottom, lessThan(860));
+  });
+
+  testWidgets('phone still opens the bottom sheet it had', (
+    WidgetTester tester,
+  ) async {
+    await _openSheet(tester, size: const Size(390, 844));
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
   });
 }

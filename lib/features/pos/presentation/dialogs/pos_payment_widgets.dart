@@ -20,7 +20,6 @@ class PosPaymentEntryCard extends StatelessWidget {
     required this.onMethodChanged,
     required this.onAmountChanged,
     required this.onRemove,
-    this.showAmountField = true,
   });
 
   final PosPaymentEntry entry;
@@ -28,9 +27,6 @@ class PosPaymentEntryCard extends StatelessWidget {
   final bool canRemove;
   final bool enabled;
 
-  /// على الديسكتوب المبلغ بيتكتب في خانة «المبلغ المستلم» فوق، فالكارت هنا
-  /// بيعرض طريقة الدفع بس.
-  final bool showAmountField;
   final ValueChanged<String> onMethodChanged;
   final ValueChanged<String> onAmountChanged;
   final VoidCallback onRemove;
@@ -102,35 +98,34 @@ class PosPaymentEntryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            if (showAmountField)
-              Expanded(
-                child: TextField(
-                  controller: entry.controller,
-                  enabled: enabled,
-                  textAlign: TextAlign.left,
-                  textDirection: TextDirection.ltr,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                  ],
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                  decoration: InputDecoration(
-                    // مفيش hint برقم: الحقل فاضي فعلًا لحد ما الكاشير يكتب.
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 10,
-                    ),
-                    suffixText: '${AppFormatters.currencySymbol}',
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: onAmountChanged,
+            Expanded(
+              child: TextField(
+                controller: entry.controller,
+                enabled: enabled,
+                textAlign: TextAlign.left,
+                textDirection: TextDirection.ltr,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                ],
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+                decoration: InputDecoration(
+                  // مفيش hint برقم: الحقل فاضي فعلًا لحد ما الكاشير يكتب.
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 10,
+                  ),
+                  suffixText: '${AppFormatters.currencySymbol}',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: onAmountChanged,
               ),
+            ),
             if (canRemove)
               IconButton(
                 tooltip: 'حذف',
