@@ -55,6 +55,8 @@ class HomePage extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(top: 8, bottom: 32),
           children: <Widget>[
+            const HomeGreetingCard(),
+            const SizedBox(height: 16),
             HomeContextArea(state: ctx),
             const SizedBox(height: 32),
             HomeInfrastructureFooter(config: config),
@@ -103,13 +105,18 @@ class HomeContextArea extends ConsumerWidget {
   }
 
   static String _failureMessage(CompanyFailureType type) => switch (type) {
-        CompanyFailureType.network => 'تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.',
-        CompanyFailureType.unauthorized => 'انتهت الجلسة. يرجى تسجيل الدخول من جديد.',
+        CompanyFailureType.network =>
+          'تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.',
+        CompanyFailureType.unauthorized =>
+          'انتهت الجلسة. يرجى تسجيل الدخول من جديد.',
         CompanyFailureType.noCompanies => 'لا توجد شركات.',
-        CompanyFailureType.companyNotAccessible => 'لا يمكن الوصول إلى هذه الشركة.',
+        CompanyFailureType.companyNotAccessible =>
+          'لا يمكن الوصول إلى هذه الشركة.',
         CompanyFailureType.noBranches => 'لا توجد فروع.',
-        CompanyFailureType.invalidResponse => 'تعذّر قراءة البيانات من الخادم.',
-        CompanyFailureType.unknown => 'حدث خطأ غير متوقع. حاول مرة أخرى.',
+        CompanyFailureType.invalidResponse =>
+          'تعذّر قراءة البيانات من الخادم.',
+        CompanyFailureType.unknown =>
+          'حدث خطأ غير متوقع. حاول مرة أخرى.',
       };
 }
 // ============================================================================
