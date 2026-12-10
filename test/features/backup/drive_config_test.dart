@@ -5,6 +5,7 @@ import 'package:hesabi/features/backup/data/services/drive/drive_api.dart';
 import 'package:hesabi/features/backup/data/services/drive/drive_auth.dart';
 import 'package:hesabi/features/backup/data/services/drive/drive_config.dart';
 import 'package:hesabi/features/backup/data/services/drive/drive_link_service_impl.dart';
+import 'package:hesabi/features/backup/data/services/drive/drive_platform.dart';
 import 'package:hesabi/features/backup/data/services/drive/drive_oauth.dart';
 import 'package:hesabi/features/backup/domain/services/drive_link_service.dart';
 
@@ -56,6 +57,14 @@ void main() {
         () {
       const DriveConfig config = DriveConfig(clientId: '', platformMatchesApp: true);
       expect(config.isConfigured, isTrue);
+    });
+
+    test('reading the build configuration does not throw', () {
+      // A release build reads these as constants. Anything else can throw at
+      // runtime instead of returning the value the build was compiled with.
+      final DriveConfig config = DriveConfig.fromEnvironment();
+      expect(config.scope, kDriveFileScope);
+      expect(config.platformMatchesApp, drivePlatformMatchesApp);
     });
 
     test('whitespace is not a client ID', () {

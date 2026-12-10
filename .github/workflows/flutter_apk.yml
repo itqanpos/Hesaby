@@ -444,6 +444,49 @@ jobs:
           fi
           echo "Signed with the release key: $ACTUAL"
 
+      - name: Verify the APK carries the Drive Android implementation
+        # Drive on Android runs through Google Sign-In, which is a native
+        # plugin. If it is not compiled in, the backup page says Drive is not
+        # available in this build, so the shipped artifact is checked instead of
+        # the source.
+        run: |
+          set -euo pipefail
+          APK="build/apk/$APK_NAME"
+          rm -rf build/apk-inspect && mkdir -p build/apk-inspect
+          unzip -q -o "$APK" -d build/apk-inspect
+
+          DEXES=$(ls build/apk-inspect/classes*.dex 2>/dev/null || true)
+          if [ -z "$DEXES" ]; then
+            echo "::error::no classes.dex inside $APK"
+            exit 1
+          fi
+
+          for SYMBOL in \
+            io/flutter/plugins/googlesignin/GoogleSignInPlugin \
+            com/google/android/gms/auth/api/signin/GoogleSignIn
+          do
+            if grep -qas -- "$SYMBOL" $DEXES; then
+              echo "found $SYMBOL"
+            else
+              echo "::error::$SYMBOL is missing from the APK, so Google Sign-In's Android implementation is not in this build and Drive would report itself as unavailable."
+              exit 1
+            fi
+          done
+
+          ARM64="build/apk-inspect/lib/arm64-v8a/libapp.so"
+          if [ -f "$ARM64" ] && grep -qas "Hesaby Backups" "$ARM64"; then
+            echo "the Drive code is in the AOT snapshot"
+          else
+            echo "::error::the Drive feature is missing from the AOT snapshot in the APK."
+            exit 1
+          fi
+
+          if grep -qas "android.permission.INTERNET" build/apk-inspect/AndroidManifest.xml; then
+            echo "INTERNET permission present"
+          else
+            echo "::warning::the INTERNET permission string was not found in the manifest"
+          fi
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

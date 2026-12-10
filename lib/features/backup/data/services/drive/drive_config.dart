@@ -17,6 +17,18 @@ const String kDriveFileScope = 'https://www.googleapis.com/auth/drive.file';
 /// created, so the folder being visible costs nothing.
 const String kDriveFolderName = 'Hesaby Backups';
 
+/// Build-time values, read where the language allows it: in constant
+/// initializers.
+///
+/// `String.fromEnvironment` is a const constructor. Called from anywhere else it
+/// throws at runtime on some targets instead of returning the value the build
+/// was compiled with, which is how the export screen broke on a release APK.
+/// Every environment read belongs in a `const` like these.
+const String _clientIdFromEnvironment =
+    String.fromEnvironment('GOOGLE_DRIVE_CLIENT_ID');
+const String _clientSecretFromEnvironment =
+    String.fromEnvironment('GOOGLE_DRIVE_CLIENT_SECRET');
+
 /// Where Google's OAuth and Drive endpoints live.
 ///
 /// Injected so the whole flow can be exercised against a local server that
@@ -59,8 +71,8 @@ class DriveConfig {
   });
 
   factory DriveConfig.fromEnvironment() => DriveConfig(
-        clientId: String.fromEnvironment('GOOGLE_DRIVE_CLIENT_ID'),
-        clientSecret: String.fromEnvironment('GOOGLE_DRIVE_CLIENT_SECRET'),
+        clientId: _clientIdFromEnvironment,
+        clientSecret: _clientSecretFromEnvironment,
         platformMatchesApp: drivePlatformMatchesApp,
       );
 
