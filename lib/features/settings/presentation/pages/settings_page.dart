@@ -10,6 +10,7 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../../core/version/app_version_text.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../admin/presentation/providers/platform_admin_provider.dart';
+import '../../../assistant/presentation/widgets/assistant_section.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/domain/entities/company_subscription.dart';
 import '../../../companies/presentation/providers/subscription_providers.dart';
@@ -31,6 +32,13 @@ class SettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
         children: <Widget>[
+          // ---- المساعد ----
+          // الشرح كله هنا بدل ما يتكتب جوه الشاشات: الصفحات تفضل بالعناوين
+          // والزرار الأساسية، والتفاصيل تتلاقى في مكان واحد. القسم مقفول في
+          // الأول، فصفحة الإعدادات تفضل زي ما هي.
+          const AssistantSection(),
+          const SizedBox(height: 8),
+
           // ---- الحساب ----
           const _SectionHeader(title: 'الحساب'),
           _SettingsTile(
