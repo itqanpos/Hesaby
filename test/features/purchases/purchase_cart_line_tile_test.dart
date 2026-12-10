@@ -54,9 +54,12 @@ void main() {
       onQuantity: (_) {},
     );
 
-    // Second text field on the row is the unit cost.
-    final Finder costField = find.byType(TextField).at(1);
-    await tester.enterText(costField, '25');
+    // The cost reads as a plain number until it is tapped; the tap opens the
+    // inline field in its place. `20.00` appears twice on the row (cost and
+    // total), and the cost column comes first.
+    await tester.tap(find.byKey(const ValueKey<String>('cart-line-cost')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '25');
     await tester.pump();
 
     expect(
@@ -75,14 +78,16 @@ void main() {
       onQuantity: (double q) => committedQuantity = q,
     );
 
-    final Finder quantityField = find.byType(TextField).first;
-    await tester.enterText(quantityField, '3');
+    await tester.tap(find.byKey(const ValueKey<String>('cart-line-quantity')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '3');
     await tester.pump();
 
     expect(committedQuantity, 3);
   });
 
-  testWidgets('an unparsable cost is not committed', (WidgetTester tester) async {
+  testWidgets('an unparsable cost is not committed',
+      (WidgetTester tester) async {
     double committedCost = 20;
     await pumpTile(
       tester,
@@ -90,8 +95,9 @@ void main() {
       onQuantity: (_) {},
     );
 
-    final Finder costField = find.byType(TextField).at(1);
-    await tester.enterText(costField, '.');
+    await tester.tap(find.byKey(const ValueKey<String>('cart-line-cost')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '.');
     await tester.pump();
 
     expect(committedCost, 20);

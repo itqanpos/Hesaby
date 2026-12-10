@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/entities/purchase_cart.dart';
+import '../../domain/entities/purchase_cart_line.dart';
+import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_search_notifier.dart';
 import '../state/purchase_providers.dart';
 import '../widgets/purchase_bottom_panel.dart';
@@ -64,25 +67,7 @@ class PurchaseDesktopLayout extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        Icons.shopping_bag_outlined,
-                        color: scheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'بنود الفاتورة',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ),
+                const _CartPanelHeader(),
                 const Expanded(child: PurchaseCartList()),
                 Divider(
                   height: 2,
@@ -134,5 +119,93 @@ class _SearchHint extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// ============================================================================
+// Cart panel header — title, line count, and clearing the cart
+// ============================================================================
+
+class _CartPanelHeader extends ConsumerWidget {
+  const _CartPanelHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final int lineCount = ref.watch(
+      purchaseCartProvider.select((cart) => cart.lines.length),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.shopping_bag_outlined, color: scheme.primary),
+          const SizedBox(width: 8),
+          Text(
+            'بنود الفاتورة',
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              '$lineCount ${lineCount == 1 ? 'بند' : 'بنود'}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const Spacer(),
+          if (lineCount > 0)
+            OutlinedButton.icon(
+              onPressed: () => _confirmClear(context, ref),
+              icon: const Icon(Icons.remove_shopping_cart_outlined, size: 16),
+              label: const Text('تفريغ'),
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                textStyle: theme.textTheme.labelMedium,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Clearing the cart throws away typed quantities and costs, so it asks
+  /// first instead of emptying the panel on a single mis-tap.
+  Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('تفريغ السلة؟'),
+        content: const Text('هيتم حذف كل بنود الفاتورة.'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('تفريغ'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final PurchaseCart cart = ref.read(purchaseCartProvider);
+    final PurchaseCartNotifier notifier =
+        ref.read(purchaseCartProvider.notifier);
+    for (final PurchaseCartLine line in cart.lines) {
+      notifier.removeLine(line.key);
+    }
   }
 }
