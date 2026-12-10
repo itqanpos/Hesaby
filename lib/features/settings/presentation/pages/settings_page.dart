@@ -88,6 +88,12 @@ class SettingsPage extends ConsumerWidget {
             onTap: () => context.pushNamed(AppRouter.expensesName),
           ),
           _SettingsTile(
+            icon: Icons.settings_backup_restore,
+            title: 'النسخ الاحتياطي',
+            subtitle: 'نسخة يدوية على جهازك',
+            onTap: () => context.pushNamed(AppRouter.backupName),
+          ),
+          _SettingsTile(
             icon: Icons.tune_outlined,
             title: 'إعدادات الشركة',
             subtitle: 'الضريبة والخصم وقواعد البيع وتذييل الإيصال',
