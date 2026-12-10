@@ -3,10 +3,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
-import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/purchase_cart_line.dart';
 import '../state/purchase_providers.dart';
+
+/// Column widths shared by the cart rows and their header, so the numbers
+/// stay in one column down the list.
+abstract final class CartRowMetrics {
+  static const double quantity = 60;
+  static const double cost = 84;
+  static const double total = 76;
+  static const double remove = 30;
+  static const double gap = 6;
+  static const double horizontalPadding = 12;
+
+  /// `3,720.00` — plain figure, the currency stays in the totals panel.
+  static final NumberFormat amount = NumberFormat('#,##0.00', 'en_US');
+}
 
 /// A single line in the purchase cart — single-row layout.
 ///
@@ -34,8 +48,7 @@ class PurchaseCartLineTile extends ConsumerStatefulWidget {
       _PurchaseCartLineTileState();
 }
 
-class _PurchaseCartLineTileState
-    extends ConsumerState<PurchaseCartLineTile> {
+class _PurchaseCartLineTileState extends ConsumerState<PurchaseCartLineTile> {
   late final TextEditingController _quantityController;
   late final TextEditingController _costController;
   late final FocusNode _quantityFocus;
@@ -44,6 +57,11 @@ class _PurchaseCartLineTileState
   String? _quantityError;
   String? _costError;
 
+  /// Which cell is currently open for typing. Both start as plain numbers;
+  /// tapping one turns it into an inline field without a box around it.
+  bool _editingQuantity = false;
+  bool _editingCost = false;
+
   @override
   void initState() {
     super.initState();
@@ -51,7 +69,7 @@ class _PurchaseCartLineTileState
       text: _formatNumber(widget.line.quantity),
     );
     _costController = TextEditingController(
-      text: _formatNumber(widget.line.unitCost),
+      text: CartRowMetrics.amount.format(widget.line.unitCost),
     );
     _quantityFocus = FocusNode()..addListener(_onQuantityFocusChange);
     _costFocus = FocusNode()..addListener(_onCostFocusChange);
@@ -104,9 +122,7 @@ class _PurchaseCartLineTileState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (!_quantityFocus.hasFocus) return;
-      SystemChannels.textInput
-          .invokeMethod<void>('TextInput.show')
-          .ignore();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show').ignore();
     });
   }
 
@@ -115,13 +131,37 @@ class _PurchaseCartLineTileState
   // ---------------------------------------------------------------------------
 
   void _onQuantityFocusChange() {
-    if (mounted) setState(() {});
-    if (!_quantityFocus.hasFocus) _commitQuantity();
+    if (!mounted) return;
+    if (_quantityFocus.hasFocus) {
+      setState(() => _editingQuantity = true);
+    } else {
+      _commitQuantity();
+      setState(() => _editingQuantity = false);
+    }
   }
 
   void _onCostFocusChange() {
-    if (mounted) setState(() {});
-    if (!_costFocus.hasFocus) _commitCost();
+    if (!mounted) return;
+    if (_costFocus.hasFocus) {
+      setState(() => _editingCost = true);
+    } else {
+      _commitCost();
+      setState(() => _editingCost = false);
+    }
+  }
+
+  void _startEditingQuantity() {
+    setState(() => _editingQuantity = true);
+    _focusQuantitySelectAll();
+  }
+
+  void _startEditingCost() {
+    setState(() => _editingCost = true);
+    _costFocus.requestFocus();
+    _costController.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _costController.text.length,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -248,7 +288,7 @@ class _PurchaseCartLineTileState
       if (next == line.key) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
-            _focusQuantitySelectAll();
+            _startEditingQuantity();
             ref.read(focusedCartLineProvider.notifier).state = null;
           }
         });
@@ -256,63 +296,68 @@ class _PurchaseCartLineTileState
     });
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: CartRowMetrics.horizontalPadding,
+        vertical: 10,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           Expanded(
-            flex: 4,
-            child: Text(
-              line.productName,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  line.productName,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  line.unitName,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: CartRowMetrics.gap),
           SizedBox(
-            width: 48,
-            child: _CompactField(
+            width: CartRowMetrics.quantity,
+            child: _CartNumberCell(
               controller: _quantityController,
               focusNode: _quantityFocus,
-              errorText: _quantityError,
+              editing: _editingQuantity,
+              hasError: _quantityError != null,
+              onTap: _startEditingQuantity,
               onChanged: _onQuantityChanged,
               onSubmitted: _commitQuantity,
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: CartRowMetrics.gap),
           SizedBox(
-            width: 44,
-            child: Text(
-              line.unitName,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(width: 4),
-          SizedBox(
-            width: 62,
-            child: _CompactField(
+            width: CartRowMetrics.cost,
+            child: _CartNumberCell(
               controller: _costController,
               focusNode: _costFocus,
-              errorText: _costError,
+              editing: _editingCost,
+              hasError: _costError != null,
+              onTap: _startEditingCost,
               onChanged: _onCostChanged,
               onSubmitted: _commitCost,
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: CartRowMetrics.gap),
           SizedBox(
-            // 72 clipped the row total ("…3,720.00 ج.م") once a line passed
-            // a thousand; the extra width lets the whole figure show.
-            width: 88,
+            width: CartRowMetrics.total,
             child: Text(
-              AppFormatters.money(line.lineTotal),
+              CartRowMetrics.amount.format(line.lineTotal),
               style: theme.textTheme.titleSmall?.copyWith(
                 color: scheme.primary,
                 fontWeight: FontWeight.w800,
@@ -322,10 +367,13 @@ class _PurchaseCartLineTileState
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          _IconTap(
-            tooltip: 'حذف من السلة',
-            icon: Icons.close,
-            onTap: widget.onRemove,
+          SizedBox(
+            width: CartRowMetrics.remove,
+            child: _IconTap(
+              tooltip: 'حذف من السلة',
+              icon: Icons.delete_outline,
+              onTap: widget.onRemove,
+            ),
           ),
         ],
       ),
@@ -334,59 +382,87 @@ class _PurchaseCartLineTileState
 }
 
 // ============================================================================
-// Compact number field
+// Cart number cell — a plain figure until it is tapped
 // ============================================================================
 
-class _CompactField extends StatelessWidget {
-  const _CompactField({
+/// Quantity / unit cost inside a cart row.
+///
+/// The value reads as a number with a dotted underline (the affordance that
+/// says "tap to edit"); tapping swaps it for a borderless inline field with
+/// the same alignment, so the row does not jump while typing.
+class _CartNumberCell extends StatelessWidget {
+  const _CartNumberCell({
     required this.controller,
     required this.focusNode,
+    required this.editing,
+    required this.hasError,
+    required this.onTap,
+    required this.onChanged,
     required this.onSubmitted,
-    this.onChanged,
-    this.errorText,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
+  final bool editing;
+  final bool hasError;
+  final VoidCallback onTap;
+  final ValueChanged<String> onChanged;
   final VoidCallback onSubmitted;
-  final ValueChanged<String>? onChanged;
-  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final bool hasError = errorText != null;
+    final ColorScheme scheme = theme.colorScheme;
+    final Color color = hasError ? scheme.error : scheme.primary;
+    final TextStyle style = theme.textTheme.titleSmall!.copyWith(
+      color: color,
+      fontWeight: FontWeight.w800,
+    );
 
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      textAlign: TextAlign.center,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-      ],
-      textInputAction: TextInputAction.done,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      onChanged: onChanged,
-      onSubmitted: (_) => onSubmitted(),
-      onTapOutside: (_) => FocusScope.of(context).unfocus(),
-      decoration: InputDecoration(
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 6,
-          vertical: 10,
+    if (editing) {
+      return Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: color, width: 1.5)),
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+        child: TextField(
+          controller: controller,
+          focusNode: focusNode,
+          autofocus: true,
+          textAlign: TextAlign.center,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: <TextInputFormatter>[
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+          ],
+          textInputAction: TextInputAction.done,
+          style: style,
+          onChanged: onChanged,
+          onSubmitted: (_) => onSubmitted(),
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+          decoration: const InputDecoration(
+            isDense: true,
+            contentPadding: EdgeInsets.zero,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+          ),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: hasError
-                ? theme.colorScheme.error
-                : theme.colorScheme.outlineVariant,
+      );
+    }
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          controller.text,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(
+            decoration: TextDecoration.underline,
+            decorationStyle: TextDecorationStyle.dotted,
+            decorationColor: color.withValues(alpha: 0.6),
           ),
         ),
       ),

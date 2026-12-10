@@ -3,7 +3,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:intl/intl.dart';
+
 import '../../../../core/utils/formatters.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../inventory/domain/entities/inventory_balance.dart';
+import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/product_unit.dart';
 import '../../../products/domain/entities/unit.dart';
@@ -100,8 +106,7 @@ class PurchaseResultsList extends ConsumerWidget {
       // Pick the unit with the highest conversion factor, if any.
       ProductUnit? largest;
       for (final ProductUnit pu in productUnits) {
-        if (largest == null ||
-            pu.conversionFactor > largest.conversionFactor) {
+        if (largest == null || pu.conversionFactor > largest.conversionFactor) {
           largest = pu;
         }
       }
@@ -256,27 +261,38 @@ class _ProductList extends StatelessWidget {
 // Desktop — grid of cards
 // ============================================================================
 
-class _ProductGrid extends StatelessWidget {
+class _ProductGrid extends ConsumerWidget {
   const _ProductGrid({required this.products, required this.onTap});
 
   final List<Product> products;
   final ValueChanged<Product> onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final List<Unit> units =
+        ref.watch(unitsProvider).valueOrNull ?? const <Unit>[];
+
     return GridView.builder(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 170,
+        maxCrossAxisExtent: 340,
+        mainAxisExtent: 96,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 0.95,
       ),
       itemCount: products.length,
       itemBuilder: (BuildContext context, int index) {
         final Product product = products[index];
+        String? unitName;
+        for (final Unit unit in units) {
+          if (unit.id == product.defaultUnitId) {
+            unitName = unit.name;
+            break;
+          }
+        }
         return _ProductGridCard(
           product: product,
+          unitName: unitName,
           onTap: () => onTap(product),
         );
       },
@@ -284,82 +300,227 @@ class _ProductGrid extends StatelessWidget {
   }
 }
 
-class _ProductGridCard extends StatefulWidget {
-  const _ProductGridCard({required this.product, required this.onTap});
+/// A purchase result card in the point-of-sale style: name and unit on the
+/// right, the SKU top-left, and the cost with the stock badge and the add
+/// button along the bottom.
+class _ProductGridCard extends ConsumerStatefulWidget {
+  const _ProductGridCard({
+    required this.product,
+    required this.unitName,
+    required this.onTap,
+  });
 
   final Product product;
+  final String? unitName;
   final VoidCallback onTap;
 
   @override
-  State<_ProductGridCard> createState() => _ProductGridCardState();
+  ConsumerState<_ProductGridCard> createState() => _ProductGridCardState();
 }
 
-class _ProductGridCardState extends State<_ProductGridCard> {
+class _ProductGridCardState extends ConsumerState<_ProductGridCard> {
+  static final NumberFormat _number = NumberFormat.decimalPattern('en_US');
+  static final NumberFormat _money = NumberFormat('#,##0.00', 'en_US');
+
   bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
+    final Product product = widget.product;
+
+    final String? branchId = ref.watch(
+      companyContextProvider.select(
+        (CompanyContextState state) => state.currentBranch?.id,
+      ),
+    );
+
+    double? available;
+    bool stockFailed = false;
+    if (branchId != null) {
+      final AsyncValue<List<InventoryBalance>> balancesAsync =
+          ref.watch(inventoryBalancesProvider(branchId));
+      stockFailed = balancesAsync.hasError && !balancesAsync.hasValue;
+      available = balancesAsync.maybeWhen(
+        data: (List<InventoryBalance> balances) {
+          for (final InventoryBalance balance in balances) {
+            if (balance.productId == product.id) {
+              return balance.quantityOnHand;
+            }
+          }
+          return 0.0;
+        },
+        orElse: () => null,
+      );
+    }
+
+    final bool outOfStock = available != null && available <= 0;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          decoration: BoxDecoration(
-            color: _isHovered
-                ? scheme.primaryContainer.withValues(alpha: 0.3)
-                : scheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _isHovered ? scheme.primary : scheme.outlineVariant,
-              width: _isHovered ? 1.5 : 1,
+      child: Material(
+        color: _isHovered
+            ? scheme.primaryContainer.withValues(alpha: 0.18)
+            : scheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: widget.onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: _isHovered ? scheme.primary : scheme.outlineVariant,
+              ),
             ),
-            boxShadow: _isHovered
-                ? <BoxShadow>[
-                    BoxShadow(
-                      color: scheme.primary.withValues(alpha: 0.2),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // ---- Name / unit / cost (right) ----
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        product.name,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (widget.unitName != null)
+                        Text(
+                          widget.unitName!,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            'التكلفة',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _money.format(product.costPrice),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // ---- SKU (top left) + stock and add (bottom left) ----
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    Text(
+                      (product.sku ?? '').trim(),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
                     ),
-                  ]
-                : const <BoxShadow>[],
-          ),
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: scheme.surfaceContainerHighest,
-                child: Icon(
-                  Icons.inventory_2_outlined,
-                  color: scheme.primary,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        _StockChip(
+                          available: available,
+                          failed: stockFailed,
+                          outOfStock: outOfStock,
+                          unitName: widget.unitName,
+                          number: _number,
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            Icons.add,
+                            size: 17,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                widget.product.name,
-                style: theme.textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                AppFormatters.money(widget.product.costPrice),
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stock badge on a result card: `مخزون 25 لفة`, `غير متوفر`, or a loading
+/// state while the branch balances are still on their way.
+class _StockChip extends StatelessWidget {
+  const _StockChip({
+    required this.available,
+    required this.failed,
+    required this.outOfStock,
+    required this.unitName,
+    required this.number,
+  });
+
+  final double? available;
+  final bool failed;
+  final bool outOfStock;
+  final String? unitName;
+  final NumberFormat number;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    final String label;
+    final Color foreground;
+    if (available == null) {
+      label = failed ? 'تعذّر تحميل المخزون' : 'المخزون…';
+      foreground = failed ? scheme.error : scheme.onSurfaceVariant;
+    } else if (outOfStock) {
+      label = 'غير متوفر';
+      foreground = scheme.error;
+    } else {
+      final String unit = unitName == null ? '' : ' ${unitName!}';
+      label = 'مخزون ${number.format(available)}$unit';
+      foreground = scheme.primary;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: foreground.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: foreground,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
