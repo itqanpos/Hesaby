@@ -57,9 +57,9 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: <Widget>[
         // ---- Actions ----
-        // Desktop/Windows gets a named button; the phone keeps the menu icon
-        // it has always had.
-        if (context.isDesktopOrWider)
+        // The Windows build gets a named button; the phone keeps the menu
+        // icon it has always had.
+        if (context.isWindowsPlatform)
           TextButton.icon(
             onPressed: () => showPosActionsSheet(context: context),
             icon: const Icon(Icons.tune, size: 18),

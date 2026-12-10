@@ -1,8 +1,8 @@
 // Manual render harness — NOT named *_test.dart on purpose, so the CI
 // `flutter test` glob never picks it up.
 //
-// Renders the real payment sheet at phone width and at desktop width with a
-// fixture, so the two layouts can be eyeballed side by side:
+// Renders the real payment dialog at phone width and at Windows widths with a
+// fixture, so the layouts can be eyeballed side by side:
 //
 //   flutter test --update-goldens test/manual/pos_payment_render_manual.dart
 //
@@ -11,6 +11,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -141,6 +143,20 @@ Widget _opener() {
   );
 }
 
+/// Runs [body] as if the app were on [platform]. The framework wants the
+/// debug override cleared before the test body returns.
+Future<void> _asPlatform(
+  TargetPlatform platform,
+  Future<void> Function() body,
+) async {
+  debugDefaultTargetPlatformOverride = platform;
+  try {
+    await body();
+  } finally {
+    debugDefaultTargetPlatformOverride = null;
+  }
+}
+
 Future<void> _openSheet(
   WidgetTester tester, {
   required Size size,
@@ -164,65 +180,104 @@ void main() {
   setUpAll(_loadFonts);
 
   testWidgets('phone sheet — unchanged', (WidgetTester tester) async {
-    await _openSheet(tester, size: const Size(390, 844), amount: '2500');
+    await _asPlatform(TargetPlatform.android, () async {
+      await _openSheet(tester, size: const Size(390, 844), amount: '2500');
 
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/hesaby_payment_sheet_mobile.png'),
-    );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/hesaby_payment_sheet_mobile.png'),
+      );
+    });
   });
 
-  testWidgets('desktop sheet — balances first, then the amount received',
-      (WidgetTester tester) async {
-    await _openSheet(tester, size: const Size(1200, 900));
+  testWidgets('windows dialog — empty, balances first', (
+    WidgetTester tester,
+  ) async {
+    await _asPlatform(TargetPlatform.windows, () async {
+      await _openSheet(tester, size: const Size(1200, 900));
 
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/hesaby_payment_sheet_desktop_empty.png'),
-    );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/hesaby_payment_sheet_desktop_empty.png'),
+      );
+    });
   });
 
-  testWidgets('desktop sheet — amount typed, remaining shown',
-      (WidgetTester tester) async {
-    await _openSheet(tester, size: const Size(1200, 900), amount: '2500');
+  testWidgets('windows dialog — amount typed, remaining shown', (
+    WidgetTester tester,
+  ) async {
+    await _asPlatform(TargetPlatform.windows, () async {
+      await _openSheet(tester, size: const Size(1200, 900), amount: '2500');
 
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/hesaby_payment_sheet_desktop_typed.png'),
-    );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/hesaby_payment_sheet_desktop_typed.png'),
+      );
+    });
   });
 
-  testWidgets('desktop dialog on a 1366x768 Windows laptop',
-      (WidgetTester tester) async {
-    await _openSheet(tester, size: const Size(1366, 768), amount: '2500');
+  testWidgets('windows dialog on a 1366x768 laptop', (
+    WidgetTester tester,
+  ) async {
+    await _asPlatform(TargetPlatform.windows, () async {
+      await _openSheet(tester, size: const Size(1366, 768), amount: '2500');
 
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/hesaby_payment_dialog_windows_1366.png'),
-    );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/hesaby_payment_dialog_windows_1366.png'),
+      );
+    });
+  });
+
+  testWidgets('windows dialog — credit sale', (WidgetTester tester) async {
+    await _asPlatform(TargetPlatform.windows, () async {
+      await _openSheet(tester, size: const Size(1200, 900));
+      await tester.tap(find.text('آجل'));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/hesaby_payment_dialog_windows_credit.png'),
+      );
+    });
+  });
+
+  testWidgets('windows dialog in a small window — single column', (
+    WidgetTester tester,
+  ) async {
+    await _asPlatform(TargetPlatform.windows, () async {
+      await _openSheet(tester, size: const Size(680, 800), amount: '2500');
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/hesaby_payment_dialog_windows_narrow.png'),
+      );
+    });
   });
 
   testWidgets('phone sale footer — no amount box', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 520);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+    await _asPlatform(TargetPlatform.android, () async {
+      tester.view.physicalSize = const Size(390, 520);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      _app(
-        const Scaffold(
-          backgroundColor: Color(0xFFF7F7F7),
-          body: Column(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: <Widget>[PosBottomPanel()],
+      await tester.pumpWidget(
+        _app(
+          const Scaffold(
+            backgroundColor: Color(0xFFF7F7F7),
+            body: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: <Widget>[PosBottomPanel()],
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/hesaby_pos_footer_mobile.png'),
-    );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/hesaby_pos_footer_mobile.png'),
+      );
+    });
   });
 }

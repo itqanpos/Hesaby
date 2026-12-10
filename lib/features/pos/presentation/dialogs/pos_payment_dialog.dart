@@ -44,7 +44,7 @@ import 'pos_receipt_dialog.dart';
 /// centred modal with room for the balance block, the payment row and the
 /// print/submit buttons side by side, sized for a mouse and a keyboard.
 Future<bool?> showPosPaymentDialog({required BuildContext context}) {
-  if (context.isDesktopOrWider) {
+  if (context.isWindowsPlatform) {
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -117,7 +117,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   /// محمد عايز التغييرات دي في نسخة الويندوز بس، وشكل الموبايل يفضل زي ما
   /// هو. الشيت واحد للتخطيطين، فده اللي بيفرّق بينهم: على الموبايل مفيش
   /// «المتبقي على العميل» ولا مربع طباعة والزر «إتمام البيع» زي الأول.
-  bool _desktop = true;
+  bool _windowsLayout = true;
 
   @override
   void initState() {
@@ -134,7 +134,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _desktop = context.isDesktopOrWider;
+    _windowsLayout = context.isWindowsPlatform;
   }
 
   @override
@@ -895,7 +895,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
           hasNoDue: _hasNoDue,
           hasCustomer: _cart.hasCustomer,
           excessToBalance: _excessToBalance,
-          showRemainingLine: !_desktop,
+          showRemainingLine: !_windowsLayout,
         ),
         if (_cart.hasCustomer && _overpay > 0.01) ...<Widget>[
           const SizedBox(height: 8),
@@ -952,7 +952,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (_desktop) ...<Widget>[
+        if (_windowsLayout) ...<Widget>[
           PosPrintToggle(
             value: _printReceipt,
             enabled: !_isSubmitting,
@@ -961,12 +961,12 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
           const SizedBox(height: 10),
         ],
         AppButton(
-          label: _desktop
+          label: _windowsLayout
               ? (_printReceipt
                   ? 'إتمام البيع والطباعة'
                   : (_isCredit ? 'تسجيل البيع الآجل' : 'دفع'))
               : 'إتمام البيع',
-          icon: _desktop && _printReceipt
+          icon: _windowsLayout && _printReceipt
               ? Icons.print_outlined
               : Icons.check_circle_outline,
           expanded: true,
@@ -1004,63 +1004,87 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       hasCustomer: _cart.hasCustomer,
       paidAmount: _isCredit ? 0 : _totalPaid,
       remaining: _isCredit ? _settlementTotal : _remaining,
-      desktopStyle: _desktop,
+      desktopStyle: _windowsLayout,
     );
 
     if (widget.modal) {
       return Padding(
         padding: EdgeInsets.only(bottom: keyboardInset),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 22, 28, 24),
-            child: Column(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            // لو الكاشير صغّر نافذة البرنامج: عمود واحد بدل الاتنين، عشان
+            // الخانات متبقاش مضغوطة.
+            final bool twoColumns = constraints.maxWidth >= 700;
+
+            final Widget balancesColumn = Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _headerRow(context, withHandle: false),
-                const SizedBox(height: 16),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Expanded(
-                        flex: 5,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            PosCustomerRow(customerName: _cart.customerName),
-                            const SizedBox(height: 14),
-                            balancesCard,
-                            const SizedBox(height: 18),
-                            _modeSwitch(),
-                            const SizedBox(height: 18),
-                            _paymentsSection(theme),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 28),
-                      Expanded(
-                        flex: 4,
-                        child: Column(
-                          // زر البيع تحت خالص، على نفس سطر آخر خانة في
-                          // الناحية التانية — زي نوافذ ويندوز.
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            _errorSection(displayError),
-                            const SizedBox(height: 16),
-                            if (_confirmedSale == null)
-                              _submitSection(canSubmit),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                balancesCard,
+                const SizedBox(height: 18),
+                _modeSwitch(),
               ],
-            ),
-          ),
+            );
+
+            final Widget paymentsColumn = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _paymentsSection(theme),
+                _errorSection(displayError),
+              ],
+            );
+
+            return SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(28, 22, 28, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _headerRow(context, withHandle: false),
+                    const SizedBox(height: 16),
+                    PosCustomerRow(customerName: _cart.customerName),
+                    const SizedBox(height: 14),
+                    if (twoColumns)
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Expanded(flex: 5, child: balancesColumn),
+                            const SizedBox(width: 28),
+                            Expanded(
+                              flex: 4,
+                              // المبلغ والطباعة والزر في نفس العمود: الطباعة
+                              // والزر ملزوقين تحت خالص، فالنافذة تبان مليانة.
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  paymentsColumn,
+                                  if (_confirmedSale == null)
+                                    _submitSection(canSubmit),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else ...<Widget>[
+                      balancesColumn,
+                      const SizedBox(height: 18),
+                      paymentsColumn,
+                      if (_confirmedSale == null) ...<Widget>[
+                        const SizedBox(height: 18),
+                        _submitSection(canSubmit),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       );
     }

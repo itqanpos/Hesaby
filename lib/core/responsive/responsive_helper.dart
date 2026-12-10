@@ -1,4 +1,6 @@
 // lib/core/responsive/responsive_helper.dart
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 
 import '../../app/config/app_constants.dart';
@@ -64,8 +66,12 @@ extension ResponsiveContext on BuildContext {
 
   bool get isWideDesktopLayout => deviceType == DeviceType.wideDesktop;
 
-  /// Desktop and wide desktop — the layouts the Windows build runs in. The
-  /// phone layout stays exactly as it is, so desktop-only UI is gated on this.
+  /// Desktop and wide desktop.
   bool get isDesktopOrWider =>
       deviceType == DeviceType.desktop || deviceType == DeviceType.wideDesktop;
+
+  /// هل البرنامج شغال على ويندوز؟ التعديلات الجديدة لنسخة الويندوز بس، والشرط
+  /// هنا على نظام التشغيل مش على عرض النافذة — عشان لو الكاشير صغّر نافذة
+  /// البرنامج يفضل يشوف نفس الشكل.
+  bool get isWindowsPlatform => defaultTargetPlatform == TargetPlatform.windows;
 }
