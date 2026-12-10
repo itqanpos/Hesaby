@@ -17,6 +17,7 @@ import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../widgets/home_cards.dart';
 import '../widgets/home_common_widgets.dart';
+import '../widgets/home_dashboard_sections.dart';
 
 /// Dashboard Home — the primary navigation hub.
 class HomePage extends ConsumerWidget {
@@ -102,18 +103,13 @@ class HomeContextArea extends ConsumerWidget {
   }
 
   static String _failureMessage(CompanyFailureType type) => switch (type) {
-        CompanyFailureType.network =>
-          'تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.',
-        CompanyFailureType.unauthorized =>
-          'انتهت الجلسة. يرجى تسجيل الدخول من جديد.',
+        CompanyFailureType.network => 'تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.',
+        CompanyFailureType.unauthorized => 'انتهت الجلسة. يرجى تسجيل الدخول من جديد.',
         CompanyFailureType.noCompanies => 'لا توجد شركات.',
-        CompanyFailureType.companyNotAccessible =>
-          'لا يمكن الوصول إلى هذه الشركة.',
+        CompanyFailureType.companyNotAccessible => 'لا يمكن الوصول إلى هذه الشركة.',
         CompanyFailureType.noBranches => 'لا توجد فروع.',
-        CompanyFailureType.invalidResponse =>
-          'تعذّر قراءة البيانات من الخادم.',
-        CompanyFailureType.unknown =>
-          'حدث خطأ غير متوقع. حاول مرة أخرى.',
+        CompanyFailureType.invalidResponse => 'تعذّر قراءة البيانات من الخادم.',
+        CompanyFailureType.unknown => 'حدث خطأ غير متوقع. حاول مرة أخرى.',
       };
 }
 // ============================================================================
@@ -123,10 +119,49 @@ class HomeContextArea extends ConsumerWidget {
 class HomeDashboardContent extends StatelessWidget {
   const HomeDashboardContent();
 
+  /// أقل من كده (موبايل/تابلت) = الشاشة الرئيسية القديمة زي ما كانت بالحرف.
+  /// لوحة التحكم v3 للويندوز بس.
+  static const double desktopBreakpoint = 1024;
+
   @override
   Widget build(BuildContext context) {
-    // لوحة التحكم v3: شريط فلترة ومؤشرات ومخططات. المؤشرات القديمة
-    // (مخزون منخفض / مستحقات) بقت جوه صف المؤشرات الجديد.
-    return const DashboardView();
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (constraints.maxWidth < desktopBreakpoint) {
+          return const _LegacyHomeContent();
+        }
+        return const DashboardView();
+      },
+    );
+  }
+}
+
+/// محتوى الرئيسية القديم — نفس الترتيب ونفس الكروت اللي كانت قبل الفرع.
+class _LegacyHomeContent extends StatelessWidget {
+  const _LegacyHomeContent();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        HomePosHeroBanner(),
+        SizedBox(height: 20),
+        HomeKpiGrid(),
+        SizedBox(height: 24),
+        HomeSectionHeader(
+          title: 'إجراءات سريعة',
+          icon: Icons.flash_on_outlined,
+        ),
+        SizedBox(height: 10),
+        HomeQuickActionsGrid(),
+        SizedBox(height: 24),
+        HomeLowStockSection(),
+        SizedBox(height: 16),
+        HomeReceivablesSection(),
+        SizedBox(height: 24),
+        HomeReportsBanner(),
+      ],
+    );
   }
 }
