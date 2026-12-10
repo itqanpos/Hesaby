@@ -17,7 +17,6 @@ import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../widgets/home_cards.dart';
 import '../widgets/home_common_widgets.dart';
-import '../widgets/home_dashboard_sections.dart';
 
 /// Dashboard Home — the primary navigation hub.
 class HomePage extends ConsumerWidget {
