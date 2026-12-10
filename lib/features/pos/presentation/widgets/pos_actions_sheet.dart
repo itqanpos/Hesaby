@@ -14,6 +14,7 @@ import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_print_settings_sheet.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// Opens the POS actions menu.
 Future<void> showPosActionsSheet({required BuildContext context}) {
@@ -55,12 +56,12 @@ class _PosActionsSheet extends ConsumerWidget {
         customerName != null && cart.customerBalance > 0;
     final String collectSubtitle;
     if (customerName == null) {
-      collectSubtitle = 'يتطلب اختيار عميل أولًا';
+      collectSubtitle = L10n.current.selectACustomerFirst;
     } else if (cart.customerBalance <= 0) {
-      collectSubtitle = 'لا يوجد رصيد مستحق على $customerName';
+      collectSubtitle = L10n.current.noBalanceDueFor(customerName);
     } else {
       collectSubtitle =
-          'الرصيد الحالي: ${_money.format(cart.customerBalance)}';
+          L10n.current.currentBalance(_money.format(cart.customerBalance));
     }
 
     return SafeArea(
@@ -74,7 +75,7 @@ class _PosActionsSheet extends ConsumerWidget {
             Row(
               children: <Widget>[
                 Text(
-                  'خيارات',
+                  L10n.current.options,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -92,7 +93,7 @@ class _PosActionsSheet extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  'العميل المحدد: $customerName',
+                  L10n.current.selectedCustomer(customerName),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.primary,
                     fontWeight: FontWeight.w600,
@@ -104,31 +105,31 @@ class _PosActionsSheet extends ConsumerWidget {
 
             _ActionTile(
               icon: Icons.payments_outlined,
-              title: 'تحصيل من العميل',
+              title: L10n.current.collectFromCustomer,
               subtitle: collectSubtitle,
               enabled: canCollect,
               onTap: () => _openCustomerPayment(context, ref, cart),
             ),
             _ActionTile(
               icon: Icons.print_outlined,
-              title: 'إعدادات الطباعة',
-              subtitle: 'مقاس الورق الحالي: ${_labelOf(currentSize)}',
+              title: L10n.current.printSettings,
+              subtitle: L10n.current.currentPaperSize(_labelOf(currentSize)),
               enabled: true,
               onTap: () => _openPrintSettings(context),
             ),
             _ActionTile(
               icon: Icons.pause_circle_outline,
-              title: 'تعليق الفاتورة',
-              subtitle: 'حفظ السلة مؤقتاً وبدء سلة جديدة.',
+              title: L10n.current.holdInvoice,
+              subtitle: L10n.current.saveTheCartAsideAndStartANewOne,
               enabled: cart.isNotEmpty,
               onTap: () => _holdCart(context, ref),
             ),
             _ActionTile(
               icon: Icons.shopping_bag_outlined,
-              title: 'استعادة السلة',
+              title: L10n.current.restoreCart,
               subtitle: heldCart != null
-                  ? 'استعادة السلة المعلقة (${heldCart.lines.length} صنف).'
-                  : 'لا توجد سلة معلقة.',
+                  ? L10n.current.restoreTheHeldCartItems(heldCart.lines.length)
+                  : L10n.current.noHeldCart,
               enabled: heldCart != null,
               onTap: () => _restoreCart(context, ref),
             ),
@@ -139,22 +140,22 @@ class _PosActionsSheet extends ConsumerWidget {
 
             _ActionTile(
               icon: Icons.receipt_long_outlined,
-              title: 'الفاتورة الحالية',
-              subtitle: 'مراجعة بنود الفاتورة الحالية',
+              title: L10n.current.currentInvoice,
+              subtitle: L10n.current.reviewTheLinesOnTheCurrentInvoice,
               enabled: cart.isNotEmpty,
               onTap: () => _viewCurrentReceipt(context, ref),
             ),
             _ActionTile(
               icon: Icons.history_outlined,
-              title: 'إعادة طباعة الإيصال',
-              subtitle: 'طباعة آخر إيصال مكتمل',
+              title: L10n.current.reprintReceipt,
+              subtitle: L10n.current.printTheLastCompletedReceipt,
               enabled: true,
               onTap: () => _reprintLastReceipt(context, ref),
             ),
             _ActionTile(
               icon: Icons.assignment_return_outlined,
-              title: 'إنشاء فاتورة مرتجع',
-              subtitle: 'إرجاع أي صنف إلى المخزون', // ⬅️ تم تعديل النص الفرعي
+              title: L10n.current.createAReturnInvoice,
+              subtitle: L10n.current.sendAnyItemBackToStock, // ⬅️ تم تعديل النص الفرعي
               enabled: true,
               onTap: () => _openReturns(context),
             ),
@@ -164,7 +165,7 @@ class _PosActionsSheet extends ConsumerWidget {
             const SizedBox(height: 10),
 
             Text(
-              'الحفظ يُطبق على الجلسة الحالية فقط.',
+              L10n.current.savingAppliesToThisSessionOnly,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -212,7 +213,7 @@ class _PosActionsSheet extends ConsumerWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: Text('تم تسجيل الدفعة بنجاح.')),
+        SnackBar(content: Text(L10n.current.paymentRecorded)),
       );
   }
 
@@ -223,7 +224,7 @@ class _PosActionsSheet extends ConsumerWidget {
     ref.read(posCartProvider.notifier).reset();
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم تعليق الفاتورة.')),
+      SnackBar(content: Text(L10n.current.invoiceHeld)),
     );
   }
 
@@ -235,7 +236,7 @@ class _PosActionsSheet extends ConsumerWidget {
     ref.read(heldCartProvider.notifier).state = null;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم استعادة السلة المعلقة.')),
+      SnackBar(content: Text(L10n.current.heldCartRestored)),
     );
   }
 
@@ -247,7 +248,7 @@ class _PosActionsSheet extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('بنود الفاتورة الحالية'),
+        title: Text(L10n.current.currentInvoiceLines),
         content: SizedBox(
           width: double.maxFinite,
           child: ListView.builder(
@@ -268,7 +269,7 @@ class _PosActionsSheet extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('إغلاق'),
+            child: Text(L10n.current.close),
           ),
         ],
       ),
@@ -280,7 +281,7 @@ class _PosActionsSheet extends ConsumerWidget {
     final sales = salesAsync.valueOrNull;
     if (sales == null || sales.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا توجد فواتير سابقة.')),
+        SnackBar(content: Text(L10n.current.noEarlierInvoices)),
       );
       return;
     }
@@ -290,22 +291,24 @@ class _PosActionsSheet extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('آخر إيصال'),
+        title: Text(L10n.current.lastReceipt),
         content: Text(
-          'رقم الفاتورة: ${lastSale.invoiceNumber ?? lastSale.id}\n'
-          'التاريخ: ${_formatDate(lastSale.saleDate)}',
+          L10n.current.invoiceNumberNdate(
+            lastSale.invoiceNumber ?? lastSale.id,
+            _formatDate(lastSale.saleDate),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('إلغاء'),
+            child: Text(L10n.current.cancel),
           ),
           TextButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
               // TODO: إعادة طباعة الإيصال
             },
-            child: const Text('إعادة الطباعة'),
+            child: Text(L10n.current.reprint),
           ),
         ],
       ),
@@ -334,9 +337,9 @@ class _PosActionsSheet extends ConsumerWidget {
   static String _labelOf(ReceiptPaperSize size) {
     switch (size) {
       case ReceiptPaperSize.mm58:
-        return '58 مم';
+        return L10n.current.t58Mm;
       case ReceiptPaperSize.mm80:
-        return '80 مم';
+        return L10n.current.t80Mm;
       case ReceiptPaperSize.a4:
         return 'A4';
     }
@@ -430,7 +433,7 @@ class _ActionTile extends StatelessWidget {
                   vertical: 3,
                 ),
                 child: Text(
-                  'غير متاح',
+                  L10n.current.unavailable,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                     fontWeight: FontWeight.w700,

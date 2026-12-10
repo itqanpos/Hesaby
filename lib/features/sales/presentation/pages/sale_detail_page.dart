@@ -25,6 +25,7 @@ import '../dialogs/sale_return_dialog.dart';
 import '../providers/sales_providers.dart';
 import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class SaleDetailPage extends ConsumerStatefulWidget {
   const SaleDetailPage({super.key, required this.saleId});
@@ -74,18 +75,18 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
 
     if (anyLoading) {
       return AppShell(
-        appBar: AppBar(title: const Text('تفاصيل الفاتورة')),
+        appBar: AppBar(title: Text(L10n.current.invoiceDetails)),
         body: const AppLoader(),
       );
     }
 
     if (firstError != null) {
       return AppShell(
-        appBar: AppBar(title: const Text('تفاصيل الفاتورة')),
+        appBar: AppBar(title: Text(L10n.current.invoiceDetails)),
         body: AppErrorView(
-          title: 'تعذّر تحميل الفاتورة',
+          title: L10n.current.couldNotLoadTheInvoice,
           message: _errorMessage(firstError),
-          retryLabel: 'إعادة المحاولة',
+          retryLabel: L10n.current.tryAgain,
           onRetry: () {
             ref.invalidate(salesProvider);
             ref.invalidate(saleItemsProvider(widget.saleId));
@@ -103,11 +104,11 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
 
     if (sale == null) {
       return AppShell(
-        appBar: AppBar(title: const Text('تفاصيل الفاتورة')),
+        appBar: AppBar(title: Text(L10n.current.invoiceDetails)),
         body: AppErrorView(
-          title: 'الفاتورة غير موجودة',
-          message: 'ربما تم حذفها أو لا تملك صلاحية الوصول إليها.',
-          retryLabel: 'رجوع',
+          title: L10n.current.theInvoiceDoesNotExist2,
+          message: L10n.current.itMayHaveBeenDeletedOrYouDoNotHaveAccessToIt,
+          retryLabel: L10n.current.back2,
           onRetry: () => context.pop(),
         ),
       );
@@ -120,7 +121,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final List<SalePayment> payments = paymentsAsync.value ?? const <SalePayment>[];
 
     final Customer? customer = _findCustomer(customers, sale.customerId);
-    final String customerName = customer?.name ?? 'عميل نقدي';
+    final String customerName = customer?.name ?? L10n.current.cashCustomer;
 
 
     
@@ -136,12 +137,12 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
         title: Text(
           (sale.invoiceNumber != null && sale.invoiceNumber!.isNotEmpty)
               ? sale.invoiceNumber!
-              : 'تفاصيل الفاتورة',
+              : L10n.current.invoiceDetails,
         ),
         actions: <Widget>[
           if (sale.isConfirmed)
             IconButton(
-              tooltip: 'إنشاء مرتجع',
+              tooltip: L10n.current.createAReturn,
               icon: const Icon(Icons.assignment_return_outlined),
               onPressed: _isBusy || items.isEmpty
                   ? null
@@ -154,7 +155,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
                       ),
             ),
           IconButton(
-            tooltip: 'طباعة',
+            tooltip: L10n.current.print,
             icon: _isPrinting
                 ? const SizedBox(
                     width: 18,
@@ -173,7 +174,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
                     ),
           ),
           IconButton(
-            tooltip: 'مشاركة',
+            tooltip: L10n.current.share,
             icon: _isSharing
                 ? const SizedBox(
                     width: 18,
@@ -252,19 +253,18 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('تأكيد الفاتورة'),
-        content: const Text(
-          'سيتم تأكيد الفاتورة وخصم الكميات من المخزون. '
-          'لا يمكن التعديل بعد التأكيد.',
+        title: Text(L10n.current.confirmInvoice),
+        content: Text(
+          L10n.current.theInvoiceWillBeConfirmedAndTheQuantitiesTakenOu2,
         ),
         actions: <Widget>[
           AppButton(
-            label: 'رجوع',
+            label: L10n.current.back2,
             variant: AppButtonVariant.text,
             onPressed: () => Navigator.of(dialogContext).pop(false),
           ),
           AppButton(
-            label: 'تأكيد',
+            label: L10n.current.confirm,
             onPressed: () => Navigator.of(dialogContext).pop(true),
           ),
         ],
@@ -278,7 +278,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
       await ref.read(salesProvider.notifier).confirmSale(sale.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تأكيد الفاتورة')),
+        SnackBar(content: Text(L10n.current.invoiceConfirmed)),
       );
     } on SaleException catch (error) {
       if (!mounted) return;
@@ -296,20 +296,20 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('إلغاء الفاتورة'),
+        title: Text(L10n.current.cancelInvoice),
         content: Text(
           wasConfirmed
-              ? 'سيتم إلغاء الفاتورة وإرجاع الكميات إلى المخزون.'
-              : 'سيتم إلغاء الفاتورة. لا يمكن التراجع عن هذا الإجراء.',
+              ? L10n.current.theInvoiceWillBeCancelledAndTheQuantitiesReturne
+              : L10n.current.theInvoiceWillBeCancelledThisCannotBeUndone,
         ),
         actions: <Widget>[
           AppButton(
-            label: 'رجوع',
+            label: L10n.current.back2,
             variant: AppButtonVariant.text,
             onPressed: () => Navigator.of(dialogContext).pop(false),
           ),
           AppButton(
-            label: 'إلغاء الفاتورة',
+            label: L10n.current.cancelInvoice,
             variant: AppButtonVariant.danger,
             onPressed: () => Navigator.of(dialogContext).pop(true),
           ),
@@ -324,7 +324,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
       await ref.read(salesProvider.notifier).cancelSale(sale.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إلغاء الفاتورة')),
+        SnackBar(content: Text(L10n.current.invoiceCancelled)),
       );
     } on SaleException catch (error) {
       if (!mounted) return;
@@ -358,7 +358,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: Text('تم تسجيل المرتجع بنجاح.')),
+        SnackBar(content: Text(L10n.current.returnRecorded)),
       );
   }
 
@@ -384,7 +384,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
       );
     } on Object {
       if (!mounted) return;
-      _snack('تعذّر تحضير الفاتورة للطباعة.');
+      _snack(L10n.current.couldNotPrepareTheInvoiceForPrinting);
     } finally {
       if (mounted) setState(() => _isPrinting = false);
     }
@@ -412,7 +412,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
       );
     } on Object {
       if (!mounted) return;
-      _snack('تعذّرت مشاركة الفاتورة.');
+      _snack(L10n.current.couldNotShareTheInvoice);
     } finally {
       if (mounted) setState(() => _isSharing = false);
     }
@@ -483,7 +483,7 @@ class InvoiceTotalsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text('الإجماليات', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            Text(L10n.current.totals, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             
             Container(
@@ -496,7 +496,7 @@ class InvoiceTotalsCard extends StatelessWidget {
                 children: <Widget>[
                   _row(
                     scheme,
-                    'إجمالي الفاتورة',
+                    L10n.current.invoiceTotal,
                     AppFormatters.money(sale.total),
                     emphasized: !hasPrevious,
                   ),
@@ -505,7 +505,7 @@ class InvoiceTotalsCard extends StatelessWidget {
                     const Divider(height: 20),
                     _row(
                       scheme,
-                      'الرصيد السابق',
+                      L10n.current.previousBalance,
                       AppFormatters.money(previous.abs()),
                       color: previous > 0
                           ? scheme.error
@@ -514,7 +514,7 @@ class InvoiceTotalsCard extends StatelessWidget {
                     const Divider(height: 20),
                     _row(
                       scheme,
-                      'المطلوب',
+                      L10n.current.due,
                       AppFormatters.money(required),
                       emphasized: true,
                     ),
@@ -524,7 +524,7 @@ class InvoiceTotalsCard extends StatelessWidget {
 
                   if (payments.isNotEmpty) ...[
                     if (payments.length == 1)
-                      _row(scheme, 'طريقة الدفع', _methodLabel(payments.first.method))
+                      _row(scheme, L10n.current.paymentMethod, _methodLabel(payments.first.method))
                     else
                       ...payments.map((p) => _row(
                         scheme,
@@ -532,22 +532,22 @@ class InvoiceTotalsCard extends StatelessWidget {
                         AppFormatters.money(p.amount)
                       )),
                   ] else ...[
-                    _row(scheme, 'طريقة الدفع', 'آجل'),
+                    _row(scheme, L10n.current.paymentMethod, L10n.current.credit),
                   ],
 
                   const Divider(height: 20),
 
-                  _row(scheme, 'المدفوع', AppFormatters.money(sale.paidAmount)),
+                  _row(scheme, L10n.current.paid, AppFormatters.money(sale.paidAmount)),
 
                   if (accountOwner != null && hasSnapshot) ...[
                     const Divider(height: 20),
                     _row(
                       scheme,
                       newBalance > 0
-                          ? 'الرصيد الجديد على العميل'
+                          ? L10n.current.newCustomerBalance
                           : (newBalance < 0
-                              ? 'الرصيد الجديد (له عندنا)'
-                              : 'الرصيد الجديد'),
+                              ? L10n.current.newBalanceInHisFavour
+                              : L10n.current.newBalance),
                       AppFormatters.money(newBalance.abs()),
                       emphasized: true,
                       color: newBalance > 0
@@ -561,7 +561,7 @@ class InvoiceTotalsCard extends StatelessWidget {
                   if (accountOwner != null && !hasSnapshot) ...[
                     const Divider(height: 20),
                     Text(
-                      'أرقام الرصيد مش محفوظة للفاتورة دي',
+                      L10n.current.balanceFiguresWereNotSavedForThisInvoice,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -605,11 +605,11 @@ class InvoiceTotalsCard extends StatelessWidget {
   }
 
   static String _methodLabel(String method) => switch (method) {
-        'cash' => 'نقدي',
-        'card' => 'بطاقة',
+        'cash' => L10n.current.cash,
+        'card' => L10n.current.card,
         'instapay' => 'InstaPay',
-        'bank_transfer' => 'تحويل بنكي',
-        _ => 'أخرى',
+        'bank_transfer' => L10n.current.bankTransfer,
+        _ => L10n.current.other,
       };
 }
 
@@ -704,7 +704,7 @@ class _HeaderCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'البائع: $sellerLabel',
+                    L10n.current.seller(sellerLabel),
                     style: theme.textTheme.bodyMedium,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -759,7 +759,7 @@ class _ActionsCard extends StatelessWidget {
       buttons.add(
         Expanded(
           child: AppButton(
-            label: 'تعديل',
+            label: L10n.current.edit,
             icon: Icons.edit_outlined,
             variant: AppButtonVariant.secondary,
             onPressed: isActing ? null : onEdit,
@@ -771,7 +771,7 @@ class _ActionsCard extends StatelessWidget {
       buttons.add(
         Expanded(
           child: AppButton(
-            label: 'تأكيد',
+            label: L10n.current.confirm,
             icon: Icons.check_circle_outline,
             isLoading: isActing,
             onPressed: isActing ? null : onConfirm,
@@ -790,7 +790,7 @@ class _ActionsCard extends StatelessWidget {
       if (spaced.isNotEmpty) spaced.add(const SizedBox(width: 8));
       spaced.add(
         Tooltip(
-          message: 'إلغاء الفاتورة',
+          message: L10n.current.cancelInvoice,
           child: IconButton(
             onPressed: isActing ? null : onCancel,
             icon: isActing
@@ -844,13 +844,13 @@ class _ItemsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              'البنود (${AppFormatters.integer(items.length)})',
+              L10n.current.lines(AppFormatters.integer(items.length)),
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 10),
             if (items.isEmpty)
               Text(
-                'لا توجد بنود.',
+                L10n.current.noLines,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -873,11 +873,11 @@ class _ItemsCard extends StatelessWidget {
                     TableRow(
                       decoration: BoxDecoration(color: scheme.surfaceContainerHighest),
                       children: <Widget>[
-                        _cell('م', bold: true, align: TextAlign.center),
-                        _cell('الصنف', bold: true, align: TextAlign.right),
-                        _cell('الكمية', bold: true, align: TextAlign.center),
-                        _cell('السعر', bold: true, align: TextAlign.center),
-                        _cell('الإجمالي', bold: true, align: TextAlign.center),
+                        _cell(L10n.current.text, bold: true, align: TextAlign.center),
+                        _cell(L10n.current.item, bold: true, align: TextAlign.right),
+                        _cell(L10n.current.quantity, bold: true, align: TextAlign.center),
+                        _cell(L10n.current.price, bold: true, align: TextAlign.center),
+                        _cell(L10n.current.total, bold: true, align: TextAlign.center),
                       ],
                     ),
                     // Data Rows
@@ -885,7 +885,7 @@ class _ItemsCard extends StatelessWidget {
                       TableRow(
                         children: <Widget>[
                           _cell('${i + 1}', align: TextAlign.center),
-                          _cell(productNames[items[i].productId] ?? 'منتج محذوف', align: TextAlign.right),
+                          _cell(productNames[items[i].productId] ?? L10n.current.deletedProduct, align: TextAlign.right),
                           _cell(
                             '${AppFormatters.quantity(items[i].quantity)} ${unitNames[items[i].unitId] ?? 'وحدة'}',
                             align: TextAlign.center,
@@ -959,7 +959,7 @@ class _ReturnsCard extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'المرتجعات (${AppFormatters.integer(returns.length)})',
+                      L10n.current.returns(AppFormatters.integer(returns.length)),
                       style: theme.textTheme.titleMedium,
                     ),
                   ],
@@ -990,21 +990,20 @@ class _ReturnsCard extends ConsumerWidget {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('إلغاء المرتجع'),
+        title: Text(L10n.current.cancelReturn),
         content: Text(
           wasConfirmed
-              ? 'سيتم إلغاء المرتجع وإرجاع الكميات للمخزون، '
-                  'وسيُعاد أي رصيد مُخصَّص للعميل.'
-              : 'سيتم إلغاء المرتجع. لا يمكن التراجع عن هذا الإجراء.',
+              ? L10n.current.theReturnWillBeCancelledAndTheQuantitiesPutBackI2
+              : L10n.current.theReturnWillBeCancelledThisCannotBeUndone,
         ),
         actions: <Widget>[
           AppButton(
-            label: 'رجوع',
+            label: L10n.current.back2,
             variant: AppButtonVariant.text,
             onPressed: () => Navigator.of(dialogContext).pop(false),
           ),
           AppButton(
-            label: 'إلغاء المرتجع',
+            label: L10n.current.cancelReturn,
             variant: AppButtonVariant.danger,
             onPressed: () => Navigator.of(dialogContext).pop(true),
           ),
@@ -1023,7 +1022,7 @@ class _ReturnsCard extends ConsumerWidget {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('تم إلغاء المرتجع.')),
+          SnackBar(content: Text(L10n.current.returnCancelled)),
         );
     } on ReturnException catch (error) {
       if (!context.mounted) return;
@@ -1037,7 +1036,7 @@ class _ReturnsCard extends ConsumerWidget {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('تعذّر إلغاء المرتجع. حاول مرة أخرى.')),
+          SnackBar(content: Text(L10n.current.couldNotCancelTheReturnTryAgain)),
         );
     }
   }
@@ -1126,7 +1125,7 @@ class _ReturnRow extends StatelessWidget {
             ),
             if (saleReturn.canTransition)
               IconButton(
-                tooltip: 'إلغاء المرتجع',
+                tooltip: L10n.current.cancelReturn,
                 icon: const Icon(Icons.cancel_outlined),
                 color: scheme.error,
                 onPressed: onCancel,
@@ -1145,13 +1144,13 @@ class _ReturnRow extends StatelessWidget {
 String _statusLabel(String status) {
   switch (status) {
     case SaleStatus.draft:
-      return 'مسودة';
+      return L10n.current.draft;
     case SaleStatus.confirmed:
-      return 'مؤكدة';
+      return L10n.current.confirmed;
     case SaleStatus.cancelled:
-      return 'ملغاة';
+      return L10n.current.cancelled;
     default:
-      return 'غير معروفة';
+      return L10n.current.unknown;
   }
 }
 
@@ -1174,13 +1173,13 @@ String _statusLabel(String status) {
 String _returnStatusLabel(String status) {
   switch (status) {
     case ReturnStatus.draft:
-      return 'مسودة';
+      return L10n.current.draft;
     case ReturnStatus.confirmed:
-      return 'مؤكد';
+      return L10n.current.confirmed2;
     case ReturnStatus.cancelled:
-      return 'ملغى';
+      return L10n.current.cancelled2;
     default:
-      return 'غير معروف';
+      return L10n.current.unknown2;
   }
 }
 
@@ -1203,13 +1202,13 @@ String _returnStatusLabel(String status) {
 String _refundMethodLabel(String method) {
   switch (method) {
     case RefundMethod.cash:
-      return 'نقدي';
+      return L10n.current.cash;
     case RefundMethod.card:
-      return 'بطاقة';
+      return L10n.current.card;
     case RefundMethod.creditNote:
-      return 'رصيد';
+      return L10n.current.balance;
     case RefundMethod.none:
-      return 'بدون استرداد';
+      return L10n.current.noRefund;
     default:
       return method;
   }
@@ -1229,73 +1228,73 @@ String _errorMessage(Object error) {
   if (error is SaleException) {
     return _failureMessage(error.type);
   }
-  return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
+  return L10n.current.somethingUnexpectedWentWrongTryAgain;
 }
 
 String _failureMessage(SalesFailureType type) => switch (type) {
       SalesFailureType.network =>
-        'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
+        L10n.current.couldNotReachTheServerCheckYourInternetConnectio,
       SalesFailureType.unauthorized =>
-        'انتهت صلاحية الجلسة أو لا تملك صلاحية. يرجى تسجيل الدخول مجددًا.',
+        L10n.current.theSessionExpiredOrYouDoNotHavePermissionSignInA,
       SalesFailureType.notFound =>
-        'الفاتورة المطلوبة غير موجودة أو تم حذفها.',
+        L10n.current.thatInvoiceDoesNotExistOrWasDeleted,
       SalesFailureType.invalidStatusTransition =>
-        'لا يمكن إجراء هذه العملية على الفاتورة في حالتها الحالية.',
+        L10n.current.thisCannotBeDoneToTheInvoiceInItsCurrentState,
       SalesFailureType.emptySale =>
-        'لا يمكن تأكيد فاتورة بدون بنود. أضف منتجًا واحدًا على الأقل.',
+        L10n.current.anInvoiceNeedsAtLeastOneLineToBeConfirmed,
       SalesFailureType.invoiceNumberConflict =>
-        'يوجد فاتورة أخرى بنفس الرقم في هذه الشركة.',
+        L10n.current.anotherInvoiceInThisCompanyAlreadyHasThatNumber,
       SalesFailureType.customerNotFound =>
-        'العميل المختار غير متاح. يرجى إعادة اختياره.',
+        L10n.current.theSelectedCustomerIsNotAvailablePickThemAgain,
       SalesFailureType.branchNotFound =>
-        'الفرع المختار غير متاح. يرجى إعادة اختياره.',
+        L10n.current.theSelectedBranchIsNotAvailablePickItAgain,
       SalesFailureType.productNotFound =>
-        'أحد المنتجات المختارة غير متاح.',
+        L10n.current.oneOfTheSelectedProductsIsNotAvailable,
       SalesFailureType.unitNotFound =>
-        'إحدى الوحدات المختارة غير متاحة.',
+        L10n.current.oneOfTheSelectedUnitsIsNotAvailable,
       SalesFailureType.insufficientStock =>
-        'الرصيد غير كافٍ. لا يمكن إتمام الفاتورة.',
+        L10n.current.notEnoughStockTheInvoiceCannotGoThrough,
       SalesFailureType.invalidPayment =>
-        'المبلغ المدفوع أكبر من إجمالي الفاتورة.',
+        L10n.current.theAmountPaidIsMoreThanTheInvoiceTotal,
       SalesFailureType.shiftRequired =>
-          'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
+          L10n.current.cashCannotBeRecordedWithoutAnOpenShiftOpenAShift,
       SalesFailureType.shiftPreviousDayOpen =>
-          'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
+          L10n.current.aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou,
       SalesFailureType.refreshFailed =>
-          'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
+          L10n.current.saleRecordedButTheDataCouldNotBeRefreshedDoNotSe,
       SalesFailureType.invalidResponse =>
-        'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
+        L10n.current.couldNotReadTheInvoiceDataTryAgainLater,
       SalesFailureType.unknown =>
-        'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.',
+        L10n.current.thatDidNotGoThroughTryAgain,
     };
 
 String _returnFailureMessage(ReturnFailureType type) {
   switch (type) {
     case ReturnFailureType.network:
-      return 'تعذّر الاتصال بالخادم.';
+      return L10n.current.couldNotReachTheServer;
     case ReturnFailureType.unauthorized:
-      return 'انتهت صلاحية الجلسة أو لا تملك صلاحية.';
+      return L10n.current.theSessionExpiredOrYouDoNotHavePermission;
     case ReturnFailureType.notFound:
-      return 'المرتجع غير موجود.';
+      return L10n.current.theReturnDoesNotExist;
     case ReturnFailureType.saleNotConfirmed:
-      return 'الفاتورة الأصلية غير مؤكدة.';
+      return L10n.current.theOriginalInvoiceIsNotConfirmed;
     case ReturnFailureType.emptyReturn:
-      return 'المرتجع بدون بنود.';
+      return L10n.current.theReturnHasNoLines;
     case ReturnFailureType.excessiveQuantity:
-      return 'الكمية تتجاوز المتاح.';
+      return L10n.current.theQuantityIsMoreThanWhatIsAvailable;
     case ReturnFailureType.creditNoteRequiresCustomer:
-      return 'استرداد الرصيد يتطلب عميلًا.';
+      return L10n.current.refundingABalanceNeedsACustomer;
     case ReturnFailureType.invalidStatusTransition:
-      return 'لا يمكن التعديل في الحالة الحالية.';
+      return L10n.current.itCannotBeEditedInItsCurrentState;
     case ReturnFailureType.immutableConfirmedReturn:
-      return 'المرتجع المؤكد غير قابل للتعديل.';
+      return L10n.current.aConfirmedReturnCannotBeEdited;
     case ReturnFailureType.referenceNotFound:
-      return 'أحد المراجع غير موجود.';
-    case ReturnFailureType.shiftRequired: return 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
-    case ReturnFailureType.shiftPreviousDayOpen: return 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
+      return L10n.current.oneOfTheReferencesDoesNotExist;
+    case ReturnFailureType.shiftRequired: return L10n.current.cashCannotBeRecordedWithoutAnOpenShiftOpenAShift;
+    case ReturnFailureType.shiftPreviousDayOpen: return L10n.current.aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou;
     case ReturnFailureType.invalidResponse:
-      return 'تعذّر قراءة البيانات.';
+      return L10n.current.couldNotReadTheData;
     case ReturnFailureType.unknown:
-      return 'تعذّر إتمام العملية.';
+      return L10n.current.thatDidNotGoThrough;
   }
 }

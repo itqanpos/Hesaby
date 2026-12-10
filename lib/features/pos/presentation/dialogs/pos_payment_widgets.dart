@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/customer_balance_chip.dart';
 import 'pos_payment_entry.dart';
+import '../../../../l10n/app_localizations.dart';
 
 // ============================================================================
 // Payment entry card
@@ -47,7 +48,7 @@ class PosPaymentEntryCard extends StatelessWidget {
           children: <Widget>[
             PopupMenuButton<String>(
               enabled: enabled,
-              tooltip: 'طريقة الدفع',
+              tooltip: L10n.current.paymentMethod,
               onSelected: onMethodChanged,
               itemBuilder: (BuildContext _) => <PopupMenuEntry<String>>[
                 for (final String m in PosPaymentMethod.all)
@@ -128,7 +129,7 @@ class PosPaymentEntryCard extends StatelessWidget {
             ),
             if (canRemove)
               IconButton(
-                tooltip: 'حذف',
+                tooltip: L10n.current.delete,
                 icon: Icon(
                   Icons.close,
                   size: 18,
@@ -202,18 +203,18 @@ class PosRemainingIndicator extends StatelessWidget {
     // ✅ رسالة خاصة عندما الرصيد الدائن يغطي الفاتورة
     final String label;
     if (hasNoDue && !overpaid) {
-      label = 'الرصيد السابق يغطي الفاتورة — لا مبلغ مطلوب';
+      label = L10n.current.thePreviousBalanceCoversThisInvoiceNothingToPay;
     } else if (fullyPaid) {
-      label = 'المدفوع مطابق للمطلوب';
+      label = L10n.current.paidInFull;
     } else if (overpaid && hasCustomer) {
       label = excessToBalance
-          ? 'زيادة تُضاف لرصيد العميل: ${AppFormatters.money(overpay)}'
-          : 'الباقي للعميل: ${AppFormatters.money(overpay)}';
+          ? L10n.current.extraGoesOntoTheCustomerBalance(AppFormatters.money(overpay))
+          : L10n.current.changeForTheCustomer(AppFormatters.money(overpay));
     } else if (overpaid) {
       // عميل نقدي: مفيش حد يتحمّل الزيادة، فبترجع له باقي.
-      label = 'الباقي للعميل: ${AppFormatters.money(overpay)}';
+      label = L10n.current.changeForTheCustomer(AppFormatters.money(overpay));
     } else {
-      label = 'المتبقي: ${AppFormatters.money(remaining)}';
+      label = L10n.current.stillDue(AppFormatters.money(remaining));
     }
 
     return Container(
@@ -283,20 +284,20 @@ class PosExcessChoice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(
-            'الزيادة ${AppFormatters.money(amount)} — تعمل فيها إيه؟',
+            L10n.current.extraWhatDoYouWantToDoWithIt(AppFormatters.money(amount)),
             style: theme.textTheme.labelLarge,
           ),
           const SizedBox(height: 8),
           SegmentedButton<bool>(
-            segments: const <ButtonSegment<bool>>[
+            segments: <ButtonSegment<bool>>[
               ButtonSegment<bool>(
                 value: true,
-                label: Text('أضف لرصيد العميل'),
+                label: Text(L10n.current.addToTheCustomerBalance),
                 icon: Icon(Icons.account_balance_wallet_outlined, size: 16),
               ),
               ButtonSegment<bool>(
                 value: false,
-                label: Text('ارجّع الباقي كاش'),
+                label: Text(L10n.current.giveTheChangeInCash),
                 icon: Icon(Icons.redeem_outlined, size: 16),
               ),
             ],
@@ -385,7 +386,7 @@ class PosCustomerRow extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                hasCustomer ? customerName! : 'عميل نقدي',
+                hasCustomer ? customerName! : L10n.current.cashCustomer,
                 style: theme.textTheme.titleMedium,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -457,7 +458,7 @@ class PosTotalsCard extends StatelessWidget {
                   if (desktopStyle)
                     _row(
                       context,
-                      customerBalance > 0 ? 'الرصيد السابق' : 'رصيد سابق ليه',
+                      customerBalance > 0 ? L10n.current.previousBalance : L10n.current.whyAPreviousBalance,
                       CustomerBalanceText.amountOf(customerBalance),
                       color: CustomerBalanceText.colorOf(
                         context,
@@ -467,21 +468,21 @@ class PosTotalsCard extends StatelessWidget {
                   else
                     _row(
                       context,
-                      'الرصيد السابق',
+                      L10n.current.previousBalance,
                       AppFormatters.money(customerBalance.abs()),
                       color:
                           customerBalance > 0 ? scheme.error : scheme.primary,
                     ),
                   const SizedBox(height: 6),
                   _row(
-                      context, 'قيمة الفاتورة', AppFormatters.money(saleTotal)),
+                      context, L10n.current.invoiceAmount, AppFormatters.money(saleTotal)),
                   const Divider(height: 16),
                   _row(
-                      context, 'الإجمالي المطلوب', AppFormatters.money(payable),
+                      context, L10n.current.totalDue, AppFormatters.money(payable),
                       emphasized: true, color: scheme.primary),
                   if (showRemaining) ...<Widget>[
                     const SizedBox(height: 6),
-                    _row(context, 'المتبقي على العميل',
+                    _row(context, L10n.current.leftOnTheCustomer,
                         AppFormatters.money(remaining),
                         color: scheme.error),
                   ],
@@ -491,7 +492,7 @@ class PosTotalsCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Text(
-                    'الإجمالي المطلوب',
+                    L10n.current.totalDue,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: scheme.onPrimaryContainer,
                     ),
@@ -509,7 +510,7 @@ class PosTotalsCard extends StatelessWidget {
                   if (showRemaining) ...<Widget>[
                     const SizedBox(height: 6),
                     Text(
-                      'المتبقي على العميل: ${AppFormatters.money(remaining)}',
+                      L10n.current.leftOnTheCustomer2(AppFormatters.money(remaining)),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: scheme.onPrimaryContainer,
                         fontWeight: FontWeight.w700,
@@ -601,7 +602,7 @@ class PosPrintToggle extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'طباعة الفاتورة بعد البيع',
+                  L10n.current.printTheInvoiceAfterTheSale,
                   style: theme.textTheme.bodyMedium,
                 ),
               ),

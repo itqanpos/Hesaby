@@ -18,6 +18,7 @@ import '../state/pos_focus_providers.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import 'pos_results_list.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// POS search field — the cashier's primary input.
 ///
@@ -164,14 +165,14 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       }
       _showMessage(
         scannedValue != null
-            ? 'الباركود $scannedValue غير موجود في الكتالوج.'
-            : 'لا يوجد منتج مطابق للبحث.',
+            ? L10n.current.barcodeIsNotInTheCatalog(scannedValue)
+            : L10n.current.noProductMatchesThatSearch,
       );
       return;
     }
 
     if (products.length > 1) {
-      _showMessage('يوجد أكثر من منتج مطابق. اختر المنتج من القائمة.');
+      _showMessage(L10n.current.moreThanOneProductMatchesPickTheProductFromTheLi);
       return;
     }
 
@@ -194,10 +195,12 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       if (newQty > stock) {
         _showMessage(
           stock <= 0
-              ? 'لا يوجد مخزون متاح من «${product.name}».'
-              : 'الكمية المتاحة من «${product.name}» هي '
-                  '${_formatQty(stock)} فقط. '
-                  'لديك بالفعل ${_formatQty(currentQty)} في السلة.',
+              ? L10n.current.noStockLeftFor(product.name)
+              : L10n.current.onlyAvailableAndYouAlreadyHaveInTheCart(
+                  product.name,
+                  _formatQty(stock),
+                  _formatQty(currentQty),
+                ),
         );
         _finishQuickAdd();
         return;
@@ -223,21 +226,20 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       case PosQuickAddResult.success:
         _finishQuickAdd();
       case PosQuickAddResult.noBranch:
-        _showMessage('اختر الفرع أولاً قبل إضافة المنتجات.');
+        _showMessage(L10n.current.chooseTheBranchBeforeAddingProducts);
       case PosQuickAddResult.unitsNotLoaded:
-        _showMessage('جاري تحميل بيانات الوحدات، حاول مرة أخرى.');
+        _showMessage(L10n.current.theUnitsAreStillLoadingTryAgain);
       case PosQuickAddResult.noDefaultUnit:
-        _showMessage('تعذّر تحديد الوحدة الافتراضية لهذا المنتج.');
+        _showMessage(L10n.current.couldNotWorkOutTheDefaultUnitForThisProduct);
       case PosQuickAddResult.rejected:
         if (stock != null) {
           _showMessage(
             stock <= 0
-                ? 'لا يوجد مخزون متاح من «${product.name}».'
-                : 'الكمية المتاحة من «${product.name}» هي '
-                    '${_formatQty(stock)} فقط.',
+                ? L10n.current.noStockLeftFor(product.name)
+                : L10n.current.onlyAvailable(product.name, _formatQty(stock)),
           );
         } else {
-          _showMessage('تعذّرت إضافة «${product.name}» إلى السلة.');
+          _showMessage(L10n.current.couldNotAddToTheCart(product.name));
         }
     }
   }
@@ -268,10 +270,9 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'المسح بالكاميرا غير مدعوم على هذا الجهاز. '
-            'استخدم قارئ باركود خارجي أو اكتب الرقم يدويًا.',
+            L10n.current.cameraScanningIsNotSupportedOnThisDeviceUseAnExt,
           ),
           duration: Duration(seconds: 3),
         ),
@@ -303,7 +304,7 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       child: AppTextField(
         controller: _controller,
         focusNode: _focusNode,
-        hint: 'ابحث بالاسم أو الكود أو امسح الباركود',
+        hint: L10n.current.searchByNameCodeOrScanTheBarcode,
         prefixIcon: Icons.search,
         autofocus: false,
         enabled: true,
@@ -404,7 +405,7 @@ class _SuffixActions extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         IconButton(
-          tooltip: 'مسح الباركود',
+          tooltip: L10n.current.scanBarcode,
           icon: Icon(
             Icons.qr_code_scanner,
             color: scheme.onSurfaceVariant,
@@ -413,7 +414,7 @@ class _SuffixActions extends StatelessWidget {
         ),
         if (showClear)
           IconButton(
-            tooltip: 'مسح البحث',
+            tooltip: L10n.current.clearSearch,
             icon: Icon(
               Icons.close,
               color: scheme.onSurfaceVariant,

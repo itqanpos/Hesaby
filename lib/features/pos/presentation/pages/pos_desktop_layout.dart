@@ -12,6 +12,7 @@ import '../widgets/pos_pay_button.dart';
 import '../widgets/pos_results_list.dart';
 import '../widgets/pos_search_field.dart';
 import '../widgets/pos_totals_bar.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// POS layout for desktop and wide-desktop screens (width ≥ 1024 dp).
 class PosDesktopLayout extends ConsumerWidget {
@@ -61,7 +62,7 @@ class PosDesktopLayout extends ConsumerWidget {
                       Icon(Icons.shopping_cart_outlined, color: scheme.primary),
                       const SizedBox(width: 8),
                       Text(
-                        'سلة المشتريات',
+                        L10n.current.shoppingCart,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -112,7 +113,7 @@ class _SearchHint extends StatelessWidget {
             Icon(Icons.touch_app_outlined, size: 64, color: scheme.outline),
             const SizedBox(height: 16),
             Text(
-              'اختر منتجاً من التصنيفات أو ابحث عنه',
+              L10n.current.pickAProductFromTheCategoriesOrSearchForIt,
               style: theme.textTheme.titleMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),

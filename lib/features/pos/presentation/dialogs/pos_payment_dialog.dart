@@ -37,6 +37,7 @@ import '../state/pos_providers.dart';
 import 'pos_payment_entry.dart';
 import 'pos_payment_widgets.dart';
 import 'pos_receipt_dialog.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// Opens the POS payment dialog.
 ///
@@ -241,32 +242,32 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   // ---------------------------------------------------------------------------
 
   String? _validationError() {
-    if (_cart.isEmpty) return 'السلة فارغة. أضف منتجاً قبل الدفع.';
+    if (_cart.isEmpty) return L10n.current.theCartIsEmptyAddAProductBeforePaying;
     if (_cart.discount > _cart.subtotal) {
-      return 'الخصم أكبر من المجموع الفرعي للفاتورة.';
+      return L10n.current.theDiscountIsLargerThanTheInvoiceSubtotal;
     }
     if (_saleTotal <= 0) {
-      return 'إجمالي الفاتورة يجب أن يكون أكبر من صفر.';
+      return L10n.current.theInvoiceTotalHasToBeMoreThanZero;
     }
 
     if (_isCredit) {
       if (!_cart.hasCustomer) {
-        return 'البيع الآجل يتطلب اختيار عميل مسجل.';
+        return L10n.current.aCreditSaleNeedsASavedCustomer;
       }
       return null;
     }
 
     if (_payments.isEmpty) {
-      return 'أضف طريقة دفع واحدة على الأقل.';
+      return L10n.current.addAtLeastOnePaymentMethod;
     }
 
     // ✅ الإصلاح 3: لا نطلب دفعًا إن كان الرصيد الدائن يغطي
     if (_settlementTotal > 0 && _totalPaid <= 0) {
-      return 'أدخل مبلغاً أكبر من صفر في إحدى الدفعات.';
+      return L10n.current.enterAnAmountAboveZeroOnOneOfThePayments;
     }
 
     if (_totalPaid < _saleTotal && !_cart.hasCustomer) {
-      return 'الدفع الجزئي يتطلب اختيار عميل مسجل.';
+      return L10n.current.aPartialPaymentNeedsASavedCustomer;
     }
 
     return null;
@@ -281,8 +282,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
     if (!ref.read(companyCanWriteProvider)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('لا يمكن إتمام البيع. الحساب موقوف أو اشتراكه منتهي.'),
+        SnackBar(
+          content: Text(L10n.current.theSaleCannotGoThroughTheAccountIsSuspendedOrIts),
           backgroundColor: Colors.red,
         ),
       );
@@ -398,8 +399,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               amount: appliedToBalance,
               method: method,
               shiftId: method == 'cash' ? cashShiftId : null,
-              notes: 'دفعة زيادة من فاتورة '
-                  '${confirmed.invoiceNumber ?? confirmed.id}',
+              notes: L10n.current.overpaymentFromInvoice2(
+                confirmed.invoiceNumber ?? confirmed.id,
+              ),
             );
       }
 
@@ -498,8 +500,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-              content: Text('تم تسجيل البيع وتحديث البيانات من الخادم.')),
+          SnackBar(
+              content: Text(L10n.current.saleRecordedAndTheDataRefreshedFromTheServer)),
         );
       // The transaction is confirmed. Close the payment sheet instead of
       // leaving an enabled submit button that could charge the same sale twice.
@@ -564,7 +566,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         customerId: _cart.customerId!,
         amount: appliedToBalance,
         method: paymentMethod ?? 'cash',
-        notes: 'دفعة زيادة من فاتورة أوفلاين',
+        notes: L10n.current.overpaymentFromAnOfflineInvoice,
       );
     }
 
@@ -597,8 +599,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               SnackBar(
                 content: Text(
                   isOffline
-                      ? 'تم الحفظ محلياً بدون طباعة.'
-                      : 'تم إتمام البيع بدون طباعة.',
+                      ? L10n.current.savedOnThisDeviceWithoutPrinting
+                      : L10n.current.saleCompletedWithoutPrinting,
                 ),
               ),
             );
@@ -632,11 +634,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               content: Text(
                 ok
                     ? (isOffline
-                        ? 'تم الحفظ محلياً والطباعة المباشرة.'
-                        : 'تم إتمام البيع والطباعة المباشرة.')
+                        ? L10n.current.savedOnThisDeviceAndPrinted
+                        : L10n.current.saleCompletedAndPrinted)
                     : (isOffline
-                        ? 'تم الحفظ محلياً، لكن تعذّرت الطباعة.'
-                        : 'تم إتمام البيع، لكن تعذّرت الطباعة.'),
+                        ? L10n.current.savedOnThisDeviceButPrintingFailed
+                        : L10n.current.saleCompletedButPrintingFailed),
               ),
             ),
           );
@@ -645,8 +647,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               'POS payment dialog: handled failure', error, stackTrace);
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('تم الحفظ، لكن حدث خطأ أثناء الطباعة.'),
+            SnackBar(
+              content: Text(L10n.current.savedButSomethingWentWrongWhilePrinting),
             ),
           );
         }
@@ -668,8 +670,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تم حفظ الفاتورة، لكن تعذّر عرض الإيصال.'),
+          SnackBar(
+            content: Text(L10n.current.invoiceSavedButTheReceiptCouldNotBeShown),
           ),
         );
       }
@@ -816,7 +818,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         ],
         Row(
           children: <Widget>[
-            Text('الدفع', style: theme.textTheme.titleLarge),
+            Text(L10n.current.payment, style: theme.textTheme.titleLarge),
             const Spacer(),
             IconButton(
               onPressed:
@@ -831,15 +833,15 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
   Widget _modeSwitch() {
     return SegmentedButton<bool>(
-      segments: const <ButtonSegment<bool>>[
+      segments: <ButtonSegment<bool>>[
         ButtonSegment<bool>(
           value: false,
-          label: Text('دفع'),
+          label: Text(L10n.current.pay),
           icon: Icon(Icons.payments_outlined, size: 16),
         ),
         ButtonSegment<bool>(
           value: true,
-          label: Text('آجل'),
+          label: Text(L10n.current.credit),
           icon: Icon(Icons.schedule, size: 16),
         ),
       ],
@@ -858,9 +860,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
   Widget _paymentsSection(ThemeData theme) {
     if (_isCredit) {
-      return const PosInfoBanner(
+      return PosInfoBanner(
         icon: Icons.info_outline,
-        message: 'سيتم إضافة كامل قيمة الفاتورة إلى رصيد العميل.',
+        message: L10n.current.theFullInvoiceAmountGoesOntoTheCustomerSBalance,
       );
     }
 
@@ -868,7 +870,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text('طرق الدفع', style: theme.textTheme.labelLarge),
+        Text(L10n.current.paymentMethods, style: theme.textTheme.labelLarge),
         const SizedBox(height: 8),
         for (int i = 0; i < _payments.length; i++) ...<Widget>[
           PosPaymentEntryCard(
@@ -885,7 +887,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         TextButton.icon(
           onPressed: _isSubmitting ? null : _addPayment,
           icon: const Icon(Icons.add, size: 18),
-          label: const Text('إضافة طريقة دفع'),
+          label: Text(L10n.current.addAPaymentMethod),
         ),
         const SizedBox(height: 8),
         PosRemainingIndicator(
@@ -920,13 +922,13 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
           children: <Widget>[
             PosErrorBanner(
               message:
-                  'تم تسجيل البيع، لكن تعذّر تحديث بعض البيانات. لا تعِد البيع، أعد التحديث فقط.',
+                  L10n.current.saleRecordedButSomeDataCouldNotBeRefreshedDoNotS,
             ),
             const SizedBox(height: 8),
             AppButton(
               label: _isRefreshingAfterSale
-                  ? 'جارٍ التحديث…'
-                  : 'إعادة تحديث البيانات',
+                  ? L10n.current.refreshing
+                  : L10n.current.refreshTheDataAgain,
               icon: Icons.refresh,
               isLoading: _isRefreshingAfterSale,
               onPressed:
@@ -963,9 +965,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         AppButton(
           label: _windowsLayout
               ? (_printReceipt
-                  ? 'إتمام البيع والطباعة'
-                  : (_isCredit ? 'تسجيل البيع الآجل' : 'دفع'))
-              : 'إتمام البيع',
+                  ? L10n.current.completeSaleAndPrint
+                  : (_isCredit ? L10n.current.recordCreditSale : L10n.current.pay))
+              : L10n.current.completeSale,
           icon: _windowsLayout && _printReceipt
               ? Icons.print_outlined
               : Icons.check_circle_outline,
@@ -1134,31 +1136,31 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
 String posFailureMessageFor(SalesFailureType type) => switch (type) {
       SalesFailureType.network =>
-        'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
+        L10n.current.couldNotReachTheServerCheckYourInternetConnectio,
       SalesFailureType.unauthorized =>
-        'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجددًا.',
-      SalesFailureType.notFound => 'الفاتورة غير موجودة.',
+        L10n.current.theSessionHasExpiredSignInAgain,
+      SalesFailureType.notFound => L10n.current.theInvoiceDoesNotExist,
       SalesFailureType.invalidStatusTransition =>
-        'لا يمكن إتمام العملية في الحالة الحالية.',
-      SalesFailureType.emptySale => 'لا يمكن إتمام بيع بدون بنود.',
-      SalesFailureType.invoiceNumberConflict => 'رقم الفاتورة مستخدم بالفعل.',
+        L10n.current.thisCannotBeDoneInTheCurrentState,
+      SalesFailureType.emptySale => L10n.current.aSaleNeedsAtLeastOneLine,
+      SalesFailureType.invoiceNumberConflict => L10n.current.thatInvoiceNumberIsAlreadyUsed,
       SalesFailureType.customerNotFound =>
-        'البيع الآجل يتطلب اختيار عميل مسجل.',
-      SalesFailureType.branchNotFound => 'الفرع غير متاح. يرجى إعادة اختياره.',
+        L10n.current.aCreditSaleNeedsASavedCustomer,
+      SalesFailureType.branchNotFound => L10n.current.theBranchIsNotAvailablePickItAgain,
       SalesFailureType.productNotFound =>
-        'أحد المنتجات غير متاح. يرجى إزالته وإعادة المحاولة.',
-      SalesFailureType.unitNotFound => 'إحدى الوحدات غير متاحة.',
+        L10n.current.oneOfTheProductsIsNotAvailableRemoveItAndTryAgai,
+      SalesFailureType.unitNotFound => L10n.current.oneOfTheUnitsIsNotAvailable,
       SalesFailureType.insufficientStock =>
-        'الرصيد غير كافٍ. يرجى تقليل الكمية أو تحديث المخزون.',
+        L10n.current.notEnoughStockLowerTheQuantityOrRefreshTheStock,
       SalesFailureType.invalidPayment =>
-        'قيمة الدفع غير صحيحة. يرجى مراجعة المبلغ والطريقة.',
+        L10n.current.thatPaymentIsNotValidCheckTheAmountAndTheMethod,
       SalesFailureType.shiftRequired =>
-        'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
+        L10n.current.cashCannotBeRecordedWithoutAnOpenShiftOpenAShift,
       SalesFailureType.shiftPreviousDayOpen =>
-        'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
+        L10n.current.aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou,
       SalesFailureType.refreshFailed =>
-        'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
+        L10n.current.saleRecordedButTheDataCouldNotBeRefreshedDoNotSe,
       SalesFailureType.invalidResponse =>
-        'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.',
-      SalesFailureType.unknown => 'تعذّر إتمام البيع. يرجى المحاولة مرة أخرى.',
+        L10n.current.couldNotReadTheDataTryAgain,
+      SalesFailureType.unknown => L10n.current.theSaleDidNotGoThroughTryAgain,
     };

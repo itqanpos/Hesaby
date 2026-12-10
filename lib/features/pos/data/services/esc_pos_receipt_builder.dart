@@ -12,6 +12,7 @@ import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/receipt.dart';
 import '../../domain/services/receipt_number_format.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 
 abstract final class EscPosReceiptBuilder {
   static const List<int> _init = <int>[0x1B, 0x40];
@@ -288,19 +289,19 @@ class _Painter {
     final bool hasPrev = r.hasCustomer && (r.previousBalance ?? 0) != 0;
 
     rows.add(_TotalsRow.text(
-      'إجمالي الفاتورة',
+      L10n.current.invoiceTotal,
       _money(r.total),
       emphasized: !hasPrev,
     ));
 
     if (hasPrev) {
       rows.add(_TotalsRow.text(
-        'الرصيد السابق',
+        L10n.current.previousBalance,
         _money(r.previousBalance!.abs()),
       ));
       rows.add(_TotalsRow.divider());
       rows.add(_TotalsRow.text(
-        'المطلوب',
+        L10n.current.due,
         _money(totalOwed),
         emphasized: true,
       ));
@@ -310,7 +311,7 @@ class _Painter {
     if (r.hasPayments) {
       if (r.payments.length == 1) {
         rows.add(_TotalsRow.text(
-          'طريقة الدفع',
+          L10n.current.paymentMethod,
           _methodLabel(r.payments.first.method),
         ));
       } else {
@@ -322,11 +323,11 @@ class _Painter {
         }
       }
     } else {
-      rows.add(_TotalsRow.text('طريقة الدفع', 'آجل'));
+      rows.add(_TotalsRow.text(L10n.current.paymentMethod, L10n.current.credit));
     }
     rows.add(_TotalsRow.divider());
     rows.add(_TotalsRow.text(
-      'المدفوع',
+      L10n.current.paid,
       _money(r.paidAmount),
       emphasized: true,
     ));
@@ -336,19 +337,19 @@ class _Painter {
       final double newBalance = r.newBalance ?? 0;
       if (newBalance > 0) {
         rows.add(_TotalsRow.text(
-          'الرصيد الجديد على العميل',
+          L10n.current.newCustomerBalance,
           _money(newBalance),
           emphasized: true,
         ));
       } else if (newBalance < 0) {
         rows.add(_TotalsRow.text(
-          'الرصيد الجديد (له عندنا)',
+          L10n.current.newBalanceInHisFavour,
           _money(newBalance.abs()),
           emphasized: true,
         ));
       } else {
         rows.add(_TotalsRow.text(
-          'الرصيد الجديد',
+          L10n.current.newBalance,
           _money(0),
           emphasized: true,
         ));
@@ -495,29 +496,29 @@ class _Painter {
 
     if (r.hasTaxNumberToPrint) {
       _gap(2 * _scale);
-      _text('الرقم الضريبي: ${r.companyTaxNumber}',
+      _text(L10n.current.taxNumber(r.companyTaxNumber ?? ''),
           fontSize: _font(14), color: _grey, align: TextAlign.center);
     }
     if (r.hasCommercialRegisterToPrint) {
       _gap(2 * _scale);
-      _text('السجل التجاري: ${r.companyCommercialRegister}',
+      _text(L10n.current.commercialRegister(r.companyCommercialRegister ?? ''),
           fontSize: _font(14), color: _grey, align: TextAlign.center);
     }
 
     _gap(_sectionGap);
-    _chip('فاتورة مبيعات', fontSize: _font(20));
+    _chip(L10n.current.salesInvoice, fontSize: _font(20));
   }
 
   void _meta(Receipt r) {
-    _metaRow('رقم الفاتورة', r.invoiceNumber ?? '—', bold: true);
-    _metaRow('التاريخ', _formatDayAndDate(r.dateTime));
+    _metaRow(L10n.current.invoiceNumber, r.invoiceNumber ?? '—', bold: true);
+    _metaRow(L10n.current.date2, _formatDayAndDate(r.dateTime));
     if (r.cashierName != null && r.cashierName!.trim().isNotEmpty) {
-      _metaRow('الكاشير', r.cashierName!);
+      _metaRow(L10n.current.cashier, r.cashierName!);
     }
     if (r.hasCustomer) {
-      _metaRow('العميل', r.customerName!);
-      if (r.hasCustomerAddress) _metaRow('عنوان العميل', r.customerAddress!);
-      if (r.hasCustomerPhone) _metaRow('هاتف العميل', r.customerPhone!);
+      _metaRow(L10n.current.customer2, r.customerName!);
+      if (r.hasCustomerAddress) _metaRow(L10n.current.customerAddress, r.customerAddress!);
+      if (r.hasCustomerPhone) _metaRow(L10n.current.customerPhone, r.customerPhone!);
     }
   }
 
@@ -537,11 +538,11 @@ class _Painter {
 
     _row(
       cells: <_Cell>[
-        _Cell('م', width: colNumW, bold: true, align: TextAlign.center),
-        _Cell('الصنف', width: colNameW, bold: true, align: TextAlign.right),
-        _Cell('الكمية', width: colQtyW, bold: true, align: TextAlign.center),
-        _Cell('السعر', width: colPriceW, bold: true, align: TextAlign.center),
-        _Cell('الإجمالي',
+        _Cell(L10n.current.text, width: colNumW, bold: true, align: TextAlign.center),
+        _Cell(L10n.current.item, width: colNameW, bold: true, align: TextAlign.right),
+        _Cell(L10n.current.quantity, width: colQtyW, bold: true, align: TextAlign.center),
+        _Cell(L10n.current.price, width: colPriceW, bold: true, align: TextAlign.center),
+        _Cell(L10n.current.total,
             width: colTotalW, bold: true, align: TextAlign.center),
       ],
       fontSize: _font(15),
@@ -571,7 +572,7 @@ class _Painter {
     _row(
       cells: <_Cell>[
         _Cell('', width: colNumW, align: TextAlign.center),
-        _Cell('المجموع الفرعي',
+        _Cell(L10n.current.subtotal,
             width: colNameW, bold: true, align: TextAlign.right),
         _Cell(_qty(totalQuantity), width: colQtyW, align: TextAlign.center),
         _Cell('', width: colPriceW, align: TextAlign.center),
@@ -587,7 +588,7 @@ class _Painter {
       _row(
         cells: <_Cell>[
           _Cell('', width: colNumW, align: TextAlign.center),
-          _Cell('الخصم', width: colNameW, bold: true, align: TextAlign.right),
+          _Cell(L10n.current.discount, width: colNameW, bold: true, align: TextAlign.right),
           _Cell('', width: colQtyW, align: TextAlign.center),
           _Cell('', width: colPriceW, align: TextAlign.center),
           _Cell('- ${_money(r.discount)}',
@@ -603,7 +604,7 @@ class _Painter {
       _row(
         cells: <_Cell>[
           _Cell('', width: colNumW, align: TextAlign.center),
-          _Cell('الضريبة',
+          _Cell(L10n.current.tax,
               width: colNameW, bold: true, align: TextAlign.right),
           _Cell('', width: colQtyW, align: TextAlign.center),
           _Cell('', width: colPriceW, align: TextAlign.center),
@@ -787,7 +788,7 @@ class _Painter {
           height: 1.15,
         ),
       ),
-      textDirection: TextDirection.rtl,
+      textDirection: L10n.current.direction,
       textAlign: align,
     );
     painter.layout(maxWidth: maxWidth ?? _contentWidth);
@@ -798,14 +799,14 @@ class _Painter {
       ReceiptNumberFormat.money(value, currency: _currencyLabel);
   static String _qty(double value) => ReceiptNumberFormat.quantity(value);
 
-  static const List<String> _days = <String>[
-    'الإثنين',
-    'الثلاثاء',
-    'الأربعاء',
-    'الخميس',
-    'الجمعة',
-    'السبت',
-    'الأحد'
+  static List<String> get _days => <String>[
+    L10n.current.monday,
+    L10n.current.tuesday,
+    L10n.current.wednesday,
+    L10n.current.thursday,
+    L10n.current.friday,
+    L10n.current.saturday,
+    L10n.current.sunday
   ];
 
   static String _formatDayAndDate(DateTime value) {
@@ -816,24 +817,24 @@ class _Painter {
     final String d = l.day.toString().padLeft(2, '0');
     final int h24 = l.hour;
     final int h12 = h24 == 0 ? 12 : (h24 > 12 ? h24 - 12 : h24);
-    final String ampm = h24 >= 12 ? 'م' : 'ص';
+    final String ampm = h24 >= 12 ? L10n.current.text : L10n.current.am;
     final String hh = h12.toString().padLeft(2, '0');
     final String mm = l.minute.toString().padLeft(2, '0');
-    return '$day، $y/$m/$d — $hh:$mm $ampm';
+    return L10n.current.text2(day, y, m, d, hh, mm, ampm);
   }
 
   static String _methodLabel(String method) => switch (method) {
-        'cash' => 'نقدي',
-        'card' => 'بطاقة',
+        'cash' => L10n.current.cash,
+        'card' => L10n.current.card,
         'instapay' => 'InstaPay',
-        'bank_transfer' => 'تحويل بنكي',
-        _ => 'أخرى',
+        'bank_transfer' => L10n.current.bankTransfer,
+        _ => L10n.current.other,
       };
 
   static String _footerText(Receipt r) {
     final String? custom = r.footer;
     if (custom != null && custom.trim().isNotEmpty) return custom.trim();
-    return 'شكرًا لتعاملكم معنا';
+    return L10n.current.thankYouForShoppingWithUs;
   }
 }
 

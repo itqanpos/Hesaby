@@ -13,12 +13,13 @@ import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// Opens the POS unit selector sheet for [product].
 ///
 /// The sheet lets the cashier pick a unit (default or an additional one
 /// registered in `product_units`), a quantity, and a unit price within the
-/// product's allowed range. Tapping "إضافة إلى السلة" adds one line to the
+/// product's allowed range. Tapping L10n.current.addToCart adds one line to the
 /// cart.
 ///
 /// Returns `true` when a line was added, `false` or `null` otherwise.
@@ -354,7 +355,7 @@ class _PosUnitSelectorSheetState
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: <Widget>[
                         // ---- unit ----
-                        Text('الوحدة',
+                        Text(L10n.current.unit,
                             style: theme.textTheme.labelLarge),
                         const SizedBox(height: 6),
                         DropdownButtonFormField<String>(
@@ -386,7 +387,7 @@ class _PosUnitSelectorSheetState
                         const SizedBox(height: 16),
 
                         // ---- quantity ----
-                        Text('الكمية',
+                        Text(L10n.current.quantity,
                             style: theme.textTheme.labelLarge),
                         const SizedBox(height: 6),
                         Row(
@@ -440,7 +441,7 @@ class _PosUnitSelectorSheetState
                         const SizedBox(height: 16),
 
                         // ---- price ----
-                        Text('سعر الوحدة',
+                        Text(L10n.current.unitPrice,
                             style: theme.textTheme.labelLarge),
                         const SizedBox(height: 6),
                         TextField(
@@ -465,17 +466,17 @@ class _PosUnitSelectorSheetState
                             suffixText: '${AppFormatters.currencySymbol}',
                             errorText: priceValid
                                 ? null
-                                : 'السعر خارج النطاق المسموح.',
+                                : L10n.current.thePriceIsOutOfTheAllowedRange,
                           ),
                           onChanged: (String _) => setState(() {}),
                         ),
                         if (minPrice != null || maxPrice != null) ...<Widget>[
                           const SizedBox(height: 6),
                           Text(
-                            'النطاق المسموح: '
-                            '${minPrice == null ? '—' : _money.format(minPrice)} '
-                            '– '
-                            '${maxPrice == null ? '—' : _money.format(maxPrice)}',
+                            L10n.current.allowedRange2(
+                              '${minPrice == null ? '—' : _money.format(minPrice)} – '
+                              '${maxPrice == null ? '—' : _money.format(maxPrice)}',
+                            ),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: priceValid
                                   ? scheme.onSurfaceVariant
@@ -489,7 +490,7 @@ class _PosUnitSelectorSheetState
                         // ---- line total ----
                         Row(
                           children: <Widget>[
-                            Text('الإجمالي',
+                            Text(L10n.current.total,
                                 style: theme.textTheme.titleMedium),
                             const Spacer(),
                             Text(
@@ -512,7 +513,7 @@ class _PosUnitSelectorSheetState
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     child: AppButton(
-                      label: 'إضافة إلى السلة',
+                      label: L10n.current.addToCart,
                       icon: Icons.add_shopping_cart,
                       expanded: true,
                       size: AppButtonSize.large,

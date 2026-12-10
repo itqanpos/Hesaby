@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// A single line in the POS cart — **single row layout**.
 class PosCartLineTile extends ConsumerStatefulWidget {
@@ -137,14 +138,14 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     if (parsed == null || parsed <= 0) {
       _resetQuantity();
       if (mounted) {
-        setState(() => _quantityError = 'رقم غير صحيح');
+        setState(() => _quantityError = L10n.current.invalidNumber);
         // A red border alone says nothing: say what is wrong, and put the old
         // quantity back so the cashier sees what the line actually holds.
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
-              content: Text('الكمية يجب أن تكون أكبر من صفر.'),
+            SnackBar(
+              content: Text(L10n.current.theQuantityHasToBeMoreThanZero),
             ),
           );
       }
@@ -157,8 +158,8 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       if (mounted) {
         setState(() {
           _quantityError = available != null
-              ? 'المتاح ${_formatQuantity(available)}'
-              : 'كمية مرفوضة';
+              ? L10n.current.available(_formatQuantity(available))
+              : L10n.current.quantityRejected;
         });
 
         ScaffoldMessenger.of(context)
@@ -167,8 +168,8 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
             SnackBar(
               content: Text(
                 available != null
-                    ? 'عذراً، الكمية المتاحة هي ${_formatQuantity(available)} فقط.'
-                    : 'الكمية المطلوبة غير متاحة.',
+                    ? L10n.current.onlyIsAvailable(_formatQuantity(available))
+                    : L10n.current.thatQuantityIsNotAvailable,
               ),
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
@@ -196,15 +197,15 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     if (parsed == null || parsed < 0) {
       _resetPrice();
       if (mounted) {
-        setState(() => _priceError = 'رقم غير صحيح');
+        setState(() => _priceError = L10n.current.invalidNumber);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
               content: Text(
                 parsed != null && parsed < 0
-                    ? 'السعر لا يمكن أن يكون سالباً.'
-                    : 'أدخل سعراً صحيحاً.',
+                    ? L10n.current.thePriceCannotBeNegative
+                    : L10n.current.enterAValidPrice,
               ),
             ),
           );
@@ -214,7 +215,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
 
     final bool accepted = widget.onSetPrice(parsed);
     if (!accepted) {
-      if (mounted) setState(() => _priceError = 'خارج النطاق');
+      if (mounted) setState(() => _priceError = L10n.current.outOfRange);
       _priceController.text = _formatNumber(widget.line.unitPrice);
       return;
     }
@@ -300,15 +301,10 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    _priceError != null
-                        ? 'النطاق المسموح: '
-                            '${line.minSellingPrice == null ? '—' : _money.format(line.minSellingPrice!)}'
-                            ' – '
-                            '${line.maxSellingPrice == null ? '—' : _money.format(line.maxSellingPrice!)}'
-                        : 'النطاق المسموح: '
-                            '${line.minSellingPrice == null ? '—' : _money.format(line.minSellingPrice!)}'
-                            ' – '
-                            '${line.maxSellingPrice == null ? '—' : _money.format(line.maxSellingPrice!)}',
+                    L10n.current.allowedRange2(
+                          '${line.minSellingPrice == null ? '—' : _money.format(line.minSellingPrice!)} – '
+                          '${line.maxSellingPrice == null ? '—' : _money.format(line.maxSellingPrice!)}',
+                        ),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: _priceError != null
                           ? scheme.error
@@ -391,7 +387,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
               ),
 
               _IconTap(
-                tooltip: 'حذف من السلة',
+                tooltip: L10n.current.removeFromCart,
                 icon: Icons.close,
                 onTap: widget.onRemove,
               ),

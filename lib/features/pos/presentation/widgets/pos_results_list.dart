@@ -20,6 +20,7 @@ import '../dialogs/pos_unit_quick_add_sheet.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// ✅ Provider: مخزون كل المنتجات في الفرع الحالي (مفتاح = productId)
 final posStockMapProvider = FutureProvider.family<Map<String, double>, String>(
@@ -73,19 +74,19 @@ class PosResultsList extends ConsumerWidget {
     return results.when(
       loading: () => const AppLoader(),
       error: (Object _, StackTrace __) => AppErrorView(
-        title: 'تعذّر تحميل المنتجات',
-        message: 'حدث خطأ أثناء تحميل قائمة المنتجات.',
-        retryLabel: 'إعادة المحاولة',
+        title: L10n.current.couldNotLoadTheProducts,
+        message: L10n.current.somethingWentWrongWhileLoadingTheProductList,
+        retryLabel: L10n.current.tryAgain,
         onRetry: () => ref.invalidate(productsProvider),
       ),
       data: (List<Product> products) {
         if (products.isEmpty) {
           return AppEmptyView(
             icon: search.isEmpty ? Icons.search : Icons.search_off_outlined,
-            title: search.isEmpty ? 'ابحث عن منتج' : 'لا نتائج',
+            title: search.isEmpty ? L10n.current.searchForAProduct : L10n.current.noResults,
             message: search.isEmpty
-                ? 'اكتب اسم المنتج أو الكود أو امسح الباركود.'
-                : 'لم يتم العثور على منتج مطابق.',
+                ? L10n.current.typeTheProductNameOrCodeOrScanTheBarcode
+                : L10n.current.noMatchingProductFound,
           );
         }
 
@@ -170,10 +171,12 @@ class PosResultsList extends ConsumerWidget {
         _show(
           context,
           stock <= 0
-              ? 'لا يوجد مخزون متاح من «${product.name}».'
-              : 'الكمية المتاحة من «${product.name}» هي '
-                  '${_formatQty(stock)} فقط. '
-                  'لديك بالفعل ${_formatQty(currentQty)} في السلة.',
+              ? L10n.current.noStockLeftFor(product.name)
+              : L10n.current.onlyAvailableAndYouAlreadyHaveInTheCart(
+                  product.name,
+                  _formatQty(stock),
+                  _formatQty(currentQty),
+                ),
           isError: true,
         );
         return;
@@ -199,29 +202,29 @@ class PosResultsList extends ConsumerWidget {
       case PosQuickAddResult.success:
         ref.read(posSearchProvider.notifier).clear();
       case PosQuickAddResult.noBranch:
-        _show(context, 'اختر الفرع أولاً قبل إضافة المنتجات.',
+        _show(context, L10n.current.chooseTheBranchBeforeAddingProducts,
             isError: true);
       case PosQuickAddResult.unitsNotLoaded:
-        _show(context, 'جاري تحميل بيانات الوحدات، حاول مرة أخرى.',
+        _show(context, L10n.current.theUnitsAreStillLoadingTryAgain,
             isError: true);
       case PosQuickAddResult.noDefaultUnit:
-        _show(context, 'تعذّر تحديد الوحدة الافتراضية لهذا المنتج.',
+        _show(context, L10n.current.couldNotWorkOutTheDefaultUnitForThisProduct,
             isError: true);
       case PosQuickAddResult.rejected:
         if (stock != null) {
           _show(
             context,
             stock <= 0
-                ? 'لا يوجد مخزون متاح من «${product.name}».'
-                : 'الكمية المتاحة من «${product.name}» هي '
-                    '${_formatQty(stock)} فقط.',
+                ? L10n.current.noStockLeftFor(product.name)
+                : L10n.current.onlyAvailable(product.name, _formatQty(stock)),
             isError: true,
           );
         } else {
           _show(
             context,
-            'تعذّرت إضافة «${product.name}». '
-                'قد تكون الكمية غير كافية أو السعر خارج النطاق المسموح.',
+            L10n.current.couldNotAddTheQuantityMayNotBeEnoughOrThePriceIs(
+              product.name,
+            ),
             isError: true,
           );
         }
@@ -319,12 +322,12 @@ class _StockBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color bg, Color fg, String label) = stock <= 0
-        ? (const Color(0xFFFFEBEE), const Color(0xFFC62828), 'نفد')
+        ? (Color(0xFFFFEBEE), const Color(0xFFC62828), L10n.current.out)
         : stock <= 10
             ? (const Color(0xFFFFF3E0), const Color(0xFFE65100),
-                '${_formatQty(stock)} متبقٍ')
+                L10n.current.left(_formatQty(stock)))
             : (const Color(0xFFE8F5E9), const Color(0xFF2E7D32),
-                '${_formatQty(stock)} متاح');
+                L10n.current.available3(_formatQty(stock)));
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

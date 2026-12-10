@@ -8,6 +8,7 @@ import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../state/pos_providers.dart';
 import 'pos_cart_line_tile.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// The list of lines currently in the POS cart.
 ///
@@ -30,10 +31,10 @@ class PosCartList extends ConsumerWidget {
     final PosCart cart = ref.watch(posCartProvider);
 
     if (cart.isEmpty) {
-      return const AppEmptyView(
+      return AppEmptyView(
         icon: Icons.shopping_cart_outlined,
-        title: 'السلة فارغة',
-        message: 'ابحث عن منتج أو امسح الباركود لإضافته.',
+        title: L10n.current.theCartIsEmpty,
+        message: L10n.current.searchForAProductOrScanItsBarcodeToAddIt,
       );
     }
 

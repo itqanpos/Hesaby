@@ -10,6 +10,7 @@ import '../widgets/pos_cart_list.dart';
 import '../widgets/pos_customer_bar.dart';
 import '../widgets/pos_results_list.dart';
 import '../widgets/pos_search_field.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// POS layout for mobile screens (width < 600 dp).
 ///
@@ -57,12 +58,12 @@ class _SplitView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _SectionLabel(
           icon: Icons.search,
-          label: 'نتائج البحث',
+          label: L10n.current.searchResults,
           tone: _LabelTone.accent,
         ),
         // ⬇️ compact: true — قائمة خطية بدون كروت على الهاتف
@@ -73,7 +74,7 @@ class _SplitView extends StatelessWidget {
         _ThinDivider(),
         _SectionLabel(
           icon: Icons.shopping_cart_outlined,
-          label: 'السلة',
+          label: L10n.current.cart,
           tone: _LabelTone.neutral,
         ),
         Flexible(

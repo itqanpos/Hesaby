@@ -8,11 +8,12 @@ import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../state/pos_providers.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// Compact bar showing the customer attached to the POS cart.
 ///
 /// Behaviour:
-/// * Default: "عميل نقدي" + a "تغيير" button that opens a picker.
+/// * Default: L10n.current.cashCustomer + a L10n.current.change button that opens a picker.
 /// * With a customer attached: name (and outstanding balance when > 0)
 ///   plus a small clear button that reverts to a cash sale.
 ///
@@ -66,8 +67,8 @@ class PosCustomerBar extends ConsumerWidget {
                     children: <Widget>[
                       Text(
                         hasCustomer
-                            ? (cart.customerName ?? 'عميل')
-                            : 'عميل نقدي',
+                            ? (cart.customerName ?? L10n.current.customer)
+                            : L10n.current.cashCustomer,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -87,7 +88,7 @@ class PosCustomerBar extends ConsumerWidget {
                 ),
                 if (hasCustomer)
                   IconButton(
-                    tooltip: 'إزالة العميل',
+                    tooltip: L10n.current.removeCustomer,
                     icon: const Icon(Icons.close, size: 20),
                     onPressed: () =>
                         ref.read(posCartProvider.notifier).clearCustomer(),
@@ -97,7 +98,7 @@ class PosCustomerBar extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        'تغيير',
+                        L10n.current.change,
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: scheme.primary,
                           fontWeight: FontWeight.w700,
@@ -203,7 +204,7 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
               child: Row(
                 children: <Widget>[
                   Text(
-                    'اختيار العميل',
+                    L10n.current.chooseACustomer,
                     style: theme.textTheme.titleLarge,
                   ),
                   const Spacer(),
@@ -220,7 +221,7 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
                 controller: _controller,
                 autofocus: true,
                 decoration: InputDecoration(
-                  hintText: 'ابحث بالاسم أو الهاتف أو الكود...',
+                  hintText: L10n.current.searchByNamePhoneOrCode,
                   prefixIcon: const Icon(Icons.search),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -239,7 +240,7 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      'تعذّر تحميل العملاء. حاول مرة أخرى.',
+                      L10n.current.couldNotLoadTheCustomersTryAgain,
                       style: theme.textTheme.bodyMedium,
                       textAlign: TextAlign.center,
                     ),
@@ -253,8 +254,8 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
                         padding: const EdgeInsets.all(24),
                         child: Text(
                           _query.trim().isEmpty
-                              ? 'لا يوجد عملاء مسجلون بعد.'
-                              : 'لا يوجد عميل مطابق للبحث.',
+                              ? L10n.current.noCustomersYet
+                              : L10n.current.noCustomerMatchesThatSearch,
                           style: theme.textTheme.bodyMedium,
                           textAlign: TextAlign.center,
                         ),

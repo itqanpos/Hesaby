@@ -15,6 +15,7 @@ import '../../data/services/esc_pos_receipt_builder.dart';
 import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
 import '../../domain/entities/receipt.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// Live WYSIWYG preview of the thermal receipt.
 class ThermalReceiptPreview extends ConsumerStatefulWidget {
@@ -160,9 +161,9 @@ class _ThermalReceiptPreviewState
 
             final Uint8List? bytes = snap.data;
             if (bytes == null) {
-              return const SizedBox(
+              return SizedBox(
                 height: 140,
-                child: Center(child: Text('تعذّر تحميل المعاينة.')),
+                child: Center(child: Text(L10n.current.couldNotLoadThePreview)),
               );
             }
 
@@ -208,7 +209,7 @@ class _ReceiptViewer extends StatelessWidget {
         Row(
           children: <Widget>[
             IconButton(
-              tooltip: 'تصغير',
+              tooltip: L10n.current.zoomOut,
               onPressed: zoom <= 1.0 ? null : onZoomOut,
               icon: const Icon(Icons.zoom_out),
             ),
@@ -220,7 +221,7 @@ class _ReceiptViewer extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'تكبير',
+              tooltip: L10n.current.zoomIn,
               onPressed: zoom >= 2.0 ? null : onZoomIn,
               icon: const Icon(Icons.zoom_in),
             ),

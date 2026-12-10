@@ -1,6 +1,7 @@
 // lib/features/pos/presentation/dialogs/pos_payment_entry.dart
 
 import 'package:flutter/material.dart';
+import '../../../../l10n/app_localizations.dart';
 
 abstract final class PosPaymentMethod {
   static const String cash = 'cash';
@@ -18,11 +19,11 @@ abstract final class PosPaymentMethod {
   ];
 
   static String label(String method) => switch (method) {
-        cash => 'نقدي',
-        card => 'بطاقة',
+        cash => L10n.current.cash,
+        card => L10n.current.card,
         instapay => 'InstaPay',
-        bankTransfer => 'تحويل بنكي',
-        _ => 'أخرى',
+        bankTransfer => L10n.current.bankTransfer,
+        _ => L10n.current.other,
       };
 
   static IconData icon(String method) => switch (method) {

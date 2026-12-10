@@ -3,12 +3,14 @@
 import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
+import 'package:flutter/widgets.dart' show TextDirection;
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/printing/pdf_shared_components.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/receipt.dart';
 import '../../domain/services/receipt_number_format.dart';
+import '../../../../l10n/app_localizations.dart';
 
 enum ReceiptPaperSize { mm58, mm80, a4 }
 
@@ -59,7 +61,9 @@ abstract final class PdfReceiptBuilder {
       pw.Page(
         pageFormat: pageFormat,
         margin: pw.EdgeInsets.all(padding),
-        textDirection: pw.TextDirection.rtl,
+        textDirection: L10n.current.direction == TextDirection.rtl
+            ? pw.TextDirection.rtl
+            : pw.TextDirection.ltr,
         build: (pw.Context context) => pw.Container(
           color: PdfColors.white,
           child: pw.Column(
@@ -92,7 +96,7 @@ abstract final class PdfReceiptBuilder {
 
     return <pw.Widget>[
       PdfSharedHeader.build(
-        title: 'فاتورة مبيعات',
+        title: L10n.current.salesInvoice,
         companyName: receipt.companyName,
         branchName: receipt.branchName,
         address: receipt.companyAddress,
@@ -131,18 +135,18 @@ abstract final class PdfReceiptBuilder {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: <pw.Widget>[
-        _metaRow('رقم الفاتورة', receipt.invoiceNumber ?? '—', s, style,
+        _metaRow(L10n.current.invoiceNumber, receipt.invoiceNumber ?? '—', s, style,
             emphasized: true),
-        _metaRow('التاريخ', PdfSharedFormat.dayDate(receipt.dateTime), s, style),
+        _metaRow(L10n.current.date2, PdfSharedFormat.dayDate(receipt.dateTime), s, style),
         if (receipt.cashierName != null &&
             receipt.cashierName!.trim().isNotEmpty)
-          _metaRow('الكاشير', receipt.cashierName!, s, style),
+          _metaRow(L10n.current.cashier, receipt.cashierName!, s, style),
         if (receipt.hasCustomer) ...<pw.Widget>[
-          _metaRow('العميل', receipt.customerName!, s, style),
+          _metaRow(L10n.current.customer2, receipt.customerName!, s, style),
           if (receipt.hasCustomerAddress)
-            _metaRow('عنوان العميل', receipt.customerAddress!, s, style),
+            _metaRow(L10n.current.customerAddress, receipt.customerAddress!, s, style),
           if (receipt.hasCustomerPhone)
-            _metaRow('هاتف العميل', receipt.customerPhone!, s, style),
+            _metaRow(L10n.current.customerPhone, receipt.customerPhone!, s, style),
         ],
       ],
     );
@@ -214,30 +218,30 @@ abstract final class PdfReceiptBuilder {
       pw.TableRow(
         decoration: PdfSharedTable.headerDecoration,
         children: <pw.Widget>[
-          _cell('الإجمالي',
+          _cell(L10n.current.total,
               fontSize: s.tableHeader,
               emphasized: true,
               center: true,
               s: s,
               style: style),
-          _cell('السعر',
+          _cell(L10n.current.price,
               fontSize: s.tableHeader,
               emphasized: true,
               center: true,
               s: s,
               style: style),
-          _cell('الكمية',
+          _cell(L10n.current.quantity,
               fontSize: s.tableHeader,
               emphasized: true,
               center: true,
               s: s,
               style: style),
-          _cell('الصنف',
+          _cell(L10n.current.item,
               fontSize: s.tableHeader,
               emphasized: true,
               s: s,
               style: style),
-          _cell('م',
+          _cell(L10n.current.text,
               fontSize: s.tableHeader,
               emphasized: true,
               center: true,
@@ -285,7 +289,7 @@ abstract final class PdfReceiptBuilder {
         _cell('', fontSize: s.tableRow, s: s, style: style),
         _cell(PdfSharedFormat.quantity(totalQuantity),
             fontSize: s.tableRow, center: true, s: s, style: style),
-        _cell('المجموع الفرعي',
+        _cell(L10n.current.subtotal,
             fontSize: s.tableRow, emphasized: true, s: s, style: style),
         _cell('', fontSize: s.tableRow, s: s, style: style),
       ],
@@ -293,11 +297,11 @@ abstract final class PdfReceiptBuilder {
 
     if (receipt.hasDiscountToPrint) {
       rows.add(_summaryRow(
-          'الخصم', '- ${_money(receipt.discount, receipt)}', s, style));
+          L10n.current.discount, '- ${_money(receipt.discount, receipt)}', s, style));
     }
     if (receipt.hasTaxToPrint) {
       rows.add(
-          _summaryRow('الضريبة', _money(receipt.taxAmount, receipt), s, style));
+          _summaryRow(L10n.current.tax, _money(receipt.taxAmount, receipt), s, style));
     }
 
     return pw.Table(
@@ -356,7 +360,7 @@ abstract final class PdfReceiptBuilder {
     final List<pw.Widget> children = <pw.Widget>[];
 
     children.add(_pdfRow(
-      'إجمالي الفاتورة',
+      L10n.current.invoiceTotal,
       _money(receipt.total, receipt),
       s,
       style,
@@ -365,14 +369,14 @@ abstract final class PdfReceiptBuilder {
 
     if (hasPrev) {
       children.add(_pdfRow(
-        'الرصيد السابق',
+        L10n.current.previousBalance,
         _money(receipt.previousBalance!.abs(), receipt),
         s,
         style,
       ));
       children.add(_pdfDivider(s));
       children.add(_pdfRow(
-        'المطلوب',
+        L10n.current.due,
         _money(totalOwed, receipt),
         s,
         style,
@@ -385,7 +389,7 @@ abstract final class PdfReceiptBuilder {
     if (receipt.hasPayments) {
       if (receipt.payments.length == 1) {
         children.add(_pdfRow(
-          'طريقة الدفع',
+          L10n.current.paymentMethod,
           _methodLabel(receipt.payments.first.method),
           s,
           style,
@@ -402,8 +406,8 @@ abstract final class PdfReceiptBuilder {
       }
     } else {
       children.add(_pdfRow(
-        'طريقة الدفع',
-        'آجل',
+        L10n.current.paymentMethod,
+        L10n.current.credit,
         s,
         style,
       ));
@@ -412,7 +416,7 @@ abstract final class PdfReceiptBuilder {
     children.add(_pdfDivider(s));
 
     children.add(_pdfRow(
-      'المدفوع',
+      L10n.current.paid,
       _money(receipt.paidAmount, receipt),
       s,
       style,
@@ -424,13 +428,13 @@ abstract final class PdfReceiptBuilder {
       final String label;
       final String value;
       if (newBalance > 0) {
-        label = 'الرصيد الجديد على العميل';
+        label = L10n.current.newCustomerBalance;
         value = _money(newBalance, receipt);
       } else if (newBalance < 0) {
-        label = 'الرصيد الجديد (له عندنا)';
+        label = L10n.current.newBalanceInHisFavour;
         value = _money(newBalance.abs(), receipt);
       } else {
-        label = 'الرصيد الجديد';
+        label = L10n.current.newBalance;
         value = _money(0, receipt);
       }
       children.add(_pdfRow(label, value, s, style, emphasized: true));
@@ -536,11 +540,11 @@ abstract final class PdfReceiptBuilder {
       ReceiptNumberFormat.money(value, currency: '');
 
   static String _methodLabel(String method) => switch (method) {
-        'cash' => 'نقدي',
-        'card' => 'بطاقة',
+        'cash' => L10n.current.cash,
+        'card' => L10n.current.card,
         'instapay' => 'InstaPay',
-        'bank_transfer' => 'تحويل بنكي',
-        _ => 'أخرى',
+        'bank_transfer' => L10n.current.bankTransfer,
+        _ => L10n.current.other,
       };
 }
 

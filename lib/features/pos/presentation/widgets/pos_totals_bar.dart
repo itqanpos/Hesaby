@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class PosTotalsBar extends ConsumerWidget {
   const PosTotalsBar({super.key});
@@ -31,13 +32,13 @@ class PosTotalsBar extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           _TotalsRow(
-            label: 'الأصناف',
+            label: L10n.current.items2,
             value: totals.lineCount.toString(),
             theme: theme,
           ),
           const SizedBox(height: 6),
           _TotalsRow(
-            label: 'الإجمالي',
+            label: L10n.current.total,
             value: _money.format(totals.subtotal),
             theme: theme,
           ),
@@ -56,7 +57,7 @@ class PosTotalsBar extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'الخصم أكبر من الإجمالي (${_money.format(totals.subtotal)}).',
+                L10n.current.theDiscountIsLargerThanTheTotal2(_money.format(totals.subtotal)),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.error,
                 ),
@@ -65,7 +66,7 @@ class PosTotalsBar extends ConsumerWidget {
             ),
           const Divider(height: 24),
           _TotalsRow(
-            label: 'الصافي',
+            label: L10n.current.net,
             value: _money.format(totals.total),
             theme: theme,
             emphasized: true,
@@ -174,7 +175,7 @@ class _DiscountRowState extends State<_DiscountRow> {
 
     return Row(
       children: <Widget>[
-        SizedBox(width: 76, child: Text('الخصم', style: theme.textTheme.bodyMedium)),
+        SizedBox(width: 76, child: Text(L10n.current.discount, style: theme.textTheme.bodyMedium)),
         const Spacer(),
         SizedBox(
           width: 110,
