@@ -174,13 +174,36 @@ class ProductUnitsNotifier extends FamilyAsyncNotifier<List<ProductUnit>, String
   Future<List<ProductUnit>> build(String productId) async {
     return ref.read(productRepositoryProvider).listProductUnits(productId);
   }
-  Future<ProductUnit> addProductUnit({required String unitId, required double conversionFactor}) async {
-    final ProductUnit created = await ref.read(productRepositoryProvider).addProductUnit(productId: arg, unitId: unitId, conversionFactor: conversionFactor);
+  Future<ProductUnit> addProductUnit({
+    required String unitId,
+    required double conversionFactor,
+    double? sellingPrice,
+  }) async {
+    final ProductUnit created = await ref
+        .read(productRepositoryProvider)
+        .addProductUnit(
+          productId: arg,
+          unitId: unitId,
+          conversionFactor: conversionFactor,
+          sellingPrice: sellingPrice,
+        );
     await _reload();
     return created;
   }
-  Future<ProductUnit> updateProductUnit({required String productUnitId, required double conversionFactor}) async {
-    final ProductUnit updated = await ref.read(productRepositoryProvider).updateProductUnit(productUnitId: productUnitId, conversionFactor: conversionFactor);
+  Future<ProductUnit> updateProductUnit({
+    required String productUnitId,
+    required double conversionFactor,
+    double? sellingPrice,
+    bool clearSellingPrice = false,
+  }) async {
+    final ProductUnit updated = await ref
+        .read(productRepositoryProvider)
+        .updateProductUnit(
+          productUnitId: productUnitId,
+          conversionFactor: conversionFactor,
+          sellingPrice: sellingPrice,
+          clearSellingPrice: clearSellingPrice,
+        );
     await _reload();
     return updated;
   }
