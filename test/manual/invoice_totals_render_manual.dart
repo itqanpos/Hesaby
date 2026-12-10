@@ -73,40 +73,55 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(430, 1400));
     tester.view.devicePixelRatio = 1.0;
 
-    final List<Sale> sales = <Sale>[
-      _sale(
-        invoiceNumber: 'INV-2026-0127',
-        total: 82.35,
-        paidAmount: 82.35,
-        previousBalance: 0,
-        totalRequired: 82.35,
-        paidAtSale: 82.35,
-        newBalance: 0,
+    // Payments come from sale_payments in the app; the card prints «آجل» only
+    // when a sale really has none. Every fixture here is a paid sale, so each
+    // one carries the payment rows the database holds for it.
+    final List<(Sale, List<SalePayment>)> rows = <(Sale, List<SalePayment>)>[
+      (
+        _sale(
+          invoiceNumber: 'INV-2026-0127',
+          total: 82.35,
+          paidAmount: 82.35,
+          previousBalance: 0,
+          totalRequired: 82.35,
+          paidAtSale: 82.35,
+          newBalance: 0,
+        ),
+        <SalePayment>[const SalePayment(amount: 82.35, method: 'cash')],
       ),
-      _sale(
-        invoiceNumber: 'INV-2026-0126',
-        total: 85.73,
-        paidAmount: 85.73,
-        previousBalance: 32.35,
-        totalRequired: 118.08,
-        paidAtSale: 85.73,
-        newBalance: 32.35,
+      (
+        _sale(
+          invoiceNumber: 'INV-2026-0126',
+          total: 85.73,
+          paidAmount: 85.73,
+          previousBalance: 32.35,
+          totalRequired: 118.08,
+          paidAtSale: 85.73,
+          newBalance: 32.35,
+        ),
+        <SalePayment>[const SalePayment(amount: 85.73, method: 'cash')],
       ),
-      _sale(
-        invoiceNumber: 'INV-2026-0100',
-        total: 82.35,
-        paidAmount: 50,
-        frozen: false,
+      (
+        _sale(
+          invoiceNumber: 'INV-2026-0100',
+          total: 82.35,
+          paidAmount: 50,
+          frozen: false,
+        ),
+        <SalePayment>[const SalePayment(amount: 50, method: 'cash')],
       ),
-      _sale(
-        invoiceNumber: 'INV-2026-0128',
-        total: 85.73,
-        paidAmount: 85.73,
-        previousBalance: 0,
-        totalRequired: 85.73,
-        paidAtSale: 85.73,
-        newBalance: 0,
-        customerId: null,
+      (
+        _sale(
+          invoiceNumber: 'INV-2026-0128',
+          total: 85.73,
+          paidAmount: 85.73,
+          previousBalance: 0,
+          totalRequired: 85.73,
+          paidAtSale: 85.73,
+          newBalance: 0,
+          customerId: null,
+        ),
+        <SalePayment>[const SalePayment(amount: 85.73, method: 'cash')],
       ),
     ];
 
@@ -122,12 +137,13 @@ void main() {
               padding: const EdgeInsets.all(12),
               child: Column(
                 children: <Widget>[
-                  for (final Sale sale in sales) ...<Widget>[
-                    InvoiceTotalsCard(
-                      sale: sale,
-                      payments: const <SalePayment>[],
-                      customer: sale.customerId == null ? null : _customer(),
-                    ),
+                  for (final (Sale sale, List<SalePayment> payments) in rows)
+                    ...<Widget>[
+                      InvoiceTotalsCard(
+                        sale: sale,
+                        payments: payments,
+                        customer: sale.customerId == null ? null : _customer(),
+                      ),
                     const SizedBox(height: 12),
                   ],
                 ],
