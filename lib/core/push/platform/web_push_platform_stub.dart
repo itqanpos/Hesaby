@@ -25,3 +25,7 @@ class WebPushPlatform {
 }
 
 WebPushPlatform readWebPushPlatform() => const WebPushPlatform();
+
+/// The path the browser registers the push worker from. Only the web build can
+/// answer this; a phone never registers a worker.
+String webServiceWorkerPath() => 'firebase-messaging-sw.js';
