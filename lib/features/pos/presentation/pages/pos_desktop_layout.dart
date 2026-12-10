@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../widgets/pos_cart_list.dart';
+import '../widgets/pos_cash_received_field.dart';
 import '../widgets/pos_categories_bar.dart'; // ⬅️ ملف جديد للتصنيفات
 import '../widgets/pos_customer_bar.dart';
 import '../widgets/pos_pay_button.dart';
@@ -76,6 +77,7 @@ class PosDesktopLayout extends ConsumerWidget {
 
                 // --- Totals & Pay Section (Bottom) ---
                 const PosTotalsBar(),
+                const PosCashReceivedField(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   child: SafeArea(

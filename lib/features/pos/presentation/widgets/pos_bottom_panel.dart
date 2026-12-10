@@ -11,6 +11,7 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_providers.dart';
+import 'pos_cash_received_field.dart';
 import '../../../../core/utils/formatters.dart';
 
 /// Compact bottom panel used by the POS **mobile** layout.
@@ -71,6 +72,7 @@ class PosBottomPanel extends ConsumerWidget {
               ],
               _TotalRow(total: totals.total),
               const SizedBox(height: 8),
+              const PosCashReceivedField(),
               _ActionButtons(isEmpty: cart.isEmpty),
             ],
           ),

@@ -14,7 +14,8 @@ import 'pos_actions_sheet.dart';
 /// * First line: "نقطة البيع".
 /// * Second line: the active branch name.
 /// * Trailing actions (visually on the left in RTL):
-///   * a three-dot menu that opens the actions sheet,
+///   * a labelled «الإجراءات» button that opens the actions sheet — always in
+///     the header, not tucked behind a three-dot menu,
 ///   * a branch picker (only when the company has more than one branch).
 class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
   const PosHeader({super.key});
@@ -53,11 +54,16 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
         ],
       ),
       actions: <Widget>[
-        // ---- Three-dot menu ----
-        IconButton(
-          tooltip: 'خيارات',
-          icon: const Icon(Icons.more_vert),
+        // ---- Actions ----
+        TextButton.icon(
           onPressed: () => showPosActionsSheet(context: context),
+          icon: const Icon(Icons.tune, size: 18),
+          label: const Text('الإجراءات'),
+          style: TextButton.styleFrom(
+            foregroundColor: scheme.primary,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            visualDensity: VisualDensity.compact,
+          ),
         ),
         // ---- Branch picker ----
         if (canSwitch)
@@ -126,8 +132,7 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
                           ? const Icon(Icons.check_circle_outline)
                           : null,
                       selected: isCurrent,
-                      onTap: () =>
-                          Navigator.of(sheetContext).pop(branch),
+                      onTap: () => Navigator.of(sheetContext).pop(branch),
                     );
                   },
                 ),
@@ -143,8 +148,6 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
       return;
     }
 
-    await ref
-        .read(companyContextProvider.notifier)
-        .selectBranch(selected);
+    await ref.read(companyContextProvider.notifier).selectBranch(selected);
   }
 }

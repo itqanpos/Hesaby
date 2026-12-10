@@ -33,6 +33,11 @@ final NotifierProvider<PosSearchNotifier, PosSearchState> posSearchProvider =
 final StateProvider<String?> focusedCartLineProvider =
     StateProvider<String?>((ref) => null);
 
+/// المبلغ النقدي اللي الكاشير استلمه على شاشة البيع، قبل ما يفتح نافذة الدفع.
+/// النافذة بتقرأه وتعلم بيه خانة النقدي، فالرقم يتكتب مرة واحدة بس.
+final StateProvider<double> posCashReceivedProvider =
+    StateProvider<double>((ref) => 0);
+
 // ============================================================================
 // Search results — server-side
 // ============================================================================
@@ -57,17 +62,16 @@ final FutureProvider<List<Product>> posServerSearchProvider =
   );
   if (companyId == null) return const <Product>[];
 
-  final ProductsPageResult page = await ref
-      .read(productRepositoryProvider)
-      .listProductsPaged(
-        companyId: companyId,
-        offset: 0,
-        limit: _maxResults,
-        searchQuery: search.normalizedQuery,
-        isActive: true,
-        sortField: ProductSortField.name,
-        sortAscending: true,
-      );
+  final ProductsPageResult page =
+      await ref.read(productRepositoryProvider).listProductsPaged(
+            companyId: companyId,
+            offset: 0,
+            limit: _maxResults,
+            searchQuery: search.normalizedQuery,
+            isActive: true,
+            sortField: ProductSortField.name,
+            sortAscending: true,
+          );
 
   if (isDisposed) return const <Product>[];
   return page.items;
@@ -82,8 +86,7 @@ final Provider<AsyncValue<List<Product>>> posSearchResultsProvider =
 });
 
 final Provider<bool> posHasSearchResultsProvider = Provider<bool>((ref) {
-  final AsyncValue<List<Product>> results =
-      ref.watch(posSearchResultsProvider);
+  final AsyncValue<List<Product>> results = ref.watch(posSearchResultsProvider);
   return results.maybeWhen(
     data: (List<Product> products) => products.isNotEmpty,
     orElse: () => false,
@@ -118,8 +121,7 @@ class PosTotals extends Equatable {
       <Object?>[lineCount, subtotal, discount, taxAmount, total];
 
   @override
-  String toString() =>
-      'PosTotals(lineCount: $lineCount, subtotal: $subtotal, '
+  String toString() => 'PosTotals(lineCount: $lineCount, subtotal: $subtotal, '
       'discount: $discount, taxAmount: $taxAmount, total: $total)';
 }
 
