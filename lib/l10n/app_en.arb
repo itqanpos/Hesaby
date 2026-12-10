@@ -1,0 +1,144 @@
+{
+  "@@locale": "en",
+  "appTitle": "Hesabi",
+  "@appTitle": {
+    "description": "Application name shown in the sidebar header."
+  },
+  "navDashboard": "Dashboard",
+  "navPointOfSale": "Point of Sale",
+  "navProducts": "Products",
+  "navInventory": "Inventory",
+  "navInvoices": "Invoices",
+  "navPurchases": "Purchases",
+  "navReturns": "Returns",
+  "navCashDrawer": "Cash drawer",
+  "navCustomers": "Customers",
+  "navReports": "Reports",
+  "navSettings": "Settings",
+
+  "posTitle": "Point of Sale",
+  "@posTitle": {
+    "description": "Title of the point-of-sale screen."
+  },
+  "branchLabel": "Branch",
+  "shiftOpenLabel": "Shift open",
+  "options": "Options",
+
+  "cashCustomer": "Cash customer",
+  "selectCustomer": "Select customer",
+  "changeCustomer": "Change",
+  "removeCustomer": "Remove customer",
+  "customerBalance": "Balance {amount}",
+  "@customerBalance": {
+    "placeholders": {
+      "amount": { "type": "String", "example": "EGP 223.44" }
+    }
+  },
+  "searchCustomerHint": "Search by name, phone, or code…",
+
+  "searchProductsHint": "Search by name, code, or scan barcode",
+  "scanBarcode": "Scan barcode",
+  "clearSearch": "Clear search",
+  "categoryAll": "All",
+
+  "cartTitle": "Cart",
+  "cartItemsCount": "{count, plural, =0{No items} =1{1 item} other{{count} items}}",
+  "@cartItemsCount": {
+    "description": "Badge next to the cart title. Arabic needs all six plural forms.",
+    "placeholders": {
+      "count": { "type": "int", "format": "compact" }
+    }
+  },
+  "cartEmpty": "Cart is empty",
+  "cartEmptyHint": "Search for a product or scan its barcode to add it",
+
+  "items": "Items",
+  "subtotal": "Subtotal",
+  "discount": "Discount",
+  "vat": "VAT",
+  "total": "Total",
+  "pay": "Pay",
+  "payAmount": "Pay {amount}",
+  "@payAmount": {
+    "placeholders": {
+      "amount": { "type": "String", "example": "EGP 629.28" }
+    }
+  },
+
+  "qty": "Qty",
+  "unitPrice": "Unit price",
+  "unit": "Unit",
+  "inStock": "In stock: {qty}",
+  "@inStock": {
+    "placeholders": {
+      "qty": { "type": "String", "example": "48" }
+    }
+  },
+  "lowStock": "Low stock: {qty}",
+  "@lowStock": {
+    "placeholders": {
+      "qty": { "type": "String", "example": "4" }
+    }
+  },
+  "outOfStock": "Out of stock",
+  "soldOut": "Sold out",
+  "onlyLeft": "Only {qty} left",
+  "@onlyLeft": {
+    "placeholders": {
+      "qty": { "type": "String", "example": "4" }
+    }
+  },
+  "addToCart": "Add",
+  "removeFromCart": "Remove from cart",
+
+  "voidSale": "Void sale",
+  "voidSaleConfirm": "Void this sale and remove every item from the cart?",
+  "back": "Back",
+
+  "discountExceedsSubtotal": "The discount is larger than the subtotal ({amount}).",
+  "@discountExceedsSubtotal": {
+    "placeholders": {
+      "amount": { "type": "String", "example": "EGP 567.00" }
+    }
+  },
+  "availableQtyIs": "Only {qty} of \"{product}\" are available.",
+  "@availableQtyIs": {
+    "placeholders": {
+      "qty": { "type": "String", "example": "4" },
+      "product": { "type": "String", "example": "Domty White Cheese 500 g" }
+    }
+  },
+  "alreadyInCart": "You already have {qty} in the cart.",
+  "@alreadyInCart": {
+    "placeholders": {
+      "qty": { "type": "String", "example": "2" }
+    }
+  },
+  "noStockFor": "No stock available for \"{product}\".",
+  "@noStockFor": {
+    "placeholders": {
+      "product": { "type": "String", "example": "Nescafe Classic 100 g" }
+    }
+  },
+  "selectBranchFirst": "Select a branch before adding products.",
+  "unitsLoading": "Loading unit data, try again.",
+  "defaultUnitFailed": "Could not resolve the default unit for this product.",
+
+  "printReceipt": "Print",
+  "receiptSent": "Receipt sent to the printer",
+  "printerConnectFailed": "Could not connect to the printer. Make sure it is switched on.",
+  "printerNotSupported": "Printing is not supported on this platform.",
+
+  "salesInvoice": "Sales invoice",
+  "invoiceNo": "Invoice no.",
+  "date": "Date",
+  "cashier": "Cashier",
+  "customer": "Customer",
+  "customerPhone": "Customer phone",
+  "invoiceTotal": "Invoice total",
+  "previousBalance": "Previous balance",
+  "amountDue": "Amount due",
+  "paid": "Paid",
+  "newBalanceDue": "New balance due",
+  "thankYou": "Thank you for your business"
+}

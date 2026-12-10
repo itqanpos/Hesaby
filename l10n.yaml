@@ -1,0 +1,11 @@
+# Localization configuration for the phase-1 catalog.
+#
+# The hand-written `lib/l10n/app_localizations*.dart` stays in place until the
+# whole catalog is migrated; generated output goes to `lib/l10n/generated` under
+# a different class name so the two never collide.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_l10n.dart
+output-class: AppL10n
+output-dir: lib/l10n/generated
+nullable-getter: false
