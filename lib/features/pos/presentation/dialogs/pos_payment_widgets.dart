@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/customer_balance_chip.dart';
 import 'pos_payment_entry.dart';
 
 // ============================================================================
@@ -25,6 +26,7 @@ class PosPaymentEntryCard extends StatelessWidget {
   final int index;
   final bool canRemove;
   final bool enabled;
+
   final ValueChanged<String> onMethodChanged;
   final ValueChanged<String> onAmountChanged;
   final VoidCallback onRemove;
@@ -154,6 +156,7 @@ class PosRemainingIndicator extends StatelessWidget {
     required this.hasNoDue,
     required this.hasCustomer,
     this.excessToBalance = true,
+    this.showRemainingLine = true,
   });
 
   final double remaining;
@@ -167,6 +170,10 @@ class PosRemainingIndicator extends StatelessWidget {
   /// لما في عميل مسجل: هل الزيادة رايحة على رصيده ولا بترجع باقي كاش؟
   final bool excessToBalance;
 
+  /// على الديسكتوب المتبقي مكتوب في كارت الإجماليات فوق، فمش بيتكرر هنا.
+  /// على الموبايل بيفضل زي ما هو.
+  final bool showRemainingLine;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -174,6 +181,11 @@ class PosRemainingIndicator extends StatelessWidget {
 
     final bool fullyPaid = remaining <= 0.01 && overpay <= 0.01;
     final bool overpaid = overpay > 0.01;
+
+    // المتبقي مكتوب في كارت الإجماليات فوق؛ مفيش داعي يتكرر هنا.
+    if (!showRemainingLine && !fullyPaid && !overpaid && !hasNoDue) {
+      return const SizedBox.shrink();
+    }
 
     final Color color = fullyPaid
         ? const Color(0xFF2E7D32)
@@ -289,8 +301,9 @@ class PosExcessChoice extends StatelessWidget {
               ),
             ],
             selected: <bool>{toBalance},
-            onSelectionChanged:
-                enabled ? (Set<bool> selection) => onChanged(selection.first) : null,
+            onSelectionChanged: enabled
+                ? (Set<bool> selection) => onChanged(selection.first)
+                : null,
           ),
         ],
       ),
@@ -384,25 +397,49 @@ class PosCustomerRow extends StatelessWidget {
   }
 }
 
+/// The money conversation of one sale, in one card:
+///
+/// * the customer's balance before this invoice (`الرصيد السابق` when they owe
+///   it, `رصيد سابق ليه` when the shop owes them and it comes off the total),
+/// * the invoice itself,
+/// * what is due altogether,
+/// * what is still owed after the amount the cashier typed.
 class PosTotalsCard extends StatelessWidget {
   const PosTotalsCard({
     super.key,
     required this.saleTotal,
     required this.customerBalance,
     required this.hasCustomer,
+    this.paidAmount = 0,
+    this.remaining = 0,
+    this.desktopStyle = true,
   });
 
   final double saleTotal;
   final double customerBalance;
   final bool hasCustomer;
 
+  /// What the cashier has entered so far, across every payment leg.
+  final double paidAmount;
+
+  /// What is still owed after [paidAmount].
+  final double remaining;
+
+  /// The full balance story (signed balance, credit wording, remaining after
+  /// the typed amount) is the desktop/Windows POS. The phone sheet keeps the
+  /// card exactly as it was.
+  final bool desktopStyle;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final bool showBalance = hasCustomer && customerBalance != 0;
-    final double total =
-        showBalance ? customerBalance + saleTotal : saleTotal;
+    final bool showBalance = hasCustomer &&
+        (desktopStyle ? customerBalance.abs() > 0.005 : customerBalance != 0);
+    final double due = customerBalance + saleTotal;
+    final double payable = desktopStyle && due < 0 ? 0 : due;
+    final bool showRemaining =
+        desktopStyle && paidAmount > 0.005 && remaining > 0.005;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -417,19 +454,37 @@ class PosTotalsCard extends StatelessWidget {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _row(context, 'الرصيد السابق',
+                  if (desktopStyle)
+                    _row(
+                      context,
+                      customerBalance > 0 ? 'الرصيد السابق' : 'رصيد سابق ليه',
+                      CustomerBalanceText.amountOf(customerBalance),
+                      color: CustomerBalanceText.colorOf(
+                        context,
+                        customerBalance,
+                      ),
+                    )
+                  else
+                    _row(
+                      context,
+                      'الرصيد السابق',
                       AppFormatters.money(customerBalance.abs()),
-                      color: customerBalance > 0
-                          ? scheme.error
-                          : scheme.primary),
+                      color:
+                          customerBalance > 0 ? scheme.error : scheme.primary,
+                    ),
                   const SizedBox(height: 6),
-                  _row(context, 'قيمة الفاتورة',
-                      AppFormatters.money(saleTotal)),
+                  _row(
+                      context, 'قيمة الفاتورة', AppFormatters.money(saleTotal)),
                   const Divider(height: 16),
-                  _row(context, 'الإجمالي المطلوب',
-                      AppFormatters.money(total),
-                      emphasized: true,
-                      color: scheme.primary),
+                  _row(
+                      context, 'الإجمالي المطلوب', AppFormatters.money(payable),
+                      emphasized: true, color: scheme.primary),
+                  if (showRemaining) ...<Widget>[
+                    const SizedBox(height: 6),
+                    _row(context, 'المتبقي على العميل',
+                        AppFormatters.money(remaining),
+                        color: scheme.error),
+                  ],
                 ],
               )
             : Column(
@@ -444,13 +499,24 @@ class PosTotalsCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    AppFormatters.money(total),
+                    AppFormatters.money(payable),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       color: scheme.onPrimaryContainer,
                       fontWeight: FontWeight.w800,
                     ),
                     textAlign: TextAlign.center,
                   ),
+                  if (showRemaining) ...<Widget>[
+                    const SizedBox(height: 6),
+                    Text(
+                      'المتبقي على العميل: ${AppFormatters.money(remaining)}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ],
               ),
       ),
@@ -491,6 +557,62 @@ class PosTotalsCard extends StatelessWidget {
   }
 }
 
+/// The one switch that decides what the sale button does: print the invoice
+/// after the sale, or just record it.
+class PosPrintToggle extends StatelessWidget {
+  const PosPrintToggle({
+    super.key,
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final bool value;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: enabled ? () => onChanged(!value) : null,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 2, 12, 2),
+          child: Row(
+            children: <Widget>[
+              IgnorePointer(
+                child: Checkbox(
+                  value: value,
+                  onChanged: enabled ? (bool? _) {} : null,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+              Icon(
+                Icons.print_outlined,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'طباعة الفاتورة بعد البيع',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class PosErrorBanner extends StatelessWidget {
   const PosErrorBanner({
     super.key,
@@ -511,8 +633,7 @@ class PosErrorBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: <Widget>[
-            Icon(Icons.error_outline,
-                color: scheme.onErrorContainer, size: 20),
+            Icon(Icons.error_outline, color: scheme.onErrorContainer, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

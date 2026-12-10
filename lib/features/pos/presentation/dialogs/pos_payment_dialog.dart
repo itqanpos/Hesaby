@@ -1,6 +1,7 @@
 // lib/features/pos/presentation/dialogs/pos_payment_dialog.dart
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../../../core/money/money.dart';
 import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
 import '../../../../core/printing/app_print_engine.dart';
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -29,6 +31,7 @@ import '../../domain/entities/pos_cart_line.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../domain/entities/receipt.dart';
+import '../../pos_payment_split.dart';
 import '../providers/printer_providers.dart';
 import '../state/pos_providers.dart';
 import 'pos_payment_entry.dart';
@@ -36,7 +39,29 @@ import 'pos_payment_widgets.dart';
 import 'pos_receipt_dialog.dart';
 
 /// Opens the POS payment dialog.
+///
+/// The phone gets the bottom sheet it has always had. Desktop/Windows gets a
+/// centred modal with room for the balance block, the payment row and the
+/// print/submit buttons side by side, sized for a mouse and a keyboard.
 Future<bool?> showPosPaymentDialog({required BuildContext context}) {
+  if (context.isWindowsPlatform) {
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880, maxHeight: 760),
+          child: const _PosPaymentSheet(modal: true),
+        ),
+      ),
+    );
+  }
+
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -52,7 +77,10 @@ Future<bool?> showPosPaymentDialog({required BuildContext context}) {
 // ============================================================================
 
 class _PosPaymentSheet extends ConsumerStatefulWidget {
-  const _PosPaymentSheet();
+  const _PosPaymentSheet({this.modal = false});
+
+  /// Rendered inside a centred dialog instead of a bottom sheet.
+  final bool modal;
 
   @override
   ConsumerState<_PosPaymentSheet> createState() => _PosPaymentSheetState();
@@ -81,19 +109,32 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   /// ولا إرجاعها باقي كاش. العميل النقدي ملوش اختيار — باقي دايماً.
   bool _excessToBalance = true;
 
+  /// هل الفاتورة تطبع بعد ما تتحفظ؟ الزر بيقول «إتمام البيع والطباعة» لما
+  /// تكون متعلّمة و«دفع» لما تكون مش متعلّمة. مبدئياً متعلّمة: ده اللي
+  /// الكاشير كان بيشوفه قبل كده (نافذة الإيصال بتظهر بعد كل بيع).
+  bool _printReceipt = true;
+
+  /// محمد عايز التغييرات دي في نسخة الويندوز بس، وشكل الموبايل يفضل زي ما
+  /// هو. الشيت واحد للتخطيطين، فده اللي بيفرّق بينهم: على الموبايل مفيش
+  /// «المتبقي على العميل» ولا مربع طباعة والزر «إتمام البيع» زي الأول.
+  bool _windowsLayout = true;
+
   @override
   void initState() {
     super.initState();
     _cart = ref.read(posCartProvider);
     _totals = ref.read(posTotalsProvider);
 
-    // ✅ الحقل بيبدأ فاضي — الكاشير بيكتب المبلغ بنفسه.
+    // ✅ الحقل بيبدأ فاضي — الكاشير بيكتب المبلغ بنفسه بعد ما يشوف الأرصدة.
     _payments = <PosPaymentEntry>[
-      PosPaymentEntry(
-        method: PosPaymentMethod.cash,
-        amount: 0,
-      ),
+      PosPaymentEntry(method: PosPaymentMethod.cash, amount: 0),
     ];
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _windowsLayout = context.isWindowsPlatform;
   }
 
   @override
@@ -109,36 +150,28 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   // ---------------------------------------------------------------------------
 
   double get _saleTotal => _totals.total;
-  double get _settlementTotal =>
-      (Money.fromDouble(_cart.customerBalance) + Money.fromDouble(_saleTotal))
-          .toDouble();
+
+  /// تقسيم المبلغ المكتوب بين الفاتورة والرصيد السابق والباقي/الزيادة.
+  /// نفس الدالة اللي بتتحفظ بيها البيعة، فاللي الكاشير شايفه هو اللي بيتسجل.
+  PosPaymentSplit get _split => PosPaymentSplit.of(
+        saleTotal: _saleTotal,
+        previousBalance: _cart.customerBalance,
+        totalPaid: _isCredit ? 0 : _totalPaid,
+        hasCustomer: _cart.hasCustomer,
+        excessToBalance: _excessToBalance,
+      );
+
+  /// المطلوب كله: الفاتورة + الرصيد السابق.
+  double get _settlementTotal => _split.settlementTotal;
 
   double get _totalPaid =>
       Money.sum(_payments.map((PosPaymentEntry p) => p.amount)).toDouble();
 
-  double get _remaining =>
-      (Money.fromDouble(_settlementTotal) - Money.fromDouble(_totalPaid))
-          .nonNegative
-          .toDouble();
+  /// المتبقي على العميل بعد المبلغ اللي اتكتب.
+  double get _remaining => _split.remaining;
 
-  // ✅ الإصلاح 2: الأساس هو max(settlementTotal, 0) — لا "زيادة" وهمية
-  double get _overpay => (Money.fromDouble(_totalPaid) -
-          Money.fromDouble(_settlementTotal).nonNegative)
-      .nonNegative
-      .toDouble();
-
-  /// تقسيم الزيادة: لرصيد العميل ولا باقي كاش.
-  ({double toBalance, double change}) _splitExcess(
-    double totalPaid,
-    double saleTotal,
-  ) {
-    final double excess = totalPaid > saleTotal ? totalPaid - saleTotal : 0;
-    if (excess <= 0) return (toBalance: 0, change: 0);
-    if (_cart.customerId == null) return (toBalance: 0, change: excess);
-    return _excessToBalance
-        ? (toBalance: excess, change: 0)
-        : (toBalance: 0, change: excess);
-  }
+  /// الزيادة عن المطلوب كله (مش عن الفاتورة لوحدها).
+  double get _overpay => _split.excess;
 
   bool get _isCredit => _payments.isEmpty;
 
@@ -285,8 +318,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   }) async {
     // A cash leg is money in the drawer, and the drawer belongs to a person
     // and to a day. Ask for the shift before anything is written.
-    final bool hasCashLeg = !_isCredit &&
-        _payments.any((PosPaymentEntry e) => e.method == 'cash');
+    final bool hasCashLeg =
+        !_isCredit && _payments.any((PosPaymentEntry e) => e.method == 'cash');
     if (hasCashLeg) {
       final bool ready = await ensureShiftReadyForCash(context, ref);
       if (!ready || !mounted) {
@@ -306,15 +339,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     Sale? createdSale;
 
     try {
-      final double saleTotal = _saleTotal;
-      final double totalPaid = _isCredit ? 0 : _totalPaid;
-      final double appliedToSale = totalPaid < saleTotal ? totalPaid : saleTotal;
-      // الزيادة: العميل النقدي بترجع له باقي دايماً، والعميل المسجل الكاشير
-      // بيختار بين رصيد ولا باقي كاش.
-      final ({double toBalance, double change}) excessSplit =
-          _splitExcess(totalPaid, saleTotal);
-      final double appliedToBalance = excessSplit.toBalance;
-      _changeDue = excessSplit.change;
+      final PosPaymentSplit split = _split;
+      final double appliedToSale = split.appliedToSale;
+      // المبلغ اللي بيروح على حساب العميل: سداد رصيد سابق + زيادة محفوظة له.
+      final double appliedToBalance = split.customerPayment;
+      _changeDue = split.changeToCustomer;
 
       // The legs go with the invoice: one transaction, and the cash register
       // sees the money when the invoice is confirmed.
@@ -386,7 +415,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       ref.read(posCartProvider.notifier).reset();
       await _afterSubmit(receipt);
     } on SaleException catch (error) {
-      if (error.type == SalesFailureType.refreshFailed || _confirmedSale != null) {
+      if (error.type == SalesFailureType.refreshFailed ||
+          _confirmedSale != null) {
         _confirmedSale ??= error.cause is Sale ? error.cause! as Sale : null;
         if (_confirmedSale != null) ref.read(posCartProvider.notifier).reset();
         if (!mounted) return;
@@ -456,7 +486,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       final String? customerId = _cart.customerId;
       if (customerId != null) {
         refreshes.add(ref.read(customersProvider.notifier).refresh());
-        refreshes.add(ref.read(customerPaymentsProvider(customerId).notifier).refresh());
+        refreshes.add(
+            ref.read(customerPaymentsProvider(customerId).notifier).refresh());
       }
       await Future.wait<void>(refreshes);
       if (!mounted) return;
@@ -467,13 +498,15 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('تم تسجيل البيع وتحديث البيانات من الخادم.')),
+          const SnackBar(
+              content: Text('تم تسجيل البيع وتحديث البيانات من الخادم.')),
         );
       // The transaction is confirmed. Close the payment sheet instead of
       // leaving an enabled submit button that could charge the same sale twice.
       Navigator.of(context).pop(true);
     } on Object catch (error, stackTrace) {
-      AppLogger.error('Sale saved; cash/shift refresh failed.', error, stackTrace);
+      AppLogger.error(
+          'Sale saved; cash/shift refresh failed.', error, stackTrace);
       if (!mounted) return;
       setState(() => _isRefreshingAfterSale = false);
     }
@@ -494,13 +527,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         },
     ];
 
-    final double saleTotal = _saleTotal;
-    final double totalPaid = _isCredit ? 0 : _totalPaid;
-    final double appliedToSale = totalPaid < saleTotal ? totalPaid : saleTotal;
-    final ({double toBalance, double change}) excessSplit =
-        _splitExcess(totalPaid, saleTotal);
-    final double appliedToBalance = excessSplit.toBalance;
-    _changeDue = excessSplit.change;
+    final PosPaymentSplit split = _split;
+    final double appliedToSale = split.appliedToSale;
+    final double appliedToBalance = split.customerPayment;
+    _changeDue = split.changeToCustomer;
 
     final String? paymentMethod = _isCredit
         ? null
@@ -559,13 +589,29 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     if (mounted) setState(() => _isSubmitting = false);
 
     try {
+      if (!_printReceipt) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  isOffline
+                      ? 'تم الحفظ محلياً بدون طباعة.'
+                      : 'تم إتمام البيع بدون طباعة.',
+                ),
+              ),
+            );
+        }
+        return;
+      }
+
       final bool directPrint =
           ref.read(companySettingsProvider).valueOrNull?.printDirectEnabled ??
               false;
-      final bool isDesktop =
-          defaultTargetPlatform == TargetPlatform.windows ||
-              defaultTargetPlatform == TargetPlatform.linux ||
-              defaultTargetPlatform == TargetPlatform.macOS;
+      final bool isDesktop = defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.macOS;
       final bool hasSavedPrinter =
           (await ref.read(savedPrinterProvider.future)) != null;
 
@@ -595,7 +641,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
             ),
           );
         } on Object catch (error, stackTrace) {
-          AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
+          AppLogger.error(
+              'POS payment dialog: handled failure', error, stackTrace);
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -673,9 +720,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
           ref.read(customersProvider);
       final List<Customer>? customers = customersAsync.valueOrNull;
       if (customers != null) {
-        final Customer? customer = customers
-            .cast<Customer?>()
-            .firstWhere(
+        final Customer? customer = customers.cast<Customer?>().firstWhere(
               (Customer? c) => c?.id == _cart.customerId,
               orElse: () => null,
             );
@@ -744,6 +789,199 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Pieces shared by the phone sheet and the desktop dialog
+  // ---------------------------------------------------------------------------
+
+  Widget _headerRow(BuildContext context, {required bool withHandle}) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (withHandle) ...<Widget>[
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: scheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        Row(
+          children: <Widget>[
+            Text('الدفع', style: theme.textTheme.titleLarge),
+            const Spacer(),
+            IconButton(
+              onPressed:
+                  _isSubmitting ? null : () => Navigator.of(context).pop(false),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _modeSwitch() {
+    return SegmentedButton<bool>(
+      segments: const <ButtonSegment<bool>>[
+        ButtonSegment<bool>(
+          value: false,
+          label: Text('دفع'),
+          icon: Icon(Icons.payments_outlined, size: 16),
+        ),
+        ButtonSegment<bool>(
+          value: true,
+          label: Text('آجل'),
+          icon: Icon(Icons.schedule, size: 16),
+        ),
+      ],
+      selected: <bool>{_isCredit},
+      onSelectionChanged: _isSubmitting
+          ? null
+          : (Set<bool> s) {
+              if (s.first) {
+                _selectCredit();
+              } else {
+                _selectPayNow();
+              }
+            },
+    );
+  }
+
+  Widget _paymentsSection(ThemeData theme) {
+    if (_isCredit) {
+      return const PosInfoBanner(
+        icon: Icons.info_outline,
+        message: 'سيتم إضافة كامل قيمة الفاتورة إلى رصيد العميل.',
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text('طرق الدفع', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        for (int i = 0; i < _payments.length; i++) ...<Widget>[
+          PosPaymentEntryCard(
+            entry: _payments[i],
+            index: i,
+            canRemove: _payments.length > 1,
+            enabled: !_isSubmitting,
+            onMethodChanged: (String m) => _updateMethod(i, m),
+            onAmountChanged: (String v) => _updateAmount(i, v),
+            onRemove: () => _removePayment(i),
+          ),
+          const SizedBox(height: 8),
+        ],
+        TextButton.icon(
+          onPressed: _isSubmitting ? null : _addPayment,
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('إضافة طريقة دفع'),
+        ),
+        const SizedBox(height: 8),
+        PosRemainingIndicator(
+          remaining: _remaining,
+          overpay: _overpay,
+          totalPaid: _totalPaid,
+          hasNoDue: _hasNoDue,
+          hasCustomer: _cart.hasCustomer,
+          excessToBalance: _excessToBalance,
+          showRemainingLine: !_windowsLayout,
+        ),
+        if (_cart.hasCustomer && _overpay > 0.01) ...<Widget>[
+          const SizedBox(height: 8),
+          PosExcessChoice(
+            amount: _overpay,
+            toBalance: _excessToBalance,
+            enabled: !_isSubmitting,
+            onChanged: (bool value) => setState(() => _excessToBalance = value),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _errorSection(String? displayError) {
+    if (_refreshFailure) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            PosErrorBanner(
+              message:
+                  'تم تسجيل البيع، لكن تعذّر تحديث بعض البيانات. لا تعِد البيع، أعد التحديث فقط.',
+            ),
+            const SizedBox(height: 8),
+            AppButton(
+              label: _isRefreshingAfterSale
+                  ? 'جارٍ التحديث…'
+                  : 'إعادة تحديث البيانات',
+              icon: Icons.refresh,
+              isLoading: _isRefreshingAfterSale,
+              onPressed:
+                  _isRefreshingAfterSale ? null : _refreshAfterConfirmedSale,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (displayError == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: _serverFailure == SalesFailureType.shiftRequired
+          ? const CashShiftRequiredBanner()
+          : PosErrorBanner(message: displayError),
+    );
+  }
+
+  Widget _submitSection(bool canSubmit) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (_windowsLayout) ...<Widget>[
+          PosPrintToggle(
+            value: _printReceipt,
+            enabled: !_isSubmitting,
+            onChanged: (bool value) => setState(() => _printReceipt = value),
+          ),
+          const SizedBox(height: 10),
+        ],
+        AppButton(
+          label: _windowsLayout
+              ? (_printReceipt
+                  ? 'إتمام البيع والطباعة'
+                  : (_isCredit ? 'تسجيل البيع الآجل' : 'دفع'))
+              : 'إتمام البيع',
+          icon: _windowsLayout && _printReceipt
+              ? Icons.print_outlined
+              : Icons.check_circle_outline,
+          expanded: true,
+          size: AppButtonSize.large,
+          isLoading: _isSubmitting,
+          onPressed: canSubmit ? _submit : null,
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Layouts
+  // ---------------------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -751,12 +989,105 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     final double keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
 
     final String? validationError = _validationError();
-    final String? failureMessage = _serverFailure != null
-        ? posFailureMessageFor(_serverFailure!)
-        : null;
+    final String? failureMessage =
+        _serverFailure != null ? posFailureMessageFor(_serverFailure!) : null;
     final String? displayError =
         failureMessage ?? (_touchedPayment ? validationError : null);
-    final bool canSubmit = !_isSubmitting && !_refreshFailure && _confirmedSale == null && validationError == null;
+    final bool canSubmit = !_isSubmitting &&
+        !_refreshFailure &&
+        _confirmedSale == null &&
+        validationError == null;
+
+    final Widget balancesCard = PosTotalsCard(
+      saleTotal: _saleTotal,
+      customerBalance: _cart.customerBalance,
+      hasCustomer: _cart.hasCustomer,
+      paidAmount: _isCredit ? 0 : _totalPaid,
+      remaining: _isCredit ? _settlementTotal : _remaining,
+      desktopStyle: _windowsLayout,
+    );
+
+    if (widget.modal) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: keyboardInset),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            // لو الكاشير صغّر نافذة البرنامج: عمود واحد بدل الاتنين، عشان
+            // الخانات متبقاش مضغوطة.
+            final bool twoColumns = constraints.maxWidth >= 700;
+
+            final Widget balancesColumn = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                balancesCard,
+                const SizedBox(height: 18),
+                _modeSwitch(),
+              ],
+            );
+
+            final Widget paymentsColumn = Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _paymentsSection(theme),
+                _errorSection(displayError),
+              ],
+            );
+
+            return SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(28, 22, 28, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _headerRow(context, withHandle: false),
+                    const SizedBox(height: 16),
+                    PosCustomerRow(customerName: _cart.customerName),
+                    const SizedBox(height: 14),
+                    if (twoColumns)
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Expanded(flex: 5, child: balancesColumn),
+                            const SizedBox(width: 28),
+                            Expanded(
+                              flex: 4,
+                              // المبلغ والطباعة والزر في نفس العمود: الطباعة
+                              // والزر ملزوقين تحت خالص، فالنافذة تبان مليانة.
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  paymentsColumn,
+                                  if (_confirmedSale == null)
+                                    _submitSection(canSubmit),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else ...<Widget>[
+                      balancesColumn,
+                      const SizedBox(height: 18),
+                      paymentsColumn,
+                      if (_confirmedSale == null) ...<Widget>[
+                        const SizedBox(height: 18),
+                        _submitSection(canSubmit),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: keyboardInset),
@@ -776,142 +1107,17 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: scheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: <Widget>[
-                      Text('الدفع', style: theme.textTheme.titleLarge),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: _isSubmitting
-                            ? null
-                            : () => Navigator.of(context).pop(false),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
+                  _headerRow(context, withHandle: true),
                   PosCustomerRow(customerName: _cart.customerName),
                   const SizedBox(height: 12),
-                  PosTotalsCard(
-                    saleTotal: _saleTotal,
-                    customerBalance: _cart.customerBalance,
-                    hasCustomer: _cart.hasCustomer,
-                  ),
+                  balancesCard,
                   const SizedBox(height: 16),
-
-                  SegmentedButton<bool>(
-                    segments: const <ButtonSegment<bool>>[
-                      ButtonSegment<bool>(
-                        value: false,
-                        label: Text('دفع'),
-                        icon: Icon(Icons.payments_outlined, size: 16),
-                      ),
-                      ButtonSegment<bool>(
-                        value: true,
-                        label: Text('آجل'),
-                        icon: Icon(Icons.schedule, size: 16),
-                      ),
-                    ],
-                    selected: <bool>{_isCredit},
-                    onSelectionChanged: _isSubmitting
-                        ? null
-                        : (Set<bool> s) {
-                            if (s.first) {
-                              _selectCredit();
-                            } else {
-                              _selectPayNow();
-                            }
-                          },
-                  ),
-
+                  _modeSwitch(),
                   const SizedBox(height: 16),
-
-                  if (!_isCredit) ...<Widget>[
-                    Text('طرق الدفع',
-                        style: theme.textTheme.labelLarge),
-                    const SizedBox(height: 8),
-                    for (int i = 0; i < _payments.length; i++) ...<Widget>[
-                      PosPaymentEntryCard(
-                        entry: _payments[i],
-                        index: i,
-                        canRemove: _payments.length > 1,
-                        enabled: !_isSubmitting,
-                        onMethodChanged: (String m) => _updateMethod(i, m),
-                        onAmountChanged: (String v) => _updateAmount(i, v),
-                        onRemove: () => _removePayment(i),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    TextButton.icon(
-                      onPressed: _isSubmitting ? null : _addPayment,
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('إضافة طريقة دفع'),
-                    ),
-                    const SizedBox(height: 8),
-                    PosRemainingIndicator(
-                      remaining: _remaining,
-                      overpay: _overpay,
-                      totalPaid: _totalPaid,
-                      hasNoDue: _hasNoDue,
-                      hasCustomer: _cart.hasCustomer,
-                      excessToBalance: _excessToBalance,
-                    ),
-                    if (_cart.hasCustomer && _overpay > 0.01) ...<Widget>[
-                      const SizedBox(height: 8),
-                      PosExcessChoice(
-                        amount: _overpay,
-                        toBalance: _excessToBalance,
-                        enabled: !_isSubmitting,
-                        onChanged: (bool value) =>
-                            setState(() => _excessToBalance = value),
-                      ),
-                    ],
-                  ] else ...<Widget>[
-                    PosInfoBanner(
-                      icon: Icons.info_outline,
-                      message: 'سيتم إضافة كامل قيمة الفاتورة إلى رصيد العميل.',
-                    ),
-                  ],
-
-                  if (_refreshFailure) ...<Widget>[
-                    const SizedBox(height: 12),
-                    PosErrorBanner(
-                      message: 'تم تسجيل البيع، لكن تعذّر تحديث بعض البيانات. لا تعِد البيع، أعد التحديث فقط.',
-                    ),
-                    const SizedBox(height: 8),
-                    AppButton(
-                      label: _isRefreshingAfterSale ? 'جارٍ التحديث…' : 'إعادة تحديث البيانات',
-                      icon: Icons.refresh,
-                      isLoading: _isRefreshingAfterSale,
-                      onPressed: _isRefreshingAfterSale ? null : _refreshAfterConfirmedSale,
-                    ),
-                  ] else if (displayError != null) ...<Widget>[
-                    const SizedBox(height: 12),
-                    if (_serverFailure == SalesFailureType.shiftRequired)
-                      const CashShiftRequiredBanner()
-                    else
-                      PosErrorBanner(message: displayError),
-                  ],
-
+                  _paymentsSection(theme),
+                  _errorSection(displayError),
                   const SizedBox(height: 20),
-                  if (_confirmedSale == null)
-                    AppButton(
-                      label: 'إتمام البيع',
-                      icon: Icons.check_circle_outline,
-                      expanded: true,
-                      size: AppButtonSize.large,
-                      isLoading: _isSubmitting,
-                      onPressed: canSubmit ? _submit : null,
-                    ),
+                  if (_confirmedSale == null) _submitSection(canSubmit),
                 ],
               ),
             ),
@@ -935,12 +1141,10 @@ String posFailureMessageFor(SalesFailureType type) => switch (type) {
       SalesFailureType.invalidStatusTransition =>
         'لا يمكن إتمام العملية في الحالة الحالية.',
       SalesFailureType.emptySale => 'لا يمكن إتمام بيع بدون بنود.',
-      SalesFailureType.invoiceNumberConflict =>
-        'رقم الفاتورة مستخدم بالفعل.',
+      SalesFailureType.invoiceNumberConflict => 'رقم الفاتورة مستخدم بالفعل.',
       SalesFailureType.customerNotFound =>
         'البيع الآجل يتطلب اختيار عميل مسجل.',
-      SalesFailureType.branchNotFound =>
-        'الفرع غير متاح. يرجى إعادة اختياره.',
+      SalesFailureType.branchNotFound => 'الفرع غير متاح. يرجى إعادة اختياره.',
       SalesFailureType.productNotFound =>
         'أحد المنتجات غير متاح. يرجى إزالته وإعادة المحاولة.',
       SalesFailureType.unitNotFound => 'إحدى الوحدات غير متاحة.',
@@ -949,13 +1153,12 @@ String posFailureMessageFor(SalesFailureType type) => switch (type) {
       SalesFailureType.invalidPayment =>
         'قيمة الدفع غير صحيحة. يرجى مراجعة المبلغ والطريقة.',
       SalesFailureType.shiftRequired =>
-          'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
+        'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       SalesFailureType.shiftPreviousDayOpen =>
-          'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
+        'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
       SalesFailureType.refreshFailed =>
-          'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
+        'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.',
-      SalesFailureType.unknown =>
-        'تعذّر إتمام البيع. يرجى المحاولة مرة أخرى.',
+      SalesFailureType.unknown => 'تعذّر إتمام البيع. يرجى المحاولة مرة أخرى.',
     };
