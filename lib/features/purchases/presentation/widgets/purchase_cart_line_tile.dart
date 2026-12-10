@@ -256,7 +256,7 @@ class _PurchaseCartLineTileState
     });
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
@@ -271,9 +271,9 @@ class _PurchaseCartLineTileState
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
           SizedBox(
-            width: 52,
+            width: 48,
             child: _CompactField(
               controller: _quantityController,
               focusNode: _quantityFocus,
@@ -297,7 +297,7 @@ class _PurchaseCartLineTileState
           ),
           const SizedBox(width: 4),
           SizedBox(
-            width: 68,
+            width: 62,
             child: _CompactField(
               controller: _costController,
               focusNode: _costFocus,
@@ -306,9 +306,11 @@ class _PurchaseCartLineTileState
               onSubmitted: _commitCost,
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
           SizedBox(
-            width: 72,
+            // 72 clipped the row total ("…3,720.00 ج.م") once a line passed
+            // a thousand; the extra width lets the whole figure show.
+            width: 88,
             child: Text(
               AppFormatters.money(line.lineTotal),
               style: theme.textTheme.titleSmall?.copyWith(

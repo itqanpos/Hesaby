@@ -8,6 +8,7 @@ import '../../domain/entities/purchase_cart_line.dart';
 import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_providers.dart';
 import 'purchase_cart_line_tile.dart';
+
 /// Renders the current purchase cart, or an empty-state hint.
 class PurchaseCartList extends ConsumerWidget {
   const PurchaseCartList({super.key});
@@ -22,10 +23,18 @@ class PurchaseCartList extends ConsumerWidget {
 
     final PurchaseCartNotifier notifier =
         ref.read(purchaseCartProvider.notifier);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
 
-    return ListView.builder(
+    // خط رفيع بين كل بند والتاني: الكمية والتكلفة والإجمالي يتقروا مع بعض
+    // بدل ما الصفوف تتداخل بصريًا.
+    return ListView.separated(
       padding: const EdgeInsets.only(bottom: 8),
       itemCount: cart.lines.length,
+      separatorBuilder: (BuildContext context, int index) => Divider(
+        height: 1,
+        thickness: 1,
+        color: scheme.outlineVariant.withValues(alpha: 0.4),
+      ),
       itemBuilder: (BuildContext context, int index) {
         final PurchaseCartLine line = cart.lines[index];
         return PurchaseCartLineTile(
