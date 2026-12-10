@@ -69,7 +69,7 @@ void main() {
 
     expect(find.text('3,720.00'), findsOneWidget); // 60 × 62
 
-    await tester.tap(find.text('60'));
+    await tester.tap(find.byKey(const ValueKey<String>('cart-line-quantity')));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
 
@@ -86,7 +86,7 @@ void main() {
       (WidgetTester tester) async {
     final ProviderContainer container = await _pumpCart(tester);
 
-    await tester.tap(find.text('62.00'));
+    await tester.tap(find.byKey(const ValueKey<String>('cart-line-cost')));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
 
@@ -103,7 +103,7 @@ void main() {
       (WidgetTester tester) async {
     final ProviderContainer container = await _pumpCart(tester);
 
-    await tester.tap(find.text('60'));
+    await tester.tap(find.byKey(const ValueKey<String>('cart-line-quantity')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '0');
     await tester.testTextInput.receiveAction(TextInputAction.done);

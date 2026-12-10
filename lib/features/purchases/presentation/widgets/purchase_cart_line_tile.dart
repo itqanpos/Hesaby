@@ -331,6 +331,7 @@ class _PurchaseCartLineTileState extends ConsumerState<PurchaseCartLineTile> {
           SizedBox(
             width: CartRowMetrics.quantity,
             child: _CartNumberCell(
+              key: const ValueKey<String>('cart-line-quantity'),
               controller: _quantityController,
               focusNode: _quantityFocus,
               editing: _editingQuantity,
@@ -344,6 +345,7 @@ class _PurchaseCartLineTileState extends ConsumerState<PurchaseCartLineTile> {
           SizedBox(
             width: CartRowMetrics.cost,
             child: _CartNumberCell(
+              key: const ValueKey<String>('cart-line-cost'),
               controller: _costController,
               focusNode: _costFocus,
               editing: _editingCost,
@@ -392,6 +394,7 @@ class _PurchaseCartLineTileState extends ConsumerState<PurchaseCartLineTile> {
 /// the same alignment, so the row does not jump while typing.
 class _CartNumberCell extends StatelessWidget {
   const _CartNumberCell({
+    super.key,
     required this.controller,
     required this.focusNode,
     required this.editing,
