@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../widgets/pos_cart_list.dart';
-import '../widgets/pos_cash_received_field.dart';
 import '../widgets/pos_customer_bar.dart';
 import '../widgets/pos_pay_button.dart';
 import '../widgets/pos_results_list.dart';
@@ -56,7 +55,6 @@ class PosTabletLayout extends ConsumerWidget {
             children: <Widget>[
               const Expanded(child: PosCartList()),
               const PosTotalsBar(),
-              const PosCashReceivedField(),
               const Padding(
                 padding: EdgeInsets.fromLTRB(12, 8, 12, 12),
                 child: SafeArea(

@@ -10,6 +10,8 @@ import '../../../../core/money/money.dart';
 import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
 import '../../../../core/printing/app_print_engine.dart';
+import '../../../../core/responsive/responsive_helper.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -33,6 +35,7 @@ import '../../domain/entities/receipt.dart';
 import '../../pos_payment_split.dart';
 import '../providers/printer_providers.dart';
 import '../state/pos_providers.dart';
+import '../widgets/pos_cash_received_field.dart';
 import 'pos_payment_entry.dart';
 import 'pos_payment_widgets.dart';
 import 'pos_receipt_dialog.dart';
@@ -88,21 +91,27 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   /// الكاشير كان بيشوفه قبل كده (نافذة الإيصال بتظهر بعد كل بيع).
   bool _printReceipt = true;
 
+  /// محمد عايز التغييرات دي في نسخة الويندوز بس، وشكل الموبايل يفضل زي ما
+  /// هو. الشيت واحد للتخطيطين، فده اللي بيفرّق بينهم: على الموبايل مفيش
+  /// «المتبقي على العميل» ولا مربع طباعة والزر «إتمام البيع» زي الأول.
+  bool _desktop = true;
+
   @override
   void initState() {
     super.initState();
     _cart = ref.read(posCartProvider);
     _totals = ref.read(posTotalsProvider);
 
-    // ✅ الحقل بيبدأ فاضي — الكاشير بيكتب المبلغ بنفسه. لو كتب مبلغ في خانة
-    // «المبلغ المستلم نقدًا» على شاشة البيع، بنبدأ بيه بدل ما يكتبه تاني.
-    final double presetCash = ref.read(posCashReceivedProvider);
+    // ✅ الحقل بيبدأ فاضي — الكاشير بيكتب المبلغ بنفسه بعد ما يشوف الأرصدة.
     _payments = <PosPaymentEntry>[
-      PosPaymentEntry(
-        method: PosPaymentMethod.cash,
-        amount: presetCash > 0 ? presetCash : 0,
-      ),
+      PosPaymentEntry(method: PosPaymentMethod.cash, amount: 0),
     ];
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _desktop = context.isDesktopOrWider;
   }
 
   @override
@@ -140,6 +149,35 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
   /// الزيادة عن المطلوب كله (مش عن الفاتورة لوحدها).
   double get _overpay => _split.excess;
+
+  /// على الديسكتوب: خانة واحدة نقدي، فالمبلغ المستلم بيتعرض لوحده فوق.
+  bool get _singleCashLeg =>
+      _desktop &&
+      _payments.length == 1 &&
+      _payments.first.method == PosPaymentMethod.cash;
+
+  /// السطر تحت خانة «المبلغ المستلم»: الباقي للعميل أو مطابقة المبلغ.
+  /// المتبقي على العميل مكتوب في كارت الأرصدة فوق.
+  String? get _cashNote {
+    if (_totalPaid <= 0.005) return null;
+    final PosPaymentSplit split = _split;
+    if (split.excess > 0.005) {
+      if (_cart.hasCustomer && _excessToBalance) {
+        return 'زيادة تُضاف لرصيد العميل: '
+            '${AppFormatters.money(split.addedToBalance)}';
+      }
+      return 'الباقي للعميل: ${AppFormatters.money(split.changeToCustomer)}';
+    }
+    if (split.remaining > 0.005) return null;
+    return 'المبلغ مطابق للمطلوب';
+  }
+
+  Color? get _cashNoteColor {
+    final PosPaymentSplit split = _split;
+    if (split.excess > 0.005) return const Color(0xFF0F7B6C);
+    if (split.remaining <= 0.005) return const Color(0xFF2E7D32);
+    return null;
+  }
 
   bool get _isCredit => _payments.isEmpty;
 
@@ -556,10 +594,6 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     // "submitting" a sale that already went through.
     if (mounted) setState(() => _isSubmitting = false);
 
-    // المبلغ المكتوب في خانة «المبلغ المستلم نقدًا» خلص خلاص؛ البيعة الجديدة
-    // بتبدأ من غير رقم.
-    ref.read(posCashReceivedProvider.notifier).state = 0;
-
     try {
       if (!_printReceipt) {
         if (mounted) {
@@ -826,6 +860,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                     hasCustomer: _cart.hasCustomer,
                     paidAmount: _isCredit ? 0 : _totalPaid,
                     remaining: _isCredit ? _settlementTotal : _remaining,
+                    desktopStyle: _desktop,
                   ),
                   const SizedBox(height: 16),
                   SegmentedButton<bool>(
@@ -854,6 +889,19 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                   ),
                   const SizedBox(height: 16),
                   if (!_isCredit) ...<Widget>[
+                    // على الديسكتوب المبلغ المستلم بيبقى تحت بلوك الأرصدة
+                    // على طول: الكاشير يشوف الرصيد السابق والفاتورة والإجمالي
+                    // المطلوب الأول، وبعدين يكتب اللي استلمه.
+                    if (_singleCashLeg) ...<Widget>[
+                      PosCashReceivedField(
+                        controller: _payments.first.controller,
+                        enabled: !_isSubmitting,
+                        onChanged: (String v) => _updateAmount(0, v),
+                        note: _cashNote,
+                        noteColor: _cashNoteColor,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     Text('طرق الدفع', style: theme.textTheme.labelLarge),
                     const SizedBox(height: 8),
                     for (int i = 0; i < _payments.length; i++) ...<Widget>[
@@ -862,6 +910,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                         index: i,
                         canRemove: _payments.length > 1,
                         enabled: !_isSubmitting,
+                        // الخانة موجودة فوق باسم «المبلغ المستلم» — مش هنكررها.
+                        showAmountField: !(_singleCashLeg && i == 0),
                         onMethodChanged: (String m) => _updateMethod(i, m),
                         onAmountChanged: (String v) => _updateAmount(i, v),
                         onRemove: () => _removePayment(i),
@@ -874,14 +924,16 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                       label: const Text('إضافة طريقة دفع'),
                     ),
                     const SizedBox(height: 8),
-                    PosRemainingIndicator(
-                      remaining: _remaining,
-                      overpay: _overpay,
-                      totalPaid: _totalPaid,
-                      hasNoDue: _hasNoDue,
-                      hasCustomer: _cart.hasCustomer,
-                      excessToBalance: _excessToBalance,
-                    ),
+                    if (!_singleCashLeg)
+                      PosRemainingIndicator(
+                        remaining: _remaining,
+                        overpay: _overpay,
+                        totalPaid: _totalPaid,
+                        hasNoDue: _hasNoDue,
+                        hasCustomer: _cart.hasCustomer,
+                        excessToBalance: _excessToBalance,
+                        showRemainingLine: !_desktop,
+                      ),
                     if (_cart.hasCustomer && _overpay > 0.01) ...<Widget>[
                       const SizedBox(height: 8),
                       PosExcessChoice(
@@ -924,20 +976,22 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                   ],
                   const SizedBox(height: 20),
                   if (_confirmedSale == null) ...<Widget>[
-                    PosPrintToggle(
-                      value: _printReceipt,
-                      enabled: !_isSubmitting,
-                      onChanged: (bool value) =>
-                          setState(() => _printReceipt = value),
-                    ),
-                    const SizedBox(height: 10),
+                    if (_desktop) ...<Widget>[
+                      PosPrintToggle(
+                        value: _printReceipt,
+                        enabled: !_isSubmitting,
+                        onChanged: (bool value) =>
+                            setState(() => _printReceipt = value),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     AppButton(
-                      label: _isCredit
+                      label: _desktop
                           ? (_printReceipt
                               ? 'إتمام البيع والطباعة'
-                              : 'تسجيل البيع الآجل')
-                          : (_printReceipt ? 'إتمام البيع والطباعة' : 'دفع'),
-                      icon: _printReceipt
+                              : (_isCredit ? 'تسجيل البيع الآجل' : 'دفع'))
+                          : 'إتمام البيع',
+                      icon: _desktop && _printReceipt
                           ? Icons.print_outlined
                           : Icons.check_circle_outline,
                       expanded: true,

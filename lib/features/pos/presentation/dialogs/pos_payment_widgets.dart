@@ -20,12 +20,17 @@ class PosPaymentEntryCard extends StatelessWidget {
     required this.onMethodChanged,
     required this.onAmountChanged,
     required this.onRemove,
+    this.showAmountField = true,
   });
 
   final PosPaymentEntry entry;
   final int index;
   final bool canRemove;
   final bool enabled;
+
+  /// على الديسكتوب المبلغ بيتكتب في خانة «المبلغ المستلم» فوق، فالكارت هنا
+  /// بيعرض طريقة الدفع بس.
+  final bool showAmountField;
   final ValueChanged<String> onMethodChanged;
   final ValueChanged<String> onAmountChanged;
   final VoidCallback onRemove;
@@ -97,34 +102,35 @@ class PosPaymentEntryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: entry.controller,
-                enabled: enabled,
-                textAlign: TextAlign.left,
-                textDirection: TextDirection.ltr,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-                decoration: InputDecoration(
-                  // مفيش hint برقم: الحقل فاضي فعلًا لحد ما الكاشير يكتب.
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 10,
+            if (showAmountField)
+              Expanded(
+                child: TextField(
+                  controller: entry.controller,
+                  enabled: enabled,
+                  textAlign: TextAlign.left,
+                  textDirection: TextDirection.ltr,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  suffixText: '${AppFormatters.currencySymbol}',
-                  border: OutlineInputBorder(),
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                  decoration: InputDecoration(
+                    // مفيش hint برقم: الحقل فاضي فعلًا لحد ما الكاشير يكتب.
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 10,
+                    ),
+                    suffixText: '${AppFormatters.currencySymbol}',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: onAmountChanged,
                 ),
-                onChanged: onAmountChanged,
               ),
-            ),
             if (canRemove)
               IconButton(
                 tooltip: 'حذف',
@@ -155,6 +161,7 @@ class PosRemainingIndicator extends StatelessWidget {
     required this.hasNoDue,
     required this.hasCustomer,
     this.excessToBalance = true,
+    this.showRemainingLine = true,
   });
 
   final double remaining;
@@ -168,6 +175,10 @@ class PosRemainingIndicator extends StatelessWidget {
   /// لما في عميل مسجل: هل الزيادة رايحة على رصيده ولا بترجع باقي كاش؟
   final bool excessToBalance;
 
+  /// على الديسكتوب المتبقي مكتوب في كارت الإجماليات فوق، فمش بيتكرر هنا.
+  /// على الموبايل بيفضل زي ما هو.
+  final bool showRemainingLine;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -177,7 +188,7 @@ class PosRemainingIndicator extends StatelessWidget {
     final bool overpaid = overpay > 0.01;
 
     // المتبقي مكتوب في كارت الإجماليات فوق؛ مفيش داعي يتكرر هنا.
-    if (!fullyPaid && !overpaid && !hasNoDue) {
+    if (!showRemainingLine && !fullyPaid && !overpaid && !hasNoDue) {
       return const SizedBox.shrink();
     }
 
@@ -406,6 +417,7 @@ class PosTotalsCard extends StatelessWidget {
     required this.hasCustomer,
     this.paidAmount = 0,
     this.remaining = 0,
+    this.desktopStyle = true,
   });
 
   final double saleTotal;
@@ -418,14 +430,21 @@ class PosTotalsCard extends StatelessWidget {
   /// What is still owed after [paidAmount].
   final double remaining;
 
+  /// The full balance story (signed balance, credit wording, remaining after
+  /// the typed amount) is the desktop/Windows POS. The phone sheet keeps the
+  /// card exactly as it was.
+  final bool desktopStyle;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final bool showBalance = hasCustomer && customerBalance.abs() > 0.005;
+    final bool showBalance = hasCustomer &&
+        (desktopStyle ? customerBalance.abs() > 0.005 : customerBalance != 0);
     final double due = customerBalance + saleTotal;
-    final double payable = due < 0 ? 0 : due;
-    final bool showRemaining = paidAmount > 0.005 && remaining > 0.005;
+    final double payable = desktopStyle && due < 0 ? 0 : due;
+    final bool showRemaining =
+        desktopStyle && paidAmount > 0.005 && remaining > 0.005;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -440,13 +459,24 @@ class PosTotalsCard extends StatelessWidget {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _row(
-                    context,
-                    customerBalance > 0 ? 'الرصيد السابق' : 'رصيد سابق ليه',
-                    CustomerBalanceText.amountOf(customerBalance),
-                    color:
-                        CustomerBalanceText.colorOf(context, customerBalance),
-                  ),
+                  if (desktopStyle)
+                    _row(
+                      context,
+                      customerBalance > 0 ? 'الرصيد السابق' : 'رصيد سابق ليه',
+                      CustomerBalanceText.amountOf(customerBalance),
+                      color: CustomerBalanceText.colorOf(
+                        context,
+                        customerBalance,
+                      ),
+                    )
+                  else
+                    _row(
+                      context,
+                      'الرصيد السابق',
+                      AppFormatters.money(customerBalance.abs()),
+                      color:
+                          customerBalance > 0 ? scheme.error : scheme.primary,
+                    ),
                   const SizedBox(height: 6),
                   _row(
                       context, 'قيمة الفاتورة', AppFormatters.money(saleTotal)),

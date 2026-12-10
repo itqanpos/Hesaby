@@ -33,11 +33,6 @@ final NotifierProvider<PosSearchNotifier, PosSearchState> posSearchProvider =
 final StateProvider<String?> focusedCartLineProvider =
     StateProvider<String?>((ref) => null);
 
-/// المبلغ النقدي اللي الكاشير استلمه على شاشة البيع، قبل ما يفتح نافذة الدفع.
-/// النافذة بتقرأه وتعلم بيه خانة النقدي، فالرقم يتكتب مرة واحدة بس.
-final StateProvider<double> posCashReceivedProvider =
-    StateProvider<double>((ref) => 0);
-
 // ============================================================================
 // Search results — server-side
 // ============================================================================

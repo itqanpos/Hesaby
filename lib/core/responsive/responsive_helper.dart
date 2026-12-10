@@ -63,4 +63,9 @@ extension ResponsiveContext on BuildContext {
   bool get isDesktopLayout => deviceType == DeviceType.desktop;
 
   bool get isWideDesktopLayout => deviceType == DeviceType.wideDesktop;
+
+  /// Desktop and wide desktop — the layouts the Windows build runs in. The
+  /// phone layout stays exactly as it is, so desktop-only UI is gated on this.
+  bool get isDesktopOrWider =>
+      deviceType == DeviceType.desktop || deviceType == DeviceType.wideDesktop;
 }

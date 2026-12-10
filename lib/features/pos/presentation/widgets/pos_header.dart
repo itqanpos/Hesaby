@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../companies/domain/entities/branch.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -14,8 +15,9 @@ import 'pos_actions_sheet.dart';
 /// * First line: "نقطة البيع".
 /// * Second line: the active branch name.
 /// * Trailing actions (visually on the left in RTL):
-///   * a labelled «الإجراءات» button that opens the actions sheet — always in
-///     the header, not tucked behind a three-dot menu,
+///   * on desktop/Windows, a labelled «الإجراءات» button that opens the
+///     actions sheet — always in the header, not tucked behind a three-dot
+///     menu; the phone header keeps its three-dot menu,
 ///   * a branch picker (only when the company has more than one branch).
 class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
   const PosHeader({super.key});
@@ -55,16 +57,25 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: <Widget>[
         // ---- Actions ----
-        TextButton.icon(
-          onPressed: () => showPosActionsSheet(context: context),
-          icon: const Icon(Icons.tune, size: 18),
-          label: const Text('الإجراءات'),
-          style: TextButton.styleFrom(
-            foregroundColor: scheme.primary,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            visualDensity: VisualDensity.compact,
+        // Desktop/Windows gets a named button; the phone keeps the menu icon
+        // it has always had.
+        if (context.isDesktopOrWider)
+          TextButton.icon(
+            onPressed: () => showPosActionsSheet(context: context),
+            icon: const Icon(Icons.tune, size: 18),
+            label: const Text('الإجراءات'),
+            style: TextButton.styleFrom(
+              foregroundColor: scheme.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              visualDensity: VisualDensity.compact,
+            ),
+          )
+        else
+          IconButton(
+            tooltip: 'خيارات',
+            icon: const Icon(Icons.more_vert),
+            onPressed: () => showPosActionsSheet(context: context),
           ),
-        ),
         // ---- Branch picker ----
         if (canSwitch)
           IconButton(

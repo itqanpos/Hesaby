@@ -1,8 +1,8 @@
 // Manual render harness — NOT named *_test.dart on purpose, so the CI
 // `flutter test` glob never picks it up.
 //
-// Renders the POS sale screen footer and the payment sheet's real widgets with
-// a fixture, so the approved payment flow can be eyeballed before merging:
+// Renders the real payment sheet at phone width and at desktop width with a
+// fixture, so the two layouts can be eyeballed side by side:
 //
 //   flutter test --update-goldens test/manual/pos_payment_render_manual.dart
 //
@@ -18,24 +18,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:hesabi/app/theme/app_theme.dart';
-import 'package:hesabi/core/network/network_status_provider.dart';
-import 'package:hesabi/core/network/supabase_client_provider.dart';
-import 'package:hesabi/core/utils/formatters.dart';
 import 'package:hesabi/features/pos/domain/entities/pos_cart.dart';
-import 'package:hesabi/features/pos/presentation/dialogs/pos_payment_entry.dart';
-import 'package:hesabi/features/pos/presentation/dialogs/pos_payment_widgets.dart';
+import 'package:hesabi/features/pos/domain/entities/pos_cart_line.dart';
+import 'package:hesabi/features/pos/presentation/dialogs/pos_payment_dialog.dart';
 import 'package:hesabi/features/pos/presentation/state/pos_cart_notifier.dart';
 import 'package:hesabi/features/pos/presentation/state/pos_providers.dart';
-import 'package:hesabi/features/pos/presentation/widgets/pos_cash_received_field.dart';
-import 'package:hesabi/features/pos/presentation/widgets/pos_pay_button.dart';
-import 'package:hesabi/features/pos/presentation/widgets/pos_totals_bar.dart';
-import 'package:hesabi/shared/widgets/app_button.dart';
+import 'package:hesabi/features/pos/presentation/widgets/pos_bottom_panel.dart';
+import 'package:hesabi/features/settings/presentation/providers/company_settings_providers.dart';
 
 /// A customer who already owes 240.00 from earlier invoices.
-const PosCart _cartWithBalance = PosCart(
-  customerId: '2',
+const PosCart _cart = PosCart(
+  customerId: 'c1',
   customerName: 'منى عبد الرحمن',
   customerBalance: 240,
+  lines: <PosCartLine>[
+    PosCartLine(
+      productId: 'p1',
+      productName: 'أرز مصري 5 كيلو',
+      unitId: 'u1',
+      unitName: 'شيكارة',
+      conversionFactor: 1,
+      quantity: 2,
+      unitPrice: 850,
+    ),
+    PosCartLine(
+      productId: 'p2',
+      productName: 'زيت عافية 1 لتر',
+      unitId: 'u2',
+      unitName: 'زجاجة',
+      conversionFactor: 1,
+      quantity: 3,
+      unitPrice: 310,
+    ),
+  ],
 );
 
 const PosTotals _totals = PosTotals(
@@ -48,6 +63,7 @@ const PosTotals _totals = PosTotals(
 
 class _FakeCart extends PosCartNotifier {
   _FakeCart(this._initial);
+
   final PosCart _initial;
 
   @override
@@ -89,83 +105,105 @@ Future<void> _loadFonts() async {
   }
 }
 
-Widget _app({
-  required Widget child,
-  double cashReceived = 0,
-  PosCart cart = _cartWithBalance,
-}) {
+Widget _app(Widget home) {
   return ProviderScope(
     overrides: <Override>[
-      supabaseClientProvider.overrideWithValue(null),
-      isOnlineProvider.overrideWithValue(true),
-      posCartProvider.overrideWith(() => _FakeCart(cart)),
+      posCartProvider.overrideWith(() => _FakeCart(_cart)),
       posTotalsProvider.overrideWithValue(_totals),
-      posCashReceivedProvider.overrideWith((ref) => cashReceived),
+      maxDiscountPercentProvider.overrideWithValue(10),
     ],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       locale: const Locale('ar'),
-      home: Directionality(
+      // The real app is RTL; without localisation delegates MaterialApp would
+      // fall back to LTR, including for the payment sheet's overlay.
+      builder: (BuildContext context, Widget? child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: Scaffold(
-          backgroundColor: const Color(0xFFF7F7F7),
-          appBar: AppBar(title: const Text('نقطة البيع')),
-          body: child,
+        child: child ?? const SizedBox.shrink(),
+      ),
+      home: home,
+    ),
+  );
+}
+
+Widget _opener() {
+  return Scaffold(
+    backgroundColor: const Color(0xFFF7F7F7),
+    body: Builder(
+      builder: (BuildContext context) => Center(
+        child: TextButton(
+          onPressed: () => showPosPaymentDialog(context: context),
+          child: const Text('فتح الدفع'),
         ),
       ),
     ),
   );
 }
 
+Future<void> _openSheet(
+  WidgetTester tester, {
+  required Size size,
+  String? amount,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(_app(_opener()));
+  await tester.tap(find.text('فتح الدفع'));
+  await tester.pumpAndSettle();
+
+  if (amount != null) {
+    await tester.enterText(find.byType(TextField).first, amount);
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   setUpAll(_loadFonts);
 
-  testWidgets('POS sale footer — cash received + change',
-      (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(760, 900);
-    tester.view.devicePixelRatio = 2.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      _app(
-        cashReceived: 3000,
-        child: const Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            PosTotalsBar(),
-            PosCashReceivedField(),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: SizedBox(height: 56, child: PosPayButton()),
-            ),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets('phone sheet — unchanged', (WidgetTester tester) async {
+    await _openSheet(tester, size: const Size(390, 844), amount: '2500');
 
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('goldens/hesaby_pos_cash_received.png'),
+      matchesGoldenFile('goldens/hesaby_payment_sheet_mobile.png'),
     );
   });
 
-  testWidgets('Payment sheet — balances, remaining, print button',
+  testWidgets('desktop sheet — balances first, then the amount received',
       (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(760, 1500);
-    tester.view.devicePixelRatio = 2.0;
+    await _openSheet(tester, size: const Size(1200, 900));
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/hesaby_payment_sheet_desktop_empty.png'),
+    );
+  });
+
+  testWidgets('desktop sheet — amount typed, remaining shown',
+      (WidgetTester tester) async {
+    await _openSheet(tester, size: const Size(1200, 900), amount: '2500');
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/hesaby_payment_sheet_desktop_typed.png'),
+    );
+  });
+
+  testWidgets('phone sale footer — no amount box', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 520);
+    tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
       _app(
-        child: const Padding(
-          padding: EdgeInsets.all(16),
-          child: _PaymentSheetPreview(
-            paid: 2500,
-            remaining: 543.83,
-            printChecked: true,
+        const Scaffold(
+          backgroundColor: Color(0xFFF7F7F7),
+          body: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[PosBottomPanel()],
           ),
         ),
       ),
@@ -174,122 +212,7 @@ void main() {
 
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('goldens/hesaby_payment_sheet_print.png'),
+      matchesGoldenFile('goldens/hesaby_pos_footer_mobile.png'),
     );
   });
-
-  testWidgets('Payment sheet — print off, exact payment',
-      (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(760, 1500);
-    tester.view.devicePixelRatio = 2.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      _app(
-        child: const Padding(
-          padding: EdgeInsets.all(16),
-          child: _PaymentSheetPreview(
-            paid: 3043.83,
-            remaining: 0,
-            printChecked: false,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/hesaby_payment_sheet_noprint.png'),
-    );
-  });
-}
-
-class _PaymentSheetPreview extends StatelessWidget {
-  const _PaymentSheetPreview({
-    required this.paid,
-    required this.remaining,
-    required this.printChecked,
-  });
-
-  final double paid;
-  final double remaining;
-  final bool printChecked;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final PosPaymentEntry entry =
-        PosPaymentEntry(method: PosPaymentMethod.cash, amount: paid);
-
-    return SingleChildScrollView(
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text('الدفع', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 12),
-            const PosCustomerRow(customerName: 'منى عبد الرحمن'),
-            const SizedBox(height: 12),
-            PosTotalsCard(
-              saleTotal: 2803.83,
-              customerBalance: 240,
-              hasCustomer: true,
-              paidAmount: paid,
-              remaining: remaining,
-            ),
-            const SizedBox(height: 16),
-            Text('طرق الدفع', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
-            PosPaymentEntryCard(
-              entry: entry,
-              index: 0,
-              canRemove: false,
-              enabled: true,
-              onMethodChanged: (String _) {},
-              onAmountChanged: (String _) {},
-              onRemove: () {},
-            ),
-            const SizedBox(height: 8),
-            PosRemainingIndicator(
-              remaining: remaining,
-              overpay: 0,
-              totalPaid: paid,
-              hasNoDue: false,
-              hasCustomer: true,
-            ),
-            const SizedBox(height: 20),
-            PosPrintToggle(
-              value: printChecked,
-              enabled: true,
-              onChanged: (bool _) {},
-            ),
-            const SizedBox(height: 10),
-            AppButton(
-              label: printChecked ? 'إتمام البيع والطباعة' : 'دفع',
-              icon: printChecked
-                  ? Icons.print_outlined
-                  : Icons.check_circle_outline,
-              expanded: true,
-              size: AppButtonSize.large,
-              onPressed: () {},
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'مثال: الرصيد السابق 240.00 + الفاتورة 2,803.83 = '
-              '${AppFormatters.money(3043.83)}',
-              style: theme.textTheme.labelSmall,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
