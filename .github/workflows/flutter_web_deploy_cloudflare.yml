@@ -111,6 +111,8 @@ jobs:
         run: |
           flutter build web --release \
             --base-href="/" \
+            --build-name=1.0 \
+            --build-number=${{ github.run_number }} \
             --dart-define=APP_ENV=production \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
