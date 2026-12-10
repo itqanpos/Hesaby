@@ -72,12 +72,18 @@ class PosCashReceivedField extends StatelessWidget {
                   hintText: '0',
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                  suffixText: AppFormatters.currencySymbol,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
                 onChanged: onChanged,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              AppFormatters.currencySymbol,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ],
