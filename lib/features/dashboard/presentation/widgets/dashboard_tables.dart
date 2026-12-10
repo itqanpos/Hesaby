@@ -30,26 +30,145 @@ class DashRecentInvoices extends StatelessWidget {
       );
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const _InvoiceHeaderRow(),
-        const Divider(height: 12, color: DashColors.border),
-        for (final RecentInvoiceRow invoice in invoices) ...<Widget>[
-          _InvoiceRow(invoice: invoice),
-          const SizedBox(height: 2),
-        ],
-        if (totalCount > invoices.length) ...<Widget>[
-          const SizedBox(height: 6),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              'معروض ${invoices.length} من $totalCount فاتورة',
-              style: const TextStyle(fontSize: 10.5, color: DashColors.muted),
-            ),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        // تحت 430 بكسل الأعمدة الثابتة بتزحم الصف، فنحوّل الفاتورة لكارت صغير.
+        final bool compact = constraints.maxWidth < 430;
+        final Widget footer = totalCount > invoices.length
+            ? Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    'معروض ${invoices.length} من $totalCount فاتورة',
+                    style: const TextStyle(fontSize: 10.5, color: DashColors.muted),
+                  ),
+                ),
+              )
+            : const SizedBox.shrink();
+
+        if (compact) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final RecentInvoiceRow invoice in invoices) ...<Widget>[
+                _InvoiceTile(invoice: invoice),
+                const SizedBox(height: 6),
+              ],
+              footer,
+            ],
+          );
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const _InvoiceHeaderRow(),
+            const Divider(height: 12, color: DashColors.border),
+            for (final RecentInvoiceRow invoice in invoices) ...<Widget>[
+              _InvoiceRow(invoice: invoice),
+              const SizedBox(height: 2),
+            ],
+            footer,
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// نسخة الموبايل من صف الفاتورة: بلا أعمدة ثابتة، فالرقم والعميل والوقت
+/// والإجمالي بيفضلوا مقروءين على عرض صغير.
+class _InvoiceTile extends StatelessWidget {
+  const _InvoiceTile({required this.invoice});
+
+  final RecentInvoiceRow invoice;
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color background, Color foreground) = _InvoiceRow._statusColors(invoice.status);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FBFA),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: DashColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(
+                invoice.number,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: DashColors.purple,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  invoice.statusLabel,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: foreground,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                AppFormatters.moneyPlain(invoice.total),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF12201E),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            invoice.customerName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFF1D2A28)),
+          ),
+          const SizedBox(height: 3),
+          Row(
+            children: <Widget>[
+              Icon(
+                switch (invoice.method) {
+                  'cash' => Icons.payments_outlined,
+                  'card' => Icons.credit_card,
+                  'instapay' => Icons.phone_iphone,
+                  _ => Icons.schedule,
+                },
+                size: 13,
+                color: DashColors.muted,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                invoice.methodLabel,
+                style: const TextStyle(fontSize: 11, color: Color(0xFF44514F)),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                AppFormatters.time(invoice.at),
+                style: const TextStyle(fontSize: 11, color: DashColors.muted),
+              ),
+            ],
           ),
         ],
-      ],
+      ),
     );
   }
 }

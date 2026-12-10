@@ -39,9 +39,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         snapshot: snapshot,
         companyName: ctx.currentCompany?.name ?? '—',
         branchLabel: ctx.currentBranch?.name ?? 'كل الفروع',
-        cashierLabel: ref.read(dashboardFilterProvider).cashierUserId == null
-            ? 'كل الكاشيرين'
-            : 'كاشير محدد',
+        cashierLabel:
+            ref.read(dashboardFilterProvider).cashierUserId == null ? 'كل الكاشيرين' : 'كاشير محدد',
       );
       await Printing.sharePdf(
         bytes: bytes,
@@ -211,9 +210,7 @@ class _KpiRow extends StatelessWidget {
       ),
       DashKpiCard(
         label: 'نقدية الدرج',
-        value: snapshot.drawer == null
-            ? '—'
-            : AppFormatters.money(snapshot.drawer!.expected),
+        value: snapshot.drawer == null ? '—' : AppFormatters.money(snapshot.drawer!.expected),
         icon: Icons.account_balance_wallet_outlined,
         color: DashColors.purple,
         trend: _drawerTrend(snapshot.drawer),
@@ -253,13 +250,21 @@ class _KpiRow extends StatelessWidget {
         ],
       );
     }
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: <Widget>[
-        for (final Widget card in cards)
-          SizedBox(width: 240, child: card),
-      ],
+    // على الموبايل الكروت تاخد عرض الشاشة كامل، وعلى التابلت اتنين في الصف.
+    // العرض بيتحسب من المساحة المتاحة بدل عرض ثابت عشان ميسيبش فراغ على الجنب.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints inner) {
+        const double gap = 10;
+        final int columns = inner.maxWidth >= 560 ? 2 : 1;
+        final double cardWidth = (inner.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: <Widget>[
+            for (final Widget card in cards) SizedBox(width: cardWidth, child: card),
+          ],
+        );
+      },
     );
   }
 
@@ -312,12 +317,11 @@ class _SalesChartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final double average = snapshot.daily.isEmpty
         ? 0
-        : snapshot.daily
-                .fold<double>(0, (double sum, DailySalesPoint p) => sum + p.total) /
+        : snapshot.daily.fold<double>(0, (double sum, DailySalesPoint p) => sum + p.total) /
             snapshot.daily.length;
     final double last = snapshot.daily.isEmpty ? 0 : snapshot.daily.last.total;
-    final double weekTotal = snapshot.daily
-        .fold<double>(0, (double sum, DailySalesPoint p) => sum + p.total);
+    final double weekTotal =
+        snapshot.daily.fold<double>(0, (double sum, DailySalesPoint p) => sum + p.total);
 
     return DashCard(
       child: Column(

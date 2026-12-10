@@ -27,8 +27,9 @@ class DashSalesChart extends StatelessWidget {
       );
     }
 
-    final double maxValue =
-        points.map((DailySalesPoint p) => p.total).fold<double>(0, (double a, double b) => a > b ? a : b);
+    final double maxValue = points
+        .map((DailySalesPoint p) => p.total)
+        .fold<double>(0, (double a, double b) => a > b ? a : b);
     final double average =
         points.fold<double>(0, (double sum, DailySalesPoint p) => sum + p.total) / points.length;
     final double top = maxValue <= 0 ? 100 : maxValue * 1.2;
@@ -108,8 +109,7 @@ class DashSalesChart extends StatelessWidget {
           lineBarsData: <LineChartBarData>[
             LineChartBarData(
               spots: <FlSpot>[
-                for (int i = 0; i < points.length; i++)
-                  FlSpot(i.toDouble(), points[i].total),
+                for (int i = 0; i < points.length; i++) FlSpot(i.toDouble(), points[i].total),
               ],
               isCurved: true,
               curveSmoothness: 0.28,
@@ -168,98 +168,116 @@ class DashPaymentDonut extends StatelessWidget {
       );
     }
 
-    return Row(
-      children: <Widget>[
-        SizedBox(
-          width: 132,
-          height: 132,
-          child: Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              PieChart(
-                PieChartData(
-                  sectionsSpace: 2,
-                  centerSpaceRadius: 40,
-                  startDegreeOffset: -90,
-                  sections: <PieChartSectionData>[
-                    for (final PaymentSlice slice in slices)
-                      PieChartSectionData(
-                        value: slice.amount,
-                        color: _colors[slice.method] ?? _colors['other'],
-                        radius: 16,
-                        showTitle: false,
-                      ),
-                  ],
-                ),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    AppFormatters.integer(total.round()),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF12201E),
-                    ),
+    final Widget donut = SizedBox(
+      width: 132,
+      height: 132,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          PieChart(
+            PieChartData(
+              sectionsSpace: 2,
+              centerSpaceRadius: 40,
+              startDegreeOffset: -90,
+              sections: <PieChartSectionData>[
+                for (final PaymentSlice slice in slices)
+                  PieChartSectionData(
+                    value: slice.amount,
+                    color: _colors[slice.method] ?? _colors['other'],
+                    radius: 16,
+                    showTitle: false,
                   ),
-                  const Text(
-                    'إجمالي اليوم',
-                    style: TextStyle(fontSize: 9.5, color: DashColors.muted),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
+          Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              for (final PaymentSlice slice in slices) ...<Widget>[
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: _colors[slice.method] ?? _colors['other'],
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        slice.label,
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF44514F)),
-                      ),
-                    ),
-                    Text(
-                      '${(slice.amount / total * 100).round()}%',
-                      style: const TextStyle(fontSize: 10.5, color: DashColors.muted),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 56,
-                      child: Text(
-                        AppFormatters.integer(slice.amount.round()),
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF12201E),
-                        ),
-                      ),
-                    ),
-                  ],
+              Text(
+                AppFormatters.integer(total.round()),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF12201E),
                 ),
-                const SizedBox(height: 7),
-              ],
+              ),
+              const Text(
+                'إجمالي اليوم',
+                style: TextStyle(fontSize: 9.5, color: DashColors.muted),
+              ),
             ],
           ),
-        ),
+        ],
+      ),
+    );
+
+    final Widget legend = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (final PaymentSlice slice in slices) ...<Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: _colors[slice.method] ?? _colors['other'],
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  slice.label,
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF44514F)),
+                ),
+              ),
+              Text(
+                '${(slice.amount / total * 100).round()}%',
+                style: const TextStyle(fontSize: 10.5, color: DashColors.muted),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 56,
+                child: Text(
+                  AppFormatters.integer(slice.amount.round()),
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF12201E),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+        ],
       ],
+    );
+
+    // على عرض ضيق (موبايل) الدونات فوق والمفتاح تحته، عشان الأسماء والأرقام
+    // متتزحمش في عمود صغير جنب الرسم.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (constraints.maxWidth < 320) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              donut,
+              const SizedBox(height: 10),
+              legend,
+            ],
+          );
+        }
+        return Row(
+          children: <Widget>[
+            donut,
+            const SizedBox(width: 12),
+            Expanded(child: legend),
+          ],
+        );
+      },
     );
   }
 }
