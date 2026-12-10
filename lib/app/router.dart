@@ -61,6 +61,7 @@ import '../features/sales/presentation/pages/sale_form_page.dart';
 import '../features/sales/presentation/pages/sales_page.dart';
 import '../features/settings/presentation/pages/company_settings_page.dart';
 import '../features/settings/presentation/pages/profile_page.dart';
+import '../features/backup/presentation/pages/backup_page.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
 import '../features/settings/presentation/providers/user_profile_providers.dart';
 import '../features/suppliers/presentation/pages/suppliers_page.dart';
@@ -172,6 +173,9 @@ abstract final class AppRouter {
 
   static const String printerSettingsPath = '/settings/printer';
   static const String printerSettingsName = 'printer-settings';
+
+  static const String backupPath = '/settings/backup';
+  static const String backupName = 'backup';
 
   // Unified account page (subscription + support)
   static const String accountPath = '/account';
@@ -617,6 +621,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
             name: AppRouter.companySettingsName,
             builder: (BuildContext context, GoRouterState state) =>
                 const CompanySettingsPage(),
+          ),
+          GoRoute(
+            path: 'backup',
+            name: AppRouter.backupName,
+            builder: (BuildContext context, GoRouterState state) =>
+                const BackupPage(),
           ),
           GoRoute(
             path: 'company-profile',
