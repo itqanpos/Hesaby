@@ -284,23 +284,27 @@ class _Painter {
   void _totalsBox(Receipt r) {
     final List<_TotalsRow> rows = <_TotalsRow>[];
 
-    rows.add(_TotalsRow.text('إجمالي الفاتورة', _money(r.total)));
+    final double totalOwed = r.total + (r.previousBalance ?? 0);
+    final bool hasPrev = r.hasCustomer && (r.previousBalance ?? 0) != 0;
 
-    if (r.hasCustomer && (r.previousBalance ?? 0) != 0) {
+    rows.add(_TotalsRow.text(
+      'إجمالي الفاتورة',
+      _money(r.total),
+      emphasized: !hasPrev,
+    ));
+
+    if (hasPrev) {
       rows.add(_TotalsRow.text(
         'الرصيد السابق',
         _money(r.previousBalance!.abs()),
       ));
+      rows.add(_TotalsRow.divider());
+      rows.add(_TotalsRow.text(
+        'المطلوب',
+        _money(totalOwed),
+        emphasized: true,
+      ));
     }
-
-    rows.add(_TotalsRow.divider());
-    final double totalOwed = r.total + (r.previousBalance ?? 0);
-    final bool hasPrev = r.hasCustomer && (r.previousBalance ?? 0) != 0;
-    rows.add(_TotalsRow.text(
-      hasPrev ? 'المطلوب' : 'إجمالي الفاتورة',
-      _money(totalOwed),
-      emphasized: true,
-    ));
 
     rows.add(_TotalsRow.divider());
     if (r.hasPayments) {

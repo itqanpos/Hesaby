@@ -24,29 +24,6 @@ import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
 
-/// The customer's balance immediately before one sale, built from the ledger
-/// (confirmed sales, returns, payments and adjustments) rather than from the
-/// stored customers.balance column. Used by the invoice screen and by the
-/// printed receipt so the two can never disagree.
-///
-/// Null when the sale has no customer, or when the sale itself is not found.
-final AutoDisposeFutureProviderFamily<double?, String>
-    salePreviousBalanceProvider =
-    FutureProvider.autoDispose.family<double?, String>((ref, String saleId) async {
-  final List<Sale> sales = await ref.watch(salesProvider.future);
-  final Sale? sale = sales
-      .cast<Sale?>()
-      .firstWhere((Sale? s) => s?.id == saleId, orElse: () => null);
-  final String? customerId = sale?.customerId;
-  if (sale == null || customerId == null) {
-    return null;
-  }
-  return ref.read(customerRepositoryProvider).customerBalanceBefore(
-        customerId: customerId,
-        before: sale.createdAt,
-      );
-});
-
 final Provider<CustomerRepository> customerRepositoryProvider = Provider<CustomerRepository>((ref) {
   final SupabaseClient? client = ref.watch(supabaseClientProvider);
   final CustomerRepository remote = CustomerRepositoryImpl(SalesRemoteDataSource(client));

@@ -52,19 +52,11 @@ Future<void> handleSalePrintFlow({
         ),
   ];
 
-  double? previousBalance;
-  if (sale.customerId != null) {
-    try {
-      previousBalance = await ref
-          .read(customerRepositoryProvider)
-          .customerBalanceBefore(
-            customerId: sale.customerId!,
-            before: sale.createdAt,
-          );
-    } on Object catch (error) {
-      AppLogger.warning('Previous balance lookup failed (non-fatal): $error');
-    }
-  }
+  // Frozen on the invoice when it was confirmed, so a reprint always shows the
+  // numbers of the day it was made. Null when the invoice carries no snapshot;
+  // the receipt then prints the invoice's own figures only.
+  final double? previousBalance =
+      sale.hasBalanceSnapshot ? sale.previousBalance : null;
 
   final Receipt receipt = buildReceiptFromSale(
     ref: ref,
@@ -75,6 +67,7 @@ Future<void> handleSalePrintFlow({
     productNames: productNames,
     unitNames: unitNames,
     previousBalance: previousBalance,
+    newBalance: sale.hasBalanceSnapshot ? sale.newBalance : null,
   );
 
   if (!forceShare) {
@@ -177,17 +170,19 @@ Receipt buildReceiptFromSale({
   required Map<String, String> productNames,
   required Map<String, String> unitNames,
   double? previousBalance,
+  double? newBalance,
 }) {
   final CompanyContextState contextState = ref.read(companyContextProvider);
   final CompanySettings? settings = ref.read(companySettingsProvider).valueOrNull;
 
-  // The previous balance is handed in by the caller, taken from the ledger, so
-  // the printed receipt and the invoice screen show the same figure. It used to
-  // be inferred as `customers.balance - total + paid`, which is wrong for any
-  // invoice that is not the customer's latest one.
-  final double? newBalance = previousBalance == null
-      ? null
-      : previousBalance + sale.total - sale.paidAmount;
+  // Both figures are handed in by the caller from the invoice's own snapshot,
+  // so the printed receipt and the invoice screen cannot disagree and a reprint
+  // never drifts. The arithmetic below is only a fallback for a receipt built
+  // without a snapshot.
+  final double? resolvedNewBalance = newBalance ??
+      (previousBalance == null
+          ? null
+          : previousBalance + sale.total - sale.paidAmount);
 
   return Receipt(
     saleId: sale.id,
@@ -223,7 +218,7 @@ Receipt buildReceiptFromSale({
     customerPhone: sale.customerId != null ? customerPhone : null,
     cashierName: cashierName,
     previousBalance: previousBalance,
-    newBalance: newBalance,
+    newBalance: resolvedNewBalance,
     footer: ref.read(receiptFooterProvider),
   );
 }
