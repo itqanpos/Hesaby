@@ -321,6 +321,7 @@ class ProductRemoteDataSource {
     required String productId,
     required String unitId,
     required double conversionFactor,
+    double? sellingPrice,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -344,6 +345,9 @@ class ProductRemoteDataSource {
       'unit_id': unitId,
       'conversion_factor': conversionFactor,
     };
+    if (sellingPrice != null) {
+      payload['selling_price'] = sellingPrice;
+    }
 
     final Map<String, dynamic> row = await client
         .from('product_units')
@@ -355,15 +359,33 @@ class ProductRemoteDataSource {
   }
 
   /// Updates the conversion factor of an existing product-unit row.
+  /// Updates the conversion factor (and optionally the price) of an existing
+  /// product-unit row.
+  ///
+  /// [sellingPrice] is written only when given, and [clearSellingPrice]
+  /// removes an explicit price so the row falls back to
+  /// `product.sellingPrice * conversionFactor`. Passing neither leaves the
+  /// stored price untouched, which is what a factor-only edit expects.
   Future<ProductUnitModel> updateProductUnit({
     required String productUnitId,
     required double conversionFactor,
+    double? sellingPrice,
+    bool clearSellingPrice = false,
   }) async {
     final SupabaseClient client = _requireClient();
 
+    final Map<String, dynamic> changes = <String, dynamic>{
+      'conversion_factor': conversionFactor,
+    };
+    if (sellingPrice != null) {
+      changes['selling_price'] = sellingPrice;
+    } else if (clearSellingPrice) {
+      changes['selling_price'] = null;
+    }
+
     final Map<String, dynamic> row = await client
         .from('product_units')
-        .update(<String, dynamic>{'conversion_factor': conversionFactor})
+        .update(changes)
         .eq('id', productUnitId)
         .select()
         .single();
