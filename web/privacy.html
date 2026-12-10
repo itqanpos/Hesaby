@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سياسة الخصوصية · حسابي (Hesaby)</title>
+<meta name="description" content="سياسة الخصوصية لتطبيق حسابي: ما نخزّنه لكل شركة، وأين، ومن يراه، وكيف تطلب حذف بياناتك.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand:#0F7B6C;
+    --brand-deep:#0B5A4F;
+    --brand-soft:#E6F2EF;
+    --ink:#16211F;
+    --muted:#5B6B68;
+    --line:#E2E8E6;
+    --bg:#F5F7F7;
+    --surface:#FFFFFF;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Cairo','Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    font-size:16px;
+    line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--brand-deep);text-decoration:none;border-bottom:1px solid rgba(15,123,108,.28)}
+  a:hover{border-bottom-color:var(--brand-deep)}
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    background:rgba(255,255,255,.92);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1080px;margin:0 auto;padding:12px 22px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:10px;border:0;color:var(--ink)}
+  .brand svg{width:34px;height:34px;display:block;border-radius:10px}
+  .brand-name{display:block;font-weight:800;font-size:18px;letter-spacing:-.2px;line-height:1.35}
+  .brand-sub{display:block;font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.2;letter-spacing:.3px}
+  .nav{margin-inline-start:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .nav a{
+    border:0;padding:7px 12px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);
+  }
+  .nav a:hover{background:var(--brand-soft);color:var(--brand-deep)}
+  .nav a.active{background:var(--brand);color:#fff}
+  .nav a.lang{border:1px solid var(--line);color:var(--ink)}
+  .hero{
+    background:linear-gradient(135deg,var(--brand) 0%,var(--brand-deep) 100%);
+    color:#fff;padding:52px 22px 46px;
+  }
+  .hero-inner{max-width:1080px;margin:0 auto}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;
+    background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.35);
+    color:#fff;font-size:13px;font-weight:700;
+    padding:5px 13px;border-radius:999px;margin-bottom:18px;
+  }
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:#FFD166}
+  .hero h1{margin:0 0 12px;font-size:clamp(28px,4.6vw,42px);font-weight:800;line-height:1.35}
+  .hero p{margin:0;max-width:64ch;color:rgba(255,255,255,.9);font-size:16.5px}
+  .meta{display:flex;gap:20px;flex-wrap:wrap;margin-top:22px;font-size:13.5px;color:rgba(255,255,255,.85)}
+  .meta span{display:inline-flex;align-items:center;gap:7px}
+  .meta b{color:#fff;font-weight:700}
+  .wrap{max-width:1080px;margin:0 auto;padding:38px 22px 64px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:34px;align-items:start}
+  .toc{
+    position:sticky;top:82px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 18px 14px;
+  }
+  .toc h2{margin:0 0 10px;font-size:13px;letter-spacing:.4px;color:var(--muted);font-weight:700;text-transform:uppercase}
+  .toc ol{margin:0;padding:0;list-style:none;counter-reset:toc}
+  .toc li{counter-increment:toc;margin:0}
+  .toc a{
+    border:0;display:block;padding:6px 0;font-size:14px;color:var(--ink);font-weight:600;line-height:1.5;
+  }
+  .toc a::before{content:counter(toc, arabic-indic) "  ";color:var(--brand);font-weight:700}
+  .toc a:hover{color:var(--brand-deep)}
+  article{min-width:0}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px 28px;margin-bottom:18px;
+  }
+  .card h2{
+    margin:0 0 12px;font-size:20px;font-weight:800;color:var(--ink);
+    display:flex;align-items:center;gap:10px;line-height:1.5;
+  }
+  .num{
+    flex:0 0 auto;width:28px;height:28px;border-radius:9px;background:var(--brand-soft);color:var(--brand-deep);
+    font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;
+  }
+  .card h3{margin:20px 0 6px;font-size:16px;font-weight:700;color:var(--brand-deep)}
+  .card p{margin:0 0 10px}
+  .card ul,.card ol{margin:8px 0 10px;padding-inline-start:22px}
+  .card li{margin:5px 0}
+  .card li b{font-weight:700}
+  .callout{
+    border:1px solid #F3D9A4;background:#FFF8E8;border-radius:14px;padding:16px 18px;margin:6px 0 18px;
+    font-size:15px;
+  }
+  .callout strong{color:#8A5A00}
+  .note{
+    border-inline-start:4px solid var(--brand);background:var(--brand-soft);
+    border-radius:0 12px 12px 0;padding:14px 16px;margin:12px 0;font-size:15px;
+  }
+  table{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:14.5px}
+  th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#F7FAF9;font-weight:700;font-size:13.5px;color:var(--muted)}
+  tr:last-child td{border-bottom:0}
+  .contact{
+    background:linear-gradient(135deg,#0F7B6C,#0B5A4F);color:#fff;border:0;
+  }
+  .contact h2{color:#fff}
+  .contact .num{background:rgba(255,255,255,.18);color:#fff}
+  .contact a{color:#fff;border-bottom-color:rgba(255,255,255,.6)}
+  .en-block{
+    max-width:1080px;margin:0 auto;padding:0 22px 70px;
+  }
+  .en-inner{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:34px 34px 26px;direction:ltr;text-align:left;
+  }
+  .en-inner h2{font-size:24px;margin:0 0 4px;font-weight:800}
+  .en-inner h3{font-size:17px;margin:26px 0 6px;color:var(--brand-deep);font-weight:700}
+  .en-inner p,.en-inner li{font-size:15px;color:#2B3A37}
+  .en-inner ul{padding-left:22px}
+  .en-inner .kicker{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin:0 0 6px}
+  footer.site{
+    background:#0E1A18;color:#B9C6C3;padding:34px 22px;font-size:14px;
+  }
+  .footer-inner{max-width:1080px;margin:0 auto;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+  footer.site a{color:#E7F1EF;border-bottom-color:rgba(231,241,239,.3)}
+  .footer-links{display:flex;gap:18px;flex-wrap:wrap}
+  @media (max-width:880px){
+    .wrap{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:26px}
+    .toc{position:static;order:-1}
+    .card{padding:22px 18px}
+    .en-inner{padding:24px 18px}
+    .hero{padding:38px 18px 34px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="14" fill="#0F7B6C"/>
+        <path d="M15 13h18v22l-4.5-3-4.5 3-4.5-3L15 35z" fill="#fff" opacity=".95"/>
+        <path d="M19.5 20.5h9M19.5 25.5h6.5" stroke="#0F7B6C" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span>
+        <span class="brand-name">حسابي</span>
+        <span class="brand-sub">Hesaby</span>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="./">التطبيق</a>
+      <a class="active" href="privacy.html">سياسة الخصوصية</a>
+      <a href="terms.html">شروط الاستخدام</a>
+      <a class="lang" href="#english" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <span class="chip"><span class="dot"></span> نسخة تجريبية · Beta</span>
+    <h1>سياسة الخصوصية</h1>
+    <p>كيف يتعامل تطبيق حسابي مع بيانات شركتك وبيانات عملائك: ما نخزّنه، وأين يُخزَّن، ومن يستطيع رؤيته، وما لا نفعله ببياناتك.</p>
+    <div class="meta">
+      <span>آخر تحديث: <b>10 ديسمبر 2026</b></span>
+      <span>اللغة الأساسية: <b>العربية</b></span>
+      <span>التواصل: <b>mohammedelsonbaty866@gmail.com</b></span>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <aside class="toc">
+    <h2>محتويات الصفحة</h2>
+    <ol>
+      <li><a href="#who">من نحن</a></li>
+      <li><a href="#what">البيانات التي نخزّنها</a></li>
+      <li><a href="#where">أين تُخزَّن البيانات</a></li>
+      <li><a href="#who-sees">من يستطيع رؤيتها</a></li>
+      <li><a href="#not-do">ما لا نفعله ببياناتك</a></li>
+      <li><a href="#drive">النسخ الاحتياطي على Google Drive</a></li>
+      <li><a href="#notifications">الإشعارات والجهاز</a></li>
+      <li><a href="#retention">مدة الاحتفاظ وحذف البيانات</a></li>
+      <li><a href="#rights">حقوقك</a></li>
+      <li><a href="#security">الأمان</a></li>
+      <li><a href="#children">الأطفال</a></li>
+      <li><a href="#changes">تغييرات على هذه السياسة</a></li>
+      <li><a href="#contact">التواصل معنا</a></li>
+    </ol>
+  </aside>
+
+  <article>
+
+    <div class="card">
+      <h2><span class="num">١</span> من نحن</h2>
+      <p>«حسابي» (Hesaby) تطبيق لإدارة نقاط البيع والمخزون والمبيعات والمشتريات والحسابات للمنشآت، يعمل على الويب وأندرويد وويندوز. التطبيق حاليًا في <b>نسخة تجريبية (Beta)</b>، ويُقدَّم لشركتك كأداة تشغيل، وليس كخدمة محاسبية أو ضريبية.</p>
+      <p>في هذه السياسة، «نحن» تعني فريق حسابي، و«أنت» تعني الشركة التي تستخدم التطبيق، و«المستخدم» يعني أي شخص يسجّل الدخول باسم شركتك.</p>
+      <div class="callout">
+        <strong>باختصار:</strong> بياناتك وبيانات عملائك تخصّ شركتك. نخزّنها في قاعدة بيانات مستضافة لنشغّل التطبيق فقط، ولا نبيعها ولا نشاركها مع المعلنين. من يستطيع رؤيتها هو أعضاء شركتك وحدهم، كلٌّ حسب دوره.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٢</span> البيانات التي نخزّنها</h2>
+      <p>كل ما يلي يُدخله مستخدمو شركتك أو ينشأ تلقائيًا من عملياتهم داخل التطبيق، ويُحفظ مرتبطًا بشركتك وحدها:</p>
+      <table>
+        <tr><th>المجموعة</th><th>أمثلة على ما يُخزَّن</th></tr>
+        <tr><td><b>بيانات الشركة والإعدادات</b></td><td>اسم الشركة، الشعار، الرقم الضريبي والسجل التجاري، الهاتف والبريد والعنوان، وإعدادات الفاتورة والضريبة والخصم</td></tr>
+        <tr><td><b>الفروع والمستخدمون</b></td><td>أسماء الفروع، أسماء المستخدمين وبريدهم الإلكتروني، الدور والصلاحيات، والفرع الذي ينتمي إليه كل مستخدم</td></tr>
+        <tr><td><b>المنتجات والمخزون</b></td><td>الأصناف والأسعار والوحدات والتصنيفات، وأرصدة المخزون لكل فرع، وحركات المخزون، وجلسات الجرد ونتائجها</td></tr>
+        <tr><td><b>المبيعات والمشتريات</b></td><td>الفواتير وبنودها والمدفوعات والمرتجعات، وأوامر الشراء والموردين، وأرصدة العملاء ومدفوعاتهم</td></tr>
+        <tr><td><b>العملاء</b></td><td>الاسم، <b>رقم الهاتف</b>، البريد الإلكتروني، العنوان، الملاحظات، ورصيد الحساب</td></tr>
+        <tr><td><b>الموظفون والرواتب</b></td><td>الاسم، الهاتف، البريد، الرقم القومي، الوظيفة، تاريخ التعيين، الراتب الأساسي، والسلف والرواتب المصروفة</td></tr>
+        <tr><td><b>الخزنة والمصروفات</b></td><td>حركات الخزنة والورديات، والمصروفات المسجّلة داخل التطبيق</td></tr>
+        <tr><td><b>الإشعارات وسجل النشاط</b></td><td>الإشعارات داخل التطبيق وسجل العمليات (من عدّل ماذا ومتى)، ومعرّف جهاز لتسليم إشعارات الدفع</td></tr>
+      </table>
+      <h3>ملاحظتان مهمتان</h3>
+      <ul>
+        <li><b>شعار الشركة:</b> يُخزَّن في مساحة ملفات عامة القراءة، لأن الفاتورة تعرضه برابط مباشر. لا تضع في الشعار أي شيء لا ترغب أن يكون ظاهرًا لمن يحصل على رابطه.</li>
+        <li><b>الرقم القومي للموظف:</b> يُخزَّن كما تدخله شركتك لأغراض ملف الموظف، ولا يُستخدم لأي غرض آخر.</li>
+      </ul>
+      <p>لا نجمع بيانات موقع جغرافي في تطبيق حسابي، ولا نستخدم بياناتك لتدريب نماذج ذكاء اصطناعي.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٣</span> أين تُخزَّن البيانات</h2>
+      <p>تُخزَّن بيانات كل شركة في قاعدة بيانات <b>PostgreSQL مستضافة</b> (عبر منصة Supabase) نستخدمها لتشغيل الخدمة، ويتم النقل بين جهازك وقاعدة البيانات عبر اتصال مشفّر (HTTPS).</p>
+      <p>التطبيق لا يحتفظ بنسخة من بيانات شركتك على جهازك إلا في حالتين: البيانات المؤقتة التي يحتاجها التطبيق ليعمل أثناء انقطاع الشبكة، والملفات التي تصدّرها أو تنسخها أنت بنفسك (مثل نسخة احتياطية أو تقرير PDF).</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٤</span> من يستطيع رؤية بياناتك</h2>
+      <p>الوصول إلى البيانات محكوم بقواعد أمان على مستوى الصفوف (Row Level Security) داخل قاعدة البيانات، إضافة إلى نظام صلاحيات لكل مستخدم:</p>
+      <ul>
+        <li>كل شركة <b>معزولة</b> عن غيرها: لا يستطيع أي مستخدم في شركة أن يقرأ بيانات شركة أخرى، حتى لو كان يعرف معرّفاتها.</li>
+        <li>داخل الشركة، يرى كل مستخدم ما تسمح به <b>صلاحياته ودوره</b> وما يخصّ <b>فرعه</b> (مثال: صلاحية عرض الموظفين أو إدارتهم تُمنح بشكل منفصل).</li>
+        <li>لا يطّلع فريق حسابي على بيانات شركتك في أثناء العمل العادي. قد نطّلع على الحد الأدنى اللازم عند طلبك الدعم الفني أو لمعالجة عطل، ونخبرك عند الحاجة.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٥</span> ما لا نفعله ببياناتك</h2>
+      <ul>
+        <li><b>لا نبيع</b> بياناتك أو بيانات عملائك، ولا نشاركها مع أي جهة لأغراض تسويقية.</li>
+        <li><b>لا نعرض إعلانات</b> داخل التطبيق، ولا نستخدم أدوات تتبّع إعلانية.</li>
+        <li><b>لا نجمع</b> بيانات أكثر مما تحتاجه الخدمة، ولا نستخدم بيانات شركة لصالح شركة أخرى.</li>
+        <li>لا نشارك بياناتك مع أطراف ثالثة إلا: بمزودي الخدمة التقنيين الذين نشغّل بهم الخدمة (استضافة قاعدة البيانات، تسليم إشعارات الدفع)، أو إذا ألزمنا القانون بذلك، أو بموافقتك.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٦</span> النسخ الاحتياطي على Google Drive</h2>
+      <p>يمكن لشركتك — إن أرادت — ربط حساب Google الخاص بها ليُحفظ ملف النسخة الاحتياطية في مساحة الشركة على Google Drive بدلًا من (أو بالإضافة إلى) تنزيله على الجهاز.</p>
+      <div class="note">
+        التطبيق يطلب <b>صلاحية واحدة فقط</b>: <code>drive.file</code>. معناها أن التطبيق يستطيع إنشاء ملفات النسخ الاحتياطي وقراءتها، ولا يستطيع رؤية أو تعديل أو حذف أي ملف آخر في حساب Google الخاص بك.
+      </div>
+      <ul>
+        <li>ملف النسخة الاحتياطية يُرفع إلى <b>حساب Google الخاص بشركتك</b>، لا إلى مساحة تخزين تابعة لنا.</li>
+        <li>التطبيق يرى فقط الملفات التي أنشأها هو، ويحفظ معرّف المجلد الذي أنشأه ليعيد استخدامه.</li>
+        <li>يمكنك فصل الحساب من داخل التطبيق في أي وقت، وسحب الصلاحية نهائيًا من صفحة «الأمان» في حساب Google.</li>
+        <li>محتوى النسخة الاحتياطية هو بيانات شركتك التي تختار تصديرها، وهو تحت تحكّمك بالكامل.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٧</span> الإشعارات والجهاز</h2>
+      <p>لتسليم إشعارات مثل «نواقص المخزون» أو «فاتورة آجلة متأخرة» أو «الاشتراك على وشك الانتهاء»، يحفظ التطبيق معرّفًا خاصًا بالجهاز (token) لدى خدمة الإشعارات (Firebase Cloud Messaging). يمكنك إيقاف الإشعارات من إعدادات الجهاز أو من التطبيق، ويُلغى المعرّف عند تسجيل الخروج أو إيقاف الإشعارات.</p>
+      <p>لطباعة الإيصالات على طابعة حرارية بلوتوث، يحفظ التطبيق بيانات اقتران الطابعة على جهازك لتسريع إعادة الاتصال. هذه البيانات تبقى على الجهاز.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٨</span> مدة الاحتفاظ وحذف البيانات</h2>
+      <p>نحتفظ ببيانات شركتك طالما كان حسابها قائمًا، لأن التطبيق يحتاجها لتشغيل السجلات والتقارير.</p>
+      <ul>
+        <li><b>طلب الحذف:</b> يمكن لمالك الشركة مراسلتنا على <a href="mailto:mohammedelsonbaty866@gmail.com">mohammedelsonbaty866@gmail.com</a> من البريد المسجّل، ونحذف بيانات الشركة ومستخدميها من قاعدة البيانات.</li>
+        <li>يتم التنفيذ خلال <b>30 يومًا</b> من تأكيد الطلب، ونبلغك عند اكتماله.</li>
+        <li>قد نحتفظ بحد أدنى من السجلات إذا كان القانون أو الالتزامات المحاسبية يفرض ذلك، ونوضّح لك ما يُحتفظ به في هذه الحالة.</li>
+        <li>الملفات التي صدّرتها بنفسك (نسخة احتياطية على جهازك أو على Google Drive الخاص بك) تبقى تحت سيطرتك، ونحن لا نستطيع حذفها.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٩</span> حقوقك</h2>
+      <ul>
+        <li>معرفة البيانات التي نخزّنها عن شركتك، وطلب نسخة منها (التطبيق يتيح تصدير بياناتك وتقاريرك).</li>
+        <li>تصحيح أي بيانات غير دقيقة من داخل التطبيق.</li>
+        <li>طلب حذف بيانات الشركة.</li>
+        <li>الاعتراض على استخدام معيّن، أو طرح سؤال عن مصدر أي بيان.</li>
+      </ul>
+      <p>لأي من هذه الطلبات راسلنا من بريد مالك الشركة على العنوان في القسم ١٣، وسنرد خلال مدة معقولة.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">١٠</span> الأمان</h2>
+      <p>نستخدم اتصالًا مشفّرًا (HTTPS) في كل تعاملات التطبيق، وعزلًا على مستوى قاعدة البيانات (RLS) يمنع أي شركة من رؤية بيانات غيرها، ونظام صلاحيات لكل مستخدم، وكلمات مرور لا نطّلع عليها. لا يمكن لأي نظام أن يضمن أمانًا مطلقًا، لكننا نتعامل مع بياناتك كبيانات تخصّ عملك، ونعالج أي خلل أمني نكتشفه فورًا.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">١١</span> الأطفال</h2>
+      <p>حسابي تطبيق أعمال موجّه للمنشآت ومستخدميها البالغين، وليس موجّهًا للأطفال، ولا نجمع بياناتهم عن قصد.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">١٢</span> تغييرات على هذه السياسة</h2>
+      <p>قد نحدّث هذه السياسة مع تطوّر التطبيق. ننشر النسخة الجديدة على هذه الصفحة مع تحديث تاريخ آخر تعديل، وإذا كان التغيير جوهريًا ننبّهك داخل التطبيق أو بالبريد المسجّل.</p>
+    </div>
+
+    <div class="card contact">
+      <h2><span class="num">١٣</span> التواصل معنا</h2>
+      <p>لأي سؤال عن الخصوصية أو طلب يتعلق ببياناتك، راسلنا على:</p>
+      <p style="font-size:19px;font-weight:800;margin:6px 0 4px"><a href="mailto:mohammedelsonbaty866@gmail.com">mohammedelsonbaty866@gmail.com</a></p>
+      <p style="margin:0;color:rgba(255,255,255,.85);font-size:14.5px">نرد عادة خلال يومين عمل. يُفضَّل أن يكون الطلب من البريد المسجّل لمالك الشركة.</p>
+    </div>
+
+  </article>
+</main>
+
+<div class="en-block">
+  <div class="en-inner" id="english" lang="en" dir="ltr">
+    <p class="kicker">English version</p>
+    <h2>Privacy Policy — Hesaby</h2>
+    <p style="color:#5B6B68;font-size:14px;margin:0 0 18px">Last updated: 10 December 2026. This English text is a translation of the Arabic policy above; the Arabic version is the primary one.</p>
+
+    <p>Hesaby is a point-of-sale, inventory, sales, purchasing and accounting application for businesses, available on the web, Android and Windows. It is currently in <b>beta</b>. This policy explains what we store for your company, where it is stored, who can see it, and what we never do with it.</p>
+
+    <h3>1. Who we are</h3>
+    <p>"We" means the Hesaby team. "You" means the company using the app. "User" means anyone who signs in under your company. Hesaby is an operational tool; it is not an accounting or tax advisory service.</p>
+
+    <h3>2. What we store</h3>
+    <p>All of the following is entered by your company's users or produced by their activity in the app, and is stored against your company only:</p>
+    <ul>
+      <li><b>Company profile and settings:</b> company name, logo, tax number and commercial register, phone, email, address, and invoice, tax and discount settings.</li>
+      <li><b>Branches and users:</b> branch names, user names and email addresses, roles and permissions, and the branch each user belongs to.</li>
+      <li><b>Products and stock:</b> items, prices, units, categories, stock balances per branch, stock movements, and stock-count sessions and results.</li>
+      <li><b>Sales and purchases:</b> invoices and their lines, payments and returns, purchase orders and suppliers, customer balances and customer payments.</li>
+      <li><b>Customers:</b> name, <b>phone number</b>, email, address, notes and account balance.</li>
+      <li><b>Employees and payroll:</b> name, phone, email, national ID, position, hire date, base salary, advances and paid salaries.</li>
+      <li><b>Cash and expenses:</b> cash-drawer movements, shifts, and expenses recorded in the app.</li>
+      <li><b>Notifications and activity log:</b> in-app notifications, an operations log (who changed what and when), and a device token used to deliver push notifications.</li>
+    </ul>
+    <p>Two things worth knowing: the <b>company logo</b> is stored in a public-read file bucket because invoices display it from a direct link, so do not put anything in the logo you would not want visible to anyone holding that link. The <b>employee national ID</b> is stored as your company enters it, for the employee file only.</p>
+    <p>Hesaby does not collect location data, and we do not use your data to train AI models.</p>
+
+    <h3>3. Where it is stored</h3>
+    <p>Each company's data lives in a hosted <b>PostgreSQL</b> database (through Supabase) that runs the service, and all traffic between your device and the database uses HTTPS. The app keeps no copy of your company data on your device beyond temporary data it needs to work while offline, and any file you export yourself.</p>
+
+    <h3>4. Who can see it</h3>
+    <p>Access is enforced by row-level security in the database plus a per-user permission system. Each company is isolated: no user of one company can read another company's data, even with its identifiers. Inside a company, each user sees what their role and permissions allow and what belongs to their branch. We do not look at your data in normal operation; when you ask for support we access the minimum needed and tell you.</p>
+
+    <h3>5. What we never do</h3>
+    <p>We do not sell your data or your customers' data, we do not share it for marketing, we show no advertising and use no advertising trackers, and we do not use one company's data on behalf of another. We share data only with the technical providers that run the service (database hosting, push-notification delivery), when the law requires it, or with your consent.</p>
+
+    <h3>6. Google Drive backups</h3>
+    <p>Your company can optionally connect its own Google account so the backup file is stored in the company's own Google Drive. The app requests a single permission, <code>drive.file</code>: it can create and read the backup files it made, and it cannot see, change or delete any other file in your Google account. The backup goes to <b>your</b> Google Drive, not to storage we control. You can disconnect the account in the app at any time, or revoke access from your Google account's security page. The content of the backup is your company's data, under your control.</p>
+
+    <h3>7. Notifications and device data</h3>
+    <p>To deliver notifications such as low stock, overdue credit invoices or an expiring subscription, the app stores a device token with Firebase Cloud Messaging. You can turn notifications off in the app or in your device settings; the token is removed on sign-out or when notifications are disabled. For thermal printing over Bluetooth, the printer pairing details are kept on your device.</p>
+
+    <h3>8. Retention and deletion</h3>
+    <p>We keep your company's data while the account exists, because the app needs it to run your records and reports. The company owner can email <a href="mailto:mohammedelsonbaty866@gmail.com">mohammedelsonbaty866@gmail.com</a> from the registered address to request deletion; we delete the company and its users from the database within <b>30 days</b> and confirm when it is done. A minimum of records may be kept where law or accounting obligations require it, and we will tell you what is kept. Files you exported yourself, on your device or in your own Google Drive, remain under your control and we cannot delete them.</p>
+
+    <h3>9. Your rights</h3>
+    <p>You can ask what we store about your company, request a copy (the app exports your data and reports), correct inaccurate data in the app, request deletion, or object to a particular use. Write to the address in section 13 from the company owner's email and we will respond within a reasonable time.</p>
+
+    <h3>10. Security</h3>
+    <p>We use HTTPS for all app traffic, row-level security that keeps companies apart, per-user permissions, and passwords we never see. No system can promise absolute security, but we treat your data as your business's data and act on any security defect we find.</p>
+
+    <h3>11. Children</h3>
+    <p>Hesaby is a business application for companies and their adult users. It is not directed at children and we do not knowingly collect their data.</p>
+
+    <h3>12. Changes</h3>
+    <p>We may update this policy as the app develops. The new version is published on this page with a new date, and we will tell you in the app or by email if a change is material.</p>
+
+    <h3>13. Contact</h3>
+    <p><a href="mailto:mohammedelsonbaty866@gmail.com">mohammedelsonbaty866@gmail.com</a>. We usually reply within two business days. Please write from the company owner's registered email.</p>
+  </div>
+</div>
+
+<footer class="site">
+  <div class="footer-inner">
+    <div>© 2026 حسابي (Hesaby) · نسخة تجريبية</div>
+    <div class="footer-links">
+      <a href="./">التطبيق</a>
+      <a href="terms.html">شروط الاستخدام</a>
+      <a href="#english">English</a>
+      <a href="mailto:mohammedelsonbaty866@gmail.com">تواصل معنا</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
