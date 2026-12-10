@@ -67,8 +67,7 @@ class ProductRepositoryImpl implements ProductRepository {
   @override
   Future<Product> getProduct(String productId) async {
     try {
-      final ProductModel model =
-          await _remoteDataSource.getProduct(productId);
+      final ProductModel model = await _remoteDataSource.getProduct(productId);
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {
       throw _mapInvalidResponse(error, stackTrace, operation: 'getProduct');
@@ -318,12 +317,14 @@ class ProductRepositoryImpl implements ProductRepository {
     required String productId,
     required String unitId,
     required double conversionFactor,
+    double? sellingPrice,
   }) async {
     try {
       final ProductUnitModel model = await _remoteDataSource.addProductUnit(
         productId: productId,
         unitId: unitId,
         conversionFactor: conversionFactor,
+        sellingPrice: sellingPrice,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {
@@ -343,12 +344,15 @@ class ProductRepositoryImpl implements ProductRepository {
   Future<ProductUnit> updateProductUnit({
     required String productUnitId,
     required double conversionFactor,
+    double? sellingPrice,
+    bool clearSellingPrice = false,
   }) async {
     try {
-      final ProductUnitModel model =
-          await _remoteDataSource.updateProductUnit(
+      final ProductUnitModel model = await _remoteDataSource.updateProductUnit(
         productUnitId: productUnitId,
         conversionFactor: conversionFactor,
+        sellingPrice: sellingPrice,
+        clearSellingPrice: clearSellingPrice,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {

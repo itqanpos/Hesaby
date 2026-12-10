@@ -202,6 +202,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
               }
               return sortAscending ? result : -result;
             }
+
             all.sort(compare);
 
             final int start = offset.clamp(0, all.length);
@@ -252,8 +253,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
   @override
   Future<List<ProductUnit>> listProductUnits(String productId) async {
     try {
-      final List<ProductUnit> fresh =
-          await _remote.listProductUnits(productId);
+      final List<ProductUnit> fresh = await _remote.listProductUnits(productId);
 
       final cache = await _cache();
       if (cache != null) {
@@ -370,11 +370,13 @@ class CachedProductRepositoryImpl implements ProductRepository {
     required String productId,
     required String unitId,
     required double conversionFactor,
+    double? sellingPrice,
   }) {
     return _remote.addProductUnit(
       productId: productId,
       unitId: unitId,
       conversionFactor: conversionFactor,
+      sellingPrice: sellingPrice,
     );
   }
 
@@ -382,10 +384,14 @@ class CachedProductRepositoryImpl implements ProductRepository {
   Future<ProductUnit> updateProductUnit({
     required String productUnitId,
     required double conversionFactor,
+    double? sellingPrice,
+    bool clearSellingPrice = false,
   }) {
     return _remote.updateProductUnit(
       productUnitId: productUnitId,
       conversionFactor: conversionFactor,
+      sellingPrice: sellingPrice,
+      clearSellingPrice: clearSellingPrice,
     );
   }
 

@@ -212,11 +212,14 @@ abstract interface class ProductRepository {
     required String productId,
     required String unitId,
     required double conversionFactor,
+    double? sellingPrice,
   });
 
   Future<ProductUnit> updateProductUnit({
     required String productUnitId,
     required double conversionFactor,
+    double? sellingPrice,
+    bool clearSellingPrice = false,
   });
 
   Future<void> deleteProductUnit(String productUnitId);
