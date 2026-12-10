@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شروط الاستخدام · حسابي (Hesaby)</title>
+<meta name="description" content="شروط استخدام تطبيق حسابي: الاستخدام المقبول، ملكية البيانات، حدود المسؤولية، والنسخة التجريبية.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand:#0F7B6C;
+    --brand-deep:#0B5A4F;
+    --brand-soft:#E6F2EF;
+    --ink:#16211F;
+    --muted:#5B6B68;
+    --line:#E2E8E6;
+    --bg:#F5F7F7;
+    --surface:#FFFFFF;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Cairo','Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    font-size:16px;
+    line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--brand-deep);text-decoration:none;border-bottom:1px solid rgba(15,123,108,.28)}
+  a:hover{border-bottom-color:var(--brand-deep)}
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    background:rgba(255,255,255,.92);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1080px;margin:0 auto;padding:12px 22px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:10px;border:0;color:var(--ink)}
+  .brand svg{width:34px;height:34px;display:block;border-radius:10px}
+  .brand-name{display:block;font-weight:800;font-size:18px;letter-spacing:-.2px;line-height:1.35}
+  .brand-sub{display:block;font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.2;letter-spacing:.3px}
+  .nav{margin-inline-start:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .nav a{
+    border:0;padding:7px 12px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);
+  }
+  .nav a:hover{background:var(--brand-soft);color:var(--brand-deep)}
+  .nav a.active{background:var(--brand);color:#fff}
+  .nav a.lang{border:1px solid var(--line);color:var(--ink)}
+  .hero{
+    background:linear-gradient(135deg,var(--brand) 0%,var(--brand-deep) 100%);
+    color:#fff;padding:52px 22px 46px;
+  }
+  .hero-inner{max-width:1080px;margin:0 auto}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;
+    background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.35);
+    color:#fff;font-size:13px;font-weight:700;
+    padding:5px 13px;border-radius:999px;margin-bottom:18px;
+  }
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:#FFD166}
+  .hero h1{margin:0 0 12px;font-size:clamp(28px,4.6vw,42px);font-weight:800;line-height:1.35}
+  .hero p{margin:0;max-width:64ch;color:rgba(255,255,255,.9);font-size:16.5px}
+  .meta{display:flex;gap:20px;flex-wrap:wrap;margin-top:22px;font-size:13.5px;color:rgba(255,255,255,.85)}
+  .meta span{display:inline-flex;align-items:center;gap:7px}
+  .meta b{color:#fff;font-weight:700}
+  .wrap{max-width:1080px;margin:0 auto;padding:38px 22px 64px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:34px;align-items:start}
+  .toc{
+    position:sticky;top:82px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 18px 14px;
+  }
+  .toc h2{margin:0 0 10px;font-size:13px;letter-spacing:.4px;color:var(--muted);font-weight:700;text-transform:uppercase}
+  .toc ol{margin:0;padding:0;list-style:none;counter-reset:toc}
+  .toc li{counter-increment:toc;margin:0}
+  .toc a{
+    border:0;display:block;padding:6px 0;font-size:14px;color:var(--ink);font-weight:600;line-height:1.5;
+  }
+  .toc a::before{content:counter(toc, arabic-indic) "  ";color:var(--brand);font-weight:700}
+  .toc a:hover{color:var(--brand-deep)}
+  article{min-width:0}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px 28px;margin-bottom:18px;
+  }
+  .card h2{
+    margin:0 0 12px;font-size:20px;font-weight:800;color:var(--ink);
+    display:flex;align-items:center;gap:10px;line-height:1.5;
+  }
+  .num{
+    flex:0 0 auto;width:28px;height:28px;border-radius:9px;background:var(--brand-soft);color:var(--brand-deep);
+    font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;
+  }
+  .card h3{margin:20px 0 6px;font-size:16px;font-weight:700;color:var(--brand-deep)}
+  .card p{margin:0 0 10px}
+  .card ul,.card ol{margin:8px 0 10px;padding-inline-start:22px}
+  .card li{margin:5px 0}
+  .callout{
+    border:1px solid #F3D9A4;background:#FFF8E8;border-radius:14px;padding:16px 18px;margin:6px 0 18px;
+    font-size:15px;
+  }
+  .callout strong{color:#8A5A00}
+  .note{
+    border-inline-start:4px solid var(--brand);background:var(--brand-soft);
+    border-radius:0 12px 12px 0;padding:14px 16px;margin:12px 0;font-size:15px;
+  }
+  .contact{
+    background:linear-gradient(135deg,#0F7B6C,#0B5A4F);color:#fff;border:0;
+  }
+  .contact h2{color:#fff}
+  .contact .num{background:rgba(255,255,255,.18);color:#fff}
+  .contact a{color:#fff;border-bottom-color:rgba(255,255,255,.6)}
+  .en-block{max-width:1080px;margin:0 auto;padding:0 22px 70px}
+  .en-inner{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:34px 34px 26px;direction:ltr;text-align:left;
+  }
+  .en-inner h2{font-size:24px;margin:0 0 4px;font-weight:800}
+  .en-inner h3{font-size:17px;margin:26px 0 6px;color:var(--brand-deep);font-weight:700}
+  .en-inner p,.en-inner li{font-size:15px;color:#2B3A37}
+  .en-inner ul{padding-left:22px}
+  .en-inner .kicker{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin:0 0 6px}
+  footer.site{background:#0E1A18;color:#B9C6C3;padding:34px 22px;font-size:14px}
+  .footer-inner{max-width:1080px;margin:0 auto;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+  footer.site a{color:#E7F1EF;border-bottom-color:rgba(231,241,239,.3)}
+  .footer-links{display:flex;gap:18px;flex-wrap:wrap}
+  @media (max-width:880px){
+    .wrap{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:26px}
+    .toc{position:static;order:-1}
+    .card{padding:22px 18px}
+    .en-inner{padding:24px 18px}
+    .hero{padding:38px 18px 34px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="14" fill="#0F7B6C"/>
+        <path d="M15 13h18v22l-4.5-3-4.5 3-4.5-3L15 35z" fill="#fff" opacity=".95"/>
+        <path d="M19.5 20.5h9M19.5 25.5h6.5" stroke="#0F7B6C" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span>
+        <span class="brand-name">حسابي</span>
+        <span class="brand-sub">Hesaby</span>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="./">التطبيق</a>
+      <a href="privacy.html">سياسة الخصوصية</a>
+      <a class="active" href="terms.html">شروط الاستخدام</a>
+      <a class="lang" href="#english" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <span class="chip"><span class="dot"></span> نسخة تجريبية · Beta</span>
+    <h1>شروط الاستخدام</h1>
+    <p>الاتفاق بين شركتك وبين حسابي عند استخدام التطبيق: ما هو مسموح، مَن يملك البيانات، وما الذي يضمنه التطبيق في نسخته التجريبية.</p>
+    <div class="meta">
+      <span>آخر تحديث: <b>10 ديسمبر 2026</b></span>
+      <span>اللغة الأساسية: <b>العربية</b></span>
+      <span>التواصل: <b>mohammedelsonbaty866@gmail.com</b></span>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <aside class="toc">
+    <h2>محتويات الصفحة</h2>
+    <ol>
+      <li><a href="#accept">قبول الشروط</a></li>
+      <li><a href="#service">الخدمة وحالة النسخة التجريبية</a></li>
+      <li><a href="#account">الحساب والمستخدمون</a></li>
+      <li><a href="#use">الاستخدام المقبول</a></li>
+      <li><a href="#ownership">ملكية البيانات</a></li>
+      <li><a href="#accuracy">مسؤولية دقة السجلات</a></li>
+      <li><a href="#subscription">الاشتراك والتجديد</a></li>
+      <li><a href="#backup">النسخ الاحتياطي وGoogle Drive</a></li>
+      <li><a href="#liability">حدود المسؤولية</a></li>
+      <li><a href="#ending">إيقاف الخدمة</a></li>
+      <li><a href="#changes">تغييرات على الشروط</a></li>
+      <li><a href="#law">القانون والجهة القضائية</a></li>
+      <li><a href="#contact">التواصل معنا</a></li>
+    </ol>
+  </aside>
+
+  <article>
+
+    <div class="card">
+      <h2><span class="num">١</span> قبول الشروط</h2>
+      <p>باستخدامك تطبيق حسابي (Hesaby) أو إنشاء حساب عليه، فإنك تقبل هذه الشروط نيابة عن الشركة التي تمثّلها، وتقرّ بأنك مخوّل بقبولها عنها. إن لم توافق عليها، فلا تستخدم التطبيق.</p>
+      <p>هذه الشروط تُقرأ مع <a href="privacy.html">سياسة الخصوصية</a>، وهي جزء منها.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٢</span> الخدمة وحالة النسخة التجريبية</h2>
+      <div class="callout">
+        <strong>التطبيق في نسخة تجريبية (Beta).</strong> يُقدَّم «كما هو»، وقد تتغيّر خصائصه أو يتوقف بعضها، وقد تحدث انقطاعات أو أخطاء. لا نضمن أن يكون متاحًا دون توقف، ولا أن يخلو من الخطأ، ولا أن يحفظ كل إدخال في كل الظروف.
+      </div>
+      <p>حسابي تطبيق لإدارة نقاط البيع والمخزون والمبيعات والمشتريات والحسابات: يُصدر الفواتير، ويتابع الأصناف والأرصدة، ويسجّل المدفوعات والمصروفات والورديات وبيانات الموظفين والرواتب. نحن نوفّر البرنامج والاستضافة والتحديثات، ولا نقدّم استشارة محاسبية أو ضريبية أو قانونية.</p>
+      <p>قد نضيف ميزات أو نعدّلها أو نوقفها أثناء التطوير، وسنحاول إبلاغك بأي تغيير يؤثر على طريقة عملك.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٣</span> الحساب والمستخدمون</h2>
+      <ul>
+        <li>الحساب يخصّ <b>شركة واحدة</b>، ومالك الشركة مسؤول عن المستخدمين الذين يضيفهم وعن الصلاحيات التي يمنحها لهم.</li>
+        <li>أنت مسؤول عن سرية كلمات المرور وعن كل نشاط يحدث من خلال حساب شركتك.</li>
+        <li>يجب أن تكون بيانات التسجيل صحيحة، وأن يكون لديك حق استخدام البريد الإلكتروني المسجّل.</li>
+        <li>إذا اكتشفت استخدامًا غير مصرّح به لحسابك، أبلغنا فورًا على البريد في القسم ١٣.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٤</span> الاستخدام المقبول</h2>
+      <p>تستخدم التطبيق لأغراض إدارة نشاطك التجاري المشروع فقط. ويُمنع:</p>
+      <ul>
+        <li>استخدام التطبيق في نشاط مخالف للقانون أو لتسجيل بيانات غير صحيحة بقصد الغش أو التهرب.</li>
+        <li>محاولة الوصول إلى بيانات شركة أخرى، أو تجاوز نظام الصلاحيات، أو استخراج البيانات بطريقة آلية غير مصرّح بها.</li>
+        <li>نسخ التطبيق أو تعديله أو فكّ هندسته أو إعادة بيعه أو تأجيره أو تقديمه كخدمة لطرف آخر.</li>
+        <li>تعطيل الخدمة أو إثقالها بما يضرّ بمستخدمين آخرين، أو رفع برمجيات ضارة.</li>
+        <li>استخدام بيانات عملاء مسجّلين في التطبيق لأغراض تسويقية دون حق قانوني في ذلك.</li>
+      </ul>
+      <p>مخالفة هذه القواعد قد تؤدي إلى إيقاف الحساب.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٥</span> ملكية البيانات</h2>
+      <p><b>بيانات شركتك ملكك</b> — بما فيها بيانات عملائك ومنتجاتك وفواتيرك وموظفيك. لا نطالب بملكيتها.</p>
+      <p>لمشغّل التطبيق فقط ترخيص محدود لاستضافة بياناتك ومعالجتها ونسخها احتياطيًا بالقدر اللازم لتشغيل الخدمة وتأمينها ودعمك، وينتهي هذا الترخيص عند حذف البيانات أو إيقاف الحساب.</p>
+      <p>يمكنك تصدير بياناتك من التطبيق في أي وقت. وبعد إنهاء الحساب نتعامل مع البيانات كما هو موضّح في سياسة الخصوصية (قسم حذف البيانات).</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٦</span> مسؤولية دقة السجلات</h2>
+      <p>أنت المسؤول عن دقة البيانات التي تدخلها وعن صحّة الفواتير والأرصدة والضرائب والتقارير الصادرة من حسابك، وعن مطابقتها لمتطلبات بلدك. التطبيق أداة تنفّذ ما تُدخله؛ فإن أُدخل سعر أو كمية أو نسبة ضريبة خطأ، ستظهر النتيجة على أساسها.</p>
+      <p>نحن لا نراجع بياناتك، ولا نتحقق من صحة قيودك المحاسبية، ولا نتحمّل أي التزام ضريبي أو محاسبي نيابة عن شركتك.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٧</span> الاشتراك والتجديد</h2>
+      <ul>
+        <li>التطبيق يعمل بخطط اشتراك (مثل الخطة الأساسية والخطة المتقدمة)، وتُحدَّد الخطة الحالية داخل حساب الشركة.</li>
+        <li>الاشتراك يُجدَّد بمعرفة إدارة المنصة، ولا يتوقف عملك قبل انتهاء المدة المدفوعة.</li>
+        <li>عند انتهاء الاشتراك دون تجديد، قد يتوقف الوصول إلى بعض الخصائص أو إلى التطبيق كله. سنحاول تنبيهك قبل الانتهاء.</li>
+        <li>أي مبالغ مدفوعة مقابل مدة استُخدمت لا تُرد، إلا إذا اتُّفق على غير ذلك كتابةً.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٨</span> النسخ الاحتياطي وGoogle Drive</h2>
+      <p>يمكنك تصدير نسخة احتياطية من بيانات شركتك، ويمكنك ربط حساب Google الخاص بشركتك ليُحفظ ملف النسخة في مساحة Google Drive الخاصة بك. الصلاحية المطلوبة هي <code>drive.file</code> فقط، أي أن التطبيق لا يرى إلا الملفات التي أنشأها.</p>
+      <div class="note">
+        الاحتفاظ بنسخة احتياطية من بياناتك مسؤوليتك، خصوصًا في فترة النسخة التجريبية. لا نضمن استرجاع أي بيانات لم تُنسخ.
+      </div>
+      <p>حساب Google المستخدم في الربط يخصّك أنت؛ وأنت مسؤول عن الحفاظ على الوصول إليه. إيقاف الربط أو حذف الملف من Drive لا يؤثر على بياناتك داخل التطبيق.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">٩</span> حدود المسؤولية</h2>
+      <p>إلى أقصى حدّ يسمح به القانون المعمول به:</p>
+      <ul>
+        <li>يُقدَّم التطبيق «كما هو» و«حسب المتاح»، دون أي ضمان صريح أو ضمني، بما في ذلك ضمانات الملاءمة لغرض معيّن أو عدم الانقطاع أو عدم فقدان البيانات.</li>
+        <li>لا نتحمّل مسؤولية أي خسارة غير مباشرة أو تبعية، مثل خسارة أرباح أو توقف نشاط أو فقدان بيانات لم تحتفظ بنسخة منها، ولا مسؤولية عن قرارات تجارية بُنيت على تقارير التطبيق.</li>
+        <li>مسؤوليتنا الإجمالية عن أي مطالبة مرتبطة بالخدمة لا تتجاوز قيمة الاشتراك المدفوع عن آخر ١٢ شهرًا.</li>
+        <li>لا نتحمّل مسؤولية انقطاع ناتج عن جهازك أو شبكتك أو خدمات طرف ثالث (مثل مزوّد الاستضافة أو Google) خارج سيطرتنا.</li>
+      </ul>
+      <p>هذه الحدود لا تستثني ما لا يجوز استثناؤه قانونًا.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">١٠</span> إيقاف الخدمة</h2>
+      <p>يمكنك التوقف عن استخدام التطبيق وطلب حذف حساب شركتك في أي وقت من البريد المسجّل. ويمكننا إيقاف أو تعليق الوصول إذا خالفت هذه الشروط أو استخدمت التطبيق بما يضرّ بالخدمة أو بمستخدمين آخرين، بعد إبلاغك متى كان ذلك ممكنًا.</p>
+      <p>عند الإنهاء نمنحك فرصة معقولة لتصدير بياناتك قبل الحذف، ما لم يكن الإيقاف لأسباب قانونية تمنع ذلك.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">١١</span> تغييرات على الشروط</h2>
+      <p>قد نحدّث هذه الشروط مع تطوّر التطبيق. ننشر النسخة الجديدة على هذه الصفحة مع تحديث التاريخ، وننبّهك داخل التطبيق أو بالبريد إذا كان التغيير جوهريًا. استمرارك في الاستخدام بعد النشر يعني قبولك النسخة المحدّثة.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">١٢</span> القانون والجهة القضائية</h2>
+      <p>حسابي منتج في مرحلة البيتا، ولم تُسجَّل بعد الكيان القانوني المالك له ولا الجهة القضائية الحاكمة لهذه الشروط. عند التسجيل ستُضاف بيانات الكيان والقانون الحاكم إلى هذه الصفحة. حتى ذلك الحين، نطلب حلّ أي خلاف بالتواصل المباشر أولًا على البريد في القسم ١٣، ونلتزم بالبحث عن حلّ خلال ٣٠ يومًا من إبلاغنا بالخلاف.</p>
+    </div>
+
+    <div class="card contact">
+      <h2><span class="num">١٣</span> التواصل معنا</h2>
+      <p>لأي سؤال عن هذه الشروط أو عن حسابك:</p>
+      <p style="font-size:19px;font-weight:800;margin:6px 0 4px"><a href="mailto:mohammedelsonbaty866@gmail.com">mohammedelsonbaty866@gmail.com</a></p>
+      <p style="margin:0;color:rgba(255,255,255,.85);font-size:14.5px">نرد عادة خلال يومين عمل. يُفضَّل أن يكون الطلب من البريد المسجّل لمالك الشركة.</p>
+    </div>
+
+  </article>
+</main>
+
+<div class="en-block">
+  <div class="en-inner" id="english" lang="en" dir="ltr">
+    <p class="kicker">English version</p>
+    <h2>Terms of Service — Hesaby</h2>
+    <p style="color:#5B6B68;font-size:14px;margin:0 0 18px">Last updated: 10 December 2026. This English text is a translation of the Arabic terms above; the Arabic version is the primary one.</p>
+
+        <h3>1. Acceptance</h3>
+    <p>By using Hesaby or creating an account you accept these terms for the company you represent and confirm you are authorised to do so; if you do not agree, do not use the app. These terms are read together with the <a href="privacy.html">Privacy Policy</a>.</p>
+
+    <h3>2. The service and its beta status</h3>
+    <p><b>Hesaby is in beta.</b> It is provided "as is". Features may change or be withdrawn, interruptions and errors can happen, and we do not promise uninterrupted availability, freedom from defects, or that every entry is saved in every circumstance.</p>
+    <p>Hesaby is a point-of-sale, inventory, sales, purchasing and accounting application: it issues invoices, tracks items and balances, and records payments, expenses, shifts, employee data and payroll. We provide the software, hosting and updates. We do not provide accounting, tax or legal advice.</p>
+
+    <h3>3. Account and users</h3>
+    <p>An account belongs to <b>one company</b>. The company owner is responsible for the users they add and the permissions they grant. You are responsible for keeping passwords confidential and for all activity under your company's account, and for the accuracy of your registration details. Tell us immediately at the address in section 13 if you discover unauthorised use.</p>
+
+    <h3>4. Acceptable use</h3>
+    <p>You use the app for the lawful management of your business only. You may not: use it for unlawful activity or to record false data; try to reach another company's data, bypass permissions, or extract data by unauthorised automated means; copy, modify, reverse engineer, resell, rent or offer the app as a service to another party; disrupt the service or upload malicious software; or use data of customers recorded in the app for marketing without a lawful basis. Breaching these rules can lead to suspension.</p>
+
+    <h3>5. Data ownership</h3>
+    <p><b>Your company's data belongs to you</b>, including your customers', products', invoices' and employees' data. We claim no ownership of it. We hold only a limited licence to host, process and back up your data as needed to run, secure and support the service; it ends when the data is deleted or the account closes. You can export your data at any time, and after closure we handle it as the Privacy Policy describes.</p>
+
+    <h3>6. Accuracy of your records</h3>
+    <p>You are responsible for the accuracy of the data you enter and of the invoices, balances, taxes and reports your account produces, and for their compliance with the rules of your country. The app executes what you enter: a wrong price, quantity or tax rate produces a wrong result. We do not review your data, verify your bookkeeping, or carry any tax or accounting obligation on your company's behalf.</p>
+
+    <h3>7. Subscription and renewal</h3>
+    <p>The app runs on subscription plans (such as basic and advanced), with the current plan set inside the company account. Renewal is handled by platform administration and your access does not stop before the paid period ends. If a subscription ends without renewal, some features or the app may stop working; we will try to warn you first. Amounts paid for a period already used are not refunded unless agreed in writing.</p>
+
+    <h3>8. Backups and Google Drive</h3>
+    <p>You can export a backup of your company's data, and you can connect your company's own Google account so the backup file is stored in your Google Drive. The only permission requested is <code>drive.file</code>, so the app sees only the files it created. <b>Keeping a backup is your responsibility</b>, especially during beta; we cannot restore data that was never copied. The Google account used for the connection is yours and you are responsible for keeping access to it. Disconnecting it or deleting the file from Drive does not affect your data inside the app.</p>
+
+    <h3>9. Limitation of liability</h3>
+    <p>To the fullest extent the applicable law allows: the app is provided "as is" and "as available", without any express or implied warranty, including fitness for a particular purpose, uninterrupted operation or freedom from data loss. We are not liable for indirect or consequential loss, such as lost profit, business interruption, or loss of data you kept no copy of, nor for business decisions taken on the app's reports. Our total liability for any claim relating to the service does not exceed the subscription amount paid in the last 12 months. We are not liable for interruptions caused by your device, your network, or third-party services outside our control (such as our hosting provider or Google). Nothing here excludes liability that cannot be excluded by law.</p>
+
+    <h3>10. Ending the service</h3>
+    <p>You can stop using the app and ask for your company's account to be deleted at any time from the registered email. We may suspend or end access if you breach these terms or use the app in a way that harms the service or other users, after telling you where that is possible. On termination you get a reasonable chance to export your data before deletion, unless a legal reason prevents it.</p>
+
+    <h3>11. Changes to these terms</h3>
+    <p>We may update these terms as the app develops. The new version is published on this page with a new date, and we will notify you in the app or by email if a change is material. Continuing to use the app after publication means you accept the updated version.</p>
+
+    <h3>12. Governing law</h3>
+    <p>Hesaby is a product in beta. The legal entity that owns it and the governing law for these terms are not registered yet. When they are, the entity details and governing law will be added to this page. Until then we ask that any dispute is first raised directly at the address in section 12, and we will work to find a resolution within 30 days of being told about it.</p>
+
+    <h3>13. Contact</h3>
+    <p><a href="mailto:mohammedelsonbaty866@gmail.com">mohammedelsonbaty866@gmail.com</a>. We usually reply within two business days. Please write from the company owner's registered email.</p>
+  </div>
+</div>
+
+<footer class="site">
+  <div class="footer-inner">
+    <div>© 2026 حسابي (Hesaby) · نسخة تجريبية</div>
+    <div class="footer-links">
+      <a href="./">التطبيق</a>
+      <a href="privacy.html">سياسة الخصوصية</a>
+      <a href="#english">English</a>
+      <a href="mailto:mohammedelsonbaty866@gmail.com">تواصل معنا</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
