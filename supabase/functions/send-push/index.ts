@@ -49,6 +49,7 @@ interface DeviceToken {
   token: string;
   platform: string;
   app: string;
+  user_id?: string | null;
 }
 
 const SCOPES = "https://www.googleapis.com/auth/firebase.messaging";
@@ -150,8 +151,39 @@ function siteOrigin(app: string): string {
   return "https://hesaby.pages.dev";
 }
 
+/// How many alerts the recipient still has unread, which is the number the
+/// phone shows on the app icon while the app is closed.
+///
+/// The count has to come from the database: the service worker cannot read it,
+/// and incrementing a number it cannot see would drift away from the badge the
+/// app itself shows. `push_badge_count` is the service-role twin of the app's
+/// `my_unread_notification_count`. When it is missing or fails, the push still
+/// goes out without a badge: a wrong number on the icon is worse than none.
+async function badgeCount(
+  client: SupabaseClient,
+  userId: string | null | undefined,
+  companyId: string | null,
+): Promise<number | null> {
+  if (!userId) return null;
+  const { data, error } = await client.rpc("push_badge_count", {
+    p_user_id: userId,
+    p_company_id: companyId,
+  });
+  if (error) {
+    console.error(`badge count unavailable: ${error.message}`);
+    return null;
+  }
+  const value = typeof data === "number" ? data : Number(data);
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
 /// Builds the FCM v1 message for one device.
-function message(projectId: string, token: DeviceToken, row: NotificationRow) {
+function message(
+  projectId: string,
+  token: DeviceToken,
+  row: NotificationRow,
+  badge: number | null,
+) {
   const route = row.route ?? "";
   return {
     message: {
@@ -162,6 +194,9 @@ function message(projectId: string, token: DeviceToken, row: NotificationRow) {
         route,
         type: row.type,
         severity: row.severity,
+        // FCM only accepts string values here; the service worker turns it back
+        // into a number for the icon badge.
+        ...(badge === null ? {} : { badge: String(badge) }),
       },
       android: {
         priority: "high",
@@ -292,14 +327,25 @@ serve(async (request: Request): Promise<Response> => {
   let sent = 0;
   let failed = 0;
 
+  // One count per person per company, not per device: a phone and a tablet on
+  // the same account share the number.
+  const badges = new Map<string, number | null>();
+
   for (const device of devices) {
+    const recipient = device.user_id ?? row.user_id;
+    const badgeKey = `${recipient ?? ""}|${row.company_id ?? ""}`;
+    if (!badges.has(badgeKey)) {
+      badges.set(badgeKey, await badgeCount(client, recipient, row.company_id));
+    }
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${access}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(message(account.project_id, device, row)),
+      body: JSON.stringify(
+        message(account.project_id, device, row, badges.get(badgeKey) ?? null),
+      ),
     });
 
     if (response.ok) {

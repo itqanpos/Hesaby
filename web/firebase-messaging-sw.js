@@ -19,6 +19,33 @@ firebase.initializeApp({
   storageBucket: 'fooddist-web.firebasestorage.app',
 });
 
+// The app icon badge, set from here so it also changes while the app is closed.
+// iOS 16.4+ exposes the Badging API to workers, which is exactly the web-push
+// case (https://webkit.org/blog/14112/badging-for-home-screen-web-apps/), and
+// this listener is registered before `firebase.messaging()` below, so it runs
+// ahead of the SDK's own push handler.
+//
+// The count comes from the server (`data.badge` = the recipient's unread
+// count). Never incremented here: a number the worker cannot read would drift
+// away from what the app shows.
+self.addEventListener('push', (event) => {
+  if (!('setAppBadge' in self.navigator)) return;
+  let count;
+  try {
+    const payload = event.data ? event.data.json() : null;
+    count = payload && payload.data ? payload.data.badge : undefined;
+  } catch (error) {
+    return;
+  }
+  if (count === undefined || count === null || count === '') return;
+  const value = Number(count);
+  if (!Number.isFinite(value) || value < 0) return;
+  const update =
+    value > 0 ? self.navigator.setAppBadge(value) : self.navigator.clearAppBadge();
+  // A badge is decoration: a refusal from the OS must not fail the push.
+  event.waitUntil(Promise.resolve(update).catch(() => {}));
+});
+
 const messaging = firebase.messaging();
 
 // The send-push function sends a `notification` block, and FCM draws that
