@@ -56,7 +56,11 @@ jobs:
         run: |
           FULL_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
           VERSION_NAME=$(echo "$FULL_VERSION" | cut -d'+' -f1)
-          VERSION_CODE=$(echo "$FULL_VERSION" | cut -d'+' -f2)
+          # versionCode has to grow with every build or Android refuses to
+          # install the new APK over the old one. The number in pubspec.yaml is
+          # typed by hand and goes stale; the run number is monotonic and never
+          # repeats, so every build is an update the phone accepts.
+          VERSION_CODE=${{ github.run_number }}
           echo "VERSION_NAME=$VERSION_NAME" >> $GITHUB_ENV
           echo "VERSION_CODE=$VERSION_CODE" >> $GITHUB_ENV
           echo "Detected version: $VERSION_NAME+$VERSION_CODE"
@@ -394,7 +398,10 @@ jobs:
           BUILD_TYPE: ${{ github.event.inputs.build_type || 'release' }}
         run: |
           mkdir -p build/apk
-          APK_NAME="hesabi-v${{ env.VERSION_NAME }}-build${{ github.run_number }}.apk"
+          # One fixed file name, so the download link never changes:
+          # releases/download/apk-latest/hesabi.apk. The build number lives in
+          # the release notes and inside the APK, not in the file name.
+          APK_NAME="hesabi.apk"
           cp "build/app/outputs/flutter-apk/app-$BUILD_TYPE.apk" "build/apk/$APK_NAME"
           echo "APK_NAME=$APK_NAME" >> $GITHUB_ENV
 
@@ -473,8 +480,9 @@ jobs:
           tag_name: apk-latest
           name: "Hesabi APK - Latest (v${{ env.VERSION_NAME }})"
           body: |
-            **Version:** v${{ env.VERSION_NAME }} (build ${{ env.VERSION_CODE }})
+            **Version:** v${{ env.VERSION_NAME }}+${{ env.VERSION_CODE }}
             **Build #${{ github.run_number }}**
+            **تحميل مباشر:** https://github.com/itqanpos/Hesaby/releases/download/apk-latest/hesabi.apk
             - Commit: `${{ github.sha }}`
             - Built from: `${{ github.ref_name }}`
             - Signed with: the app's release key, SHA-256 `13:20:2B:F5:5B:32:E7:06:4F:42:C8:FC:FD:33:F1:09:62:5C:59:18:A7:C5:39:16:22:78:AF:E0:FC:D1:31:CD`
