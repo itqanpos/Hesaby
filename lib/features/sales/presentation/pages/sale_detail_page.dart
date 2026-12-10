@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -49,8 +50,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
         ref.watch(saleItemsProvider(widget.saleId));
     final AsyncValue<List<Customer>> customersAsync =
         ref.watch(customersProvider);
-    final AsyncValue<List<Product>> productsAsync =
-        ref.watch(productsProvider);
+    final AsyncValue<List<Product>> productsAsync = ref.watch(productsProvider);
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
     final AsyncValue<List<SalePayment>> paymentsAsync =
         ref.watch(salePaymentsProvider(widget.saleId));
@@ -117,13 +117,12 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final List<Customer> customers = customersAsync.value ?? const <Customer>[];
     final List<Product> products = productsAsync.value ?? const <Product>[];
     final List<Unit> units = unitsAsync.value ?? const <Unit>[];
-    final List<SalePayment> payments = paymentsAsync.value ?? const <SalePayment>[];
+    final List<SalePayment> payments =
+        paymentsAsync.value ?? const <SalePayment>[];
 
     final Customer? customer = _findCustomer(customers, sale.customerId);
     final String customerName = customer?.name ?? 'عميل نقدي';
 
-
-    
     final Map<String, String> productNames = <String, String>{
       for (final Product product in products) product.id: product.name,
     };
@@ -201,42 +200,42 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
           await ref.read(saleItemsProvider(widget.saleId).future);
         },
         child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
-        children: <Widget>[
-          _HeaderCard(
-            sale: sale,
-            customerName: customerName,
-            sellerLabel: saleSellerLabel(
-              createdBy: sale.createdBy,
-              names: sellerNames,
-              currentUserId: currentUserId,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 24),
+          children: <Widget>[
+            _HeaderCard(
+              sale: sale,
+              customerName: customerName,
+              sellerLabel: saleSellerLabel(
+                createdBy: sale.createdBy,
+                names: sellerNames,
+                currentUserId: currentUserId,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          _ActionsCard(
-            sale: sale,
-            isActing: _isActing,
-            onEdit: () => _editSale(sale),
-            onConfirm: () => _confirmSale(sale),
-            onCancel: () => _cancelSale(sale),
-          ),
-          const SizedBox(height: 12),
-          _ItemsCard(
-            items: items,
-            productNames: productNames,
-            unitNames: unitNames,
-          ),
-          const SizedBox(height: 12),
-          InvoiceTotalsCard(
-            sale: sale,
-            payments: payments,
-            customer: customer,
-          ),
-          const SizedBox(height: 12),
-          _ReturnsCard(sale: sale),
-        ],
-      ),
+            const SizedBox(height: 12),
+            _ActionsCard(
+              sale: sale,
+              isActing: _isActing,
+              onEdit: () => _editSale(sale),
+              onConfirm: () => _confirmSale(sale),
+              onCancel: () => _cancelSale(sale),
+            ),
+            const SizedBox(height: 12),
+            _ItemsCard(
+              items: items,
+              productNames: productNames,
+              unitNames: unitNames,
+            ),
+            const SizedBox(height: 12),
+            InvoiceTotalsCard(
+              sale: sale,
+              payments: payments,
+              customer: customer,
+            ),
+            const SizedBox(height: 12),
+            _ReturnsCard(sale: sale),
+          ],
+        ),
       ),
     );
   }
@@ -444,6 +443,15 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
 // Totals Card
 // ============================================================================
 
+/// The six figures a printed receipt carries, in the order the paper carries
+/// them: total, previous balance, due, paid, new balance. A cashier holds the
+/// paper next to the screen, so the order, the labels and the money column
+/// match it. Every figure is read from the snapshot frozen on the invoice, so
+/// a reprint months later cannot drift.
+///
+/// Colours come from the semantic tokens in [AppColors], picked by what the
+/// figure *means* (settled, still owed) rather than by hue, so the same
+/// meaning keeps the same colour on every screen.
 class InvoiceTotalsCard extends StatelessWidget {
   const InvoiceTotalsCard({
     super.key,
@@ -456,21 +464,24 @@ class InvoiceTotalsCard extends StatelessWidget {
   final List<SalePayment> payments;
   final Customer? customer;
 
+  /// Width of the shared money column. Every figure in the receipt sits in
+  /// it, so the eye can run down the numbers instead of hunting for where
+  /// each one starts.
+  static const double _moneyColumnWidth = 148;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    // This card shows the same six figures the printed receipt shows, in the
-    // same order and under the same labels, because a cashier holds the paper
-    // next to the screen. Every figure is read from the snapshot frozen on the
-    // invoice, so a reprint months later cannot drift.
     final Customer? accountOwner = customer;
     final bool hasSnapshot = sale.hasBalanceSnapshot;
     final double previous = sale.previousBalance ?? 0;
-    final bool hasPrevious = accountOwner != null && hasSnapshot && previous != 0;
+    final bool hasPrevious =
+        accountOwner != null && hasSnapshot && previous != 0;
     final double required = sale.totalRequired ?? (sale.total + previous);
     final double newBalance = sale.newBalance ?? (required - sale.paidAmount);
+    final String? invoiceNumber = sale.invoiceNumber;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -483,91 +494,122 @@ class InvoiceTotalsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text('الإجماليات', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            Row(
+              children: <Widget>[
+                const Icon(
+                  Icons.receipt_long_outlined,
+                  size: 18,
+                  color: AppColors.invoice,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'الإجماليات',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const Spacer(),
+                if (invoiceNumber != null && invoiceNumber.isNotEmpty)
+                  _InvoiceNumberChip(number: invoiceNumber),
+              ],
+            ),
             const SizedBox(height: 12),
-            
             Container(
               decoration: BoxDecoration(
                 border: Border.all(color: scheme.outline),
                 borderRadius: BorderRadius.circular(8),
               ),
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: <Widget>[
-                  _row(
-                    scheme,
-                    'إجمالي الفاتورة',
-                    AppFormatters.money(sale.total),
-                    emphasized: !hasPrevious,
-                  ),
-
-                  if (hasPrevious) ...[
-                    const Divider(height: 20),
-                    _row(
-                      scheme,
-                      'الرصيد السابق',
-                      AppFormatters.money(previous.abs()),
-                      color: previous > 0
-                          ? scheme.error
-                          : const Color(0xFF0F7B6C),
-                    ),
-                    const Divider(height: 20),
-                    _row(
-                      scheme,
-                      'المطلوب',
-                      AppFormatters.money(required),
-                      emphasized: true,
-                    ),
-                  ],
-
-                  const Divider(height: 20),
-
-                  if (payments.isNotEmpty) ...[
-                    if (payments.length == 1)
-                      _row(scheme, 'طريقة الدفع', _methodLabel(payments.first.method))
-                    else
-                      ...payments.map((p) => _row(
-                        scheme,
-                        _methodLabel(p.method),
-                        AppFormatters.money(p.amount)
-                      )),
-                  ] else ...[
-                    _row(scheme, 'طريقة الدفع', 'آجل'),
-                  ],
-
-                  const Divider(height: 20),
-
-                  _row(scheme, 'المدفوع', AppFormatters.money(sale.paidAmount)),
-
-                  if (accountOwner != null && hasSnapshot) ...[
-                    const Divider(height: 20),
-                    _row(
-                      scheme,
-                      newBalance > 0
-                          ? 'الرصيد الجديد على العميل'
-                          : (newBalance < 0
-                              ? 'الرصيد الجديد (له عندنا)'
-                              : 'الرصيد الجديد'),
-                      AppFormatters.money(newBalance.abs()),
-                      emphasized: true,
-                      color: newBalance > 0
-                          ? scheme.error
-                          : (newBalance < 0
-                              ? const Color(0xFF0F7B6C)
-                              : null),
-                    ),
-                  ],
-
-                  if (accountOwner != null && !hasSnapshot) ...[
-                    const Divider(height: 20),
-                    Text(
-                      'أرقام الرصيد مش محفوظة للفاتورة دي',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              // The money column keeps one width so the figures line up, but
+              // gives some of it back on a narrow phone so a long label such
+              // as "الرصيد الجديد على العميل" still reads in full.
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final double moneyWidth = constraints.maxWidth >= 380
+                      ? _moneyColumnWidth
+                      : (constraints.maxWidth >= 300 ? 112 : 92);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _figure(
+                        'إجمالي الفاتورة',
+                        AppFormatters.money(sale.total),
+                        moneyWidth: moneyWidth,
+                        hero: !hasPrevious,
                       ),
-                    ),
-                  ],
-                ],
+                      if (hasPrevious) ...<Widget>[
+                        const SizedBox(height: 2),
+                        _figure(
+                          'الرصيد السابق',
+                          AppFormatters.money(previous.abs()),
+                          moneyWidth: moneyWidth,
+                          valueColor: previous > 0
+                              ? AppColors.owedStrong
+                              : AppColors.settled,
+                        ),
+                        const Divider(height: 18),
+                        _figure(
+                          'المطلوب',
+                          AppFormatters.money(required),
+                          moneyWidth: moneyWidth,
+                          hero: true,
+                          valueColor: AppColors.owedStrong,
+                        ),
+                      ],
+                      const Divider(height: 18),
+                      _figure(
+                        'المدفوع',
+                        AppFormatters.money(sale.paidAmount),
+                        moneyWidth: moneyWidth,
+                        valueColor:
+                            sale.paidAmount > 0 ? AppColors.settled : null,
+                        chip:
+                            payments.length <= 1 ? _singlePaymentChip() : null,
+                      ),
+                      if (payments.length > 1) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          alignment: WrapAlignment.start,
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: <Widget>[
+                            for (final SalePayment payment in payments)
+                              _paymentMethodChip(
+                                payment.method,
+                                amount: AppFormatters.money(payment.amount),
+                              ),
+                          ],
+                        ),
+                      ],
+                      if (accountOwner != null && hasSnapshot) ...<Widget>[
+                        const Divider(height: 18),
+                        _figure(
+                          newBalance > 0
+                              ? 'الرصيد الجديد على العميل'
+                              : (newBalance < 0
+                                  ? 'الرصيد الجديد (له عندنا)'
+                                  : 'الرصيد الجديد'),
+                          AppFormatters.money(newBalance.abs()),
+                          moneyWidth: moneyWidth,
+                          hero: true,
+                          valueColor: newBalance > 0
+                              ? AppColors.owedStrong
+                              : (newBalance < 0 ? AppColors.settled : null),
+                        ),
+                      ],
+                      if (accountOwner != null && !hasSnapshot) ...<Widget>[
+                        const Divider(height: 18),
+                        Text(
+                          'أرقام الرصيد مش محفوظة للفاتورة دي',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                            height: 1.45,
+                            color: AppColors.helperText,
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
           ],
@@ -576,27 +618,57 @@ class InvoiceTotalsCard extends StatelessWidget {
     );
   }
 
-  Widget _row(ColorScheme scheme, String label, String value, {bool emphasized = false, Color? color}) {
+  /// One receipt line: label on the reading side, optional chip right after
+  /// the label, and the figure in the shared money column.
+  Widget _figure(
+    String label,
+    String value, {
+    required double moneyWidth,
+    bool hero = false,
+    Color? valueColor,
+    Widget? chip,
+  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: EdgeInsets.symmetric(vertical: hero ? 5 : 3),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
+        children: <Widget>[
           Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
-                color: color,
-              ),
+            child: Row(
+              children: <Widget>[
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: hero ? 14 : 13,
+                      fontWeight: hero ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (chip != null) ...<Widget>[
+                  const SizedBox(width: 6),
+                  chip,
+                ],
+              ],
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
-              fontSize: emphasized ? 16 : 14,
-              color: color ?? (emphasized ? scheme.primary : null),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: moneyWidth,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                textAlign: TextAlign.left,
+                style: TextStyle(
+                  fontSize: hero ? 20 : 14,
+                  fontWeight: hero ? FontWeight.w700 : FontWeight.w500,
+                  color: valueColor,
+                ),
+              ),
             ),
           ),
         ],
@@ -604,13 +676,91 @@ class InvoiceTotalsCard extends StatelessWidget {
     );
   }
 
-  static String _methodLabel(String method) => switch (method) {
-        'cash' => 'نقدي',
-        'card' => 'بطاقة',
-        'instapay' => 'InstaPay',
-        'bank_transfer' => 'تحويل بنكي',
-        _ => 'أخرى',
-      };
+  /// The payment method beside "المدفوع". A credit invoice with no payment
+  /// gets the "آجل" chip, which is the same fact the empty row used to say.
+  Widget _singlePaymentChip() {
+    if (payments.isEmpty) {
+      return const _MethodChip(
+        label: 'آجل',
+        icon: Icons.schedule_outlined,
+        background: AppColors.owedSurface,
+        foreground: AppColors.owedStrong,
+      );
+    }
+    return _paymentMethodChip(payments.first.method);
+  }
+}
+
+/// The invoice number as the panel's identity mark, in the same purple the
+/// invoices destination uses in the navigation rail.
+class _InvoiceNumberChip extends StatelessWidget {
+  const _InvoiceNumberChip({required this.number});
+
+  final String number;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.invoiceSurface,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          number,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: AppColors.invoice,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A payment method (or "آجل") as a small pill, so the method reads as a
+/// label on the money instead of a row of its own.
+class _MethodChip extends StatelessWidget {
+  const _MethodChip({
+    required this.label,
+    required this.icon,
+    required this.background,
+    required this.foreground,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 12, color: foreground),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: foreground,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 // ============================================================================
@@ -635,7 +785,7 @@ class _HeaderCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    final (Color badgeBg, Color badgeFg) = _statusColors(scheme, sale.status);
+    final (Color badgeBg, Color badgeFg) = _statusColors(sale.status);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -751,7 +901,8 @@ class _ActionsCard extends StatelessWidget {
     final bool showConfirm = sale.isDraft;
     final bool showCancel = sale.canTransition;
 
-    if (!showEdit && !showConfirm && !showCancel) return const SizedBox.shrink();
+    if (!showEdit && !showConfirm && !showCancel)
+      return const SizedBox.shrink();
 
     final List<Widget> buttons = <Widget>[];
 
@@ -861,17 +1012,18 @@ class _ItemsCard extends StatelessWidget {
                 child: Table(
                   border: TableBorder.all(color: scheme.outline, width: 1),
                   columnWidths: const <int, TableColumnWidth>{
-                    0: FixedColumnWidth(30),     // م
-                    1: FlexColumnWidth(3),       // الصنف
-                    2: FlexColumnWidth(1.5),     // الكمية
-                    3: FlexColumnWidth(1.5),     // السعر
-                    4: FlexColumnWidth(1.8),     // الإجمالي
+                    0: FixedColumnWidth(30), // م
+                    1: FlexColumnWidth(3), // الصنف
+                    2: FlexColumnWidth(1.5), // الكمية
+                    3: FlexColumnWidth(1.5), // السعر
+                    4: FlexColumnWidth(1.8), // الإجمالي
                   },
                   defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   children: <TableRow>[
                     // Header Row
                     TableRow(
-                      decoration: BoxDecoration(color: scheme.surfaceContainerHighest),
+                      decoration:
+                          BoxDecoration(color: scheme.surfaceContainerHighest),
                       children: <Widget>[
                         _cell('م', bold: true, align: TextAlign.center),
                         _cell('الصنف', bold: true, align: TextAlign.right),
@@ -885,13 +1037,17 @@ class _ItemsCard extends StatelessWidget {
                       TableRow(
                         children: <Widget>[
                           _cell('${i + 1}', align: TextAlign.center),
-                          _cell(productNames[items[i].productId] ?? 'منتج محذوف', align: TextAlign.right),
+                          _cell(
+                              productNames[items[i].productId] ?? 'منتج محذوف',
+                              align: TextAlign.right),
                           _cell(
                             '${AppFormatters.quantity(items[i].quantity)} ${unitNames[items[i].unitId] ?? 'وحدة'}',
                             align: TextAlign.center,
                           ),
-                          _cell(AppFormatters.money(items[i].unitPrice), align: TextAlign.center),
-                          _cell(AppFormatters.money(items[i].lineTotal), bold: true, align: TextAlign.center),
+                          _cell(AppFormatters.money(items[i].unitPrice),
+                              align: TextAlign.center),
+                          _cell(AppFormatters.money(items[i].lineTotal),
+                              bold: true, align: TextAlign.center),
                         ],
                       ),
                   ],
@@ -903,7 +1059,8 @@ class _ItemsCard extends StatelessWidget {
     );
   }
 
-  Widget _cell(String text, {bool bold = false, TextAlign align = TextAlign.right}) {
+  Widget _cell(String text,
+      {bool bold = false, TextAlign align = TextAlign.right}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
       child: Text(
@@ -1054,7 +1211,8 @@ class _ReturnRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    final (Color badgeBg, Color badgeFg) = _returnStatusColors(scheme, saleReturn.status);
+    final (Color badgeBg, Color badgeFg) =
+        _returnStatusColors(saleReturn.status);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -1075,7 +1233,8 @@ class _ReturnRow extends StatelessWidget {
                       Expanded(
                         child: Text(
                           saleReturn.returnNumber ?? '—',
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          style: theme.textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -1085,7 +1244,8 @@ class _ReturnRow extends StatelessWidget {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
                           child: Text(
                             _returnStatusLabel(saleReturn.status),
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -1155,19 +1315,18 @@ String _statusLabel(String status) {
   }
 }
 
-(Color background, Color foreground) _statusColors(
-  ColorScheme scheme,
-  String status,
-) {
+/// Status colours come from the semantic tokens: the same meaning keeps the
+/// same colour on the invoice list, the detail panel and the printed copy.
+(Color background, Color foreground) _statusColors(String status) {
   switch (status) {
     case SaleStatus.draft:
-      return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
+      return (AppColors.neutralSurface, AppColors.neutral);
     case SaleStatus.confirmed:
-      return (scheme.primaryContainer, scheme.onPrimaryContainer);
+      return (AppColors.settledSurface, AppColors.settled);
     case SaleStatus.cancelled:
-      return (scheme.errorContainer, scheme.onErrorContainer);
+      return (AppColors.voidedSurface, AppColors.voidedStrong);
     default:
-      return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
+      return (AppColors.neutralSurface, AppColors.neutral);
   }
 }
 
@@ -1184,19 +1343,75 @@ String _returnStatusLabel(String status) {
   }
 }
 
-(Color background, Color foreground) _returnStatusColors(
-  ColorScheme scheme,
-  String status,
-) {
+(Color background, Color foreground) _returnStatusColors(String status) {
   switch (status) {
     case ReturnStatus.draft:
-      return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
+      return (AppColors.neutralSurface, AppColors.neutral);
     case ReturnStatus.confirmed:
-      return (scheme.primaryContainer, scheme.onPrimaryContainer);
+      return (AppColors.settledSurface, AppColors.settled);
     case ReturnStatus.cancelled:
-      return (scheme.errorContainer, scheme.onErrorContainer);
+      return (AppColors.voidedSurface, AppColors.voidedStrong);
     default:
-      return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
+      return (AppColors.neutralSurface, AppColors.neutral);
+  }
+}
+
+/// Payment methods are told apart by meaning, not decoration: cash settles
+/// money in hand, card and InstaPay are electronic, a bank transfer is the
+/// same money arriving later, and anything unknown stays neutral.
+_MethodChip _paymentMethodChip(String method, {String? amount}) {
+  final ({
+    String label,
+    IconData icon,
+    Color background,
+    Color foreground
+  }) style = _paymentMethodStyle(method);
+  return _MethodChip(
+    label: amount == null ? style.label : '${style.label} $amount',
+    icon: style.icon,
+    background: style.background,
+    foreground: style.foreground,
+  );
+}
+
+({String label, IconData icon, Color background, Color foreground})
+    _paymentMethodStyle(String method) {
+  switch (method) {
+    case 'cash':
+      return (
+        label: 'نقدي',
+        icon: Icons.payments_outlined,
+        background: AppColors.settledSurface,
+        foreground: AppColors.settled,
+      );
+    case 'card':
+      return (
+        label: 'بطاقة',
+        icon: Icons.credit_card_outlined,
+        background: AppColors.electronicSurface,
+        foreground: AppColors.electronicStrong,
+      );
+    case 'instapay':
+      return (
+        label: 'InstaPay',
+        icon: Icons.bolt_outlined,
+        background: AppColors.electronicSurface,
+        foreground: AppColors.electronicStrong,
+      );
+    case 'bank_transfer':
+      return (
+        label: 'تحويل بنكي',
+        icon: Icons.account_balance_outlined,
+        background: AppColors.electronicStrong,
+        foreground: Colors.white,
+      );
+    default:
+      return (
+        label: 'أخرى',
+        icon: Icons.more_horiz,
+        background: AppColors.neutralSurface,
+        foreground: AppColors.neutral,
+      );
   }
 }
 
@@ -1237,8 +1452,7 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
       SalesFailureType.unauthorized =>
         'انتهت صلاحية الجلسة أو لا تملك صلاحية. يرجى تسجيل الدخول مجددًا.',
-      SalesFailureType.notFound =>
-        'الفاتورة المطلوبة غير موجودة أو تم حذفها.',
+      SalesFailureType.notFound => 'الفاتورة المطلوبة غير موجودة أو تم حذفها.',
       SalesFailureType.invalidStatusTransition =>
         'لا يمكن إجراء هذه العملية على الفاتورة في حالتها الحالية.',
       SalesFailureType.emptySale =>
@@ -1249,20 +1463,18 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'العميل المختار غير متاح. يرجى إعادة اختياره.',
       SalesFailureType.branchNotFound =>
         'الفرع المختار غير متاح. يرجى إعادة اختياره.',
-      SalesFailureType.productNotFound =>
-        'أحد المنتجات المختارة غير متاح.',
-      SalesFailureType.unitNotFound =>
-        'إحدى الوحدات المختارة غير متاحة.',
+      SalesFailureType.productNotFound => 'أحد المنتجات المختارة غير متاح.',
+      SalesFailureType.unitNotFound => 'إحدى الوحدات المختارة غير متاحة.',
       SalesFailureType.insufficientStock =>
         'الرصيد غير كافٍ. لا يمكن إتمام الفاتورة.',
       SalesFailureType.invalidPayment =>
         'المبلغ المدفوع أكبر من إجمالي الفاتورة.',
       SalesFailureType.shiftRequired =>
-          'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
+        'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       SalesFailureType.shiftPreviousDayOpen =>
-          'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
+        'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
       SalesFailureType.refreshFailed =>
-          'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
+        'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       SalesFailureType.unknown =>
@@ -1291,8 +1503,10 @@ String _returnFailureMessage(ReturnFailureType type) {
       return 'المرتجع المؤكد غير قابل للتعديل.';
     case ReturnFailureType.referenceNotFound:
       return 'أحد المراجع غير موجود.';
-    case ReturnFailureType.shiftRequired: return 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
-    case ReturnFailureType.shiftPreviousDayOpen: return 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
+    case ReturnFailureType.shiftRequired:
+      return 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
+    case ReturnFailureType.shiftPreviousDayOpen:
+      return 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
     case ReturnFailureType.invalidResponse:
       return 'تعذّر قراءة البيانات.';
     case ReturnFailureType.unknown:
