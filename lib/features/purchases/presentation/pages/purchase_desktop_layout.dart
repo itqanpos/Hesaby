@@ -49,7 +49,6 @@ class PurchaseDesktopLayout extends ConsumerWidget {
             children: <Widget>[
               const PurchaseHeaderBar(),
               const PurchaseSearchField(),
-              if (isSearching) const _CartEditHint(),
               Expanded(
                 child: isSearching
                     ? const PurchaseResultsList()
@@ -208,35 +207,5 @@ class _CartPanelHeader extends ConsumerWidget {
     for (final PurchaseCartLine line in cart.lines) {
       notifier.removeLine(line.key);
     }
-  }
-}
-
-/// One line under the search field: the numbers in the cart are edited by
-/// tapping them, which is not obvious from the row itself.
-class _CartEditHint extends StatelessWidget {
-  const _CartEditHint();
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            Icons.edit_outlined,
-            size: 13,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            'اضغط على الكمية أو تكلفة الوحدة في السلة للتعديل',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
