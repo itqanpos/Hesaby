@@ -313,7 +313,22 @@ class _SalesPageState extends ConsumerState<SalesPage> {
             children: <Widget>[
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 8),
-                child: SalesKpiRow(sales: realSales),
+                child: SalesKpiRow(
+                  sales: realSales,
+                  serverUncollected: ref
+                      .watch(
+                        salesUncollectedTotalsProvider(
+                          SalesUncollectedArgs(
+                            companyId: contextState.currentCompany?.id ?? '',
+                            branchId: branchId,
+                            from: _filter.fromDate,
+                            to: _filter.toDate,
+                            search: _searchQuery,
+                          ),
+                        ),
+                      )
+                      .valueOrNull,
+                ),
               ),
 
               Padding(

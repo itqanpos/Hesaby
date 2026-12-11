@@ -4,23 +4,32 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../providers/sales_providers.dart';
 
 /// A 2×2 grid of KPI cards shown at the top of the sales page.
 ///
-/// All four KPIs are computed from the full sales list (never from the
-/// filtered result), so the cards always reflect the company's overall
-/// performance regardless of what filters the user applies below.
+/// «غير محصل» comes from the server aggregate when it is available, so it covers
+/// every confirmed invoice instead of only the page loaded in the list. The
+/// other three KPIs are computed from the loaded list.
 ///
 /// Numbers are rendered with [AppFormatters] so they always use Latin
 /// digits, even when the locale would otherwise default to Arabic-Indic.
 class SalesKpiRow extends StatelessWidget {
-  const SalesKpiRow({super.key, required this.sales});
+  const SalesKpiRow({super.key, required this.sales, this.serverUncollected});
 
   final List<Sale> sales;
+
+  /// Server-side «غير محصل» aggregate. Null while the RPC is unavailable, in
+  /// which case the card falls back to summing the loaded list.
+  final SalesUncollectedTotals? serverUncollected;
 
   @override
   Widget build(BuildContext context) {
     final _KpiData data = _KpiData.from(sales);
+    final double uncollectedTotal =
+        serverUncollected?.total ?? data.uncollectedTotal;
+    final int uncollectedCount =
+        serverUncollected?.count ?? data.uncollectedCount;
 
     return Column(
       children: <Widget>[
@@ -57,10 +66,10 @@ class SalesKpiRow extends StatelessWidget {
                 icon: Icons.account_balance_wallet_outlined,
                 iconColor: const Color(0xFFE65100),
                 label: 'غير محصَّل',
-                value: AppFormatters.money(data.uncollectedTotal),
+                value: AppFormatters.money(uncollectedTotal),
                 subtitle:
-                    '${AppFormatters.integer(data.uncollectedCount)} فاتورة',
-                emphasize: data.uncollectedTotal > 0,
+                    '${AppFormatters.integer(uncollectedCount)} فاتورة',
+                emphasize: uncollectedTotal > 0,
               ),
             ),
             const SizedBox(width: 8),

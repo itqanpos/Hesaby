@@ -367,3 +367,94 @@ class SaleReturnsNotifier extends FamilyAsyncNotifier<List<SaleReturn>, String> 
   Future<void> refresh() async { ref.invalidateSelf(); await future; }
 }
 final saleReturnsProvider = AsyncNotifierProvider.family<SaleReturnsNotifier, List<SaleReturn>, String>(SaleReturnsNotifier.new);
+
+// ============================================================================
+// «غير محصل» — إجمالي المتبقي على كل الفواتير المؤكدة (aggregate على السيرفر)
+// ============================================================================
+
+/// Parameters that scope the server-side «غير محصل» aggregate.
+class SalesUncollectedArgs extends Equatable {
+  const SalesUncollectedArgs({
+    required this.companyId,
+    this.branchId,
+    this.from,
+    this.to,
+    this.search,
+  });
+
+  final String companyId;
+  final String? branchId;
+  final DateTime? from;
+  final DateTime? to;
+  final String? search;
+
+  @override
+  List<Object?> get props => <Object?>[companyId, branchId, from, to, search];
+}
+
+/// Total still owed and the number of invoices that carry a balance.
+class SalesUncollectedTotals {
+  const SalesUncollectedTotals({required this.total, required this.count});
+
+  final double total;
+  final int count;
+}
+
+/// Server aggregate behind the «غير محصل» KPI card.
+///
+/// The card used to sum `amountDue` over the sales list loaded in memory, which
+/// is capped (100 rows by default) and therefore understated the company total.
+/// The RPC `sales_uncollected_total` sums every confirmed invoice instead, with
+/// the same expression as [Sale.amountDue] (max(total - paid, 0)).
+///
+/// Returns null while the RPC is unavailable (migration not applied yet) or on
+/// any error, so the card falls back to the local computation and the page
+/// keeps working.
+final AutoDisposeFutureProviderFamily<SalesUncollectedTotals?,
+        SalesUncollectedArgs> salesUncollectedTotalsProvider =
+    FutureProvider.autoDispose
+        .family<SalesUncollectedTotals?, SalesUncollectedArgs>(
+  (Ref ref, SalesUncollectedArgs args) async {
+    final SupabaseClient? client = ref.watch(supabaseClientProvider);
+    if (client == null || args.companyId.isEmpty) {
+      return null;
+    }
+
+    final Map<String, dynamic> params = <String, dynamic>{
+      'p_company_id': args.companyId,
+      'p_status': 'confirmed',
+      if (args.branchId != null) 'p_branch_id': args.branchId,
+      if (args.from != null) 'p_from': args.from!.toIso8601String(),
+      if (args.to != null) 'p_to': args.to!.toIso8601String(),
+      if (args.search != null && args.search!.trim().isNotEmpty)
+        'p_invoice_search': args.search!.trim(),
+    };
+
+    try {
+      final dynamic res =
+          await client.rpc('sales_uncollected_total', params: params);
+
+      Map<String, dynamic>? row;
+      if (res is Map) {
+        row = Map<String, dynamic>.from(res);
+      } else if (res is List && res.isNotEmpty && res.first is Map) {
+        row = Map<String, dynamic>.from(res.first as Map);
+      }
+      if (row == null) {
+        return null;
+      }
+
+      final double total =
+          (row['uncollected_total'] as num?)?.toDouble() ?? 0;
+      final int count = (row['invoices_with_due'] as num?)?.toInt() ?? 0;
+      return SalesUncollectedTotals(total: total, count: count);
+    } on Object catch (error, stackTrace) {
+      // Expected until the migration runs; the KPI falls back to the page sum.
+      AppLogger.warning(
+        'sales_uncollected_total unavailable, falling back to local sum: $error',
+      );
+      AppLogger.debug('$stackTrace');
+      return null;
+    }
+  },
+);
