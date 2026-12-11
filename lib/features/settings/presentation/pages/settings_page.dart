@@ -13,6 +13,9 @@ import '../../../admin/presentation/providers/platform_admin_provider.dart';
 import '../../../assistant/presentation/widgets/assistant_section.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/domain/entities/company_subscription.dart';
+import '../../../companies/domain/entities/company_member.dart';
+import '../../../companies/domain/entities/member_permission.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../companies/presentation/providers/subscription_providers.dart';
 
 /// Application settings page.
@@ -26,6 +29,10 @@ class SettingsPage extends ConsumerWidget {
     final Locale? locale = ref.watch(localeProvider).valueOrNull;
     final bool isPlatformAdmin = ref.watch(isPlatformAdminProvider);
     final CompanySubscription? subscription = ref.watch(subscriptionProvider);
+    // Cards are filtered by permission. While the membership is still loading
+    // (`member == null`) everything is shown, so the list does not flash.
+    final CompanyMember? member = ref.watch(currentMemberProvider).valueOrNull;
+    bool can(String code) => member == null || member.hasPermission(code);
 
     return AppShell(
       appBar: AppBar(title: const Text('الإعدادات')),
@@ -44,7 +51,7 @@ class SettingsPage extends ConsumerWidget {
           _SettingsTile(
             icon: Icons.account_circle_outlined,
             title: 'حسابي',
-            subtitle: subscription != null 
+            subtitle: subscription != null
                 ? _subscriptionSubtitle(subscription)
                 : 'الاشتراك، الدعم الفني، الفواتير',
             onTap: () => context.pushNamed(AppRouter.accountName),
@@ -54,69 +61,77 @@ class SettingsPage extends ConsumerWidget {
 
           // ---- الشركة ----
           const _SectionHeader(title: 'الشركة'),
-          _SettingsTile(
-            icon: Icons.business_outlined,
-            title: 'بيانات الشركة',
-            subtitle: 'الاسم، الهاتف، العنوان، العملة، المنطقة الزمنية',
-            onTap: () => context.pushNamed(AppRouter.companyProfileName),
-          ),
-          _SettingsTile(
-            icon: Icons.store_mall_directory_outlined,
-            title: 'الفروع',
-            subtitle: 'إضافة وتعديل فروع الشركة',
-            onTap: () => context.pushNamed(AppRouter.branchesName),
-          ),
+          if (can(MemberPermission.settingsCompany))
+            _SettingsTile(
+              icon: Icons.business_outlined,
+              title: 'بيانات الشركة',
+              subtitle: 'الاسم، الهاتف، العنوان، العملة، المنطقة الزمنية',
+              onTap: () => context.pushNamed(AppRouter.companyProfileName),
+            ),
+          if (can(MemberPermission.settingsBranches))
+            _SettingsTile(
+              icon: Icons.store_mall_directory_outlined,
+              title: 'الفروع',
+              subtitle: 'إضافة وتعديل فروع الشركة',
+              onTap: () => context.pushNamed(AppRouter.branchesName),
+            ),
           // الفريق مش هنا عن قصد: مدخله من السايد بار، ونفس الصفحة فيها تبويبات
           // الموظفين والمناديب والعهد والتارجتس. وجوده في الإعدادات كان بيفتحها
           // لأدوار مش مسموحة ليها من السايد بار.
-          _SettingsTile(
-            icon: Icons.payments_outlined,
-            title: 'السلف',
-            subtitle: 'سلف الموظفين وتتبع الخصم',
-            onTap: () => context.pushNamed(AppRouter.advancesName),
-          ),
-          _SettingsTile(
-            icon: Icons.account_balance_outlined,
-            title: 'الرواتب',
-            subtitle: 'دفع رواتب الموظفين الشهرية',
-            onTap: () => context.pushNamed(AppRouter.salariesName),
-          ),
-          _SettingsTile(
-            icon: Icons.receipt_long_outlined,
-            title: 'المصروفات',
-            subtitle: 'الإيجار، الكهرباء، الصيانة، ومصاريف التشغيل',
-            onTap: () => context.pushNamed(AppRouter.expensesName),
-          ),
+          if (can(MemberPermission.payrollView))
+            _SettingsTile(
+              icon: Icons.payments_outlined,
+              title: 'السلف',
+              subtitle: 'سلف الموظفين وتتبع الخصم',
+              onTap: () => context.pushNamed(AppRouter.advancesName),
+            ),
+          if (can(MemberPermission.payrollView))
+            _SettingsTile(
+              icon: Icons.account_balance_outlined,
+              title: 'الرواتب',
+              subtitle: 'دفع رواتب الموظفين الشهرية',
+              onTap: () => context.pushNamed(AppRouter.salariesName),
+            ),
+          if (can(MemberPermission.expensesView))
+            _SettingsTile(
+              icon: Icons.receipt_long_outlined,
+              title: 'المصروفات',
+              subtitle: 'الإيجار، الكهرباء، الصيانة، ومصاريف التشغيل',
+              onTap: () => context.pushNamed(AppRouter.expensesName),
+            ),
           _SettingsTile(
             icon: Icons.settings_backup_restore,
             title: 'النسخ الاحتياطي',
             subtitle: 'نسخة يدوية على جهازك',
             onTap: () => context.pushNamed(AppRouter.backupName),
           ),
-          _SettingsTile(
-            icon: Icons.tune_outlined,
-            title: 'إعدادات الشركة',
-            subtitle: 'الضريبة والخصم وقواعد البيع وتذييل الإيصال',
-            onTap: () => context.pushNamed(AppRouter.companySettingsName),
-          ),
+          if (can(MemberPermission.settingsCompany))
+            _SettingsTile(
+              icon: Icons.tune_outlined,
+              title: 'إعدادات الشركة',
+              subtitle: 'الضريبة والخصم وقواعد البيع وتذييل الإيصال',
+              onTap: () => context.pushNamed(AppRouter.companySettingsName),
+            ),
           // ملاحظة: تم حذف بطاقة "الاشتراك" القديمة لأنها أصبحت داخل "حسابي"
 
           const SizedBox(height: 8),
 
           // ---- الكتالوج ----
           const _SectionHeader(title: 'الكتالوج'),
-          _SettingsTile(
-            icon: Icons.category_outlined,
-            title: 'التصنيفات',
-            subtitle: 'مجموعات المنتجات لتنظيم الكتالوج',
-            onTap: () => context.pushNamed(AppRouter.categoriesName),
-          ),
-          _SettingsTile(
-            icon: Icons.straighten_outlined,
-            title: 'وحدات القياس',
-            subtitle: 'الوحدات الأساسية ومعاملات التحويل',
-            onTap: () => context.pushNamed(AppRouter.unitsName),
-          ),
+          if (can(MemberPermission.productsEdit))
+            _SettingsTile(
+              icon: Icons.category_outlined,
+              title: 'التصنيفات',
+              subtitle: 'مجموعات المنتجات لتنظيم الكتالوج',
+              onTap: () => context.pushNamed(AppRouter.categoriesName),
+            ),
+          if (can(MemberPermission.productsEdit))
+            _SettingsTile(
+              icon: Icons.straighten_outlined,
+              title: 'وحدات القياس',
+              subtitle: 'الوحدات الأساسية ومعاملات التحويل',
+              onTap: () => context.pushNamed(AppRouter.unitsName),
+            ),
 
           // ---- المالك (Platform Admin) ----
           if (isPlatformAdmin) ...<Widget>[
@@ -132,8 +147,7 @@ class SettingsPage extends ConsumerWidget {
               icon: Icons.admin_panel_settings_outlined,
               title: 'إدارة الشركات',
               subtitle: 'عرض كل الشركات وتفعيل اشتراكاتها',
-              onTap: () =>
-                  context.pushNamed(AppRouter.adminCompaniesName),
+              onTap: () => context.pushNamed(AppRouter.adminCompaniesName),
             ),
           ],
 
@@ -163,12 +177,13 @@ class SettingsPage extends ConsumerWidget {
 
           // ---- الطابعة ----
           const _SectionHeader(title: 'الطابعة'),
-          _SettingsTile(
-            icon: Icons.print_outlined,
-            title: 'إعدادات الطابعة',
-            subtitle: 'اختيار طابعة حرارية للطباعة المباشرة',
-            onTap: () => context.pushNamed(AppRouter.printerSettingsName),
-          ),
+          if (can(MemberPermission.settingsPrinter))
+            _SettingsTile(
+              icon: Icons.print_outlined,
+              title: 'إعدادات الطابعة',
+              subtitle: 'اختيار طابعة حرارية للطباعة المباشرة',
+              onTap: () => context.pushNamed(AppRouter.printerSettingsName),
+            ),
 
           const SizedBox(height: 8),
 
@@ -198,7 +213,8 @@ class SettingsPage extends ConsumerWidget {
             title: 'الإصدار',
             // The build the phone is actually running, read from the platform:
             // a typed-in string goes stale on the next build.
-            subtitleWidget: AppVersionText(prefix: 'v', textAlign: TextAlign.end),
+            subtitleWidget:
+                AppVersionText(prefix: 'v', textAlign: TextAlign.end),
             subtitle: '',
             enabled: false,
           ),
@@ -281,8 +297,7 @@ class SettingsPage extends ConsumerWidget {
     WidgetRef ref,
     Locale? current,
   ) async {
-    final _LocaleChoice? picked =
-        await showModalBottomSheet<_LocaleChoice>(
+    final _LocaleChoice? picked = await showModalBottomSheet<_LocaleChoice>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
