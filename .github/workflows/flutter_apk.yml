@@ -387,13 +387,39 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          flutter build apk --$BUILD_TYPE \
-            --build-name=${{ env.VERSION_NAME }} \
-            --build-number=${{ env.VERSION_CODE }} \
-            --target-platform=android-arm64,android-arm \
-            --dart-define=APP_ENV=production \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          set -o pipefail
+
+          # Maven Central answers 429 (Too Many Requests) when several builds
+          # pull the same Kotlin artifacts at the same time, and Gradle's own
+          # retry waits 100ms, which is far too short to outlast a rate limit.
+          # Retry here instead, with a real wait, and only for that failure: a
+          # compile error or a test failure must still fail on the first try.
+          build() {
+            flutter build apk --$BUILD_TYPE \
+              --build-name=${{ env.VERSION_NAME }} \
+              --build-number=${{ env.VERSION_CODE }} \
+              --target-platform=android-arm64,android-arm \
+              --dart-define=APP_ENV=production \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          }
+
+          for attempt in 1 2 3; do
+            if build 2>&1 | tee build.log; then
+              exit 0
+            fi
+            if ! grep -qE 'status code 429|Too Many Requests|Could not GET .+\.pom' build.log; then
+              echo "The build failed for a reason other than the Maven rate limit; not retrying."
+              exit 1
+            fi
+            if [ "$attempt" = "3" ]; then
+              echo "::error::Maven Central kept answering 429 after three attempts."
+              exit 1
+            fi
+            delay=$((attempt * 60))
+            echo "Maven Central rate limit hit (attempt $attempt of 3); retrying in ${delay}s."
+            sleep "$delay"
+          done
 
       - name: Collect APK
         env:
