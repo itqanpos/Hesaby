@@ -8,7 +8,6 @@ import '../../../../core/utils/formatters.dart';
 import '../../../companies/domain/entities/branch.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
-import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../domain/entities/dashboard_models.dart';
@@ -224,11 +223,8 @@ class DashboardFilterBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final DashboardFilter filter = ref.watch(dashboardFilterProvider);
-    final CompanyContextState ctx = ref.watch(companyContextProvider);
     final List<CompanyMember> members =
         ref.watch(membersProvider).valueOrNull ?? const <CompanyMember>[];
-    final List<Branch> branches = ctx.branches;
-
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -254,16 +250,6 @@ class DashboardFilterBar extends ConsumerWidget {
                 ),
             ],
           ),
-        ),
-        _FilterDropdown<String?>(
-          icon: Icons.storefront_outlined,
-          value: filter.branchId,
-          items: <(String?, String)>[
-            (null, 'كل الفروع'),
-            for (final Branch b in branches) (b.id, b.name),
-          ],
-          onChanged: (String? value) =>
-              ref.read(dashboardFilterProvider.notifier).setBranch(value),
         ),
         _FilterDropdown<String?>(
           icon: Icons.person_outline,
@@ -408,3 +394,60 @@ class _FilterDropdown<T> extends StatelessWidget {
 
 /// تنسيق مبلغ مضغوط للمخططات والجداول.
 String dashMoney(double value) => AppFormatters.money(value);
+
+/// زر الفرع الصغير اللي بيقعد في الشريط الرفيع فوق اللوحة.
+class DashboardBranchButton extends ConsumerWidget {
+  const DashboardBranchButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DashboardFilter filter = ref.watch(dashboardFilterProvider);
+    final List<Branch> branches = ref.watch(companyContextProvider).branches;
+
+    return Tooltip(
+      message: 'تغيير الفرع',
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: AppColors.lightSurface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: DashColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Icon(Icons.storefront_outlined,
+                size: 15, color: DashColors.muted),
+            const SizedBox(width: 5),
+            DropdownButtonHideUnderline(
+              child: DropdownButton<String?>(
+                value: filter.branchId,
+                isDense: true,
+                borderRadius: BorderRadius.circular(10),
+                icon: const Icon(Icons.expand_more, size: 15),
+                style: DefaultTextStyle.of(context).style.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF1D2A28),
+                    ),
+                items: <DropdownMenuItem<String?>>[
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('كل الفروع'),
+                  ),
+                  for (final Branch b in branches)
+                    DropdownMenuItem<String?>(value: b.id, child: Text(b.name)),
+                ],
+                onChanged: (String? value) {
+                  if (value == filter.branchId) return;
+                  ref.read(dashboardFilterProvider.notifier).setBranch(value);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -157,13 +157,21 @@ class _DashboardHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Text(
-          'لوحة التحكم',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF12201E),
-          ),
+        // شريط رفيع: العنوان وزر الفرع الصغير جنبه.
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Text(
+              'لوحة التحكم',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF12201E),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const DashboardBranchButton(),
+          ],
         ),
         const SizedBox(height: 2),
         Text(

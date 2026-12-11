@@ -53,16 +53,27 @@ class HomePage extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () => _refresh(ref),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(top: 8, bottom: 32),
-          children: <Widget>[
-            const HomeGreetingCard(),
-            const SizedBox(height: 16),
-            HomeContextArea(state: ctx),
-            const SizedBox(height: 32),
-            HomeInfrastructureFooter(config: config),
-          ],
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            // على سطح المكتب لوحة التحكم v3 بتبدأ من أول الشاشة، فكارت الترحيب
+            // اللي فيه الشركة والفرع بيتشال. الموبايل زي ما هو.
+            final bool desktopDashboard =
+                ctx.currentCompany != null &&
+                HomeDashboardContent.shouldShowDesktop(constraints.maxWidth);
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(top: 8, bottom: 32),
+              children: <Widget>[
+                if (!desktopDashboard) ...<Widget>[
+                  const HomeGreetingCard(),
+                  const SizedBox(height: 16),
+                ],
+                HomeContextArea(state: ctx),
+                const SizedBox(height: 32),
+                HomeInfrastructureFooter(config: config),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -145,13 +156,15 @@ class HomeDashboardContent extends StatelessWidget {
     }
   }
 
+  /// هل اللوحة الجديدة تنفع على العرض والمنصة دي؟
+  static bool shouldShowDesktop(double width) =>
+      width >= desktopBreakpoint && _isDesktopPlatform;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final bool eligible =
-            constraints.maxWidth >= desktopBreakpoint && _isDesktopPlatform;
-        if (!eligible) {
+        if (!shouldShowDesktop(constraints.maxWidth)) {
           return const _LegacyHomeContent();
         }
         return const DashboardView();
