@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -134,6 +135,17 @@ Future<bool> _shareReceiptAsImage(WidgetRef ref, Receipt receipt, String filenam
       style: style,
       logoBytes: logoBytes,
     );
+
+    // On the web there is no share sheet and no temp directory, so the image
+    // path below cannot work there. Printing.sharePdf hands the PDF to the
+    // browser (download / print), which is the file the thermal printer gets.
+    if (kIsWeb) {
+      await Printing.sharePdf(
+        bytes: pdfBytes,
+        filename: 'invoice-$filenameSuffix.pdf',
+      );
+      return true;
+    }
 
     // 1. تحويل الـ PDF إلى صورة (Rasterize)
     final stream = Printing.raster(pdfBytes, dpi: 200);

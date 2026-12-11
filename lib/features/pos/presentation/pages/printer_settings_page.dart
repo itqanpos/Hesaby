@@ -13,8 +13,6 @@ import '../../../settings/domain/repositories/company_settings_repository.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../settings/presentation/widgets/print_font_settings_section.dart';
 import '../../data/services/esc_pos_test_ticket.dart';
-import '../../data/services/pdf_receipt_builder.dart';
-import '../../data/services/pos_preferences.dart';
 import '../../data/services/printer_service.dart';
 import '../../domain/entities/printer_device.dart';
 import '../providers/printer_providers.dart';
@@ -190,16 +188,6 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     }
   }
 
-  Future<void> _setPaperSize(ReceiptPaperSize size) async {
-    try {
-      await ref.read(posPaperSizeProvider.notifier).setPaperSize(size);
-    } on Object catch (error, stackTrace) {
-      AppLogger.error('Failed to save paper size', error, stackTrace);
-      if (!mounted) return;
-      _snack('تعذّر حفظ حجم الورق.');
-    }
-  }
-
   void _snack(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -297,10 +285,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
         // ---- Paper size ----
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: _PaperSizeSection(
-            enabled: !_isSavingPrintOption,
-            onChanged: _setPaperSize,
-          ),
+          child: const _PaperSizeSection(),
         ),
 
         const SizedBox(height: 24),
@@ -339,21 +324,12 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
 // ============================================================================
 
 class _PaperSizeSection extends ConsumerWidget {
-  const _PaperSizeSection({
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  final bool enabled;
-  final ValueChanged<ReceiptPaperSize> onChanged;
+  const _PaperSizeSection();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final ReceiptPaperSize current =
-        ref.watch(posPaperSizeProvider).valueOrNull ??
-            PosPreferences.defaultPaperSize;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -380,33 +356,28 @@ class _PaperSizeSection extends ConsumerWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              'يُستخدم عند الطباعة الحرارية على هذا الجهاز.',
+              'الإيصالات تُطبع على ورق 80 مم فقط.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 12),
-            SegmentedButton<ReceiptPaperSize>(
-              segments: const <ButtonSegment<ReceiptPaperSize>>[
-                ButtonSegment<ReceiptPaperSize>(
-                  value: ReceiptPaperSize.mm58,
-                  label: Text('58 mm'),
-                  icon: Icon(Icons.print_outlined, size: 18),
-                ),
-                ButtonSegment<ReceiptPaperSize>(
-                  value: ReceiptPaperSize.mm80,
-                  label: Text('80 mm'),
-                  icon: Icon(Icons.print_outlined, size: 18),
+            Row(
+              children: <Widget>[
+                Icon(Icons.check_circle, size: 18, color: scheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  '80 mm',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
                 ),
               ],
-              selected: <ReceiptPaperSize>{current},
-              onSelectionChanged: enabled
-                  ? (Set<ReceiptPaperSize> s) => onChanged(s.first)
-                  : null,
             ),
             const SizedBox(height: 8),
             Text(
-              'يُحفظ على هذا الجهاز فقط — يمكنك تغييره على جهاز آخر.',
+              'يُحفظ على هذا الجهاز فقط — أي تفضيل قديم على 58 مم يتحوّل تلقائيًا إلى 80 مم.',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
