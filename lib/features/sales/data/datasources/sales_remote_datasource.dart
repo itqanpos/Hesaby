@@ -748,14 +748,41 @@ class SalesRemoteDataSource {
     return rows.map(SaleReturnModel.fromMap).toList(growable: false);
   }
 
+  /// Reads one return row, retrying briefly.
+  ///
+  /// A read issued immediately after the insert/update that created the row can
+  /// come back empty: the write and the read are separate HTTP requests, and the
+  /// read has been seen to lose that race on the web build. `.single()` then
+  /// fails with PGRST116 ("0 rows"), which the repository maps to `notFound`
+  /// and the cashier sees "المرتجع أو الفاتورة الأصلية غير موجودة" for a return
+  /// that was in fact created. `maybeSingle()` plus a few short retries keeps a
+  /// lost race from turning into a wrong "not found".
+  Future<Map<String, dynamic>> _readReturnRow(
+    SupabaseClient client,
+    String returnId,
+  ) async {
+    Map<String, dynamic>? row;
+    for (int attempt = 0; attempt < 4; attempt++) {
+      if (attempt > 0) {
+        await Future<void>.delayed(Duration(milliseconds: 150 * attempt));
+      }
+      row = await client
+          .from('sale_returns')
+          .select()
+          .eq('id', returnId)
+          .maybeSingle();
+      if (row != null) return row;
+    }
+    throw const ReturnException(
+      type: ReturnFailureType.invalidResponse,
+      cause: 'sale_returns row could not be read back after a write.',
+    );
+  }
+
   Future<SaleReturnModel> getReturn(String returnId) async {
     final SupabaseClient client = _requireClient();
 
-    final Map<String, dynamic> row = await client
-        .from('sale_returns')
-        .select()
-        .eq('id', returnId)
-        .single();
+    final Map<String, dynamic> row = await _readReturnRow(client, returnId);
 
     return SaleReturnModel.fromMap(row);
   }
@@ -832,11 +859,8 @@ class SalesRemoteDataSource {
     }
     final String returnId = rawId;
 
-    final Map<String, dynamic> finalRow = await client
-        .from('sale_returns')
-        .select()
-        .eq('id', returnId)
-        .single();
+    final Map<String, dynamic> finalRow =
+        await _readReturnRow(client, returnId);
 
     return SaleReturnModel.fromMap(finalRow);
   }
@@ -885,11 +909,8 @@ class SalesRemoteDataSource {
       );
     }
 
-    final Map<String, dynamic> finalRow = await client
-        .from('sale_returns')
-        .select()
-        .eq('id', returnId)
-        .single();
+    final Map<String, dynamic> finalRow =
+        await _readReturnRow(client, returnId);
 
     return SaleReturnModel.fromMap(finalRow);
   }
@@ -897,12 +918,12 @@ class SalesRemoteDataSource {
   Future<SaleReturnModel> confirmReturn(String returnId) async {
     final SupabaseClient client = _requireClient();
 
-    final Map<String, dynamic> row = await client
+    await client
         .from('sale_returns')
         .update(<String, dynamic>{'status': 'confirmed'})
-        .eq('id', returnId)
-        .select()
-        .single();
+        .eq('id', returnId);
+
+    final Map<String, dynamic> row = await _readReturnRow(client, returnId);
 
     return SaleReturnModel.fromMap(row);
   }
@@ -910,12 +931,12 @@ class SalesRemoteDataSource {
   Future<SaleReturnModel> cancelReturn(String returnId) async {
     final SupabaseClient client = _requireClient();
 
-    final Map<String, dynamic> row = await client
+    await client
         .from('sale_returns')
         .update(<String, dynamic>{'status': 'cancelled'})
-        .eq('id', returnId)
-        .select()
-        .single();
+        .eq('id', returnId);
+
+    final Map<String, dynamic> row = await _readReturnRow(client, returnId);
 
     return SaleReturnModel.fromMap(row);
   }
