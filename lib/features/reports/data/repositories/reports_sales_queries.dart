@@ -168,7 +168,7 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
   // Top customers
   // ---------------------------------------------------------------------------
 
-  @override
+    @override
   Future<List<TopCustomer>> getTopCustomers({
     required String companyId,
     required ReportPeriod period,
@@ -176,68 +176,31 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
     required Map<String, String> customerNames,
   }) async {
     try {
-      final List<Object> results = await Future.wait<Object>(<Future<Object>>[
-        remoteDataSource.fetchSales(
-          companyId: companyId,
-          fromDate: period.fromDate,
-          toDate: period.toDate,
-        ),
-        remoteDataSource.fetchCustomerPayments(
-          companyId: companyId,
-          fromDate: period.fromDate,
-          toDate: period.toDate,
-        ),
-      ]);
+      final List<Map<String, dynamic>> rows =
+          await remoteDataSource.reportTopCustomers(
+        companyId: companyId,
+        fromDate: period.fromDate,
+        toDate: period.toDate,
+        limit: limit,
+      );
 
-      final List<Map<String, dynamic>> sales =
-          (results[0] as List<Map<String, dynamic>>);
-      final List<Map<String, dynamic>> payments =
-          (results[1] as List<Map<String, dynamic>>);
-
-      final Map<String, CustomerAgg> byCustomer =
-          <String, CustomerAgg>{};
-
-      for (final Map<String, dynamic> row in sales) {
-        if (reportAsString(row['status']) != 'confirmed') continue;
-        final String? customerId =
-            row['customer_id'] is String ? row['customer_id'] as String : null;
-        if (customerId == null || customerId.isEmpty) continue;
-        final double total = reportAsDouble(row['total']);
-        final double paid = reportAsDouble(row['paid_amount']);
-
-        byCustomer
-            .putIfAbsent(customerId, () => CustomerAgg())
-            .add(total, paid);
+      final List<TopCustomer> items = <TopCustomer>[];
+      for (final Map<String, dynamic> row in rows) {
+        final String cid = reportAsString(row['customer_id']);
+        if (cid.isEmpty) continue;
+        final String name = customerNames[cid] ?? '';
+        items.add(
+          TopCustomer(
+            customerId: cid,
+            customerName: name.isNotEmpty ? name : 'عميل محذوف',
+            invoiceCount: (row['invoice_count'] as num?)?.toInt() ?? 0,
+            totalSpent: reportAsDouble(row['total_spent']),
+            totalPaid: reportAsDouble(row['total_paid']),
+            totalDue: reportAsDouble(row['total_due']),
+          ),
+        );
       }
-
-      for (final Map<String, dynamic> row in payments) {
-        final String? customerId = row['customer_id'] is String
-            ? row['customer_id'] as String
-            : null;
-        if (customerId == null || customerId.isEmpty) continue;
-        final double amount = reportAsDouble(row['amount']);
-        byCustomer
-            .putIfAbsent(customerId, () => CustomerAgg())
-            .addStandalonePayment(amount);
-      }
-
-      final List<TopCustomer> all = byCustomer.entries.map(
-        (MapEntry<String, CustomerAgg> e) {
-          return TopCustomer(
-            customerId: e.key,
-            customerName: customerNames[e.key] ?? 'عميل محذوف',
-            invoiceCount: e.value.count,
-            totalSpent: e.value.spent,
-            totalPaid: e.value.paid,
-            totalDue: e.value.spent - e.value.paid,
-          );
-        },
-      ).toList();
-
-      all.sort((TopCustomer a, TopCustomer b) =>
-          b.totalSpent.compareTo(a.totalSpent));
-
-      return all.take(limit).toList(growable: false);
+      return items;
     } on ReportException {
       rethrow;
     } on supabase.PostgrestException catch (error, stackTrace) {
@@ -248,6 +211,7 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
       throw mapReportUnknown(error, stackTrace, operation: 'getTopCustomers');
     }
   }
+
 
   // ---------------------------------------------------------------------------
   // Sales by cashier

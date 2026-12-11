@@ -40,11 +40,6 @@ class ReportsRemoteDataSource {
   ///
   /// `sale_out` moves stock out with a **negative** quantity.
   /// `return_in` moves stock back in with a **positive** quantity.
-  static const List<String> _costMovementTypes = <String>[
-    'sale_out',
-    'return_in',
-  ];
-
   // ===========================================================================
   // SALES
   // ===========================================================================
@@ -194,29 +189,7 @@ class ReportsRemoteDataSource {
   // CUSTOMER PAYMENTS
   // ===========================================================================
 
-  Future<List<Map<String, dynamic>>> fetchCustomerPayments({
-    required String companyId,
-    required DateTime? fromDate,
-    required DateTime? toDate,
-  }) async {
-    final SupabaseClient client = _requireClient();
-
-    var query = client
-        .from('customer_payments')
-        .select('customer_id, amount, created_at')
-        .eq('company_id', companyId);
-
-    if (fromDate != null) {
-      query = query.gte('created_at', _formatTimestamp(fromDate));
-    }
-    if (toDate != null) {
-      query = query.lte('created_at', _formatTimestamp(toDate));
-    }
-
-    return await query.limit(safetyLimit);
-  }
-
-  // ===========================================================================
+    // ===========================================================================
   // RETURNS
   // ===========================================================================
 
@@ -247,39 +220,7 @@ class ReportsRemoteDataSource {
   // INVENTORY
   // ===========================================================================
 
-  Future<List<Map<String, dynamic>>> fetchInventoryBalances({
-    required String companyId,
-    String? branchId,
-  }) async {
-    final SupabaseClient client = _requireClient();
-
-    var query = client
-        .from('inventory_balances')
-        .select('product_id, branch_id, quantity_on_hand, average_cost')
-        .eq('company_id', companyId)
-        .gt('quantity_on_hand', 0);
-
-    if (branchId != null) {
-      query = query.eq('branch_id', branchId);
-    }
-
-    return await query.limit(safetyLimit);
-  }
-
-  Future<List<Map<String, dynamic>>> fetchProductsWithMinStock({
-    required String companyId,
-  }) async {
-    final SupabaseClient client = _requireClient();
-
-    return await client
-        .from('products')
-        .select('id, name, default_unit_id, min_stock')
-        .eq('company_id', companyId)
-        .not('min_stock', 'is', null)
-        .limit(safetyLimit);
-  }
-
-  Future<Map<String, DateTime>> fetchLastSoldDateByProduct({
+      Future<Map<String, DateTime>> fetchLastSoldDateByProduct({
     required String companyId,
     required List<String> productIds,
   }) async {
@@ -328,33 +269,7 @@ class ReportsRemoteDataSource {
   // FINANCIAL
   // ===========================================================================
 
-  Future<List<Map<String, dynamic>>> fetchSaleCostMovements({
-    required String companyId,
-    required DateTime? fromDate,
-    required DateTime? toDate,
-  }) async {
-    final SupabaseClient client = _requireClient();
-
-    var query = client
-        .from('stock_movements')
-        .select(
-          'product_id, quantity, unit_cost, created_at, '
-          'reference_id, movement_type',
-        )
-        .eq('company_id', companyId)
-        .inFilter('movement_type', _costMovementTypes);
-
-    if (fromDate != null) {
-      query = query.gte('created_at', _formatTimestamp(fromDate));
-    }
-    if (toDate != null) {
-      query = query.lte('created_at', _formatTimestamp(toDate));
-    }
-
-    return await query.limit(safetyLimit);
-  }
-
-  Future<List<Map<String, dynamic>>> fetchCustomersWithBalance({
+    Future<List<Map<String, dynamic>>> fetchCustomersWithBalance({
     required String companyId,
   }) async {
     final SupabaseClient client = _requireClient();
@@ -372,30 +287,7 @@ class ReportsRemoteDataSource {
   /// (whether linked to a purchase via `purchase_id` or standalone)
   /// lives in `supplier_payments`. The repository sums the payments
   /// separately and combines them with the totals returned here.
-  Future<List<Map<String, dynamic>>> fetchPurchases({
-    required String companyId,
-    required DateTime? fromDate,
-    required DateTime? toDate,
-  }) async {
-    final SupabaseClient client = _requireClient();
-
-    var query = client
-        .from('purchases')
-        .select('id, supplier_id, total, status, purchase_date')
-        .eq('company_id', companyId)
-        .eq('status', 'confirmed');
-
-    if (fromDate != null) {
-      query = query.gte('purchase_date', _formatDateOnly(fromDate));
-    }
-    if (toDate != null) {
-      query = query.lte('purchase_date', _formatDateOnly(toDate));
-    }
-
-    return await query.limit(safetyLimit);
-  }
-
-  Future<List<Map<String, dynamic>>> fetchConfirmedPurchasesForSuppliers({
+    Future<List<Map<String, dynamic>>> fetchConfirmedPurchasesForSuppliers({
     required String companyId,
     required List<String> supplierIds,
   }) async {
@@ -426,29 +318,7 @@ class ReportsRemoteDataSource {
     return allRows;
   }
 
-  Future<List<Map<String, dynamic>>> fetchSupplierPayments({
-    required String companyId,
-    required DateTime? fromDate,
-    required DateTime? toDate,
-  }) async {
-    final SupabaseClient client = _requireClient();
-
-    var query = client
-        .from('supplier_payments')
-        .select('supplier_id, amount, payment_date')
-        .eq('company_id', companyId);
-
-    if (fromDate != null) {
-      query = query.gte('payment_date', _formatDateOnly(fromDate));
-    }
-    if (toDate != null) {
-      query = query.lte('payment_date', _formatDateOnly(toDate));
-    }
-
-    return await query.limit(safetyLimit);
-  }
-
-  Future<List<Map<String, dynamic>>> fetchPaymentsForSuppliers({
+    Future<List<Map<String, dynamic>>> fetchPaymentsForSuppliers({
     required String companyId,
     required List<String> supplierIds,
   }) async {
@@ -537,5 +407,131 @@ class ReportsRemoteDataSource {
     final String m = local.month.toString().padLeft(2, '0');
     final String d = local.day.toString().padLeft(2, '0');
     return '$y-$m-$d';
+  }
+
+  // ===========================================================================
+  // Server-side aggregates
+  // ===========================================================================
+  //
+  // These replace reading raw rows into the app and summing them here. Every
+  // one of them used to be bounded by `safetyLimit`, so a company past that
+  // many rows got a silently smaller number. The functions aggregate inside
+  // the database: complete at any size, and the app only renders.
+  //
+  // A 42501 from any of them means the caller is not a member of the company.
+
+  Future<List<Map<String, dynamic>>> reportProfitLoss({
+    required String companyId,
+    required DateTime? fromDate,
+    required DateTime? toDate,
+  }) =>
+      _rpcRows('report_profit_loss', <String, dynamic>{
+        'p_company_id': companyId,
+        'p_from': fromDate?.toUtc().toIso8601String(),
+        'p_to': toDate?.toUtc().toIso8601String(),
+      });
+
+  Future<List<Map<String, dynamic>>> reportProductProfit({
+    required String companyId,
+    required DateTime? fromDate,
+    required DateTime? toDate,
+  }) =>
+      _rpcRows('report_product_profit', <String, dynamic>{
+        'p_company_id': companyId,
+        'p_from': fromDate?.toUtc().toIso8601String(),
+        'p_to': toDate?.toUtc().toIso8601String(),
+      });
+
+  Future<List<Map<String, dynamic>>> reportTopCustomers({
+    required String companyId,
+    required DateTime? fromDate,
+    required DateTime? toDate,
+    int limit = 20,
+  }) =>
+      _rpcRows('report_top_customers', <String, dynamic>{
+        'p_company_id': companyId,
+        'p_from': fromDate?.toUtc().toIso8601String(),
+        'p_to': toDate?.toUtc().toIso8601String(),
+        'p_limit': limit,
+      });
+
+  Future<List<Map<String, dynamic>>> reportReceivables({
+    required String companyId,
+  }) =>
+      _rpcRows('report_receivables', <String, dynamic>{
+        'p_company_id': companyId,
+      });
+
+  Future<List<Map<String, dynamic>>> reportPayables({
+    required String companyId,
+    required DateTime? fromDate,
+    required DateTime? toDate,
+  }) =>
+      _rpcRows('report_payables', <String, dynamic>{
+        'p_company_id': companyId,
+        'p_from': fromDate?.toUtc().toIso8601String(),
+        'p_to': toDate?.toUtc().toIso8601String(),
+      });
+
+  Future<List<Map<String, dynamic>>> reportStockValuation({
+    required String companyId,
+    required String? branchId,
+  }) =>
+      _rpcRows('report_stock_valuation', <String, dynamic>{
+        'p_company_id': companyId,
+        'p_branch_id': branchId,
+      });
+
+  Future<List<Map<String, dynamic>>> reportLowStock({
+    required String companyId,
+    required String? branchId,
+  }) =>
+      _rpcRows('report_low_stock', <String, dynamic>{
+        'p_company_id': companyId,
+        'p_branch_id': branchId,
+      });
+
+  Future<List<Map<String, dynamic>>> reportDeadStock({
+    required String companyId,
+    required String? branchId,
+    required DateTime cutoff,
+  }) =>
+      _rpcRows('report_dead_stock', <String, dynamic>{
+        'p_company_id': companyId,
+        'p_branch_id': branchId,
+        'p_cutoff': cutoff.toUtc().toIso8601String(),
+      });
+
+  Future<List<Map<String, dynamic>>> reportExpensesSummary({
+    required String companyId,
+    required DateTime? fromDate,
+    required DateTime? toDate,
+  }) =>
+      _rpcRows('report_expenses_summary', <String, dynamic>{
+        'p_company_id': companyId,
+        'p_from': fromDate?.toUtc().toIso8601String(),
+        'p_to': toDate?.toUtc().toIso8601String(),
+      });
+
+  /// Calls one aggregate function and returns its rows.
+  Future<List<Map<String, dynamic>>> _rpcRows(
+    String function,
+    Map<String, dynamic> params,
+  ) async {
+    final SupabaseClient client = _requireClient();
+    final dynamic result = await client.rpc(function, params: params);
+    if (result == null) {
+      return const <Map<String, dynamic>>[];
+    }
+    if (result is List) {
+      return result
+          .whereType<Map>()
+          .map((Map row) => Map<String, dynamic>.from(row))
+          .toList(growable: false);
+    }
+    if (result is Map) {
+      return <Map<String, dynamic>>[Map<String, dynamic>.from(result)];
+    }
+    return const <Map<String, dynamic>>[];
   }
 }
