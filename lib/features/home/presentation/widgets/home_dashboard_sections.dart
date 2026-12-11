@@ -119,7 +119,7 @@ class HomeKpiGrid extends ConsumerWidget {
                 child: HomeKpiCard(
                   icon: Icons.account_balance_wallet_outlined,
                   color: const Color(0xFFC62828),
-                  label: 'مستحق العملاء',
+                  label: 'رصيد العملاء',
                   value: receivablesKnown ? _money.format(receivables) : '—',
                   emphasize: receivablesKnown && receivables > 0,
                   onTap: () =>
