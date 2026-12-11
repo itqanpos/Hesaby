@@ -918,27 +918,43 @@ class SalesRemoteDataSource {
   Future<SaleReturnModel> confirmReturn(String returnId) async {
     final SupabaseClient client = _requireClient();
 
-    await client
+    // The update is asked to return the row it touched. An empty result means
+    // the statement matched nothing (row level security or a wrong id), which
+    // must surface as a failure: silently returning the unchanged draft would
+    // tell the cashier the return was confirmed when it was not.
+    final List<Map<String, dynamic>> updated = await client
         .from('sale_returns')
         .update(<String, dynamic>{'status': 'confirmed'})
-        .eq('id', returnId);
+        .eq('id', returnId)
+        .select();
 
-    final Map<String, dynamic> row = await _readReturnRow(client, returnId);
+    if (updated.isEmpty) {
+      throw const ReturnException(
+        type: ReturnFailureType.unauthorized,
+        cause: 'sale_returns update matched no row (status -> confirmed).',
+      );
+    }
 
-    return SaleReturnModel.fromMap(row);
+    return SaleReturnModel.fromMap(updated.first);
   }
 
   Future<SaleReturnModel> cancelReturn(String returnId) async {
     final SupabaseClient client = _requireClient();
 
-    await client
+    final List<Map<String, dynamic>> updated = await client
         .from('sale_returns')
         .update(<String, dynamic>{'status': 'cancelled'})
-        .eq('id', returnId);
+        .eq('id', returnId)
+        .select();
 
-    final Map<String, dynamic> row = await _readReturnRow(client, returnId);
+    if (updated.isEmpty) {
+      throw const ReturnException(
+        type: ReturnFailureType.unauthorized,
+        cause: 'sale_returns update matched no row (status -> cancelled).',
+      );
+    }
 
-    return SaleReturnModel.fromMap(row);
+    return SaleReturnModel.fromMap(updated.first);
   }
 
   /// How much of each product can still be returned.
