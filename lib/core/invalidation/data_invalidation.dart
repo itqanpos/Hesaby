@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/cash/presentation/providers/cash_providers.dart';
 import '../../features/inventory/presentation/providers/inventory_providers.dart';
 import '../../features/reports/presentation/providers/reports_providers.dart';
+import '../../features/purchases/presentation/providers/purchase_providers.dart';
 import '../../features/sales/presentation/providers/sales_providers.dart';
+import '../../features/suppliers/presentation/providers/supplier_stats_providers.dart';
 
 /// Central invalidation helpers.
 ///
@@ -107,17 +109,44 @@ abstract final class DataInvalidation {
   // Purchase / supplier
   // ---------------------------------------------------------------------------
 
+  /// Providers that go stale when a purchase moves.
+  ///
+  /// `supplierBalancesProvider` is the one that used to be missed: confirming
+  /// a purchase left the supplier list showing the old balance (100 instead of
+  /// 110) until a full reload, which reads as "the supplier balance is wrong".
+  static final List<ProviderOrFamily> _purchaseProviders = <ProviderOrFamily>[
+    purchasesProvider,
+    supplierBalancesProvider,
+    lowStockProvider,
+    stockValuationProvider,
+    deadStockProvider,
+    payablesProvider,
+    supplierAgingProvider,
+    profitLossProvider,
+    // Confirming a purchase writes stock movements, so the inventory screens
+    // are stale too.
+    inventoryBalancesProvider,
+    stockMovementsProvider,
+  ];
+
   /// After a purchase is created, updated, deleted, or a supplier payment
   /// is recorded.
   static void afterPurchase(WidgetRef ref) {
-    ref.invalidate(lowStockProvider);
-    ref.invalidate(stockValuationProvider);
-    ref.invalidate(deadStockProvider);
-    ref.invalidate(payablesProvider);
-    ref.invalidate(supplierAgingProvider);
-    ref.invalidate(profitLossProvider);
-
+    for (final ProviderOrFamily provider in _purchaseProviders) {
+      ref.invalidate(provider);
+    }
     _afterCashMovement(ref);
+  }
+
+  /// Same as [afterPurchase] but for a notifier, which holds a `Ref` rather
+  /// than a `WidgetRef`. Both invalidate the same list.
+  static void afterPurchaseFromNotifier(Ref ref) {
+    for (final ProviderOrFamily provider in _purchaseProviders) {
+      ref.invalidate(provider);
+    }
+    for (final ProviderOrFamily provider in _cashProviders) {
+      ref.invalidate(provider);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -130,12 +159,18 @@ abstract final class DataInvalidation {
   /// supplier payment and then opening الخزنة in the same session showed the
   /// old, higher balance with no payment line until a full page reload, which
   /// invites paying the same supplier twice.
+  static final List<ProviderOrFamily> _cashProviders = <ProviderOrFamily>[
+    cashOverviewProvider,
+    cashTransactionsProvider,
+    activeShiftProvider,
+    todayShiftsProvider,
+    shiftByIdProvider,
+    shiftTransactionsProvider,
+  ];
+
   static void _afterCashMovement(WidgetRef ref) {
-    ref.invalidate(cashOverviewProvider);
-    ref.invalidate(cashTransactionsProvider);
-    ref.invalidate(activeShiftProvider);
-    ref.invalidate(todayShiftsProvider);
-    ref.invalidate(shiftByIdProvider);
-    ref.invalidate(shiftTransactionsProvider);
+    for (final ProviderOrFamily provider in _cashProviders) {
+      ref.invalidate(provider);
+    }
   }
 }
