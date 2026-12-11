@@ -39,14 +39,49 @@ class RoleGate extends ConsumerWidget {
   }
 }
 
+/// بوابة على مستوى الشاشة بصلاحية، مش بدور.
+///
+/// نفس قواعد [RoleGate]: المالك بيمرّ دايمًا، والعضو اللي لسه بيتحمّل بتعرض
+/// الصفحة عشان ما تبانش «ممنوع» وهو لسه بيقرا.
+class PermissionGate extends ConsumerWidget {
+  const PermissionGate({
+    super.key,
+    required this.permission,
+    required this.child,
+    this.title,
+  });
+
+  final String permission;
+  final Widget child;
+
+  /// عنوان صفحة المنع. الافتراضي «الفريق».
+  final String? title;
+
+  static bool allows(CompanyMember? member, String permission) {
+    if (member == null) return true;
+    if (member.isOwner) return true;
+    if (!member.isActive) return false;
+    return member.hasPermission(permission);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final CompanyMember? member = ref.watch(currentMemberProvider).valueOrNull;
+    if (allows(member, permission)) return child;
+    return _NoAccessPage(title: title);
+  }
+}
+
 class _NoAccessPage extends StatelessWidget {
-  const _NoAccessPage();
+  const _NoAccessPage({this.title});
+
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('الفريق')),
+      appBar: AppBar(title: Text(title ?? 'الفريق')),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
