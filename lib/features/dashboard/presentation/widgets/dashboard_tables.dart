@@ -15,7 +15,7 @@ class DashRecentInvoices extends StatelessWidget {
   final List<RecentInvoiceRow> invoices;
   final int totalCount;
 
-  static const List<double> _flex = <double>[15, 22, 17, 12, 14, 20];
+  static const List<double> _flex = <double>[20, 22, 13, 10, 15, 20];
 
   @override
   Widget build(BuildContext context) {

@@ -46,6 +46,9 @@ class HomePage extends ConsumerWidget {
 
     return AppShell(
       hideAppBar: desktopDashboard,
+      // اللوحة الكثيفة بتاخد العرض المتاح كله على الشاشات الكبيرة (بعد
+      // القائمة الجانبية) بدل ما تتقفل على 1200 وتسيّب فراغ على الجناب.
+      constrainContentWidth: !desktopDashboard,
       appBar: AppBar(
         title: const Text('الرئيسية'),
         actions: <Widget>[
