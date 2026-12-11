@@ -319,6 +319,12 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
             Widget? _,
           ) {
             return _SuffixActions(
+              // The camera scanner only exists on Android, iOS and the web.
+              // On the Windows desktop build the button could only ever show
+              // "not supported", so it is not drawn at all: a cashier there
+              // uses a USB scanner, which types into this field and Enter
+              // adds the single match.
+              showScan: _scanner.isSupported,
               showClear: value.text.isNotEmpty,
               onScan: _handleScan,
               onClear: _handleClear,
@@ -388,11 +394,14 @@ Future<double?> _fetchStockFor(WidgetRef ref, String productId) async {
 
 class _SuffixActions extends StatelessWidget {
   const _SuffixActions({
+    required this.showScan,
     required this.showClear,
     required this.onScan,
     required this.onClear,
   });
 
+  /// Whether this platform has a camera scanner at all.
+  final bool showScan;
   final bool showClear;
   final VoidCallback onScan;
   final VoidCallback onClear;
@@ -404,14 +413,15 @@ class _SuffixActions extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        IconButton(
-          tooltip: L10n.current.scanBarcode,
-          icon: Icon(
-            Icons.qr_code_scanner,
-            color: scheme.onSurfaceVariant,
+        if (showScan)
+          IconButton(
+            tooltip: L10n.current.scanBarcode,
+            icon: Icon(
+              Icons.qr_code_scanner,
+              color: scheme.onSurfaceVariant,
+            ),
+            onPressed: onScan,
           ),
-          onPressed: onScan,
-        ),
         if (showClear)
           IconButton(
             tooltip: L10n.current.clearSearch,
