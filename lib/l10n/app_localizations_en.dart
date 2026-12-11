@@ -455,7 +455,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get printSettings => 'Print settings';
   @override
-  String get printTheInvoiceAfterTheSale => 'Print the invoice after the sale';
+  String get printTheInvoiceAfterTheSale => 'Print the receipt after payment';
   @override
   String get printTheLastCompletedReceipt => 'Print the last completed receipt';
   @override
