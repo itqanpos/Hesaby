@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -112,9 +113,8 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
 
     // ✅ safe lookup — saleId قد يكون null
     final String? saleId = r.saleId;
-    final String saleInv = saleId != null
-        ? (invoiceBySaleId[saleId] ?? '').toLowerCase()
-        : '';
+    final String saleInv =
+        saleId != null ? (invoiceBySaleId[saleId] ?? '').toLowerCase() : '';
     if (saleInv.contains(trimmed)) {
       return true;
     }
@@ -163,140 +163,135 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
           ref.invalidate(salesProvider);
         },
         child: Builder(
-        builder: (BuildContext context) {
-          if (anyLoading) {
-            return const AppLoader();
-          }
+          builder: (BuildContext context) {
+            if (anyLoading) {
+              return const AppLoader();
+            }
 
-          if (firstError != null) {
-            return AppErrorView(
-              title: 'تعذّر تحميل المرتجعات',
-              message: _errorMessage(firstError),
-              retryLabel: 'إعادة المحاولة',
-              onRetry: () {
-                ref.invalidate(returnsProvider);
-                ref.invalidate(customersProvider);
-                ref.invalidate(salesProvider);
-              },
-            );
-          }
+            if (firstError != null) {
+              return AppErrorView(
+                title: 'تعذّر تحميل المرتجعات',
+                message: _errorMessage(firstError),
+                retryLabel: 'إعادة المحاولة',
+                onRetry: () {
+                  ref.invalidate(returnsProvider);
+                  ref.invalidate(customersProvider);
+                  ref.invalidate(salesProvider);
+                },
+              );
+            }
 
-          final List<SaleReturn> allReturns =
-              returnsAsync.value ?? const <SaleReturn>[];
-          final List<Customer> customers =
-              customersAsync.value ?? const <Customer>[];
-          final List<Sale> sales = salesAsync.value ?? const <Sale>[];
+            final List<SaleReturn> allReturns =
+                returnsAsync.value ?? const <SaleReturn>[];
+            final List<Customer> customers =
+                customersAsync.value ?? const <Customer>[];
+            final List<Sale> sales = salesAsync.value ?? const <Sale>[];
 
-          final Map<String, String> customerNames = <String, String>{
-            for (final Customer c in customers) c.id: c.name,
-          };
-          final Map<String, String> invoiceBySaleId = <String, String>{
-            for (final Sale s in sales)
-              if (s.invoiceNumber != null) s.id: s.invoiceNumber!,
-          };
+            final Map<String, String> customerNames = <String, String>{
+              for (final Customer c in customers) c.id: c.name,
+            };
+            final Map<String, String> invoiceBySaleId = <String, String>{
+              for (final Sale s in sales)
+                if (s.invoiceNumber != null) s.id: s.invoiceNumber!,
+            };
 
-          final List<SaleReturn> filtered = allReturns
-              .where((SaleReturn r) =>
-                  _matches(r, customerNames, invoiceBySaleId))
-              .toList(growable: false);
+            final List<SaleReturn> filtered = allReturns
+                .where((SaleReturn r) =>
+                    _matches(r, customerNames, invoiceBySaleId))
+                .toList(growable: false);
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 8),
-                child: _ReturnsKpiRow(returns: allReturns),
-              ),
-
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: AppTextField(
-                        controller: _searchController,
-                        hint: 'ابحث برقم المرتجع أو الفاتورة أو العميل',
-                        prefixIcon: Icons.search,
-                        suffixIcon: _searchQuery.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'مسح البحث',
-                                icon: const Icon(Icons.close),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              ),
-                        onChanged: (String v) =>
-                            setState(() => _searchQuery = v),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterButton(
-                      activeCount: _filter.activeCount,
-                      onPressed: _openFilterSheet,
-                    ),
-                  ],
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 8),
+                  child: _ReturnsKpiRow(returns: allReturns),
                 ),
-              ),
-
-              if (_filter.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: _ActiveChips(
-                    filter: _filter,
-                    onClearAll: _clearAllFilters,
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: AppTextField(
+                          controller: _searchController,
+                          hint: 'ابحث برقم المرتجع أو الفاتورة أو العميل',
+                          prefixIcon: Icons.search,
+                          suffixIcon: _searchQuery.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'مسح البحث',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                ),
+                          onChanged: (String v) =>
+                              setState(() => _searchQuery = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _FilterButton(
+                        activeCount: _filter.activeCount,
+                        onPressed: _openFilterSheet,
+                      ),
+                    ],
                   ),
                 ),
-
-              Expanded(
-                child: allReturns.isEmpty
-                    ? _EmptyReturns(onCreateNew: _openNewReturn)
-                    : filtered.isEmpty
-                        ? AppEmptyView(
-                            icon: Icons.search_off_outlined,
-                            title: 'لا نتائج',
-                            message:
-                                'لم يُطابق أي مرتجع الفلاتر المحددة.',
-                            action: _hasActiveFilters
-                                ? AppButton(
-                                    label: 'مسح الفلاتر',
-                                    icon: Icons.filter_alt_off_outlined,
-                                    variant: AppButtonVariant.secondary,
-                                    onPressed: _clearAllFilters,
-                                  )
-                                : null,
-                          )
-                        : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.only(bottom: 24),
-                            itemCount: filtered.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
-                            itemBuilder:
-                                (BuildContext context, int index) {
-                              final SaleReturn r = filtered[index];
-                              final String? saleId = r.saleId;
-                              final String saleInvoiceLabel = saleId != null
-                                  ? 'فاتورة: ${invoiceBySaleId[saleId] ?? '—'}'
-                                  : 'مرتجع مستقل';
-                              return _ReturnCard(
-                                saleReturn: r,
-                                customerName: _resolveCustomerName(
-                                  customerNames,
-                                  r.customerId,
-                                ),
-                                saleInvoiceLabel: saleInvoiceLabel,
-                                onTap: () => _openDetail(context, r),
-                                onPrint: () =>
-                                    _printReturn(context, r),
-                              );
-                            },
-                          ),
-              ),
-            ],
-          );
-        },
-      ),
+                if (_filter.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _ActiveChips(
+                      filter: _filter,
+                      onClearAll: _clearAllFilters,
+                    ),
+                  ),
+                Expanded(
+                  child: allReturns.isEmpty
+                      ? _EmptyReturns(onCreateNew: _openNewReturn)
+                      : filtered.isEmpty
+                          ? AppEmptyView(
+                              icon: Icons.search_off_outlined,
+                              title: 'لا نتائج',
+                              message: 'لم يُطابق أي مرتجع الفلاتر المحددة.',
+                              action: _hasActiveFilters
+                                  ? AppButton(
+                                      label: 'مسح الفلاتر',
+                                      icon: Icons.filter_alt_off_outlined,
+                                      variant: AppButtonVariant.secondary,
+                                      onPressed: _clearAllFilters,
+                                    )
+                                  : null,
+                            )
+                          : ListView.separated(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.only(bottom: 24),
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (BuildContext context, int index) {
+                                final SaleReturn r = filtered[index];
+                                final String? saleId = r.saleId;
+                                final String saleInvoiceLabel = saleId != null
+                                    ? 'فاتورة: ${invoiceBySaleId[saleId] ?? '—'}'
+                                    : 'مرتجع مستقل';
+                                return _ReturnCard(
+                                  saleReturn: r,
+                                  customerName: _resolveCustomerName(
+                                    customerNames,
+                                    r.customerId,
+                                  ),
+                                  saleInvoiceLabel: saleInvoiceLabel,
+                                  onTap: () => _openDetail(context, r),
+                                  onPrint: () => _printReturn(context, r),
+                                );
+                              },
+                            ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -307,8 +302,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (BuildContext sheetContext) =>
-          _ReturnDetailSheet(saleReturn: r),
+      builder: (BuildContext sheetContext) => _ReturnDetailSheet(saleReturn: r),
     );
   }
 
@@ -324,12 +318,10 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
 
       final List<Product> products =
           ref.read(productsProvider).value ?? const <Product>[];
-      final List<Unit> units =
-          ref.read(unitsProvider).value ?? const <Unit>[];
+      final List<Unit> units = ref.read(unitsProvider).value ?? const <Unit>[];
       final List<Customer> customers =
           ref.read(customersProvider).value ?? const <Customer>[];
-      final List<Sale> sales =
-          ref.read(salesProvider).value ?? const <Sale>[];
+      final List<Sale> sales = ref.read(salesProvider).value ?? const <Sale>[];
 
       final Map<String, String> productNames = <String, String>{
         for (final Product p in products) p.id: p.name,
@@ -359,8 +351,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
         }
       }
 
-      final CompanyContextState contextState =
-          ref.read(companyContextProvider);
+      final CompanyContextState contextState = ref.read(companyContextProvider);
 
       final ReturnReceipt receipt = ReturnReceipt(
         returnId: saleReturn.id,
@@ -371,8 +362,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
         lines: <ReturnReceiptLine>[
           for (final SaleReturnItem it in items)
             ReturnReceiptLine(
-              productName:
-                  productNames[it.productId] ?? 'منتج محذوف',
+              productName: productNames[it.productId] ?? 'منتج محذوف',
               unitName: unitNames[it.unitId] ?? 'وحدة',
               quantity: it.quantity,
               unitPrice: it.unitPrice,
@@ -380,8 +370,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
             ),
         ],
         total: saleReturn.total,
-        refundMethodLabel:
-            _refundMethodLabel(saleReturn.refundMethod),
+        refundMethodLabel: _refundMethodLabel(saleReturn.refundMethod),
         saleInvoiceNumber: saleInvoice,
         customerName: customerName,
         footer: ref.read(receiptFooterProvider),
@@ -941,8 +930,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
         ref.watch(returnItemsProvider(saleReturn.id));
     final List<Product> products =
         ref.watch(productsProvider).value ?? const <Product>[];
-    final List<Unit> units =
-        ref.watch(unitsProvider).value ?? const <Unit>[];
+    final List<Unit> units = ref.watch(unitsProvider).value ?? const <Unit>[];
 
     final Map<String, String> productNames = <String, String>{
       for (final Product p in products) p.id: p.name,
@@ -953,153 +941,214 @@ class _ReturnDetailSheet extends ConsumerWidget {
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  Icons.assignment_return_outlined,
-                  color: scheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    saleReturn.returnNumber ?? 'تفاصيل المرتجع',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                Text(
-                  _returnStatusLabel(saleReturn.status),
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const Spacer(),
-                Text(
-                  _refundMethodLabel(saleReturn.refundMethod),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-            itemsAsync.when(
-              loading: () => const SizedBox(
-                height: 100,
-                child: AppLoader(),
-              ),
-              error: (Object error, StackTrace _) => Text(
-                'تعذّر تحميل بنود المرتجع.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.error,
-                ),
-              ),
-              data: (List<SaleReturnItem> items) {
-                if (items.isEmpty) {
-                  return Text(
-                    'لا توجد بنود.',
-                    style: theme.textTheme.bodySmall,
-                  );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    for (final SaleReturnItem it in items)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(10),
+      // A sheet taller than the screen used to be clipped: the totals and the
+      // buttons fell off the bottom and nothing scrolled. Cap the height and
+      // scroll the details, keeping the action pinned under them.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.assignment_return_outlined,
+                            color: scheme.primary,
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              saleReturn.returnNumber ?? 'تفاصيل المرتجع',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                            child: Row(
-                              children: <Widget>[
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      Text(
-                                        productNames[it.productId] ??
-                                            'منتج محذوف',
-                                        style:
-                                            theme.textTheme.bodyMedium,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${qty.format(it.quantity)} '
-                                        '${unitNames[it.unitId] ?? 'وحدة'} × '
-                                        '${money.format(it.unitPrice)}',
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  money.format(it.lineTotal),
-                                  style: theme.textTheme.titleSmall
-                                      ?.copyWith(
-                                    color: scheme.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            _returnStatusLabel(saleReturn.status),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const Spacer(),
+                          Text(
+                            _refundMethodLabel(saleReturn.refundMethod),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
                             ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Divider(height: 1),
+                      const SizedBox(height: 12),
+                      itemsAsync.when(
+                        loading: () => const SizedBox(
+                          height: 100,
+                          child: AppLoader(),
+                        ),
+                        error: (Object error, StackTrace _) => Text(
+                          'تعذّر تحميل بنود المرتجع.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.error,
                           ),
                         ),
+                        data: (List<SaleReturnItem> items) {
+                          if (items.isEmpty) {
+                            return Text(
+                              'لا توجد بنود.',
+                              style: theme.textTheme.bodySmall,
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              for (final SaleReturnItem it in items)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: scheme.surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      child: Row(
+                                        children: <Widget>[
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: <Widget>[
+                                                Text(
+                                                  productNames[it.productId] ??
+                                                      'منتج محذوف',
+                                                  style: theme
+                                                      .textTheme.bodyMedium,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  '${qty.format(it.quantity)} '
+                                                  '${unitNames[it.unitId] ?? 'وحدة'} × '
+                                                  '${money.format(it.unitPrice)}',
+                                                  style: theme
+                                                      .textTheme.bodySmall
+                                                      ?.copyWith(
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            money.format(it.lineTotal),
+                                            style: theme.textTheme.titleSmall
+                                                ?.copyWith(
+                                              color: scheme.primary,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                Text(
-                  'إجمالي المرتجع',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                      const SizedBox(height: 12),
+                      const Divider(height: 1),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            'إجمالي المرتجع',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            money.format(saleReturn.total),
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  money.format(saleReturn.total),
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
+              ),
+              // A draft had no way to be confirmed after the creation sheet was
+              // closed; this is that way.
+              if (saleReturn.status == ReturnStatus.draft) ...<Widget>[
+                const SizedBox(height: 12),
+                AppButton(
+                  label: 'تأكيد المرتجع',
+                  icon: Icons.check_circle_outline,
+                  expanded: true,
+                  size: AppButtonSize.large,
+                  onPressed: () => _confirm(context, ref),
                 ),
               ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  Future<void> _confirm(BuildContext context, WidgetRef ref) async {
+    final String? saleId = saleReturn.saleId;
+    if (saleId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('المرتجع المستقل لا يحتاج تأكيدًا.')),
+      );
+      return;
+    }
+    try {
+      await ref.read(returnsProvider.notifier).confirmReturn(
+            returnId: saleReturn.id,
+            saleId: saleId,
+          );
+      // Confirming writes stock movements and touches the customer's balance.
+      DataInvalidation.afterSale(ref);
+      if (!context.mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تأكيد المرتجع.')),
+      );
+    } on Object {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذّر تأكيد المرتجع.')),
+      );
+    }
   }
 }
 
@@ -1180,8 +1229,10 @@ String _failureMessage(ReturnFailureType type) {
       return 'المرتجع المؤكد غير قابل للتعديل.';
     case ReturnFailureType.referenceNotFound:
       return 'أحد المراجع غير موجود.';
-    case ReturnFailureType.shiftRequired: return 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
-    case ReturnFailureType.shiftPreviousDayOpen: return 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
+    case ReturnFailureType.shiftRequired:
+      return 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
+    case ReturnFailureType.shiftPreviousDayOpen:
+      return 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
     case ReturnFailureType.invalidResponse:
       return 'تعذّر قراءة البيانات.';
     case ReturnFailureType.unknown:
