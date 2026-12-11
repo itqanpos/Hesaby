@@ -30,9 +30,14 @@ class SettingsPage extends ConsumerWidget {
     final bool isPlatformAdmin = ref.watch(isPlatformAdminProvider);
     final CompanySubscription? subscription = ref.watch(subscriptionProvider);
     // Cards are filtered by permission. While the membership is still loading
-    // (`member == null`) everything is shown, so the list does not flash.
-    final CompanyMember? member = ref.watch(currentMemberProvider).valueOrNull;
-    bool can(String code) => member == null || member.hasPermission(code);
+    // everything is shown so the list does not flash; after that an unknown
+    // membership means denied, never "allow".
+    final AsyncValue<CompanyMember?> memberAsync =
+        ref.watch(currentMemberProvider);
+    final CompanyMember? member = memberAsync.valueOrNull;
+    final bool permissionsUnknown = memberAsync.isLoading;
+    bool can(String code) =>
+        permissionsUnknown || (member != null && member.hasPermission(code));
 
     return AppShell(
       appBar: AppBar(title: const Text('الإعدادات')),

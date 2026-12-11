@@ -170,9 +170,17 @@ final hasPermissionProvider = Provider.family<bool, String>((ref, String code) {
 /// company's whole book of credit. Returns `true` while the membership is
 /// still loading so the card does not flash out and back in.
 final Provider<bool> canSeeReceivablesProvider = Provider<bool>((ref) {
-  final CompanyMember? member = ref.watch(currentMemberProvider).valueOrNull;
-  if (member == null) {
+  final AsyncValue<CompanyMember?> memberAsync =
+      ref.watch(currentMemberProvider);
+  // While loading, show it rather than flash it off and back on. Once loading
+  // is over, an unknown membership means denied: a missing or unreadable
+  // member row must never be read as "allow".
+  if (memberAsync.isLoading) {
     return true;
+  }
+  final CompanyMember? member = memberAsync.valueOrNull;
+  if (member == null) {
+    return false;
   }
   return member.role == MemberRole.owner ||
       member.role == MemberRole.admin ||
