@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../domain/entities/financial_reports.dart';
 import '../../domain/entities/report_period.dart';
 import '../../domain/repositories/reports_repository.dart';
-import 'reports_aggregates.dart';
 import 'reports_failure_mapping.dart';
 import 'reports_queries_base.dart';
 import 'reports_row_helpers.dart';
@@ -14,15 +13,13 @@ mixin FinancialReportQueries on ReportsQueriesBase implements ReportsRepository 
   // Receivables
   // ---------------------------------------------------------------------------
 
-  @override
+    @override
   Future<ReceivablesReport> getReceivables({
     required String companyId,
   }) async {
     try {
       final List<Map<String, dynamic>> rows =
-          await remoteDataSource.fetchCustomersWithBalance(
-        companyId: companyId,
-      );
+          await remoteDataSource.reportReceivables(companyId: companyId);
 
       if (rows.isEmpty) {
         return ReceivablesReport.empty();
@@ -31,24 +28,20 @@ mixin FinancialReportQueries on ReportsQueriesBase implements ReportsRepository 
       double totalBalance = 0;
       final List<ReceivableItem> items = <ReceivableItem>[];
       for (final Map<String, dynamic> row in rows) {
-        final String cid = reportAsString(row['id']);
+        final String cid = reportAsString(row['customer_id']);
         if (cid.isEmpty) continue;
         final double balance = reportAsDouble(row['balance']);
         if (balance <= 0) continue;
         totalBalance += balance;
 
-        final String? phone = row['phone'] is String
-            ? (row['phone'] as String).trim()
-            : null;
-
+        final String name = reportAsString(row['customer_name']);
+        final String phoneRaw = reportAsString(row['phone']).trim();
         items.add(
           ReceivableItem(
             customerId: cid,
-            customerName: reportAsString(row['name']).isNotEmpty
-                ? reportAsString(row['name'])
-                : 'عميل محذوف',
+            customerName: name.isNotEmpty ? name : 'عميل محذوف',
             balance: balance,
-            phone: (phone == null || phone.isEmpty) ? null : phone,
+            phone: phoneRaw.isEmpty ? null : phoneRaw,
           ),
         );
       }
@@ -69,94 +62,54 @@ mixin FinancialReportQueries on ReportsQueriesBase implements ReportsRepository 
     }
   }
 
+
   // ---------------------------------------------------------------------------
   // Payables
   // ---------------------------------------------------------------------------
 
-  @override
+    @override
   Future<PayablesReport> getPayables({
     required String companyId,
     required ReportPeriod period,
     required Map<String, String> supplierNames,
   }) async {
     try {
-      // Fetch purchases AND standalone supplier payments in parallel.
-      //
-      // NOTE: `purchases` does NOT have a `paid_amount` column. Every
-      // payment (whether tied to a purchase via `purchase_id` or
-      // standalone) lives in `supplier_payments`. The invoice count comes
-      // from `purchases`; the paid amount comes from `supplier_payments`.
-      final List<Object> results = await Future.wait<Object>(<Future<Object>>[
-        remoteDataSource.fetchPurchases(
-          companyId: companyId,
-          fromDate: period.fromDate,
-          toDate: period.toDate,
-        ),
-        remoteDataSource.fetchSupplierPayments(
-          companyId: companyId,
-          fromDate: period.fromDate,
-          toDate: period.toDate,
-        ),
-      ]);
-
       final List<Map<String, dynamic>> rows =
-          (results[0] as List<Map<String, dynamic>>);
-      final List<Map<String, dynamic>> payments =
-          (results[1] as List<Map<String, dynamic>>);
+          await remoteDataSource.reportPayables(
+        companyId: companyId,
+        fromDate: period.fromDate,
+        toDate: period.toDate,
+      );
 
-      if (rows.isEmpty && payments.isEmpty) {
+      if (rows.isEmpty) {
         return PayablesReport.empty(period);
       }
 
-      final Map<String, SupplierAgg> bySupplier =
-          <String, SupplierAgg>{};
-
-      // Purchases: bump invoice count + add total.
-      // Paid = 0 here; payment rows add the money separately.
-      for (final Map<String, dynamic> row in rows) {
-        final String? sid = row['supplier_id'] is String
-            ? row['supplier_id'] as String
-            : null;
-        if (sid == null || sid.isEmpty) continue;
-
-        bySupplier
-            .putIfAbsent(sid, () => SupplierAgg())
-            .add(reportAsDouble(row['total']), 0);
-      }
-
-      // Payments: only add to the paid bucket.
-      for (final Map<String, dynamic> row in payments) {
-        final String? sid = row['supplier_id'] is String
-            ? row['supplier_id'] as String
-            : null;
-        if (sid == null || sid.isEmpty) continue;
-        final double amount = reportAsDouble(row['amount']);
-        bySupplier
-            .putIfAbsent(sid, () => SupplierAgg())
-            .addStandalonePayment(amount);
-      }
-
-      final List<PayableItem> items = bySupplier.entries.map(
-        (MapEntry<String, SupplierAgg> e) {
-          return PayableItem(
-            supplierId: e.key,
-            supplierName: supplierNames[e.key] ?? 'مورد محذوف',
-            invoiceCount: e.value.count,
-            totalPurchases: e.value.purchases,
-            totalPaid: e.value.paid,
-            totalDue: e.value.purchases - e.value.paid,
-          );
-        },
-      ).toList();
-
-      items.sort((PayableItem a, PayableItem b) =>
-          b.totalDue.compareTo(a.totalDue));
-
       double totalPurchases = 0;
       double totalPaid = 0;
-      for (final PayableItem it in items) {
-        totalPurchases += it.totalPurchases;
-        totalPaid += it.totalPaid;
+      double totalDue = 0;
+      final List<PayableItem> items = <PayableItem>[];
+      for (final Map<String, dynamic> row in rows) {
+        final String sid = reportAsString(row['supplier_id']);
+        if (sid.isEmpty) continue;
+        final double purchases = reportAsDouble(row['total_purchases']);
+        final double paid = reportAsDouble(row['total_paid']);
+        final double due = reportAsDouble(row['total_due']);
+        totalPurchases += purchases;
+        totalPaid += paid;
+        totalDue += due;
+
+        final String name = supplierNames[sid] ?? '';
+        items.add(
+          PayableItem(
+            supplierId: sid,
+            supplierName: name.isNotEmpty ? name : 'مورد محذوف',
+            invoiceCount: (row['invoice_count'] as num?)?.toInt() ?? 0,
+            totalPurchases: purchases,
+            totalPaid: paid,
+            totalDue: due,
+          ),
+        );
       }
 
       return PayablesReport(
@@ -164,7 +117,7 @@ mixin FinancialReportQueries on ReportsQueriesBase implements ReportsRepository 
         items: items,
         totalPurchases: totalPurchases,
         totalPaid: totalPaid,
-        totalDue: totalPurchases - totalPaid,
+        totalDue: totalDue,
       );
     } on ReportException {
       rethrow;
@@ -176,4 +129,5 @@ mixin FinancialReportQueries on ReportsQueriesBase implements ReportsRepository 
       throw mapReportUnknown(error, stackTrace, operation: 'getPayables');
     }
   }
+
 }

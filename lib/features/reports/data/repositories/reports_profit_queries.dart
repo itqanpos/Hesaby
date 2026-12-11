@@ -5,7 +5,6 @@ import '../../domain/entities/financial_reports.dart';
 import '../../domain/entities/profit_reports.dart';
 import '../../domain/entities/report_period.dart';
 import '../../domain/repositories/reports_repository.dart';
-import 'reports_aggregates.dart';
 import 'reports_failure_mapping.dart';
 import 'reports_queries_base.dart';
 import 'reports_row_helpers.dart';
@@ -15,88 +14,36 @@ mixin ProfitReportQueries on ReportsQueriesBase implements ReportsRepository {
   // Profit & Loss
   // ---------------------------------------------------------------------------
 
-  @override
+    @override
   Future<ProfitLossSummary> getProfitLoss({
     required String companyId,
     required ReportPeriod period,
   }) async {
     try {
-      final List<Object> results = await Future.wait<Object>(<Future<Object>>[
-        remoteDataSource.fetchSales(
-          companyId: companyId,
-          fromDate: period.fromDate,
-          toDate: period.toDate,
-        ),
-        remoteDataSource.fetchReturns(
-          companyId: companyId,
-          fromDate: period.fromDate,
-          toDate: period.toDate,
-        ),
-        remoteDataSource.fetchSaleCostMovements(
-          companyId: companyId,
-          fromDate: period.fromDate,
-          toDate: period.toDate,
-        ),
-        remoteDataSource.fetchExpenses(
-          companyId: companyId,
-          fromDate: period.fromDate,
-          toDate: period.toDate,
-        ),
-      ]);
+      // One row, aggregated inside the database. This used to read every
+      // sale, return, movement and expense row into the app and sum them,
+      // bounded by a 5,000-row safety cap: past that the totals shrank
+      // without any warning.
+      final List<Map<String, dynamic>> rows =
+          await remoteDataSource.reportProfitLoss(
+        companyId: companyId,
+        fromDate: period.fromDate,
+        toDate: period.toDate,
+      );
 
-      final List<Map<String, dynamic>> sales =
-          (results[0] as List<Map<String, dynamic>>);
-      final List<Map<String, dynamic>> returns =
-          (results[1] as List<Map<String, dynamic>>);
-      final List<Map<String, dynamic>> movements =
-          (results[2] as List<Map<String, dynamic>>);
-      final List<Map<String, dynamic>> expenseRows =
-          (results[3] as List<Map<String, dynamic>>);
-
-      double grossRevenue = 0;
-      for (final Map<String, dynamic> row in sales) {
-        if (reportAsString(row['status']) == 'confirmed') {
-          grossRevenue += reportAsDouble(row['total']);
-        }
+      if (rows.isEmpty) {
+        return ProfitLossSummary.empty(period);
       }
 
-      double returnTotal = 0;
-      for (final Map<String, dynamic> row in returns) {
-        returnTotal += reportAsDouble(row['total']);
-      }
-
-      // Cost of goods sold, net of returns.
-      // `movement_type` decides the sign of the contribution; the sign of
-      // `quantity` is ignored (see reports_remote_datasource.dart).
-      double cogs = 0;
-      for (final Map<String, dynamic> row in movements) {
-        final String type = reportAsString(row['movement_type']);
-        final double qty = reportAsDouble(row['quantity']);
-        final double cost = reportAsDouble(row['unit_cost']);
-        final double absQty = qty < 0 ? -qty : qty;
-        if (type == 'return_in') {
-          cogs -= absQty * cost;
-        } else {
-          cogs += absQty * cost;
-        }
-      }
-
-      double operatingExpenses = 0;
-      for (final Map<String, dynamic> row in expenseRows) {
-        operatingExpenses += reportAsDouble(row['amount']);
-      }
-
-      final double netRevenue = grossRevenue - returnTotal;
-      final double grossProfit = netRevenue - cogs;
-
+      final Map<String, dynamic> row = rows.first;
       return ProfitLossSummary(
         period: period,
-        grossRevenue: grossRevenue,
-        returnTotal: returnTotal,
-        netRevenue: netRevenue,
-        costOfGoodsSold: cogs,
-        grossProfit: grossProfit,
-        operatingExpenses: operatingExpenses,
+        grossRevenue: reportAsDouble(row['gross_revenue']),
+        returnTotal: reportAsDouble(row['return_total']),
+        netRevenue: reportAsDouble(row['net_revenue']),
+        costOfGoodsSold: reportAsDouble(row['cost_of_goods_sold']),
+        grossProfit: reportAsDouble(row['gross_profit']),
+        operatingExpenses: reportAsDouble(row['operating_expenses']),
       );
     } on ReportException {
       rethrow;
@@ -109,90 +56,58 @@ mixin ProfitReportQueries on ReportsQueriesBase implements ReportsRepository {
     }
   }
 
+
   // ---------------------------------------------------------------------------
   // Per-product profit
   // ---------------------------------------------------------------------------
 
-  @override
+    @override
   Future<ProductProfitReport> getProductProfit({
     required String companyId,
     required ReportPeriod period,
     required Map<String, String> productNames,
   }) async {
     try {
-      final List<String> saleIds =
-          await remoteDataSource.fetchConfirmedSaleIds(
+      final List<Map<String, dynamic>> rows =
+          await remoteDataSource.reportProductProfit(
         companyId: companyId,
         fromDate: period.fromDate,
         toDate: period.toDate,
       );
 
-      final List<Map<String, dynamic>> movements =
-          await remoteDataSource.fetchSaleCostMovements(
-        companyId: companyId,
-        fromDate: period.fromDate,
-        toDate: period.toDate,
-      );
-
-      if (saleIds.isEmpty && movements.isEmpty) {
+      if (rows.isEmpty) {
         return ProductProfitReport.empty();
       }
 
-      final Map<String, ProfitAgg> byProduct = <String, ProfitAgg>{};
-
-      if (saleIds.isNotEmpty) {
-        final List<Map<String, dynamic>> items =
-            await remoteDataSource.fetchSaleItems(saleIds: saleIds);
-
-        for (final Map<String, dynamic> row in items) {
-          final String productId = reportAsString(row['product_id']);
-          if (productId.isEmpty) continue;
-          final double qty = reportAsDouble(row['quantity']);
-          final double revenue = reportAsDouble(row['line_total']);
-          final String saleId = reportAsString(row['sale_id']);
-          byProduct
-              .putIfAbsent(productId, () => ProfitAgg())
-              .addSale(qty, revenue, saleId);
-        }
-      }
-
-      for (final Map<String, dynamic> row in movements) {
-        final String productId = reportAsString(row['product_id']);
-        if (productId.isEmpty) continue;
-        final String type = reportAsString(row['movement_type']);
-        final double qty = reportAsDouble(row['quantity']);
-        final double unitCost = reportAsDouble(row['unit_cost']);
-        final double absQty = qty < 0 ? -qty : qty;
-        final double signedCost = type == 'return_in'
-            ? -(absQty * unitCost)
-            : (absQty * unitCost);
-        byProduct
-            .putIfAbsent(productId, () => ProfitAgg())
-            .addCost(signedCost);
-      }
-
-      final List<ProductProfit> items = <ProductProfit>[];
       double totalRevenue = 0;
       double totalCost = 0;
       int productsWithLoss = 0;
+      final List<ProductProfit> items = <ProductProfit>[];
+      for (final Map<String, dynamic> row in rows) {
+        final String pid = reportAsString(row['product_id']);
+        if (pid.isEmpty) continue;
+        final double revenue = reportAsDouble(row['revenue']);
+        final double cost = reportAsDouble(row['cost']);
+        final double profit = row['profit'] == null
+            ? revenue - cost
+            : reportAsDouble(row['profit']);
+        totalRevenue += revenue;
+        totalCost += cost;
+        if (profit < 0) productsWithLoss++;
 
-      byProduct.forEach((String pid, ProfitAgg agg) {
-        final ProductProfit p = ProductProfit(
-          productId: pid,
-          productName: productNames[pid] ?? 'منتج محذوف',
-          quantitySold: agg.quantity,
-          revenue: agg.revenue,
-          cost: agg.cost,
-          invoiceCount: agg.saleIds.length,
+        final String name = productNames[pid] ?? '';
+        items.add(
+          ProductProfit(
+            productId: pid,
+            productName: name.isNotEmpty ? name : 'منتج محذوف',
+            quantitySold: reportAsDouble(row['quantity_sold']),
+            revenue: revenue,
+            cost: cost,
+            invoiceCount:
+                (row['invoice_count'] as num?)?.toInt() ?? 0,
+          ),
         );
-        items.add(p);
-        totalRevenue += p.revenue;
-        totalCost += p.cost;
-        if (p.profit < 0) productsWithLoss++;
-      });
-
-      items.sort((ProductProfit a, ProductProfit b) =>
-          b.profit.compareTo(a.profit));
+      }
 
       return ProductProfitReport(
         items: items,
@@ -210,4 +125,5 @@ mixin ProfitReportQueries on ReportsQueriesBase implements ReportsRepository {
       throw mapReportUnknown(error, stackTrace, operation: 'getProductProfit');
     }
   }
+
 }
