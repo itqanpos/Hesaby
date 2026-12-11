@@ -47,6 +47,9 @@ class HomeKpiGrid extends ConsumerWidget {
         (ref.watch(lowStockProvider).valueOrNull ?? const <LowStockItem>[])
             .length;
 
+    // `?? 0` would print a confident zero when the report failed to load or is
+    // still loading. Money owed is either known or unknown, never zero.
+    final bool receivablesKnown = ref.watch(receivablesProvider).hasValue;
     final double receivables =
         ref.watch(receivablesProvider).valueOrNull?.totalBalance ?? 0;
 
@@ -95,8 +98,8 @@ class HomeKpiGrid extends ConsumerWidget {
                   icon: Icons.account_balance_wallet_outlined,
                   color: const Color(0xFFC62828),
                   label: 'مستحق العملاء',
-                  value: _money.format(receivables),
-                  emphasize: receivables > 0,
+                  value: receivablesKnown ? _money.format(receivables) : '—',
+                  emphasize: receivablesKnown && receivables > 0,
                   onTap: () =>
                       context.pushNamed(AppRouter.reportReceivablesName),
                 ),

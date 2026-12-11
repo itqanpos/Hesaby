@@ -209,6 +209,8 @@ class _KpiStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool showReceivables = ref.watch(canSeeReceivablesProvider);
+    // A failed or pending report is shown as unknown, not as zero.
+    final bool receivablesKnown = ref.watch(receivablesProvider).hasValue;
     final double? change = snapshot.salesChangeRatio;
     final int invoiceChange = snapshot.invoiceChange;
     final DrawerSummary? drawer = snapshot.drawer;
@@ -260,11 +262,13 @@ class _KpiStrip extends ConsumerWidget {
       if (showReceivables)
         DashKpiTile(
           label: 'مستحق العملاء',
-          value: AppFormatters.moneyPlain(snapshot.receivables),
-          unit: 'ج.م',
-          delta: '${snapshot.receivablesCustomers}',
+          value: receivablesKnown
+              ? AppFormatters.moneyPlain(snapshot.receivables)
+              : '—',
+          unit: receivablesKnown ? 'ج.م' : '',
+          delta: receivablesKnown ? '${snapshot.receivablesCustomers}' : '—',
           deltaTone: 'flat',
-          vs: 'عميل عليهم مستحقات',
+          vs: receivablesKnown ? 'عميل عليهم مستحقات' : 'تعذّر تحميل المستحقات',
         ),
     ];
 
