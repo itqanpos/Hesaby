@@ -24,6 +24,27 @@ const String kDriveFolderName = 'Hesaby Backups';
 /// throws at runtime on some targets instead of returning the value the build
 /// was compiled with, which is how the export screen broke on a release APK.
 /// Every environment read belongs in a `const` like these.
+/// Web OAuth client ID, passed to Google Sign-In on Android as the
+/// `serverClientId`.
+///
+/// Android does not take a client ID from the code: the plugin asks Google's
+/// Credential Manager, which needs the *web* client of the same Google Cloud
+/// project. Without it the SDK fails with
+/// `GoogleSignInExceptionCode.clientConfigurationError`
+/// ("serverClientId must be provided on Android"), which is what a backup to
+/// Drive hit on Android even though the package name and signing SHA-1 were
+/// registered correctly.
+///
+/// Injected, never hardcoded: a web client ID is public, but it belongs to the
+/// build, not to the source.
+const String kGoogleServerClientId =
+    String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+
+/// The Android application id. Only used to name it in an error message, so a
+/// configuration failure points at the exact package that has to be registered
+/// with Google next to the signing SHA-1.
+const String kDriveAndroidPackageHint = 'com.itqanpos.hesabi';
+
 const String _clientIdFromEnvironment =
     String.fromEnvironment('GOOGLE_DRIVE_CLIENT_ID');
 const String _clientSecretFromEnvironment =
