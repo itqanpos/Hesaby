@@ -208,7 +208,8 @@ class PosRemainingIndicator extends StatelessWidget {
       label = L10n.current.paidInFull;
     } else if (overpaid && hasCustomer) {
       label = excessToBalance
-          ? L10n.current.extraGoesOntoTheCustomerBalance(AppFormatters.money(overpay))
+          ? L10n.current
+              .extraGoesOntoTheCustomerBalance(AppFormatters.money(overpay))
           : L10n.current.changeForTheCustomer(AppFormatters.money(overpay));
     } else if (overpaid) {
       // عميل نقدي: مفيش حد يتحمّل الزيادة، فبترجع له باقي.
@@ -284,7 +285,8 @@ class PosExcessChoice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(
-            L10n.current.extraWhatDoYouWantToDoWithIt(AppFormatters.money(amount)),
+            L10n.current
+                .extraWhatDoYouWantToDoWithIt(AppFormatters.money(amount)),
             style: theme.textTheme.labelLarge,
           ),
           const SizedBox(height: 8),
@@ -458,7 +460,9 @@ class PosTotalsCard extends StatelessWidget {
                   if (desktopStyle)
                     _row(
                       context,
-                      customerBalance > 0 ? L10n.current.previousBalance : L10n.current.whyAPreviousBalance,
+                      customerBalance > 0
+                          ? L10n.current.previousBalance
+                          : L10n.current.whyAPreviousBalance,
                       CustomerBalanceText.amountOf(customerBalance),
                       color: CustomerBalanceText.colorOf(
                         context,
@@ -474,11 +478,11 @@ class PosTotalsCard extends StatelessWidget {
                           customerBalance > 0 ? scheme.error : scheme.primary,
                     ),
                   const SizedBox(height: 6),
-                  _row(
-                      context, L10n.current.invoiceAmount, AppFormatters.money(saleTotal)),
+                  _row(context, L10n.current.invoiceAmount,
+                      AppFormatters.money(saleTotal)),
                   const Divider(height: 16),
-                  _row(
-                      context, L10n.current.totalDue, AppFormatters.money(payable),
+                  _row(context, L10n.current.totalDue,
+                      AppFormatters.money(payable),
                       emphasized: true, color: scheme.primary),
                   if (showRemaining) ...<Widget>[
                     const SizedBox(height: 6),
@@ -510,7 +514,8 @@ class PosTotalsCard extends StatelessWidget {
                   if (showRemaining) ...<Widget>[
                     const SizedBox(height: 6),
                     Text(
-                      L10n.current.leftOnTheCustomer2(AppFormatters.money(remaining)),
+                      L10n.current
+                          .leftOnTheCustomer2(AppFormatters.money(remaining)),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: scheme.onPrimaryContainer,
                         fontWeight: FontWeight.w700,
@@ -577,37 +582,36 @@ class PosPrintToggle extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
+    // Only the checkbox flips the value. The row used to be tappable across its
+    // whole width, and it sits directly above the pay button: a thumb landing
+    // on the row instead of the button silently turned printing off, and the
+    // sale completed with «تم إتمام البيع بدون طباعة».
     return Material(
       color: scheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: enabled ? () => onChanged(!value) : null,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 2, 12, 2),
-          child: Row(
-            children: <Widget>[
-              IgnorePointer(
-                child: Checkbox(
-                  value: value,
-                  onChanged: enabled ? (bool? _) {} : null,
-                  visualDensity: VisualDensity.compact,
-                ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 2, 12, 2),
+        child: Row(
+          children: <Widget>[
+            Checkbox(
+              value: value,
+              onChanged:
+                  enabled ? (bool? next) => onChanged(next ?? false) : null,
+              visualDensity: VisualDensity.compact,
+            ),
+            Icon(
+              Icons.print_outlined,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                L10n.current.printTheInvoiceAfterTheSale,
+                style: theme.textTheme.bodyMedium,
               ),
-              Icon(
-                Icons.print_outlined,
-                size: 18,
-                color: scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  L10n.current.printTheInvoiceAfterTheSale,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

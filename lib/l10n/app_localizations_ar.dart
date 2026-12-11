@@ -454,7 +454,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get printSettings => 'إعدادات الطباعة';
   @override
-  String get printTheInvoiceAfterTheSale => 'طباعة الفاتورة بعد البيع';
+  String get printTheInvoiceAfterTheSale => 'اطبع الإيصال بعد الدفع';
   @override
   String get printTheLastCompletedReceipt => 'طباعة آخر إيصال مكتمل';
   @override
