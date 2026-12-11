@@ -21,7 +21,13 @@ class GoogleSignInDriveAuth implements DriveAuth {
 
   Future<void> _ensureInitialized() async {
     if (_initialized) return;
-    await GoogleSignIn.instance.initialize();
+    // Android needs the web client of the same Google Cloud project as the
+    // serverClientId. Without it the SDK cannot talk to Credential Manager and
+    // fails with clientConfigurationError.
+    await GoogleSignIn.instance.initialize(
+      serverClientId:
+          kGoogleServerClientId.isEmpty ? null : kGoogleServerClientId,
+    );
     _initialized = true;
   }
 
@@ -59,9 +65,17 @@ class GoogleSignInDriveAuth implements DriveAuth {
         throw const DriveAuthException('لغيت الربط، فمفيش حاجة اتغيرت.',
             code: 'canceled');
       }
+      final String detail = error.description?.trim() ?? '';
+      final String hint = error.code ==
+              GoogleSignInExceptionCode.clientConfigurationError
+          ? 'إعداد التطبيق عند Google ناقص: لازم Web client ID يتبعت '
+              'كـserverClientId، ولازم الباكدج $kDriveAndroidPackageHint '
+              'وSHA-1 بتاع مفتاح التوقيع يكونوا مسجلين في نفس المشروع.'
+          : 'لو المشكلة مستمرة، ممكن تكون بصمة التطبيق (package + SHA-1) '
+              'مش مسجّلة عند Google.';
       throw DriveAuthException(
-        'Google رفض الربط (${error.code.name}). لو المشكلة مستمرة، '
-        'ممكن تكون بصمة التطبيق (package + SHA-1) مش مسجّلة عند Google.',
+        'Google رفض الربط (${error.code.name})'
+        '${detail.isEmpty ? '' : ': $detail'}. $hint',
         code: error.code.name,
       );
     }

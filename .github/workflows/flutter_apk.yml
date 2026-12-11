@@ -386,6 +386,11 @@ jobs:
           BUILD_TYPE: ${{ github.event.inputs.build_type || 'release' }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # Web OAuth client of the same Google Cloud project as the Android
+          # client. Google Sign-In on Android needs it as serverClientId;
+          # without it every Drive backup fails with clientConfigurationError.
+          # Public by design (it ships inside every build), never a secret.
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID || '290313237596-gdsp5mrh45r5ghuk6o0jcbsb3hulirni.apps.googleusercontent.com' }}
         run: |
           set -o pipefail
 
@@ -401,7 +406,8 @@ jobs:
               --target-platform=android-arm64,android-arm \
               --dart-define=APP_ENV=production \
               --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+              --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
           }
 
           for attempt in 1 2 3; do
