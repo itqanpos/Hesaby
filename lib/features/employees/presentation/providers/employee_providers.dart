@@ -166,8 +166,12 @@ class EmployeesNotifier extends AsyncNotifier<List<Employee>> {
               deniedPermissions: MemberPermission.cashierDefaults,
             );
       } on Object catch (error) {
-        AppLogger.warning(
+        // Not silent: a cashier that keeps every permission is a real hole, so
+        // it is logged as an error, not a warning.
+        AppLogger.error(
           'تم إنشاء الدخول لكن تعذّر ضبط صلاحيات الكاشير الافتراضية: $error',
+          error,
+          StackTrace.current,
         );
       }
     }
