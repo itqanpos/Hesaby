@@ -178,40 +178,118 @@ class CustomerStatementNotifier extends FamilyAsyncNotifier<CustomerStatement, C
 }
 final customerStatementProvider = AsyncNotifierProvider.family<CustomerStatementNotifier, CustomerStatement, CustomerStatementArgs>(CustomerStatementNotifier.new);
 
-/// عدد الفواتير المطلوب تحميلها في كل مرة.
+/// عدد الفواتير في الصفحة الواحدة.
 ///
-/// القايمة بتبدأ بـ 100 وتزيد 100 كل ما المستخدم يدوس «تحميل المزيد»، عشان
-/// ما توقفش عند سقف مخفي من غير ما حد يعرف إن فيه فواتير أقدم.
-final StateProvider<int> salesListLimitProvider = StateProvider<int>((ref) => 100);
-
-/// كل مرة بنزوّد فيها 100 فاتورة.
+/// القايمة بتتقري من السيرفر صفحة ورا صفحة (offset + limit) بدل ما الـlimit
+/// يكبر: الطلب بيفضل صغير، وبيقدر يتخطى سقف الرد بتاع السيرفر (1000 صف).
 const int salesListPageSize = 100;
 
+/// هل فيه صفحة فواتير أقدم لسه ما اتحمّلتش؟
+final StateProvider<bool> salesHasMoreProvider = StateProvider<bool>((ref) => false);
+
+/// الفلترة اللي القايمة شغالة بيها دلوقتي (بحث + فلاتر)، وبتتنفّذ على السيرفر.
+class SalesListQuery extends Equatable {
+  const SalesListQuery({
+    this.search = '',
+    this.status,
+    this.payment,
+    this.fromDate,
+    this.toDate,
+  });
+
+  final String search;
+  final String? status;
+  final String? payment;
+  final DateTime? fromDate;
+  final DateTime? toDate;
+
+  bool get isEmpty =>
+      search.trim().isEmpty &&
+      status == null &&
+      payment == null &&
+      fromDate == null &&
+      toDate == null;
+
+  @override
+  List<Object?> get props => <Object?>[search, status, payment, fromDate, toDate];
+}
+
 class SalesNotifier extends AsyncNotifier<List<Sale>> {
+  SalesListQuery _query = const SalesListQuery();
+  bool _loadingMore = false;
+
+  /// الفلترة اللي القايمة شغالة بيها دلوقتي.
+  SalesListQuery get query => _query;
+
   @override
   Future<List<Sale>> build() async {
     final String? companyId = ref.watch(companyContextProvider.select((CompanyContextState state) => state.currentCompany?.id));
     if (companyId == null) return const <Sale>[];
-    final int limit = ref.watch(salesListLimitProvider);
     final SalesCacheService? cache = await ref.watch(salesCacheServiceProvider.future);
+    return _fetchPage(companyId, offset: 0, cache: cache);
+  }
+
+  /// صفحة واحدة من السيرفر. [offset] هو عدد الفواتير المحمّلة بالفعل.
+  Future<List<Sale>> _fetchPage(
+    String companyId, {
+    required int offset,
+    SalesCacheService? cache,
+  }) async {
     try {
-      final List<Sale> sales = await ref.read(salesRepositoryProvider).listSales(companyId, limit: limit);
-      if (cache != null) await cache.save(companyId, sales);
+      final List<Sale> sales = await ref.read(salesRepositoryProvider).listSales(
+            companyId,
+            status: _query.status,
+            paymentStatus: _query.payment,
+            fromDate: _query.fromDate,
+            toDate: _query.toDate,
+            search: _query.search.trim().isEmpty ? null : _query.search.trim(),
+            limit: salesListPageSize,
+            offset: offset,
+          );
+      ref.read(salesHasMoreProvider.notifier).state =
+          sales.length >= salesListPageSize;
+      // Only the unfiltered first page is worth keeping for offline reading.
+      if (offset == 0 && _query.isEmpty && cache != null) {
+        await cache.save(companyId, sales);
+      }
       return sales;
     } on SaleException catch (error) {
       if (error.type == SalesFailureType.network) {
-        final List<Sale>? cached = await cache?.load(companyId);
-        if (cached != null) return cached;
+        if (offset == 0 && _query.isEmpty) {
+          final List<Sale>? cached = await cache?.load(companyId);
+          if (cached != null) return cached;
+        }
         return const <Sale>[];
       }
       rethrow;
     }
   }
 
-  /// توسيع نافذة الفواتير المحمّلة بجولة إضافية.
+  /// الصفحة اللي بعدها. بتتضاف على المحمّل بدل ما تعيد تنزيل القايمة كلها.
   Future<void> loadMore() async {
-    ref.read(salesListLimitProvider.notifier).state =
-        ref.read(salesListLimitProvider) + salesListPageSize;
+    if (_loadingMore) return;
+    final String? companyId =
+        ref.read(companyContextProvider).currentCompany?.id;
+    final List<Sale>? current = state.value;
+    if (companyId == null || current == null) return;
+    if (!ref.read(salesHasMoreProvider)) return;
+
+    _loadingMore = true;
+    try {
+      final List<Sale> next =
+          await _fetchPage(companyId, offset: current.length);
+      state = AsyncData<List<Sale>>(<Sale>[...current, ...next]);
+    } on Object {
+      // The list stays as it is; the user can press «تحميل المزيد» again.
+    } finally {
+      _loadingMore = false;
+    }
+  }
+
+  /// يعيد تحميل القايمة من أول صفحة ببحث/فلترة جديدة.
+  Future<void> applyQuery(SalesListQuery query) async {
+    _query = query;
+    ref.invalidateSelf();
     await future;
   }
 
