@@ -12,13 +12,16 @@ abstract final class PosPreferences {
 
   static const ReceiptPaperSize defaultPaperSize = ReceiptPaperSize.mm80;
 
+  /// 58 mm is retired in Hesaby: receipts print on 80 mm only. A device that
+  /// still has 58 mm stored falls back to 80 mm instead of keeping a width the
+  /// app no longer offers.
   static ReceiptPaperSize parsePaperSize(String? raw) {
     if (raw == null) {
       return defaultPaperSize;
     }
     for (final ReceiptPaperSize size in ReceiptPaperSize.values) {
       if (size.name == raw) {
-        return size;
+        return size == ReceiptPaperSize.mm58 ? defaultPaperSize : size;
       }
     }
     return defaultPaperSize;
@@ -36,7 +39,20 @@ class PosPaperSizeNotifier extends AsyncNotifier<ReceiptPaperSize> {
     final PreferencesStorage storage =
         await ref.watch(preferencesStorageProvider.future);
     final String? raw = await storage.readString(key: PosPreferences.paperSizeKey);
-    return PosPreferences.parsePaperSize(raw);
+    final ReceiptPaperSize parsed = PosPreferences.parsePaperSize(raw);
+    if (raw != null && raw != parsed.name) {
+      // One-time migration of a retired value (mm58 -> mm80) so the stored
+      // preference matches what the app actually prints.
+      try {
+        await storage.writeString(
+          key: PosPreferences.paperSizeKey,
+          value: parsed.name,
+        );
+      } on Object {
+        // A failed migration is harmless: parsePaperSize keeps returning 80 mm.
+      }
+    }
+    return parsed;
   }
 
   Future<void> setPaperSize(ReceiptPaperSize size) async {
