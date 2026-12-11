@@ -31,9 +31,17 @@ as $$
 declare
   v_avg numeric(15,4);
 begin
-  -- Only the sales path is corrected. Purchases already carry the real
-  -- purchase cost, and adjustments have no cost of their own.
-  if new.movement_type not in ('sale_out', 'return_in') then
+  -- Which movements are corrected:
+  --   * return_in — stock coming back from a customer.
+  --   * sale_out  — but only the one the SALES path writes
+  --                 (reference_type = 'sale'). Cancelling a PURCHASE also
+  --                 writes a sale_out, and that one must keep the purchase
+  --                 cost it was created with, not the moving average.
+  -- Everything else is left exactly as it was sent.
+  if not (
+       new.movement_type = 'return_in'
+       or (new.movement_type = 'sale_out' and new.reference_type = 'sale')
+     ) then
     return new;
   end if;
 
