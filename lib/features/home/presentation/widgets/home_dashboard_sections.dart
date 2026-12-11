@@ -12,6 +12,8 @@ import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 
 // ============================================================================
@@ -43,6 +45,23 @@ class HomeKpiGrid extends ConsumerWidget {
       }
     }
 
+    // Today's money comes from the server aggregate, the same one the desktop
+    // dashboard uses. The rows below are capped by PostgREST's row limit, so a
+    // busy day would otherwise show a smaller total on the phone than on the
+    // desktop for the same company.
+    final CompanyContextState companyContext =
+        ref.watch(companyContextProvider);
+    final SalesDayMonthTotals? serverDayMonth = ref
+        .watch(
+          salesDayMonthTotalsProvider(
+            SalesDayMonthArgs(
+              companyId: companyContext.currentCompany?.id ?? '',
+              branchId: companyContext.currentBranch?.id,
+            ),
+          ),
+        )
+        .valueOrNull;
+
     final int lowStockCount =
         (ref.watch(lowStockProvider).valueOrNull ?? const <LowStockItem>[])
             .length;
@@ -53,6 +72,9 @@ class HomeKpiGrid extends ConsumerWidget {
     final double receivables =
         ref.watch(receivablesProvider).valueOrNull?.totalBalance ?? 0;
 
+    final double todaySalesValue = serverDayMonth?.todayTotal ?? todaySales;
+    final int todayInvoicesValue = serverDayMonth?.todayCount ?? todayInvoices;
+
     return Column(
       children: <Widget>[
         Row(
@@ -62,7 +84,7 @@ class HomeKpiGrid extends ConsumerWidget {
                 icon: Icons.trending_up_outlined,
                 color: const Color(0xFF0F7B6C),
                 label: 'مبيعات اليوم',
-                value: _money.format(todaySales),
+                value: _money.format(todaySalesValue),
                 onTap: () => context.pushNamed(AppRouter.salesName),
               ),
             ),
@@ -72,7 +94,7 @@ class HomeKpiGrid extends ConsumerWidget {
                 icon: Icons.receipt_long_outlined,
                 color: const Color(0xFF0288D1),
                 label: 'فواتير اليوم',
-                value: '$todayInvoices',
+                value: '$todayInvoicesValue',
                 onTap: () => context.pushNamed(AppRouter.salesName),
               ),
             ),
