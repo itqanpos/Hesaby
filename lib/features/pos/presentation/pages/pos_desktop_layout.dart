@@ -78,7 +78,11 @@ class PosDesktopLayout extends ConsumerWidget {
                 // --- Totals & Pay Section (Bottom) ---
                 const PosTotalsBar(),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  // Bottom spacing on the desktop layout only. 16 left the pay
+                  // button sitting on the window edge, where the rounded
+                  // corners read as cut off. Mobile and tablet layouts are
+                  // untouched.
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                   child: SafeArea(
                     top: false,
                     child: SizedBox(
