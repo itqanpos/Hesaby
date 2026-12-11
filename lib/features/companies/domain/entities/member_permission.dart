@@ -113,6 +113,30 @@ abstract final class MemberPermission {
   static const String membersView = 'members.view';
   static const String membersManage = 'members.manage';
 
+  /// What a newly created cashier is denied by default.
+  ///
+  /// The model is a deny-list, so a fresh member starts with everything. A
+  /// cashier has no business seeing payroll, managing members, editing company
+  /// or branch settings, reading financial reports or exporting them, managing
+  /// customers' credit, or opening/closing cash accounts — so those are
+  /// revoked up front instead of being left on by accident.
+  ///
+  /// This is a starting point the owner can change per member; it is not
+  /// enforced anywhere except through `denied_permissions`.
+  static const List<String> cashierDefaults = <String>[
+    payrollView,
+    payrollManage,
+    employeesManage,
+    membersView,
+    membersManage,
+    settingsCompany,
+    settingsBranches,
+    reportsFinancial,
+    reportsExport,
+    customersManage,
+    cashManageAccounts,
+  ];
+
   /// Every permission the app recognises.
   static const List<String> all = <String>[
     // POS
