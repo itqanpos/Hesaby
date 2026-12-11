@@ -6,7 +6,9 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  # write, so the build can publish the zip to the "windows-latest" release
+  # and replace the previous one. Without it the upload step is refused.
+  contents: write
 
 jobs:
   build:
@@ -68,3 +70,55 @@ jobs:
           name: hesabi-windows
           path: build/windows/x64/runner/Release/
           if-no-files-found: error
+
+      - name: Package the Windows build
+        # The download link must never change, so the file keeps one fixed
+        # name: releases/download/windows-latest/hesabi-windows.zip. The build
+        # number lives in the release notes, not in the file name.
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/windows-package | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath build/windows-package/hesabi-windows.zip -Force
+          Get-Item build/windows-package/hesabi-windows.zip |
+            Select-Object Name, Length
+
+      - name: Clear old assets from "windows-latest"
+        # Only main publishes: a build from a branch must never replace the
+        # zip people download. The release keeps exactly one file, the one
+        # this run uploads; otherwise it grows by one zip per push to main.
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if gh release view windows-latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release view windows-latest --repo "$GITHUB_REPOSITORY" \
+              --json assets --jq '.assets[].name' |
+            while IFS= read -r asset; do
+              [ -n "$asset" ] || continue
+              echo "Removing old asset: $asset"
+              gh release delete-asset windows-latest "$asset" \
+                --repo "$GITHUB_REPOSITORY" --yes
+            done
+          else
+            echo "No windows-latest release yet."
+          fi
+
+      - name: Publish to "windows-latest" release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: "Hesabi for Windows (latest)"
+          body: |
+            **Build #${{ github.run_number }}**
+            **تحميل مباشر:** https://github.com/itqanpos/Hesaby/releases/download/windows-latest/hesabi-windows.zip
+            - Commit: `${{ github.sha }}`
+            - Built from: `${{ github.ref_name }}`
+            - Target: Windows x64 desktop, release build
+            - فك الـzip وشغّل `hesabi.exe`. ده build مش installer.
+          files: build/windows-package/hesabi-windows.zip
+          prerelease: true
+          draft: false
