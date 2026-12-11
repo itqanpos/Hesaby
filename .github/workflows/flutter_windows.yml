@@ -35,6 +35,20 @@ jobs:
             flutter create --platforms=windows --project-name hesabi .
           fi
 
+      - name: Use the app icon for the Windows runner
+        shell: bash
+        run: |
+          # `flutter create` writes Flutter's default app_icon.ico; the app's own
+          # icon lives in the repository and is copied over it after the runner
+          # is created. Without this the .exe and the taskbar show the Flutter logo.
+          if [ -f assets/icons/app_icon.ico ]; then
+            cp assets/icons/app_icon.ico windows/runner/resources/app_icon.ico
+            echo "app_icon.ico installed"
+          else
+            echo "::error::assets/icons/app_icon.ico is missing."
+            exit 1
+          fi
+
       - name: Patch CMakeLists for pdfium version
         shell: bash
         run: |

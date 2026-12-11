@@ -12,8 +12,12 @@
 #   commit the generated binary assets.
 
 flutter_launcher_icons:
+  image_path: "assets/images/logo.png"
   android: false
   ios: false
+  min_sdk_android: 21
+  adaptive_icon_background: "assets/icons/ic_launcher_background.png"
+  adaptive_icon_foreground: "assets/icons/ic_launcher_foreground.png"
 
   # Web favicons (32, 192, 512) and apple-touch-icon (180).
   web:
