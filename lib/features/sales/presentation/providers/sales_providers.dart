@@ -25,18 +25,22 @@ import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
 
-final Provider<CustomerRepository> customerRepositoryProvider = Provider<CustomerRepository>((ref) {
+final Provider<CustomerRepository> customerRepositoryProvider =
+    Provider<CustomerRepository>((ref) {
   final SupabaseClient? client = ref.watch(supabaseClientProvider);
-  final CustomerRepository remote = CustomerRepositoryImpl(SalesRemoteDataSource(client));
+  final CustomerRepository remote =
+      CustomerRepositoryImpl(SalesRemoteDataSource(client));
   return CachedCustomerRepositoryImpl(remote: remote, ref: ref);
 });
 
-final Provider<SalesRepository> salesRepositoryProvider = Provider<SalesRepository>((ref) {
+final Provider<SalesRepository> salesRepositoryProvider =
+    Provider<SalesRepository>((ref) {
   final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return SalesRepositoryImpl(SalesRemoteDataSource(client));
 });
 
-final Provider<ReturnsRepository> returnsRepositoryProvider = Provider<ReturnsRepository>((ref) {
+final Provider<ReturnsRepository> returnsRepositoryProvider =
+    Provider<ReturnsRepository>((ref) {
   final SupabaseClient? client = ref.watch(supabaseClientProvider);
   return ReturnsRepositoryImpl(SalesRemoteDataSource(client));
 });
@@ -46,8 +50,7 @@ final Provider<ReturnsRepository> returnsRepositoryProvider = Provider<ReturnsRe
 /// Receipts need these to print the real payment method; without them the
 /// printed receipt falls back to "آجل" for every sale. A failure is logged and
 /// reported as "no payment rows", which keeps the receipt printable.
-final salePaymentsProvider =
-    FutureProvider.family<List<SalePayment>, String>(
+final salePaymentsProvider = FutureProvider.family<List<SalePayment>, String>(
   (ref, saleId) async {
     try {
       return await ref.watch(salesRepositoryProvider).listSalePayments(saleId);
@@ -58,12 +61,14 @@ final salePaymentsProvider =
   },
 );
 
-final FutureProvider<SalesCacheService?> salesCacheServiceProvider = FutureProvider<SalesCacheService?>((Ref ref) async {
+final FutureProvider<SalesCacheService?> salesCacheServiceProvider =
+    FutureProvider<SalesCacheService?>((Ref ref) async {
   try {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     return SalesCacheService(prefs);
   } on Object catch (error, stackTrace) {
-    AppLogger.error('salesCacheServiceProvider: init failed.', error, stackTrace);
+    AppLogger.error(
+        'salesCacheServiceProvider: init failed.', error, stackTrace);
     return null;
   }
 });
@@ -71,13 +76,14 @@ final FutureProvider<SalesCacheService?> salesCacheServiceProvider = FutureProvi
 class CustomersNotifier extends AsyncNotifier<List<Customer>> {
   @override
   Future<List<Customer>> build() async {
-    final String? companyId = ref.watch(companyContextProvider.select((CompanyContextState state) => state.currentCompany?.id));
+    final String? companyId = ref.watch(companyContextProvider
+        .select((CompanyContextState state) => state.currentCompany?.id));
     if (companyId == null) return const <Customer>[];
     // ✅ التعديل: جلب جميع العملاء (النشطين والمعطلين)
     return ref.read(customerRepositoryProvider).listCustomers(
-      companyId,
-      includeInactive: true,
-    );
+          companyId,
+          includeInactive: true,
+        );
   }
 
   Future<void> refresh() async {
@@ -85,25 +91,59 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
     await future;
   }
 
-  Future<Customer> createCustomer({required String name, String? code, String? phone, String? email, String? address, String? notes}) async {
+  Future<Customer> createCustomer(
+      {required String name,
+      String? code,
+      String? phone,
+      String? email,
+      String? address,
+      String? notes}) async {
     final String companyId = _requireCurrentCompanyId();
-    final Customer created = await ref.read(customerRepositoryProvider).createCustomer(
-      companyId: companyId, name: name, code: code, phone: phone, email: email, address: address, notes: notes,
-    );
+    final Customer created =
+        await ref.read(customerRepositoryProvider).createCustomer(
+              companyId: companyId,
+              name: name,
+              code: code,
+              phone: phone,
+              email: email,
+              address: address,
+              notes: notes,
+            );
     await _reload();
     return created;
   }
 
   Future<Customer> updateCustomer({
-    required String customerId, String? name, String? code, bool clearCode = false,
-    String? phone, bool clearPhone = false, String? email, bool clearEmail = false,
-    String? address, bool clearAddress = false, String? notes, bool clearNotes = false, bool? isActive,
+    required String customerId,
+    String? name,
+    String? code,
+    bool clearCode = false,
+    String? phone,
+    bool clearPhone = false,
+    String? email,
+    bool clearEmail = false,
+    String? address,
+    bool clearAddress = false,
+    String? notes,
+    bool clearNotes = false,
+    bool? isActive,
   }) async {
-    final Customer updated = await ref.read(customerRepositoryProvider).updateCustomer(
-      customerId: customerId, name: name, code: code, clearCode: clearCode,
-      phone: phone, clearPhone: clearPhone, email: email, clearEmail: clearEmail,
-      address: address, clearAddress: clearAddress, notes: notes, clearNotes: clearNotes, isActive: isActive,
-    );
+    final Customer updated =
+        await ref.read(customerRepositoryProvider).updateCustomer(
+              customerId: customerId,
+              name: name,
+              code: code,
+              clearCode: clearCode,
+              phone: phone,
+              clearPhone: clearPhone,
+              email: email,
+              clearEmail: clearEmail,
+              address: address,
+              clearAddress: clearAddress,
+              notes: notes,
+              clearNotes: clearNotes,
+              isActive: isActive,
+            );
     await _reload();
     return updated;
   }
@@ -113,22 +153,44 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
     await _reload();
   }
 
-  Future<CustomerPayment> recordPayment({required String customerId, required double amount, required String method, String? reference, String? notes, String? shiftId}) async {
+  Future<CustomerPayment> recordPayment(
+      {required String customerId,
+      required double amount,
+      required String method,
+      String? reference,
+      String? notes,
+      String? shiftId}) async {
     final String companyId = _requireCurrentCompanyId();
-    final CustomerPayment payment = await ref.read(customerRepositoryProvider).recordPayment(
-      companyId: companyId, customerId: customerId, amount: amount, method: method, reference: reference, notes: notes, shiftId: shiftId,
-    );
+    final CustomerPayment payment =
+        await ref.read(customerRepositoryProvider).recordPayment(
+              companyId: companyId,
+              customerId: customerId,
+              amount: amount,
+              method: method,
+              reference: reference,
+              notes: notes,
+              shiftId: shiftId,
+            );
     ref.invalidate(customerPaymentsProvider(customerId));
     _invalidateStatements();
     await _reload();
     return payment;
   }
 
-  Future<CustomerAdjustment> addAdjustment({required String customerId, required double amount, required String reason, String? notes}) async {
+  Future<CustomerAdjustment> addAdjustment(
+      {required String customerId,
+      required double amount,
+      required String reason,
+      String? notes}) async {
     final String companyId = _requireCurrentCompanyId();
-    final CustomerAdjustment adjustment = await ref.read(customerRepositoryProvider).addAdjustment(
-      companyId: companyId, customerId: customerId, amount: amount, reason: reason, notes: notes,
-    );
+    final CustomerAdjustment adjustment =
+        await ref.read(customerRepositoryProvider).addAdjustment(
+              companyId: companyId,
+              customerId: customerId,
+              amount: amount,
+              reason: reason,
+              notes: notes,
+            );
     _invalidateStatements();
     await _reload();
     return adjustment;
@@ -138,30 +200,51 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
     final CompanyContextState context = ref.read(companyContextProvider);
     final String? companyId = context.currentCompany?.id;
     if (companyId == null) {
-      throw const CustomerException(type: CustomerFailureType.unauthorized, cause: 'No company is currently selected.');
+      throw const CustomerException(
+          type: CustomerFailureType.unauthorized,
+          cause: 'No company is currently selected.');
     }
     return companyId;
   }
 
-  void _invalidateStatements() { ref.invalidate(customerStatementProvider); }
-  Future<void> _reload() async { ref.invalidateSelf(); await future; }
+  void _invalidateStatements() {
+    ref.invalidate(customerStatementProvider);
+  }
+
+  Future<void> _reload() async {
+    ref.invalidateSelf();
+    await future;
+  }
 }
 
-final AsyncNotifierProvider<CustomersNotifier, List<Customer>> customersProvider = AsyncNotifierProvider<CustomersNotifier, List<Customer>>(CustomersNotifier.new);
+final AsyncNotifierProvider<CustomersNotifier, List<Customer>>
+    customersProvider =
+    AsyncNotifierProvider<CustomersNotifier, List<Customer>>(
+        CustomersNotifier.new);
 
-class CustomerPaymentsNotifier extends FamilyAsyncNotifier<List<CustomerPayment>, String> {
+class CustomerPaymentsNotifier
+    extends FamilyAsyncNotifier<List<CustomerPayment>, String> {
   @override
   Future<List<CustomerPayment>> build(String customerId) async {
     if (customerId.isEmpty) return const <CustomerPayment>[];
     return ref.read(customerRepositoryProvider).listPayments(customerId);
   }
-  Future<void> refresh() async { ref.invalidateSelf(); await future; }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
 }
-final customerPaymentsProvider = AsyncNotifierProvider.family<CustomerPaymentsNotifier, List<CustomerPayment>, String>(CustomerPaymentsNotifier.new);
+
+final customerPaymentsProvider = AsyncNotifierProvider.family<
+    CustomerPaymentsNotifier,
+    List<CustomerPayment>,
+    String>(CustomerPaymentsNotifier.new);
 
 @immutable
 class CustomerStatementArgs extends Equatable {
-  const CustomerStatementArgs({required this.customerId, this.fromDate, this.toDate});
+  const CustomerStatementArgs(
+      {required this.customerId, this.fromDate, this.toDate});
   final String customerId;
   final DateTime? fromDate;
   final DateTime? toDate;
@@ -169,21 +252,37 @@ class CustomerStatementArgs extends Equatable {
   List<Object?> get props => <Object?>[customerId, fromDate, toDate];
 }
 
-class CustomerStatementNotifier extends FamilyAsyncNotifier<CustomerStatement, CustomerStatementArgs> {
+class CustomerStatementNotifier
+    extends FamilyAsyncNotifier<CustomerStatement, CustomerStatementArgs> {
   @override
   Future<CustomerStatement> build(CustomerStatementArgs args) async {
-    if (args.customerId.isEmpty) throw const CustomerException(type: CustomerFailureType.notFound, cause: 'Cannot build a statement without a customer id.');
-    return ref.read(customerRepositoryProvider).buildStatement(customerId: args.customerId, fromDate: args.fromDate, toDate: args.toDate);
+    if (args.customerId.isEmpty)
+      throw const CustomerException(
+          type: CustomerFailureType.notFound,
+          cause: 'Cannot build a statement without a customer id.');
+    return ref.read(customerRepositoryProvider).buildStatement(
+        customerId: args.customerId,
+        fromDate: args.fromDate,
+        toDate: args.toDate);
   }
-  Future<void> refresh() async { ref.invalidateSelf(); await future; }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
 }
-final customerStatementProvider = AsyncNotifierProvider.family<CustomerStatementNotifier, CustomerStatement, CustomerStatementArgs>(CustomerStatementNotifier.new);
+
+final customerStatementProvider = AsyncNotifierProvider.family<
+    CustomerStatementNotifier,
+    CustomerStatement,
+    CustomerStatementArgs>(CustomerStatementNotifier.new);
 
 /// عدد الفواتير المطلوب تحميلها في كل مرة.
 ///
 /// القايمة بتبدأ بـ 100 وتزيد 100 كل ما المستخدم يدوس «تحميل المزيد»، عشان
 /// ما توقفش عند سقف مخفي من غير ما حد يعرف إن فيه فواتير أقدم.
-final StateProvider<int> salesListLimitProvider = StateProvider<int>((ref) => 100);
+final StateProvider<int> salesListLimitProvider =
+    StateProvider<int>((ref) => 100);
 
 /// كل مرة بنزوّد فيها 100 فاتورة.
 const int salesListPageSize = 100;
@@ -191,12 +290,16 @@ const int salesListPageSize = 100;
 class SalesNotifier extends AsyncNotifier<List<Sale>> {
   @override
   Future<List<Sale>> build() async {
-    final String? companyId = ref.watch(companyContextProvider.select((CompanyContextState state) => state.currentCompany?.id));
+    final String? companyId = ref.watch(companyContextProvider
+        .select((CompanyContextState state) => state.currentCompany?.id));
     if (companyId == null) return const <Sale>[];
     final int limit = ref.watch(salesListLimitProvider);
-    final SalesCacheService? cache = await ref.watch(salesCacheServiceProvider.future);
+    final SalesCacheService? cache =
+        await ref.watch(salesCacheServiceProvider.future);
     try {
-      final List<Sale> sales = await ref.read(salesRepositoryProvider).listSales(companyId, limit: limit);
+      final List<Sale> sales = await ref
+          .read(salesRepositoryProvider)
+          .listSales(companyId, limit: limit);
       if (cache != null) await cache.save(companyId, sales);
       return sales;
     } on SaleException catch (error) {
@@ -216,22 +319,64 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     await future;
   }
 
-  Future<Sale> createSale({required String branchId, String? customerId, required DateTime saleDate, List<SaleItemDraft> items = const <SaleItemDraft>[], String? invoiceNumber, double discount = 0, double taxAmount = 0, double paidAmount = 0, String? notes, List<SalePayment> payments = const <SalePayment>[]}) async {
+  Future<Sale> createSale(
+      {required String branchId,
+      String? customerId,
+      required DateTime saleDate,
+      List<SaleItemDraft> items = const <SaleItemDraft>[],
+      String? invoiceNumber,
+      double discount = 0,
+      double taxAmount = 0,
+      double paidAmount = 0,
+      String? notes,
+      List<SalePayment> payments = const <SalePayment>[]}) async {
     final String companyId = _requireCurrentCompanyId();
     final Sale created = await ref.read(salesRepositoryProvider).createSale(
-      companyId: companyId, branchId: branchId, customerId: customerId, saleDate: saleDate, items: items, invoiceNumber: invoiceNumber, discount: discount, taxAmount: taxAmount, paidAmount: paidAmount, notes: notes, payments: payments,
-    );
+          companyId: companyId,
+          branchId: branchId,
+          customerId: customerId,
+          saleDate: saleDate,
+          items: items,
+          invoiceNumber: invoiceNumber,
+          discount: discount,
+          taxAmount: taxAmount,
+          paidAmount: paidAmount,
+          notes: notes,
+          payments: payments,
+        );
     // The database write has succeeded. Don't turn a later list refresh into a
     // failed create, which can make callers queue or retry the same sale.
     ref.invalidateSelf();
     return created;
   }
 
-  Future<Sale> updateDraft({required String saleId, required String branchId, String? customerId, required DateTime saleDate, required List<SaleItemDraft> items, String? invoiceNumber, double discount = 0, double taxAmount = 0, double paidAmount = 0, String? notes, List<SalePayment> payments = const <SalePayment>[]}) async {
+  Future<Sale> updateDraft(
+      {required String saleId,
+      required String branchId,
+      String? customerId,
+      required DateTime saleDate,
+      required List<SaleItemDraft> items,
+      String? invoiceNumber,
+      double discount = 0,
+      double taxAmount = 0,
+      double paidAmount = 0,
+      String? notes,
+      List<SalePayment> payments = const <SalePayment>[]}) async {
     final String companyId = _requireCurrentCompanyId();
     final Sale updated = await ref.read(salesRepositoryProvider).updateDraft(
-      saleId: saleId, companyId: companyId, branchId: branchId, customerId: customerId, saleDate: saleDate, items: items, invoiceNumber: invoiceNumber, discount: discount, taxAmount: taxAmount, paidAmount: paidAmount, notes: notes, payments: payments,
-    );
+          saleId: saleId,
+          companyId: companyId,
+          branchId: branchId,
+          customerId: customerId,
+          saleDate: saleDate,
+          items: items,
+          invoiceNumber: invoiceNumber,
+          discount: discount,
+          taxAmount: taxAmount,
+          paidAmount: paidAmount,
+          notes: notes,
+          payments: payments,
+        );
     ref.invalidate(saleItemsProvider(saleId));
     await _reload();
     return updated;
@@ -243,7 +388,8 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
   }
 
   Future<Sale> confirmSale(String saleId) async {
-    final Sale confirmed = await ref.read(salesRepositoryProvider).confirmSale(saleId);
+    final Sale confirmed =
+        await ref.read(salesRepositoryProvider).confirmSale(saleId);
     ref.invalidate(saleItemsProvider(saleId));
     _invalidateSaleReturns(saleId);
     // Confirming takes the stock out and moves the money; refresh both.
@@ -251,7 +397,8 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     try {
       await _reload();
     } on Object catch (error, stackTrace) {
-      AppLogger.error('Sale confirmed, but refreshing the sales list failed.', error, stackTrace);
+      AppLogger.error('Sale confirmed, but refreshing the sales list failed.',
+          error, stackTrace);
       throw SaleException(
         type: SalesFailureType.refreshFailed,
         cause: confirmed,
@@ -262,7 +409,8 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
   }
 
   Future<Sale> cancelSale(String saleId) async {
-    final Sale cancelled = await ref.read(salesRepositoryProvider).cancelSale(saleId);
+    final Sale cancelled =
+        await ref.read(salesRepositoryProvider).cancelSale(saleId);
     ref.invalidate(saleItemsProvider(saleId));
     _invalidateSaleReturns(saleId);
     // Cancelling a confirmed invoice puts the stock back and reverses the cash,
@@ -275,14 +423,25 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
   String _requireCurrentCompanyId() {
     final CompanyContextState context = ref.read(companyContextProvider);
     final String? companyId = context.currentCompany?.id;
-    if (companyId == null) throw const SaleException(type: SalesFailureType.unauthorized, cause: 'No company is currently selected.');
+    if (companyId == null)
+      throw const SaleException(
+          type: SalesFailureType.unauthorized,
+          cause: 'No company is currently selected.');
     return companyId;
   }
 
-  void _invalidateSaleReturns(String saleId) { ref.invalidate(saleReturnsProvider(saleId)); }
-  Future<void> _reload() async { ref.invalidateSelf(); await future; }
+  void _invalidateSaleReturns(String saleId) {
+    ref.invalidate(saleReturnsProvider(saleId));
+  }
+
+  Future<void> _reload() async {
+    ref.invalidateSelf();
+    await future;
+  }
 }
-final AsyncNotifierProvider<SalesNotifier, List<Sale>> salesProvider = AsyncNotifierProvider<SalesNotifier, List<Sale>>(SalesNotifier.new);
+
+final AsyncNotifierProvider<SalesNotifier, List<Sale>> salesProvider =
+    AsyncNotifierProvider<SalesNotifier, List<Sale>>(SalesNotifier.new);
 
 class SaleItemsNotifier extends FamilyAsyncNotifier<List<SaleItem>, String> {
   @override
@@ -290,41 +449,83 @@ class SaleItemsNotifier extends FamilyAsyncNotifier<List<SaleItem>, String> {
     if (saleId.isEmpty) return const <SaleItem>[];
     return ref.read(salesRepositoryProvider).listSaleItems(saleId);
   }
-  Future<void> refresh() async { ref.invalidateSelf(); await future; }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
 }
-final saleItemsProvider = AsyncNotifierProvider.family<SaleItemsNotifier, List<SaleItem>, String>(SaleItemsNotifier.new);
+
+final saleItemsProvider =
+    AsyncNotifierProvider.family<SaleItemsNotifier, List<SaleItem>, String>(
+        SaleItemsNotifier.new);
 
 class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
   @override
   Future<List<SaleReturn>> build() async {
-    final String? companyId = ref.watch(companyContextProvider.select((CompanyContextState state) => state.currentCompany?.id));
+    final String? companyId = ref.watch(companyContextProvider
+        .select((CompanyContextState state) => state.currentCompany?.id));
     if (companyId == null) return const <SaleReturn>[];
     return ref.read(returnsRepositoryProvider).listReturns(companyId);
   }
 
-  Future<SaleReturn> createReturn({required String branchId, required String saleId, String? customerId, required DateTime returnDate, required List<SaleReturnItemDraft> items, String refundMethod = 'credit_note', String? notes}) async {
+  Future<SaleReturn> createReturn(
+      {required String branchId,
+      required String saleId,
+      String? customerId,
+      required DateTime returnDate,
+      required List<SaleReturnItemDraft> items,
+      String refundMethod = 'credit_note',
+      String? notes}) async {
     final String companyId = _requireCurrentCompanyId();
-    final SaleReturn created = await ref.read(returnsRepositoryProvider).createReturn(
-      companyId: companyId, branchId: branchId, saleId: saleId, customerId: customerId, returnDate: returnDate, items: items, refundMethod: refundMethod, notes: notes,
-    );
+    final SaleReturn created =
+        await ref.read(returnsRepositoryProvider).createReturn(
+              companyId: companyId,
+              branchId: branchId,
+              saleId: saleId,
+              customerId: customerId,
+              returnDate: returnDate,
+              items: items,
+              refundMethod: refundMethod,
+              notes: notes,
+            );
     ref.invalidate(saleReturnsProvider(saleId));
     await _reload();
     return created;
   }
 
-  Future<SaleReturn> updateDraft({required String returnId, required String branchId, required String saleId, String? customerId, required DateTime returnDate, required List<SaleReturnItemDraft> items, String refundMethod = 'credit_note', String? notes}) async {
+  Future<SaleReturn> updateDraft(
+      {required String returnId,
+      required String branchId,
+      required String saleId,
+      String? customerId,
+      required DateTime returnDate,
+      required List<SaleReturnItemDraft> items,
+      String refundMethod = 'credit_note',
+      String? notes}) async {
     final String companyId = _requireCurrentCompanyId();
-    final SaleReturn updated = await ref.read(returnsRepositoryProvider).updateDraft(
-      returnId: returnId, companyId: companyId, branchId: branchId, saleId: saleId, customerId: customerId, returnDate: returnDate, items: items, refundMethod: refundMethod, notes: notes,
-    );
+    final SaleReturn updated =
+        await ref.read(returnsRepositoryProvider).updateDraft(
+              returnId: returnId,
+              companyId: companyId,
+              branchId: branchId,
+              saleId: saleId,
+              customerId: customerId,
+              returnDate: returnDate,
+              items: items,
+              refundMethod: refundMethod,
+              notes: notes,
+            );
     ref.invalidate(returnItemsProvider(returnId));
     ref.invalidate(saleReturnsProvider(saleId));
     await _reload();
     return updated;
   }
 
-  Future<SaleReturn> confirmReturn({required String returnId, required String saleId}) async {
-    final SaleReturn confirmed = await ref.read(returnsRepositoryProvider).confirmReturn(returnId);
+  Future<SaleReturn> confirmReturn(
+      {required String returnId, required String saleId}) async {
+    final SaleReturn confirmed =
+        await ref.read(returnsRepositoryProvider).confirmReturn(returnId);
     ref.invalidate(returnItemsProvider(returnId));
     ref.invalidate(saleReturnsProvider(saleId));
     ref.invalidate(customerStatementProvider);
@@ -333,8 +534,10 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     return confirmed;
   }
 
-  Future<SaleReturn> cancelReturn({required String returnId, required String saleId}) async {
-    final SaleReturn cancelled = await ref.read(returnsRepositoryProvider).cancelReturn(returnId);
+  Future<SaleReturn> cancelReturn(
+      {required String returnId, required String saleId}) async {
+    final SaleReturn cancelled =
+        await ref.read(returnsRepositoryProvider).cancelReturn(returnId);
     ref.invalidate(returnItemsProvider(returnId));
     ref.invalidate(saleReturnsProvider(saleId));
     ref.invalidate(customerStatementProvider);
@@ -346,33 +549,57 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
   String _requireCurrentCompanyId() {
     final CompanyContextState context = ref.read(companyContextProvider);
     final String? companyId = context.currentCompany?.id;
-    if (companyId == null) throw const ReturnException(type: ReturnFailureType.unauthorized, cause: 'No company is currently selected.');
+    if (companyId == null)
+      throw const ReturnException(
+          type: ReturnFailureType.unauthorized,
+          cause: 'No company is currently selected.');
     return companyId;
   }
 
-  Future<void> _reload() async { ref.invalidateSelf(); await future; }
+  Future<void> _reload() async {
+    ref.invalidateSelf();
+    await future;
+  }
 }
-final AsyncNotifierProvider<ReturnsNotifier, List<SaleReturn>> returnsProvider = AsyncNotifierProvider<ReturnsNotifier, List<SaleReturn>>(ReturnsNotifier.new);
 
-class ReturnItemsNotifier extends FamilyAsyncNotifier<List<SaleReturnItem>, String> {
+final AsyncNotifierProvider<ReturnsNotifier, List<SaleReturn>> returnsProvider =
+    AsyncNotifierProvider<ReturnsNotifier, List<SaleReturn>>(
+        ReturnsNotifier.new);
+
+class ReturnItemsNotifier
+    extends FamilyAsyncNotifier<List<SaleReturnItem>, String> {
   @override
   Future<List<SaleReturnItem>> build(String returnId) async {
     if (returnId.isEmpty) return const <SaleReturnItem>[];
     return ref.read(returnsRepositoryProvider).listReturnItems(returnId);
   }
-  Future<void> refresh() async { ref.invalidateSelf(); await future; }
-}
-final returnItemsProvider = AsyncNotifierProvider.family<ReturnItemsNotifier, List<SaleReturnItem>, String>(ReturnItemsNotifier.new);
 
-class SaleReturnsNotifier extends FamilyAsyncNotifier<List<SaleReturn>, String> {
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+}
+
+final returnItemsProvider = AsyncNotifierProvider.family<ReturnItemsNotifier,
+    List<SaleReturnItem>, String>(ReturnItemsNotifier.new);
+
+class SaleReturnsNotifier
+    extends FamilyAsyncNotifier<List<SaleReturn>, String> {
   @override
   Future<List<SaleReturn>> build(String saleId) async {
     if (saleId.isEmpty) return const <SaleReturn>[];
     return ref.read(returnsRepositoryProvider).listReturnsForSale(saleId);
   }
-  Future<void> refresh() async { ref.invalidateSelf(); await future; }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
 }
-final saleReturnsProvider = AsyncNotifierProvider.family<SaleReturnsNotifier, List<SaleReturn>, String>(SaleReturnsNotifier.new);
+
+final saleReturnsProvider =
+    AsyncNotifierProvider.family<SaleReturnsNotifier, List<SaleReturn>, String>(
+        SaleReturnsNotifier.new);
 
 // ============================================================================
 // «غير محصل» — إجمالي المتبقي على كل الفواتير المؤكدة (aggregate على السيرفر)
@@ -396,6 +623,83 @@ class SalesUncollectedArgs extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[companyId, branchId, from, to, search];
+}
+
+/// Today's and this month's totals, as the server counts them.
+class SalesDayMonthTotals {
+  const SalesDayMonthTotals({
+    required this.todayTotal,
+    required this.todayCount,
+    required this.monthTotal,
+    required this.monthCount,
+  });
+
+  final double todayTotal;
+  final int todayCount;
+  final double monthTotal;
+  final int monthCount;
+}
+
+/// Server aggregate behind the «اليوم» and «هذا الشهر» KPI cards.
+///
+/// Those two cards used to sum the sales list loaded in memory, which is capped
+/// (100 rows by default): a busy day, or any company past the cap, showed a
+/// smaller total than it had. `dashboard_totals` counts the whole company and
+/// uses the company's own timezone for "today" and "this month", so the sales
+/// screen and the dashboard agree.
+///
+/// Returns null when the function is unavailable, and the cards fall back to
+/// the loaded list.
+final AutoDisposeFutureProviderFamily<SalesDayMonthTotals?, SalesDayMonthArgs>
+    salesDayMonthTotalsProvider =
+    FutureProvider.autoDispose.family<SalesDayMonthTotals?, SalesDayMonthArgs>(
+  (Ref ref, SalesDayMonthArgs args) async {
+    final SupabaseClient? client = ref.watch(supabaseClientProvider);
+    if (client == null || args.companyId.isEmpty) {
+      return null;
+    }
+    try {
+      final dynamic res = await client.rpc(
+        'dashboard_totals',
+        params: <String, dynamic>{
+          'p_company_id': args.companyId,
+          'p_branch_id': args.branchId,
+        },
+      );
+      if (res is! Map) return null;
+      final Map<String, dynamic> map = Map<String, dynamic>.from(res);
+      final Map<String, dynamic>? today = map['today'] is Map
+          ? Map<String, dynamic>.from(map['today'] as Map)
+          : null;
+      final Map<String, dynamic>? month = map['month'] is Map
+          ? Map<String, dynamic>.from(map['month'] as Map)
+          : null;
+      if (today == null || month == null) return null;
+      double asDouble(Object? v) =>
+          v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+      int asInt(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+      return SalesDayMonthTotals(
+        todayTotal: asDouble(today['sales_total']),
+        todayCount: asInt(today['invoices']),
+        monthTotal: asDouble(month['sales_total']),
+        monthCount: asInt(month['invoices']),
+      );
+    } on Object catch (error) {
+      AppLogger.warning('dashboard_totals غير متاح لشاشة الفواتير: $error');
+      return null;
+    }
+  },
+);
+
+/// Company and branch the day/month aggregate is asked for.
+class SalesDayMonthArgs extends Equatable {
+  const SalesDayMonthArgs({required this.companyId, this.branchId});
+
+  final String companyId;
+  final String? branchId;
+
+  @override
+  List<Object?> get props => <Object?>[companyId, branchId];
 }
 
 /// Total still owed and the number of invoices that carry a balance.
@@ -450,8 +754,7 @@ final AutoDisposeFutureProviderFamily<SalesUncollectedTotals?,
         return null;
       }
 
-      final double total =
-          (row['uncollected_total'] as num?)?.toDouble() ?? 0;
+      final double total = (row['uncollected_total'] as num?)?.toDouble() ?? 0;
       final int count = (row['invoices_with_due'] as num?)?.toInt() ?? 0;
       return SalesUncollectedTotals(total: total, count: count);
     } on Object catch (error, stackTrace) {

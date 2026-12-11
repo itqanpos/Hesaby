@@ -15,7 +15,12 @@ import '../providers/sales_providers.dart';
 /// Numbers are rendered with [AppFormatters] so they always use Latin
 /// digits, even when the locale would otherwise default to Arabic-Indic.
 class SalesKpiRow extends StatelessWidget {
-  const SalesKpiRow({super.key, required this.sales, this.serverUncollected});
+  const SalesKpiRow({
+    super.key,
+    required this.sales,
+    this.serverUncollected,
+    this.serverDayMonth,
+  });
 
   final List<Sale> sales;
 
@@ -23,9 +28,17 @@ class SalesKpiRow extends StatelessWidget {
   /// which case the card falls back to summing the loaded list.
   final SalesUncollectedTotals? serverUncollected;
 
+  /// Server-side «اليوم» and «هذا الشهر». Null while the RPC is unavailable,
+  /// in which case both cards fall back to the loaded list.
+  final SalesDayMonthTotals? serverDayMonth;
+
   @override
   Widget build(BuildContext context) {
     final _KpiData data = _KpiData.from(sales);
+    final double todayTotal = serverDayMonth?.todayTotal ?? data.todayTotal;
+    final int todayCount = serverDayMonth?.todayCount ?? data.todayCount;
+    final double monthTotal = serverDayMonth?.monthTotal ?? data.monthTotal;
+    final int monthCount = serverDayMonth?.monthCount ?? data.monthCount;
     final double uncollectedTotal =
         serverUncollected?.total ?? data.uncollectedTotal;
     final int uncollectedCount =
@@ -40,9 +53,8 @@ class SalesKpiRow extends StatelessWidget {
                 icon: Icons.today_outlined,
                 iconColor: const Color(0xFF0F7B6C),
                 label: 'اليوم',
-                value: AppFormatters.money(data.todayTotal),
-                subtitle:
-                    '${AppFormatters.integer(data.todayCount)} فاتورة',
+                value: AppFormatters.money(todayTotal),
+                subtitle: '${AppFormatters.integer(todayCount)} فاتورة',
               ),
             ),
             const SizedBox(width: 8),
@@ -51,9 +63,8 @@ class SalesKpiRow extends StatelessWidget {
                 icon: Icons.calendar_month_outlined,
                 iconColor: const Color(0xFF0288D1),
                 label: 'هذا الشهر',
-                value: AppFormatters.money(data.monthTotal),
-                subtitle:
-                    '${AppFormatters.integer(data.monthCount)} فاتورة',
+                value: AppFormatters.money(monthTotal),
+                subtitle: '${AppFormatters.integer(monthCount)} فاتورة',
               ),
             ),
           ],
@@ -67,8 +78,7 @@ class SalesKpiRow extends StatelessWidget {
                 iconColor: const Color(0xFFE65100),
                 label: 'غير محصَّل',
                 value: AppFormatters.money(uncollectedTotal),
-                subtitle:
-                    '${AppFormatters.integer(uncollectedCount)} فاتورة',
+                subtitle: '${AppFormatters.integer(uncollectedCount)} فاتورة',
                 emphasize: uncollectedTotal > 0,
               ),
             ),

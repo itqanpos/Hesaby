@@ -148,8 +148,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         return;
       }
 
-      final List<Product> products =
-          await ref.read(productsProvider.future);
+      final List<Product> products = await ref.read(productsProvider.future);
       final List<Unit> units = await ref.read(unitsProvider.future);
       if (!mounted) return;
 
@@ -194,8 +193,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         return;
       }
 
-      final List<Product> products =
-          await ref.read(productsProvider.future);
+      final List<Product> products = await ref.read(productsProvider.future);
       final List<Unit> units = await ref.read(unitsProvider.future);
       if (!mounted) return;
 
@@ -236,8 +234,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final CompanyContextState contextState =
-        ref.watch(companyContextProvider);
+    final CompanyContextState contextState = ref.watch(companyContextProvider);
     final String? branchId = contextState.currentBranch?.id;
 
     final AsyncValue<List<Sale>> salesAsync = ref.watch(salesProvider);
@@ -248,8 +245,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       authProvider.select((AuthState state) => state.session?.userId),
     );
 
-    final bool anyLoading =
-        salesAsync.isLoading || customersAsync.isLoading;
+    final bool anyLoading = salesAsync.isLoading || customersAsync.isLoading;
     final Object? firstError = salesAsync.error ?? customersAsync.error;
 
     return AppShell(
@@ -257,7 +253,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         title: const Text('فواتير البيع'),
         actions: <Widget>[
           const PendingOperationsBadge(),
-
           IconButton(
             tooltip: 'بيع جديد (نقطة البيع)',
             onPressed: anyLoading || firstError != null || branchId == null
@@ -296,9 +291,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           final List<Customer> customers =
               customersAsync.value ?? const <Customer>[];
 
-          final List<Sale> realSales = allSales
-              .where((Sale s) => !s.isDraft)
-              .toList(growable: false);
+          final List<Sale> realSales =
+              allSales.where((Sale s) => !s.isDraft).toList(growable: false);
 
           final Map<String, String> customerNames = <String, String>{
             for (final Customer c in customers) c.id: c.name,
@@ -315,6 +309,16 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 padding: const EdgeInsets.only(top: 8, bottom: 8),
                 child: SalesKpiRow(
                   sales: realSales,
+                  serverDayMonth: ref
+                      .watch(
+                        salesDayMonthTotalsProvider(
+                          SalesDayMonthArgs(
+                            companyId: contextState.currentCompany?.id ?? '',
+                            branchId: branchId,
+                          ),
+                        ),
+                      )
+                      .valueOrNull,
                   serverUncollected: ref
                       .watch(
                         salesUncollectedTotalsProvider(
@@ -330,7 +334,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       .valueOrNull,
                 ),
               ),
-
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
@@ -362,7 +365,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   ],
                 ),
               ),
-
               if (_filter.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -371,7 +373,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                     onClearAll: _clearAllFilters,
                   ),
                 ),
-
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: _refresh,
@@ -397,8 +398,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                           child: AppEmptyView(
                             icon: Icons.search_off_outlined,
                             title: 'لا نتائج',
-                            message:
-                                'لم تُطابق أي فاتورة الفلاتر المحددة.',
+                            message: 'لم تُطابق أي فاتورة الفلاتر المحددة.',
                             action: _hasActiveFilters
                                 ? AppButton(
                                     label: 'مسح الفلاتر',
@@ -413,22 +413,19 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       // القايمة بتيجي على دفعات من السيرفر، فلو وصلنا لآخر
                       // الدفعة بنقول للمستخدم إن فيه أقدم منها ونخليه يطلبها،
                       // بدل ما الفواتير القديمة تختفي من غير ما حد يعرف.
-                      final int pageLimit =
-                          ref.watch(salesListLimitProvider);
+                      final int pageLimit = ref.watch(salesListLimitProvider);
                       final bool hasMore = realSales.length >= pageLimit;
                       return ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 24),
                         itemCount: filtered.length + (hasMore ? 1 : 0),
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: 8),
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (BuildContext context, int index) {
                           if (index >= filtered.length) {
                             return _LoadMoreSalesButton(
                               loading: salesAsync.isLoading,
-                              onPressed: () => ref
-                                  .read(salesProvider.notifier)
-                                  .loadMore(),
+                              onPressed: () =>
+                                  ref.read(salesProvider.notifier).loadMore(),
                             );
                           }
                           final Sale sale = filtered[index];
@@ -988,8 +985,7 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
       SalesFailureType.unauthorized =>
         'انتهت صلاحية الجلسة أو لا تملك صلاحية. يرجى تسجيل الدخول مجددًا.',
-      SalesFailureType.notFound =>
-        'الفاتورة المطلوبة غير موجودة أو تم حذفها.',
+      SalesFailureType.notFound => 'الفاتورة المطلوبة غير موجودة أو تم حذفها.',
       SalesFailureType.invalidStatusTransition =>
         'لا يمكن إجراء هذه العملية على الفاتورة في حالتها الحالية.',
       SalesFailureType.emptySale =>
@@ -1000,20 +996,18 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'العميل المختار غير متاح. يرجى إعادة اختياره.',
       SalesFailureType.branchNotFound =>
         'الفرع المختار غير متاح. يرجى إعادة اختياره.',
-      SalesFailureType.productNotFound =>
-        'أحد المنتجات المختارة غير متاح.',
-      SalesFailureType.unitNotFound =>
-        'إحدى الوحدات المختارة غير متاحة.',
+      SalesFailureType.productNotFound => 'أحد المنتجات المختارة غير متاح.',
+      SalesFailureType.unitNotFound => 'إحدى الوحدات المختارة غير متاحة.',
       SalesFailureType.insufficientStock =>
         'الرصيد غير كافٍ. لا يمكن إتمام الفاتورة.',
       SalesFailureType.invalidPayment =>
         'المبلغ المدفوع أكبر من إجمالي الفاتورة.',
       SalesFailureType.shiftRequired =>
-          'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
+        'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       SalesFailureType.shiftPreviousDayOpen =>
-          'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
+        'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
       SalesFailureType.refreshFailed =>
-          'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
+        'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       SalesFailureType.unknown =>
