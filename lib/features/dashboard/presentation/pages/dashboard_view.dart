@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../data/services/dashboard_pdf_builder.dart';
 import '../../domain/entities/dashboard_models.dart';
@@ -200,13 +201,16 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 }
 
 /// شريط المؤشرات الخمسة في صندوق واحد بفواصل رفيعة.
-class _KpiStrip extends StatelessWidget {
+class _KpiStrip extends ConsumerWidget {
   const _KpiStrip({required this.snapshot});
 
   final DashboardSnapshot snapshot;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool showReceivables = ref.watch(canSeeReceivablesProvider);
+    // A failed or pending report is shown as unknown, not as zero.
+    final bool receivablesKnown = ref.watch(receivablesProvider).hasValue;
     final double? change = snapshot.salesChangeRatio;
     final int invoiceChange = snapshot.invoiceChange;
     final DrawerSummary? drawer = snapshot.drawer;
@@ -253,14 +257,19 @@ class _KpiStrip extends StatelessWidget {
         deltaTone: snapshot.outOfStockCount > 0 ? 'down' : 'flat',
         vs: 'أقل من الحد الأدنى',
       ),
-      DashKpiTile(
-        label: 'مستحق العملاء',
-        value: AppFormatters.moneyPlain(snapshot.receivables),
-        unit: 'ج.م',
-        delta: '${snapshot.receivablesCustomers}',
-        deltaTone: 'flat',
-        vs: 'عميل عليهم مستحقات',
-      ),
+      // Money owed by customers is not a cashier's business: only owner,
+      // admin and manager see it.
+      if (showReceivables)
+        DashKpiTile(
+          label: 'مستحق العملاء',
+          value: receivablesKnown
+              ? AppFormatters.moneyPlain(snapshot.receivables)
+              : '—',
+          unit: receivablesKnown ? 'ج.م' : '',
+          delta: receivablesKnown ? '${snapshot.receivablesCustomers}' : '—',
+          deltaTone: 'flat',
+          vs: receivablesKnown ? 'عميل عليهم مستحقات' : 'تعذّر تحميل المستحقات',
+        ),
     ];
 
     return Container(

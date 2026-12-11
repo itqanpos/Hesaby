@@ -12,6 +12,7 @@ import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
 
 // ============================================================================
 // KPI grid
@@ -21,10 +22,10 @@ class HomeKpiGrid extends ConsumerWidget {
   const HomeKpiGrid();
 
   static NumberFormat get _money => NumberFormat.currency(
-    locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
-    decimalDigits: 0,
-  );
+        locale: 'en_US',
+        symbol: '${AppFormatters.currencySymbol} ',
+        decimalDigits: 0,
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,6 +47,9 @@ class HomeKpiGrid extends ConsumerWidget {
         (ref.watch(lowStockProvider).valueOrNull ?? const <LowStockItem>[])
             .length;
 
+    // `?? 0` would print a confident zero when the report failed to load or is
+    // still loading. Money owed is either known or unknown, never zero.
+    final bool receivablesKnown = ref.watch(receivablesProvider).hasValue;
     final double receivables =
         ref.watch(receivablesProvider).valueOrNull?.totalBalance ?? 0;
 
@@ -84,22 +88,22 @@ class HomeKpiGrid extends ConsumerWidget {
                 label: 'مخزون منخفض',
                 value: '$lowStockCount',
                 emphasize: lowStockCount > 0,
-                onTap: () =>
-                    context.pushNamed(AppRouter.reportLowStockName),
+                onTap: () => context.pushNamed(AppRouter.reportLowStockName),
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(
-              child: HomeKpiCard(
-                icon: Icons.account_balance_wallet_outlined,
-                color: const Color(0xFFC62828),
-                label: 'مستحق العملاء',
-                value: _money.format(receivables),
-                emphasize: receivables > 0,
-                onTap: () =>
-                    context.pushNamed(AppRouter.reportReceivablesName),
+            if (ref.watch(canSeeReceivablesProvider))
+              Expanded(
+                child: HomeKpiCard(
+                  icon: Icons.account_balance_wallet_outlined,
+                  color: const Color(0xFFC62828),
+                  label: 'مستحق العملاء',
+                  value: receivablesKnown ? _money.format(receivables) : '—',
+                  emphasize: receivablesKnown && receivables > 0,
+                  onTap: () =>
+                      context.pushNamed(AppRouter.reportReceivablesName),
+                ),
               ),
-            ),
           ],
         ),
       ],
@@ -343,8 +347,7 @@ class HomeLowStockSection extends ConsumerWidget {
           return const SizedBox.shrink();
         }
 
-        final List<LowStockItem> top =
-            items.take(5).toList(growable: false);
+        final List<LowStockItem> top = items.take(5).toList(growable: false);
         final bool hasMore = items.length > top.length;
 
         return HomeSectionCard(
@@ -354,8 +357,7 @@ class HomeLowStockSection extends ConsumerWidget {
           trailing: hasMore
               ? HomeSeeAllLink(
                   label: 'عرض الكل',
-                  onTap: () =>
-                      context.pushNamed(AppRouter.reportLowStockName),
+                  onTap: () => context.pushNamed(AppRouter.reportLowStockName),
                 )
               : null,
           child: Column(
@@ -424,15 +426,18 @@ class HomeReceivablesSection extends ConsumerWidget {
   const HomeReceivablesSection();
 
   static NumberFormat get _money => NumberFormat.currency(
-    locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
-    decimalDigits: 0,
-  );
+        locale: 'en_US',
+        symbol: '${AppFormatters.currencySymbol} ',
+        decimalDigits: 0,
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<ReceivablesReport> async =
-        ref.watch(receivablesProvider);
+    // The list of who owes what is restricted to owner/admin/manager.
+    if (!ref.watch(canSeeReceivablesProvider)) {
+      return const SizedBox.shrink();
+    }
+    final AsyncValue<ReceivablesReport> async = ref.watch(receivablesProvider);
 
     return async.when(
       loading: () => const SizedBox.shrink(),

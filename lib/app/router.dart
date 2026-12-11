@@ -24,6 +24,7 @@ import '../features/custody/presentation/pages/my_custody_page.dart';
 import '../features/custody/presentation/pages/custody_requests_page.dart';
 import '../features/employees/presentation/pages/advances_page.dart';
 import '../features/employees/presentation/pages/employees_page.dart';
+import '../features/companies/domain/entities/member_permission.dart';
 import '../shared/widgets/role_gate.dart';
 import '../features/employees/presentation/pages/salaries_page.dart';
 import '../features/expenses/presentation/pages/expenses_page.dart';
@@ -438,17 +439,25 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         builder: (BuildContext context, GoRouterState state) =>
             const TargetsPage(),
       ),
+      // السلف والرواتب بيتقفلوا بالصلاحية مش بالدور: الكارت في الإعدادات
+      // بيختفي، والصفحة نفسها لازم ترفض كمان لو حد فتحها بالرابط.
       GoRoute(
         path: AppRouter.advancesPath,
         name: AppRouter.advancesName,
-        builder: (BuildContext context, GoRouterState state) =>
-            const AdvancesPage(),
+        builder: (BuildContext context, GoRouterState state) => const PermissionGate(
+          permission: MemberPermission.payrollView,
+          title: 'السلف',
+          child: AdvancesPage(),
+        ),
       ),
       GoRoute(
         path: AppRouter.salariesPath,
         name: AppRouter.salariesName,
-        builder: (BuildContext context, GoRouterState state) =>
-            const SalariesPage(),
+        builder: (BuildContext context, GoRouterState state) => const PermissionGate(
+          permission: MemberPermission.payrollView,
+          title: 'الرواتب',
+          child: SalariesPage(),
+        ),
       ),
       GoRoute(
         path: AppRouter.expensesPath,

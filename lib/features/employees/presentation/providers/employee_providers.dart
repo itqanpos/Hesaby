@@ -5,7 +5,11 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/domain/entities/company_member.dart';
+import '../../../companies/domain/entities/member_permission.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
+import '../../../../core/utils/logger.dart';
 import '../../data/datasources/employee_remote_datasource.dart';
 import '../../data/repositories/employee_repository_impl.dart';
 import '../../domain/entities/employee.dart';
@@ -149,6 +153,29 @@ class EmployeesNotifier extends AsyncNotifier<List<Employee>> {
               password: password,
               role: role,
             );
+
+    // A member is created with every permission by default (deny-list model).
+    // Give a cashier the restricted starting set so a fresh login cannot reach
+    // payroll, member management or company settings. Best effort: the login
+    // itself is already provisioned, so a failure here must not fail it.
+    final String? memberId = updated.companyMemberId;
+    if (role == MemberRole.cashier && memberId != null) {
+      try {
+        await ref.read(membersRepositoryProvider).updateMember(
+              memberId: memberId,
+              deniedPermissions: MemberPermission.cashierDefaults,
+            );
+      } on Object catch (error) {
+        // Not silent: a cashier that keeps every permission is a real hole, so
+        // it is logged as an error, not a warning.
+        AppLogger.error(
+          'تم إنشاء الدخول لكن تعذّر ضبط صلاحيات الكاشير الافتراضية: $error',
+          error,
+          StackTrace.current,
+        );
+      }
+    }
+
     await refresh();
     return updated;
   }

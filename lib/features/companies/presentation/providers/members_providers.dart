@@ -163,6 +163,30 @@ final hasPermissionProvider = Provider.family<bool, String>((ref, String code) {
   return member.hasPermission(code);
 });
 
+/// Whether the current member may see money owed by customers: the
+/// receivables card on the dashboard and home screen, and the debt report.
+///
+/// Owner, admin and manager only — a cashier has no business reading the
+/// company's whole book of credit. Returns `true` while the membership is
+/// still loading so the card does not flash out and back in.
+final Provider<bool> canSeeReceivablesProvider = Provider<bool>((ref) {
+  final AsyncValue<CompanyMember?> memberAsync =
+      ref.watch(currentMemberProvider);
+  // While loading, show it rather than flash it off and back on. Once loading
+  // is over, an unknown membership means denied: a missing or unreadable
+  // member row must never be read as "allow".
+  if (memberAsync.isLoading) {
+    return true;
+  }
+  final CompanyMember? member = memberAsync.valueOrNull;
+  if (member == null) {
+    return false;
+  }
+  return member.role == MemberRole.owner ||
+      member.role == MemberRole.admin ||
+      member.role == MemberRole.manager;
+});
+
 /// Whether the current permissions are still being loaded. UI can use this
 /// to hide actions during loading rather than flashing them off then on.
 final Provider<bool> permissionsLoadingProvider = Provider<bool>((ref) {
