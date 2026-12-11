@@ -298,16 +298,32 @@ class SalesRemoteDataSource {
   // SALES
   // ===========================================================================
 
+  /// One page of invoices, newest first.
+  ///
+  /// The page is a server-side window (`offset` + `limit`), not a growing
+  /// limit: asking for "the first 100, then the next 100" keeps every request
+  /// small, and — unlike a limit that keeps growing — it still works past the
+  /// server's 1000-row response cap.
+  ///
+  /// [search] and the filters are applied by the database, so a search reaches
+  /// invoices that are not on the page the user has loaded.
   Future<List<SaleModel>> listSales(
     String companyId, {
     String? branchId,
     String? status,
+    String? paymentStatus,
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? search,
+    List<String>? customerIds,
     int? limit,
+    int? offset,
   }) async {
     final SupabaseClient client = _requireClient();
 
     final int effectiveLimit =
         (limit == null || limit <= 0) ? defaultLimit : limit;
+    final int from = (offset == null || offset < 0) ? 0 : offset;
 
     var query = client.from('sales').select().eq('company_id', companyId);
 
@@ -317,13 +333,74 @@ class SalesRemoteDataSource {
     if (status != null) {
       query = query.eq('status', status);
     }
+    if (paymentStatus != null) {
+      query = query.eq('payment_status', paymentStatus);
+    }
+    if (fromDate != null) {
+      query = query.gte('sale_date', _formatTimestamp(fromDate));
+    }
+    if (toDate != null) {
+      query = query.lte('sale_date', _formatTimestamp(toDate));
+    }
+
+    final String needle = sanitizeSearch(search);
+    if (needle.isNotEmpty) {
+      final List<String> ids = customerIds ?? const <String>[];
+      if (ids.isEmpty) {
+        query = query.ilike('invoice_number', '%$needle%');
+      } else {
+        // Invoice number OR one of the customers whose name matched.
+        query = query.or(
+          'invoice_number.ilike.%$needle%,'
+          'customer_id.in.(${ids.join(',')})',
+        );
+      }
+    }
 
     final List<Map<String, dynamic>> rows = await query
         .order('sale_date', ascending: false)
         .order('created_at', ascending: false)
-        .limit(effectiveLimit);
+        .range(from, from + effectiveLimit - 1);
 
     return rows.map(SaleModel.fromMap).toList(growable: false);
+  }
+
+  /// Strips the characters that would break a PostgREST filter expression and
+  /// the LIKE wildcards, so what the user typed is matched literally.
+  static String sanitizeSearch(String? raw) {
+    if (raw == null) return '';
+    return raw
+        .replaceAll('%', '')
+        .replaceAll('_', '')
+        .replaceAll(',', ' ')
+        .replaceAll('(', ' ')
+        .replaceAll(')', ' ')
+        .replaceAll('*', '')
+        .trim();
+  }
+
+  /// Customer ids whose name matches [search], for the invoice search that
+  /// matches on the customer name as well as the invoice number.
+  Future<List<String>> customerIdsMatchingName(
+    String companyId,
+    String search, {
+    int limit = 100,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    final String needle = sanitizeSearch(search);
+    if (needle.isEmpty) return const <String>[];
+
+    final List<Map<String, dynamic>> rows = await client
+        .from('customers')
+        .select('id')
+        .eq('company_id', companyId)
+        .ilike('name', '%$needle%')
+        .limit(limit);
+
+    return <String>[
+      for (final Map<String, dynamic> row in rows)
+        if (row['id'] is String) row['id'] as String,
+    ];
   }
 
   Future<List<SaleModel>> listCustomerSales(

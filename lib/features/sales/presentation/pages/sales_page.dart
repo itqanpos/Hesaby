@@ -1,5 +1,7 @@
 // lib/features/sales/presentation/pages/sales_page.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,8 +47,12 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   final Set<String> _printingIds = <String>{};
   final Set<String> _sharingIds = <String>{};
 
+  /// الكتابة في خانة البحث بتتبعت للسيرفر بعد وقفة قصيرة، مش مع كل حرف.
+  Timer? _searchDebounce;
+
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -63,6 +69,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       return;
     }
     setState(() => _filter = result);
+    await _applyQuery();
   }
 
   void _clearAllFilters() {
@@ -71,6 +78,33 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       _searchQuery = '';
       _filter = const SalesFilter();
     });
+    _applyQuery();
+  }
+
+  /// الكتابة في البحث: الفلترة المحلية بتحصل فورًا للشكل، والسؤال الحقيقي
+  /// للسيرفر بعد ما المستخدم يبطّل يكتب.
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(
+      const Duration(milliseconds: 400),
+      () => _applyQuery(),
+    );
+  }
+
+  /// البحث والفلاتر بتتنفّذ على السيرفر، فبتلاقي فواتير مش محمّلة على الشاشة.
+  Future<void> _applyQuery() async {
+    if (!mounted) return;
+    _searchDebounce?.cancel();
+    await ref.read(salesProvider.notifier).applyQuery(
+          SalesListQuery(
+            search: _searchQuery.trim(),
+            status: _filter.status,
+            payment: _filter.payment,
+            fromDate: _filter.fromDate,
+            toDate: _filter.toDate,
+          ),
+        );
   }
 
   Future<void> _refresh() async {
@@ -333,10 +367,10 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                                 onPressed: () {
                                   _searchController.clear();
                                   setState(() => _searchQuery = '');
+                                  _applyQuery();
                                 },
                               ),
-                        onChanged: (String v) =>
-                            setState(() => _searchQuery = v),
+                        onChanged: _onSearchChanged,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -398,9 +432,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       // القايمة بتيجي على دفعات من السيرفر، فلو وصلنا لآخر
                       // الدفعة بنقول للمستخدم إن فيه أقدم منها ونخليه يطلبها،
                       // بدل ما الفواتير القديمة تختفي من غير ما حد يعرف.
-                      final int pageLimit =
-                          ref.watch(salesListLimitProvider);
-                      final bool hasMore = realSales.length >= pageLimit;
+                      final bool hasMore = ref.watch(salesHasMoreProvider);
                       return ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 24),

@@ -26,14 +26,36 @@ class SalesRepositoryImpl implements SalesRepository {
     String companyId, {
     String? branchId,
     String? status,
+    String? paymentStatus,
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? search,
     int? limit,
+    int? offset,
   }) async {
     try {
+      // A name search needs the matching customer ids first: the invoice table
+      // only carries `customer_id`.
+      final String needle =
+          SalesRemoteDataSource.sanitizeSearch(search);
+      final List<String> customerIds = needle.isEmpty
+          ? const <String>[]
+          : await _remoteDataSource.customerIdsMatchingName(
+              companyId,
+              needle,
+            );
+
       final List<SaleModel> models = await _remoteDataSource.listSales(
         companyId,
         branchId: branchId,
         status: status,
+        paymentStatus: paymentStatus,
+        fromDate: fromDate,
+        toDate: toDate,
+        search: needle.isEmpty ? null : needle,
+        customerIds: customerIds,
         limit: limit,
+        offset: offset,
       );
       return models
           .map((SaleModel model) => model.toEntity())

@@ -182,7 +182,12 @@ abstract interface class SalesRepository {
     String companyId, {
     String? branchId,
     String? status,
+    String? paymentStatus,
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? search,
     int? limit,
+    int? offset,
   });
 
   Future<Sale> getSale(String saleId);
