@@ -2,33 +2,41 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../companies/domain/entities/branch.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
-import '../../../reports/presentation/providers/reports_providers.dart';
+import '../../../notifications/presentation/widgets/notifications_bell.dart';
 import '../../domain/entities/dashboard_models.dart';
 import '../providers/dashboard_providers.dart';
 
-/// ألوان الشاشة: نفس توكِنز الهوية، وأي لون جديد بيتعرّف هنا مرة واحدة.
+/// ألوان وحدود الشاشة — مطابقة لمتغيّرات التصميم.
 abstract final class DashColors {
-  static const Color border = Color(0xFFE3E8E7);
-  static const Color muted = Color(0xFF6B7B78);
-  static const Color softBackground = Color(0xFFF7F9F9);
+  static const Color border = Color(0xFFE2E8E7);
+  static const Color lineSoft = Color(0xFFEEF2F1);
+  static const Color muted = Color(0xFF5F716E);
+  static const Color mutedSoft = Color(0xFF8A9A97);
+  static const Color text = Color(0xFF12211F);
+  static const Color softBackground = Color(0xFFF5F7F7);
+  static const Color brandSoft = Color(0xFFE8F3F1);
+  static const Color greenSoft = Color(0xFFE9F4EA);
+  static const Color amberSoft = Color(0xFFFFF4E5);
+  static const Color redSoft = Color(0xFFFBEAEA);
   static const Color purple = Color(0xFF6D5BD0);
   static const Color instapay = Color(0xFFED6C02);
 }
 
-/// كارت أبيض بحد رفيع وظل خفيف: الوحدة الأساسية في الشاشة.
+/// نص مبلغ بدون رمز العملة.
+String dashMoney(double value) => AppFormatters.money(value);
+
+/// كارت أبيض بحد رفيع — الوحدة الأساسية في الشاشة.
 class DashCard extends StatelessWidget {
-  const DashCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(14),
-  });
+  const DashCard({super.key, required this.child, this.padding = const EdgeInsets.all(10)});
 
   final Widget child;
   final EdgeInsets padding;
@@ -36,161 +44,484 @@ class DashCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: DashColors.border),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(color: Color(0x0A000000), blurRadius: 6, offset: Offset(0, 2)),
-        ],
       ),
-      child: child,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: padding, child: child),
     );
   }
 }
 
-/// عنوان كارت: أيقونة صغيرة + نص، وعلى الشمال حاجة اختيارية.
-class DashCardTitle extends StatelessWidget {
-  const DashCardTitle({
-    super.key,
-    required this.title,
-    this.icon,
-    this.trailing,
-  });
+/// ترويسة كارت: عنوان + اختياري عنصر على الشمال.
+class DashCardHeader extends StatelessWidget {
+  const DashCardHeader({super.key, required this.title, this.sub, this.trailing});
 
   final String title;
-  final IconData? icon;
+  final String? sub;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        if (icon != null) ...<Widget>[
-          Icon(icon, size: 15, color: DashColors.muted),
-          const SizedBox(width: 6),
-        ],
-        Expanded(
-          child: Text(
+    return Container(
+      height: 33,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: DashColors.lineSoft)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Text(
             title,
             style: const TextStyle(
-              fontSize: 13.5,
+              fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1D2A28),
+              color: DashColors.text,
             ),
           ),
-        ),
-        if (trailing != null) trailing!,
-      ],
+          if (sub != null) ...<Widget>[
+            const SizedBox(width: 6),
+            Text(sub!, style: const TextStyle(fontSize: 10, color: DashColors.mutedSoft)),
+          ],
+          const Spacer(),
+          if (trailing != null) trailing!,
+        ],
+      ),
     );
   }
 }
 
-/// سطر فرعي تحت الرقم: سهم اتجاه + نص + لون.
-class DashTrend extends StatelessWidget {
-  const DashTrend({
-    super.key,
-    required this.text,
-    this.color = DashColors.muted,
-    this.icon,
-  });
+/// شريحة صغيرة للفرق (أخضر/أحمر/رمادي).
+class DashDelta extends StatelessWidget {
+  const DashDelta({super.key, required this.text, required this.tone});
 
   final String text;
-  final Color color;
-  final IconData? icon;
+  final String tone; // up | down | flat
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        if (icon != null) ...<Widget>[
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 3),
-        ],
-        Flexible(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
-          ),
+    final (Color bg, Color fg) = switch (tone) {
+      'up' => (DashColors.greenSoft, AppColors.success),
+      'down' => (DashColors.redSoft, AppColors.danger),
+      _ => (const Color(0xFFF0F3F2), DashColors.muted),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(5)),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: fg,
+          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
         ),
-      ],
+      ),
     );
   }
 }
 
-/// مؤشر واحد من الخمسة.
-class DashKpiCard extends StatelessWidget {
-  const DashKpiCard({
+/// بادج حالة الفاتورة.
+class DashPill extends StatelessWidget {
+  const DashPill({super.key, required this.text, required this.tone});
+
+  final String text;
+  final String tone; // ok | warn | bad | info | flat
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color bg, Color fg) = switch (tone) {
+      'ok' => (DashColors.greenSoft, AppColors.success),
+      'warn' => (DashColors.amberSoft, const Color(0xFFB35C00)),
+      'bad' => (DashColors.redSoft, const Color(0xFFC62828)),
+      'info' => (DashColors.brandSoft, const Color(0xFF0B5D52)),
+      _ => (const Color(0xFFF0F3F2), DashColors.muted),
+    };
+    return Container(
+      height: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: fg),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// سباركلاين صغير جوه كارت المؤشر.
+class DashSparkline extends StatelessWidget {
+  const DashSparkline({super.key, required this.values, this.color = AppColors.brandPrimary});
+
+  final List<double> values;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 54,
+      height: 20,
+      child: CustomPaint(painter: _SparkPainter(values: values, color: color)),
+    );
+  }
+}
+
+class _SparkPainter extends CustomPainter {
+  const _SparkPainter({required this.values, required this.color});
+
+  final List<double> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    double min = values.first;
+    double max = values.first;
+    for (final double v in values) {
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    final double span = (max - min) == 0 ? 1 : (max - min);
+    final Path path = Path();
+    for (int i = 0; i < values.length; i++) {
+      final double x = size.width * (i / (values.length - 1));
+      final double y = size.height - ((values[i] - min) / span) * (size.height - 3) - 1.5;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparkPainter oldDelegate) =>
+      oldDelegate.values != values || oldDelegate.color != color;
+}
+
+/// مؤشر واحد في شريط المؤشرات.
+class DashKpiTile extends StatelessWidget {
+  const DashKpiTile({
     super.key,
     required this.label,
     required this.value,
-    required this.icon,
-    required this.color,
-    this.trend,
-    this.onTap,
+    required this.unit,
+    required this.delta,
+    required this.deltaTone,
+    required this.vs,
+    this.spark,
   });
 
   final String label;
   final String value;
+  final String unit;
+  final String delta;
+  final String deltaTone;
+  final String vs;
+  final List<double>? spark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD3E8E4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 10.5, color: DashColors.muted),
+                ),
+              ),
+              if (spark != null) DashSparkline(values: spark!),
+            ],
+          ),
+          const SizedBox(height: 1),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: DashColors.text,
+                    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 3),
+              Text(
+                unit,
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: DashColors.mutedSoft),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: <Widget>[
+              DashDelta(text: delta, tone: deltaTone),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  vs,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 10, color: DashColors.mutedSoft),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// الشريط العلوي: العنوان والفرع والكاشير وآخر تحديث والأزرار.
+class DashboardTopBar extends ConsumerWidget {
+  const DashboardTopBar({
+    super.key,
+    required this.snapshot,
+    required this.onExport,
+    required this.onRefresh,
+    this.exporting = false,
+  });
+
+  final DashboardSnapshot snapshot;
+  final Future<void> Function() onExport;
+  final Future<void> Function() onRefresh;
+  final bool exporting;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DashboardFilter filter = ref.watch(dashboardFilterProvider);
+    final List<Branch> branches = ref.watch(companyContextProvider).branches;
+    final List<CompanyMember> members =
+        ref.watch(membersProvider).valueOrNull ?? const <CompanyMember>[];
+
+    String branchLabel = 'كل الفروع';
+    for (final Branch b in branches) {
+      if (b.id == filter.branchId) {
+        branchLabel = b.name;
+        break;
+      }
+    }
+    String cashierLabel = 'الكل';
+    for (final CompanyMember m in members) {
+      if (m.userId == filter.cashierUserId) {
+        cashierLabel = m.displayName ?? m.email ?? 'مستخدم';
+        break;
+      }
+    }
+
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: DashColors.border),
+      ),
+      child: Row(
+        children: <Widget>[
+          const Text(
+            'لوحة التحكم',
+            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: DashColors.text),
+          ),
+          const SizedBox(width: 10),
+          Container(width: 1, height: 22, color: DashColors.border),
+          const SizedBox(width: 10),
+          _TopBarChip(
+            icon: Icons.storefront_outlined,
+            label: 'الفرع',
+            value: branchLabel,
+            onTap: (BuildContext context) => _pickBranch(context, ref, branches, filter),
+          ),
+          const SizedBox(width: 8),
+          _TopBarChip(
+            icon: Icons.person_outline,
+            label: 'الكاشير',
+            value: cashierLabel,
+            onTap: (BuildContext context) => _pickCashier(context, ref, members, filter),
+          ),
+          const Spacer(),
+          Text(
+            snapshot.updatedAt == null
+                ? ''
+                : 'آخر تحديث ${AppFormatters.time(snapshot.updatedAt!)}',
+            style: const TextStyle(fontSize: 11, color: DashColors.mutedSoft),
+          ),
+          const SizedBox(width: 8),
+          const NotificationsBell(),
+          IconButton(
+            tooltip: 'الإعدادات',
+            iconSize: 17,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.settings_outlined, color: Color(0xFF41534F)),
+            onPressed: () => context.pushNamed(AppRouter.settingsName),
+          ),
+          IconButton(
+            tooltip: 'تحديث',
+            iconSize: 17,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.refresh, color: Color(0xFF41534F)),
+            onPressed: () => onRefresh(),
+          ),
+          const SizedBox(width: 4),
+          OutlinedButton.icon(
+            onPressed: exporting ? null : () => onExport(),
+            icon: exporting
+                ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.ios_share, size: 14),
+            label: const Text('تصدير'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF263633),
+              side: const BorderSide(color: DashColors.border),
+              minimumSize: const Size(0, 29),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(width: 6),
+          FilledButton.icon(
+            onPressed: () => context.pushNamed(AppRouter.posName),
+            icon: const Icon(Icons.point_of_sale, size: 14),
+            label: const Text('نقطة البيع'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.brandPrimary,
+              minimumSize: const Size(0, 29),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickBranch(
+    BuildContext context,
+    WidgetRef ref,
+    List<Branch> branches,
+    DashboardFilter filter,
+  ) async {
+    final String? picked = await showMenu<String?>(
+      context: context,
+      position: RelativeRect.fromLTRB(40, 90, 40, 0),
+      items: <PopupMenuEntry<String?>>[
+        const PopupMenuItem<String?>(value: null, child: Text('كل الفروع')),
+        for (final Branch b in branches)
+          PopupMenuItem<String?>(value: b.id, child: Text(b.name)),
+      ],
+    );
+    if (picked == filter.branchId) return;
+    ref.read(dashboardFilterProvider.notifier).setBranch(picked);
+  }
+
+  Future<void> _pickCashier(
+    BuildContext context,
+    WidgetRef ref,
+    List<CompanyMember> members,
+    DashboardFilter filter,
+  ) async {
+    final String? picked = await showMenu<String?>(
+      context: context,
+      position: RelativeRect.fromLTRB(40, 90, 40, 0),
+      items: <PopupMenuEntry<String?>>[
+        const PopupMenuItem<String?>(value: null, child: Text('كل الكاشيرين')),
+        for (final CompanyMember m in members)
+          if (m.isActive)
+            PopupMenuItem<String?>(
+              value: m.userId,
+              child: Text(m.displayName ?? m.email ?? 'مستخدم'),
+            ),
+      ],
+    );
+    if (picked == filter.cashierUserId) return;
+    ref.read(dashboardFilterProvider.notifier).setCashier(picked);
+  }
+}
+
+class _TopBarChip extends StatelessWidget {
+  const _TopBarChip({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
   final IconData icon;
-  final Color color;
-  final Widget? trend;
-  final VoidCallback? onTap;
+  final String label;
+  final String value;
+  final void Function(BuildContext) onTap;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: DashCard(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      onTap: () => onTap(context),
+      borderRadius: BorderRadius.circular(7),
+      child: Container(
+        height: 27,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(color: DashColors.border),
+        ),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: DashColors.muted,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Icon(icon, size: 14, color: color),
-                ),
-              ],
+            Icon(icon, size: 14, color: const Color(0xFF263633)),
+            const SizedBox(width: 6),
+            Text(label, style: const TextStyle(fontSize: 10, color: DashColors.mutedSoft)),
+            const SizedBox(width: 4),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF263633)),
             ),
-            const SizedBox(height: 8),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF12201E),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            if (trend != null) trend!,
+            const SizedBox(width: 4),
+            const Icon(Icons.expand_more, size: 13, color: DashColors.mutedSoft),
           ],
         ),
       ),
@@ -198,116 +529,81 @@ class DashKpiCard extends StatelessWidget {
   }
 }
 
-/// شريط الفلترة: النافذة الزمنية، الفرع، الكاشير، تصدير، تحديث.
-class DashboardFilterBar extends ConsumerWidget {
-  const DashboardFilterBar({super.key, required this.onExport, this.exporting = false});
+/// شريط الفترة: اليوم/أمس/الأسبوع/الشهر + التاريخ + تنبيه المخزون.
+class DashboardPeriodBar extends ConsumerWidget {
+  const DashboardPeriodBar({super.key, required this.snapshot});
 
-  final Future<void> Function() onExport;
-  final bool exporting;
+  final DashboardSnapshot snapshot;
 
-  static const List<(DashboardPeriodType, String)> _periods =
-      <(DashboardPeriodType, String)>[
+  static const List<(DashboardPeriodType, String)> _periods = <(DashboardPeriodType, String)>[
     (DashboardPeriodType.today, 'اليوم'),
     (DashboardPeriodType.yesterday, 'أمس'),
     (DashboardPeriodType.thisWeek, 'هذا الأسبوع'),
     (DashboardPeriodType.thisMonth, 'هذا الشهر'),
   ];
 
-  Future<void> _refresh(WidgetRef ref) async {
-    ref.invalidate(dashboardDataProvider);
-    ref.invalidate(lowStockProvider);
-    ref.invalidate(receivablesProvider);
-    await ref.read(dashboardDataProvider.future);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final DashboardFilter filter = ref.watch(dashboardFilterProvider);
-    final List<CompanyMember> members =
-        ref.watch(membersProvider).valueOrNull ?? const <CompanyMember>[];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: <Widget>[
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: DashColors.softBackground,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: DashColors.border),
+    return SizedBox(
+      height: 32,
+      child: Row(
+        children: <Widget>[
+          const Text('الفترة', style: TextStyle(fontSize: 11, color: DashColors.mutedSoft)),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: DashColors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (final (DashboardPeriodType type, String label) in _periods)
+                  _PeriodChip(
+                    label: label,
+                    selected: filter.period.type == type,
+                    onTap: () => ref.read(dashboardFilterProvider.notifier).setPeriod(type),
+                  ),
+              ],
+            ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              for (final (DashboardPeriodType type, String label) in _periods)
-                _PeriodChip(
-                  label: label,
-                  selected: filter.period.type == type,
-                  onTap: () => ref
-                      .read(dashboardFilterProvider.notifier)
-                      .setPeriod(type),
+          const SizedBox(width: 10),
+          Text(
+            _dateLabel(snapshot.period),
+            style: const TextStyle(fontSize: 11, color: DashColors.mutedSoft),
+          ),
+          const Spacer(),
+          if (snapshot.lowStockCount > 0)
+            Row(
+              children: <Widget>[
+                const Icon(Icons.warning_amber_rounded, size: 13, color: Color(0xFFB35C00)),
+                const SizedBox(width: 5),
+                Text(
+                  '${snapshot.lowStockCount} صنف تحت الحد الأدنى',
+                  style: const TextStyle(fontSize: 11, color: DashColors.mutedSoft),
                 ),
-            ],
-          ),
-        ),
-        _FilterDropdown<String?>(
-          icon: Icons.person_outline,
-          value: filter.cashierUserId,
-          items: <(String?, String)>[
-            (null, 'كل الكاشيرين'),
-            for (final CompanyMember m in members)
-              if (m.isActive) (m.userId, m.displayName ?? m.email ?? 'مستخدم'),
-          ],
-          onChanged: (String? value) =>
-              ref.read(dashboardFilterProvider.notifier).setCashier(value),
-        ),
-        OutlinedButton.icon(
-          onPressed: exporting ? null : () => onExport(),
-          icon: exporting
-              ? const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.ios_share, size: 16),
-          label: const Text('تصدير'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF1D2A28),
-            side: const BorderSide(color: DashColors.border),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            textStyle: Theme.of(context)
-                .textTheme
-                .labelLarge
-                ?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
-          ),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => _refresh(ref),
-          icon: const Icon(Icons.refresh, size: 16),
-          label: const Text('تحديث'),
-          style: OutlinedButton.styleFrom(
-            backgroundColor: AppColors.brandPrimary,
-            foregroundColor: Colors.white,
-            side: BorderSide.none,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            textStyle: Theme.of(context)
-                .textTheme
-                .labelLarge
-                ?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ],
+              ],
+            ),
+        ],
+      ),
     );
+  }
+
+  String _dateLabel(DashboardPeriod period) {
+    const List<String> months = <String>[
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+    ];
+    final DateTime now = DateTime.now();
+    return '${now.day} ${months[now.month - 1]} ${now.year}';
   }
 }
 
 class _PeriodChip extends StatelessWidget {
-  const _PeriodChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+  const _PeriodChip({required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -317,19 +613,21 @@ class _PeriodChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(7),
+      borderRadius: BorderRadius.circular(6),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        height: 23,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? AppColors.brandPrimary : Colors.transparent,
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? Colors.white : const Color(0xFF44514F),
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : DashColors.muted,
           ),
         ),
       ),
@@ -337,53 +635,108 @@ class _PeriodChip extends StatelessWidget {
   }
 }
 
-class _FilterDropdown<T> extends StatelessWidget {
-  const _FilterDropdown({
-    required this.icon,
-    required this.value,
-    required this.items,
-    required this.onChanged,
-  });
+/// كارت ملخص الوردية.
+class DashShiftCard extends StatelessWidget {
+  const DashShiftCard({super.key, required this.drawer, required this.compact});
 
-  final IconData icon;
-  final T value;
-  final List<(T, String)> items;
-  final ValueChanged<T> onChanged;
+  final DrawerSummary? drawer;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: DashColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    final DrawerSummary? d = drawer;
+    if (d == null) {
+      return const DashCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DashCardHeader(title: 'ملخص الوردية'),
+            Expanded(
+              child: Center(
+                child: Text(
+                  'مفيش وردية مفتوحة دلوقتي',
+                  style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return DashCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Icon(icon, size: 15, color: DashColors.muted),
-          const SizedBox(width: 6),
-          DropdownButtonHideUnderline(
-            child: DropdownButton<T>(
-              value: value,
-              isDense: true,
-              borderRadius: BorderRadius.circular(10),
-              icon: const Icon(Icons.expand_more, size: 16),
-              style: DefaultTextStyle.of(context).style.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1D2A28),
+          DashCardHeader(
+            title: 'ملخص الوردية',
+            trailing: DashPill(
+              text: d.isOpen ? 'مفتوحة' : 'مقفولة',
+              tone: d.isOpen ? 'ok' : 'flat',
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _ShiftRow(label: 'بدأت', value: AppFormatters.time(d.openedAt)),
+                _ShiftRow(label: 'الكاشير', value: d.cashierName),
+                _ShiftRow(label: 'نقدية افتتاحية', value: dashMoney(d.openingBalance)),
+                _ShiftRow(label: 'مبيعات نقدية', value: dashMoney(d.cashIn)),
+                _ShiftRow(
+                  label: 'مرتجعات نقدية',
+                  value: '-${dashMoney(d.cashOut)}',
+                  color: const Color(0xFFC62828),
+                ),
+                _ShiftRow(
+                  label: 'المتوقع في الدرج',
+                  value: dashMoney(d.expected),
+                  highlight: true,
+                ),
+                if (!compact)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: _Tile(
+                            value: '${d.invoiceCount}',
+                            label: 'فواتير الوردية',
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: _Tile(
+                            value: dashMoney(d.averageInvoice),
+                            label: 'متوسط الفاتورة',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-              items: <DropdownMenuItem<T>>[
-                for (final (T v, String label) in items)
-                  DropdownMenuItem<T>(value: v, child: Text(label)),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: DashColors.lineSoft)),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      _MiniButton(
+                        label: 'تقرير الخزنة',
+                        onTap: () => context.push(AppRouter.cashRegisterPath),
+                      ),
+                      const SizedBox(width: 6),
+                      _MiniButton(
+                        label: 'شاشة الخزنة',
+                        onTap: () => context.push(AppRouter.cashRegisterPath),
+                      ),
+                    ],
+                  ),
+                ),
               ],
-              onChanged: (T? v) {
-                if (v == value) return;
-                onChanged(v as T);
-              },
             ),
           ),
         ],
@@ -392,61 +745,318 @@ class _FilterDropdown<T> extends StatelessWidget {
   }
 }
 
-/// تنسيق مبلغ مضغوط للمخططات والجداول.
-String dashMoney(double value) => AppFormatters.money(value);
+class _ShiftRow extends StatelessWidget {
+  const _ShiftRow({
+    required this.label,
+    required this.value,
+    this.color,
+    this.highlight = false,
+  });
 
-/// زر الفرع الصغير اللي بيقعد في الشريط الرفيع فوق اللوحة.
-class DashboardBranchButton extends ConsumerWidget {
-  const DashboardBranchButton({super.key});
+  final String label;
+  final String value;
+  final Color? color;
+  final bool highlight;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final DashboardFilter filter = ref.watch(dashboardFilterProvider);
-    final List<Branch> branches = ref.watch(companyContextProvider).branches;
-
-    return Tooltip(
-      message: 'تغيير الفرع',
+  Widget build(BuildContext context) {
+    return Expanded(
       child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: AppColors.lightSurface,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: DashColors.border),
+          color: highlight ? DashColors.brandSoft : null,
+          border: const Border(bottom: BorderSide(color: DashColors.lineSoft)),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Icon(Icons.storefront_outlined,
-                size: 15, color: DashColors.muted),
-            const SizedBox(width: 5),
-            DropdownButtonHideUnderline(
-              child: DropdownButton<String?>(
-                value: filter.branchId,
-                isDense: true,
-                borderRadius: BorderRadius.circular(10),
-                icon: const Icon(Icons.expand_more, size: 15),
-                style: DefaultTextStyle.of(context).style.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1D2A28),
-                    ),
-                items: <DropdownMenuItem<String?>>[
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('كل الفروع'),
-                  ),
-                  for (final Branch b in branches)
-                    DropdownMenuItem<String?>(value: b.id, child: Text(b.name)),
-                ],
-                onChanged: (String? value) {
-                  if (value == filter.branchId) return;
-                  ref.read(dashboardFilterProvider.notifier).setBranch(value);
-                },
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: highlight ? const Color(0xFF0B5D52) : DashColors.muted,
+                fontWeight: highlight ? FontWeight.w700 : FontWeight.w400,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: highlight ? 13 : 11.5,
+                fontWeight: FontWeight.w700,
+                color: color ?? (highlight ? const Color(0xFF0B5D52) : DashColors.text),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFBFCFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: DashColors.lineSoft),
+      ),
+      child: Column(
+        children: <Widget>[
+          Text(
+            value,
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: DashColors.text),
+          ),
+          Text(label, style: const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft)),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniButton extends StatelessWidget {
+  const _MiniButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          height: 23,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: DashColors.border),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF3A4B48)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// كارت «أفضل 5 أصناف».
+class DashTopProducts extends StatelessWidget {
+  const DashTopProducts({super.key, required this.products, required this.totalRevenue});
+
+  final List<TopProductRow> products;
+  final double totalRevenue;
+
+  @override
+  Widget build(BuildContext context) {
+    if (products.isEmpty) {
+      return const DashCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DashCardHeader(title: 'أفضل 5 أصناف', sub: 'بالإيراد'),
+            Expanded(
+              child: Center(
+                child: Text(
+                  'مفيش أصناف مبيعة في الفترة',
+                  style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final double top = products.first.revenue;
+    return DashCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const DashCardHeader(title: 'أفضل 5 أصناف', sub: 'بالإيراد'),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+              child: Column(
+                children: <Widget>[
+                  for (final TopProductRow p in products)
+                    Expanded(
+                      child: _ProductBar(
+                        row: p,
+                        ratio: top <= 0 ? 0 : p.revenue / top,
+                        share: totalRevenue <= 0 ? 0 : p.revenue / totalRevenue,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProductBar extends StatelessWidget {
+  const _ProductBar({required this.row, required this.ratio, required this.share});
+
+  final TopProductRow row;
+  final double ratio;
+  final double share;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  row.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF2A3A37)),
+                ),
+              ),
+              Text(
+                AppFormatters.moneyPlain(row.revenue),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1B2B28),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${AppFormatters.integer(row.quantity.round())} · ${(share * 100).round()}%',
+                style: const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: ratio.isFinite ? ratio.clamp(0.0, 1.0) : 0,
+              minHeight: 6,
+              backgroundColor: DashColors.lineSoft,
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.brandPrimary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// كارت «مخزون منخفض».
+class DashLowStockList extends StatelessWidget {
+  const DashLowStockList({super.key, required this.items, required this.total});
+
+  final List<LowStockRow> items;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return const DashCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DashCardHeader(title: 'مخزون منخفض'),
+            Expanded(
+              child: Center(
+                child: Text(
+                  'كل الأصناف فوق الحد الأدنى',
+                  style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return DashCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          DashCardHeader(
+            title: 'مخزون منخفض',
+            trailing: Text(
+              '$total صنف',
+              style: const TextStyle(fontSize: 10.5, color: DashColors.mutedSoft),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: items.length,
+              itemBuilder: (BuildContext context, int i) => _LowStockRowView(row: items[i]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LowStockRowView extends StatelessWidget {
+  const _LowStockRowView({required this.row});
+
+  final LowStockRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  row.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: DashColors.text),
+                ),
+              ),
+              Text(
+                '${AppFormatters.integer(row.quantity.round())} / ${AppFormatters.integer(row.minStock.round())}',
+                style: const TextStyle(fontSize: 10.5, color: DashColors.muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              value: row.ratio.clamp(0.0, 1.0),
+              minHeight: 3,
+              backgroundColor: DashColors.lineSoft,
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.warning),
+            ),
+          ),
+        ],
       ),
     );
   }

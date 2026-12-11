@@ -26,6 +26,7 @@ class AppShell extends ConsumerWidget {
     this.constrainContentWidth = true,
     this.resizeToAvoidBottomInset = true,
     this.includeNavigation = true,
+    this.hideAppBar = false,
   });
 
   final Widget body;
@@ -37,6 +38,10 @@ class AppShell extends ConsumerWidget {
   final bool constrainContentWidth;
   final bool resizeToAvoidBottomInset;
   final bool includeNavigation;
+
+  /// يخفي شريط التطبيق ويسيب التنقّل الجانبي شغّال — بتستخدمه شاشة اللوحة
+  /// على الويندوز عشان تكسب ارتفاع.
+  final bool hideAppBar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,7 +61,7 @@ class AppShell extends ConsumerWidget {
     final bool isWide = deviceType == DeviceType.desktop ||
         deviceType == DeviceType.wideDesktop;
 
-    final bool hasAppBar = appBar != null;
+    final bool hasAppBar = appBar != null || hideAppBar;
     final bool showSidebar = includeNavigation && hasAppBar && isWide;
     final bool showDrawer = includeNavigation && hasAppBar && !isWide;
 
@@ -113,7 +118,7 @@ class AppShell extends ConsumerWidget {
 
     final Widget scaffold = Scaffold(
       backgroundColor: backgroundColor,
-      appBar: effectiveAppBar,
+      appBar: hideAppBar ? null : effectiveAppBar,
       drawer: showDrawer ? const AppDrawer() : null,
       bottomNavigationBar: bottomNavigationBar,
       floatingActionButton: floatingActionButton,

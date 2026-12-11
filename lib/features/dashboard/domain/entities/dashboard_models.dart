@@ -105,6 +105,7 @@ class PaymentSlice extends Equatable {
         'card' => 'بطاقة',
         'instapay' => 'إنستاباي',
         'bank_transfer' => 'تحويل بنكي',
+        'credit' => 'آجل',
         _ => 'أخرى',
       };
 
@@ -114,14 +115,43 @@ class PaymentSlice extends Equatable {
 
 /// صنف واحد في «أفضل الأصناف بالإيراد».
 class TopProductRow extends Equatable {
-  const TopProductRow({required this.productId, required this.name, required this.revenue});
+  const TopProductRow({
+    required this.productId,
+    required this.name,
+    required this.revenue,
+    this.quantity = 0,
+  });
 
   final String productId;
   final String name;
   final double revenue;
+  final double quantity;
 
   @override
-  List<Object?> get props => <Object?>[productId, name, revenue];
+  List<Object?> get props => <Object?>[productId, name, revenue, quantity];
+}
+
+/// صف واحد في «مخزون منخفض».
+class LowStockRow extends Equatable {
+  const LowStockRow({
+    required this.name,
+    required this.quantity,
+    required this.minStock,
+  });
+
+  final String name;
+  final double quantity;
+  final double minStock;
+
+  /// نسبة الكمية الحالية من الحد الأدنى (0..1) لشريط الكارت.
+  double get ratio {
+    if (minStock <= 0) return 0;
+    final double r = quantity / minStock;
+    return r < 0 ? 0 : (r > 1 ? 1 : r);
+  }
+
+  @override
+  List<Object?> get props => <Object?>[name, quantity, minStock];
 }
 
 /// صف واحد في جدول «أحدث الفواتير».
@@ -134,6 +164,8 @@ class RecentInvoiceRow extends Equatable {
     required this.method,
     required this.status,
     required this.total,
+    this.paidAmount = 0,
+    this.paymentStatus = '',
   });
 
   final String id;
@@ -143,6 +175,11 @@ class RecentInvoiceRow extends Equatable {
   final String method;
   final String status;
   final double total;
+  final double paidAmount;
+  final String paymentStatus;
+
+  bool get isFullyPaid => paymentStatus == 'paid';
+  bool get isPartiallyPaid => paymentStatus == 'partial';
 
   String get methodLabel => switch (method) {
         'cash' => 'نقدي',
@@ -154,10 +191,17 @@ class RecentInvoiceRow extends Equatable {
       };
 
   String get statusLabel => switch (status) {
-        'confirmed' => 'مؤكدة',
+        'confirmed' => isFullyPaid ? 'مدفوعة' : (isPartiallyPaid ? 'جزئية' : 'آجلة'),
         'draft' => 'مسودة',
-        'cancelled' => 'ملغاة',
+        'cancelled' => 'مرتجعة',
         _ => status,
+      };
+
+  /// لون البادج: أخضر مدفوعة، برتقالي آجلة، أزرق جزئية، أحمر مرتجعة.
+  String get statusTone => switch (status) {
+        'confirmed' => isFullyPaid ? 'ok' : (isPartiallyPaid ? 'info' : 'warn'),
+        'cancelled' => 'bad',
+        _ => 'flat',
       };
 
   @override
@@ -176,6 +220,8 @@ class DrawerSummary extends Equatable {
     this.counted,
     this.difference,
     required this.isOpen,
+    this.invoiceCount = 0,
+    this.averageInvoice = 0,
   });
 
   final String cashierName;
@@ -187,6 +233,8 @@ class DrawerSummary extends Equatable {
   final double? counted;
   final double? difference;
   final bool isOpen;
+  final int invoiceCount;
+  final double averageInvoice;
 
   @override
   List<Object?> get props => <Object?>[
@@ -199,6 +247,8 @@ class DrawerSummary extends Equatable {
         counted,
         difference,
         isOpen,
+        invoiceCount,
+        averageInvoice,
       ];
 }
 
@@ -219,6 +269,12 @@ class DashboardSnapshot extends Equatable {
     required this.lowStockCount,
     required this.outOfStockCount,
     this.drawer,
+    this.previousWeekTotal = 0,
+    this.collectedTotal = 0,
+    this.creditTotal = 0,
+    this.lowStock = const <LowStockRow>[],
+    this.updatedAt,
+    this.dailyInvoiceCounts = const <int>[],
   });
 
   final DashboardPeriod period;
@@ -235,6 +291,37 @@ class DashboardSnapshot extends Equatable {
   final int lowStockCount;
   final int outOfStockCount;
   final DrawerSummary? drawer;
+  final double previousWeekTotal;
+  final double collectedTotal;
+  final double creditTotal;
+  final List<LowStockRow> lowStock;
+  final DateTime? updatedAt;
+  final List<int> dailyInvoiceCounts;
+
+  /// إجمالي آخر 7 أيام.
+  double get weekTotal =>
+      daily.fold<double>(0, (double sum, DailySalesPoint p) => sum + p.total);
+
+  /// نسبة تغيّر الأسبوع مقابل اللي قبله.
+  double? get weekChangeRatio {
+    if (previousWeekTotal <= 0) return null;
+    return (weekTotal - previousWeekTotal) / previousWeekTotal;
+  }
+
+  /// متوسط الأسبوع اليومي (خط المتوسط في المخطط).
+  double get weekAverage => daily.isEmpty ? 0 : weekTotal / daily.length;
+
+  /// إجمالي المدفوعات مقسوم على طرق الدفع، مع شريحة «آجل» للفواتير غير المدفوعة.
+  List<PaymentSlice> get paymentSlices {
+    final List<PaymentSlice> out = payments
+        .where((PaymentSlice p) => p.method != 'credit')
+        .toList(growable: true);
+    if (creditTotal > 0) {
+      out.add(PaymentSlice(method: 'credit', amount: creditTotal));
+    }
+    out.sort((PaymentSlice a, PaymentSlice b) => b.amount.compareTo(a.amount));
+    return out;
+  }
 
   /// نسبة التغيّر عن النافذة السابقة، أو `null` لما مفيش أساس نقارن بيه.
   double? get salesChangeRatio {

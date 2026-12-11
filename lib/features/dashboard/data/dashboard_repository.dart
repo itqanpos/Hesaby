@@ -43,6 +43,7 @@ class DashboardRepository {
     required int receivablesCustomers,
     required int lowStockCount,
     required int outOfStockCount,
+    required List<LowStockRow> lowStock,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -76,6 +77,16 @@ class DashboardRepository {
       to: today,
     );
 
+    // الأسبوع اللي قبل آخر 7 أيام — أساس مقارنة «مقابل الأسبوع الماضي».
+    final List<Map<String, dynamic>> previousTrend = await _salesIn(
+      client,
+      companyId: companyId,
+      branchId: branchId,
+      cashierUserId: cashierUserId,
+      from: trendFrom.subtract(const Duration(days: 7)),
+      to: trendFrom.subtract(const Duration(milliseconds: 1)),
+    );
+
     final List<Map<String, dynamic>> confirmed = current
         .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
         .toList(growable: false);
@@ -103,16 +114,20 @@ class DashboardRepository {
 
     final List<Map<String, dynamic>> items = await _itemsFor(client, saleIds);
     final Map<String, double> revenueByProduct = <String, double>{};
+    final Map<String, double> qtyByProduct = <String, double>{};
     for (final Map<String, dynamic> row in items) {
       final String productId = '${row['product_id']}';
       revenueByProduct[productId] =
           (revenueByProduct[productId] ?? 0) + _asDouble(row['line_total']);
+      qtyByProduct[productId] =
+          (qtyByProduct[productId] ?? 0) + _asDouble(row['quantity']);
     }
     final List<TopProductRow> topProducts = revenueByProduct.entries
         .map((MapEntry<String, double> e) => TopProductRow(
               productId: e.key,
               name: productNames[e.key] ?? 'صنف محذوف',
               revenue: e.value,
+              quantity: qtyByProduct[e.key] ?? 0,
             ))
         .toList()
       ..sort((TopProductRow a, TopProductRow b) => b.revenue.compareTo(a.revenue));
@@ -130,21 +145,54 @@ class DashboardRepository {
             method: methodBySale[id] ?? 'credit',
             status: '${row['status']}',
             total: _asDouble(row['total']),
+            paidAmount: _asDouble(row['paid_amount']),
+            paymentStatus: '${row['payment_status'] ?? ''}',
           );
         })
         .toList(growable: false);
 
     final List<DailySalesPoint> daily = _dailySeries(trend, days: 7);
+    final List<int> dailyInvoiceCounts = _dailyCounts(trend, days: 7);
 
-    final DrawerSummary? drawer = await _drawer(
+    DrawerSummary? drawer = await _drawer(
       companyId: companyId,
       cashierUserId: cashierUserId ?? currentUserId,
       cashierName: cashierName ?? currentUserName ?? 'الكاشير',
     );
 
+    // فواتير الوردية ومتوسطها: من نفس صفوف الفترة المحمّلة، مفلترة على وقت
+    // فتح الوردية والكاشير صاحبها — بدون استعلام إضافي.
+    if (drawer != null) {
+      final List<Map<String, dynamic>> shiftSales = confirmed
+          .where((Map<String, dynamic> row) =>
+              _asDate(row['sale_date'] ?? row['created_at'])
+                  .isAfter(drawer!.openedAt))
+          .toList(growable: false);
+      final double shiftTotal = shiftSales.fold<double>(
+          0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total']));
+      drawer = DrawerSummary(
+        cashierName: drawer.cashierName,
+        openedAt: drawer.openedAt,
+        openingBalance: drawer.openingBalance,
+        cashIn: drawer.cashIn,
+        cashOut: drawer.cashOut,
+        expected: drawer.expected,
+        counted: drawer.counted,
+        difference: drawer.difference,
+        isOpen: drawer.isOpen,
+        invoiceCount: shiftSales.length,
+        averageInvoice: shiftSales.isEmpty ? 0 : shiftTotal / shiftSales.length,
+      );
+    }
+
+    final double collectedTotal = confirmed.fold<double>(
+        0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['paid_amount']));
+    final double salesTotal = confirmed.fold<double>(
+        0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total']));
+
     return DashboardSnapshot(
       period: period,
-      salesTotal: confirmed.fold<double>(0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total'])),
+      salesTotal: salesTotal,
       previousSalesTotal: confirmedPrevious.fold<double>(
           0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total'])),
       invoiceCount: confirmed.length,
@@ -161,6 +209,15 @@ class DashboardRepository {
       lowStockCount: lowStockCount,
       outOfStockCount: outOfStockCount,
       drawer: drawer,
+      previousWeekTotal: previousTrend
+          .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
+          .fold<double>(
+              0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total'])),
+      collectedTotal: collectedTotal,
+      creditTotal: (salesTotal - collectedTotal) > 0 ? salesTotal - collectedTotal : 0,
+      lowStock: lowStock,
+      updatedAt: DateTime.now(),
+      dailyInvoiceCounts: dailyInvoiceCounts,
     );
   }
 
@@ -283,6 +340,26 @@ class DashboardRepository {
       points.add(DailySalesPoint(day: day, total: total));
     }
     return points;
+  }
+
+  List<int> _dailyCounts(List<Map<String, dynamic>> rows, {required int days}) {
+    final DateTime today = DateTime.now();
+    final DateTime firstDay = DateTime(today.year, today.month, today.day)
+        .subtract(Duration(days: days - 1));
+    final List<int> counts = <int>[];
+    for (int i = 0; i < days; i++) {
+      final DateTime day = firstDay.add(Duration(days: i));
+      int count = 0;
+      for (final Map<String, dynamic> row in rows) {
+        if (row['status'] != 'confirmed') continue;
+        final DateTime at = _asDate(row['sale_date'] ?? row['created_at']).toLocal();
+        if (at.year == day.year && at.month == day.month && at.day == day.day) {
+          count++;
+        }
+      }
+      counts.add(count);
+    }
+    return counts;
   }
 
   static double _asDouble(Object? value) {

@@ -154,5 +154,12 @@ final FutureProvider<DashboardSnapshot> dashboardDataProvider =
         outOfStockCount: lowStock
             .where((LowStockItem item) => item.quantityOnHand <= 0)
             .length,
+        lowStock: lowStock
+            .map((LowStockItem item) => LowStockRow(
+                  name: item.productName,
+                  quantity: item.quantityOnHand,
+                  minStock: item.minStock,
+                ))
+            .toList(growable: false),
       );
 });

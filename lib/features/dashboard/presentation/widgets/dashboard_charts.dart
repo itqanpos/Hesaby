@@ -1,344 +1,430 @@
 // lib/features/dashboard/presentation/widgets/dashboard_charts.dart
 
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/dashboard_models.dart';
 import 'dashboard_widgets.dart';
 
-/// مخطط مبيعات آخر ٧ أيام: خط + منطقة، وخط متوسط متقطع.
+/// مخطط مبيعات آخر 7 أيام: منطقة + خط متوسط + نقطة اليوم + فقاعة الرقم.
 class DashSalesChart extends StatelessWidget {
-  const DashSalesChart({super.key, required this.points});
+  const DashSalesChart({super.key, required this.snapshot});
 
-  final List<DailySalesPoint> points;
+  final DashboardSnapshot snapshot;
+
+  static const List<String> _weekdays = <String>[
+    'الاثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت',
+    'الأحد',
+  ];
 
   @override
   Widget build(BuildContext context) {
-    if (points.isEmpty) {
-      return const SizedBox(
-        height: 220,
-        child: Center(
-          child: Text('لا توجد مبيعات لعرضها',
-              style: TextStyle(fontSize: 12, color: DashColors.muted)),
-        ),
-      );
-    }
-
-    final double maxValue = points
-        .map((DailySalesPoint p) => p.total)
-        .fold<double>(0, (double a, double b) => a > b ? a : b);
-    final double average =
-        points.fold<double>(0, (double sum, DailySalesPoint p) => sum + p.total) / points.length;
-    final double top = maxValue <= 0 ? 100 : maxValue * 1.2;
-    final double interval = top <= 5000 ? 1000 : (top / 4).ceilToDouble();
-
-    return SizedBox(
-      height: 230,
-      child: LineChart(
-        LineChartData(
-          minX: 0,
-          maxX: (points.length - 1).toDouble(),
-          minY: 0,
-          maxY: top,
-          lineTouchData: const LineTouchData(enabled: false),
-          gridData: FlGridData(
-            show: true,
-            drawVerticalLine: false,
-            horizontalInterval: interval,
-            getDrawingHorizontalLine: (double value) =>
-                const FlLine(color: Color(0xFFEDF1F0), strokeWidth: 1),
-          ),
-          borderData: FlBorderData(show: false),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 52,
-                interval: interval,
-                getTitlesWidget: (double value, TitleMeta meta) => Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: Text(
-                    AppFormatters.integer(value.round()),
-                    style: const TextStyle(fontSize: 10, color: DashColors.muted),
-                  ),
-                ),
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 30,
-                interval: 1,
-                getTitlesWidget: (double value, TitleMeta meta) {
-                  final int index = value.round();
-                  if (index < 0 || index >= points.length) {
-                    return const SizedBox.shrink();
-                  }
-                  final DateTime day = points[index].day;
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 7),
-                    child: Text(
-                      '${AppFormatters.dayName(day)} ${DateFormat('d/M', 'en_US').format(day)}',
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF44514F),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          extraLinesData: ExtraLinesData(
-            horizontalLines: <HorizontalLine>[
-              HorizontalLine(
-                y: average,
-                color: const Color(0xFF9AA8A5),
-                strokeWidth: 1,
-                dashArray: <int>[6, 4],
-              ),
-            ],
-          ),
-          lineBarsData: <LineChartBarData>[
-            LineChartBarData(
-              spots: <FlSpot>[
-                for (int i = 0; i < points.length; i++) FlSpot(i.toDouble(), points[i].total),
-              ],
-              isCurved: true,
-              curveSmoothness: 0.28,
-              color: AppColors.brandPrimary,
-              barWidth: 2.2,
-              dotData: FlDotData(
-                show: true,
-                getDotPainter: (FlSpot spot, double percent, LineChartBarData bar, int index) =>
-                    FlDotCirclePainter(
-                  radius: index == points.length - 1 ? 4.5 : 3,
-                  color: Colors.white,
-                  strokeWidth: 2,
-                  strokeColor: AppColors.brandPrimary,
-                ),
-              ),
-              belowBarData: BarAreaData(
-                show: true,
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[Color(0x330F7B6C), Color(0x050F7B6C)],
-                ),
+    final List<DailySalesPoint> daily = snapshot.daily;
+    if (daily.isEmpty) {
+      return const DashCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DashCardHeader(title: 'مبيعات آخر 7 أيام', sub: 'إجمالي · ج.م'),
+            Expanded(
+              child: Center(
+                child: Text('مفيش بيانات', style: TextStyle(fontSize: 11.5, color: DashColors.muted)),
               ),
             ),
           ],
         ),
+      );
+    }
+
+    final double maxValue = daily
+        .map((DailySalesPoint p) => p.total)
+        .fold<double>(0, (double a, double b) => math.max(a, b));
+    final double top = maxValue <= 0 ? 100 : maxValue * 1.15;
+    final double average = snapshot.weekAverage;
+    final double? change = snapshot.weekChangeRatio;
+
+    return DashCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const DashCardHeader(title: 'مبيعات آخر 7 أيام', sub: 'إجمالي · ج.م'),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        AppFormatters.moneyPlain(snapshot.weekTotal),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: DashColors.text,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text(
+                        'ج.م / 7 أيام',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: DashColors.mutedSoft),
+                      ),
+                      const SizedBox(width: 8),
+                      if (change != null)
+                        DashDelta(
+                          text: '${change >= 0 ? '+' : '-'}${AppFormatters.percent(change.abs() * 100)}',
+                          tone: change >= 0 ? 'up' : 'down',
+                        ),
+                      const SizedBox(width: 6),
+                      const Flexible(
+                        child: Text(
+                          'مقابل الأسبوع الماضي',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 10, color: DashColors.mutedSoft),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        SizedBox(
+                          width: 34,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              for (int i = 3; i >= 0; i--)
+                                Text(
+                                  AppFormatters.integer((top / 3 * i).round()),
+                                  style: const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (BuildContext context, BoxConstraints c) {
+                              return CustomPaint(
+                                painter: _AreaChartPainter(
+                                  values: daily.map((DailySalesPoint p) => p.total).toList(growable: false),
+                                  maxValue: top,
+                                  average: average,
+                                ),
+                                child: const SizedBox.expand(),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 34),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        for (int i = 0; i < daily.length; i++)
+                          Text(
+                            _weekdays[(daily[i].day.weekday - 1) % 7],
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              color: i == daily.length - 1
+                                  ? const Color(0xFF0B5D52)
+                                  : DashColors.mutedSoft,
+                              fontWeight: i == daily.length - 1 ? FontWeight.w700 : FontWeight.w400,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// دونات طرق الدفع مع الإجمالي في النص.
-class DashPaymentDonut extends StatelessWidget {
-  const DashPaymentDonut({super.key, required this.slices, required this.total});
+class _AreaChartPainter extends CustomPainter {
+  _AreaChartPainter({required this.values, required this.maxValue, required this.average});
 
-  final List<PaymentSlice> slices;
-  final double total;
+  final List<double> values;
+  final double maxValue;
+  final double average;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty || size.width <= 0 || size.height <= 0) return;
+
+    // خطوط الشبكة الأفقية
+    final Paint grid = Paint()
+      ..color = DashColors.lineSoft
+      ..strokeWidth = 1;
+    for (int i = 0; i <= 3; i++) {
+      final double y = size.height * (i / 3);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+
+    // خط المتوسط
+    if (average > 0) {
+      final double y = size.height - (average / maxValue) * size.height;
+      final Paint dash = Paint()
+        ..color = const Color(0xFFA9B8B5)
+        ..strokeWidth = 1.2;
+      double x = 0;
+      while (x < size.width) {
+        canvas.drawLine(Offset(x, y), Offset(math.min(x + 5, size.width), y), dash);
+        x += 9;
+      }
+    }
+
+    final List<Offset> points = <Offset>[];
+    for (int i = 0; i < values.length; i++) {
+      final double x = values.length == 1 ? size.width / 2 : size.width * (i / (values.length - 1));
+      final double y = size.height - (values[i] / maxValue) * size.height;
+      points.add(Offset(x, y));
+    }
+
+    // المساحة
+    final Path area = Path()..moveTo(points.first.dx, size.height);
+    for (final Offset p in points) {
+      area.lineTo(p.dx, p.dy);
+    }
+    area.lineTo(points.last.dx, size.height);
+    area.close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0x330F7B6C), Color(0x050F7B6C)],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
+
+    // الخط
+    final Path line = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final Offset p in points.skip(1)) {
+      line.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = AppColors.brandPrimary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // النقط
+    for (int i = 0; i < points.length; i++) {
+      final bool last = i == points.length - 1;
+      canvas.drawCircle(
+        points[i],
+        last ? 4 : 3,
+        Paint()..color = last ? const Color(0xFF0B5D52) : AppColors.brandPrimary,
+      );
+      canvas.drawCircle(
+        points[i],
+        last ? 4 : 3,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AreaChartPainter oldDelegate) =>
+      oldDelegate.values != values ||
+      oldDelegate.maxValue != maxValue ||
+      oldDelegate.average != average;
+}
+
+/// دونات طرق الدفع + مفتاحها.
+class DashPaymentDonut extends StatelessWidget {
+  const DashPaymentDonut({super.key, required this.snapshot});
+
+  final DashboardSnapshot snapshot;
 
   static const Map<String, Color> _colors = <String, Color>{
     'cash': AppColors.brandPrimary,
-    'card': AppColors.info,
-    'instapay': DashColors.instapay,
+    'card': Color(0xFF63B3A6),
+    'instapay': Color(0xFFE0B65C),
     'bank_transfer': DashColors.purple,
+    'credit': Color(0xFFE0B65C),
     'other': Color(0xFF9AA8A5),
   };
 
   @override
   Widget build(BuildContext context) {
-    if (slices.isEmpty || total <= 0) {
-      return const SizedBox(
-        height: 150,
-        child: Center(
-          child: Text('لا توجد مدفوعات في الفترة',
-              style: TextStyle(fontSize: 12, color: DashColors.muted)),
-        ),
-      );
-    }
+    final List<PaymentSlice> slices = snapshot.paymentSlices;
+    final double total = slices.fold<double>(0, (double s, PaymentSlice p) => s + p.amount);
 
-    final Widget donut = SizedBox(
-      width: 132,
-      height: 132,
-      child: Stack(
-        alignment: Alignment.center,
+    return DashCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          PieChart(
-            PieChartData(
-              sectionsSpace: 2,
-              centerSpaceRadius: 40,
-              startDegreeOffset: -90,
-              sections: <PieChartSectionData>[
-                for (final PaymentSlice slice in slices)
-                  PieChartSectionData(
-                    value: slice.amount,
-                    color: _colors[slice.method] ?? _colors['other'],
-                    radius: 16,
-                    showTitle: false,
+          const DashCardHeader(title: 'طرق الدفع'),
+          Expanded(
+            child: slices.isEmpty || total <= 0
+                ? const Center(
+                    child: Text(
+                      'لا توجد مدفوعات في الفترة',
+                      style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                    child: Row(
+                      children: <Widget>[
+                        SizedBox(
+                          width: 104,
+                          height: 104,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: <Widget>[
+                              PieChart(
+                                PieChartData(
+                                  sectionsSpace: 2,
+                                  centerSpaceRadius: 32,
+                                  startDegreeOffset: -90,
+                                  sections: <PieChartSectionData>[
+                                    for (final PaymentSlice s in slices)
+                                      PieChartSectionData(
+                                        value: s.amount,
+                                        color: _colors[s.method] ?? _colors['other'],
+                                        radius: 13,
+                                        showTitle: false,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Text(
+                                    AppFormatters.integer(total.round()),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: DashColors.text,
+                                    ),
+                                  ),
+                                  const Text(
+                                    'إجمالي المبيعات',
+                                    style: TextStyle(fontSize: 9, color: DashColors.mutedSoft),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              for (final PaymentSlice s in slices)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 2.5),
+                                  child: Row(
+                                    children: <Widget>[
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: _colors[s.method] ?? _colors['other'],
+                                          borderRadius: BorderRadius.circular(2),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          s.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 11, color: Color(0xFF2A3A37)),
+                                        ),
+                                      ),
+                                      Text(
+                                        AppFormatters.integer(s.amount.round()),
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: DashColors.text,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        '${(s.amount / total * 100).round()}%',
+                                        style: const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              Container(
+                                margin: const EdgeInsets.only(top: 2),
+                                padding: const EdgeInsets.only(top: 3),
+                                decoration: const BoxDecoration(
+                                  border: Border(top: BorderSide(color: DashColors.lineSoft)),
+                                ),
+                                child: Row(
+                                  children: <Widget>[
+                                    const Expanded(
+                                      child: Text(
+                                        'المحصّل فعليًا',
+                                        style: TextStyle(fontSize: 11, color: DashColors.mutedSoft),
+                                      ),
+                                    ),
+                                    Text(
+                                      AppFormatters.integer(snapshot.collectedTotal.round()),
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: DashColors.text,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      total <= 0
+                                          ? ''
+                                          : '${(snapshot.collectedTotal / total * 100).round()}%',
+                                      style: const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-              ],
-            ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                AppFormatters.integer(total.round()),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF12201E),
-                ),
-              ),
-              const Text(
-                'إجمالي اليوم',
-                style: TextStyle(fontSize: 9.5, color: DashColors.muted),
-              ),
-            ],
           ),
         ],
       ),
-    );
-
-    final Widget legend = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (final PaymentSlice slice in slices) ...<Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: _colors[slice.method] ?? _colors['other'],
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  slice.label,
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF44514F)),
-                ),
-              ),
-              Text(
-                '${(slice.amount / total * 100).round()}%',
-                style: const TextStyle(fontSize: 10.5, color: DashColors.muted),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 56,
-                child: Text(
-                  AppFormatters.integer(slice.amount.round()),
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF12201E),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 7),
-        ],
-      ],
-    );
-
-    // على عرض ضيق (موبايل) الدونات فوق والمفتاح تحته، عشان الأسماء والأرقام
-    // متتزحمش في عمود صغير جنب الرسم.
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        if (constraints.maxWidth < 320) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              donut,
-              const SizedBox(height: 10),
-              legend,
-            ],
-          );
-        }
-        return Row(
-          children: <Widget>[
-            donut,
-            const SizedBox(width: 12),
-            Expanded(child: legend),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// أفضل ٥ أصناف بالإيراد: بار أفقي بسيط.
-class DashTopProducts extends StatelessWidget {
-  const DashTopProducts({super.key, required this.products});
-
-  final List<TopProductRow> products;
-
-  @override
-  Widget build(BuildContext context) {
-    if (products.isEmpty) {
-      return const SizedBox(
-        height: 120,
-        child: Center(
-          child: Text('لا توجد أصناف مبيعة في الفترة',
-              style: TextStyle(fontSize: 12, color: DashColors.muted)),
-        ),
-      );
-    }
-    final double maxRevenue = products.first.revenue <= 0 ? 1 : products.first.revenue;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (int i = 0; i < products.length; i++) ...<Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  products[i].name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF44514F)),
-                ),
-              ),
-              Text(
-                AppFormatters.integer(products[i].revenue.round()),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF12201E),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: products[i].revenue / maxRevenue,
-              minHeight: 6,
-              backgroundColor: const Color(0xFFEDF1F0),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                AppColors.brandPrimary.withValues(alpha: i == 0 ? 1 : 0.55 - i * 0.08),
-              ),
-            ),
-          ),
-          const SizedBox(height: 9),
-        ],
-      ],
     );
   }
 }

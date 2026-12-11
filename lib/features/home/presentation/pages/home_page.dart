@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/config/app_config.dart';
 import '../../../../app/router.dart';
+import '../../../../shared/layouts/app_navigation.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../companies/domain/repositories/company_repository.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -37,8 +39,13 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppConfig config = ref.watch(appConfigProvider);
     final CompanyContextState ctx = ref.watch(companyContextProvider);
+    final bool desktopDashboard = ctx.currentCompany != null &&
+        HomeDashboardContent.shouldShowDesktop(
+          HomeDashboardContent.contentWidthFor(context),
+        );
 
     return AppShell(
+      hideAppBar: desktopDashboard,
       appBar: AppBar(
         title: const Text('الرئيسية'),
         actions: <Widget>[
@@ -51,31 +58,24 @@ class HomePage extends ConsumerWidget {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () => _refresh(ref),
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            // على سطح المكتب لوحة التحكم v3 بتبدأ من أول الشاشة، فكارت الترحيب
-            // اللي فيه الشركة والفرع بيتشال. الموبايل زي ما هو.
-            final bool desktopDashboard =
-                ctx.currentCompany != null &&
-                HomeDashboardContent.shouldShowDesktop(constraints.maxWidth);
-            return ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 8, bottom: 32),
-              children: <Widget>[
-                if (!desktopDashboard) ...<Widget>[
+      // لوحة التحكم على سطح المكتب شبكة ثابتة بارتفاع الشاشة، فمبتتحطش جوه
+      // ListView (اللي بيدي ارتفاع مفتوح). الموبايل بيفضل على الـListView القديم.
+      body: desktopDashboard
+          ? HomeContextArea(state: ctx)
+          : RefreshIndicator(
+              onRefresh: () => _refresh(ref),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(top: 8, bottom: 32),
+                children: <Widget>[
                   const HomeGreetingCard(),
                   const SizedBox(height: 16),
+                  HomeContextArea(state: ctx),
+                  const SizedBox(height: 32),
+                  HomeInfrastructureFooter(config: config),
                 ],
-                HomeContextArea(state: ctx),
-                const SizedBox(height: 32),
-                HomeInfrastructureFooter(config: config),
-              ],
-            );
-          },
-        ),
-      ),
+              ),
+            ),
     );
   }
 }
@@ -159,6 +159,21 @@ class HomeDashboardContent extends StatelessWidget {
   /// هل اللوحة الجديدة تنفع على العرض والمنصة دي؟
   static bool shouldShowDesktop(double width) =>
       width >= desktopBreakpoint && _isDesktopPlatform;
+
+  /// عرض المحتوى الفعلي جوه الـshell (بعد القائمة الجانبية والحواف والحد الأقصى).
+  /// بيستخدم عشان قرار إخفاء شريط التطبيق يطابق قرار عرض اللوحة بالظبط.
+  static double contentWidthFor(BuildContext context) {
+    final double windowWidth = MediaQuery.sizeOf(context).width;
+    final DeviceType type = ResponsiveHelper.deviceTypeOf(windowWidth);
+    final bool isWide = type == DeviceType.desktop || type == DeviceType.wideDesktop;
+    final double padding = ResponsiveHelper.horizontalPadding(type);
+    final double available =
+        windowWidth - (isWide ? AppSidebar.width : 0) - padding * 2;
+    if (available <= 0) return 0;
+    return available > ResponsiveHelper.contentMaxWidth
+        ? ResponsiveHelper.contentMaxWidth
+        : available;
+  }
 
   @override
   Widget build(BuildContext context) {
