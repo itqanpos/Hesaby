@@ -8,7 +8,6 @@ import 'package:hesabi/features/companies/domain/entities/branch.dart';
 import 'package:hesabi/features/companies/domain/entities/company.dart';
 import 'package:hesabi/features/companies/presentation/providers/company_context_provider.dart';
 import 'package:hesabi/features/companies/presentation/providers/company_context_state.dart';
-import 'package:hesabi/features/companies/presentation/providers/company_context_state.dart';
 import 'package:hesabi/features/products/domain/entities/product.dart';
 import 'package:hesabi/features/products/domain/entities/unit.dart';
 import 'package:hesabi/features/sales/domain/entities/sale_entities.dart';
