@@ -2,6 +2,7 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../core/utils/logger.dart';
 import '../../cash/domain/entities/cash_entities.dart';
 import '../../cash/domain/repositories/cash_repository.dart';
 import '../domain/entities/dashboard_models.dart';
@@ -86,6 +87,21 @@ class DashboardRepository {
       from: trendFrom.subtract(const Duration(days: 7)),
       to: trendFrom.subtract(const Duration(milliseconds: 1)),
     );
+
+    // Server-side totals for the numbers a company sees as money: the row
+    // based sums below are capped by PostgREST's row limit, so a company past
+    // the cap would see a smaller total with nothing to say it was cut off.
+    // Only used when no cashier filter is active — the function has no
+    // per-cashier parameter, so its numbers would ignore that filter.
+    final Map<String, dynamic>? totals = cashierUserId == null
+        ? await _dashboardTotals(
+            client,
+            companyId: companyId,
+            branchId: branchId,
+            from: period.from,
+            to: period.to,
+          )
+        : null;
 
     final List<Map<String, dynamic>> confirmed = current
         .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
@@ -191,19 +207,40 @@ class DashboardRepository {
     final double salesTotal = confirmed.fold<double>(
         0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total']));
 
+    // Numbers from the server replace the locally summed ones when it answers.
+    final Map<String, dynamic>? periodTotals = _totalsBlock(totals, 'period');
+    final Map<String, dynamic>? previousTotals = _totalsBlock(totals, 'previous');
+    final List<DailySalesPoint>? serverDaily = _totalsDaily(totals);
+    final List<int>? serverDailyCounts = _totalsDailyCounts(totals);
+    final List<PaymentSlice>? serverPayments = _totalsPayments(totals);
+    final List<TopProductRow>? serverTopProducts = _totalsTopProducts(totals);
+
+    final double effectiveSalesTotal =
+        periodTotals == null ? salesTotal : _asDouble(periodTotals['sales_total']);
+    final double effectiveCollected =
+        periodTotals == null ? collectedTotal : _asDouble(periodTotals['paid_total']);
+
     return DashboardSnapshot(
       period: period,
-      salesTotal: salesTotal,
-      previousSalesTotal: confirmedPrevious.fold<double>(
-          0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total'])),
-      invoiceCount: confirmed.length,
-      previousInvoiceCount: confirmedPrevious.length,
-      daily: daily,
-      payments: paymentsByMethod.entries
-          .map((MapEntry<String, double> e) => PaymentSlice(method: e.key, amount: e.value))
-          .toList()
-        ..sort((PaymentSlice a, PaymentSlice b) => b.amount.compareTo(a.amount)),
-      topProducts: topProducts.take(5).toList(growable: false),
+      salesTotal: effectiveSalesTotal,
+      previousSalesTotal: previousTotals == null
+          ? confirmedPrevious.fold<double>(
+              0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total']))
+          : _asDouble(previousTotals['sales_total']),
+      invoiceCount: periodTotals == null
+          ? confirmed.length
+          : (periodTotals['invoices'] as num?)?.toInt() ?? confirmed.length,
+      previousInvoiceCount: previousTotals == null
+          ? confirmedPrevious.length
+          : (previousTotals['invoices'] as num?)?.toInt() ?? confirmedPrevious.length,
+      daily: serverDaily ?? daily,
+      payments: serverPayments ??
+          (paymentsByMethod.entries
+              .map((MapEntry<String, double> e) =>
+                  PaymentSlice(method: e.key, amount: e.value))
+              .toList()
+            ..sort((PaymentSlice a, PaymentSlice b) => b.amount.compareTo(a.amount))),
+      topProducts: serverTopProducts ?? topProducts.take(5).toList(growable: false),
       recent: recent,
       receivables: receivables,
       receivablesCustomers: receivablesCustomers,
@@ -214,12 +251,124 @@ class DashboardRepository {
           .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
           .fold<double>(
               0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total'])),
-      collectedTotal: collectedTotal,
-      creditTotal: (salesTotal - collectedTotal) > 0 ? salesTotal - collectedTotal : 0,
+      collectedTotal: effectiveCollected,
+      creditTotal: (effectiveSalesTotal - effectiveCollected) > 0
+          ? effectiveSalesTotal - effectiveCollected
+          : 0,
       lowStock: lowStock,
       updatedAt: DateTime.now(),
-      dailyInvoiceCounts: dailyInvoiceCounts,
+      dailyInvoiceCounts: serverDailyCounts ?? dailyInvoiceCounts,
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Server-side totals
+  // ---------------------------------------------------------------------------
+
+  /// Calls `dashboard_totals`, or returns null when it cannot be used.
+  ///
+  /// The function is optional: a project that has not run the migration yet
+  /// answers with PGRST202 and the dashboard falls back to the sums it
+  /// computes from loaded rows. A failure here must never break the screen.
+  Future<Map<String, dynamic>?> _dashboardTotals(
+    SupabaseClient client, {
+    required String companyId,
+    required String? branchId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    try {
+      final dynamic result = await client.rpc(
+        'dashboard_totals',
+        params: <String, dynamic>{
+          'p_company_id': companyId,
+          'p_branch_id': branchId,
+          'p_from': from.toUtc().toIso8601String(),
+          'p_to': to.toUtc().toIso8601String(),
+        },
+      );
+      if (result is Map<String, dynamic>) return result;
+      if (result is Map) return result.cast<String, dynamic>();
+      return null;
+    } on Object catch (error) {
+      AppLogger.warning(
+        'dashboard_totals غير متاح، هنحسب من الصفوف المحمّلة: $error',
+      );
+      return null;
+    }
+  }
+
+  static Map<String, dynamic>? _totalsBlock(
+    Map<String, dynamic>? totals,
+    String key,
+  ) {
+    final Object? block = totals?[key];
+    if (block is Map<String, dynamic>) return block;
+    if (block is Map) return block.cast<String, dynamic>();
+    return null;
+  }
+
+  static List<DailySalesPoint>? _totalsDaily(Map<String, dynamic>? totals) {
+    final Object? raw = totals?['daily'];
+    if (raw is! List || raw.isEmpty) return null;
+    final List<DailySalesPoint> points = <DailySalesPoint>[];
+    for (final Object? item in raw) {
+      if (item is! Map) continue;
+      final DateTime? day = DateTime.tryParse('${item['day']}');
+      if (day == null) continue;
+      points.add(DailySalesPoint(
+        day: day,
+        total: _asDouble(item['sales_total']),
+      ));
+    }
+    if (points.isEmpty) return null;
+    points.sort((DailySalesPoint a, DailySalesPoint b) => a.day.compareTo(b.day));
+    return points;
+  }
+
+  static List<int>? _totalsDailyCounts(Map<String, dynamic>? totals) {
+    final Object? raw = totals?['daily'];
+    if (raw is! List || raw.isEmpty) return null;
+    final List<int> counts = <int>[];
+    for (final Object? item in raw) {
+      if (item is! Map) continue;
+      if (DateTime.tryParse('${item['day']}') == null) continue;
+      counts.add((item['invoices'] as num?)?.toInt() ?? 0);
+    }
+    return counts.isEmpty ? null : counts;
+  }
+
+  static List<PaymentSlice>? _totalsPayments(Map<String, dynamic>? totals) {
+    final Object? raw = totals?['payments'];
+    if (raw is! List) return null;
+    final List<PaymentSlice> slices = <PaymentSlice>[];
+    for (final Object? item in raw) {
+      if (item is! Map) continue;
+      final String method = '${item['method'] ?? ''}';
+      slices.add(PaymentSlice(
+        method: method.isEmpty ? 'other' : method,
+        amount: _asDouble(item['amount']),
+      ));
+    }
+    if (slices.isEmpty) return null;
+    slices.sort((PaymentSlice a, PaymentSlice b) => b.amount.compareTo(a.amount));
+    return slices;
+  }
+
+  static List<TopProductRow>? _totalsTopProducts(Map<String, dynamic>? totals) {
+    final Object? raw = totals?['top_products'];
+    if (raw is! List || raw.isEmpty) return null;
+    final List<TopProductRow> rows = <TopProductRow>[];
+    for (final Object? item in raw) {
+      if (item is! Map) continue;
+      rows.add(TopProductRow(
+        productId: '${item['product_id'] ?? ''}',
+        name: '${item['name'] ?? 'صنف محذوف'}',
+        revenue: _asDouble(item['revenue']),
+        quantity: _asDouble(item['quantity']),
+      ));
+    }
+    return rows.isEmpty ? null : rows;
   }
 
   Future<List<Map<String, dynamic>>> _salesIn(
