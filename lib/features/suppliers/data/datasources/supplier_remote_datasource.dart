@@ -206,16 +206,29 @@ class SupplierRemoteDataSource {
     final SupabaseClient client = _requireClient();
 
     // Drafts and cancelled purchases do not affect the running balance.
-    final List<Map<String, dynamic>> purchases = await client
-        .from('purchases')
-        .select('supplier_id, total')
-        .eq('company_id', companyId)
-        .eq('status', 'confirmed');
+    //
+    // PostgREST caps a response at 1000 rows by default, so a bare select
+    // silently under-counts a company with more purchases than that: the
+    // balance looks smaller than it is with nothing to show it was truncated.
+    // Page through everything instead, ordered by id so the pages are stable.
+    final List<Map<String, dynamic>> purchases = await _pageAll(
+      (int from, int to) => client
+          .from('purchases')
+          .select('supplier_id, total')
+          .eq('company_id', companyId)
+          .eq('status', 'confirmed')
+          .order('id')
+          .range(from, to),
+    );
 
-    final List<Map<String, dynamic>> payments = await client
-        .from('supplier_payments')
-        .select('supplier_id, amount')
-        .eq('company_id', companyId);
+    final List<Map<String, dynamic>> payments = await _pageAll(
+      (int from, int to) => client
+          .from('supplier_payments')
+          .select('supplier_id, amount')
+          .eq('company_id', companyId)
+          .order('id')
+          .range(from, to),
+    );
 
     final Map<String, double> purchased = <String, double>{};
     for (final Map<String, dynamic> row in purchases) {
@@ -261,6 +274,29 @@ class SupplierRemoteDataSource {
       'Supabase client is not initialised.';
 
   /// `numeric` columns may arrive as a number or as a string.
+  /// Rows per request when paging. PostgREST's default cap is 1000.
+  static const int _pageSize = 1000;
+
+  /// Reads every row a query matches, page by page.
+  ///
+  /// A bare `select` stops at the server's row cap and says nothing about it,
+  /// which turns "the company has more rows than the cap" into a quietly wrong
+  /// total.
+  static Future<List<Map<String, dynamic>>> _pageAll(
+    Future<List<Map<String, dynamic>>> Function(int from, int to) fetchPage,
+  ) async {
+    final List<Map<String, dynamic>> all = <Map<String, dynamic>>[];
+    int from = 0;
+    while (true) {
+      final List<Map<String, dynamic>> rows =
+          await fetchPage(from, from + _pageSize - 1);
+      all.addAll(rows);
+      if (rows.length < _pageSize) break;
+      from += _pageSize;
+    }
+    return all;
+  }
+
   static double _parseAmount(Object? value) {
     if (value is num) return value.toDouble();
     if (value is String) return double.tryParse(value) ?? 0;

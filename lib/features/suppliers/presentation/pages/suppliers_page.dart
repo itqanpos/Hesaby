@@ -64,6 +64,24 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
     final AsyncValue<Map<String, SupplierBalance>> balancesAsync =
         ref.watch(supplierBalancesProvider);
 
+    // A failed balance query used to fall through to an empty map, which the
+    // screen printed as 0.00 — a confident, wrong number. Say it failed.
+    if (balancesAsync.hasError) {
+      return AppShell(
+        appBar: AppBar(title: const Text('الموردون')),
+        body: AppErrorView(
+          title: 'تعذّر تحميل أرصدة الموردين',
+          message: supplierErrorMessage(balancesAsync.error!),
+          retryLabel: 'إعادة المحاولة',
+          onRetry: () {
+            ref.invalidate(supplierBalancesProvider);
+            ref.invalidate(suppliersProvider);
+            ref.invalidate(supplierCountsProvider);
+          },
+        ),
+      );
+    }
+
     final Map<String, SupplierBalance> balances =
         balancesAsync.valueOrNull ?? const <String, SupplierBalance>{};
 

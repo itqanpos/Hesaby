@@ -9,6 +9,7 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/purchase_remote_datasource.dart';
 import '../../data/repositories/purchase_repository_impl.dart';
+import '../../../../core/invalidation/data_invalidation.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
 import '../../domain/repositories/purchase_repository.dart';
@@ -111,6 +112,9 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
         await ref.read(purchaseRepositoryProvider).confirmPurchase(purchaseId);
 
     ref.invalidate(purchaseItemsProvider(purchaseId));
+    // The supplier balance, the stock and the drawer all moved with this
+    // confirmation; without this the screens keep the pre-confirm numbers.
+    DataInvalidation.afterPurchaseFromNotifier(ref);
     await _reload();
     return confirmed;
   }
@@ -120,6 +124,7 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
         await ref.read(purchaseRepositoryProvider).cancelPurchase(purchaseId);
 
     ref.invalidate(purchaseItemsProvider(purchaseId));
+    DataInvalidation.afterPurchaseFromNotifier(ref);
     await _reload();
     return cancelled;
   }
