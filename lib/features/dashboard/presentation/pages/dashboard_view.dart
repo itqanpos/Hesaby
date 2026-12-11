@@ -102,14 +102,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         return LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final double boxHeight =
-                constraints.maxHeight.isFinite ? constraints.maxHeight : 775;
-            // توپ بار + شريط الفترة + شريط المؤشرات + الفواصل + الحواف.
-            const double chromeHeight = 215;
-            const double rowsCap = 560;
-            final double rowsSpace =
-                (boxHeight - chromeHeight).clamp(0.0, rowsCap);
-            final double rowA = rowsSpace * 118 / 218;
-            final double rowB = rowsSpace - rowA;
+                constraints.maxHeight.isFinite ? constraints.maxHeight : 711;
+            // الصف العلوي (شارت/دونات/أصناف) على قد محتواه وله سقف، والصف
+            // السفلي بياخد باقي الشاشة كلها — الزيادة بتروح في صفوف فواتير
+            // أكتر، مش في فراغ.
+            final double rowA = (boxHeight * 0.38).clamp(240.0, 300.0);
             return Padding(
               padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
               child: Column(
@@ -151,8 +148,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                     ),
                   ),
                   const SizedBox(height: 9),
-                  SizedBox(
-                    height: rowB,
+                  Expanded(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
@@ -164,17 +160,30 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                           ),
                         ),
                         const SizedBox(width: 9),
+                        // الوردية والمخزون على قد محتواهم ومحاذيين من فوق.
                         Expanded(
                           flex: 100,
-                          child: DashShiftCard(
-                              drawer: snapshot.drawer, compact: compact),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              DashShiftCard(
+                                  drawer: snapshot.drawer, compact: compact),
+                            ],
+                          ),
                         ),
                         const SizedBox(width: 9),
                         Expanded(
                           flex: 100,
-                          child: DashLowStockList(
-                            items: snapshot.lowStock,
-                            total: snapshot.lowStockCount,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              DashLowStockList(
+                                items: snapshot.lowStock,
+                                total: snapshot.lowStockCount,
+                              ),
+                            ],
                           ),
                         ),
                       ],

@@ -133,7 +133,8 @@ class DashboardRepository {
       ..sort((TopProductRow a, TopProductRow b) => b.revenue.compareTo(a.revenue));
 
     final List<RecentInvoiceRow> recent = confirmed
-        .take(7)
+        // الجدول بيطول مع الشاشة، فبنجهّز صفوف أكتر وبيتعرض منها اللي يسع.
+        .take(30)
         .map((Map<String, dynamic> row) {
           final String id = '${row['id']}';
           final String? customerId = row['customer_id'] as String?;

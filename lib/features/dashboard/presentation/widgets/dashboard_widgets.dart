@@ -698,10 +698,11 @@ class DashShiftCard extends StatelessWidget {
       return const DashCard(
         padding: EdgeInsets.zero,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             DashCardHeader(title: 'ملخص الوردية'),
-            Expanded(
+            Flexible(
               child: Align(
                 alignment: AlignmentDirectional.topCenter,
                 child: Padding(
@@ -721,6 +722,7 @@ class DashShiftCard extends StatelessWidget {
     return DashCard(
       padding: EdgeInsets.zero,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           DashCardHeader(
@@ -730,8 +732,9 @@ class DashShiftCard extends StatelessWidget {
               tone: d.isOpen ? 'ok' : 'flat',
             ),
           ),
-          Expanded(
+          Flexible(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 _ShiftRow(label: 'بدأت', value: AppFormatters.time(d.openedAt)),
@@ -1052,10 +1055,11 @@ class DashLowStockList extends StatelessWidget {
       return const DashCard(
         padding: EdgeInsets.zero,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             DashCardHeader(title: 'مخزون منخفض'),
-            Expanded(
+            Flexible(
               child: Align(
                 alignment: AlignmentDirectional.topCenter,
                 child: Padding(
@@ -1074,6 +1078,7 @@ class DashLowStockList extends StatelessWidget {
     return DashCard(
       padding: EdgeInsets.zero,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           DashCardHeader(
@@ -1084,11 +1089,12 @@ class DashLowStockList extends StatelessWidget {
                   const TextStyle(fontSize: 10.5, color: DashColors.mutedSoft),
             ),
           ),
-          Expanded(
+          Flexible(
             child: ListView.builder(
+              shrinkWrap: true,
               padding: EdgeInsets.zero,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: items.length,
+              itemCount: items.length > 6 ? 6 : items.length,
               itemBuilder: (BuildContext context, int i) =>
                   _LowStockRowView(row: items[i]),
             ),
