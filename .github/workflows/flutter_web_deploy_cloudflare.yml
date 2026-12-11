@@ -77,7 +77,12 @@ jobs:
   deploy:
     name: Build Web and Deploy to Cloudflare Pages (production)
     needs: check
-    if: needs.check.outputs.ready == 'true' && github.event_name != 'pull_request'
+    # Production runs only from main: a push to main, or a manual run started
+    # on main. A manual run from any other branch would otherwise publish that
+    # branch to hesaby.pages.dev.
+    if: |
+      needs.check.outputs.ready == 'true'
+        && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     # Production deployments run one at a time and are never cancelled midway.
@@ -167,6 +172,8 @@ jobs:
 
   preview:
     name: Build Web and Deploy Preview (branch)
+    # The preview build uses the same Supabase project as production, so a
+    # preview writes to the real database. Preview work stays on test companies.
     needs: check
     if: |
       needs.check.outputs.ready == 'true'
@@ -244,7 +251,13 @@ jobs:
         env:
           PREVIEW_BRANCH: ${{ github.head_ref }}
         run: |
-          ALIAS=$(printf '%s' "$PREVIEW_BRANCH" | tr '/' '-')
+          # Cloudflare lowercases the branch name and replaces every
+          # non-alphanumeric character with a hyphen, so mirror that exactly
+          # or the link below points at a different host than the deployment.
+          ALIAS=$(printf '%s' "$PREVIEW_BRANCH" \
+            | tr '[:upper:]' '[:lower:]' \
+            | tr -cs 'a-z0-9' '-' \
+            | sed -e 's/^-//' -e 's/-$//')
           {
             echo "### Preview deployment"
             echo ""
