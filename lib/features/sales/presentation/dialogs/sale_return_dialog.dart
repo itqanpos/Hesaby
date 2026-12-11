@@ -90,9 +90,13 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
   void initState() {
     super.initState();
 
+    // A sale with a registered customer defaults to a credit note: the money
+    // stays on their account. Without one, give back what was actually
+    // collected — and when nothing was collected there is nothing to give
+    // back, so no refund.
     _refundMethod = widget.sale.hasCustomer
         ? RefundMethod.creditNote
-        : RefundMethod.cash;
+        : (widget.sale.paidAmount > 0 ? RefundMethod.cash : RefundMethod.none);
 
     _notesController = TextEditingController();
 
@@ -431,6 +435,17 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                   setState(() => _refundMethod = v);
                 },
               ),
+              // Say why an option is out of reach instead of leaving a chip
+              // that looks broken.
+              if (!widget.sale.hasCustomer) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  '«خصم من الرصيد» متاح للفواتير اللي عليها عميل مسجل.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               AppTextField(
                 controller: _notesController,
