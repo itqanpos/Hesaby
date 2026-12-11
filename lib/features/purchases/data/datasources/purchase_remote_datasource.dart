@@ -276,14 +276,23 @@ class PurchaseRemoteDataSource {
   Future<PurchaseModel> confirmPurchase(String purchaseId) async {
     final SupabaseClient client = _requireClient();
 
-    final Map<String, dynamic> row = await client
+    // Ask for the row the statement touched. An empty result means it matched
+    // nothing — the purchase was left exactly as it was — and that must not be
+    // reported as "the invoice does not exist".
+    final List<Map<String, dynamic>> updated = await client
         .from('purchases')
         .update(<String, dynamic>{'status': 'confirmed'})
         .eq('id', purchaseId)
-        .select()
-        .single();
+        .select();
 
-    return PurchaseModel.fromMap(row);
+    if (updated.isEmpty) {
+      throw const PurchaseException(
+        type: PurchaseFailureType.updateNotApplied,
+        cause: 'purchases update matched no row (status -> confirmed).',
+      );
+    }
+
+    return PurchaseModel.fromMap(updated.first);
   }
 
   Future<PurchaseModel> cancelPurchase(String purchaseId) async {

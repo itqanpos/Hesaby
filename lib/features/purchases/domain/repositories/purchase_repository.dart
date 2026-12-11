@@ -36,6 +36,12 @@ enum PurchaseFailureType {
   network,
   unauthorized,
   notFound,
+  /// The update ran but matched no row, so the purchase is unchanged.
+  ///
+  /// Distinct from [notFound]: the row exists (it was just read), but the
+  /// statement that was supposed to move it did nothing. Saying "not found"
+  /// sends the user looking for a deleted invoice instead of retrying.
+  updateNotApplied,
   invalidStatusTransition,
   emptyPurchase,
   invoiceNumberConflict,
