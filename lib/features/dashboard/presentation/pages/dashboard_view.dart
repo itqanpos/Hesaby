@@ -259,16 +259,24 @@ class _KpiStrip extends ConsumerWidget {
       ),
       // Money owed by customers is not a cashier's business: only owner,
       // admin and manager see it.
+      // «رصيد العملاء» هو حساب العميل الجاري، وده مش نفس «غير محصل على
+      // الفواتير» في شاشة الفواتير: الإشعار الدائن بينزّل الرصيد بس.
       if (showReceivables)
-        DashKpiTile(
-          label: 'مستحق العملاء',
-          value: receivablesKnown
-              ? AppFormatters.moneyPlain(snapshot.receivables)
-              : '—',
-          unit: receivablesKnown ? 'ج.م' : '',
-          delta: receivablesKnown ? '${snapshot.receivablesCustomers}' : '—',
-          deltaTone: 'flat',
-          vs: receivablesKnown ? 'عميل عليهم مستحقات' : 'تعذّر تحميل المستحقات',
+        Tooltip(
+          message:
+              'المبلغ ده غير المدفوع على الفواتير. رصيد العميل ممكن يبقى أقل منه لأن الإشعارات الدائنة بتنزّل الرصيد بس مش الفاتورة.',
+          child: DashKpiTile(
+            label: 'رصيد العملاء',
+            value: receivablesKnown
+                ? AppFormatters.moneyPlain(snapshot.receivables)
+                : '—',
+            unit: receivablesKnown ? 'ج.م' : '',
+            delta: receivablesKnown ? '${snapshot.receivablesCustomers}' : '—',
+            deltaTone: 'flat',
+            vs: receivablesKnown
+                ? 'عميل عليهم مستحقات'
+                : 'تعذّر تحميل المستحقات',
+          ),
         ),
     ];
 

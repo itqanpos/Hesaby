@@ -8,9 +8,11 @@ import '../providers/sales_providers.dart';
 
 /// A 2×2 grid of KPI cards shown at the top of the sales page.
 ///
-/// «غير محصل» comes from the server aggregate when it is available, so it covers
-/// every confirmed invoice instead of only the page loaded in the list. The
-/// other three KPIs are computed from the loaded list.
+/// «غير محصل على الفواتير» comes from the server aggregate when it is
+/// available, so it covers every confirmed invoice instead of only the page
+/// loaded in the list. It is the unpaid amount on the invoices, not the
+/// customer's balance: a credit note lowers the balance without lowering the
+/// invoice. The other three KPIs are computed from the loaded list.
 ///
 /// Numbers are rendered with [AppFormatters] so they always use Latin
 /// digits, even when the locale would otherwise default to Arabic-Indic.
@@ -73,13 +75,20 @@ class SalesKpiRow extends StatelessWidget {
         Row(
           children: <Widget>[
             Expanded(
-              child: _KpiCard(
-                icon: Icons.account_balance_wallet_outlined,
-                iconColor: const Color(0xFFE65100),
-                label: 'غير محصَّل',
-                value: AppFormatters.money(uncollectedTotal),
-                subtitle: '${AppFormatters.integer(uncollectedCount)} فاتورة',
-                emphasize: uncollectedTotal > 0,
+              // «غير محصل» هنا يعني غير مدفوع على الفواتير، مش رصيد العميل:
+              // الإشعار الدائن بينزّل رصيد العميل ومابيغيّرش الفاتورة، فالرقمين
+              // بيختلفوا والاتنين صح. الاسم والتلميح بيقولوا ده.
+              child: Tooltip(
+                message:
+                    'المبلغ ده غير المدفوع على الفواتير. رصيد العميل ممكن يبقى أقل منه لأن الإشعارات الدائنة بتنزّل الرصيد بس مش الفاتورة.',
+                child: _KpiCard(
+                  icon: Icons.account_balance_wallet_outlined,
+                  iconColor: const Color(0xFFE65100),
+                  label: 'غير محصل على الفواتير',
+                  value: AppFormatters.money(uncollectedTotal),
+                  subtitle: '${AppFormatters.integer(uncollectedCount)} فاتورة',
+                  emphasize: uncollectedTotal > 0,
+                ),
               ),
             ),
             const SizedBox(width: 8),
