@@ -1,5 +1,7 @@
 // lib/features/home/presentation/pages/home_page.dart
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -130,11 +132,26 @@ class HomeDashboardContent extends StatelessWidget {
   /// لوحة التحكم v3 للويندوز بس.
   static const double desktopBreakpoint = 1024;
 
+  /// سطح المكتب بس: ويندوز/لينكس/ماك (أصلية أو في المتصفح).
+  /// أي أندرويد أو iOS بياخد الشاشة القديمة مهما كان العرض.
+  static bool get _isDesktopPlatform {
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.windows:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+        return true;
+      default:
+        return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        if (constraints.maxWidth < desktopBreakpoint) {
+        final bool eligible =
+            constraints.maxWidth >= desktopBreakpoint && _isDesktopPlatform;
+        if (!eligible) {
           return const _LegacyHomeContent();
         }
         return const DashboardView();
