@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/network/presentation/pending_operations_badge.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -415,33 +416,63 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       // بدل ما الفواتير القديمة تختفي من غير ما حد يعرف.
                       final int pageLimit = ref.watch(salesListLimitProvider);
                       final bool hasMore = realSales.length >= pageLimit;
+                      // On a desktop window the card is wider than the
+                      // information inside it, so the same invoices are laid
+                      // out as a table with one row per invoice. Mobile and
+                      // tablet keep the card.
+                      final bool asTable = context.isDesktopOrWider;
                       return ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 24),
-                        itemCount: filtered.length + (hasMore ? 1 : 0),
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemCount: filtered.length +
+                            (hasMore ? 1 : 0) +
+                            (asTable ? 1 : 0),
+                        separatorBuilder: (_, __) =>
+                            SizedBox(height: asTable ? 1 : 8),
                         itemBuilder: (BuildContext context, int index) {
-                          if (index >= filtered.length) {
+                          if (asTable && index == 0) {
+                            return const _SalesTableHeader();
+                          }
+                          final int row = asTable ? index - 1 : index;
+                          if (row >= filtered.length) {
                             return _LoadMoreSalesButton(
                               loading: salesAsync.isLoading,
                               onPressed: () =>
                                   ref.read(salesProvider.notifier).loadMore(),
                             );
                           }
-                          final Sale sale = filtered[index];
+                          final Sale sale = filtered[row];
+                          final String customerName = _resolveCardCustomerName(
+                            customerNames,
+                            sale.customerId,
+                          );
+                          final String sellerLabel = saleSellerLabel(
+                            createdBy: sale.createdBy,
+                            names: sellerNames,
+                            currentUserId: currentUserId,
+                          );
+                          final bool isPrinting = _printingIds.contains(sale.id);
+                          final bool isSharing = _sharingIds.contains(sale.id);
+
+                          if (asTable) {
+                            return _SaleTableRow(
+                              sale: sale,
+                              customerName: customerName,
+                              sellerLabel: sellerLabel,
+                              isPrinting: isPrinting,
+                              isSharing: isSharing,
+                              onTap: () => _openDetail(context, sale),
+                              onPrint: () => _handlePrint(sale, customerNames),
+                              onShare: () => _handleShare(sale, customerNames),
+                            );
+                          }
+
                           return _SaleCard(
                             sale: sale,
-                            customerName: _resolveCardCustomerName(
-                              customerNames,
-                              sale.customerId,
-                            ),
-                            sellerLabel: saleSellerLabel(
-                              createdBy: sale.createdBy,
-                              names: sellerNames,
-                              currentUserId: currentUserId,
-                            ),
-                            isPrinting: _printingIds.contains(sale.id),
-                            isSharing: _sharingIds.contains(sale.id),
+                            customerName: customerName,
+                            sellerLabel: sellerLabel,
+                            isPrinting: isPrinting,
+                            isSharing: isSharing,
                             onTap: () => _openDetail(context, sale),
                             onPrint: () => _handlePrint(sale, customerNames),
                             onShare: () => _handleShare(sale, customerNames),
@@ -934,6 +965,220 @@ class _PaymentBadge extends StatelessWidget {
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: foreground,
               ),
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Desktop table
+// -----------------------------------------------------------------------------
+
+/// Column header for the desktop invoice table. Same order as
+/// [_SaleTableRow]: الحالة | رقم الفاتورة | العميل | التاريخ والوقت | الإجمالي | أزرار.
+class _SalesTableHeader extends StatelessWidget {
+  const _SalesTableHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final TextStyle? style = theme.textTheme.labelMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+      fontWeight: FontWeight.w600,
+    );
+
+    Widget cell(String text, int flex, {bool end = false}) => Expanded(
+          flex: flex,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              text,
+              style: style,
+              textAlign: end ? TextAlign.end : TextAlign.start,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: SizedBox(
+        height: 40,
+        child: Row(
+          children: <Widget>[
+            cell('الحالة', 2),
+            cell('رقم الفاتورة', 3),
+            cell('العميل', 3),
+            cell('التاريخ والوقت', 3),
+            cell('الإجمالي', 2, end: true),
+            const SizedBox(width: 96),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One invoice as a table row. 52px tall, so a desktop window shows about
+/// ten invoices instead of two cards.
+class _SaleTableRow extends StatelessWidget {
+  const _SaleTableRow({
+    required this.sale,
+    required this.customerName,
+    required this.sellerLabel,
+    required this.isPrinting,
+    required this.isSharing,
+    required this.onTap,
+    required this.onPrint,
+    required this.onShare,
+  });
+
+  final Sale sale;
+  final String customerName;
+
+  /// Kept for parity with the card; the table does not show the seller.
+  final String sellerLabel;
+  final bool isPrinting;
+  final bool isSharing;
+  final VoidCallback onTap;
+  final VoidCallback onPrint;
+  final VoidCallback onShare;
+
+  bool get _actionsBusy => isPrinting || isSharing;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final (Color badgeBg, Color badgeFg) = _statusColors(scheme, sale.status);
+    final String invoice = sale.invoiceNumber ?? '';
+    final String invoiceLabel =
+        invoice.isNotEmpty ? invoice : 'بدون رقم فاتورة';
+
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: SizedBox(
+          height: 52,
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                flex: 2,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          _statusLabel(sale.status),
+                          style: theme.textTheme.labelSmall
+                              ?.copyWith(color: badgeFg),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    invoiceLabel,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    customerName,
+                    style: theme.textTheme.bodyMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    AppFormatters.dateTime(sale.saleDate),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    AppFormatters.money(sale.total),
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 96,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    IconButton(
+                      tooltip: 'طباعة',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _actionsBusy ? null : onPrint,
+                      icon: isPrinting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.print_outlined, size: 20),
+                    ),
+                    IconButton(
+                      tooltip: 'مشاركة',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _actionsBusy ? null : onShare,
+                      icon: isSharing
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.ios_share, size: 20),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/invalidation/data_invalidation.dart';
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -263,27 +264,56 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                                     )
                                   : null,
                             )
-                          : ListView.separated(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.only(bottom: 24),
-                              itemCount: filtered.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 8),
-                              itemBuilder: (BuildContext context, int index) {
-                                final SaleReturn r = filtered[index];
-                                final String? saleId = r.saleId;
-                                final String saleInvoiceLabel = saleId != null
-                                    ? 'فاتورة: ${invoiceBySaleId[saleId] ?? '—'}'
-                                    : 'مرتجع مستقل';
-                                return _ReturnCard(
-                                  saleReturn: r,
-                                  customerName: _resolveCustomerName(
-                                    customerNames,
-                                    r.customerId,
-                                  ),
-                                  saleInvoiceLabel: saleInvoiceLabel,
-                                  onTap: () => _openDetail(context, r),
-                                  onPrint: () => _printReturn(context, r),
+                          : Builder(
+                              builder: (BuildContext listContext) {
+                                // Desktop shows the same returns as a table, one
+                                // row each, instead of a card stretched across
+                                // the whole window. Mobile and tablet keep the
+                                // card.
+                                final bool asTable =
+                                    listContext.isDesktopOrWider;
+                                return ListView.separated(
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.only(bottom: 24),
+                                  itemCount: filtered.length + (asTable ? 1 : 0),
+                                  separatorBuilder: (_, __) =>
+                                      SizedBox(height: asTable ? 1 : 8),
+                                  itemBuilder:
+                                      (BuildContext context, int index) {
+                                    if (asTable && index == 0) {
+                                      return const _ReturnsTableHeader();
+                                    }
+                                    final int row = asTable ? index - 1 : index;
+                                    final SaleReturn r = filtered[row];
+                                    final String? saleId = r.saleId;
+                                    final String saleInvoiceLabel =
+                                        saleId != null
+                                            ? 'فاتورة: ${invoiceBySaleId[saleId] ?? '—'}'
+                                            : 'مرتجع مستقل';
+                                    final String customerName =
+                                        _resolveCustomerName(
+                                      customerNames,
+                                      r.customerId,
+                                    );
+                                    if (asTable) {
+                                      return _ReturnTableRow(
+                                        saleReturn: r,
+                                        customerName: customerName,
+                                        saleInvoiceLabel: saleInvoiceLabel,
+                                        onTap: () => _openDetail(context, r),
+                                        onPrint: () =>
+                                            _printReturn(context, r),
+                                      );
+                                    }
+                                    return _ReturnCard(
+                                      saleReturn: r,
+                                      customerName: customerName,
+                                      saleInvoiceLabel: saleInvoiceLabel,
+                                      onTap: () => _openDetail(context, r),
+                                      onPrint: () => _printReturn(context, r),
+                                    );
+                                  },
                                 );
                               },
                             ),
@@ -766,6 +796,200 @@ class _ActiveChips extends StatelessWidget {
 // ============================================================================
 // Return card — English numbers & date
 // ============================================================================
+
+/// Column header for the desktop returns table. Order matches
+/// [_ReturnTableRow]: الحالة | رقم المرتجع | الفاتورة | العميل | المبلغ | طريقة الاسترداد.
+class _ReturnsTableHeader extends StatelessWidget {
+  const _ReturnsTableHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final TextStyle? style = theme.textTheme.labelMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+      fontWeight: FontWeight.w600,
+    );
+
+    Widget cell(String text, int flex, {bool end = false}) => Expanded(
+          flex: flex,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              text,
+              style: style,
+              textAlign: end ? TextAlign.end : TextAlign.start,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: SizedBox(
+        height: 40,
+        child: Row(
+          children: <Widget>[
+            cell('الحالة', 2),
+            cell('رقم المرتجع', 3),
+            cell('الفاتورة', 3),
+            cell('العميل', 3),
+            cell('المبلغ', 2, end: true),
+            cell('طريقة الاسترداد', 2),
+            const SizedBox(width: 56),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One return as a table row, 52px tall.
+class _ReturnTableRow extends StatelessWidget {
+  const _ReturnTableRow({
+    required this.saleReturn,
+    required this.customerName,
+    required this.saleInvoiceLabel,
+    required this.onTap,
+    required this.onPrint,
+  });
+
+  final SaleReturn saleReturn;
+  final String customerName;
+  final String saleInvoiceLabel;
+  final VoidCallback onTap;
+  final VoidCallback onPrint;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final NumberFormat money = NumberFormat.currency(
+      locale: 'en_US',
+      symbol: '${AppFormatters.currencySymbol} ',
+      decimalDigits: 2,
+    );
+    final (Color badgeBg, Color badgeFg) =
+        _returnStatusColors(scheme, saleReturn.status);
+    final String number = saleReturn.returnNumber ?? '';
+
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: SizedBox(
+          height: 52,
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                flex: 2,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          _returnStatusLabel(saleReturn.status),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: badgeFg,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    number.isNotEmpty ? number : 'بدون رقم',
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    saleInvoiceLabel,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    customerName,
+                    style: theme.textTheme.bodyMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    money.format(saleReturn.total),
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    _refundMethodLabel(saleReturn.refundMethod),
+                    style: theme.textTheme.bodySmall,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 56,
+                child: IconButton(
+                  tooltip: 'طباعة',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onPrint,
+                  icon: const Icon(Icons.print_outlined, size: 20),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _ReturnCard extends StatelessWidget {
   const _ReturnCard({
