@@ -262,11 +262,14 @@ abstract final class PdfSharedHeader {
     Uint8List? logoBytes,
     double logoWidth = 130,
     double titleFontSize = 14,
+    double? companyFontSize,
   }) {
     // Every font here is clamped explicitly — no caller can make the
     // header explode, even if it passes `s.title` (pre-scaled) instead
     // of an unscaled base value.
-    final double companySize =
+    // A caller that knows the paper width (58 مم مثلاً) بيمرر حجم مناسب؛
+    // غير كده بنستخدم الحجم المعتاد بحدوده.
+    final double companySize = companyFontSize ??
         PdfSharedStyle.size(style, 16).clamp(12.0, 22.0);
     final double smallSize =
         PdfSharedStyle.size(style, 9).clamp(8.0, 12.0);

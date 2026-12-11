@@ -111,6 +111,7 @@ abstract final class PdfReceiptBuilder {
         logoBytes: logoBytes,
         logoWidth: logoWidth,
         titleFontSize: titleBase,
+        companyFontSize: s.companyName,
       ),
       pw.SizedBox(height: s.sectionGap),
       _metaBlock(receipt, s, style),
@@ -165,7 +166,7 @@ abstract final class PdfReceiptBuilder {
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: <pw.Widget>[
           pw.SizedBox(
-            width: 65,
+            width: s.metaLabelWidth,
             child: pw.Text(
               PdfSharedFormat.norm('$label:'),
               style: pw.TextStyle(
@@ -206,7 +207,7 @@ abstract final class PdfReceiptBuilder {
       2: pw.FlexColumnWidth(1.3),
       3: pw.FlexColumnWidth(2.5),
       // ✅ زيادة عرض عمود رقم المسلسل من 16 إلى 24
-      4: pw.FixedColumnWidth(24), 
+      4: pw.FixedColumnWidth(s.serialColumnWidth), 
     };
 
     double totalQuantity = 0;
@@ -559,31 +560,61 @@ class _Sizes {
     required this.kvValueLarge,
     required this.footer,
     required this.sectionGap,
+    required this.metaLabelWidth,
+    required this.serialColumnWidth,
+    required this.companyName,
   });
 
+  /// كل مقاس ورق ليه أحجامه.
+  ///
+  /// 58 مم أضيق من 80 مم بحوالي 28%، فلو الاتنين بنفس حجم الخط النص بيلتف:
+  /// اسم الشركة بيتقسم سطرين، رؤوس الجدول بتتكسر في نص الكلمة، وسطر الرصيد
+  /// بيلتف. عشان كده 58 مم ليه خط أصغر وعمود تسمية أضيق.
   factory _Sizes.forSize(ReceiptPaperSize size) {
-    if (size == ReceiptPaperSize.a4) {
-      return const _Sizes(
-          meta: 10,
-          tableHeader: 10,
-          tableRow: 10,
-          grandTotal: 14,
-          kvLabel: 11,
-          kvValue: 11,
-          kvValueLarge: 13,
-          footer: 10,
-          sectionGap: 10);
+    switch (size) {
+      case ReceiptPaperSize.a4:
+        return const _Sizes(
+            meta: 10,
+            tableHeader: 10,
+            tableRow: 10,
+            grandTotal: 14,
+            kvLabel: 11,
+            kvValue: 11,
+            kvValueLarge: 13,
+            footer: 10,
+            sectionGap: 10,
+            metaLabelWidth: 90,
+            serialColumnWidth: 24,
+            companyName: 16);
+      case ReceiptPaperSize.mm80:
+        return const _Sizes(
+            meta: 8,
+            tableHeader: 8,
+            tableRow: 8,
+            grandTotal: 11,
+            kvLabel: 9,
+            kvValue: 9,
+            kvValueLarge: 10,
+            footer: 8,
+            sectionGap: 6,
+            metaLabelWidth: 65,
+            serialColumnWidth: 24,
+            companyName: 13);
+      case ReceiptPaperSize.mm58:
+        return const _Sizes(
+            meta: 7,
+            tableHeader: 6.5,
+            tableRow: 6.5,
+            grandTotal: 9.5,
+            kvLabel: 7.5,
+            kvValue: 7.5,
+            kvValueLarge: 8.5,
+            footer: 6.5,
+            sectionGap: 5,
+            metaLabelWidth: 42,
+            serialColumnWidth: 16,
+            companyName: 9.5);
     }
-    return const _Sizes(
-        meta: 8,
-        tableHeader: 8,
-        tableRow: 8,
-        grandTotal: 11,
-        kvLabel: 9,
-        kvValue: 9,
-        kvValueLarge: 10,
-        footer: 8,
-        sectionGap: 6);
   }
 
   final double meta;
@@ -595,4 +626,13 @@ class _Sizes {
   final double kvValueLarge;
   final double footer;
   final double sectionGap;
+
+  /// عرض عمود تسمية صفوف البيانات، بنسبة من عرض الورق مش رقم ثابت.
+  final double metaLabelWidth;
+
+  /// عرض عمود رقم المسلسل في جدول الأصناف.
+  final double serialColumnWidth;
+
+  /// حجم خط اسم الشركة في الهيدر.
+  final double companyName;
 }

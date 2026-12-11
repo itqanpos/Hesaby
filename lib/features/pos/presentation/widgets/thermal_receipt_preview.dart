@@ -37,10 +37,16 @@ class _ThermalReceiptPreviewState
     extends ConsumerState<ThermalReceiptPreview> {
   Future<Uint8List?>? _future;
 
+  /// المقاس اللي المعاينة اترسمت بيه. بيتغيّر لما إعداد الورق يوصل من التخزين
+  /// أو لما المستخدم يغيّره من إعدادات الطابعة.
+  ReceiptPaperSize? _paperSize;
+
   @override
   void initState() {
     super.initState();
-    _future = _renderPng();
+    _paperSize = ref.read(posPaperSizeProvider).valueOrNull ??
+        PosPreferences.defaultPaperSize;
+    _future = _renderPng(_paperSize!);
   }
 
   @override
@@ -48,7 +54,9 @@ class _ThermalReceiptPreviewState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.receipt != widget.receipt) {
       setState(() {
-        _future = _renderPng();
+        _future = _renderPng(
+          _paperSize ?? PosPreferences.defaultPaperSize,
+        );
       });
     }
   }
@@ -64,9 +72,9 @@ class _ThermalReceiptPreviewState
 
   void _zoomOut() => setState(() => _zoom = (_zoom - 0.25).clamp(1.0, 2.0));
 
-  Future<Uint8List?> _renderPng() async {
+  Future<Uint8List?> _renderPng(ReceiptPaperSize paperSize) async {
     try {
-      final int widthDots = _resolveWidthDots();
+      final int widthDots = _widthDotsFor(paperSize);
       final Uint8List? logoBytes = await _loadLogoBytes();
       final PrintStyleSettings style = _readStyle();
 
@@ -90,10 +98,7 @@ class _ThermalReceiptPreviewState
     }
   }
 
-  int _resolveWidthDots() {
-    final ReceiptPaperSize size =
-        ref.read(posPaperSizeProvider).valueOrNull ??
-            PosPreferences.defaultPaperSize;
+  static int _widthDotsFor(ReceiptPaperSize size) {
     return switch (size) {
       ReceiptPaperSize.mm58 => EscPosReceiptBuilder.widthMm58,
       ReceiptPaperSize.mm80 ||
@@ -133,6 +138,22 @@ class _ThermalReceiptPreviewState
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+
+    // المقاس بيتقرا بـwatch مش read: أول قراءة بتحصل قبل ما الإعداد يوصل من
+    // التخزين، فالمعاينة كانت بتترسم 80 مم مهما كان المختار. هنا بنعيد الرسم
+    // لما المقاس يوصل أو يتغيّر.
+    final ReceiptPaperSize paperSize =
+        ref.watch(posPaperSizeProvider).valueOrNull ??
+            PosPreferences.defaultPaperSize;
+    if (_paperSize != paperSize) {
+      _paperSize = paperSize;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          _future = _renderPng(paperSize);
+        });
+      });
+    }
 
     return DecoratedBox(
       decoration: BoxDecoration(
