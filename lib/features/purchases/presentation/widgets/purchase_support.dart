@@ -72,6 +72,8 @@ String purchaseFailureMessage(PurchaseFailureType type) => switch (type) {
         'انتهت صلاحية الجلسة أو لا تملك صلاحية. يرجى تسجيل الدخول مجددًا.',
       PurchaseFailureType.notFound =>
         'الفاتورة المطلوبة غير موجودة أو تم حذفها.',
+      PurchaseFailureType.updateNotApplied =>
+        'تعذّر تأكيد الفاتورة — لم يتغيّر أي صف في قاعدة البيانات. أعد المحاولة، ولو تكرر أبلغ الدعم.',
       PurchaseFailureType.invalidStatusTransition =>
         'لا يمكن إجراء هذه العملية على الفاتورة في حالتها الحالية.',
       PurchaseFailureType.emptyPurchase =>
