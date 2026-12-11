@@ -38,7 +38,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   }
 
   Future<void> _export() async {
-    final DashboardSnapshot snapshot = await ref.read(dashboardDataProvider.future);
+    final DashboardSnapshot snapshot =
+        await ref.read(dashboardDataProvider.future);
     if (!mounted) return;
     setState(() => _exporting = true);
     try {
@@ -47,8 +48,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         snapshot: snapshot,
         companyName: ctx.currentCompany?.name ?? '—',
         branchLabel: ctx.currentBranch?.name ?? 'كل الفروع',
-        cashierLabel:
-            ref.read(dashboardFilterProvider).cashierUserId == null ? 'كل الكاشيرين' : 'كاشير محدد',
+        cashierLabel: ref.read(dashboardFilterProvider).cashierUserId == null
+            ? 'كل الكاشيرين'
+            : 'كاشير محدد',
       );
       await Printing.sharePdf(
         bytes: bytes,
@@ -61,7 +63,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncValue<DashboardSnapshot> async = ref.watch(dashboardDataProvider);
+    final AsyncValue<DashboardSnapshot> async =
+        ref.watch(dashboardDataProvider);
 
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -71,7 +74,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              const Icon(Icons.cloud_off_outlined, size: 32, color: DashColors.muted),
+              const Icon(Icons.cloud_off_outlined,
+                  size: 32, color: DashColors.muted),
               const SizedBox(height: 10),
               const Text(
                 'تعذّر تحميل أرقام اللوحة',
@@ -84,7 +88,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 style: const TextStyle(fontSize: 11, color: DashColors.muted),
               ),
               const SizedBox(height: 12),
-              OutlinedButton(onPressed: _refresh, child: const Text('إعادة المحاولة')),
+              OutlinedButton(
+                  onPressed: _refresh, child: const Text('إعادة المحاولة')),
             ],
           ),
         ),
@@ -92,72 +97,93 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       data: (DashboardSnapshot snapshot) {
         // نفس قاعدة التصميم: بلاطات إحصاء الوردية بتتشال لو الارتفاع أقل من 900.
         final bool compact = MediaQuery.sizeOf(context).height < 900;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              DashboardTopBar(
-                snapshot: snapshot,
-                onExport: _export,
-                onRefresh: _refresh,
-                exporting: _exporting,
+        // الكروت مبتتمددش لتملأ الشاشة: بنحسب مساحة الصفوف من الارتفاع
+        // المتاح ونسقّفها، والصفوف بتقف من فوق فأي زيادة بتبقى فراغ تحت.
+        return LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double boxHeight =
+                constraints.maxHeight.isFinite ? constraints.maxHeight : 775;
+            // توپ بار + شريط الفترة + شريط المؤشرات + الفواصل + الحواف.
+            const double chromeHeight = 215;
+            const double rowsCap = 560;
+            final double rowsSpace =
+                (boxHeight - chromeHeight).clamp(0.0, rowsCap);
+            final double rowA = rowsSpace * 118 / 218;
+            final double rowB = rowsSpace - rowA;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  DashboardTopBar(
+                    snapshot: snapshot,
+                    onExport: _export,
+                    onRefresh: _refresh,
+                    exporting: _exporting,
+                  ),
+                  const SizedBox(height: 9),
+                  DashboardPeriodBar(snapshot: snapshot),
+                  const SizedBox(height: 9),
+                  _KpiStrip(snapshot: snapshot),
+                  const SizedBox(height: 9),
+                  SizedBox(
+                    height: rowA,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Expanded(
+                            flex: 155,
+                            child: DashSalesChart(snapshot: snapshot)),
+                        const SizedBox(width: 9),
+                        Expanded(
+                            flex: 100,
+                            child: DashPaymentDonut(snapshot: snapshot)),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          flex: 100,
+                          child: DashTopProducts(
+                            products: snapshot.topProducts,
+                            totalRevenue: snapshot.salesTotal,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  SizedBox(
+                    height: rowB,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Expanded(
+                          flex: 155,
+                          child: DashRecentInvoices(
+                            invoices: snapshot.recent,
+                            totalCount: snapshot.invoiceCount,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          flex: 100,
+                          child: DashShiftCard(
+                              drawer: snapshot.drawer, compact: compact),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          flex: 100,
+                          child: DashLowStockList(
+                            items: snapshot.lowStock,
+                            total: snapshot.lowStockCount,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 9),
-              DashboardPeriodBar(snapshot: snapshot),
-              const SizedBox(height: 9),
-              _KpiStrip(snapshot: snapshot),
-              const SizedBox(height: 9),
-              Expanded(
-                flex: 118,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Expanded(flex: 155, child: DashSalesChart(snapshot: snapshot)),
-                    const SizedBox(width: 9),
-                    Expanded(flex: 100, child: DashPaymentDonut(snapshot: snapshot)),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      flex: 100,
-                      child: DashTopProducts(
-                        products: snapshot.topProducts,
-                        totalRevenue: snapshot.salesTotal,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 9),
-              Expanded(
-                flex: 100,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Expanded(
-                      flex: 155,
-                      child: DashRecentInvoices(
-                        invoices: snapshot.recent,
-                        totalCount: snapshot.invoiceCount,
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      flex: 100,
-                      child: DashShiftCard(drawer: snapshot.drawer, compact: compact),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      flex: 100,
-                      child: DashLowStockList(
-                        items: snapshot.lowStock,
-                        total: snapshot.lowStockCount,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -186,16 +212,21 @@ class _KpiStrip extends StatelessWidget {
             : '${change >= 0 ? '+' : '-'}${AppFormatters.percent(change.abs() * 100)}',
         deltaTone: change == null ? 'flat' : (change >= 0 ? 'up' : 'down'),
         vs: 'مقابل ${snapshot.period.comparisonLabel}',
-        spark: snapshot.daily.map((DailySalesPoint p) => p.total).toList(growable: false),
+        spark: snapshot.daily
+            .map((DailySalesPoint p) => p.total)
+            .toList(growable: false),
       ),
       DashKpiTile(
         label: snapshot.period.invoicesLabel,
         value: '${snapshot.invoiceCount}',
         unit: 'فاتورة',
         delta: '${invoiceChange >= 0 ? '+' : ''}$invoiceChange',
-        deltaTone: invoiceChange == 0 ? 'flat' : (invoiceChange > 0 ? 'up' : 'down'),
+        deltaTone:
+            invoiceChange == 0 ? 'flat' : (invoiceChange > 0 ? 'up' : 'down'),
         vs: 'مقابل ${snapshot.previousInvoiceCount}',
-        spark: snapshot.dailyInvoiceCounts.map((int v) => v.toDouble()).toList(growable: false),
+        spark: snapshot.dailyInvoiceCounts
+            .map((int v) => v.toDouble())
+            .toList(growable: false),
       ),
       DashKpiTile(
         label: 'نقدية الدرج',
@@ -237,7 +268,8 @@ class _KpiStrip extends StatelessWidget {
             for (int i = 0; i < tiles.length; i++) ...<Widget>[
               Expanded(child: tiles[i]),
               if (i != tiles.length - 1)
-                const VerticalDivider(width: 1, thickness: 1, color: DashColors.lineSoft),
+                const VerticalDivider(
+                    width: 1, thickness: 1, color: DashColors.lineSoft),
             ],
           ],
         ),
