@@ -87,6 +87,7 @@ void main() {
         PurchaseFailureType.network,
         PurchaseFailureType.unauthorized,
         PurchaseFailureType.notFound,
+        PurchaseFailureType.updateNotApplied,
         PurchaseFailureType.invalidStatusTransition,
         PurchaseFailureType.emptyPurchase,
         PurchaseFailureType.invoiceNumberConflict,
