@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/invalidation/data_invalidation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
@@ -245,6 +246,8 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     final Sale confirmed = await ref.read(salesRepositoryProvider).confirmSale(saleId);
     ref.invalidate(saleItemsProvider(saleId));
     _invalidateSaleReturns(saleId);
+    // Confirming takes the stock out and moves the money; refresh both.
+    DataInvalidation.afterSaleFromNotifier(ref);
     try {
       await _reload();
     } on Object catch (error, stackTrace) {
@@ -262,6 +265,9 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     final Sale cancelled = await ref.read(salesRepositoryProvider).cancelSale(saleId);
     ref.invalidate(saleItemsProvider(saleId));
     _invalidateSaleReturns(saleId);
+    // Cancelling a confirmed invoice puts the stock back and reverses the cash,
+    // so everything that shows either has to refetch.
+    DataInvalidation.afterSaleFromNotifier(ref);
     await _reload();
     return cancelled;
   }

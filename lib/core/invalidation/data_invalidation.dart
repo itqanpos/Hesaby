@@ -40,6 +40,35 @@ abstract final class DataInvalidation {
   /// * Dashboard: low stock, receivables.
   /// * Reports: sales summary, top products, top customers, cashier,
   ///   profit & loss, customer aging, stock valuation, dead stock.
+  /// Providers that go stale when a sale moves (confirmed, cancelled, paid).
+  static final List<ProviderOrFamily> _saleProviders = <ProviderOrFamily>[
+    // ---- Sales feature ----
+    salesProvider,
+    customersProvider,
+    customerStatementProvider,
+    customerPaymentsProvider,
+    returnsProvider,
+    // ---- Inventory feature ----
+    // The sale wrote a stock movement, so the balances the POS tiles read are
+    // stale until these are refetched. Without this the tile keeps showing the
+    // pre-sale quantity until a full reload, and a product that just sold out
+    // still looks available. A cancellation writes the opposite movement, so
+    // the same list has to be refreshed there too.
+    inventoryBalancesProvider,
+    stockMovementsProvider,
+    // ---- Reports feature ----
+    lowStockProvider,
+    receivablesProvider,
+    customerAgingProvider,
+    salesSummaryProvider,
+    topProductsProvider,
+    topCustomersProvider,
+    salesByCashierProvider,
+    profitLossProvider,
+    stockValuationProvider,
+    deadStockProvider,
+  ];
+
   static void afterSale(WidgetRef ref) {
     // ---- Sales feature ----
     ref.invalidate(salesProvider);
@@ -69,6 +98,20 @@ abstract final class DataInvalidation {
     ref.invalidate(deadStockProvider);
 
     _afterCashMovement(ref);
+  }
+
+  /// Same as [afterSale] but for a notifier, which holds a `Ref` rather than a
+  /// `WidgetRef`. Confirming or cancelling an invoice from the sales screens
+  /// runs inside the notifier, and it used to refresh only the sales list: the
+  /// stock balance and the drawer kept their pre-cancellation numbers until a
+  /// full reload or the next shift close.
+  static void afterSaleFromNotifier(Ref ref) {
+    for (final ProviderOrFamily provider in _saleProviders) {
+      ref.invalidate(provider);
+    }
+    for (final ProviderOrFamily provider in _cashProviders) {
+      ref.invalidate(provider);
+    }
   }
 
   // ---------------------------------------------------------------------------
