@@ -65,6 +65,9 @@ abstract final class DataInvalidation {
     topCustomersProvider,
     salesByCashierProvider,
     profitLossProvider,
+    // «الربح من كل منتج» كان ناقص من القايمة دي: بيع جديد مكانش بيحدّثه،
+    // فالتقرير يفضل بأرقام قبل البيع لحد ما الشاشة تتقفل وتتفتح.
+    productProfitProvider,
     stockValuationProvider,
     deadStockProvider,
   ];
@@ -94,6 +97,7 @@ abstract final class DataInvalidation {
     ref.invalidate(topCustomersProvider);
     ref.invalidate(salesByCashierProvider);
     ref.invalidate(profitLossProvider);
+    ref.invalidate(productProfitProvider);
     ref.invalidate(stockValuationProvider);
     ref.invalidate(deadStockProvider);
 
@@ -166,6 +170,7 @@ abstract final class DataInvalidation {
     payablesProvider,
     supplierAgingProvider,
     profitLossProvider,
+    productProfitProvider,
     // Confirming a purchase writes stock movements, so the inventory screens
     // are stale too.
     inventoryBalancesProvider,
