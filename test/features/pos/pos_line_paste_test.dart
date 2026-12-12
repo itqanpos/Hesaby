@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/app/theme/app_theme.dart';
-import 'package:hesabi/features/pos/presentation/state/pos_providers.dart';
 import 'package:hesabi/features/pos/domain/entities/pos_cart_line.dart';
 import 'package:hesabi/features/pos/presentation/widgets/pos_cart_line_tile.dart';
 
