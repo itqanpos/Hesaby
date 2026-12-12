@@ -68,10 +68,11 @@ class SalesKpiRow extends StatelessWidget {
       monthValue = '—';
       monthSubtitle = 'تعذّر التحميل — اضغط للتحديث';
     } else if (dayMonth == null) {
+      final bool loading = serverDayMonth?.isLoading ?? false;
       todayValue = '—';
-      todaySubtitle = 'جارٍ التحميل…';
+      todaySubtitle = loading ? 'جارٍ التحميل…' : 'تعذّر التحميل — اضغط للتحديث';
       monthValue = '—';
-      monthSubtitle = 'جارٍ التحميل…';
+      monthSubtitle = loading ? 'جارٍ التحميل…' : 'تعذّر التحميل — اضغط للتحديث';
     } else {
       todayValue = AppFormatters.money(dayMonth.todayTotal);
       todaySubtitle = '${AppFormatters.integer(dayMonth.todayCount)} فاتورة';
@@ -87,7 +88,12 @@ class SalesKpiRow extends StatelessWidget {
       uncollectedSubtitle = 'تعذّر تحميل الإجمالي — اضغط للتحديث';
     } else if (uncollected == null) {
       uncollectedValue = '—';
-      uncollectedSubtitle = 'جارٍ التحميل…';
+      // Loading and "answered with nothing" are different states. Treating
+      // them the same left the card on «جارٍ التحميل…» forever when the RPC
+      // came back empty.
+      uncollectedSubtitle = (serverUncollected?.isLoading ?? false)
+          ? 'جارٍ التحميل…'
+          : 'تعذّر تحميل الإجمالي — اضغط للتحديث';
     } else {
       uncollectedValue = AppFormatters.money(uncollected.total);
       uncollectedSubtitle = periodLabel == null
