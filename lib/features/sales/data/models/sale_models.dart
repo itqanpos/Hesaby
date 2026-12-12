@@ -446,6 +446,7 @@ class SaleItemModel extends Equatable {
     required this.createdAt,
     required this.updatedAt,
     this.notes,
+    this.productName,
   });
 
   factory SaleItemModel.fromMap(Map<String, dynamic> map) {
@@ -459,6 +460,7 @@ class SaleItemModel extends Equatable {
       unitPrice: _requireDouble(map, 'unit_price'),
       lineTotal: _requireDouble(map, 'line_total'),
       notes: _optionalString(map, 'notes'),
+      productName: _optionalString(map, 'product_name'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );
@@ -473,6 +475,9 @@ class SaleItemModel extends Equatable {
   final double unitPrice;
   final double lineTotal;
   final String? notes;
+
+  /// اسم الصنف المخزّن وقت البيع (`sale_items.product_name`).
+  final String? productName;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -486,6 +491,7 @@ class SaleItemModel extends Equatable {
         unitPrice: unitPrice,
         lineTotal: lineTotal,
         notes: notes,
+        productName: productName,
         createdAt: createdAt,
         updatedAt: updatedAt,
       );
