@@ -18,6 +18,7 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../data/services/pdf_report_builder.dart';
 import '../../domain/entities/report_document.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../core/utils/file_names.dart';
 
 /// A button that opens a print / share dialog for a [ReportDocument].
 ///
@@ -138,13 +139,7 @@ class _PrintDialogState extends ConsumerState<_PrintDialog> {
 
   bool get _isBusy => _isProcessing;
 
-  String get _fileName {
-    final String stamp = DateTime.now()
-        .toIso8601String()
-        .replaceAll(':', '-')
-        .substring(0, 16);
-    return 'report-$stamp.pdf';
-  }
+  String get _fileName => 'report-${FileNames.dateTime(DateTime.now())}.pdf';
 
   Future<void> _export() async {
     setState(() => _isProcessing = true);

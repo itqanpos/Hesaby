@@ -17,6 +17,7 @@ import '../widgets/dashboard_charts.dart';
 import '../widgets/dashboard_tables.dart';
 import '../widgets/dashboard_widgets.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../core/utils/file_names.dart';
 
 /// لوحة التحكم (ويندوز): شبكة خمس صفوف — topbar، شريط الفترة، خمسة مؤشرات،
 /// صف المخططات، صف الفواتير/الوردية/المخزون. الشاشة مصممة عشان تدخل على
@@ -56,7 +57,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       await handOffPdf(
         context: context,
         bytes: bytes,
-        filename: 'hesaby-dashboard-${AppFormatters.date(DateTime.now())}.pdf',
+        filename:
+            'hesaby-dashboard-${FileNames.date(DateTime.now())}.pdf',
       );
     } finally {
       if (mounted) setState(() => _exporting = false);

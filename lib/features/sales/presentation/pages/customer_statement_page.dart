@@ -34,6 +34,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../dialogs/customer_adjustment_dialog.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../core/utils/file_names.dart';
 
 class CustomerStatementPage extends ConsumerWidget {
   const CustomerStatementPage({
@@ -221,7 +222,7 @@ Future<void> _print(
     );
 
     final String fileName =
-        'statement-${statement.customer.name}-${DateTime.now().millisecondsSinceEpoch}.pdf';
+        'statement-${_statementFileSuffix(statement)}.pdf';
 
     // 3. محاولة الطباعة المباشرة (إذا كانت مفعلة ومقاس حراري)
     final bool direct = settings?.printDirectEnabled ?? false;
@@ -299,4 +300,18 @@ String _failureMessage(CustomerFailureType type) {
     case CustomerFailureType.unknown:
       return 'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.';
   }
+}
+
+/// A file-name-safe suffix for a statement: the last referenced invoice
+/// number when the statement has one, otherwise the customer id. Arabic
+/// customer names stay on the paper.
+String _statementFileSuffix(CustomerStatement statement) {
+  for (final CustomerStatementEntry entry in statement.entries.reversed) {
+    if (entry.hasReference) {
+      return '${FileNames.part(entry.reference)}-${FileNames.date(DateTime.now())}';
+    }
+  }
+  final String id = statement.customer.id;
+  final String shortId = id.length > 8 ? id.substring(0, 8) : id;
+  return '${FileNames.part(shortId, fallback: 'customer')}-${FileNames.date(DateTime.now())}';
 }
