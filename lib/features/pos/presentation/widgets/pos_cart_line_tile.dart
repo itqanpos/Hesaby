@@ -46,6 +46,12 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   String? _quantityError;
   String? _priceError;
 
+  // آخر قيمة وصلت للسلة فعلًا. الضغط على «تم» بيسيب الخانة، وساعتها بيتنادى
+  // الـcommit تاني بنفس الرقم — من غير الحاجز ده السلة بتستقبل نفس القيمة
+  // مرتين.
+  late double _lastCommittedQuantity;
+  late double _lastCommittedPrice;
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +61,8 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     _priceController = TextEditingController(
       text: _formatNumber(widget.line.unitPrice),
     );
+    _lastCommittedQuantity = widget.line.quantity;
+    _lastCommittedPrice = widget.line.unitPrice;
     _quantityFocus = FocusNode()..addListener(_onQuantityFocusChange);
     _priceFocus = FocusNode()..addListener(_onPriceFocusChange);
 
@@ -136,20 +144,31 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       _resetQuantity();
       return;
     }
-    final double? parsed = double.tryParse(raw);
-    if (parsed == null || parsed <= 0) {
-      _resetQuantity();
+
+    // نص مش مقروء كرقم واحد واضح بيترفض هنا، والسبب بيتقال. الخانة بتفضل زي
+    // ما المستخدم كتبها عشان يصلّحها، والسطر بيفضل على قيمته هو — يعني مفيش
+    // رقم قديم بيترجع في صمت ولا صفر بيتحسب مكان النص الغامض.
+    final PastedNumber read = readPastedNumber(raw);
+    if (read.isAmbiguous) {
+      _refuseQuantity(read.message!);
+      return;
+    }
+    final double? parsed = double.tryParse(read.normalized);
+    if (parsed == null) {
+      _refuseQuantity(L10n.current.invalidNumber);
+      return;
+    }
+    if (parsed <= 0) {
+      _refuseQuantity(L10n.current.theQuantityHasToBeMoreThanZero);
+      return;
+    }
+
+    if (parsed == _lastCommittedQuantity) {
       if (mounted) {
-        setState(() => _quantityError = L10n.current.invalidNumber);
-        // A red border alone says nothing: say what is wrong, and put the old
-        // quantity back so the cashier sees what the line actually holds.
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(L10n.current.theQuantityHasToBeMoreThanZero),
-            ),
-          );
+        setState(() {
+          _quantityError = null;
+          _quantityController.text = _formatQuantity(parsed);
+        });
       }
       return;
     }
@@ -181,6 +200,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       return;
     }
 
+    _lastCommittedQuantity = parsed;
     if (mounted) {
       setState(() {
         _quantityError = null;
@@ -195,22 +215,31 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       _resetPrice();
       return;
     }
-    final double? parsed = double.tryParse(raw);
-    if (parsed == null || parsed < 0) {
-      _resetPrice();
+
+    // Same rule as the quantity field: an ambiguous paste is refused with the
+    // reason it was refused, the text stays on screen to be corrected, and the
+    // line keeps the value it already had.
+    final PastedNumber read = readPastedNumber(raw, allowNegative: true);
+    if (read.isAmbiguous) {
+      _refusePrice(read.message!);
+      return;
+    }
+    final double? parsed = double.tryParse(read.normalized);
+    if (parsed == null) {
+      _refusePrice(L10n.current.enterAValidPrice);
+      return;
+    }
+    if (parsed < 0) {
+      _refusePrice(L10n.current.thePriceCannotBeNegative);
+      return;
+    }
+
+    if (parsed == _lastCommittedPrice) {
       if (mounted) {
-        setState(() => _priceError = L10n.current.invalidNumber);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                parsed != null && parsed < 0
-                    ? L10n.current.thePriceCannotBeNegative
-                    : L10n.current.enterAValidPrice,
-              ),
-            ),
-          );
+        setState(() {
+          _priceError = null;
+          _priceController.text = _formatNumber(parsed);
+        });
       }
       return;
     }
@@ -222,12 +251,41 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       return;
     }
 
+    _lastCommittedPrice = parsed;
     if (mounted) {
       setState(() {
         _priceError = null;
         _priceController.text = _formatNumber(parsed);
       });
     }
+  }
+
+  /// Shows why a value was refused, and leaves the text where it is.
+  void _refuseQuantity(String message) {
+    if (!mounted) return;
+    setState(() => _quantityError = message);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+  }
+
+  /// Shows why a value was refused, and leaves the text where it is.
+  void _refusePrice(String message) {
+    if (!mounted) return;
+    setState(() => _priceError = message);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
   }
 
   void _resetQuantity() {
