@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart' show Printing;
 
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -18,6 +17,7 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../data/services/pdf_return_builder.dart';
 import '../../domain/entities/return_receipt.dart';
 import '../widgets/thermal_return_preview.dart';
+import '../../../../core/printing/pdf_handoff.dart';
 
 /// Opens the print dialog for a return receipt.
 ///
@@ -122,7 +122,7 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
       }
 
       // ✅ شيت المشاركة (بدلاً من layoutPdf)
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: bytes,
         filename: _fileName(),
       );
@@ -150,7 +150,7 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
         logoBytes: logo,
       );
 
-      await Printing.sharePdf(bytes: bytes, filename: _fileName());
+      await handOffPdf(bytes: bytes, filename: _fileName());
 
       if (!mounted) return;
       Navigator.of(context).pop();

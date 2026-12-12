@@ -2,13 +2,13 @@
 
 import 'dart:typed_data';
 
-import 'package:printing/printing.dart' show Printing;
 
 import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/purchase_receipt.dart';
 import 'pdf_purchase_receipt_builder.dart';
+import '../../../../core/printing/pdf_handoff.dart';
 
 /// Contract for printing or sharing a purchase receipt.
 abstract interface class PurchaseReceiptPrinter {
@@ -57,7 +57,7 @@ class PurchaseReceiptPrinterImpl implements PurchaseReceiptPrinter {
       );
 
       // ✅ تم استبدال layoutPdf بـ sharePdf لإخفاء حوار الطباعة
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: bytes,
         filename: _fileNameFor(receipt),
       );
@@ -83,7 +83,7 @@ class PurchaseReceiptPrinterImpl implements PurchaseReceiptPrinter {
         logoBytes: logoBytes,
       );
 
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: bytes,
         filename: _fileNameFor(receipt),
       );

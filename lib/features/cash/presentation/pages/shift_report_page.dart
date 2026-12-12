@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart' show Printing;
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -19,6 +18,7 @@ import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../providers/cash_providers.dart';
+import '../../../../core/printing/pdf_handoff.dart';
 
 class ShiftReportPage extends ConsumerWidget {
   const ShiftReportPage({super.key, required this.shiftId});
@@ -104,7 +104,7 @@ class ShiftReportPage extends ConsumerWidget {
         size: selectedSize,
       );
       final String fileName = 'shift-${shift.id.substring(0, 8)}.pdf';
-      await Printing.sharePdf(bytes: bytes, filename: fileName);
+      await handOffPdf(bytes: bytes, filename: fileName);
     } on Object {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت طباعة التقرير.')));

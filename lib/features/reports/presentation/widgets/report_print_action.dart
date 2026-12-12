@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart' show Printing;
 
 import '../../../../core/utils/logger.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -18,6 +17,7 @@ import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../data/services/pdf_report_builder.dart';
 import '../../domain/entities/report_document.dart';
+import '../../../../core/printing/pdf_handoff.dart';
 
 /// A button that opens a print / share dialog for a [ReportDocument].
 ///
@@ -176,7 +176,7 @@ class _PrintDialogState extends ConsumerState<_PrintDialog> {
       }
 
       // ✅ شيت المشاركة (بدلاً من layoutPdf)
-      await Printing.sharePdf(bytes: bytes, filename: _fileName);
+      await handOffPdf(bytes: bytes, filename: _fileName);
       if (!mounted) return;
       Navigator.of(context).pop();
     } on Object catch (e) {

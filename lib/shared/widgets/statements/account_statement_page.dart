@@ -13,7 +13,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart' show Printing;
 
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -28,6 +27,7 @@ import 'widgets/statement_info_card.dart';
 import 'widgets/statement_reconciliation_banner.dart';
 import 'widgets/statement_summary_bar.dart';
 import 'widgets/statement_table_header.dart';
+import '../../../core/printing/pdf_handoff.dart';
 
 // ============================================================================
 // Configuration
@@ -205,7 +205,7 @@ class _AccountStatementPageState<T>
       final String filename =
           'statement-$safeName-${DateTime.now().millisecondsSinceEpoch}.csv';
 
-      await Printing.sharePdf(bytes: bytes, filename: filename);
+      await handOffPdf(bytes: bytes, filename: filename);
 
       if (!mounted) return;
       ScaffoldMessenger.of(context)

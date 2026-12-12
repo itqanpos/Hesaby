@@ -13,7 +13,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart' show Printing;
 
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/statements/account_statement_page.dart';
@@ -34,6 +33,7 @@ import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../dialogs/customer_adjustment_dialog.dart';
 import '../providers/sales_providers.dart';
+import '../../../../core/printing/pdf_handoff.dart';
 
 class CustomerStatementPage extends ConsumerWidget {
   const CustomerStatementPage({
@@ -243,7 +243,7 @@ Future<void> _print(
     }
 
     // 4. شيت المشاركة (بدلاً من layoutPdf)
-    await Printing.sharePdf(
+    await handOffPdf(
       bytes: bytes,
       filename: fileName,
     );

@@ -27,6 +27,7 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../providers/sales_providers.dart';
+import '../../../../core/printing/pdf_handoff.dart';
 
 enum DirectSalePrintResult { success, noPrinter, connectFailed, sendFailed }
 
@@ -140,7 +141,7 @@ Future<bool> _shareReceiptAsImage(WidgetRef ref, Receipt receipt, String filenam
     // path below cannot work there. Printing.sharePdf hands the PDF to the
     // browser (download / print), which is the file the thermal printer gets.
     if (kIsWeb) {
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: pdfBytes,
         filename: 'invoice-$filenameSuffix.pdf',
       );

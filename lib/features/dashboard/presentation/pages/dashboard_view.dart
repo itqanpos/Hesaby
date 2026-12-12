@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -17,6 +16,7 @@ import '../providers/dashboard_providers.dart';
 import '../widgets/dashboard_charts.dart';
 import '../widgets/dashboard_tables.dart';
 import '../widgets/dashboard_widgets.dart';
+import '../../../../core/printing/pdf_handoff.dart';
 
 /// لوحة التحكم (ويندوز): شبكة خمس صفوف — topbar، شريط الفترة، خمسة مؤشرات،
 /// صف المخططات، صف الفواتير/الوردية/المخزون. الشاشة مصممة عشان تدخل على
@@ -53,7 +53,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             ? 'كل الكاشيرين'
             : 'كاشير محدد',
       );
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: bytes,
         filename: 'hesaby-dashboard-${AppFormatters.date(DateTime.now())}.pdf',
       );

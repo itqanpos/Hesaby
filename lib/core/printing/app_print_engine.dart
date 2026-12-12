@@ -2,7 +2,6 @@
 
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart';
 
 import '../../features/pos/data/services/pdf_receipt_builder.dart';
 import '../../features/pos/data/services/esc_pos_receipt_builder.dart';
@@ -10,6 +9,7 @@ import '../../features/pos/domain/entities/receipt.dart';
 import '../../features/settings/domain/entities/print_style_settings.dart';
 import '../../features/pos/presentation/providers/printer_providers.dart';
 import '../../core/utils/logger.dart';
+import './pdf_handoff.dart';
 
 class AppPrintEngine {
   final Ref _ref;
@@ -68,7 +68,7 @@ class AppPrintEngine {
         logoBytes: logoBytes,
       );
 
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: bytes,
         filename: 'invoice-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
       );
@@ -93,7 +93,7 @@ class AppPrintEngine {
         logoBytes: logoBytes,
       );
 
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: bytes,
         filename: 'invoice-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
       );
@@ -113,7 +113,7 @@ class AppPrintEngine {
     required String filename,
   }) async {
     try {
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: bytes,
         filename: filename,
       );
@@ -130,7 +130,7 @@ class AppPrintEngine {
     required String filename,
   }) async {
     try {
-      await Printing.sharePdf(bytes: bytes, filename: filename);
+      await handOffPdf(bytes: bytes, filename: filename);
       return true;
     } catch (e, s) {
       AppLogger.error('Raw PDF Share Failed', e, s);
