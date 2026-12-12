@@ -203,7 +203,7 @@ select ib.company_id,
        coalesce(wh.warehouse_qty, 0) - sum(ib.quantity_on_hand)   as diff
 from public.inventory_balances ib
 left join (
-  select w.company_id, w.branch_id, sum(wb.quantity) as warehouse_qty
+  select w.company_id, w.branch_id, sum(wb.quantity_on_hand) as warehouse_qty
   from public.warehouses w
   join public.warehouse_balances wb on wb.warehouse_id = w.id
   group by w.company_id, w.branch_id
