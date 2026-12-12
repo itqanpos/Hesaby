@@ -356,7 +356,7 @@ class _WarehouseTransferDialogState
                   border: const OutlineInputBorder(),
                   helperText: selected == null
                       ? null
-                      : 'المتاح ${WarehouseTransferDialog.formatQty(available)}',
+                      : _availableHelper(selected, available),
                   helperStyle: inlineError != null
                       ? TextStyle(color: Theme.of(context).colorScheme.error)
                       : null,
@@ -378,6 +378,21 @@ class _WarehouseTransferDialogState
         ),
       ],
     );
+  }
+
+  /// «المتاح» is the quantity in this warehouse. The branch total is shown
+  /// underneath when the server sends it and it differs, so a shop with one
+  /// big warehouse still sees the number it recognises — without that number
+  /// being the limit on the transfer.
+  static String _availableHelper(WarehouseStockItem item, double available) {
+    final String own =
+        'المتاح ${WarehouseTransferDialog.formatQty(available)}';
+    final double? branch = item.branchQuantityOnHand;
+    if (branch == null || (branch - item.quantityOnHand).abs() < 0.001) {
+      return own;
+    }
+    return '$own • رصيد الفرع كله: '
+        '${WarehouseTransferDialog.formatQty(branch)}';
   }
 
   void _addToCart(WarehouseStockItem item, double qty) {
