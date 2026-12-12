@@ -138,7 +138,14 @@ class ShiftReportPage extends ConsumerWidget {
   static String _movementLabel(CashTransaction tx) {
     final String notes = tx.notes?.trim() ?? '';
     final String type = tx.sourceType;
-    if (notes.startsWith('عكس الحركة')) {
+    // سطر الاسترداد مش بيتعرف عليه من نص الملاحظات بس: قاعدة البيانات
+    // بتكتب «عكس الحركة» على بعض الحركات، وفيه حركات إلغاء قديمة من غير
+    // النص ده. الإشارة اللي مابتغلطش هي الاتجاه: البيع بيطلع فلوس من الدرج
+    // (out)، وعكسه بيرجّعها (in). نفس الكلام لمرتجع البيع.
+    final bool isReversal = notes.startsWith('عكس الحركة') ||
+        ((tx.sourceType == 'sale' || tx.sourceType == 'sale_return') &&
+            tx.direction == CashDirection.inFlow);
+    if (isReversal) {
       if (type == 'sale') {
         return 'استرداد نقدي — إلغاء فاتورة';
       }
@@ -265,7 +272,10 @@ class ShiftReportPage extends ConsumerWidget {
               else
                 for (final tx in transactions)
                   ListTile(
-                    title: Text(tx.categoryName ?? _sourceLabel(tx.sourceType)),
+                    // نفس دالة الـPDF. قبل كده الشاشة كانت بتقرأ categoryName
+                    // مباشرة، فسطر الإلغاء كان بيطلع «بيع نقدي» في الشاشة
+                    // بينما الـPDF والشاشة التانية بيقولوا استرداد.
+                    title: Text(_movementLabel(tx)),
                     subtitle: Text('${tx.accountName} · ${AppFormatters.time(tx.transactionDate)}'),
                     trailing: Text(
                       '${tx.direction == CashDirection.inFlow ? '+' : '-'}${AppFormatters.money(tx.amount)}',
