@@ -319,13 +319,11 @@ class _SummaryCard extends StatelessWidget {
     );
   }
 
-  /// Money with a visible sign. `AppFormatters.money` puts the minus before
-  /// the currency symbol, and in an RTL paragraph the sign can end up where
-  /// nobody sees it — a -9.00 expected drawer read as 9.00.
-  static String signed(double value) {
-    final String text = AppFormatters.money(value.abs());
-    return value < -0.005 ? '-$text' : text;
-  }
+  /// Money whose sign stays attached to the digits. The value was always
+  /// right (-9.00); in an RTL paragraph the minus floated to the far side of
+  /// the number and read as 9.00. Isolating the run keeps intl's own minus
+  /// where it belongs without touching the calculation.
+  static String signed(double value) => '\u2066${AppFormatters.money(value)}\u2069';
 
   String _actualText() => actual == null ? '—' : signed(actual!);
 
