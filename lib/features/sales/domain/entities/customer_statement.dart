@@ -185,6 +185,15 @@ class CustomerStatement extends Equatable {
             if (byDate != 0) {
               return byDate;
             }
+            // Same instant: the document that moved the balance comes before
+            // the payment that settled it, so the running balance reads the
+            // way the day actually happened.
+            final int byType = _sameInstantRank(a.type).compareTo(
+              _sameInstantRank(b.type),
+            );
+            if (byType != 0) {
+              return byType;
+            }
             return a.id.compareTo(b.id);
           });
 
@@ -273,4 +282,21 @@ class CustomerStatement extends Equatable {
       'CustomerStatement(customerId: ${customer.id}, '
       'entryCount: $entryCount, openingBalance: $openingBalance, '
       'closingBalance: $closingBalance)';
+}
+
+/// Order of movements that share one timestamp: sale, then its reversal, then
+/// the payment, then a manual adjustment.
+int _sameInstantRank(String type) {
+  switch (type) {
+    case StatementEntryType.sale:
+      return 0;
+    case StatementEntryType.saleReversal:
+      return 1;
+    case StatementEntryType.payment:
+      return 2;
+    case StatementEntryType.adjustment:
+      return 3;
+    default:
+      return 4;
+  }
 }
