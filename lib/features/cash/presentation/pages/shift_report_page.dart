@@ -96,7 +96,14 @@ class ShiftReportPage extends ConsumerWidget {
         ReportSection(
           title: 'تفاصيل الحركات (${transactions.length})',
           table: ReportTable(
-            headers: const ['النوع', 'الحساب', 'وارد', 'صادر'],
+            // العملة في رأس العمود مش في كل خلية: العمود ضيق على 80 مم،
+            // و«ج.م» جنب كل رقم بتنزل سطر لوحدها.
+            headers: const [
+              'النوع',
+              'الحساب',
+              'وارد (ج.م)',
+              'صادر (ج.م)',
+            ],
             flex: const [2, 2, 1, 1],
             rows: [
               for (final tx in transactions)
@@ -104,10 +111,10 @@ class ShiftReportPage extends ConsumerWidget {
                   _movementLabel(tx),
                   tx.accountName,
                   tx.direction == CashDirection.inFlow
-                      ? _pdfMoney(tx.amount)
+                      ? AppFormatters.moneyPlain(tx.amount)
                       : '—',
                   tx.direction == CashDirection.outFlow
-                      ? _pdfMoney(tx.amount)
+                      ? AppFormatters.moneyPlain(tx.amount)
                       : '—',
                 ]
             ],
