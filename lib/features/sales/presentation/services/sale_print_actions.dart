@@ -87,7 +87,7 @@ Future<void> handleSalePrintFlow({
   }
 
   // ✅ المشاركة كصورة (لأن الواتساب لا يعرض PDF)
-  final bool ok = await _shareReceiptAsImage(ref, receipt, sale.invoiceNumber ?? sale.id);
+  final bool ok = await _shareReceiptAsImage(context, ref, receipt, sale.invoiceNumber ?? sale.id);
   if (!context.mounted) return;
   
   if (!ok) {
@@ -124,7 +124,7 @@ Future<DirectSalePrintResult> _tryDirectThermalPrint(WidgetRef ref, Receipt rece
 }
 
 /// ✅ تحويل الـ PDF إلى صورة PNG ومشاركتها (لكي تظهر في واتساب)
-Future<bool> _shareReceiptAsImage(WidgetRef ref, Receipt receipt, String filenameSuffix) async {
+Future<bool> _shareReceiptAsImage(BuildContext context, WidgetRef ref, Receipt receipt, String filenameSuffix) async {
   try {
     final Uint8List? logoBytes = await _loadLogoBytes(ref);
     final PrintStyleSettings style = _readStyle(ref);
@@ -144,6 +144,7 @@ Future<bool> _shareReceiptAsImage(WidgetRef ref, Receipt receipt, String filenam
       await handOffPdf(
         bytes: pdfBytes,
         filename: 'invoice-$filenameSuffix.pdf',
+        context: context,
       );
       return true;
     }

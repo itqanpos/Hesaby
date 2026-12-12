@@ -244,6 +244,7 @@ Future<void> _print(
 
     // 4. شيت المشاركة (بدلاً من layoutPdf)
     await handOffPdf(
+      context: context,
       bytes: bytes,
       filename: fileName,
     );

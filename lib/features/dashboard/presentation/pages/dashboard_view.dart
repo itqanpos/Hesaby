@@ -54,6 +54,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             : 'كاشير محدد',
       );
       await handOffPdf(
+        context: context,
         bytes: bytes,
         filename: 'hesaby-dashboard-${AppFormatters.date(DateTime.now())}.pdf',
       );
