@@ -50,6 +50,9 @@ enum PurchaseFailureType {
   productNotFound,
   unitNotFound,
   insufficientStock,
+  /// The cash movement behind a paid purchase was refused because the person
+  /// has no open shift. Nothing was saved as paid.
+  shiftRequired,
   /// The paid amount of a confirmed purchase was changed. The database keeps
   /// it frozen after confirmation, because the cash movement already happened.
   paidAmountLocked,

@@ -90,6 +90,8 @@ String purchaseFailureMessage(PurchaseFailureType type) => switch (type) {
         'إحدى الوحدات المختارة غير متاحة.',
       PurchaseFailureType.insufficientStock =>
         'لا يمكن عكس الفاتورة؛ بعض الكميات استُهلكت بالفعل.',
+      PurchaseFailureType.shiftRequired =>
+        'الدفع محتاج وردية مفتوحة. افتح وردية من شاشة الخزنة وأعد المحاولة — الفاتورة اتحفظت مسودة.',
       PurchaseFailureType.paidAmountLocked =>
         'المبلغ المدفوع مقفول بعد تأكيد الفاتورة. سجّل دفعة مورد بدل ما تعدّل المبلغ.',
       PurchaseFailureType.paidAmountMismatch =>
