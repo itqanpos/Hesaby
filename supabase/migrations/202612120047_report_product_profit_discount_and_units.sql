@@ -1,27 +1,35 @@
 -- ============================================================================
 -- 202612120047_report_product_profit_discount_and_units.sql
 --
--- تعديل واحد على `report_product_profit`، لسببين ظهروا في أرقام حقيقية:
+-- تعديل واحد على `report_product_profit`، لتلات حاجات ظهرت في أرقام حقيقية:
 --
 -- 1) توحيد تعريف الإيراد.
---    `report_profit_loss` بيجمع `sales.total` (بعد خصم الفاتورة)،
---    و`report_product_profit` كان بيجمع `sale_items.line_total` (قبل الخصم).
---    يعني مجموع إيراد المنتجات أكبر من صافي الإيراد بقيمة الخصم، والاتنين
---    بيتقروا جنب بعض على نفس الشاشة. بقى الخصم بيتوزّع على السطور بالنسبة،
---    فمجموع سطور المنتجات = `sales.total` بالظبط.
+--    `report_profit_loss` بيجمع `sales.total` (بعد خصم الفاتورة)، والدالة دي
+--    كانت بتجمع `sale_items.line_total` (قبل الخصم). بقى نصيب كل سطر من خصم
+--    فاتورته بيتخصم منه، فمجموع سطور المنتجات = `sales.total` بالظبط.
 --
--- 2) وحدة الكمية.
---    `quantity_sold` كان مجموع `sale_items.quantity` — يعني بوحدة البيع —
---    بينما `cost` جاي من حركات المخزون **بالوحدة الأساسية**. في الأصناف اللي
---    بتتباع بكرتونة (معامل 20) الصف كان بيقول «اتباع 1» و«التكلفة بتاعة 20».
---    الكمية بقت بتتحوّل للوحدة الأساسية بمعامل `product_units.conversion_factor`
---    (والمعتاد 1 لو مفيش معامل مسجّل)، فتبقى الكمية والتكلفة بنفس الوحدة.
+-- 2) المرتجع بيخصم بنسبة فاتورته الأصلية.
+--    لو الفاتورة الأصلية عليها خصم، خصم `r.line_total` كامل كان بيخلّي صافي
+--    إيراد المنتجات أعلى من صافي إيراد الأرباح والخسائر. النسبة بتتحسب من
+--    سطر البيع الأصلي عبر `sale_return_items.sale_item_id`، ومحسوبة على كل
+--    فترات الشركة لأن المرتجع ممكن يكون على فاتورة قديمة.
 --
--- مفيش تغيير في التوقيع ولا في الصلاحيات ولا في التكلفة. `report_profit_loss`
--- **مش بتتلمس** — مفيش فيها أي تغيير مطلوب.
+-- 3) الكمية بقت بالوحدة الأساسية.
+--    `quantity_sold` كان `sum(sale_items.quantity)` — بوحدة البيع — والتكلفة
+--    بالوحدة الأساسية. صنف اتباع 3 كيلو + 1 علبة كان بيطلع «اتباع 4»، وده
+--    رقم مالوش معنى. بقى `quantity × product_units.conversion_factor` (و1 لو
+--    مفيش معامل مسجّل)، والمرتجعات كمان.
 --
--- ملاحظة: فحص الإنتاج طلع صفر فواتير مؤكدة من غير حركة مخزون (من 5,576)،
--- فمفيش حاجة اسمها تكلفة صفر، ومفيش مسار تكلفة بديل مطلوب.
+-- مفيش تغيير في التوقيع ولا الصلاحيات ولا في حساب التكلفة. `report_profit_loss`
+-- **مش بتتلمس**.
+--
+-- الأعمدة المستخدمة كلها من تعريفات المستودع الأصلية:
+--   sale_items(company_id, sale_id, product_id, unit_id, quantity, line_total)
+--   sale_return_items(company_id, return_id, sale_item_id, product_id, unit_id,
+--                     quantity, line_total)
+--   product_units(product_id, unit_id, conversion_factor)
+-- والـjoin على `product_units` بـ(product_id, unit_id) بس، من غير `company_id`،
+-- عشان ما نعتمدش على عمود مش مضمون في الإنتاج.
 -- ============================================================================
 
 begin;
@@ -51,34 +59,43 @@ begin
   v_to_date   := case when p_to   is null then null else (p_to   at time zone v_tz)::date end;
 
   return query
-  with sl as (
-    -- الكمية بتتحوّل للوحدة الأساسية بمعامل التحويل بتاع وحدة السطر.
-    -- التكلفة بتيجي من حركات المخزون بالوحدة الأساسية، فلو سطر البيع اتكتب
-    -- بكرتونة (معامل 20) والعمود يفضل بوحدة البيع، العميل يقرا «اتباع 1»
-    -- و«التكلفة بتاعة 20» في نفس الصف. بعد التحويل الاتنين بنفس الوحدة.
-    --
-    -- والإيراد بيخصم منه نصيب السطر من خصم الفاتورة، عشان مجموع سطور
-    -- المنتجات يساوي `sales.total` — وهو الإيراد اللي بيتعرض في «الأرباح
-    -- والخسائر» و«ملخص المبيعات».
-    select i.product_id,
-           i.quantity * coalesce(pu.conversion_factor, 1) as qty,
+  -- نسبة الإيراد الصافي لكل سطر بيع: بعد نصيبه من خصم فاتورته.
+  -- بتتحسب على كل فترات الشركة (مش الفترة المختارة) لأن المرتجع في الشهر ده
+  -- ممكن يكون على فاتورة من شهر فات، ولازم يخصم بنفس نسبة فاتورته الأصلية.
+  with disc as (
+    select i.id as sale_item_id,
+           i.line_total as gross_rev,
            i.line_total - coalesce(
              i.line_total * coalesce(s.discount, 0)
-             / nullif(sum(i.line_total) over (partition by s.id), 0), 0) as rev,
+             / nullif(sum(i.line_total) over (partition by s.id), 0), 0) as net_rev
+      from public.sale_items i
+      join public.sales s on s.id = i.sale_id
+     where s.company_id = p_company_id
+       and s.status = 'confirmed'
+  ),
+  sl as (
+    -- الكمية بتتحوّل للوحدة الأساسية بمعامل التحويل بتاع وحدة السطر، عشان
+    -- تبقى بنفس أساس التكلفة (حركات المخزون بالوحدة الأساسية). من غير كده
+    -- صنف اتباع 3 كيلو + 1 علبة كان بيطلع «اتباع 4» وده رقم مالوش معنى.
+    select i.product_id,
+           i.quantity * coalesce(pu.conversion_factor, 1) as qty,
+           d.net_rev as rev,
            i.sale_id as sale_id
       from public.sale_items i
       join public.sales s on s.id = i.sale_id
+      join disc d on d.sale_item_id = i.id
       left join public.product_units pu
              on pu.product_id = i.product_id
             and pu.unit_id = i.unit_id
-            and pu.company_id = i.company_id
      where s.company_id = p_company_id
        and s.status = 'confirmed'
        and (v_from_date is null or s.sale_date >= v_from_date)
        and (v_to_date   is null or s.sale_date <= v_to_date)
   ),
   si as (
-    -- الإيراد صافي: سطور البيع (بعد الخصم) ناقص سطور المرتجعات المؤكدة.
+    -- الإيراد صافي: سطور البيع (بعد الخصم) ناقص سطور المرتجعات المؤكدة —
+    -- والمرتجع بيخصم بنسبة فاتورته الأصلية، مش بسعره الإجمالي، وإلا صافي
+    -- إيراد المنتجات يطلع أعلى من صافي إيراد الأرباح والخسائر.
     -- التكلفة تحت بتيجي من حركات المخزون (وفيها return_in بالسالب أصلاً)،
     -- فمفيش خصم مزدوج.
     select u.product_id,
@@ -91,17 +108,20 @@ begin
 
         union all
 
-        -- نفس التحويل على المرتجعات، وإلا المرتجع يخصم كمية بوحدة تانية.
+        -- نفس تحويل الوحدة، ونفس نسبة خصم الفاتورة الأصلية.
         select r.product_id,
                -(r.quantity * coalesce(pu.conversion_factor, 1)) as qty,
-               -r.line_total as rev,
+               -(case when d.gross_rev is null or d.gross_rev = 0
+                      then r.line_total
+                      else r.line_total * (d.net_rev / d.gross_rev)
+                 end) as rev,
                null::uuid    as sale_id
           from public.sale_return_items r
           join public.sale_returns sr on sr.id = r.return_id
+          left join disc d on d.sale_item_id = r.sale_item_id
           left join public.product_units pu
                  on pu.product_id = r.product_id
                 and pu.unit_id = r.unit_id
-                and pu.company_id = r.company_id
          where sr.company_id = p_company_id
            and sr.status = 'confirmed'
            and (v_from_date is null or sr.return_date >= v_from_date)
@@ -175,5 +195,5 @@ commit;
 --       '2026-12-01'::timestamptz, now());
 --
 -- المتوقع: products_revenue = net_revenue (صافي الإيرادات) بالظبط.
--- والكمية في تقرير المنتجات بقت بالوحدة الأساسية، زي التكلفة.
+-- لو فيه فرق صغير، سببه مرتجع على فاتورة خارج الفترة — وده متوقع ومقبول.
 -- ============================================================================
