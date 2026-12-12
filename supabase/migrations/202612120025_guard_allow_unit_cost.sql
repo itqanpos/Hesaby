@@ -1,39 +1,27 @@
 -- 202612120025_guard_allow_unit_cost.sql
 --
--- تثبيت تكلفة الوحدة على سطر البيع محتاج الكتابة على sale_items بعد التأكيد
--- (تريجر aa_sale_cost_snapshot المؤجّل). حارس `guard_sale_items_mutation`
--- بيرفض أي تعديل على سطور فاتورة مش draft، فكان هيمنع الكتابة.
+-- تثبيت تكلفة الوحدة على سطر البيع محتاج كتابة على sale_items بعد التأكيد
+-- (تريجر aa_sale_cost_snapshot المؤجّل). حارس sale_items بيرفض أي تعديل على
+-- سطور فاتورة مش draft، فكان هيمنع الكتابة.
 --
--- التعديل: استثناء واحد ضيّق — لو التعديل الوحيد على السطر هو `unit_cost`
--- (و`updated_at` اللي بيتغيّر لوحده)، عدّي. أي تعديل تاني على كمية أو سعر
--- أو وحدة أو صنف أو فاتورة بيتشغّل عليه نفس الرفض بالحرف.
---
--- ده تغيير في حارس بيانات، مش في منطق الفلوس: مفيش أي مسار بيسمح بتغيير
--- كمية أو سعر فاتورة مؤكدة.
+-- الأساس: نسخة production الحقيقية من guard_sale_items_mutation (ماخوذة
+-- بـ pg_get_functiondef)، والتعديل استثناء واحد ضيّق في فرع UPDATE بس:
+-- لو unit_cost هو الأعمدة الوحيدة اللي اتغيرت، عدّي. INSERT وDELETE على
+-- فاتورة مش draft مرفوضين زي ما هم، وأي تعديل تاني على كمية أو سعر أو وحدة
+-- أو صنف أو فاتورة بيرجع لنفس الرفض بالحرف.
 
 create or replace function public.guard_sale_items_mutation()
-returns trigger
-language plpgsql
-set search_path = public
-as $$
+returns trigger language plpgsql set search_path to 'public'
+as $function$
 declare
   v_sale_id uuid;
   v_status  text;
 begin
-  if tg_op = 'DELETE' then
-    v_sale_id := old.sale_id;
-  else
-    v_sale_id := new.sale_id;
-  end if;
-
+  if tg_op = 'DELETE' then v_sale_id := old.sale_id; else v_sale_id := new.sale_id; end if;
   select status into v_status from public.sales where id = v_sale_id;
-
   if v_status is null then
-    raise exception
-      'Parent sale % not found', v_sale_id
-      using errcode = 'check_violation';
+    raise exception 'Parent sale % not found', v_sale_id using errcode = 'check_violation';
   end if;
-
   if v_status <> 'draft' then
     -- الاستثناء الوحيد: تثبيت التكلفة. كل الأعمدة التانية لازم تفضل زي ما هي.
     if tg_op = 'UPDATE'
@@ -49,11 +37,43 @@ begin
       return new;
     end if;
 
-    raise exception
-      'Cannot modify items of a % sale', v_status
-      using errcode = 'check_violation';
+    raise exception 'Cannot modify items of a % sale', v_status using errcode = 'check_violation';
+  end if;
+  return coalesce(new, old);
+end;
+$function$;
+
+-- ----------------------------------------------------------------------------
+-- تحسين اختياري: recompute_sale_totals ما يكتبش على sales لو الإجمالي زي ما هو.
+-- ----------------------------------------------------------------------------
+create or replace function public.recompute_sale_totals()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_sale_id  uuid;
+  v_subtotal numeric(15,4);
+  v_current  numeric(15,4);
+begin
+  if tg_op = 'DELETE' then
+    v_sale_id := old.sale_id;
+  else
+    v_sale_id := new.sale_id;
   end if;
 
-  return coalesce(new, old);
+  select coalesce(sum(line_total), 0) into v_subtotal
+    from public.sale_items
+   where sale_id = v_sale_id;
+
+  select subtotal into v_current from public.sales where id = v_sale_id;
+
+  -- نفس القيمة؟ مفيش داعي نكتب على صف الفاتورة (ولا نطلق تريجراتها).
+  if v_current is distinct from v_subtotal then
+    update public.sales set subtotal = v_subtotal where id = v_sale_id;
+  end if;
+
+  return null;
 end;
 $$;
