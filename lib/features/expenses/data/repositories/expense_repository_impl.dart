@@ -249,7 +249,7 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
     String op,
   ) {
     final String code = (e.code ?? '').toUpperCase();
-    final String message = e.message ?? '';
+    final String message = e.message;
     final ExpenseFailureType type;
     if (message.contains('shift_required') ||
         message.contains('shift_previous_day_open')) {
