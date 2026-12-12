@@ -147,7 +147,7 @@ begin
          sal.v
     from s, r, m, e, sal;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.report_product_profit(p_company_id uuid, p_from timestamp with time zone DEFAULT NULL::timestamp with time zone, p_to timestamp with time zone DEFAULT NULL::timestamp with time zone)
