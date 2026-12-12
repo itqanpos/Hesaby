@@ -1098,6 +1098,10 @@ String _failureMessage(PurchaseFailureType type) => switch (type) {
         'إحدى الوحدات المختارة غير متاحة. يرجى إعادة اختيارها.',
       PurchaseFailureType.insufficientStock =>
         'لا يمكن عكس الفاتورة؛ بعض الكميات استُهلكت بالفعل.',
+      PurchaseFailureType.paidAmountLocked =>
+        'المبلغ المدفوع مقفول بعد تأكيد الفاتورة. سجّل دفعة مورد بدل ما تعدّل المبلغ.',
+      PurchaseFailureType.paidAmountMismatch =>
+        'الفاتورة عليها دفعة مورد مسجلة، والمبلغ المدفوع لازم يطابقها قبل التأكيد.',
       PurchaseFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       PurchaseFailureType.unknown =>

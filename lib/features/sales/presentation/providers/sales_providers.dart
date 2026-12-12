@@ -734,8 +734,12 @@ final AutoDisposeFutureProviderFamily<SalesUncollectedTotals?,
       'p_company_id': args.companyId,
       'p_status': 'confirmed',
       if (args.branchId != null) 'p_branch_id': args.branchId,
-      if (args.from != null) 'p_from': args.from!.toIso8601String(),
-      if (args.to != null) 'p_to': args.to!.toIso8601String(),
+      // toUtc(): a local DateTime serialises without an offset, and Postgres
+      // reads that as UTC. The shop's window then shifted by the local offset,
+      // so the first hours of the period were dropped and the last hours of
+      // the next day were counted.
+      if (args.from != null) 'p_from': args.from!.toUtc().toIso8601String(),
+      if (args.to != null) 'p_to': args.to!.toUtc().toIso8601String(),
       if (args.search != null && args.search!.trim().isNotEmpty)
         'p_invoice_search': args.search!.trim(),
     };

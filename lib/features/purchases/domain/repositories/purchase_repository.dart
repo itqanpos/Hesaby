@@ -50,6 +50,12 @@ enum PurchaseFailureType {
   productNotFound,
   unitNotFound,
   insufficientStock,
+  /// The paid amount of a confirmed purchase was changed. The database keeps
+  /// it frozen after confirmation, because the cash movement already happened.
+  paidAmountLocked,
+  /// Confirmation was refused because the paid amount does not match the
+  /// supplier payments recorded on the invoice.
+  paidAmountMismatch,
   invalidResponse,
   unknown,
 }

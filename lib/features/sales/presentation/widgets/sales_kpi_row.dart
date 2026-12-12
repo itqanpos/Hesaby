@@ -22,6 +22,7 @@ class SalesKpiRow extends StatelessWidget {
     required this.sales,
     this.serverUncollected,
     this.serverDayMonth,
+    this.periodLabel,
   });
 
   final List<Sale> sales;
@@ -33,6 +34,11 @@ class SalesKpiRow extends StatelessWidget {
   /// Server-side «اليوم» and «هذا الشهر». Null while the RPC is unavailable,
   /// in which case both cards fall back to the loaded list.
   final SalesDayMonthTotals? serverDayMonth;
+
+  /// The period the «غير محصل» card covers, e.g. «كل الفترات» or
+  /// «01/12/2026 - 12/12/2026». Shown on the card so the number is never read
+  /// as covering a different period than the list under it.
+  final String? periodLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +92,9 @@ class SalesKpiRow extends StatelessWidget {
                   iconColor: const Color(0xFFE65100),
                   label: 'غير محصل على الفواتير',
                   value: AppFormatters.money(uncollectedTotal),
-                  subtitle: '${AppFormatters.integer(uncollectedCount)} فاتورة',
+                  subtitle: periodLabel == null
+                      ? '${AppFormatters.integer(uncollectedCount)} فاتورة'
+                      : '${AppFormatters.integer(uncollectedCount)} فاتورة • $periodLabel',
                   emphasize: uncollectedTotal > 0,
                 ),
               ),
