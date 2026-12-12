@@ -49,6 +49,8 @@ class SaleReturn extends Equatable {
     required this.refundMethod,
     required this.createdAt,
     required this.updatedAt,
+    this.cashRefundAmount = 0,
+    this.creditAmount = 0,
     this.customerId,
     this.returnNumber,
     this.notes,
@@ -70,6 +72,16 @@ class SaleReturn extends Equatable {
   final double taxAmount;
   final double total;
   final String refundMethod;
+
+  /// The part of [total] paid out in cash or by card when the return was
+  /// confirmed. Capped at what was actually collected on the invoice, minus
+  /// the cash and card refunds already confirmed on it.
+  final double cashRefundAmount;
+
+  /// The part of [total] credited to the customer's balance. Together with
+  /// [cashRefundAmount] it makes up [total].
+  final double creditAmount;
+
   final String? notes;
   final String? createdBy;
   final DateTime? confirmedAt;
@@ -100,7 +112,11 @@ class SaleReturn extends Equatable {
   bool get isCreditNote => refundMethod == RefundMethod.creditNote;
   bool get isNoRefund => refundMethod == RefundMethod.none;
 
-  bool get affectsCustomerBalance => isCreditNote && customerId != null;
+  bool get affectsCustomerBalance => creditAmount > 0 && customerId != null;
+
+  /// True when the return both pays something out and leaves a credit on the
+  /// customer's account.
+  bool get isSplitRefund => cashRefundAmount > 0 && creditAmount > 0;
 
   @override
   List<Object?> get props => <Object?>[
@@ -117,6 +133,8 @@ class SaleReturn extends Equatable {
         taxAmount,
         total,
         refundMethod,
+        cashRefundAmount,
+        creditAmount,
         notes,
         createdBy,
         confirmedAt,

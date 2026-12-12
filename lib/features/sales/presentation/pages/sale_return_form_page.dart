@@ -569,6 +569,8 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
         ReturnFailureType.saleNotConfirmed => 'الفاتورة الأصلية غير مؤكدة.',
         ReturnFailureType.emptyReturn => 'المرتجع بدون بنود.',
         ReturnFailureType.excessiveQuantity => 'الكمية تتجاوز المتاح.',
+        ReturnFailureType.refundExceedsCollected =>
+          'قيمة المرتجع أكبر من المدفوع على الفاتورة، ومفيش عميل يتقيّد على رصيده.',
         ReturnFailureType.creditNoteRequiresCustomer =>
           'استرداد الرصيد يتطلب عميلاً.',
         ReturnFailureType.invalidStatusTransition =>

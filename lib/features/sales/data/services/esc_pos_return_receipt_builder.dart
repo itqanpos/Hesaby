@@ -332,7 +332,7 @@ class _Painter {
       align: TextAlign.center,
     );
     _gap(_sectionGap);
-    _chip('مرتجع مبيعات', fontSize: _font(17));
+    _chip('إشعار دائن (مرتجع)', fontSize: _font(17));
   }
 
   void _meta(ReturnReceipt r) {
@@ -456,6 +456,14 @@ class _Painter {
 
   void _refundBlock(ReturnReceipt r) {
     _kvRow('طريقة الاسترداد', r.refundMethodLabel);
+    if (r.hasTax) {
+      _kvRow('الصافي قبل الضريبة', _money(r.netAmount));
+      _kvRow('ضريبة القيمة المضافة (عكس)', _money(r.taxAmount));
+    }
+    if (r.isSplitRefund) {
+      _kvRow('نقدي الآن', _money(r.cashRefundAmount));
+      _kvRow('يُضاف لرصيد العميل', _money(r.creditAmount));
+    }
   }
 
   void _notesBlock(ReturnReceipt r) {

@@ -20,6 +20,8 @@ class SaleReturnModel extends Equatable {
     required this.refundMethod,
     required this.createdAt,
     required this.updatedAt,
+    this.cashRefundAmount = 0,
+    this.creditAmount = 0,
     this.customerId,
     this.returnNumber,
     this.notes,
@@ -44,6 +46,8 @@ class SaleReturnModel extends Equatable {
       taxAmount: _requireDouble(map, 'tax_amount'),
       total: _requireDouble(map, 'total'),
       refundMethod: _requireString(map, 'refund_method'),
+      cashRefundAmount: _doubleOrZero(map, 'cash_refund_amount'),
+      creditAmount: _doubleOrZero(map, 'credit_amount'),
       notes: _optionalString(map, 'notes'),
       createdBy: _optionalString(map, 'created_by'),
       confirmedAt: _optionalTimestamp(map, 'confirmed_at'),
@@ -66,6 +70,8 @@ class SaleReturnModel extends Equatable {
   final double taxAmount;
   final double total;
   final String refundMethod;
+  final double cashRefundAmount;
+  final double creditAmount;
   final String? notes;
   final String? createdBy;
   final DateTime? confirmedAt;
@@ -87,6 +93,8 @@ class SaleReturnModel extends Equatable {
         taxAmount: taxAmount,
         total: total,
         refundMethod: refundMethod,
+        cashRefundAmount: cashRefundAmount,
+        creditAmount: creditAmount,
         notes: notes,
         createdBy: createdBy,
         confirmedAt: confirmedAt,
@@ -144,6 +152,17 @@ class SaleReturnModel extends Equatable {
     throw FormatException(
       'SaleReturnModel: missing or invalid required column "$key".',
     );
+  }
+
+  static double _doubleOrZero(Map<String, dynamic> map, String key) {
+    final Object? value = map[key];
+    if (value is num) {
+      return value.toDouble();
+    }
+    if (value is String) {
+      return double.tryParse(value.trim()) ?? 0;
+    }
+    return 0;
   }
 
   static DateTime _requireDate(Map<String, dynamic> map, String key) {
@@ -213,6 +232,8 @@ class SaleReturnModel extends Equatable {
         taxAmount,
         total,
         refundMethod,
+        cashRefundAmount,
+        creditAmount,
         notes,
         createdBy,
         confirmedAt,

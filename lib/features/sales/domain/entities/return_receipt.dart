@@ -41,6 +41,10 @@ class ReturnReceipt extends Equatable {
     required this.lines,
     required this.total,
     required this.refundMethodLabel,
+    this.netAmount = 0,
+    this.taxAmount = 0,
+    this.cashRefundAmount = 0,
+    this.creditAmount = 0,
     this.saleInvoiceNumber,
     this.customerName,
     this.notes,
@@ -55,6 +59,23 @@ class ReturnReceipt extends Equatable {
   final String branchName;
   final List<ReturnReceiptLine> lines;
   final double total;
+
+  /// The returned goods' value after the invoice discount, before VAT.
+  final double netAmount;
+
+  /// The returned goods' share of the invoice VAT. Non-zero makes the printed
+  /// document a tax credit note: it states the VAT being reversed.
+  final double taxAmount;
+
+  /// The part paid out in cash or by card when the return was confirmed.
+  final double cashRefundAmount;
+
+  /// The part credited to the customer's balance.
+  final double creditAmount;
+
+  bool get hasTax => taxAmount > 0;
+
+  bool get isSplitRefund => cashRefundAmount > 0 && creditAmount > 0;
 
   /// Localized label (e.g. "رصيد", "نقدي"). The printer treats this as a
   /// plain string.
@@ -95,6 +116,10 @@ class ReturnReceipt extends Equatable {
         lines,
         total,
         refundMethodLabel,
+        netAmount,
+        taxAmount,
+        cashRefundAmount,
+        creditAmount,
         saleInvoiceNumber,
         customerName,
         notes,
