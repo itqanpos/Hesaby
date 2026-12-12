@@ -96,12 +96,12 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
     super.initState();
 
     // A sale with a registered customer defaults to a credit note: the money
-    // stays on their account. Without one, give back what was actually
-    // collected — and when nothing was collected there is nothing to give
-    // back, so no refund.
+    // stays on their account. Without one, the return is refunded in cash.
+    // The dialog never opens on «بدون استرداد»: that choice is gone from the
+    // screen, and a default that the user cannot see would be a trap.
     _refundMethod = widget.sale.hasCustomer
         ? RefundMethod.creditNote
-        : (widget.sale.paidAmount > 0 ? RefundMethod.cash : RefundMethod.none);
+        : RefundMethod.cash;
 
     _notesController = TextEditingController();
 
@@ -770,13 +770,9 @@ class _RefundMethodSelector extends StatelessWidget {
                 ? null
                 : 'يتطلب عميلًا مسجلًا على الفاتورة',
           ),
-          const SizedBox(width: 6),
-          _chip(
-            context,
-            label: 'بدون استرداد',
-            value: RefundMethod.none,
-            enabled: enabled,
-          ),
+          // «بدون استرداد» is gone from the UI: a return always gives the
+          // money back somehow. The value stays in RefundMethod so the returns
+          // already saved with it still open and print.
         ],
       ),
     );
