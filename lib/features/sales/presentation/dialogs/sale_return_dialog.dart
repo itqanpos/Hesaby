@@ -153,7 +153,9 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
           continue;
         }
         final List<SaleReturnItem> items =
-            await repo.listReturnItems(r.id);        if (r.isCashRefund || r.isCardRefund) {
+            await repo.listReturnItems(r.id);
+
+        if (r.isCashRefund || r.isCardRefund) {
           // A return recorded before the split existed has no cash/credit
           // columns filled: for it, the whole total was paid out.
           final bool hasSplit =
