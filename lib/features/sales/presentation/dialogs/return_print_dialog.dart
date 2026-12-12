@@ -123,6 +123,7 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
 
       // ✅ شيت المشاركة (بدلاً من layoutPdf)
       await handOffPdf(
+        context: context,
         bytes: bytes,
         filename: _fileName(),
       );
