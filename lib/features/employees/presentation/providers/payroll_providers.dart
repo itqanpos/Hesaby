@@ -1,6 +1,8 @@
 // lib/features/employees/presentation/providers/payroll_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 
 import '../../../cash/presentation/providers/cash_providers.dart';
@@ -91,16 +93,14 @@ class AdvancesNotifier extends AsyncNotifier<List<EmployeeAdvance>> {
               reason: reason,
               notes: notes,
             );
-    ref.invalidate(cashOverviewProvider);
-    ref.invalidate(cashTransactionsProvider);
+    DataInvalidation.afterPayrollFromNotifier(ref);
     await refresh();
     return created;
   }
 
   Future<void> delete(String advanceId) async {
     await ref.read(advanceRepositoryProvider).deleteAdvance(advanceId);
-    ref.invalidate(cashOverviewProvider);
-    ref.invalidate(cashTransactionsProvider);
+    DataInvalidation.afterPayrollFromNotifier(ref);
     await refresh();
   }
 
