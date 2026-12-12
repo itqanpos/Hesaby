@@ -123,10 +123,20 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
             icon: const Icon(Icons.history),
           ),
           if (canAdjust)
-            IconButton(
-              tooltip: 'تحويل بين المخازن',
-              onPressed: () => _openTransfer(context, branchId),
-              icon: const Icon(Icons.swap_horiz),
+            // A labelled button, not an icon: the swap icon sat next to the
+            // stock-count icon and got tapped by mistake.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: TextButton.icon(
+                onPressed: () => _openTransfer(context, branchId),
+                icon: const Icon(Icons.swap_horiz, size: 20),
+                label: const Text('تحويل بين المخازن'),
+                style: TextButton.styleFrom(
+                  foregroundColor:
+                      Theme.of(context).appBarTheme.foregroundColor ??
+                          Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
             ),
         ],
       ),
