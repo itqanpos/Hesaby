@@ -27,37 +27,11 @@ class CashOverviewNotifier extends AsyncNotifier<CashOverview> {
     final CashOverview overview =
         await ref.read(cashRepositoryProvider).getOverview(companyId);
 
-    // الرصيد الافتتاحي للورديات المفتوحة مش حركة خزنة، فمش داخل في مجموع
-    // الحركات — ونتيجة كده «الرصيد الإجمالي» كان أقل من الواقع بمقدار
-    // الافتتاحي. بنضيفه على حساب النقد (الدرج) وعلى الإجمالي.
-    final List<Shift> shifts = await ref
-        .read(cashRepositoryProvider)
-        .listShifts(companyId, DateTime.now());
-    double openFloat = 0;
-    for (final Shift shift in shifts) {
-      if (shift.isOpen) openFloat += shift.openingBalance;
-    }
-    if (openFloat == 0 || overview.balances.isEmpty) return overview;
-
-    int cashIndex = overview.balances.indexWhere(
-      (CashAccountBalance b) => b.account.type == 'cash',
-    );
-    if (cashIndex < 0) cashIndex = 0;
-
-    final List<CashAccountBalance> balances = <CashAccountBalance>[
-      for (int i = 0; i < overview.balances.length; i++)
-        i == cashIndex
-            ? CashAccountBalance(
-                account: overview.balances[i].account,
-                balance: overview.balances[i].balance + openFloat,
-              )
-            : overview.balances[i],
-    ];
-
-    return CashOverview(
-      balances: balances,
-      totalBalance: overview.totalBalance + openFloat,
-    );
+    // الافتتاحي إقرار بالنقدية الموجودة في الدرج، مش إيداع (حكم المحاسب).
+    // رصيد حساب الخزنة = حركات حقيقية بس، وهو نفسه اللي الكاشير بيعدّه،
+    // فإضافة الافتتاحي هنا كانت بتضاعف الرقم طول ما الوردية مفتوحة
+    // (577 → 1,134 بعد صادر 20).
+    return overview;
   }
   Future<void> refresh() async {
     ref.invalidateSelf();
