@@ -53,15 +53,9 @@ void main() {
 
   testWidgets('the card shows the server total, not the sum of loaded rows',
       (WidgetTester tester) async {
-    final List<Sale> loaded = <Sale>[
-      _sale(id: 's1', total: 1000, paid: 0),
-      _sale(id: 's2', total: 1500, paid: 100),
-    ];
-
     await tester.pumpWidget(
       _wrap(
         SalesKpiRow(
-          sales: loaded,
           serverUncollected: const AsyncData<SalesUncollectedTotals?>(serverTotal),
           periodLabel: '01/12/2026 - 12/12/2026',
         ),
@@ -88,8 +82,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           SalesKpiRow(
-            sales: sales,
-            serverUncollected:
+          serverUncollected:
                 const AsyncData<SalesUncollectedTotals?>(serverTotal),
           ),
         ),
@@ -117,7 +110,6 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         SalesKpiRow(
-          sales: <Sale>[_sale(id: 's1', total: 4219.25, paid: 0)],
           serverUncollected: AsyncError<SalesUncollectedTotals?>(
             Exception('rpc failed'),
             StackTrace.empty,
@@ -127,7 +119,7 @@ void main() {
       ),
     );
 
-    expect(find.text('—'), findsNWidgets(3));
+    expect(find.text('—'), findsNWidgets(4));
     expect(find.textContaining('تعذّر تحميل الإجمالي'), findsOneWidget);
 
     await tester.tap(find.textContaining('تعذّر تحميل الإجمالي').first);
@@ -140,7 +132,6 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         SalesKpiRow(
-          sales: <Sale>[_sale(id: 's1', total: 4219.25, paid: 0)],
           serverDayMonth: const AsyncData<SalesDayMonthTotals?>(
             SalesDayMonthTotals(
               todayTotal: 265.0,
@@ -163,13 +154,55 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         SalesKpiRow(
-          sales: <Sale>[_sale(id: 's1', total: 4219.25, paid: 0)],
         ),
       ),
     );
 
-    // اليوم + هذا الشهر + غير محصل = three gaps, and no invented number.
-    expect(find.text('—'), findsNWidgets(3));
+    // اليوم + هذا الشهر + غير محصل + ملغاة = four gaps, no invented number.
+    expect(find.text('—'), findsNWidgets(4));
     expect(find.text(AppFormatters.money(4219.25)), findsNothing);
+  });
+
+  testWidgets('the cancelled card reads month.cancelled from the server',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          serverDayMonth: const AsyncData<SalesDayMonthTotals?>(
+            SalesDayMonthTotals(
+              todayTotal: 265.0,
+              todayCount: 7,
+              monthTotal: 1035.0,
+              monthCount: 26,
+              cancelledThisMonthCount: 9,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(AppFormatters.integer(9)), findsOneWidget);
+  });
+
+  testWidgets('a cancelled count missing from the RPC is a gap, not a guess',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          serverDayMonth: const AsyncData<SalesDayMonthTotals?>(
+            SalesDayMonthTotals(
+              todayTotal: 265.0,
+              todayCount: 7,
+              monthTotal: 1035.0,
+              monthCount: 26,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // اليوم/هذا الشهر have values; «غير محصل» and «ملغاة» show gaps.
+    expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(2));
   });
 }
