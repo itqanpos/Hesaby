@@ -1,7 +1,9 @@
 // lib/features/cash/presentation/pages/shifts_page.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -133,8 +135,17 @@ class _ShiftTile extends ConsumerWidget {
     final double? variance = shift.variance ??
         (counted == null ? null : counted - expected);
 
+    // الضغط على الصف بيفتح تقرير الوردية (الحركات + المتوقع + المعدود +
+    // الفرق). قبل كده الصف كان Card من غير onTap، فالضغط على أي جزء منه
+    // مكانش بيعمل حاجة.
     return Card(
-      child: Padding(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.pushNamed(
+          AppRouter.shiftReportName,
+          pathParameters: <String, String>{'id': shift.id},
+        ),
+        child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,6 +203,7 @@ class _ShiftTile extends ConsumerWidget {
             ],
           ],
         ),
+      ),
       ),
     );
   }
