@@ -67,6 +67,18 @@ final salePaymentsProvider = FutureProvider.family<List<SalePayment>, String>(
   },
 );
 
+/// One invoice, read from the server every time the details screen opens.
+///
+/// The list on the previous screen can be served from the device cache when the
+/// network is down, and a cached row may predate the invoice's confirmation —
+/// it then carries no balance snapshot even though the server has one. Opening
+/// the details must re-read the row, not relabel the stale copy.
+final saleByIdProvider = FutureProvider.autoDispose.family<Sale, String>(
+  (ref, saleId) async {
+    return ref.watch(salesRepositoryProvider).getSale(saleId);
+  },
+);
+
 /// Whether the invoice list on screen came from the device cache because the
 /// server could not be reached.
 ///

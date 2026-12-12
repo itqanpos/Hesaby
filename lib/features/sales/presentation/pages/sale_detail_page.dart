@@ -46,6 +46,10 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
   @override
   Widget build(BuildContext context) {
     final AsyncValue<List<Sale>> salesAsync = ref.watch(salesProvider);
+    // Re-read this invoice from the server: the row in the list may be a cached
+    // copy that predates the confirmation.
+    final AsyncValue<Sale> freshSaleAsync =
+        ref.watch(saleByIdProvider(widget.saleId));
     final AsyncValue<List<SaleItem>> itemsAsync =
         ref.watch(saleItemsProvider(widget.saleId));
     final AsyncValue<List<Customer>> customersAsync =
@@ -61,14 +65,16 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
       authProvider.select((AuthState state) => state.session?.userId),
     );
 
-    final bool anyLoading = salesAsync.isLoading ||
+    final bool anyLoading = freshSaleAsync.isLoading ||
+        salesAsync.isLoading ||
         itemsAsync.isLoading ||
         customersAsync.isLoading ||
         productsAsync.isLoading ||
         unitsAsync.isLoading ||
         paymentsAsync.isLoading;
 
-    final Object? firstError = salesAsync.error ??
+    final Object? firstError = freshSaleAsync.error ??
+        salesAsync.error ??
         itemsAsync.error ??
         customersAsync.error ??
         productsAsync.error ??
@@ -101,7 +107,10 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     }
 
     final List<Sale> sales = salesAsync.value ?? const <Sale>[];
-    final Sale? sale = _findSale(sales, widget.saleId);
+    // The freshly read row wins; the list is only the fallback while the read
+    // is in flight or when it fails.
+    final Sale? sale =
+        freshSaleAsync.valueOrNull ?? _findSale(sales, widget.saleId);
 
     if (sale == null) {
       return AppShell(
@@ -557,6 +566,16 @@ class InvoiceTotalsCard extends StatelessWidget {
                         _methodLabel(p.method),
                         AppFormatters.money(p.amount)
                       )),
+                  ] else if (sale.paidAmount > 0) ...[
+                    // Money was taken but no tender was recorded. Saying «آجل»
+                    // here would tell the cashier the customer paid nothing
+                    // while the paid amount sits right below it.
+                    _row(
+                      scheme,
+                      L10n.current.paymentMethod,
+                      'طريقة الدفع غير مسجّلة',
+                      color: scheme.error,
+                    ),
                   ] else ...[
                     _row(scheme, L10n.current.paymentMethod, L10n.current.credit),
                   ],

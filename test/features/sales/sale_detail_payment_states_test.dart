@@ -93,4 +93,17 @@ void main() {
 
     expect(find.textContaining('نسخة محفوظة'), findsOneWidget);
   });
+
+  testWidgets('paid money with no recorded tender is not shown as credit',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_wrap(InvoiceTotalsCard(
+      sale: _sale(withSnapshot: true),
+      payments: const <SalePayment>[],
+      paymentsAsync: const AsyncData<List<SalePayment>>(<SalePayment>[]),
+      servedFromCache: false,
+      customer: _customer(),
+    )));
+
+    expect(find.text('طريقة الدفع غير مسجّلة'), findsOneWidget);
+  });
 }
