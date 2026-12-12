@@ -71,6 +71,11 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
   final Map<String, TextEditingController> _qtyControllers =
       <String, TextEditingController>{};
   final Map<String, double> _alreadyReturned = <String, double>{};
+
+  /// Draft returns sitting on this invoice. They no longer block the quantity
+  /// (a draft is not a return yet), but the cashier has to see them: two
+  /// confirmed returns of the same pieces would be an over-return.
+  final List<SaleReturn> _draftReturns = <SaleReturn>[];
   late final TextEditingController _notesController;
 
   String _refundMethod = RefundMethod.creditNote;
@@ -129,8 +134,17 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
           await repo.listReturnsForSale(widget.sale.id);
 
       final Map<String, double> map = <String, double>{};
+      final List<SaleReturn> drafts = <SaleReturn>[];
       for (final SaleReturn r in returns) {
         if (r.isCancelled) {
+          continue;
+        }
+        // Only a confirmed return has actually taken the pieces back. A draft
+        // used to be counted here too, so an abandoned draft made the whole
+        // invoice unreturnable: the quantity field showed 0 and stayed
+        // disabled for good.
+        if (!r.isConfirmed) {
+          drafts.add(r);
           continue;
         }
         final List<SaleReturnItem> items =
@@ -151,6 +165,9 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
         _alreadyReturned
           ..clear()
           ..addAll(map);
+        _draftReturns
+          ..clear()
+          ..addAll(drafts);
         _isLoadingReturns = false;
       });
     } on Object catch (error) {
@@ -408,6 +425,30 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                 'اختر الكميات المُرجَعة',
                 style: theme.textTheme.titleMedium,
               ),
+              if (_draftReturns.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 6),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    child: Text(
+                      'في ${_draftReturns.length} مرتجع مسودة على الفاتورة دي '
+                      '(${_draftReturns.map((SaleReturn r) => r.returnNumber ?? '—').join('، ')}). '
+                      'المسودة مش بتحجز الكمية، بس لو أكدتها بعد كده الكمية '
+                      'هتزيد عن المطلوب.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onTertiaryContainer,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               for (final SaleItem item in widget.saleItems)
                 Padding(
