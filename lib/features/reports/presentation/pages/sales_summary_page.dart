@@ -107,6 +107,15 @@ class _SalesSummaryPageState extends ConsumerState<SalesSummaryPage> {
               label: 'إجمالي الخصومات',
               value: AppFormatters.money(summary.totalDiscount),
             ),
+            // Returns are taken off the total, so the line shows them with a
+            // minus: without it the numbers looked like they did not add up
+            // (960 in, 855 net, 5 discounts, and nothing explaining the 105).
+            ReportLine(
+              label: 'المرتجعات',
+              value: summary.returnTotal == 0
+                  ? AppFormatters.money(0)
+                  : AppFormatters.money(-summary.returnTotal),
+            ),
             ReportLine(
               label: 'إجمالي الضريبة',
               value: AppFormatters.money(summary.totalTax),
