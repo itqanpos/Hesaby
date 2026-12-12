@@ -150,6 +150,17 @@ class CashRemoteDataSource {
     String? branchId,
     required double openingBalance,
   }) async {
+    // وردية من غير `user_id` بتفلت من الفهرس الفريد
+    // `(company_id, user_id)`، فيبقى ممكن درجين مفتوحين لنفس الكاشير.
+    // الـdefault على العمود (`auth.uid()`) مش كفاية: مسار المزامنة ممكن
+    // يشتغل بصلاحية service_role و`auth.uid()` بيرجع null.
+    if (userId.trim().isEmpty) {
+      throw const CashException(
+        type: CashFailureType.unauthorized,
+        cause: 'openShift called without a user id.',
+      );
+    }
+
     final client = _requireClient();
     final DateTime now = DateTime.now();
     final DateTime day = DateTime(now.year, now.month, now.day);
