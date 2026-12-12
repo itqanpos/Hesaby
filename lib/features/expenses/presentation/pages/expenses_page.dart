@@ -477,6 +477,8 @@ String _failureMessage(ExpenseFailureType type) => switch (type) {
         'لا تملك صلاحية إدارة المصروفات.',
       ExpenseFailureType.notFound => 'المصروف غير موجود.',
       ExpenseFailureType.invalidInput => 'تحقق من البيانات المُدخلة.',
+      ExpenseFailureType.shiftRequired =>
+        'لا يمكن تسجيل مصروف كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       ExpenseFailureType.invalidResponse =>
         'تعذّر قراءة البيانات من الخادم.',
       ExpenseFailureType.unknown => 'حدث خطأ غير متوقع. حاول مرة أخرى.',

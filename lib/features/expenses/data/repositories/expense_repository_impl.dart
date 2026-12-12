@@ -249,8 +249,14 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
     String op,
   ) {
     final String code = (e.code ?? '').toUpperCase();
+    final String message = e.message ?? '';
     final ExpenseFailureType type;
-    if (code.startsWith('42501') || code.startsWith('28')) {
+    if (message.contains('shift_required') ||
+        message.contains('shift_previous_day_open')) {
+      // A cash expense is a drawer movement: it needs an open shift, and the
+      // database refuses it without one.
+      type = ExpenseFailureType.shiftRequired;
+    } else if (code.startsWith('42501') || code.startsWith('28')) {
       type = ExpenseFailureType.unauthorized;
     } else if (code.startsWith('23')) {
       type = ExpenseFailureType.invalidInput;
