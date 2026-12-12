@@ -2,11 +2,11 @@
 
 import 'dart:typed_data';
 
-import 'package:printing/printing.dart' show Printing;
 
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/receipt.dart';
 import 'pdf_receipt_builder.dart';
+import '../../../../core/printing/pdf_handoff.dart';
 
 /// Contract for printing or sharing a POS receipt via PDF.
 abstract interface class ReceiptPrinter {
@@ -62,7 +62,7 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
       );
 
       // ✅ تم استبدال layoutPdf بـ sharePdf لإخفاء حوار الطباعة
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: bytes,
         filename: _fileNameFor(receipt),
       );
@@ -106,7 +106,7 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
         logoBytes: logoBytes,
       );
 
-      await Printing.sharePdf(
+      await handOffPdf(
         bytes: bytes,
         filename: _fileNameFor(receipt),
       );

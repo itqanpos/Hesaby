@@ -14,7 +14,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:printing/printing.dart' show Printing;
 
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/statements/account_statement_page.dart';
@@ -35,6 +34,7 @@ import '../../domain/entities/supplier.dart';
 import '../../domain/entities/supplier_statement.dart';
 import '../../domain/repositories/supplier_statement_repository.dart';
 import '../providers/supplier_statement_providers.dart';
+import '../../../../core/printing/pdf_handoff.dart';
 
 class SupplierStatementPage extends ConsumerWidget {
   const SupplierStatementPage({
@@ -208,7 +208,7 @@ Future<void> _print(
     }
 
     // 4. شيت المشاركة (بدلاً من layoutPdf)
-    await Printing.sharePdf(
+    await handOffPdf(
       bytes: bytes,
       filename: fileName,
     );
