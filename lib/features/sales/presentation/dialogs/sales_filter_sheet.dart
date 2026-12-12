@@ -75,7 +75,11 @@ class SalesFilter extends Equatable {
       case SalesDateFilter.thisWeek:
       case SalesDateFilter.thisMonth:
       case SalesDateFilter.thisYear:
-        return now;
+        // End of today, not `now`. `now` differs on every call, so every
+        // rebuild produced a new value: the KPI providers are keyed by these
+        // dates, so they saw a new key, refetched, rebuilt, and refetched
+        // again — an endless «جارٍ التحميل…» with one RPC per frame.
+        return DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
       case SalesDateFilter.custom:
         final DateTime? end = customRange?.end;
         if (end == null) return null;
