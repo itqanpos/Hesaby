@@ -79,5 +79,9 @@ comment on function public.admin_list_warehouse_stock(uuid, uuid) is
   'branch total in branch_quantity_on_hand. The transfer dialog limits by '
   'quantity_on_hand.';
 
+-- `drop function` + `create function` hands EXECUTE back to PUBLIC, so the
+-- revokes are explicit here as well as in the default privileges.
+revoke execute on function public.admin_list_warehouse_stock(uuid, uuid)
+  from public, anon;
 grant execute on function public.admin_list_warehouse_stock(uuid, uuid)
   to authenticated;
