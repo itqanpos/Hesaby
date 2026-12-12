@@ -367,6 +367,10 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     // stable message so the app can say what happened instead of showing a
     // raw database exception.
     if (code == 'P0001') {
+      if (message.contains('shift_required') ||
+          message.contains('shift_previous_day_open')) {
+        return PurchaseFailureType.shiftRequired;
+      }
       if (message.contains('paid_amount_locked')) {
         return PurchaseFailureType.paidAmountLocked;
       }

@@ -176,13 +176,21 @@ class PurchaseRemoteDataSource {
             .update(<String, dynamic>{'paid_amount': paidAmount})
             .eq('id', purchaseId);
       } on Object catch (error, stackTrace) {
-        await _bestEffortCancel(client, purchaseId);
+        // The purchase stays a draft: nothing was paid, so there is nothing to
+        // hide, and cancelling it would leave a cancelled invoice behind for
+        // every retry the shop makes. The guard's own message is kept so the
+        // screen can say "open a shift" instead of a generic failure.
+        final String raw = error.toString().toLowerCase();
+        final PurchaseFailureType type =
+            raw.contains('shift_required') || raw.contains('shift_previous_day_open')
+                ? PurchaseFailureType.shiftRequired
+                : PurchaseFailureType.updateNotApplied;
         Error.throwWithStackTrace(
           PurchaseException(
-            type: PurchaseFailureType.updateNotApplied,
+            type: type,
             cause: 'Could not record the paid amount of $paidAmount on the '
-                'new purchase; the purchase was cancelled so it is not left '
-                'looking paid without a payment. ($error)',
+                'new purchase. The purchase was saved as a draft with nothing '
+                'paid. ($error)',
           ),
           stackTrace,
         );

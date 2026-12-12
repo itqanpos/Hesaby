@@ -96,6 +96,7 @@ void main() {
         PurchaseFailureType.productNotFound,
         PurchaseFailureType.unitNotFound,
         PurchaseFailureType.insufficientStock,
+        PurchaseFailureType.shiftRequired,
         PurchaseFailureType.paidAmountLocked,
         PurchaseFailureType.paidAmountMismatch,
         PurchaseFailureType.invalidResponse,

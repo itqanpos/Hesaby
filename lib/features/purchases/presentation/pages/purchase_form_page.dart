@@ -195,6 +195,19 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
       return;
     }
 
+    // A paid purchase writes a cash movement, and the shift guard refuses one
+    // without an open shift. Check first, so the shop is told before an
+    // invoice is created instead of after a confusing failure.
+    if (cart.paidAmount > 0) {
+      final Shift? shift =
+          await ref.read(activeShiftProvider.future).catchError((_) => null);
+      if (shift == null) {
+        if (!mounted) return;
+        _snack('الدفع محتاج وردية مفتوحة. افتح وردية من شاشة الخزنة ثم أعد المحاولة.');
+        return;
+      }
+    }
+
     setState(() => _isSubmitting = true);
 
     final PurchasesNotifier notifier =
@@ -389,6 +402,8 @@ String _failureMessage(PurchaseFailureType type) => switch (type) {
         'إحدى الوحدات المختارة غير متاحة.',
       PurchaseFailureType.insufficientStock =>
         'لا يمكن عكس الفاتورة؛ بعض الكميات استُهلكت بالفعل.',
+      PurchaseFailureType.shiftRequired =>
+        'الدفع محتاج وردية مفتوحة. افتح وردية من شاشة الخزنة وأعد المحاولة — الفاتورة اتحفظت مسودة.',
       PurchaseFailureType.paidAmountLocked =>
         'المبلغ المدفوع مقفول بعد تأكيد الفاتورة. سجّل دفعة مورد بدل ما تعدّل المبلغ.',
       PurchaseFailureType.paidAmountMismatch =>
