@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/cash/presentation/providers/cash_providers.dart';
+import '../../features/cash/presentation/providers/cash_report_providers.dart';
 import '../../features/inventory/presentation/providers/inventory_providers.dart';
 import '../../features/reports/presentation/providers/reports_providers.dart';
 import '../../features/purchases/presentation/providers/purchase_providers.dart';
@@ -65,6 +66,9 @@ abstract final class DataInvalidation {
     topCustomersProvider,
     salesByCashierProvider,
     profitLossProvider,
+    // «الربح من كل منتج» كان ناقص من القايمة دي: بيع جديد مكانش بيحدّثه،
+    // فالتقرير يفضل بأرقام قبل البيع لحد ما الشاشة تتقفل وتتفتح.
+    productProfitProvider,
     stockValuationProvider,
     deadStockProvider,
   ];
@@ -94,6 +98,7 @@ abstract final class DataInvalidation {
     ref.invalidate(topCustomersProvider);
     ref.invalidate(salesByCashierProvider);
     ref.invalidate(profitLossProvider);
+    ref.invalidate(productProfitProvider);
     ref.invalidate(stockValuationProvider);
     ref.invalidate(deadStockProvider);
 
@@ -166,6 +171,7 @@ abstract final class DataInvalidation {
     payablesProvider,
     supplierAgingProvider,
     profitLossProvider,
+    productProfitProvider,
     // Confirming a purchase writes stock movements, so the inventory screens
     // are stale too.
     inventoryBalancesProvider,
@@ -205,6 +211,9 @@ abstract final class DataInvalidation {
   static final List<ProviderOrFamily> _cashProviders = <ProviderOrFamily>[
     cashOverviewProvider,
     cashTransactionsProvider,
+    // تقرير الخزنة بالمدى الزمني: كان ناقص، فتقفيل وردية أو مصروف ماكانش
+    // بيحدّثه لحد ما الشاشة تتقفل وتتفتح.
+    cashReportsProvider,
     activeShiftProvider,
     todayShiftsProvider,
     shiftByIdProvider,
@@ -212,6 +221,42 @@ abstract final class DataInvalidation {
   ];
 
   static void _afterCashMovement(WidgetRef ref) {
+    for (final ProviderOrFamily provider in _cashProviders) {
+      ref.invalidate(provider);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Expenses / payroll
+  // ---------------------------------------------------------------------------
+
+  /// بعد تسجيل مصروف أو تعديله أو حذفه.
+  ///
+  /// المصروف بيدخل في «المصروفات التشغيلية» جوه الأرباح والخسائر، وبيحرّك
+  /// الخزنة. قبل كده كان بيحدّث الخزنة بس، فالتقرير يفضل بأرقام قديمة.
+  static void afterExpenseFromNotifier(Ref ref) {
+    for (final ProviderOrFamily provider in <ProviderOrFamily>[
+      profitLossProvider,
+      productProfitProvider,
+    ]) {
+      ref.invalidate(provider);
+    }
+    for (final ProviderOrFamily provider in _cashProviders) {
+      ref.invalidate(provider);
+    }
+  }
+
+  /// بعد صرف راتب أو سلفة أو حذفها.
+  ///
+  /// الرواتب بتحرّك «الرواتب (استحقاق)» في الأرباح والخسائر، والسلفة بتحرّك
+  /// الخزنة.
+  static void afterPayrollFromNotifier(Ref ref) {
+    for (final ProviderOrFamily provider in <ProviderOrFamily>[
+      profitLossProvider,
+      productProfitProvider,
+    ]) {
+      ref.invalidate(provider);
+    }
     for (final ProviderOrFamily provider in _cashProviders) {
       ref.invalidate(provider);
     }

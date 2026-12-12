@@ -1,11 +1,12 @@
 // lib/features/expenses/presentation/providers/expense_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/invalidation/data_invalidation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
-import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/expense_remote_datasource.dart';
@@ -105,9 +106,8 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
               reference: reference,
               notes: notes,
             );
-    // Refresh both the list and the cash register (trigger added a movement).
-    ref.invalidate(cashOverviewProvider);
-    ref.invalidate(cashTransactionsProvider);
+    // المصروف بيحرّك الخزنة وبيغيّر «المصروفات التشغيلية» في الأرباح والخسائر.
+    DataInvalidation.afterExpenseFromNotifier(ref);
     await refresh();
     return created;
   }
@@ -145,8 +145,7 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
 
   Future<void> delete(String expenseId) async {
     await ref.read(expenseRepositoryProvider).deleteExpense(expenseId);
-    ref.invalidate(cashOverviewProvider);
-    ref.invalidate(cashTransactionsProvider);
+    DataInvalidation.afterExpenseFromNotifier(ref);
     await refresh();
   }
 
