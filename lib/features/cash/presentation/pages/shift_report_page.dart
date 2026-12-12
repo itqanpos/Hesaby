@@ -129,18 +129,28 @@ class ShiftReportPage extends ConsumerWidget {
   /// category falls back to the original one («بيع نقدي»), and then the
   /// statement shows a sale with a minus sign. The reversal is recognised by
   /// the note the database writes on it.
+  /// اسم الحركة في التقرير.
+  ///
+  /// `categoryName` بيتقدّم على النوع في الحالات العادية، لكنه **غلط** على
+  /// صفوف الاسترداد والمرتجعات: تصنيف الاسترداد المسجّل هو «بيع نقدي» زي
+  /// الحركة الأصلية، فسطر الإلغاء كان بيطلع بنفس اسم البيع من غير أي إشارة
+  /// إنه استرداد.
   static String _movementLabel(CashTransaction tx) {
     final String notes = tx.notes?.trim() ?? '';
+    final String type = tx.sourceType;
     if (notes.startsWith('عكس الحركة')) {
-      if (tx.sourceType == 'sale') {
+      if (type == 'sale') {
         return 'استرداد نقدي — إلغاء فاتورة';
       }
-      if (tx.sourceType == 'sale_return') {
+      if (type == 'sale_return') {
         return 'استرداد نقدي — إلغاء مرتجع';
       }
       return 'استرداد نقدي';
     }
-    return tx.categoryName ?? _sourceLabel(tx.sourceType);
+    if (type == 'sale_return' || type == 'customer_refund') {
+      return _sourceLabel(type);
+    }
+    return tx.categoryName ?? _sourceLabel(type);
   }
 
   static String _sourceLabel(String sourceType) => switch (sourceType) {
