@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/entities/pos_cart_line.dart';
+import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
+
 import '../../../../core/money/number_input_formatter.dart';
 import '../../../../core/money/pasted_number.dart';
 import '../../../../core/utils/formatters.dart';
@@ -52,6 +55,10 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   late double _lastCommittedQuantity;
   late double _lastCommittedPrice;
 
+  // Kept as a field because `ref` is not usable from dispose(), and a line that
+  // goes away must not leave its issue behind for the pay gate to trip over.
+  late final StateController<Map<String, String>> _inputIssues;
+
   @override
   void initState() {
     super.initState();
@@ -61,6 +68,12 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     _priceController = TextEditingController(
       text: _formatNumber(widget.line.unitPrice),
     );
+    _inputIssues = ref.read(posLineInputIssuesProvider.notifier);
+    _quantityController.addListener(_publishIssues);
+    _priceController.addListener(_publishIssues);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _publishIssues();
+    });
     _lastCommittedQuantity = widget.line.quantity;
     _lastCommittedPrice = widget.line.unitPrice;
     _quantityFocus = FocusNode()..addListener(_onQuantityFocusChange);
@@ -78,10 +91,37 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     });
   }
 
+  /// Publishes this line's unreadable fields so the pay button can refuse to
+  /// start while the screen shows a value the cart never accepted.
+  void _publishIssues() {
+    final String? priceIssue =
+        readPastedNumber(_priceController.text, allowNegative: true).message;
+    final String? quantityIssue =
+        readPastedNumber(_quantityController.text).message;
+    final String? issue = priceIssue ?? quantityIssue;
+
+    final Map<String, String> current = _inputIssues.state;
+    final Map<String, String> next = Map<String, String>.of(current);
+    if (issue == null) {
+      next.remove(widget.line.key);
+    } else {
+      next[widget.line.key] = issue;
+    }
+    if (mapEquals(current, next)) return;
+    _inputIssues.state = next;
+  }
+
   @override
   void dispose() {
+    _quantityController.removeListener(_publishIssues);
+    _priceController.removeListener(_publishIssues);
     _quantityFocus.removeListener(_onQuantityFocusChange);
     _priceFocus.removeListener(_onPriceFocusChange);
+    final Map<String, String> current = _inputIssues.state;
+    if (current.containsKey(widget.line.key)) {
+      _inputIssues.state = Map<String, String>.of(current)
+        ..remove(widget.line.key);
+    }
     _quantityFocus.dispose();
     _priceFocus.dispose();
     _quantityController.dispose();
@@ -264,6 +304,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   void _refuseQuantity(String message) {
     if (!mounted) return;
     setState(() => _quantityError = message);
+    _publishIssues();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -278,6 +319,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   void _refusePrice(String message) {
     if (!mounted) return;
     setState(() => _priceError = message);
+    _publishIssues();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

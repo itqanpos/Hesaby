@@ -10,6 +10,7 @@ import '../../../companies/presentation/widgets/subscription_guard.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_focus_providers.dart';
+import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
 import '../widgets/pos_header.dart';
 import 'pos_desktop_layout.dart';
@@ -83,6 +84,30 @@ class PosPage extends ConsumerWidget {
       return;
     }
 
+    // A price or quantity box that holds something the cart could not read must
+    // stop the payment here. Tapping Pay without pressing done has to run the
+    // same check, so the gate unfocuses first and then reads the line issues.
+    // The messenger and the colour are taken before the await, so nothing
+    // touches the context afterwards.
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final Color errorColor = Theme.of(context).colorScheme.error;
+    final String? blocked = await PosPaymentGate.blockedReason(
+      unfocus: () => FocusScope.of(context).unfocus(),
+      readIssues: () => ref.read(posLineInputIssuesProvider),
+    );
+    if (blocked != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(blocked),
+            backgroundColor: errorColor,
+          ),
+        );
+      return;
+    }
+
+    if (!context.mounted) return;
     final bool allowed = await SubscriptionGuard.ensureCanWrite(
       context: context,
       ref: ref,
