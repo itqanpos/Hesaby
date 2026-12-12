@@ -160,6 +160,37 @@ class _ReleaseCard extends StatelessWidget {
             Text('ملاحظات التحديث:', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text(release.releaseNotes!, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          ],
+          if (release.hasDownloadUrl) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: <Widget>[
+                Icon(Icons.link, size: 16, color: scheme.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    release.downloadUrl!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.left,
+                    style: theme.textTheme.labelSmall?.copyWith(color: scheme.primary),
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: 10),
+            Row(
+              children: <Widget>[
+                Icon(Icons.link_off, size: 16, color: scheme.outline),
+                const SizedBox(width: 6),
+                Text(
+                  'بدون رابط تحميل',
+                  style: theme.textTheme.labelSmall?.copyWith(color: scheme.outline),
+                ),
+              ],
+            ),
           ]
         ],
       ),
@@ -181,13 +212,14 @@ class _AddReleaseDialogState extends ConsumerState<_AddReleaseDialog> {
   final _versionCtrl = TextEditingController();
   final _buildCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
+  final _urlCtrl = TextEditingController();
   bool _isMandatory = false;
   bool _isLoading = false;
   String? _error;
 
   @override
   void dispose() {
-    _versionCtrl.dispose(); _buildCtrl.dispose(); _notesCtrl.dispose();
+    _versionCtrl.dispose(); _buildCtrl.dispose(); _notesCtrl.dispose(); _urlCtrl.dispose();
     super.dispose();
   }
 
@@ -197,6 +229,12 @@ class _AddReleaseDialogState extends ConsumerState<_AddReleaseDialog> {
 
     if (version.isEmpty || buildNum <= 0) {
       setState(() => _error = 'الرجاء إدخال رقم إصدار وبناء صحيح');
+      return;
+    }
+
+    final String url = _urlCtrl.text.trim();
+    if (url.isNotEmpty && !url.startsWith('http')) {
+      setState(() => _error = 'رابط التحميل لازم يبدأ بـ http أو https');
       return;
     }
 
@@ -214,6 +252,7 @@ class _AddReleaseDialogState extends ConsumerState<_AddReleaseDialog> {
         isMandatory: _isMandatory,
         releaseNotes:
             _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+        downloadUrl: url.isEmpty ? null : url,
       );
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -241,6 +280,22 @@ class _AddReleaseDialogState extends ConsumerState<_AddReleaseDialog> {
             ),
             const SizedBox(height: 12),
             AppTextField(controller: _notesCtrl, label: 'ملاحظات التحديث (Release Notes)', maxLines: 3),
+            const SizedBox(height: 12),
+            AppTextField(
+              controller: _urlCtrl,
+              label: 'رابط التحميل المباشر (اختياري)',
+              hint: 'https://github.com/itqanpos/Hesaby/releases/download/apk-latest/hesabi.apk',
+            ),
+            const SizedBox(height: 6),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                'الرابط نفسه كل بناء، والملف بيتبدّل مكانه. سيب الحقل فاضي لو مش عايز زر تحميل.',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
             const SizedBox(height: 16),
             SwitchListTile(
               title: const Text('تحديث إجباري'),

@@ -60,18 +60,25 @@ class AdminReleasesRepository {
   }
 
   /// Records a new release.
+  ///
+  /// [downloadUrl] is the direct link the update prompt opens. It is optional:
+  /// a release without one is still recorded, and the prompt tells the user to
+  /// contact support instead of showing a button that goes nowhere.
   Future<void> createRelease({
     required String versionName,
     required int buildNumber,
     required bool isMandatory,
     String? releaseNotes,
+    String? downloadUrl,
   }) async {
+    final String url = downloadUrl?.trim() ?? '';
     try {
       await _client.from('app_releases').insert(<String, dynamic>{
         'version_name': versionName,
         'build_number': buildNumber,
         'release_notes': releaseNotes,
         'is_mandatory': isMandatory,
+        'download_url': url.isEmpty ? null : url,
       });
     } catch (error, stackTrace) {
       AppLogger.error('تعذّر تسجيل إصدار جديد', error, stackTrace);

@@ -3,7 +3,7 @@
 /// يمثل إصداراً من التطبيق تم نشره.
 ///
 /// يُقرأ من جدول `app_releases` في قاعدة البيانات، ويستخدمه شريط
-/// التحديث (`UpdateAvailableBanner`) لمعرفة متى يجب تنبيه المستخدم.
+/// التحديث (`UpdateAvailablePrompt`) لمعرفة متى يجب تنبيه المستخدم.
 class AppRelease {
   const AppRelease({
     required this.id,

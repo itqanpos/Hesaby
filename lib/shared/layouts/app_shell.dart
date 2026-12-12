@@ -11,7 +11,7 @@ import '../../features/notifications/presentation/providers/notifications_live_p
 import '../../features/sales/presentation/providers/customers_live_provider.dart';
 import '../widgets/company_status_banner.dart';
 import '../widgets/sync_status_indicator.dart';
-import '../widgets/update_available_banner.dart';
+import '../widgets/update_available_prompt.dart';
 import 'app_navigation.dart';
 
 class AppShell extends ConsumerWidget {
@@ -98,7 +98,7 @@ class AppShell extends ConsumerWidget {
           if (announcementBanner != null) announcementBanner,
           const CompanyStatusBanner(),
           const SyncStatusIndicator(),
-          const UpdateAvailableBanner(),
+          const UpdateAvailablePrompt(),
           Expanded(
             child: Center(
               child: ConstrainedBox(

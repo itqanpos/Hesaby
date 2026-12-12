@@ -3,10 +3,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -69,6 +71,10 @@ class NotificationsPage extends ConsumerWidget {
                         _NotificationTile(
                       notification: notifications[index],
                       onTap: () => _open(context, ref, notifications[index]),
+                      onDownload: notifications[index].type == 'app_update'
+                          ? () => _downloadUpdate(
+                                context, ref, notifications[index])
+                          : null,
                     ),
                   );
                 },
@@ -121,6 +127,62 @@ class NotificationsPage extends ConsumerWidget {
     context.pushNamed(routeName);
   }
 
+  /// Opens the direct download link of an `app_update` notification.
+  ///
+  /// The link lives on the release row, not on the notification, so it is read
+  /// on tap. Anything that goes wrong ends in a message: a dead link must never
+  /// look like a tap that did nothing.
+  Future<void> _downloadUpdate(
+    BuildContext context,
+    WidgetRef ref,
+    CompanyNotification notification,
+  ) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String? releaseId = notification.entityId;
+    if (releaseId == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذّر العثور على رابط التحديث.')),
+      );
+      return;
+    }
+
+    String? url;
+    try {
+      url = await ref
+          .read(notificationsRepositoryProvider)
+          .appReleaseDownloadUrl(releaseId);
+    } on Object {
+      url = null;
+    }
+    if (!context.mounted) return;
+
+    final Uri? uri = url == null ? null : Uri.tryParse(url);
+    if (uri == null || !uri.hasScheme) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('هذا الإصدار بلا رابط تحميل صالح. تواصل مع الدعم.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final bool launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('تعذّر فتح رابط التحميل.')),
+        );
+      }
+    } on Object {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذّر فتح رابط التحميل.')),
+      );
+    }
+  }
+
   /// The notification stores the app route *name*, so a screen that is renamed
   /// or removed only loses the jump instead of breaking the inbox.
   static String? _routeName(String? route) {
@@ -155,10 +217,17 @@ class NotificationsPage extends ConsumerWidget {
 // ============================================================================
 
 class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.notification, required this.onTap});
+  const _NotificationTile({
+    required this.notification,
+    required this.onTap,
+    this.onDownload,
+  });
 
   final CompanyNotification notification;
   final VoidCallback onTap;
+
+  /// Set for `app_update` rows: opens the release's direct download link.
+  final VoidCallback? onDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -187,6 +256,16 @@ class _NotificationTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(notification.body!, style: theme.textTheme.bodySmall),
+            ),
+          if (onDownload != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: AppButton(
+                label: 'تحميل مباشر',
+                icon: Icons.download,
+                size: AppButtonSize.small,
+                onPressed: onDownload,
+              ),
             ),
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -233,6 +312,8 @@ class _NotificationTile extends StatelessWidget {
         return Icons.receipt_long_outlined;
       case 'subscription_expiring':
         return Icons.event_busy_outlined;
+      case 'app_update':
+        return Icons.system_update;
       default:
         return Icons.notifications_none;
     }

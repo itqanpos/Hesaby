@@ -85,6 +85,31 @@ class NotificationsRepository {
     }
   }
 
+  /// The direct download link of the release an `app_update` notification
+  /// points at (`entity_id` is the `app_releases` row).
+  ///
+  /// The link is not copied into the notification row: it is read from the
+  /// release when the user asks for it, so a corrected link reaches everyone
+  /// without rewriting the notifications that were already delivered.
+  ///
+  /// Returns null when the release has no link, and also when the row cannot be
+  /// read: the caller then tells the user to contact support instead of failing
+  /// the tap.
+  Future<String?> appReleaseDownloadUrl(String releaseId) async {
+    try {
+      final Map<String, dynamic>? row = await _db
+          .from('app_releases')
+          .select('download_url')
+          .eq('id', releaseId)
+          .maybeSingle();
+      final String url = (row?['download_url'] as String?)?.trim() ?? '';
+      return url.isEmpty ? null : url;
+    } on PostgrestException catch (error, stackTrace) {
+      AppLogger.error('تعذّر قراءة رابط تحميل الإصدار $releaseId', error, stackTrace);
+      return null;
+    }
+  }
+
   /// Recomputes the standing alerts of [companyId] (low stock, unpaid
   /// invoices, subscription about to end) and returns how many are new.
   ///
