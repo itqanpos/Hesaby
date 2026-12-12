@@ -1,0 +1,175 @@
+// test/features/sales/sales_kpi_uncollected_test.dart
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:hesabi/core/utils/formatters.dart';
+import 'package:hesabi/features/sales/domain/entities/sale_entities.dart';
+import 'package:hesabi/features/sales/presentation/providers/sales_providers.dart';
+import 'package:hesabi/features/sales/presentation/widgets/sales_kpi_row.dart';
+
+/// «غير محصل على الفواتير» is a server total. The bug it replaces: the card
+/// summed the rows loaded in the list, so pressing «تحميل المزيد» moved it
+/// (4,219.25 → 10,439.00 on the same period) and the status filter never
+/// reached it. These tests pin the two properties that make the number usable:
+/// it comes from the RPC, and how many rows the list has loaded cannot change
+/// it.
+Sale _sale({
+  required String id,
+  required double total,
+  required double paid,
+  String status = SaleStatus.confirmed,
+}) {
+  final DateTime now = DateTime(2026, 12, 12, 10);
+  return Sale(
+    id: id,
+    companyId: 'company-1',
+    branchId: 'branch-1',
+    saleDate: now,
+    status: status,
+    subtotal: total,
+    discount: 0,
+    taxAmount: 0,
+    total: total,
+    paidAmount: paid,
+    paymentStatus: paid <= 0
+        ? PaymentStatus.unpaid
+        : paid >= total
+            ? PaymentStatus.paid
+            : PaymentStatus.partial,
+    createdAt: now,
+    updatedAt: now,
+  );
+}
+
+Widget _wrap(Widget child) => ProviderScope(
+      child: MaterialApp(home: Scaffold(body: child)),
+    );
+
+void main() {
+  const SalesUncollectedTotals serverTotal =
+      SalesUncollectedTotals(total: 265.0, count: 12);
+
+  testWidgets('the card shows the server total, not the sum of loaded rows',
+      (WidgetTester tester) async {
+    final List<Sale> loaded = <Sale>[
+      _sale(id: 's1', total: 1000, paid: 0),
+      _sale(id: 's2', total: 1500, paid: 100),
+    ];
+
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          sales: loaded,
+          serverUncollected: const AsyncData<SalesUncollectedTotals?>(serverTotal),
+          periodLabel: '01/12/2026 - 12/12/2026',
+        ),
+      ),
+    );
+
+    expect(find.text(AppFormatters.money(265.0)), findsOneWidget);
+    expect(find.textContaining('12 فاتورة'), findsOneWidget);
+    // The loaded rows add up to 2,400 — that number must not appear.
+    expect(find.text(AppFormatters.money(2400.0)), findsNothing);
+  });
+
+  testWidgets('loading more rows does not change the total',
+      (WidgetTester tester) async {
+    final List<Sale> onePage = <Sale>[
+      _sale(id: 's1', total: 4219.25, paid: 0),
+    ];
+    final List<Sale> threePages = <Sale>[
+      for (int i = 0; i < 175; i++)
+        _sale(id: 's$i', total: 100, paid: 0),
+    ];
+
+    Future<String> renderValue(List<Sale> sales) async {
+      await tester.pumpWidget(
+        _wrap(
+          SalesKpiRow(
+            sales: sales,
+            serverUncollected:
+                const AsyncData<SalesUncollectedTotals?>(serverTotal),
+          ),
+        ),
+      );
+      await tester.pump();
+      final Finder card = find.text(AppFormatters.money(265.0));
+      expect(card, findsOneWidget);
+      return tester.widget<Text>(card).data!;
+    }
+
+    final String afterOnePage = await renderValue(onePage);
+    final String afterThreePages = await renderValue(threePages);
+
+    expect(
+      afterThreePages,
+      afterOnePage,
+      reason: 'a total that depends on how many rows are loaded is not a total',
+    );
+  });
+
+  testWidgets('a failed RPC shows an explicit gap, never a wrong number',
+      (WidgetTester tester) async {
+    int retries = 0;
+
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          sales: <Sale>[_sale(id: 's1', total: 4219.25, paid: 0)],
+          serverUncollected: AsyncError<SalesUncollectedTotals?>(
+            Exception('rpc failed'),
+            StackTrace.empty,
+          ),
+          onRetryUncollected: () => retries++,
+        ),
+      ),
+    );
+
+    expect(find.text('—'), findsNWidgets(3));
+    expect(find.textContaining('تعذّر تحميل الإجمالي'), findsOneWidget);
+
+    await tester.tap(find.textContaining('تعذّر تحميل الإجمالي').first);
+    await tester.pump();
+    expect(retries, 1);
+  });
+
+  testWidgets('the day and month cards come from the server too',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          sales: <Sale>[_sale(id: 's1', total: 4219.25, paid: 0)],
+          serverDayMonth: const AsyncData<SalesDayMonthTotals?>(
+            SalesDayMonthTotals(
+              todayTotal: 265.0,
+              todayCount: 7,
+              monthTotal: 1035.0,
+              monthCount: 26,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(AppFormatters.money(265.0)), findsOneWidget);
+    expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
+    expect(find.text(AppFormatters.money(4219.25)), findsNothing);
+  });
+
+  testWidgets('with no server answer the cards say so instead of guessing',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          sales: <Sale>[_sale(id: 's1', total: 4219.25, paid: 0)],
+        ),
+      ),
+    );
+
+    // اليوم + هذا الشهر + غير محصل = three gaps, and no invented number.
+    expect(find.text('—'), findsNWidgets(3));
+    expect(find.text(AppFormatters.money(4219.25)), findsNothing);
+  });
+}

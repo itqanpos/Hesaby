@@ -322,29 +322,44 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 child: SalesKpiRow(
                   sales: realSales,
                   periodLabel: _periodLabel(),
-                  serverDayMonth: ref
-                      .watch(
-                        salesDayMonthTotalsProvider(
-                          SalesDayMonthArgs(
-                            companyId: contextState.currentCompany?.id ?? '',
-                            branchId: branchId,
-                          ),
-                        ),
-                      )
-                      .valueOrNull,
-                  serverUncollected: ref
-                      .watch(
-                        salesUncollectedTotalsProvider(
-                          SalesUncollectedArgs(
-                            companyId: contextState.currentCompany?.id ?? '',
-                            branchId: branchId,
-                            from: _filter.fromDate,
-                            to: _filter.toDate,
-                            search: _searchQuery,
-                          ),
-                        ),
-                      )
-                      .valueOrNull,
+                  serverDayMonth: ref.watch(
+                    salesDayMonthTotalsProvider(
+                      SalesDayMonthArgs(
+                        companyId: contextState.currentCompany?.id ?? '',
+                        branchId: branchId,
+                      ),
+                    ),
+                  ),
+                  onRetryDayMonth: () => ref.invalidate(
+                    salesDayMonthTotalsProvider(
+                      SalesDayMonthArgs(
+                        companyId: contextState.currentCompany?.id ?? '',
+                        branchId: branchId,
+                      ),
+                    ),
+                  ),
+                  serverUncollected: ref.watch(
+                    salesUncollectedTotalsProvider(
+                      SalesUncollectedArgs(
+                        companyId: contextState.currentCompany?.id ?? '',
+                        branchId: branchId,
+                        from: _filter.fromDate,
+                        to: _filter.toDate,
+                        search: _searchQuery,
+                      ),
+                    ),
+                  ),
+                  onRetryUncollected: () => ref.invalidate(
+                    salesUncollectedTotalsProvider(
+                      SalesUncollectedArgs(
+                        companyId: contextState.currentCompany?.id ?? '',
+                        branchId: branchId,
+                        from: _filter.fromDate,
+                        to: _filter.toDate,
+                        search: _searchQuery,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               Padding(
