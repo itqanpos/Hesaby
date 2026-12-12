@@ -89,7 +89,9 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
     required String companyId,
     DateTime? fromDate,
     DateTime? toDate,
-    int limit = 200,
+    /// Zero (the default) means every expense in the range: the screen's
+    /// total must not silently stop at a page size.
+    int limit = 0,
   }) async {
     try {
       final List<Map<String, dynamic>> rows = await _remote.fetchExpenses(

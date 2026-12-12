@@ -34,10 +34,23 @@ class ExpenseRemoteDataSource {
       );
     }
 
-    final List<Map<String, dynamic>> rows = await query
-        .order('expense_date', ascending: false)
-        .order('created_at', ascending: false)
-        .limit(limit);
+    // بنسحب على صفحات: قبل كده كان `.limit(limit)` بس، فأي شركة عدّت 200
+    // مصروف كان إجمالي الشاشة بيتقفل عند أول 200 من غير أي تحذير.
+    const int pageSize = 500;
+    final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+    int offset = 0;
+    while (true) {
+      final int remaining = limit > 0 ? limit - rows.length : pageSize;
+      if (remaining <= 0) break;
+      final int take = remaining < pageSize ? remaining : pageSize;
+      final List<Map<String, dynamic>> page = await query
+          .order('expense_date', ascending: false)
+          .order('created_at', ascending: false)
+          .range(offset, offset + take - 1);
+      rows.addAll(page);
+      if (page.length < take) break;
+      offset += take;
+    }
     return rows;
   }
 
