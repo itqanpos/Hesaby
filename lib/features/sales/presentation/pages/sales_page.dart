@@ -320,7 +320,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 8),
                 child: SalesKpiRow(
-                  sales: realSales,
                   periodLabel: _periodLabel(),
                   serverDayMonth: ref.watch(
                     salesDayMonthTotalsProvider(

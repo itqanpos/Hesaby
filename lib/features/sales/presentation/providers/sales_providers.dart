@@ -632,12 +632,19 @@ class SalesDayMonthTotals {
     required this.todayCount,
     required this.monthTotal,
     required this.monthCount,
+    this.cancelledThisMonthCount,
   });
 
   final double todayTotal;
   final int todayCount;
   final double monthTotal;
   final int monthCount;
+
+  /// Cancelled invoices this month, from `dashboard_totals` →
+  /// `month.cancelled` (migration 202612120052). Null when the RPC predates it,
+  /// in which case the «ملغاة» card shows a gap instead of counting the rows
+  /// the list happens to have loaded.
+  final int? cancelledThisMonthCount;
 }
 
 /// Server aggregate behind the «اليوم» and «هذا الشهر» KPI cards.
@@ -683,6 +690,9 @@ final AutoDisposeFutureProviderFamily<SalesDayMonthTotals?, SalesDayMonthArgs>
         todayCount: asInt(today['invoices']),
         monthTotal: asDouble(month['sales_total']),
         monthCount: asInt(month['invoices']),
+        cancelledThisMonthCount: month['cancelled'] == null
+            ? null
+            : asInt(month['cancelled']),
       );
     } on Object catch (error) {
       // Not swallowed: the KPI cards show an explicit gap and a retry instead

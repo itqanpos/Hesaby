@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
-import '../../domain/entities/sale_entities.dart';
 import '../providers/sales_providers.dart';
 
-/// A 2×2 grid of KPI cards shown at the top of the sales page.
+/// A 2×2 grid of KPI cards shown at the top of the sales page. Every card is
+/// server-backed; none of them is computed from the rows the list has loaded.
 ///
 /// «غير محصل على الفواتير» comes **only** from the server aggregate, so it
 /// covers every confirmed invoice in the period instead of the page loaded in
@@ -18,22 +18,20 @@ import '../providers/sales_providers.dart';
 ///
 /// It is the unpaid amount on the invoices, not the customer's balance: a
 /// credit note lowers the balance without lowering the invoice. The other
-/// three KPIs are computed from the loaded list.
+/// three KPIs come from `dashboard_totals` for the same reason: a number
+/// summed from the loaded page is not a total.
 ///
 /// Numbers are rendered with [AppFormatters] so they always use Latin
 /// digits, even when the locale would otherwise default to Arabic-Indic.
 class SalesKpiRow extends StatelessWidget {
   const SalesKpiRow({
     super.key,
-    required this.sales,
     this.serverUncollected,
     this.onRetryUncollected,
     this.serverDayMonth,
     this.onRetryDayMonth,
     this.periodLabel,
   });
-
-  final List<Sale> sales;
 
   /// Server-side «غير محصل» aggregate. Null value means the RPC has not
   /// answered yet or returned nothing; an error state means it failed. Neither
@@ -58,7 +56,6 @@ class SalesKpiRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final _KpiData data = _KpiData.from(sales);
     final SalesDayMonthTotals? dayMonth = serverDayMonth?.valueOrNull;
     final bool dayMonthFailed = serverDayMonth?.hasError ?? false;
     final String todayValue;
@@ -156,12 +153,21 @@ class SalesKpiRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: _KpiCard(
-                icon: Icons.cancel_outlined,
-                iconColor: const Color(0xFFC62828),
-                label: 'ملغاة (الشهر)',
-                value: AppFormatters.integer(data.cancelledThisMonthCount),
-                subtitle: 'فاتورة',
+              child: GestureDetector(
+                onTap: dayMonthFailed ? onRetryDayMonth : null,
+                child: _KpiCard(
+                  icon: Icons.cancel_outlined,
+                  iconColor: const Color(0xFFC62828),
+                  label: 'ملغاة (الشهر)',
+                  value: dayMonth?.cancelledThisMonthCount == null
+                      ? '—'
+                      : AppFormatters.integer(
+                          dayMonth!.cancelledThisMonthCount!,
+                        ),
+                  subtitle: dayMonth?.cancelledThisMonthCount == null
+                      ? 'جارٍ التحميل…'
+                      : 'فاتورة',
+                ),
               ),
             ),
           ],
@@ -173,39 +179,6 @@ class SalesKpiRow extends StatelessWidget {
 
 // ============================================================================
 // Aggregation
-// ============================================================================
-
-class _KpiData {
-  const _KpiData({
-    required this.cancelledThisMonthCount,
-  });
-
-  factory _KpiData.from(List<Sale> sales) {
-    final DateTime now = DateTime.now();
-
-    int cancelledThisMonth = 0;
-
-    for (final Sale sale in sales) {
-      final DateTime local = sale.saleDate.toLocal();
-      final bool isSameMonth =
-          local.year == now.year && local.month == now.month;
-
-      // --- Cancelled count for the current month ---
-      if (sale.isCancelled && isSameMonth) {
-        cancelledThisMonth++;
-      }
-    }
-
-    return _KpiData(
-      cancelledThisMonthCount: cancelledThisMonth,
-    );
-  }
-
-  final int cancelledThisMonthCount;
-}
-
-// ============================================================================
-// Card
 // ============================================================================
 
 class _KpiCard extends StatelessWidget {
