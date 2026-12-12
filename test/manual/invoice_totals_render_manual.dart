@@ -12,6 +12,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/app/theme/app_theme.dart';
@@ -142,6 +143,8 @@ void main() {
                       InvoiceTotalsCard(
                         sale: sale,
                         payments: payments,
+                        paymentsAsync: AsyncData<List<SalePayment>>(payments),
+                        servedFromCache: false,
                         customer: sale.customerId == null ? null : _customer(),
                       ),
                     const SizedBox(height: 12),

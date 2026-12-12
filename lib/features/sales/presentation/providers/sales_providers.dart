@@ -50,16 +50,31 @@ final Provider<ReturnsRepository> returnsRepositoryProvider =
 /// Receipts need these to print the real payment method; without them the
 /// printed receipt falls back to "آجل" for every sale. A failure is logged and
 /// reported as "no payment rows", which keeps the receipt printable.
+/// The payment legs of one invoice.
+///
+/// Errors are **not** swallowed into an empty list. An empty list means "this
+/// invoice has no payment legs" and the screen says «آجل»; a failed read is a
+/// different fact and has to say so, otherwise a network hiccup looks like a
+/// customer who paid nothing.
 final salePaymentsProvider = FutureProvider.family<List<SalePayment>, String>(
   (ref, saleId) async {
     try {
       return await ref.watch(salesRepositoryProvider).listSalePayments(saleId);
     } on SaleException catch (error, stackTrace) {
       AppLogger.error('Failed to load sale payments', error, stackTrace);
-      return const <SalePayment>[];
+      rethrow;
     }
   },
 );
+
+/// Whether the invoice list on screen came from the device cache because the
+/// server could not be reached.
+///
+/// A cached row can be older than the invoice it describes: an invoice
+/// confirmed elsewhere carries its balance snapshot on the server, while this
+/// device still holds the draft. The detail screen must not read that as
+/// "the figures were never saved".
+final salesServedFromCacheProvider = StateProvider<bool>((ref) => false);
 
 final FutureProvider<SalesCacheService?> salesCacheServiceProvider =
     FutureProvider<SalesCacheService?>((Ref ref) async {
@@ -301,11 +316,15 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
           .read(salesRepositoryProvider)
           .listSales(companyId, limit: limit);
       if (cache != null) await cache.save(companyId, sales);
+      ref.read(salesServedFromCacheProvider.notifier).state = false;
       return sales;
     } on SaleException catch (error) {
       if (error.type == SalesFailureType.network) {
         final List<Sale>? cached = await cache?.load(companyId);
-        if (cached != null) return cached;
+        if (cached != null) {
+          ref.read(salesServedFromCacheProvider.notifier).state = true;
+          return cached;
+        }
         return const <Sale>[];
       }
       rethrow;

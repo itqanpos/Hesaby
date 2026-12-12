@@ -55,6 +55,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
     final AsyncValue<List<SalePayment>> paymentsAsync =
         ref.watch(salePaymentsProvider(widget.saleId));
+    final bool servedFromCache = ref.watch(salesServedFromCacheProvider);
     final Map<String, String> sellerNames = ref.watch(saleSellerNamesProvider);
     final String? currentUserId = ref.watch(
       authProvider.select((AuthState state) => state.session?.userId),
@@ -232,6 +233,8 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
           InvoiceTotalsCard(
             sale: sale,
             payments: payments,
+            paymentsAsync: paymentsAsync,
+            servedFromCache: servedFromCache,
             customer: customer,
           ),
           const SizedBox(height: 12),
@@ -449,11 +452,17 @@ class InvoiceTotalsCard extends StatelessWidget {
     super.key,
     required this.sale,
     required this.payments,
+    required this.paymentsAsync,
+    required this.servedFromCache,
     this.customer,
   });
 
   final Sale sale;
   final List<SalePayment> payments;
+  final AsyncValue<List<SalePayment>> paymentsAsync;
+
+  /// True when the invoice row on screen came from the device cache.
+  final bool servedFromCache;
   final Customer? customer;
 
   @override
@@ -522,7 +531,24 @@ class InvoiceTotalsCard extends StatelessWidget {
 
                   const Divider(height: 20),
 
-                  if (payments.isNotEmpty) ...[
+                  // Loading, failure and "no legs" are three different facts.
+                  // A failed read used to fall through to «آجل», which told the
+                  // cashier the customer paid nothing when the truth was that
+                  // the request had failed.
+                  if (paymentsAsync.isLoading) ...[
+                    _row(
+                      scheme,
+                      L10n.current.paymentMethod,
+                      'جارٍ التحميل…',
+                    ),
+                  ] else if (paymentsAsync.hasError) ...[
+                    _row(
+                      scheme,
+                      L10n.current.paymentMethod,
+                      'تعذّر تحميل تفاصيل الدفع',
+                      color: scheme.error,
+                    ),
+                  ] else if (payments.isNotEmpty) ...[
                     if (payments.length == 1)
                       _row(scheme, L10n.current.paymentMethod, _methodLabel(payments.first.method))
                     else
@@ -558,10 +584,22 @@ class InvoiceTotalsCard extends StatelessWidget {
                     ),
                   ],
 
-                  if (accountOwner != null && !hasSnapshot) ...[
+                  if (accountOwner != null && !hasSnapshot && !servedFromCache) ...[
                     const Divider(height: 20),
                     Text(
                       L10n.current.balanceFiguresWereNotSavedForThisInvoice,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  if (accountOwner != null && !hasSnapshot && servedFromCache) ...[
+                    const Divider(height: 20),
+                    // The row on screen came from the device cache: it can be
+                    // older than the invoice, so a missing snapshot here is not
+                    // evidence the server has none.
+                    Text(
+                      'الأرقام دي من نسخة محفوظة على الجهاز — اضغط للتحديث',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
