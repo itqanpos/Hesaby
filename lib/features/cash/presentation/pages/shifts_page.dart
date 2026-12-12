@@ -170,6 +170,12 @@ class _ShiftTile extends ConsumerWidget {
                   visualDensity: VisualDensity.compact,
                   label: Text(shift.isOpen ? 'مفتوحة' : 'مقفولة'),
                 ),
+                // علامة إن الصف بيتفتح على تقرير الوردية والطباعة.
+                Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: theme.colorScheme.outline,
+                ),
               ],
             ),
             const SizedBox(height: 8),

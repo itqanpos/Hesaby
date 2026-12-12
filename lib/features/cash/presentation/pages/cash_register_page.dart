@@ -377,7 +377,14 @@ class _TransactionTile extends StatelessWidget {
   /// the note the database writes on it.
   static String _movementLabel(CashTransaction tx) {
     final String notes = tx.notes?.trim() ?? '';
-    if (notes.startsWith('عكس الحركة')) {
+    // سطر الاسترداد مش بيتعرف عليه من نص الملاحظات بس: قاعدة البيانات
+    // بتكتب «عكس الحركة» على بعض الحركات، وفيه حركات إلغاء قديمة من غير
+    // النص ده. الإشارة اللي مابتغلطش هي الاتجاه: البيع بيطلع فلوس من الدرج
+    // (out)، وعكسه بيرجّعها (in). نفس الكلام لمرتجع البيع.
+    final bool isReversal = notes.startsWith('عكس الحركة') ||
+        ((tx.sourceType == 'sale' || tx.sourceType == 'sale_return') &&
+            tx.direction == CashDirection.inFlow);
+    if (isReversal) {
       if (tx.sourceType == 'sale') {
         return 'استرداد نقدي — إلغاء فاتورة';
       }
