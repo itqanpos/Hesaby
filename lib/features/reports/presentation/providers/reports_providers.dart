@@ -27,6 +27,8 @@ import '../../domain/entities/profit_reports.dart';
 import '../../domain/entities/report_period.dart';
 import '../../domain/entities/sales_reports.dart';
 import '../../domain/repositories/reports_repository.dart';
+import '../../../inventory/domain/entities/inventory_balance.dart';
+import '../../../inventory/presentation/providers/inventory_providers.dart';
 
 final Provider<ReportsRepository> reportsRepositoryProvider =
     Provider<ReportsRepository>((ref) {
@@ -312,12 +314,45 @@ class LowStockNotifier extends AsyncNotifier<List<LowStockItem>> {
         (CompanyContextState s) => s.currentBranch?.id,
       ),
     );
-    return ref.read(reportsRepositoryProvider).getLowStockItems(
-          companyId: companyId,
-          branchId: branchId,
-          productNames: _buildProductNames(ref),
-          unitNames: _buildUnitNamesByProduct(ref),
-        );
+    final List<LowStockItem> rows =
+        await ref.read(reportsRepositoryProvider).getLowStockItems(
+              companyId: companyId,
+              branchId: branchId,
+              productNames: _buildProductNames(ref),
+              unitNames: _buildUnitNamesByProduct(ref),
+            );
+
+    // أي صنف رصيده صفر لازم يظهر هنا مهما كان حد الطلب: الرصيد الصفري خبر
+    // لازم المالك يشوفه، مش يتخبى لأن min_stock = 0 أو مش متسجل.
+    final List<Product> products =
+        ref.read(productsProvider).valueOrNull ?? const <Product>[];
+    final List<InventoryBalance> balances =
+        branchId == null
+            ? const <InventoryBalance>[]
+            : ref.read(inventoryBalancesProvider(branchId)).valueOrNull ??
+                const <InventoryBalance>[];
+
+    final Map<String, double> qtyByProduct = <String, double>{
+      for (final InventoryBalance b in balances) b.productId: b.quantityOnHand,
+    };
+    final Set<String> listed = <String>{
+      for (final LowStockItem item in rows) item.productId,
+    };
+
+    final List<LowStockItem> outOfStock = <LowStockItem>[
+      for (final Product product in products)
+        if (product.isActive &&
+            !listed.contains(product.id) &&
+            (qtyByProduct[product.id] ?? 0) <= 0)
+          LowStockItem(
+            productId: product.id,
+            productName: product.name,
+            quantityOnHand: qtyByProduct[product.id] ?? 0,
+            minStock: 0,
+          ),
+    ];
+
+    return <LowStockItem>[...outOfStock, ...rows];
   }
 
   Future<void> refresh() async {

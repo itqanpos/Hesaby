@@ -102,25 +102,18 @@ class _AddCashTransactionSheetState
     }
 
     // ⬇️ التحقق من الرصيد المتاح (فقط إذا كانت الحركة صادر)
+    // المتاح هو نقد درج الوردية المفتوحة (افتتاحي + وارد − صادر)، مش الرصيد
+    // التراكمي للحساب: التراكمي بيخصم كل تاريخ الحساب فيرفض أي مصروف.
     if (_direction == CashDirection.outFlow) {
-      final AsyncValue<CashOverview> overviewAsync = ref.read(cashOverviewProvider);
-      final CashOverview? overview = overviewAsync.valueOrNull;
-      
-      if (overview != null) {
-        double currentBalance = 0;
-        for (final balance in overview.balances) {
-          if (balance.account.id == accountId) {
-            currentBalance = balance.balance;
-            break;
-          }
-        }
+      final double? available = await ref.read(shiftAvailableCashProvider.future);
 
-        if (amount > currentBalance) {
-          setState(() {
-            _customError = 'الرصيد غير كافٍ. الرصيد المتاح في هذا الحساب هو: ${AppFormatters.money(currentBalance)}';
-          });
-          return; // إيقاف العملية
-        }
+      if (available != null && amount > available) {
+        if (!mounted) return;
+        setState(() {
+          _customError =
+              'الرصيد غير كافٍ. المتاح في درج الوردية: ${AppFormatters.money(available)}';
+        });
+        return; // إيقاف العملية
       }
     }
 
@@ -188,14 +181,17 @@ class _AddCashTransactionSheetState
 
     final double? enteredAmount = double.tryParse(_amountController.text.trim());
 
-    // ⬇️ جلب رصيد الحساب المختار لعرضه بجانب الحقل
-    double? currentBalance;
-    final overview = ref.watch(cashOverviewProvider).valueOrNull;
-    if (overview != null && _accountId != null) {
-      for (final b in overview.balances) {
-        if (b.account.id == _accountId) {
-          currentBalance = b.balance;
-          break;
+    // ⬇️ المتاح المعروض: نقد درج الوردية لو فيه وردية مفتوحة، وإلا رصيد الحساب.
+    final double? shiftAvailable = ref.watch(shiftAvailableCashProvider).valueOrNull;
+    double? currentBalance = shiftAvailable;
+    if (currentBalance == null) {
+      final overview = ref.watch(cashOverviewProvider).valueOrNull;
+      if (overview != null && _accountId != null) {
+        for (final b in overview.balances) {
+          if (b.account.id == _accountId) {
+            currentBalance = b.balance;
+            break;
+          }
         }
       }
     }

@@ -23,7 +23,41 @@ class CashOverviewNotifier extends AsyncNotifier<CashOverview> {
   Future<CashOverview> build() async {
     final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
     if (companyId == null) return const CashOverview.empty();
-    return ref.read(cashRepositoryProvider).getOverview(companyId);
+
+    final CashOverview overview =
+        await ref.read(cashRepositoryProvider).getOverview(companyId);
+
+    // الرصيد الافتتاحي للورديات المفتوحة مش حركة خزنة، فمش داخل في مجموع
+    // الحركات — ونتيجة كده «الرصيد الإجمالي» كان أقل من الواقع بمقدار
+    // الافتتاحي. بنضيفه على حساب النقد (الدرج) وعلى الإجمالي.
+    final List<Shift> shifts = await ref
+        .read(cashRepositoryProvider)
+        .listShifts(companyId, DateTime.now());
+    double openFloat = 0;
+    for (final Shift shift in shifts) {
+      if (shift.isOpen) openFloat += shift.openingBalance;
+    }
+    if (openFloat == 0 || overview.balances.isEmpty) return overview;
+
+    int cashIndex = overview.balances.indexWhere(
+      (CashAccountBalance b) => b.account.type == 'cash',
+    );
+    if (cashIndex < 0) cashIndex = 0;
+
+    final List<CashAccountBalance> balances = <CashAccountBalance>[
+      for (int i = 0; i < overview.balances.length; i++)
+        i == cashIndex
+            ? CashAccountBalance(
+                account: overview.balances[i].account,
+                balance: overview.balances[i].balance + openFloat,
+              )
+            : overview.balances[i],
+    ];
+
+    return CashOverview(
+      balances: balances,
+      totalBalance: overview.totalBalance + openFloat,
+    );
   }
   Future<void> refresh() async {
     ref.invalidateSelf();
@@ -157,4 +191,22 @@ final shiftTransactionsProvider = FutureProvider.family<List<CashTransaction>, S
   final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
   if (companyId == null) return const <CashTransaction>[];
   return ref.read(cashRepositoryProvider).listTransactions(companyId: companyId, shiftId: shiftId, limit: 10000);
+});
+
+/// النقد المتاح في درج الوردية المفتوحة: الافتتاحي + الوارد − الصادر، على
+/// حركات الوردية نفسها. ده نفس الأساس اللي تقرير الوردية بيحسبه، وبيستخدم
+/// في التحقق من أي حركة صادر بدل الرصيد التراكمي للحساب.
+/// `null` لما مفيش وردية مفتوحة.
+final shiftAvailableCashProvider = FutureProvider<double?>((ref) async {
+  final Shift? shift = await ref.watch(activeShiftProvider.future);
+  if (shift == null) return null;
+
+  final List<CashTransaction> transactions =
+      await ref.watch(shiftTransactionsProvider(shift.id).future);
+
+  double available = shift.openingBalance;
+  for (final CashTransaction tx in transactions) {
+    available += tx.direction == CashDirection.inFlow ? tx.amount : -tx.amount;
+  }
+  return available;
 });

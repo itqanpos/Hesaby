@@ -117,7 +117,10 @@ class CashReportsNotifier extends AsyncNotifier<CashReportBundle> {
         if (t.accountType == CashAccountType.card) cardOut += t.amount;
       }
 
-      final String catName = t.categoryName ?? 'بدون تصنيف';
+      // لو الحركة ملهاش تصنيف (زي حركات المشتريات اللي بتتكتب من التريجر)،
+      // نسمّيها بنوع مصدرها بدل «بدون تصنيف». والحركة اللي هي عكس حركة
+      // تتسمّى باسترداد نقدي عشان ما تتجمعش مع «بيع نقدي».
+      final String catName = _labelFor(t);
       final _CatAcc cat = catMap.putIfAbsent(catName, () => _CatAcc());
       if (isIn) {
         cat.inflow += t.amount;
@@ -206,4 +209,30 @@ class _AccAcc {
   double inflow = 0;
   double outflow = 0;
   int count = 0;
+}
+
+/// اسم التصنيف المعروض لحركة خزنة.
+String _labelFor(CashTransaction t) {
+  final String notes = t.notes?.trim() ?? '';
+  if (notes.startsWith('عكس الحركة')) {
+    return switch (t.sourceType) {
+      'sale' => 'استرداد نقدي — إلغاء فاتورة',
+      'sale_return' => 'استرداد نقدي — إلغاء مرتجع',
+      _ => 'استرداد نقدي',
+    };
+  }
+  final String? category = t.categoryName;
+  if (category != null && category.trim().isNotEmpty) return category;
+
+  return switch (t.sourceType) {
+    'sale' => 'بيع نقدي',
+    'sale_return' => 'مرتجع بيع',
+    'purchase' => 'مشتريات',
+    'purchase_return' => 'مرتجع مشتريات',
+    'expense' => 'مصروف',
+    'salary' => 'راتب',
+    'advance' => 'سلفة',
+    'manual' => 'حركة يدوية',
+    _ => 'حركات أخرى',
+  };
 }

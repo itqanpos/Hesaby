@@ -154,10 +154,31 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
             );
           }
 
-          final List<InventoryBalance> balances =
-              balancesAsync.value ?? const <InventoryBalance>[];
           final List<Product> products =
               productsAsync.value ?? const <Product>[];
+
+          // الأصناف النشطة اللي ملهاش صف رصيد في الفرع ده رصيدها صفر، ولازم
+          // تظهر في الشاشة وفي «نفد» — بدل ما تختفي من القايمة خالص.
+          final Set<String> withBalance = <String>{
+            for (final InventoryBalance b
+                in balancesAsync.value ?? const <InventoryBalance>[])
+              b.productId,
+          };
+          final List<InventoryBalance> balances = <InventoryBalance>[
+            ...balancesAsync.value ?? const <InventoryBalance>[],
+            for (final Product product in products)
+              if (product.isActive && !withBalance.contains(product.id))
+                InventoryBalance(
+                  id: 'zero-${product.id}',
+                  companyId: product.companyId,
+                  branchId: branchId,
+                  productId: product.id,
+                  quantityOnHand: 0,
+                  averageCost: 0,
+                  createdAt: product.createdAt,
+                  updatedAt: product.updatedAt,
+                ),
+          ];
 
           final Map<String, Product> productsById = <String, Product>{
             for (final Product product in products) product.id: product,
