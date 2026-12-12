@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 
 import '../../domain/entities/pos_cart_line.dart';
 import '../state/pos_providers.dart';
+import '../../../../core/money/number_input_formatter.dart';
+import '../../../../core/money/pasted_number.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -399,7 +401,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   }
 }
 
-class _CompactField extends StatelessWidget {
+class _CompactField extends StatefulWidget {
   const _CompactField({
     required this.controller,
     required this.focusNode,
@@ -415,44 +417,102 @@ class _CompactField extends StatelessWidget {
   final bool allowNegative;
 
   @override
+  State<_CompactField> createState() => _CompactFieldState();
+}
+
+class _CompactFieldState extends State<_CompactField> {
+  NumberPasteIssue _pasteIssue = NumberPasteIssue.none;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_readPaste);
+    _readPaste();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_readPaste);
+    super.dispose();
+  }
+
+  /// ما في الخانة اتقرا بنفس القاعدة اللي الفلتر بيلبّغ بيها، فالرسالة
+  /// واللي مكتوب مش ممكن يختلفوا.
+  void _readPaste() {
+    final NumberPasteIssue issue = readPastedNumber(
+      widget.controller.text,
+      allowNegative: widget.allowNegative,
+    ).issue;
+    if (issue == _pasteIssue) return;
+    if (!mounted) {
+      _pasteIssue = issue;
+      return;
+    }
+    setState(() => _pasteIssue = issue);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final bool hasError = errorText != null;
+    final String? message =
+        readPastedNumber(widget.controller.text,
+                allowNegative: widget.allowNegative)
+            .message ??
+        widget.errorText;
+    final bool hasError = message != null;
 
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      textAlign: TextAlign.center,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(
-          allowNegative ? RegExp(r'[0-9.\-]') : RegExp(r'[0-9.]'),
-        ),
-      ],
-      textInputAction: TextInputAction.done,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      onSubmitted: (_) => onSubmitted(),
-      onTapOutside: (_) => FocusScope.of(context).unfocus(),
-      decoration: InputDecoration(
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 6,
-          vertical: 10,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: hasError
-                ? theme.colorScheme.error
-                : theme.colorScheme.outlineVariant,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        TextField(
+          controller: widget.controller,
+          focusNode: widget.focusNode,
+          textAlign: TextAlign.center,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: <TextInputFormatter>[
+            // بيحوّل الأرقام العربية، وبيبلّغ عن الفاصل الغامض بدل ما يشيله.
+            PasteSafeNumberInputFormatter(
+              allowNegative: widget.allowNegative,
+            ),
+          ],
+          textInputAction: TextInputAction.done,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          onSubmitted: (_) => widget.onSubmitted(),
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 6,
+              vertical: 10,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: hasError
+                    ? theme.colorScheme.error
+                    : theme.colorScheme.outlineVariant,
+              ),
+            ),
           ),
         ),
-      ),
+        if (message != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.error,
+                fontSize: 9,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
