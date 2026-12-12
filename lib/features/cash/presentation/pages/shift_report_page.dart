@@ -86,7 +86,7 @@ class ShiftReportPage extends ConsumerWidget {
             rows: [
               for (final tx in transactions)
                 [
-                  tx.categoryName ?? _sourceLabel(tx.sourceType),
+                  _movementLabel(tx),
                   tx.accountName,
                   tx.direction == CashDirection.inFlow ? AppFormatters.money(tx.amount) : '—',
                   tx.direction == CashDirection.outFlow ? AppFormatters.money(tx.amount) : '—',
@@ -109,6 +109,26 @@ class ShiftReportPage extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت طباعة التقرير.')));
     }
+  }
+
+  /// A compensating movement says what it is, not what it undoes.
+  ///
+  /// The reversal carries the refund category, but a company that has no such
+  /// category falls back to the original one («بيع نقدي»), and then the
+  /// statement shows a sale with a minus sign. The reversal is recognised by
+  /// the note the database writes on it.
+  static String _movementLabel(CashTransaction tx) {
+    final String notes = tx.notes?.trim() ?? '';
+    if (notes.startsWith('عكس الحركة')) {
+      if (tx.sourceType == 'sale') {
+        return 'استرداد نقدي — إلغاء فاتورة';
+      }
+      if (tx.sourceType == 'sale_return') {
+        return 'استرداد نقدي — إلغاء مرتجع';
+      }
+      return 'استرداد نقدي';
+    }
+    return tx.categoryName ?? _sourceLabel(tx.sourceType);
   }
 
   static String _sourceLabel(String sourceType) => switch (sourceType) {
