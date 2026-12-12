@@ -56,22 +56,41 @@ begin
        and (p_to   is null or x.return_date <= p_to::date)
   ),
   m as (
-    -- التكلفة بتتفلتر بتاريخ الفاتورة نفسها، مش بتاريخ الحركة.
-    select coalesce(sum(
-             case when x.movement_type = 'return_in'
-                  then -(abs(x.quantity) * coalesce(x.unit_cost, 0))
-                  else  (abs(x.quantity) * coalesce(x.unit_cost, 0))
-             end), 0) as v
-      from public.stock_movements x
-      join public.sales sx
-        on sx.company_id = x.company_id
-       and sx.id::text = x.reference_id::text
-     where x.company_id = p_company_id
-       and x.movement_type in ('sale_out', 'return_in')
-       and x.reference_type = 'sale'
-       and sx.status = 'confirmed'
-       and (p_from is null or sx.sale_date >= p_from)
-       and (p_to   is null or sx.sale_date <= p_to)
+    -- التكلفة بتتفلتر بتاريخ المستند اللي أنتجها، مش بتاريخ الحركة:
+    --   * حركة الفاتورة (بيع أو إلغاء بيع) → sales.sale_date
+    --   * حركة مرتجع → sale_returns.return_date
+    -- والمرتجع دايمًا بالسالب لأنه بيرجّع تكلفة للبضاعة.
+    select coalesce(sum(t.v), 0) as v
+      from (
+        select case when x.movement_type = 'return_in'
+                    then -(abs(x.quantity) * coalesce(x.unit_cost, 0))
+                    else  (abs(x.quantity) * coalesce(x.unit_cost, 0))
+               end as v
+          from public.stock_movements x
+          join public.sales sx
+            on sx.company_id = x.company_id
+           and sx.id::text = x.reference_id::text
+         where x.company_id = p_company_id
+           and x.movement_type in ('sale_out', 'return_in')
+           and x.reference_type = 'sale'
+           and sx.status = 'confirmed'
+           and (p_from is null or sx.sale_date >= p_from)
+           and (p_to   is null or sx.sale_date <= p_to)
+
+        union all
+
+        select -(abs(x.quantity) * coalesce(x.unit_cost, 0)) as v
+          from public.stock_movements x
+          join public.sale_returns sr
+            on sr.company_id = x.company_id
+           and sr.id::text = x.reference_id::text
+         where x.company_id = p_company_id
+           and x.movement_type = 'return_in'
+           and x.reference_type in ('sale_return', 'sale_returns', 'return')
+           and sr.status = 'confirmed'
+           and (p_from is null or sr.return_date >= p_from::date)
+           and (p_to   is null or sr.return_date <= p_to::date)
+      ) t
   ),
   e as (
     select coalesce(sum(x.amount), 0) as v
@@ -145,23 +164,41 @@ begin
      group by i.product_id
   ),
   mv as (
-    -- نفس أساس الإيراد: تاريخ الفاتورة.
-    select x.product_id,
-           sum(case when x.movement_type = 'return_in'
+    -- نفس أساس الإيراد: تاريخ المستند اللي أنتج الحركة.
+    select t.product_id, sum(t.c) as c
+      from (
+        select x.product_id,
+               case when x.movement_type = 'return_in'
                     then -(abs(x.quantity) * coalesce(x.unit_cost, 0))
                     else  (abs(x.quantity) * coalesce(x.unit_cost, 0))
-               end) as c
-      from public.stock_movements x
-      join public.sales sx
-        on sx.company_id = x.company_id
-       and sx.id::text = x.reference_id::text
-     where x.company_id = p_company_id
-       and x.movement_type in ('sale_out', 'return_in')
-       and x.reference_type = 'sale'
-       and sx.status = 'confirmed'
-       and (p_from is null or sx.sale_date >= p_from)
-       and (p_to   is null or sx.sale_date <= p_to)
-     group by x.product_id
+               end as c
+          from public.stock_movements x
+          join public.sales sx
+            on sx.company_id = x.company_id
+           and sx.id::text = x.reference_id::text
+         where x.company_id = p_company_id
+           and x.movement_type in ('sale_out', 'return_in')
+           and x.reference_type = 'sale'
+           and sx.status = 'confirmed'
+           and (p_from is null or sx.sale_date >= p_from)
+           and (p_to   is null or sx.sale_date <= p_to)
+
+        union all
+
+        select x.product_id,
+               -(abs(x.quantity) * coalesce(x.unit_cost, 0)) as c
+          from public.stock_movements x
+          join public.sale_returns sr
+            on sr.company_id = x.company_id
+           and sr.id::text = x.reference_id::text
+         where x.company_id = p_company_id
+           and x.movement_type = 'return_in'
+           and x.reference_type in ('sale_return', 'sale_returns', 'return')
+           and sr.status = 'confirmed'
+           and (p_from is null or sr.return_date >= p_from::date)
+           and (p_to   is null or sr.return_date <= p_to::date)
+      ) t
+     group by t.product_id
   )
   select coalesce(si.product_id, mv.product_id),
          coalesce(si.qty, 0),
