@@ -76,7 +76,9 @@ class _ProfitLossPageState extends ConsumerState<ProfitLossPage> {
             ),
             if (report.returnTotal > 0)
               ReportLine(
-                label: 'المرتجعات',
+                // المرتجع بيتحسب بتاريخه هو، مش بتاريخ الفاتورة الأصلية —
+                // مرتجع على فاتورة قديمة بيظهر في الشهر اللي اتعمل فيه.
+                label: 'المرتجعات (بتاريخ المرتجع)',
                 value: '−${AppFormatters.money(report.returnTotal)}',
               ),
             ReportLine(
