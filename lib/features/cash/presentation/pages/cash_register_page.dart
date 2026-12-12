@@ -330,7 +330,7 @@ class _TransactionTile extends StatelessWidget {
           Container(width: 36, height: 36, decoration: BoxDecoration(color: (isIn ? scheme.primary : scheme.error).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)), child: Icon(isIn ? Icons.arrow_downward : Icons.arrow_upward, color: isIn ? scheme.primary : scheme.error, size: 20)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(transaction.categoryName ?? _sourceLabel(transaction.sourceType), style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(_movementLabel(transaction), style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
             Text('${transaction.accountName} · ${dateTime.format(transaction.transactionDate.toLocal())}', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant), maxLines: 1, overflow: TextOverflow.ellipsis),
           ])),
@@ -340,6 +340,26 @@ class _TransactionTile extends StatelessWidget {
       ),
     );
   }
+  /// A compensating movement says what it is, not what it undoes.
+  ///
+  /// The reversal carries the refund category, but a company that has no such
+  /// category falls back to the original one («بيع نقدي»), and then the
+  /// statement shows a sale with a minus sign. The reversal is recognised by
+  /// the note the database writes on it.
+  static String _movementLabel(CashTransaction tx) {
+    final String notes = tx.notes?.trim() ?? '';
+    if (notes.startsWith('عكس الحركة')) {
+      if (tx.sourceType == 'sale') {
+        return 'استرداد نقدي — إلغاء فاتورة';
+      }
+      if (tx.sourceType == 'sale_return') {
+        return 'استرداد نقدي — إلغاء مرتجع';
+      }
+      return 'استرداد نقدي';
+    }
+    return tx.categoryName ?? _sourceLabel(tx.sourceType);
+  }
+
   static String _sourceLabel(String sourceType) => switch (sourceType) {
     'sale' => 'بيع', 'sale_return' => 'مرتجع بيع', 'purchase' => 'مشتريات', 'purchase_return' => 'مرتجع شراء',
     'customer_payment' => 'دفعة عميل', 'customer_refund' => 'استرداد لعميل', 'supplier_payment' => 'دفعة مورد',
