@@ -41,35 +41,13 @@ Future<void> handleSalePrintFlow({
   required Map<String, String> unitNames,
   required bool forceShare,
 }) async {
-  // The receipt prints the payment method per payment row. Without these the
-  // builders fall back to "آجل" on every sale.
-  final List<SalePayment> paymentRows =
-      await ref.read(salePaymentsProvider(sale.id).future);
-  final List<ReceiptPayment> payments = <ReceiptPayment>[
-    for (final SalePayment row in paymentRows)
-      if (row.amount > 0)
-        ReceiptPayment(
-          method: row.method,
-          amount: row.amount,
-        ),
-  ];
-
-  // Frozen on the invoice when it was confirmed, so a reprint always shows the
-  // numbers of the day it was made. Null when the invoice carries no snapshot;
-  // the receipt then prints the invoice's own figures only.
-  final double? previousBalance =
-      sale.hasBalanceSnapshot ? sale.previousBalance : null;
-
-  final Receipt receipt = buildReceiptFromSale(
+  final Receipt receipt = await buildReprintReceipt(
     ref: ref,
     sale: sale,
     items: items,
-    payments: payments,
     customerName: customerName,
     productNames: productNames,
     unitNames: unitNames,
-    previousBalance: previousBalance,
-    newBalance: sale.hasBalanceSnapshot ? sale.newBalance : null,
   );
 
   if (!forceShare) {
@@ -95,8 +73,7 @@ Future<void> handleSalePrintFlow({
   }
 }
 
-Future<DirectSalePrintResult> _tryDirectThermalPrint(WidgetRef ref, Receipt receipt) async {
-  final SavedPrinter? saved = ref.read(savedPrinterProvider).valueOrNull;
+Future<DirectSalePrintResult> _tryDirectThermalPrint(WidgetRef ref, Receipt receipt) async {  final SavedPrinter? saved = ref.read(savedPrinterProvider).valueOrNull;
   if (saved == null) return DirectSalePrintResult.noPrinter;
 
   final PrinterService service = ref.read(printerServiceProvider);
@@ -170,6 +147,47 @@ Future<bool> _shareReceiptAsImage(BuildContext context, WidgetRef ref, Receipt r
     AppLogger.error('Sale image share failed', error, stackTrace);
     return false;
   }
+}
+
+/// The receipt a reprint builds for [sale].
+///
+/// One place, so the invoice screen, the checkout receipt and a reprint all
+/// read the same two facts: the payment rows the server holds, and the balance
+/// snapshot frozen on the invoice when it was confirmed. Null figures when the
+/// invoice carries no snapshot; the receipt then prints the invoice's own
+/// totals only.
+Future<Receipt> buildReprintReceipt({
+  required WidgetRef ref,
+  required Sale sale,
+  required List<SaleItem> items,
+  required String customerName,
+  required Map<String, String> productNames,
+  required Map<String, String> unitNames,
+}) async {
+  // The receipt prints the payment method per payment row. Without these the
+  // builders fall back to "آجل" on every sale.
+  final List<SalePayment> paymentRows =
+      await ref.read(salePaymentsProvider(sale.id).future);
+  final List<ReceiptPayment> payments = <ReceiptPayment>[
+    for (final SalePayment row in paymentRows)
+      if (row.amount > 0)
+        ReceiptPayment(
+          method: row.method,
+          amount: row.amount,
+        ),
+  ];
+
+  return buildReceiptFromSale(
+    ref: ref,
+    sale: sale,
+    items: items,
+    payments: payments,
+    customerName: customerName,
+    productNames: productNames,
+    unitNames: unitNames,
+    previousBalance: sale.hasBalanceSnapshot ? sale.previousBalance : null,
+    newBalance: sale.hasBalanceSnapshot ? sale.newBalance : null,
+  );
 }
 
 Receipt buildReceiptFromSale({
