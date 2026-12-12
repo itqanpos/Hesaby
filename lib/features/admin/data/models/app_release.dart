@@ -11,6 +11,7 @@ class AppRelease {
     required this.buildNumber,
     required this.isMandatory,
     required this.createdAt,
+    this.app = AppRelease.hesaby,
     this.releaseNotes,
     this.downloadUrl,
   });
@@ -41,6 +42,24 @@ class AppRelease {
 
   final DateTime createdAt;
 
+  /// أي تطبيق بيخصه الإصدار: حسابي (`hesaby`) أو تطبيق المندوب (`rep`).
+  ///
+  /// الجدول كان بيخدم تطبيق واحد، فأي صف قديم مالوش عمود `app` بيتقرا
+  /// `hesaby` زي ما كان.
+  final String app;
+
+  static const String hesaby = 'hesaby';
+  static const String rep = 'rep';
+
+  static const List<String> apps = <String>[hesaby, rep];
+
+  static String appLabel(String value) => switch (value) {
+        rep => 'تطبيق المندوب',
+        _ => 'حسابي',
+      };
+
+  bool get isRepApp => app == rep;
+
   /// هل يوجد رابط تحميل صالح؟ (غير null وغير فارغ)
   bool get hasDownloadUrl =>
       downloadUrl != null && downloadUrl!.trim().isNotEmpty;
@@ -57,6 +76,9 @@ class AppRelease {
       createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '')
               ?.toLocal() ??
           DateTime.now(),
+      app: (map['app'] as String?)?.trim().isNotEmpty == true
+          ? (map['app'] as String).trim()
+          : AppRelease.hesaby,
     );
   }
 

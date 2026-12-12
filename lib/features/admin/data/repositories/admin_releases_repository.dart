@@ -17,13 +17,20 @@ class AdminReleasesRepository {
 
   final SupabaseClient _client;
 
-  /// Every release, newest build first.
-  Future<List<AppRelease>> listReleases() async {
+  /// Every release of one app, newest build first.
+  ///
+  /// [app] is `hesaby` by default, which is what the versions tab and the
+  /// update banner show. A release recorded for the sales-rep app never shows
+  /// up as an update for a Hesaby user.
+  Future<List<AppRelease>> listReleases({
+    String app = AppRelease.hesaby,
+  }) async {
     final List<dynamic> rows;
     try {
       rows = await _client
           .from('app_releases')
           .select()
+          .eq('app', app)
           .order('build_number', ascending: false);
     } catch (error, stackTrace) {
       AppLogger.error('تعذّر تحميل قائمة الإصدارات', error, stackTrace);
@@ -44,11 +51,14 @@ class AdminReleasesRepository {
   ///
   /// A failure is logged and answered with `null` on purpose: the update banner
   /// must never stop the app, and "no update" is the safe answer for it.
-  Future<AppRelease?> latestRelease() async {
+  Future<AppRelease?> latestRelease({
+    String app = AppRelease.hesaby,
+  }) async {
     try {
       final Map<String, dynamic>? row = await _client
           .from('app_releases')
           .select()
+          .eq('app', app)
           .order('build_number', ascending: false)
           .limit(1)
           .maybeSingle();
@@ -70,10 +80,12 @@ class AdminReleasesRepository {
     required bool isMandatory,
     String? releaseNotes,
     String? downloadUrl,
+    String app = AppRelease.hesaby,
   }) async {
     final String url = downloadUrl?.trim() ?? '';
     try {
       await _client.from('app_releases').insert(<String, dynamic>{
+        'app': app,
         'version_name': versionName,
         'build_number': buildNumber,
         'release_notes': releaseNotes,

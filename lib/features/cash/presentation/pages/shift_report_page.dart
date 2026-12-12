@@ -73,33 +73,49 @@ class ShiftReportPage extends ConsumerWidget {
           title: 'ملخص الوردية',
           kpis: [
             ReportKpi(label: 'الكاشير', value: cashierName),
-            ReportKpi(label: 'الافتتاحي', value: AppFormatters.money(shift.openingBalance)),
-            ReportKpi(label: 'إجمالي النقدي', value: AppFormatters.money(cashIn)), // ✅ Added
-            ReportKpi(label: 'إجمالي البطاقة', value: AppFormatters.money(cardIn)), // ✅ Added
-            ReportKpi(label: 'مرتجعات وإلغاءات', value: AppFormatters.money(returnsOut)),
-            ReportKpi(label: 'صافي النقدي', value: AppFormatters.money(netCash), emphasized: true),
-            ReportKpi(label: 'المتوقع', value: _SummaryCard.signed(expected)),
+            ReportKpi(label: 'الافتتاحي', value: _pdfMoney(shift.openingBalance)),
+            ReportKpi(label: 'إجمالي النقدي', value: _pdfMoney(cashIn)),
+            ReportKpi(label: 'إجمالي البطاقة', value: _pdfMoney(cardIn)),
+            ReportKpi(label: 'مرتجعات وإلغاءات', value: _pdfMoney(returnsOut)),
+            ReportKpi(
+                label: 'صافي النقدي',
+                value: _pdfMoney(netCash),
+                emphasized: true),
+            // بدون علامات العزل ثنائي الاتجاه (U+2066/U+2069): خط الـPDF
+            // مالوش glyph ليهم فبيطلعوا مربعات فاضية جنب «ج.م».
+            ReportKpi(label: 'المتوقع', value: _pdfMoney(expected)),
             ReportKpi(
                 label: 'الفعلي (المعدود)',
-                value: actual == null ? '—' : _SummaryCard.signed(actual)),
+                value: actual == null ? '—' : _pdfMoney(actual)),
             ReportKpi(
                 label: 'الفرق',
-                value: diff == null ? '—' : _SummaryCard.signed(diff),
+                value: diff == null ? '—' : _pdfMoney(diff),
                 emphasized: true),
           ],
         ),
         ReportSection(
           title: 'تفاصيل الحركات (${transactions.length})',
           table: ReportTable(
-            headers: const ['النوع', 'الحساب', 'وارد', 'صادر'],
+            // العملة في رأس العمود مش في كل خلية: العمود ضيق على 80 مم،
+            // و«ج.م» جنب كل رقم بتنزل سطر لوحدها.
+            headers: const [
+              'النوع',
+              'الحساب',
+              'وارد (ج.م)',
+              'صادر (ج.م)',
+            ],
             flex: const [2, 2, 1, 1],
             rows: [
               for (final tx in transactions)
                 [
                   _movementLabel(tx),
                   tx.accountName,
-                  tx.direction == CashDirection.inFlow ? AppFormatters.money(tx.amount) : '—',
-                  tx.direction == CashDirection.outFlow ? AppFormatters.money(tx.amount) : '—',
+                  tx.direction == CashDirection.inFlow
+                      ? AppFormatters.moneyPlain(tx.amount)
+                      : '—',
+                  tx.direction == CashDirection.outFlow
+                      ? AppFormatters.moneyPlain(tx.amount)
+                      : '—',
                 ]
             ],
           ),
@@ -123,6 +139,12 @@ class ShiftReportPage extends ConsumerWidget {
     }
   }
 
+  /// مبلغ جاهز للـPDF: مسافة غير قابلة للكسر بين الرقم والعملة.
+  ///
+  /// على 80 مم عمود المبلغ ضيق، وبمسافة عادية «ج.م» بتنزل سطر لوحدها.
+  static String _pdfMoney(double value) =>
+      AppFormatters.money(value).replaceAll(' ', '\u00A0');
+
   /// A compensating movement says what it is, not what it undoes.
   ///
   /// The reversal carries the refund category, but a company that has no such
@@ -142,9 +164,17 @@ class ShiftReportPage extends ConsumerWidget {
     // بتكتب «عكس الحركة» على بعض الحركات، وفيه حركات إلغاء قديمة من غير
     // النص ده. الإشارة اللي مابتغلطش هي الاتجاه: البيع بيطلع فلوس من الدرج
     // (out)، وعكسه بيرجّعها (in). نفس الكلام لمرتجع البيع.
-    final bool isReversal = notes.startsWith('عكس الحركة') ||
-        ((tx.sourceType == 'sale' || tx.sourceType == 'sale_return') &&
-            tx.direction == CashDirection.inFlow);
+    // للبيع ومرتجع البيع الاتجاه هو الحكم، والنص مش حكم خالص: قاعدة البيانات
+    // بتكتب «عكس الحركة» على الصف الأصلي كمان في بعض الحالات، فلو النص سبق
+    // الاتجاه، البيع والاسترداد بياخدوا نفس الاسم والتقرير يبقى مش مفهوم.
+    //   sale / sale_return + اتجاه in  → استرداد (الفلوس رجعت للدرج)
+    //   نفس الأنواع + اتجاه out       → الحركة العادية
+    // أنواع تانية (دفعات، مصروفات…) مالهاش اتجاه ثابت، فبتفضل على النص.
+    final bool hasFixedDirection =
+        tx.sourceType == 'sale' || tx.sourceType == 'sale_return';
+    final bool isReversal = hasFixedDirection
+        ? tx.direction == CashDirection.inFlow
+        : notes.startsWith('عكس الحركة');
     if (isReversal) {
       if (type == 'sale') {
         return 'استرداد نقدي — إلغاء فاتورة';
