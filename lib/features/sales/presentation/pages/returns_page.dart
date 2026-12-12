@@ -370,6 +370,10 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
             ),
         ],
         total: saleReturn.total,
+        netAmount: saleReturn.subtotal - saleReturn.discount,
+        taxAmount: saleReturn.taxAmount,
+        cashRefundAmount: saleReturn.cashRefundAmount,
+        creditAmount: saleReturn.creditAmount,
         refundMethodLabel: _refundMethodLabel(saleReturn.refundMethod),
         saleInvoiceNumber: saleInvoice,
         customerName: customerName,
@@ -1221,6 +1225,10 @@ String _failureMessage(ReturnFailureType type) {
       return 'المرتجع بدون بنود.';
     case ReturnFailureType.excessiveQuantity:
       return 'الكمية تتجاوز المتاح.';
+    case ReturnFailureType.standaloneReturnRequiresCustomer:
+      return 'اختر عميلًا للمرتجع المستقل.';
+    case ReturnFailureType.refundExceedsCollected:
+      return 'قيمة المرتجع أكبر من المدفوع على الفاتورة، ومفيش عميل يتقيّد على رصيده.';
     case ReturnFailureType.creditNoteRequiresCustomer:
       return 'استرداد الرصيد يتطلب عميلًا.';
     case ReturnFailureType.invalidStatusTransition:

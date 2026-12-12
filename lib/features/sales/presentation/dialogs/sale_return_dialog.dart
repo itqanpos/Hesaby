@@ -72,6 +72,10 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
       <String, TextEditingController>{};
   final Map<String, double> _alreadyReturned = <String, double>{};
 
+  /// Cash and card already refunded on this invoice. The dialog shows the same
+  /// ceiling the database applies on confirm: the collected amount minus this.
+  double _cashRefunded = 0;
+
   /// Draft returns sitting on this invoice. They no longer block the quantity
   /// (a draft is not a return yet), but the cashier has to see them: two
   /// confirmed returns of the same pieces would be an over-return.
@@ -135,6 +139,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
 
       final Map<String, double> map = <String, double>{};
       final List<SaleReturn> drafts = <SaleReturn>[];
+      double cashRefunded = 0;
       for (final SaleReturn r in returns) {
         if (r.isCancelled) {
           continue;
@@ -149,6 +154,15 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
         }
         final List<SaleReturnItem> items =
             await repo.listReturnItems(r.id);
+
+        if (r.isCashRefund || r.isCardRefund) {
+          // A return recorded before the split existed has no cash/credit
+          // columns filled: for it, the whole total was paid out.
+          final bool hasSplit =
+              r.cashRefundAmount > 0 || r.creditAmount > 0;
+          cashRefunded += hasSplit ? r.cashRefundAmount : r.total;
+        }
+
         for (final SaleReturnItem it in items) {
           // ✅ الإصلاح: تخطي المرتجعات المستقلة (بدون saleItemId)
           final String? saleItemId = it.saleItemId;
@@ -168,6 +182,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
         _draftReturns
           ..clear()
           ..addAll(drafts);
+        _cashRefunded = cashRefunded;
         _isLoadingReturns = false;
       });
     } on Object catch (error) {
@@ -200,13 +215,69 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
     return parsed < 0 ? 0 : parsed;
   }
 
-  double get _returnTotal {
+  /// The returned lines at their invoice price, before the invoice's own
+  /// discount and before VAT.
+  double get _returnGross {
     Money total = Money.zero;
     for (final SaleItem item in widget.saleItems) {
       total = total + Money.fromDouble(item.unitPrice).times(_qtyFor(item));
     }
     return total.toDouble();
   }
+
+  /// The returned goods' share of the invoice net of its discount.
+  ///
+  /// A line's share of the invoice is line_total / subtotal, and its net value
+  /// is that share times (subtotal - discount).
+  double get _returnNet {
+    final double subtotal = widget.sale.subtotal;
+    if (subtotal <= 0) {
+      return _returnGross;
+    }
+    final Money net = Money.fromDouble(subtotal) -
+        Money.fromDouble(widget.sale.discount);
+    return Money.fromDouble(_returnGross)
+        .times(net.toDouble() / subtotal)
+        .toDouble();
+  }
+
+  /// The returned goods' share of the invoice VAT, charged on the net.
+  double get _returnTax {
+    final double subtotal = widget.sale.subtotal;
+    if (subtotal <= 0) {
+      return 0;
+    }
+    final Money net = Money.fromDouble(subtotal) -
+        Money.fromDouble(widget.sale.discount);
+    if (net <= Money.zero) {
+      return 0;
+    }
+    final double rate = widget.sale.taxAmount / net.toDouble();
+    return Money.fromDouble(_returnNet).times(rate).toDouble();
+  }
+
+  /// What the customer is owed for the returned goods.
+  double get _returnTotal => _returnNet + _returnTax;
+
+  /// What can still come back as money: the invoice's paid amount minus the
+  /// cash and card refunds already confirmed on it.
+  double get _cashAvailable {
+    final Money available = Money.fromDouble(widget.sale.paidAmount) -
+        Money.fromDouble(_cashRefunded);
+    return available.nonNegative.toDouble();
+  }
+
+  /// How much of the refund leaves the drawer now, under the current method.
+  double get _cashNow {
+    if (_refundMethod != RefundMethod.cash &&
+        _refundMethod != RefundMethod.card) {
+      return 0;
+    }
+    return _returnTotal < _cashAvailable ? _returnTotal : _cashAvailable;
+  }
+
+  /// The rest: credited to the customer's balance, which lowers what they owe.
+  double get _toCredit => _returnTotal - _cashNow;
 
   bool get _hasAnyQuantity =>
       widget.saleItems.any((SaleItem i) => _qtyFor(i) > 0);
@@ -232,6 +303,13 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
     if (_refundMethod == RefundMethod.creditNote &&
         !widget.sale.hasCustomer) {
       return 'استرداد بالرصيد يتطلب عميلًا مسجلًا.';
+    }
+    // Money can only give back what was collected. The rest is a credit, and a
+    // credit needs somebody to hold it.
+    if (_toCredit > 0.0001 && !widget.sale.hasCustomer) {
+      return 'المدفوع على الفاتورة ${_money.format(_cashAvailable)} فقط، '
+          'والباقي ${_money.format(_toCredit)} مالوش عميل يتقيّد على رصيده. '
+          'سجّل عميلًا على الفاتورة أو قلّل الكمية.';
     }
     return null;
   }
@@ -503,7 +581,12 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
               ],
               const SizedBox(height: 12),
               _TotalPreview(
+                net: _returnNet,
+                tax: _returnTax,
                 total: _returnTotal,
+                cashNow: _cashNow,
+                toCredit: _toCredit,
+                cashAvailable: _cashAvailable,
                 money: _money,
                 theme: theme,
                 scheme: scheme,
@@ -799,19 +882,37 @@ class _RefundMethodSelector extends StatelessWidget {
 
 class _TotalPreview extends StatelessWidget {
   const _TotalPreview({
+    required this.net,
+    required this.tax,
     required this.total,
+    required this.cashNow,
+    required this.toCredit,
+    required this.cashAvailable,
     required this.money,
     required this.theme,
     required this.scheme,
   });
 
+  final double net;
+  final double tax;
   final double total;
+  final double cashNow;
+  final double toCredit;
+  final double cashAvailable;
   final NumberFormat money;
   final ThemeData theme;
   final ColorScheme scheme;
 
   @override
   Widget build(BuildContext context) {
+    final TextStyle? labelStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onPrimaryContainer,
+    );
+    final TextStyle? valueStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onPrimaryContainer,
+      fontWeight: FontWeight.w600,
+    );
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.primaryContainer,
@@ -819,25 +920,82 @@ class _TotalPreview extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(
-              'إجمالي المرتجع',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: scheme.onPrimaryContainer,
-                fontWeight: FontWeight.w700,
-              ),
+            Row(
+              children: <Widget>[
+                Text(
+                  'إجمالي المرتجع',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  money.format(total),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
-            const Spacer(),
-            Text(
-              money.format(total),
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: scheme.onPrimaryContainer,
-                fontWeight: FontWeight.w800,
+            const SizedBox(height: 4),
+            _line('صافي البضاعة (بعد الخصم)', money.format(net),
+                labelStyle, valueStyle),
+            if (tax > 0)
+              _line('الضريبة', money.format(tax), labelStyle, valueStyle),
+            if (cashNow > 0 || toCredit > 0) ...<Widget>[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Divider(
+                  height: 1,
+                  color: scheme.onPrimaryContainer.withValues(alpha: 0.2),
+                ),
               ),
-            ),
+              _line('نقدي الآن', money.format(cashNow), labelStyle,
+                  valueStyle),
+              _line(
+                'يُضاف لرصيد العميل',
+                money.format(toCredit),
+                labelStyle,
+                valueStyle,
+              ),
+              if (toCredit > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'الحد النقدي هو المدفوع على الفاتورة '
+                    '(${money.format(cashAvailable)}). الزيادة تُخصم من رصيد '
+                    'العميل.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _line(
+    String label,
+    String value,
+    TextStyle? labelStyle,
+    TextStyle? valueStyle,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: <Widget>[
+          Expanded(child: Text(label, style: labelStyle)),
+          Text(value, style: valueStyle),
+        ],
       ),
     );
   }
@@ -908,6 +1066,10 @@ String _failureMessageFor(ReturnFailureType type) {
       return 'لا يمكن حفظ مرتجع بدون بنود.';
     case ReturnFailureType.excessiveQuantity:
       return 'الكمية المُرجَعة أكبر من المتاح للإرجاع.';
+    case ReturnFailureType.standaloneReturnRequiresCustomer:
+      return 'اختر عميلًا للمرتجع المستقل.';
+    case ReturnFailureType.refundExceedsCollected:
+      return 'قيمة المرتجع أكبر من المدفوع على الفاتورة، ومفيش عميل يتقيّد على رصيده.';
     case ReturnFailureType.creditNoteRequiresCustomer:
       return 'خصم من الرصيد يتطلب عميلًا مسجلًا على الفاتورة.';
     case ReturnFailureType.invalidStatusTransition:

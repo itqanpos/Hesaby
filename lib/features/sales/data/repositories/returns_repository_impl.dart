@@ -406,6 +406,12 @@ ReturnFailureType _classifyReturnPostgrest(supabase.PostgrestException error) {
     if (message.contains('exceeds remaining returnable quantity')) {
       return ReturnFailureType.excessiveQuantity;
     }
+    if (message.contains('refund exceeds the amount collected')) {
+      return ReturnFailureType.refundExceedsCollected;
+    }
+    if (message.contains('standalone return requires a customer')) {
+      return ReturnFailureType.standaloneReturnRequiresCustomer;
+    }
     if (message.contains('without items')) {
       return ReturnFailureType.emptyReturn;
     }
@@ -450,6 +456,12 @@ ReturnFailureType _classifyReturnPostgrest(supabase.PostgrestException error) {
 
   if (message.contains('exceeds remaining returnable quantity')) {
     return ReturnFailureType.excessiveQuantity;
+  }
+  if (message.contains('refund exceeds the amount collected')) {
+    return ReturnFailureType.refundExceedsCollected;
+  }
+  if (message.contains('standalone return requires a customer')) {
+    return ReturnFailureType.standaloneReturnRequiresCustomer;
   }
   if (message.contains('without items')) {
     return ReturnFailureType.emptyReturn;

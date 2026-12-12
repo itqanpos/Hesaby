@@ -1282,6 +1282,10 @@ String _returnFailureMessage(ReturnFailureType type) {
       return L10n.current.theReturnHasNoLines;
     case ReturnFailureType.excessiveQuantity:
       return L10n.current.theQuantityIsMoreThanWhatIsAvailable;
+    case ReturnFailureType.standaloneReturnRequiresCustomer:
+      return 'اختر عميلًا للمرتجع المستقل.';
+    case ReturnFailureType.refundExceedsCollected:
+      return 'قيمة المرتجع أكبر من المدفوع على الفاتورة، ومفيش عميل يتقيّد على رصيده.';
     case ReturnFailureType.creditNoteRequiresCustomer:
       return L10n.current.refundingABalanceNeedsACustomer;
     case ReturnFailureType.invalidStatusTransition:

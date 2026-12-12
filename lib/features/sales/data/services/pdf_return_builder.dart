@@ -71,7 +71,7 @@ abstract final class PdfReturnBuilder {
 
     final pw.Document document = pw.Document(
       theme: theme,
-      title: 'مرتجع ${receipt.returnNumber ?? receipt.returnId}',
+      title: 'إشعار دائن ${receipt.returnNumber ?? receipt.returnId}',
       author: receipt.companyName,
       creator: 'Hesabi',
     );
@@ -112,7 +112,7 @@ abstract final class PdfReturnBuilder {
     return <pw.Widget>[
       // ---- Header (Unified) ----
       PdfSharedHeader.build(
-        title: 'إيصال مرتجع',
+        title: 'إشعار دائن (مرتجع)',
         companyName: receipt.companyName,
         branchName: receipt.branchName,
         style: style,
@@ -175,6 +175,21 @@ abstract final class PdfReturnBuilder {
         baseFont,
         style,
       ),
+      if (receipt.hasTax) ...<pw.Widget>[
+        pw.SizedBox(height: 2),
+        _keyValue(
+          'الصافي قبل الضريبة',
+          PdfSharedFormat.money(receipt.netAmount),
+          baseFont,
+          style,
+        ),
+        _keyValue(
+          'ضريبة القيمة المضافة (عكس)',
+          PdfSharedFormat.money(receipt.taxAmount),
+          baseFont,
+          style,
+        ),
+      ],
       pw.SizedBox(height: 2),
       _keyValue(
         'إجمالي المرتجع',
@@ -183,6 +198,21 @@ abstract final class PdfReturnBuilder {
         style,
         emphasized: true,
       ),
+      if (receipt.isSplitRefund) ...<pw.Widget>[
+        pw.SizedBox(height: 2),
+        _keyValue(
+          'نقدي الآن',
+          PdfSharedFormat.money(receipt.cashRefundAmount),
+          baseFont,
+          style,
+        ),
+        _keyValue(
+          'يُضاف لرصيد العميل',
+          PdfSharedFormat.money(receipt.creditAmount),
+          baseFont,
+          style,
+        ),
+      ],
 
       if (receipt.hasNotes) ...<pw.Widget>[
         pw.SizedBox(height: 6),

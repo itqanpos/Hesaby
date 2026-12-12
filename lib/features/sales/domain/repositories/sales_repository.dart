@@ -236,6 +236,8 @@ enum ReturnFailureType {
   saleNotConfirmed,
   emptyReturn,
   excessiveQuantity,
+  refundExceedsCollected,
+  standaloneReturnRequiresCustomer,
   creditNoteRequiresCustomer,
   invalidStatusTransition,
   immutableConfirmedReturn,

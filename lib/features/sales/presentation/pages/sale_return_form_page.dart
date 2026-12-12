@@ -59,7 +59,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
   final List<_ReturnCartLine> _cart = <_ReturnCartLine>[];
   String _searchQuery = '';
   String? _selectedCustomerId;
-  String _refundMethod = RefundMethod.cash;
+  String _refundMethod = RefundMethod.creditNote;
   bool _isSubmitting = false;
 
   /// How much of each product can still come back: sold on confirmed invoices
@@ -197,9 +197,14 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
       _snack('أضف صنفاً واحداً على الأقل.');
       return;
     }
-    if (_refundMethod == RefundMethod.creditNote &&
-        _selectedCustomerId == null) {
-      _snack('استرداد الرصيد يتطلب اختيار عميل.');
+    // A return without an invoice has nothing to pay money out of, and no
+    // invoice to measure it against: it always lands on a customer's balance.
+    if (_selectedCustomerId == null) {
+      _snack('اختر عميلًا للمرتجع المستقل.');
+      return;
+    }
+    if (_refundMethod != RefundMethod.creditNote) {
+      _snack('المرتجع بدون فاتورة يُضاف رصيدًا فقط.');
       return;
     }
 
@@ -471,14 +476,6 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                     ),
                     items: const <DropdownMenuItem<String>>[
                       DropdownMenuItem<String>(
-                        value: RefundMethod.cash,
-                        child: Text('نقدي'),
-                      ),
-                      DropdownMenuItem<String>(
-                        value: RefundMethod.card,
-                        child: Text('بطاقة'),
-                      ),
-                      DropdownMenuItem<String>(
                         value: RefundMethod.creditNote,
                         child: Text('رصيد (خصم من حساب العميل)'),
                       ),
@@ -490,6 +487,11 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                               setState(() => _refundMethod = v);
                             }
                           },
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'المرتجع بدون فاتورة يُضاف رصيدًا فقط: مفيش كاش ومفيش بطاقة.',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF5B6770)),
                   ),
                   const SizedBox(height: 8),
 
@@ -565,6 +567,9 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
         ReturnFailureType.saleNotConfirmed => 'الفاتورة الأصلية غير مؤكدة.',
         ReturnFailureType.emptyReturn => 'المرتجع بدون بنود.',
         ReturnFailureType.excessiveQuantity => 'الكمية تتجاوز المتاح.',
+        ReturnFailureType.standaloneReturnRequiresCustomer => 'اختر عميلًا للمرتجع المستقل.',
+        ReturnFailureType.refundExceedsCollected =>
+          'قيمة المرتجع أكبر من المدفوع على الفاتورة، ومفيش عميل يتقيّد على رصيده.',
         ReturnFailureType.creditNoteRequiresCustomer =>
           'استرداد الرصيد يتطلب عميلاً.',
         ReturnFailureType.invalidStatusTransition =>
