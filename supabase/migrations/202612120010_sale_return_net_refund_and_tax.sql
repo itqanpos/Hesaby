@@ -202,6 +202,15 @@ begin
         using errcode = '23514';
     end if;
 
+    -- A return with no invoice has nothing to pay money out of and no invoice
+    -- to measure it against: it always lands on a customer's balance, so a
+    -- customer is required.
+    if new.sale_id is null and new.customer_id is null then
+      raise exception 'standalone return requires a customer'
+        using errcode = '23514',
+              hint = 'اختر عميلًا للمرتجع المستقل.';
+    end if;
+
     if new.sale_id is not null then
       select status into v_sale_status
         from public.sales
@@ -246,12 +255,14 @@ begin
                   hint = 'Register a customer on the invoice so the rest can be credited, or reduce the returned quantity.';
         end if;
       else
-        -- A standalone return has no invoice, so there is no collected amount
-        -- to cap it with: it pays out what it is worth.
-        v_cash := coalesce(new.total, 0);
-        v_credit := 0;
+        raise exception
+          'a standalone return is credited to the customer balance only'
+          using errcode = '23514',
+                hint = 'المرتجع بدون فاتورة يُضاف رصيدًا فقط.';
       end if;
     elsif new.refund_method = 'credit_note' then
+      -- "خصم من الرصيد", which is the only refund a standalone return may
+      -- take (the cash and card branch above refuses those).
       v_cash := 0;
       v_credit := coalesce(new.total, 0);
     else
