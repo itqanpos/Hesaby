@@ -86,7 +86,7 @@ begin
            and sr.id::text = x.reference_id::text
          where x.company_id = p_company_id
            and x.movement_type = 'return_in'
-           and x.reference_type in ('sale_return', 'sale_returns', 'return')
+           and x.reference_type = 'sale_return'
            and sr.status = 'confirmed'
            and (p_from is null or sr.return_date >= p_from::date)
            and (p_to   is null or sr.return_date <= p_to::date)
@@ -193,7 +193,7 @@ begin
            and sr.id::text = x.reference_id::text
          where x.company_id = p_company_id
            and x.movement_type = 'return_in'
-           and x.reference_type in ('sale_return', 'sale_returns', 'return')
+           and x.reference_type = 'sale_return'
            and sr.status = 'confirmed'
            and (p_from is null or sr.return_date >= p_from::date)
            and (p_to   is null or sr.return_date <= p_to::date)
