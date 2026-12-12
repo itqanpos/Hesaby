@@ -131,7 +131,11 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
                 else
                   _AccountsGrid(balances: overview.balances, money: _money),
                 const SizedBox(height: 20),
-                _QuickActions(onIncome: () => _addMovement(CashDirection.inFlow), onExpense: () => _addMovement(CashDirection.outFlow)),
+                _QuickActions(
+                  enabled: ref.watch(activeShiftProvider).valueOrNull != null,
+                  onIncome: () => _addMovement(CashDirection.inFlow),
+                  onExpense: () => _addMovement(CashDirection.outFlow),
+                ),
                 const SizedBox(height: 24),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -299,16 +303,41 @@ class _AccountCard extends StatelessWidget {
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.onIncome, required this.onExpense});
+  const _QuickActions({
+    required this.enabled,
+    required this.onIncome,
+    required this.onExpense,
+  });
+
+  /// False while no shift is open: a cash movement belongs to a shift, so the
+  /// buttons say why they are off instead of swallowing the tap.
+  final bool enabled;
   final VoidCallback onIncome;
   final VoidCallback onExpense;
+
   @override
   Widget build(BuildContext context) {
-    return Row(children: [
-      Expanded(child: AppButton(label: 'وارد', icon: Icons.arrow_downward, variant: AppButtonVariant.secondary, expanded: true, onPressed: onIncome)),
-      const SizedBox(width: 8),
-      Expanded(child: AppButton(label: 'صادر', icon: Icons.arrow_upward, variant: AppButtonVariant.secondary, expanded: true, onPressed: onExpense)),
-    ]);
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(children: [
+          Expanded(child: AppButton(label: 'وارد', icon: Icons.arrow_downward, variant: AppButtonVariant.secondary, expanded: true, onPressed: enabled ? onIncome : null)),
+          const SizedBox(width: 8),
+          Expanded(child: AppButton(label: 'صادر', icon: Icons.arrow_upward, variant: AppButtonVariant.secondary, expanded: true, onPressed: enabled ? onExpense : null)),
+        ]),
+        if (!enabled)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, right: 4),
+            child: Text(
+              'افتح وردية الأول عشان تسجّل وارد أو صادر.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 
