@@ -1,12 +1,19 @@
 // lib/features/sales/presentation/dialogs/sale_print_dialog.dart
 
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart';
 import '../../../pos/data/services/receipt_printer.dart';
 import '../../../pos/domain/entities/receipt.dart';
-import '../../../../core/utils/formatters.dart';
+import '../../../settings/data/services/company_logo_loader.dart';
+import '../../../settings/domain/entities/print_style_settings.dart';
+import '../../../settings/presentation/providers/company_settings_providers.dart';
 
 /// Opens the sale-print dialog for [receipt].
 ///
@@ -38,16 +45,16 @@ Future<void> showSalePrintDialog({
 // Dialog
 // ============================================================================
 
-class _SalePrintDialog extends StatefulWidget {
+class _SalePrintDialog extends ConsumerStatefulWidget {
   const _SalePrintDialog({required this.receipt});
 
   final Receipt receipt;
 
   @override
-  State<_SalePrintDialog> createState() => _SalePrintDialogState();
+  ConsumerState<_SalePrintDialog> createState() => _SalePrintDialogState();
 }
 
-class _SalePrintDialogState extends State<_SalePrintDialog> {
+class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
   static const ReceiptPrinter _printer = ReceiptPrinterImpl();
 
   ReceiptPaperSize _selectedSize = ReceiptPaperSize.mm80;
@@ -63,10 +70,20 @@ class _SalePrintDialogState extends State<_SalePrintDialog> {
   Future<void> _print() async {
     setState(() => _isPrinting = true);
 
+    // The company's own print style and logo, exactly as the POS passes them.
+    // Without them this dialog printed the receipt with the library defaults:
+    // no logo, and none of the company's typography, column widths or
+    // tax-number/currency choices. The same invoice looked different depending
+    // on where it was printed from.
+    final PrintStyleSettings style = _readStyle();
+    final Uint8List? logo = await _loadLogoBytes();
+
     final bool ok = await _printer.printReceipt(
       context: context,
       receipt: widget.receipt,
       size: _selectedSize,
+      style: style,
+      logoBytes: logo,
     );
 
     if (!mounted) {
@@ -84,9 +101,14 @@ class _SalePrintDialogState extends State<_SalePrintDialog> {
   Future<void> _share() async {
     setState(() => _isSharing = true);
 
+    final PrintStyleSettings style = _readStyle();
+    final Uint8List? logo = await _loadLogoBytes();
+
     final bool ok = await _printer.shareReceipt(
       receipt: widget.receipt,
       size: _selectedSize,
+      style: style,
+      logoBytes: logo,
     );
 
     if (!mounted) {
@@ -99,6 +121,24 @@ class _SalePrintDialogState extends State<_SalePrintDialog> {
       return;
     }
     _showFailure('تعذّرت مشاركة الإيصال.');
+  }
+
+  PrintStyleSettings _readStyle() {
+    final settings = ref.read(companySettingsProvider).valueOrNull;
+    if (settings == null) return const PrintStyleSettings.defaults();
+    return PrintStyleSettings.fromCompanySettings(settings);
+  }
+
+  Future<Uint8List?> _loadLogoBytes() async {
+    final settings = ref.read(companySettingsProvider).valueOrNull;
+    if (settings == null || settings.companyId.isEmpty) return null;
+    try {
+      return await const CompanyLogoLoader()
+          .load(companyId: settings.companyId, logoUrl: settings.logoUrl);
+    } on Object catch (error) {
+      AppLogger.warning('Logo load failed (non-fatal): $error');
+      return null;
+    }
   }
 
   void _showFailure(String message) {
