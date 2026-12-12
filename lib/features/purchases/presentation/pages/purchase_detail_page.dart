@@ -105,18 +105,27 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                   )
                   ?.isConfirmed ==
                   true)
-            IconButton(
-              tooltip: 'مرتجع شراء',
-              onPressed: () {
-                final Purchase? current = _findPurchase(
-                  purchasesAsync.valueOrNull ?? const <Purchase>[],
-                  id,
-                );
-                if (current != null) {
-                  _openReturn(context, current);
-                }
-              },
-              icon: const Icon(Icons.keyboard_return_outlined),
+            // زرار بنص، مش أيقونة سهم: السهم جنب الطباعة بيتقري «رجوع»،
+            // وصاحب المحل كان بيدوّر على الإجراء باسمه.
+            Tooltip(
+              message: 'تسجيل مرتجع شراء على الفاتورة',
+              child: TextButton.icon(
+                onPressed: () {
+                  final Purchase? current = _findPurchase(
+                    purchasesAsync.valueOrNull ?? const <Purchase>[],
+                    id,
+                  );
+                  if (current != null) {
+                    _openReturn(context, current);
+                  }
+                },
+                icon: const Icon(Icons.assignment_return_outlined, size: 18),
+                label: const Text('مرتجع شراء'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
             ),
           IconButton(
             tooltip: 'طباعة',
