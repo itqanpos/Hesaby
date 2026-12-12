@@ -35,6 +35,7 @@ import '../../domain/entities/supplier_statement.dart';
 import '../../domain/repositories/supplier_statement_repository.dart';
 import '../providers/supplier_statement_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../core/utils/file_names.dart';
 
 class SupplierStatementPage extends ConsumerWidget {
   const SupplierStatementPage({
@@ -186,7 +187,7 @@ Future<void> _print(
     );
 
     final String fileName =
-        'supplier-statement-${statement.supplier.name}-${DateTime.now().millisecondsSinceEpoch}.pdf';
+        'supplier-statement-${_supplierFileSuffix(statement)}.pdf';
 
     // 3. محاولة الطباعة المباشرة (إذا كانت مفعلة ومقاس حراري)
     final bool direct = settings?.printDirectEnabled ?? false;
@@ -248,4 +249,11 @@ String _failureMessage(SupplierStatementFailureType type) {
     case SupplierStatementFailureType.unknown:
       return 'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.';
   }
+}
+
+/// Latin-safe suffix: the supplier's id, never the Arabic name.
+String _supplierFileSuffix(SupplierStatement statement) {
+  final String id = statement.supplier.id;
+  final String shortId = id.length > 8 ? id.substring(0, 8) : id;
+  return '${FileNames.part(shortId, fallback: 'supplier')}-${FileNames.date(DateTime.now())}';
 }

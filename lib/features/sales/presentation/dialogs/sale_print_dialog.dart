@@ -64,6 +64,7 @@ class _SalePrintDialogState extends State<_SalePrintDialog> {
     setState(() => _isPrinting = true);
 
     final bool ok = await _printer.printReceipt(
+      context: context,
       receipt: widget.receipt,
       size: _selectedSize,
     );

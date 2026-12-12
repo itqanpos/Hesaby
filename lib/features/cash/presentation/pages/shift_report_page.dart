@@ -19,6 +19,7 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../domain/entities/cash_entities.dart';
 import '../providers/cash_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../core/utils/file_names.dart';
 
 class ShiftReportPage extends ConsumerWidget {
   const ShiftReportPage({super.key, required this.shiftId});
@@ -103,8 +104,10 @@ class ShiftReportPage extends ConsumerWidget {
         style: style,
         size: selectedSize,
       );
-      final String fileName = 'shift-${shift.id.substring(0, 8)}.pdf';
-      await handOffPdf(bytes: bytes, filename: fileName);
+      // A name a printer and a filesystem both like: latin, digits and a date.
+      final String fileName =
+          'shift-${FileNames.date(shift.openedAt)}.pdf';
+      await handOffPdf(bytes: bytes, filename: fileName, context: context);
     } on Object {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت طباعة التقرير.')));

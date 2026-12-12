@@ -9,6 +9,7 @@ import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/purchase_receipt.dart';
 import 'pdf_purchase_receipt_builder.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import 'package:flutter/widgets.dart';
 
 /// Contract for printing or sharing a purchase receipt.
 abstract interface class PurchaseReceiptPrinter {
@@ -19,6 +20,7 @@ abstract interface class PurchaseReceiptPrinter {
     ReceiptPaperSize size = ReceiptPaperSize.mm80,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
     Uint8List? logoBytes,
+    BuildContext? context,
   });
 
   Future<bool> shareReceipt({
@@ -47,6 +49,7 @@ class PurchaseReceiptPrinterImpl implements PurchaseReceiptPrinter {
     ReceiptPaperSize size = ReceiptPaperSize.mm80,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
     Uint8List? logoBytes,
+    BuildContext? context,
   }) async {
     try {
       final Uint8List bytes = await PdfPurchaseReceiptBuilder.build(
@@ -60,6 +63,7 @@ class PurchaseReceiptPrinterImpl implements PurchaseReceiptPrinter {
       await handOffPdf(
         bytes: bytes,
         filename: _fileNameFor(receipt),
+        context: context,
       );
 
       return true;
@@ -74,6 +78,7 @@ class PurchaseReceiptPrinterImpl implements PurchaseReceiptPrinter {
     ReceiptPaperSize size = ReceiptPaperSize.mm80,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
     Uint8List? logoBytes,
+    BuildContext? context,
   }) async {
     try {
       final Uint8List bytes = await PdfPurchaseReceiptBuilder.build(
@@ -86,6 +91,7 @@ class PurchaseReceiptPrinterImpl implements PurchaseReceiptPrinter {
       await handOffPdf(
         bytes: bytes,
         filename: _fileNameFor(receipt),
+        context: context,
       );
 
       return true;
