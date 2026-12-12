@@ -170,11 +170,13 @@ class ShiftReportPage extends ConsumerWidget {
     //   sale / sale_return + اتجاه in  → استرداد (الفلوس رجعت للدرج)
     //   نفس الأنواع + اتجاه out       → الحركة العادية
     // أنواع تانية (دفعات، مصروفات…) مالهاش اتجاه ثابت، فبتفضل على النص.
-    final bool hasFixedDirection =
-        tx.sourceType == 'sale' || tx.sourceType == 'sale_return';
-    final bool isReversal = hasFixedDirection
-        ? tx.direction == CashDirection.inFlow
-        : notes.startsWith('عكس الحركة');
+    // البيع النقدي بيطلع `in` (الفلوس داخلة الدرج)، وإلغاؤه بيطلع `out`.
+    // مرتجع البيع العادي `out` (فلوس خارجة للعميل)، وإلغاء المرتجع `in`.
+    final bool isReversal = switch (tx.sourceType) {
+      'sale' => tx.direction == CashDirection.outFlow,
+      'sale_return' => tx.direction == CashDirection.inFlow,
+      _ => notes.startsWith('عكس الحركة'),
+    };
     if (isReversal) {
       if (type == 'sale') {
         return 'استرداد نقدي — إلغاء فاتورة';
