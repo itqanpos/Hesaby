@@ -12,6 +12,7 @@ import '../../data/repositories/purchase_repository_impl.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
+import '../../domain/entities/purchase_return.dart';
 import '../../domain/repositories/purchase_repository.dart';
 
 final Provider<PurchaseRepository> purchaseRepositoryProvider =
@@ -107,6 +108,42 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
     return updated;
   }
 
+  /// يسجّل مرتجع شراء على فاتورة مؤكدة.
+  ///
+  /// الدالة في قاعدة البيانات بتعمل الهيدر والبنود وحركة المخزون السالبة
+  /// وحركة الكاش لو الاسترداد نقدي، فكل اللي علينا بعدها إننا نحدّث اللي
+  /// الشاشات شايفاه.
+  Future<PurchaseReturn> createPurchaseReturn({
+    required String purchaseId,
+    required String branchId,
+    required String supplierId,
+    required DateTime returnDate,
+    required List<PurchaseReturnDraft> items,
+    required String refundMethod,
+    String? notes,
+  }) async {
+    final String companyId = _requireCurrentCompanyId();
+
+    final PurchaseReturn created =
+        await ref.read(purchaseRepositoryProvider).createPurchaseReturn(
+              companyId: companyId,
+              branchId: branchId,
+              supplierId: supplierId,
+              purchaseId: purchaseId,
+              returnDate: returnDate,
+              items: items,
+              refundMethod: refundMethod,
+              notes: notes,
+            );
+
+    ref.invalidate(purchaseReturnsProvider(purchaseId));
+    ref.invalidate(purchaseReturnedQuantitiesProvider(purchaseId));
+    // المخزون ورصيد المورد والدرج كلهم اتحركوا مع المرتجع.
+    DataInvalidation.afterPurchaseFromNotifier(ref);
+    await _reload();
+    return created;
+  }
+
   Future<Purchase> confirmPurchase(String purchaseId) async {
     final Purchase confirmed =
         await ref.read(purchaseRepositoryProvider).confirmPurchase(purchaseId);
@@ -172,4 +209,38 @@ class PurchaseItemsNotifier
 final purchaseItemsProvider = AsyncNotifierProvider.family<
     PurchaseItemsNotifier, List<PurchaseItem>, String>(
   PurchaseItemsNotifier.new,
+);
+
+/// مرتجعات الشراء المسجّلة على فاتورة معيّنة.
+final FutureProviderFamily<List<PurchaseReturn>, String>
+    purchaseReturnsProvider =
+    FutureProvider.family<List<PurchaseReturn>, String>(
+  (Ref ref, String purchaseId) async {
+    final String? companyId = ref.watch(
+      companyContextProvider.select(
+        (CompanyContextState state) => state.currentCompany?.id,
+      ),
+    );
+    if (companyId == null || purchaseId.isEmpty) {
+      return const <PurchaseReturn>[];
+    }
+    return ref.read(purchaseRepositoryProvider).listPurchaseReturns(
+          companyId: companyId,
+          purchaseId: purchaseId,
+        );
+  },
+);
+
+/// الكمية المرتجعة فعليًا لكل بند فاتورة، مفتاحها `purchase_item_id`.
+final FutureProviderFamily<Map<String, double>, String>
+    purchaseReturnedQuantitiesProvider =
+    FutureProvider.family<Map<String, double>, String>(
+  (Ref ref, String purchaseId) async {
+    if (purchaseId.isEmpty) {
+      return const <String, double>{};
+    }
+    return ref
+        .read(purchaseRepositoryProvider)
+        .returnedQuantities(purchaseId);
+  },
 );

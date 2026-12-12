@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/features/purchases/domain/entities/purchase.dart';
 import 'package:hesabi/features/purchases/domain/entities/purchase_item.dart';
+import 'package:hesabi/features/purchases/domain/entities/purchase_return.dart';
 import 'package:hesabi/features/purchases/domain/repositories/purchase_repository.dart';
 
 /// A minimal in-memory implementation of [PurchaseRepository].
@@ -29,6 +30,30 @@ class _FakePurchaseRepository implements PurchaseRepository {
   @override
   Future<List<PurchaseItem>> listPurchaseItems(String purchaseId) async =>
       const <PurchaseItem>[];
+
+  @override
+  Future<List<PurchaseReturn>> listPurchaseReturns({
+    required String companyId,
+    String? purchaseId,
+  }) async =>
+      const <PurchaseReturn>[];
+
+  @override
+  Future<Map<String, double>> returnedQuantities(String purchaseId) async =>
+      const <String, double>{};
+
+  @override
+  Future<PurchaseReturn> createPurchaseReturn({
+    required String companyId,
+    required String branchId,
+    required String supplierId,
+    required String purchaseId,
+    required DateTime returnDate,
+    required List<PurchaseReturnDraft> items,
+    required String refundMethod,
+    String? notes,
+  }) async =>
+      throw UnimplementedError();
 
   @override
   Future<Purchase> createPurchase({
@@ -99,6 +124,12 @@ void main() {
         PurchaseFailureType.shiftRequired,
         PurchaseFailureType.paidAmountLocked,
         PurchaseFailureType.paidAmountMismatch,
+        PurchaseFailureType.returnExceedsPurchased,
+        PurchaseFailureType.returnWithoutItems,
+        PurchaseFailureType.invalidRefundMethod,
+        PurchaseFailureType.noMainWarehouse,
+        PurchaseFailureType.noCashAccount,
+        PurchaseFailureType.purchaseItemNotFound,
         PurchaseFailureType.invalidResponse,
         PurchaseFailureType.unknown,
       ];

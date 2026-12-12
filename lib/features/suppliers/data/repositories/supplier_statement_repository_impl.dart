@@ -64,6 +64,14 @@ class SupplierStatementRepositoryImpl
           .eq('supplier_id', supplierId)
           .order('payment_date', ascending: true);
 
+      // ---- Purchase returns (confirmed only) -----------------------------
+      final List<Map<String, dynamic>> returnRows = await client
+          .from('purchase_returns')
+          .select('id, return_date, return_number, total, notes')
+          .eq('supplier_id', supplierId)
+          .eq('status', 'confirmed')
+          .order('return_date', ascending: true);
+
       // ---- Combine into entries -----------------------------------------
       final List<SupplierStatementEntry> allEntries =
           <SupplierStatementEntry>[];
@@ -93,6 +101,21 @@ class SupplierStatementRepositoryImpl
             credit: _asDouble(row['amount']),
             reference: _asNullableString(row['reference']),
             description: 'دفعة',
+            notes: _asNullableString(row['notes']),
+          ),
+        );
+      }
+
+      for (final Map<String, dynamic> row in returnRows) {
+        allEntries.add(
+          SupplierStatementEntry(
+            id: _asString(row['id']),
+            type: SupplierStatementEntryType.purchaseReturn,
+            date: _asDate(row['return_date']),
+            debit: 0,
+            credit: _asDouble(row['total']),
+            reference: _asNullableString(row['return_number']),
+            description: 'مرتجع شراء',
             notes: _asNullableString(row['notes']),
           ),
         );

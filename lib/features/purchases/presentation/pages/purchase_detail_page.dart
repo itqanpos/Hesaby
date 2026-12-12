@@ -95,6 +95,38 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
       appBar: AppBar(
         title: const Text('تفاصيل الفاتورة'),
         actions: <Widget>[
+          // مرتجع الشراء في الهيدر كمان، مش في آخر الصفحة بس: صاحب المحل
+          // بيدوّر عليه جوه الفاتورة نفسها من غير ما ينزل لتحت.
+          if (!anyLoading &&
+              !_isActing &&
+              _findPurchase(
+                    purchasesAsync.valueOrNull ?? const <Purchase>[],
+                    id,
+                  )
+                  ?.isConfirmed ==
+                  true)
+            // زرار بنص، مش أيقونة سهم: السهم جنب الطباعة بيتقري «رجوع»،
+            // وصاحب المحل كان بيدوّر على الإجراء باسمه.
+            Tooltip(
+              message: 'تسجيل مرتجع شراء على الفاتورة',
+              child: TextButton.icon(
+                onPressed: () {
+                  final Purchase? current = _findPurchase(
+                    purchasesAsync.valueOrNull ?? const <Purchase>[],
+                    id,
+                  );
+                  if (current != null) {
+                    _openReturn(context, current);
+                  }
+                },
+                icon: const Icon(Icons.assignment_return_outlined, size: 18),
+                label: const Text('مرتجع شراء'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
           IconButton(
             tooltip: 'طباعة',
             onPressed: anyLoading || _isActing
@@ -230,6 +262,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                   onEdit: () => _openEdit(context, purchase),
                   onConfirm: () => _confirm(context, purchase),
                   onCancel: () => _cancel(context, purchase),
+                  onReturn: () => _openReturn(context, purchase),
                 ),
               ],
             ),
@@ -247,6 +280,13 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
   void _openEdit(BuildContext context, Purchase purchase) {
     context.pushNamed(
       AppRouter.purchaseEditName,
+      pathParameters: <String, String>{'id': purchase.id},
+    );
+  }
+
+  void _openReturn(BuildContext context, Purchase purchase) {
+    context.pushNamed(
+      AppRouter.purchaseReturnName,
       pathParameters: <String, String>{'id': purchase.id},
     );
   }
@@ -519,6 +559,7 @@ class PurchaseActionsSection extends StatelessWidget {
     required this.onEdit,
     required this.onConfirm,
     required this.onCancel,
+    this.onReturn,
   });
 
   final Purchase purchase;
@@ -526,6 +567,9 @@ class PurchaseActionsSection extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
+
+  /// تسجيل مرتجع شراء على الفاتورة. متاح للفواتير المؤكدة فقط.
+  final VoidCallback? onReturn;
 
   @override
   Widget build(BuildContext context) {
@@ -539,6 +583,22 @@ class PurchaseActionsSection extends StatelessWidget {
             icon: Icons.edit_outlined,
             variant: AppButtonVariant.secondary,
             onPressed: isBusy ? null : onEdit,
+          ),
+        ),
+      );
+    }
+
+    if (purchase.isConfirmed && onReturn != null) {
+      if (buttons.isNotEmpty) {
+        buttons.add(const SizedBox(width: 12));
+      }
+      buttons.add(
+        Expanded(
+          child: AppButton(
+            label: 'مرتجع شراء',
+            icon: Icons.keyboard_return_outlined,
+            variant: AppButtonVariant.secondary,
+            onPressed: isBusy ? null : onReturn,
           ),
         ),
       );

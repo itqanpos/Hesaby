@@ -14,6 +14,9 @@ import 'supplier.dart';
 abstract final class SupplierStatementEntryType {
   static const String purchase = 'purchase';
   static const String payment = 'payment';
+
+  /// مرتجع شراء مؤكد: بيقلّل اللي علينا للمورد.
+  static const String purchaseReturn = 'purchase_return';
 }
 
 /// A single movement in a supplier statement.
@@ -55,6 +58,8 @@ class SupplierStatementEntry extends Equatable {
 
   bool get isPurchase => type == SupplierStatementEntryType.purchase;
   bool get isPayment => type == SupplierStatementEntryType.payment;
+  bool get isPurchaseReturn =>
+      type == SupplierStatementEntryType.purchaseReturn;
 
   bool get hasReference =>
       reference != null && reference!.trim().isNotEmpty;
@@ -212,7 +217,9 @@ int _sameInstantRank(String type) {
       return 0;
     case SupplierStatementEntryType.payment:
       return 1;
-    default:
+    case SupplierStatementEntryType.purchaseReturn:
       return 2;
+    default:
+      return 3;
   }
 }

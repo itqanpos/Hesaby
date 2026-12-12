@@ -42,6 +42,7 @@ import '../features/products/presentation/pages/products_page.dart';
 import '../features/products/presentation/pages/units_page.dart';
 import '../features/purchases/presentation/pages/purchase_detail_page.dart';
 import '../features/purchases/presentation/pages/purchase_form_page.dart';
+import '../features/purchases/presentation/pages/purchase_return_form_page.dart';
 import '../features/purchases/presentation/pages/purchases_page.dart';
 import '../features/reports/presentation/pages/cashier_report_page.dart';
 import '../features/reports/presentation/pages/dead_stock_page.dart';
@@ -130,6 +131,9 @@ abstract final class AppRouter {
 
   static const String purchaseEditPath = '/purchases/:id/edit';
   static const String purchaseEditName = 'purchase-edit';
+
+  static const String purchaseReturnPath = '/purchases/:id/return';
+  static const String purchaseReturnName = 'purchase-return';
 
   static const String customersPath = '/customers';
   static const String customersName = 'customers';
@@ -559,6 +563,17 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
               return PurchaseDetailPage(key: ValueKey<String>(id ?? ''));
             },
             routes: <RouteBase>[
+              GoRoute(
+                path: 'return',
+                name: AppRouter.purchaseReturnName,
+                builder: (BuildContext context, GoRouterState state) {
+                  final String? id = state.pathParameters['id'];
+                  return PurchaseReturnFormPage(
+                    key: ValueKey<String>('return-${id ?? ''}'),
+                    purchaseId: id ?? '',
+                  );
+                },
+              ),
               GoRoute(
                 path: 'edit',
                 name: AppRouter.purchaseEditName,

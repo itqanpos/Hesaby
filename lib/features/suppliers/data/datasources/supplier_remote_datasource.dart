@@ -230,6 +230,17 @@ class SupplierRemoteDataSource {
           .range(from, to),
     );
 
+    // مرتجعات الشراء المؤكدة: بترجّع للمورد جزء من اللي علينا.
+    final List<Map<String, dynamic>> returns = await _pageAll(
+      (int from, int to) => client
+          .from('purchase_returns')
+          .select('supplier_id, total')
+          .eq('company_id', companyId)
+          .eq('status', 'confirmed')
+          .order('id')
+          .range(from, to),
+    );
+
     final Map<String, double> purchased = <String, double>{};
     for (final Map<String, dynamic> row in purchases) {
       final Object? id = row['supplier_id'];
@@ -244,13 +255,25 @@ class SupplierRemoteDataSource {
       paid[id] = (paid[id] ?? 0) + _parseAmount(row['amount']);
     }
 
-    final Set<String> ids = <String>{...purchased.keys, ...paid.keys};
+    final Map<String, double> returned = <String, double>{};
+    for (final Map<String, dynamic> row in returns) {
+      final Object? id = row['supplier_id'];
+      if (id is! String) continue;
+      returned[id] = (returned[id] ?? 0) + _parseAmount(row['total']);
+    }
+
+    final Set<String> ids = <String>{
+      ...purchased.keys,
+      ...paid.keys,
+      ...returned.keys,
+    };
 
     return <String, SupplierTotals>{
       for (final String id in ids)
         id: SupplierTotals(
           purchased: purchased[id] ?? 0,
           paid: paid[id] ?? 0,
+          returned: returned[id] ?? 0,
         ),
     };
   }
