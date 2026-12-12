@@ -316,8 +316,13 @@ class _WarehouseTransferDialogState
     final double available = selected == null
         ? 0
         : selected.quantityOnHand - _inCartFor(selected.productId);
-    final String? inlineError =
-        selected == null ? null : WarehouseTransferDialog.lineError(typed, available);
+    // التحقق بيظهر بعد ما المستخدم يكتب حاجة، مش أول ما يختار الصنف: الخانة
+    // فاضية = صفر، و«الكمية لازم تكون أكبر من صفر» على خانة لسه محدش لمسها
+    // بتبان كأن فيه خطأ عمله.
+    final bool typedSomething = _qty.text.trim().isNotEmpty;
+    final String? inlineError = selected == null || !typedSomething
+        ? null
+        : WarehouseTransferDialog.lineError(typed, available);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
