@@ -391,6 +391,7 @@ class _TransactionTile extends StatelessWidget {
 
   static String _sourceLabel(String sourceType) => switch (sourceType) {
     'sale' => 'بيع', 'sale_return' => 'مرتجع بيع', 'purchase' => 'مشتريات', 'purchase_return' => 'مرتجع شراء',
+    'shift_opening' => 'رصيد افتتاحي للوردية',
     'customer_payment' => 'دفعة عميل', 'customer_refund' => 'استرداد لعميل', 'supplier_payment' => 'دفعة مورد',
     'supplier_refund' => 'استرداد من مورد', 'expense' => 'مصروف', 'salary' => 'راتب', 'advance' => 'سلفة',
     'transfer' => 'تحويل', 'opening' => 'رصيد افتتاحي', 'manual' => 'حركة يدوية', _ => sourceType,

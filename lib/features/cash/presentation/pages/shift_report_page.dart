@@ -139,7 +139,7 @@ class ShiftReportPage extends ConsumerWidget {
   }
 
   static String _sourceLabel(String sourceType) => switch (sourceType) {
-        'sale' => 'بيع', 'sale_return' => 'مرتجع بيع', 'purchase' => 'مشتريات', 'expense' => 'مصروف', 'salary' => 'راتب', 'advance' => 'سلفة', 'manual' => 'حركة يدوية', _ => sourceType,
+        'sale' => 'بيع', 'sale_return' => 'مرتجع بيع', 'purchase' => 'مشتريات', 'expense' => 'مصروف', 'salary' => 'راتب', 'advance' => 'سلفة', 'manual' => 'حركة يدوية', 'shift_opening' => 'رصيد افتتاحي للوردية', _ => sourceType,
       };
 
   @override
@@ -174,6 +174,12 @@ class ShiftReportPage extends ConsumerWidget {
           // الدرج بيتحاسب على النقد بس: حركة بطاقة أو محفظة مش بتزوّد أو
           // تنقص الكاش اللي الكاشير بيعدّه، وكانت بتعمل عجز وهمي.
           for (final tx in transactions) {
+            // The opening float already sits inside the shift through
+            // opening_float and its own shift_opening movement; counting that
+            // movement here as well would double it.
+            if (tx.sourceType == 'shift_opening') {
+              continue;
+            }
             final bool isCash = tx.accountType == CashAccountType.cash;
             if (tx.direction == CashDirection.inFlow) {
               if (isCash) {
