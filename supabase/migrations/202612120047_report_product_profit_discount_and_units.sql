@@ -72,6 +72,26 @@ begin
       join public.sales s on s.id = i.sale_id
      where s.company_id = p_company_id
        and s.status = 'confirmed'
+       -- الصفوف اللي محتاجينها بس: سطور فواتير الفترة، + سطور الفواتير اللي
+       -- عليها مرتجع في الفترة (عشان المرتجع ياخد نسبة فاتورته الأصلية).
+       -- من غير الشرط ده الـCTE بتحسب كل سطر بيع في تاريخ الشركة مع كل
+       -- استدعاء، والتقرير بيزحف على أي شركة قديمة.
+       and (
+             (
+               (v_from_date is null or s.sale_date >= v_from_date)
+               and (v_to_date is null or s.sale_date <= v_to_date)
+             )
+             or exists (
+               select 1
+                 from public.sale_return_items r2
+                 join public.sale_returns sr2 on sr2.id = r2.return_id
+                where r2.sale_item_id = i.id
+                  and sr2.company_id = p_company_id
+                  and sr2.status = 'confirmed'
+                  and (v_from_date is null or sr2.return_date >= v_from_date)
+                  and (v_to_date   is null or sr2.return_date <= v_to_date)
+             )
+           )
   ),
   sl as (
     -- الكمية بتتحوّل للوحدة الأساسية بمعامل التحويل بتاع وحدة السطر، عشان
