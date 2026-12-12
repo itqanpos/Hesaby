@@ -201,7 +201,7 @@ begin
     full join mv on mv.product_id = si.product_id
    order by coalesce(si.rev, 0) - coalesce(mv.c, 0) desc;
 end;
-$function$
+$function$;
 
 commit;
 
