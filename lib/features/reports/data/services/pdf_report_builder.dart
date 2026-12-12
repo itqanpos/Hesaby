@@ -43,14 +43,24 @@ abstract final class PdfReportBuilder {
       // clipping everything past a fixed 250mm.
       int tableRows = 0;
       int otherLines = 0;
+      int sectionTitles = 0;
       for (final ReportSection section in document.sections) {
         tableRows += section.table?.rows.length ?? 0;
         otherLines += (section.lines?.length ?? 0) + (section.kpis?.length ?? 0);
+        if (section.title != null) sectionTitles += 1;
       }
       // A table row is taller than a plain line: it carries a border, padding
       // and usually a product name that wraps at 80mm.
+      //
+      // The estimate used to run short and `pw.Page` **clips** whatever passes
+      // the page bottom without an error: a shift report lost every movement
+      // row while its section title stayed visible. It is deliberately
+      // generous now — a little white space at the end of a thermal receipt
+      // costs nothing, a missing row costs the report.
       final double heightMm =
-          (70 + tableRows * 11 + otherLines * 7.5).clamp(150.0, 1200.0).toDouble();
+          (60 + tableRows * 12 + otherLines * 7 + sectionTitles * 10 + 40)
+              .clamp(150.0, 1400.0)
+              .toDouble();
       pdf.addPage(
         pw.Page(
           pageFormat: PdfPageFormat(
