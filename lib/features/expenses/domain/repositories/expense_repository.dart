@@ -10,6 +10,7 @@ enum ExpenseFailureType {
   unauthorized,
   notFound,
   invalidInput,
+  shiftRequired,
   invalidResponse,
   unknown,
 }

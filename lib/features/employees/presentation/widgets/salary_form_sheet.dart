@@ -11,6 +11,7 @@ import '../../domain/entities/employee.dart';
 import '../../domain/entities/employee_advance.dart';
 import '../../domain/entities/employee_salary.dart';
 import '../../domain/repositories/employee_salary_repository.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/payroll_providers.dart';
 
 Future<bool?> showSalaryFormSheet({
@@ -131,6 +132,13 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
     if (_errorMessage != null) setState(() => _errorMessage = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    // Paying a salary in cash takes money out of the drawer, and the drawer
+    // only moves inside an open shift.
+    if (markPaid && _paymentMethod == 'cash') {
+      final bool ready = await ensureShiftReadyForCash(context, ref);
+      if (!ready || !mounted) return;
+    }
+
     setState(() => _isSaving = true);
 
     try {
@@ -178,7 +186,12 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
       setState(() {
         _isSaving = false;
         // ✅ عرض تفاصيل الخطأ الحقيقي إن وجدت
-        _errorMessage = e.cause?.toString() ?? e.type.toString(); 
+        final String raw = e.cause?.toString() ?? e.type.toString();
+        _errorMessage = raw.contains('shift_required')
+            ? 'لا يمكن صرف راتب كاش بدون وردية مفتوحة. افتح وردية وكمّل.'
+            : raw.contains('shift_previous_day_open')
+                ? 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).'
+                : raw;
       });
     } on Object catch (e) {
       if (!mounted) return;

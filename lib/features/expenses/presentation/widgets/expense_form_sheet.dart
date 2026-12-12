@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../cash/domain/entities/cash_entities.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/repositories/expense_repository.dart';
 import '../providers/expense_providers.dart';
@@ -161,6 +162,13 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
           return;
         }
       }
+    }
+
+    // A cash expense takes money out of the drawer, and the drawer only moves
+    // inside an open shift. Ask before saving instead of after the refusal.
+    if (_mapPaymentMethodToAccountType(_paymentMethod) == CashAccountType.cash) {
+      final bool ready = await ensureShiftReadyForCash(context, ref);
+      if (!ready || !mounted) return;
     }
 
     setState(() => _isSubmitting = true);
@@ -515,6 +523,8 @@ String _failureMessage(ExpenseFailureType type) => switch (type) {
         'لا تملك صلاحية إدارة المصروفات.',
       ExpenseFailureType.notFound => 'المصروف غير موجود.',
       ExpenseFailureType.invalidInput => 'تحقق من البيانات المُدخلة.',
+      ExpenseFailureType.shiftRequired =>
+        'لا يمكن تسجيل مصروف كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
       ExpenseFailureType.invalidResponse =>
         'تعذّر قراءة البيانات من الخادم.',
       ExpenseFailureType.unknown => 'حدث خطأ غير متوقع. حاول مرة أخرى.',
