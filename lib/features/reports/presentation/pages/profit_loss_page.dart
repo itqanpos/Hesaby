@@ -98,9 +98,13 @@ class _ProfitLossPageState extends ConsumerState<ProfitLossPage> {
               value: AppFormatters.money(report.operatingExpenses),
             ),
             ReportLine(
+              label: 'الرواتب (استحقاق)',
+              value: AppFormatters.money(report.salariesExpense),
+            ),
+            ReportLine(
               label: 'إجمالي التكاليف',
               value: AppFormatters.money(
-                report.costOfGoodsSold + report.operatingExpenses,
+                report.costOfGoodsSold + report.totalExpenses,
               ),
               emphasized: true,
             ),
@@ -231,9 +235,13 @@ class _Body extends StatelessWidget {
               AppFormatters.money(report.operatingExpenses),
             ),
             _RowData(
+              'الرواتب (استحقاق)',
+              AppFormatters.money(report.salariesExpense),
+            ),
+            _RowData(
               'إجمالي التكاليف',
               AppFormatters.money(
-                report.costOfGoodsSold + report.operatingExpenses,
+                report.costOfGoodsSold + report.totalExpenses,
               ),
               emphasized: true,
             ),

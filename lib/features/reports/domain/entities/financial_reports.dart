@@ -34,6 +34,7 @@ class ProfitLossSummary extends Equatable {
     required this.costOfGoodsSold,
     required this.grossProfit,
     required this.operatingExpenses,
+    this.salariesExpense = 0,
   });
 
   factory ProfitLossSummary.empty(ReportPeriod period) => ProfitLossSummary(
@@ -44,6 +45,7 @@ class ProfitLossSummary extends Equatable {
         costOfGoodsSold: 0,
         grossProfit: 0,
         operatingExpenses: 0,
+        salariesExpense: 0,
       );
 
   final ReportPeriod period;
@@ -68,12 +70,22 @@ class ProfitLossSummary extends Equatable {
   /// Sum of all expense rows recorded in the period.
   final double operatingExpenses;
 
+  /// Payroll for the months inside the period: base + bonuses - deductions,
+  /// whether or not it has been paid yet. An advance paid to an employee is an
+  /// asset, not an expense, so the advances deducted from a payslip are not
+  /// taken off here; they were already spent when the advance was handed over.
+  final double salariesExpense;
+
   // ---------------------------------------------------------------------------
   // Derived
   // ---------------------------------------------------------------------------
 
   /// `grossProfit − operatingExpenses`.
-  double get netProfit => grossProfit - operatingExpenses;
+  double get netProfit =>
+      grossProfit - operatingExpenses - salariesExpense;
+
+  /// Everything the period cost on top of the goods themselves.
+  double get totalExpenses => operatingExpenses + salariesExpense;
 
   /// Gross margin as a fraction of [netRevenue]. Zero when revenue is
   /// non-positive.
@@ -101,6 +113,7 @@ class ProfitLossSummary extends Equatable {
         costOfGoodsSold,
         grossProfit,
         operatingExpenses,
+        salariesExpense,
       ];
 }
 
