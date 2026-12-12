@@ -228,7 +228,10 @@ class _WarehouseTransferDialogState
                 child: _WarehouseField(
                   label: 'من مخزن',
                   value: _fromId,
-                  options: WarehouseOption.selectable(all, excludeId: _toId),
+                  // كل المخازن، مش «اللي مش متختار كوجهة»: بالاستثناء ده
+                  // القائمتين كانوا بيعرضوا خيار واحد بس (القيمة الحالية)
+                  // على شركة عندها مخزنين، فمفيش طريقة لعكس الاتجاه.
+                  options: WarehouseOption.selectable(all),
                   onChanged: (String? id) {
                     setState(() {
                       _fromId = id;
