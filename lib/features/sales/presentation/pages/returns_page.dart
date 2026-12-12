@@ -1225,6 +1225,8 @@ String _failureMessage(ReturnFailureType type) {
       return 'المرتجع بدون بنود.';
     case ReturnFailureType.excessiveQuantity:
       return 'الكمية تتجاوز المتاح.';
+    case ReturnFailureType.standaloneReturnRequiresCustomer:
+      return 'اختر عميلًا للمرتجع المستقل.';
     case ReturnFailureType.refundExceedsCollected:
       return 'قيمة المرتجع أكبر من المدفوع على الفاتورة، ومفيش عميل يتقيّد على رصيده.';
     case ReturnFailureType.creditNoteRequiresCustomer:

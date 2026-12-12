@@ -410,7 +410,7 @@ ReturnFailureType _classifyReturnPostgrest(supabase.PostgrestException error) {
       return ReturnFailureType.refundExceedsCollected;
     }
     if (message.contains('standalone return requires a customer')) {
-      return ReturnFailureType.creditNoteRequiresCustomer;
+      return ReturnFailureType.standaloneReturnRequiresCustomer;
     }
     if (message.contains('without items')) {
       return ReturnFailureType.emptyReturn;
@@ -461,7 +461,7 @@ ReturnFailureType _classifyReturnPostgrest(supabase.PostgrestException error) {
     return ReturnFailureType.refundExceedsCollected;
   }
   if (message.contains('standalone return requires a customer')) {
-    return ReturnFailureType.creditNoteRequiresCustomer;
+    return ReturnFailureType.standaloneReturnRequiresCustomer;
   }
   if (message.contains('without items')) {
     return ReturnFailureType.emptyReturn;

@@ -1070,6 +1070,8 @@ String _failureMessageFor(ReturnFailureType type) {
       return 'لا يمكن حفظ مرتجع بدون بنود.';
     case ReturnFailureType.excessiveQuantity:
       return 'الكمية المُرجَعة أكبر من المتاح للإرجاع.';
+    case ReturnFailureType.standaloneReturnRequiresCustomer:
+      return 'اختر عميلًا للمرتجع المستقل.';
     case ReturnFailureType.refundExceedsCollected:
       return 'قيمة المرتجع أكبر من المدفوع على الفاتورة، ومفيش عميل يتقيّد على رصيده.';
     case ReturnFailureType.creditNoteRequiresCustomer:
