@@ -27,6 +27,18 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
   _ReportView _view = _ReportView.summary;
 
   @override
+  void initState() {
+    super.initState();
+    // التقرير بيقرا من بروفايدر بيعيش طول الجلسة، وأي حركة نقدية مسارها
+    // بيغيب عن الـinvalidate بتسيبه على أرقام قديمة. إعادة الجلب عند الفتح
+    // بتضمن إن اللي على الشاشة من نفس اللحظة.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(cashReportsProvider.notifier).refresh();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final CashReportPeriod period = ref.watch(cashReportPeriodProvider);
     final AsyncValue<CashReportBundle> async =

@@ -1,6 +1,8 @@
 // lib/features/cash/presentation/providers/cash_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/invalidation/data_invalidation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/operation_trigger.dart';
@@ -54,7 +56,8 @@ class CashTransactionsNotifier extends AsyncNotifier<List<CashTransaction>> {
   Future<void> addManual({required String accountId, String? branchId, String? categoryId, required CashDirection direction, required double amount, String? reference, String? notes, DateTime? transactionDate}) async {
     final companyId = _requireCompanyId();
     await ref.read(cashRepositoryProvider).recordManualTransaction(companyId: companyId, accountId: accountId, branchId: branchId, categoryId: categoryId, direction: direction, amount: amount, reference: reference, notes: notes, transactionDate: transactionDate);
-    ref.invalidate(cashOverviewProvider);
+    // الحركة بتحرّك الخزنة **وتقرير الخزنة** وحركات الوردية المفتوحة.
+    DataInvalidation.afterCashMovementFromNotifier(ref);
     await refresh();
   }
   String _requireCompanyId() {
@@ -146,8 +149,7 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
     if (current == null) throw const CashException(type: CashFailureType.notFound, cause: 'No active shift');
     final shift = await ref.read(cashRepositoryProvider).closeShift(shiftId: current.id, countedCash: countedCash, notes: notes);
     await refresh();
-    ref.invalidate(cashOverviewProvider);
-    ref.invalidate(cashTransactionsProvider);
+    DataInvalidation.afterCashMovementFromNotifier(ref);
     ref.invalidate(todayShiftsProvider);
     // Closing the shift of an earlier day unblocks the queue as well.
     await ref.read(operationTriggerProvider).triggerIfPossible();
