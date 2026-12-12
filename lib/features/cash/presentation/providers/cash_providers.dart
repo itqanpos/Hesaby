@@ -206,6 +206,12 @@ final shiftAvailableCashProvider = FutureProvider<double?>((ref) async {
 
   double available = shift.openingBalance;
   for (final CashTransaction tx in transactions) {
+    // Historical rows only: the float used to be written as a cash movement.
+    // It is already counted through openingBalance, so counting it again
+    // would double the float and let the drawer go negative unnoticed.
+    if (tx.sourceType == 'shift_opening') {
+      continue;
+    }
     available += tx.direction == CashDirection.inFlow ? tx.amount : -tx.amount;
   }
   return available;

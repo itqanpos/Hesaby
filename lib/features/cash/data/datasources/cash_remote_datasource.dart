@@ -61,6 +61,9 @@ class CashRemoteDataSource {
     DateTime? transactionDate,
   }) async {
     final client = _requireClient();
+    // `recorded_by` used to be left empty, so a manual cash movement had no
+    // person behind it in the audit trail.
+    final String? recordedBy = client.auth.currentUser?.id;
     return await client.from('cash_transactions').insert({
       'company_id': companyId,
       'account_id': accountId,
@@ -69,6 +72,7 @@ class CashRemoteDataSource {
       'direction': direction,
       'amount': amount,
       'source_type': sourceType ?? 'manual',
+      if (recordedBy != null) 'recorded_by': recordedBy,
       'source_id': sourceId,
       'reference': reference,
       'notes': notes,
