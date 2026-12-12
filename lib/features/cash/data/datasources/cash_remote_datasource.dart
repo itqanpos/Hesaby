@@ -85,7 +85,23 @@ class CashRemoteDataSource {
 
   Future<List<Map<String, dynamic>>> fetchAllTransactionsForBalance(String companyId) async {
     final client = _requireClient();
-    return await client.from('cash_transactions').select('account_id, direction, amount').eq('company_id', companyId);
+    // PostgREST بيرجّع 1000 صف كحد أقصى للطلب الواحد، فكان رصيد الخزنة بيتقفل
+    // عند أول 1000 حركة من غير أي تحذير. بنسحب على صفحات بترتيب ثابت.
+    const int pageSize = 1000;
+    final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+    int offset = 0;
+    while (true) {
+      final List<Map<String, dynamic>> page = await client
+          .from('cash_transactions')
+          .select('account_id, direction, amount')
+          .eq('company_id', companyId)
+          .order('id')
+          .range(offset, offset + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) break;
+      offset += pageSize;
+    }
+    return rows;
   }
 
   /// The open shift of one person. A drawer belongs to a person, so the
