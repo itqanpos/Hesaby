@@ -136,6 +136,13 @@ feature_name/
 • Printing: printing, esc_pos_utils_plus, flutter_pos_printer_platform_image_3
 • Offline Support: shared_preferences + Custom Operation Queue
  
+## 🗄️ قاعدة البيانات (Supabase migrations)
+
+- كل تغيير في قاعدة البيانات بيتكتب في `supabase/migrations/` كـ SQL، وصاحبه هو اللي بيشغّله على production. الـCI **مش** بيطبّق أي ميجريشن.
+- **أي ميجريشن بتعمل `drop function` لازم يتبعه `revoke execute ... from public, anon` صريح**، وبعدها `grant execute ... to authenticated`. الـ`drop` بيرجّع الصلاحية لـ`PUBLIC` تلقائيًا، والـanon key منشور مع التطبيق.
+- الـdefault privileges متقفلة في `202612120037_default_privileges_lock.sql`: أي دالة جديدة مش بتاخد EXECUTE لحد، وبعدين بتاخد `authenticated` صريح. دالة محتاجة `anon` لازم تاخده بـ`grant` صريح في ميجريشنها.
+- ملف الميجريشن في الريبو لازم يطابق اللي اتشغّل فعلًا على production. لما الـSQL agent يشغّل حاجة، بتتلزم هنا بنفس المحتوى.
+
 © 2026 Hesabi (حسابي) — جميع الحقوق محفوظة.
 
  
