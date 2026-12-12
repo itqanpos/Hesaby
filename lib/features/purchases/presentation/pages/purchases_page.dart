@@ -245,6 +245,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                                   purchase: purchase,
                                   supplierName: supplierName,
                                   onTap: () => _openDetail(context, purchase),
+                                  onReturn: purchase.isConfirmed
+                                      ? () => _openReturn(context, purchase)
+                                      : null,
                                   onEdit: purchase.canEdit
                                       ? () => _openEdit(context, purchase)
                                       : null,
@@ -348,6 +351,13 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
   void _openEdit(BuildContext context, Purchase purchase) {
     context.pushNamed(
       AppRouter.purchaseEditName,
+      pathParameters: <String, String>{'id': purchase.id},
+    );
+  }
+
+  void _openReturn(BuildContext context, Purchase purchase) {
+    context.pushNamed(
+      AppRouter.purchaseReturnName,
       pathParameters: <String, String>{'id': purchase.id},
     );
   }
@@ -788,6 +798,7 @@ class _PurchaseCard extends StatelessWidget {
     required this.onEdit,
     required this.onConfirm,
     required this.onCancel,
+    this.onReturn,
   });
 
   final Purchase purchase;
@@ -796,6 +807,7 @@ class _PurchaseCard extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onConfirm;
   final VoidCallback? onCancel;
+  final VoidCallback? onReturn;
 
   @override
   Widget build(BuildContext context) {
@@ -945,6 +957,18 @@ class _PurchaseCard extends StatelessWidget {
         ),
       );
     }
+    if (onReturn != null) {
+      items.add(
+        const PopupMenuItem<_PurchaseAction>(
+          value: _PurchaseAction.returnItems,
+          child: ListTile(
+            leading: Icon(Icons.keyboard_return_outlined),
+            title: Text('مرتجع شراء'),
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
+      );
+    }
     if (onCancel != null) {
       items.add(
         const PopupMenuItem<_PurchaseAction>(
@@ -972,6 +996,8 @@ class _PurchaseCard extends StatelessWidget {
             onConfirm?.call();
           case _PurchaseAction.cancel:
             onCancel?.call();
+          case _PurchaseAction.returnItems:
+            onReturn?.call();
         }
       },
       itemBuilder: (BuildContext context) => items,
@@ -1016,7 +1042,7 @@ class _StatusBadge extends StatelessWidget {
 // Enums
 // ============================================================================
 
-enum _PurchaseAction { edit, confirm, cancel }
+enum _PurchaseAction { edit, confirm, cancel, returnItems }
 
 enum _SortOption {
   dateDesc,
@@ -1104,6 +1130,18 @@ String _failureMessage(PurchaseFailureType type) => switch (type) {
         'المبلغ المدفوع مقفول بعد تأكيد الفاتورة. سجّل دفعة مورد بدل ما تعدّل المبلغ.',
       PurchaseFailureType.paidAmountMismatch =>
         'الفاتورة عليها دفعة مورد مسجلة، والمبلغ المدفوع لازم يطابقها قبل التأكيد.',
+      PurchaseFailureType.returnExceedsPurchased =>
+        'الكمية المطلوب ترجيعها أكبر من المتبقي من الفاتورة بعد المرتجعات السابقة.',
+      PurchaseFailureType.returnWithoutItems =>
+        'حدّد كمية في بند واحد على الأقل قبل تسجيل المرتجع.',
+      PurchaseFailureType.invalidRefundMethod =>
+        'طريقة الاسترداد غير معروفة. اختر «خصم من مستحق المورد» أو استرداد نقدي/بطاقة.',
+      PurchaseFailureType.noMainWarehouse =>
+        'الفرع مالوش مخزن رئيسي، فمش ممكن ترجيع الكميات.',
+      PurchaseFailureType.noCashAccount =>
+        'مفيش حساب كاش أو بطاقة افتراضي للشركة، فمش ممكن تسجيل الاسترداد.',
+      PurchaseFailureType.purchaseItemNotFound =>
+        'بند الفاتورة المطلوب ترجيعه مش موجود. أعد تحميل الفاتورة وحاول تاني.',
       PurchaseFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       PurchaseFailureType.unknown =>

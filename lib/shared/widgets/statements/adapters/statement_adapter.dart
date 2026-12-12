@@ -125,6 +125,8 @@ class SupplierStatementAdapter {
         return StatementEntryKind.purchase;
       case SupplierStatementEntryType.payment:
         return StatementEntryKind.payment;
+      case SupplierStatementEntryType.purchaseReturn:
+        return StatementEntryKind.saleReversal;
       default:
         return StatementEntryKind.unknown;
     }

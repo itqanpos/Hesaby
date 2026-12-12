@@ -497,6 +497,8 @@ abstract final class PdfSupplierStatementBuilder {
         return 'فاتورة مشتريات';
       case SupplierStatementEntryType.payment:
         return 'دفعة للمورد';
+      case SupplierStatementEntryType.purchaseReturn:
+        return 'مرتجع شراء';
       default:
         return 'حركة';
     }

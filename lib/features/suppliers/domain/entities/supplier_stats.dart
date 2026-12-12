@@ -31,17 +31,26 @@ class SupplierCountSummary extends Equatable {
 /// not affect a supplier's running balance.
 @immutable
 class SupplierTotals extends Equatable {
-  const SupplierTotals({required this.purchased, required this.paid});
+  const SupplierTotals({
+    required this.purchased,
+    required this.paid,
+    this.returned = 0,
+  });
 
   const SupplierTotals.zero()
       : purchased = 0,
-        paid = 0;
+        paid = 0,
+        returned = 0;
 
   final double purchased;
   final double paid;
 
-  double get balance => purchased - paid;
+  /// قيمة مرتجعات الشراء المؤكدة. بترجّع للمورد جزء من اللي علينا.
+  final double returned;
+
+  /// اللي علينا للمورد: المشتريات − الدفعات − المرتجعات.
+  double get balance => purchased - paid - returned;
 
   @override
-  List<Object?> get props => <Object?>[purchased, paid];
+  List<Object?> get props => <Object?>[purchased, paid, returned];
 }

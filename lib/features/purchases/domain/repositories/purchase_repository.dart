@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../entities/purchase.dart';
 import '../entities/purchase_item.dart';
+import '../entities/purchase_return.dart';
 
 @immutable
 class PurchaseItemDraft extends Equatable {
@@ -59,6 +60,19 @@ enum PurchaseFailureType {
   /// Confirmation was refused because the paid amount does not match the
   /// supplier payments recorded on the invoice.
   paidAmountMismatch,
+  /// الكمية المطلوب ترجيعها أكبر من المشتراة في بند الفاتورة بعد خصم
+  /// المرتجعات السابقة.
+  returnExceedsPurchased,
+  /// مرتجع بدون بنود.
+  returnWithoutItems,
+  /// طريقة استرداد غير معروفة.
+  invalidRefundMethod,
+  /// الفرع مالوش مخزن رئيسي، فمش معروف فين ترجع الكميات.
+  noMainWarehouse,
+  /// مفيش حساب كاش/بطاقة افتراضي للشركة، فمش ممكن تسجيل الاسترداد.
+  noCashAccount,
+  /// بند الفاتورة اللي بيتحاول نرجّعه مش موجود في الشركة.
+  purchaseItemNotFound,
   invalidResponse,
   unknown,
 }
@@ -97,6 +111,30 @@ abstract interface class PurchaseRepository {
   Future<Purchase> getPurchase(String purchaseId);
 
   Future<List<PurchaseItem>> listPurchaseItems(String purchaseId);
+
+  /// مرتجعات الشراء المسجّلة على فاتورة (أو كل مرتجعات الشركة لو مفيش رقم).
+  Future<List<PurchaseReturn>> listPurchaseReturns({
+    required String companyId,
+    String? purchaseId,
+  });
+
+  /// الكمية المرتجعة فعليًا لكل بند فاتورة، مفتاحها `purchase_item_id`.
+  Future<Map<String, double>> returnedQuantities(String purchaseId);
+
+  /// يسجّل مرتجع شراء كامل عبر `create_purchase_return` ويرجّع الهيدر.
+  ///
+  /// الدالة في قاعدة البيانات بتعمل الهيدر والبنود وحركة المخزون السالبة،
+  /// وحركة كاش `in` لو الاسترداد نقدي أو بطاقة.
+  Future<PurchaseReturn> createPurchaseReturn({
+    required String companyId,
+    required String branchId,
+    required String supplierId,
+    required String purchaseId,
+    required DateTime returnDate,
+    required List<PurchaseReturnDraft> items,
+    required String refundMethod,
+    String? notes,
+  });
 
   // ---------------------------------------------------------------------------
   // Writes
