@@ -618,9 +618,23 @@ class _Painter {
     }
   }
 
+  /// Printed under the company's own footer line: which program made the
+  /// paper.
+  static const String _systemCredit = 'بواسطة شركة إتقان — نظام حسابي';
+
   void _footer(Receipt r) {
-    _text(_footerText(r),
-        fontSize: _font(15), color: _grey, align: TextAlign.center);
+    final String message = _footerText(r);
+    if (message.isNotEmpty) {
+      _text(message,
+          fontSize: _font(15), color: _grey, align: TextAlign.center);
+    }
+    _text(_systemCredit,
+        fontSize: _font(12), color: _grey, align: TextAlign.center);
+    // Feed before the cut so the last line is never sliced: the cut command
+    // already feeds 4 lines, and these are the paper gap above it.
+    for (int i = 0; i < 3; i++) {
+      _text(' ', fontSize: _font(14), color: _grey, align: TextAlign.center);
+    }
   }
 
   void _metaRow(String label, String value, {bool bold = false}) {
@@ -832,9 +846,9 @@ class _Painter {
       };
 
   static String _footerText(Receipt r) {
+    // Empty stays empty: the company either wrote a footer or it did not.
     final String? custom = r.footer;
-    if (custom != null && custom.trim().isNotEmpty) return custom.trim();
-    return L10n.current.thankYouForShoppingWithUs;
+    return custom == null ? '' : custom.trim();
   }
 }
 
