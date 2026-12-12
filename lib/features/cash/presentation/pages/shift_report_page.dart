@@ -32,8 +32,8 @@ class ShiftReportPage extends ConsumerWidget {
     List<CashTransaction> transactions,
     String cashierName,
     double expected,
-    double actual,
-    double diff,
+    double? actual,
+    double? diff,
     double cashIn, // ✅ Added
     double cardIn, // ✅ Added
     double returnsOut,
@@ -78,9 +78,14 @@ class ShiftReportPage extends ConsumerWidget {
             ReportKpi(label: 'إجمالي البطاقة', value: AppFormatters.money(cardIn)), // ✅ Added
             ReportKpi(label: 'مرتجعات وإلغاءات', value: AppFormatters.money(returnsOut)),
             ReportKpi(label: 'صافي النقدي', value: AppFormatters.money(netCash), emphasized: true),
-            ReportKpi(label: 'المتوقع', value: AppFormatters.money(expected)),
-            ReportKpi(label: 'الفعلي', value: AppFormatters.money(actual)),
-            ReportKpi(label: 'الفرق', value: AppFormatters.money(diff), emphasized: true),
+            ReportKpi(label: 'المتوقع', value: _SummaryCard.signed(expected)),
+            ReportKpi(
+                label: 'الفعلي (المعدود)',
+                value: actual == null ? '—' : _SummaryCard.signed(actual)),
+            ReportKpi(
+                label: 'الفرق',
+                value: diff == null ? '—' : _SummaryCard.signed(diff),
+                emphasized: true),
           ],
         ),
         ReportSection(
@@ -167,7 +172,6 @@ class ShiftReportPage extends ConsumerWidget {
         data: (shift) {
           final transactions = txAsync.valueOrNull ?? [];
           
-          double totalIn = 0;
           double totalOut = 0;
           double cashIn = 0; // ✅ Added
           double cardIn = 0; // ✅ Added
@@ -183,7 +187,6 @@ class ShiftReportPage extends ConsumerWidget {
             final bool isCash = tx.accountType == CashAccountType.cash;
             if (tx.direction == CashDirection.inFlow) {
               if (isCash) {
-                totalIn += tx.amount;
                 cashIn += tx.amount;
               } else if (tx.accountType == CashAccountType.card) {
                 cardIn += tx.amount;
@@ -202,11 +205,21 @@ class ShiftReportPage extends ConsumerWidget {
               returnsOut += tx.amount;
             }
           }
-          final double netCash = cashIn - returnsOut;
+          // صافي النقدي = كل حركات الدرج بإشاراتها. كان بيحسب الوارد ناقص
+          // المرتجعات بس، فأي صادر (دفعة مورد، مصروف، حركة يدوية) كان بيختفي
+          // من الصافي ويطلع صفر على وردية فيها صادر.
+          final double netCash = cashIn - totalOut;
 
-          final expected = shift.openingBalance + totalIn - totalOut;
-          final actual = shift.actualClosingBalance ?? 0;
-          final diff = actual - expected;
+          // المتوقع = الافتتاحي + الصافي. الافتتاحي إقرار، مش حركة.
+          final expected = shift.openingBalance + netCash;
+
+          // «الفعلي» هو النقدية اللي الكاشير عدّها وقت القفل، ومفيش مصدر
+          // تاني ليه. وردية مفتوحة = لسه مفيش عدّ، فبيتعرض «—» بدل رقم
+          // من رصيد الحساب (اللي كان بيطلع فرق وهمي).
+          final double? actual = shift.isOpen
+              ? null
+              : (shift.countedCash ?? shift.actualClosingBalance);
+          final double? diff = actual == null ? null : actual - expected;
           final cashierName = memberAsync.valueOrNull?.displayName ?? 'موظف';
 
           return ListView(
@@ -266,8 +279,8 @@ class _SummaryCard extends StatelessWidget {
   final Shift shift;
   final String cashierName;
   final double expected;
-  final double actual;
-  final double diff;
+  final double? actual;
+  final double? diff;
   final VoidCallback onPrint;
   final double cashIn; // ✅ Added
   final double cardIn; // ✅ Added
@@ -297,14 +310,24 @@ class _SummaryCard extends StatelessWidget {
             _row('مرتجعات وإلغاءات', AppFormatters.money(returnsOut), color: Colors.red),
             _row('صافي النقدي', AppFormatters.money(netCash), isBold: true),
             const Divider(),
-            _row('المتوقع', AppFormatters.money(expected)),
-            _row('الفعلي', AppFormatters.money(actual)),
-            _row('الفرق', AppFormatters.money(diff), isBold: true, color: diff < 0 ? Colors.red : Colors.green),
+            _row('المتوقع', signed(expected)),
+            _row('الفعلي (المعدود)', _actualText()),
+            _row('الفرق', _diffText(), isBold: true, color: (diff ?? 0) < 0 ? Colors.red : Colors.green),
           ],
         ),
       ),
     );
   }
+
+  /// Money whose sign stays attached to the digits. The value was always
+  /// right (-9.00); in an RTL paragraph the minus floated to the far side of
+  /// the number and read as 9.00. Isolating the run keeps intl's own minus
+  /// where it belongs without touching the calculation.
+  static String signed(double value) => '\u2066${AppFormatters.money(value)}\u2069';
+
+  String _actualText() => actual == null ? '—' : signed(actual!);
+
+  String _diffText() => diff == null ? '—' : signed(diff!);
 
   Widget _row(String label, String value, {bool isBold = false, Color? color}) {
     return Padding(
