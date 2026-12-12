@@ -128,6 +128,13 @@ class SupplierStatement extends Equatable {
           ..sort((SupplierStatementEntry a, SupplierStatementEntry b) {
             final int byDate = a.date.compareTo(b.date);
             if (byDate != 0) return byDate;
+            // Same instant: the document that created the debt comes before
+            // the payment that settles it, so the running balance never dips
+            // below what we actually owed in between.
+            final int byType = _sameInstantRank(a.type).compareTo(
+              _sameInstantRank(b.type),
+            );
+            if (byType != 0) return byType;
             return a.id.compareTo(b.id);
           });
 
@@ -195,4 +202,17 @@ class SupplierStatement extends Equatable {
       'SupplierStatement(supplierId: ${supplier.id}, '
       'entryCount: $entryCount, openingBalance: $openingBalance, '
       'closingBalance: $closingBalance)';
+}
+
+/// Order of movements that share one timestamp: the document first, the
+/// payment that settles it second.
+int _sameInstantRank(String type) {
+  switch (type) {
+    case SupplierStatementEntryType.purchase:
+      return 0;
+    case SupplierStatementEntryType.payment:
+      return 1;
+    default:
+      return 2;
+  }
 }

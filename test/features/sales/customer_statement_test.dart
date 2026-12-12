@@ -188,4 +188,48 @@ void main() {
     expect(statement.totalDebit, 0);
     expect(statement.totalCredit, 0);
   });
+
+  _sameInstantSuite(customer);
+}
+
+// ---------------------------------------------------------------------------
+// Same-instant ordering
+// ---------------------------------------------------------------------------
+
+void _sameInstantSuite(Customer customer) {
+  group('same instant', () {
+    test('the sale comes before the payment that settled it', () {
+      final DateTime at = DateTime.utc(2026, 12, 11, 22);
+      final CustomerStatement statement = CustomerStatement.build(
+        customer: customer,
+        openingBalance: 100,
+        entries: <CustomerStatementEntry>[
+          // Payment first in the input, deliberately.
+          CustomerStatementEntry(
+            id: 'p1',
+            type: StatementEntryType.payment,
+            date: at,
+            debit: 0,
+            credit: 3694,
+          ),
+          CustomerStatementEntry(
+            id: 's1',
+            type: StatementEntryType.sale,
+            date: at,
+            debit: 3694,
+            credit: 0,
+          ),
+        ],
+      );
+
+      expect(
+        statement.entries.map((CustomerStatementEntry e) => e.id).toList(),
+        <String>['s1', 'p1'],
+      );
+      // 100 -> 3,794 after the sale -> 100 after the payment.
+      expect(statement.entries.first.balanceAfter, 3794);
+      expect(statement.entries.last.balanceAfter, 100);
+      expect(statement.closingBalance.toDouble(), 100);
+    });
+  });
 }
