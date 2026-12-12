@@ -214,7 +214,10 @@ Receipt buildReceiptFromSale({
     lines: <ReceiptLine>[
       for (final SaleItem item in items)
         ReceiptLine(
-          productName: productNames[item.productId] ?? 'منتج محذوف',
+          // الاسم المخزّن وقت البيع الأول، وبعده قائمة المنتجات الحالية،
+          // وأخيرًا كود الصنف — «منتج محذوف» نص داخلي ومينفعش يطبع للعميل.
+          productName: receiptProductLabel(
+              item.productName, productNames[item.productId], item.productId),
           unitName: unitNames[item.unitId] ?? 'وحدة',
           quantity: item.quantity,
           unitPrice: item.unitPrice,
@@ -261,4 +264,15 @@ int _resolveWidthDots(WidgetRef ref) {
     case ReceiptPaperSize.mm80:
     case ReceiptPaperSize.a4: return EscPosReceiptBuilder.widthMm80;
   }
+}
+
+/// اسم الصنف اللي بيتطبع على المستند: الـsnapshot وقت البيع، وبعده الاسم
+/// الحالي، وأخيرًا كود الصنف. مفيش نص داخلي زي «منتج محذوف» في إيد العميل.
+String receiptProductLabel(String? stored, String? current, String productId) {
+  final String snapshot = (stored ?? '').trim();
+  if (snapshot.isNotEmpty) return snapshot;
+  final String live = (current ?? '').trim();
+  if (live.isNotEmpty) return live;
+  final String short = productId.length > 8 ? productId.substring(0, 8) : productId;
+  return 'صنف $short';
 }

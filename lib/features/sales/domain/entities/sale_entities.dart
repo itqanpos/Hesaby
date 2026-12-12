@@ -261,12 +261,19 @@ class SaleItem extends Equatable {
     required this.createdAt,
     required this.updatedAt,
     this.notes,
+    this.productName,
   });
 
   final String id;
   final String companyId;
   final String saleId;
   final String productId;
+
+  /// اسم الصنف وقت البيع (snapshot من `sale_items.product_name`).
+  ///
+  /// الإيصالات والتقارير بتقرا الاسم من هنا مش من قائمة المنتجات الحالية:
+  /// منتج اتغيّر اسمه أو اتحذف بعد كده مش المفروض يغيّر مستند اتعمل خلاص.
+  final String? productName;
   final String unitId;
   final double quantity;
   final double unitPrice;
@@ -289,6 +296,7 @@ class SaleItem extends Equatable {
         unitPrice,
         lineTotal,
         notes,
+        productName,
         createdAt,
         updatedAt,
       ];
