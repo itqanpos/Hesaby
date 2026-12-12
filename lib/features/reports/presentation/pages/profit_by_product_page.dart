@@ -55,7 +55,9 @@ class _ProfitByProductPageState
     if (report.isEmpty) return null;
 
     return ReportDocument(
-      title: 'الربح من كل منتج',
+      // الفرق عن تقرير الأرباح والخسائر (خصومات الفواتير) لازم يبان في
+      // العنوان، وإلا المالك يشوف رقمين مختلفين لنفس الشهر من غير تفسير.
+      title: 'الربح من كل منتج — قبل خصومات الفواتير',
       periodLabel: period.label,
       companyName: '—',
       generatedAt: DateTime.now(),
@@ -125,7 +127,9 @@ class _ProfitByProductPageState
         ref.watch(productProfitProvider(period));
 
     return ReportPageScaffold(
-      title: 'الربح من كل منتج',
+      // الفرق عن تقرير الأرباح والخسائر (خصومات الفواتير) لازم يبان في
+      // العنوان، وإلا المالك يشوف رقمين مختلفين لنفس الشهر من غير تفسير.
+      title: 'الربح من كل منتج — قبل خصومات الفواتير',
       period: period,
       onPeriodChanged: _changePeriod,
       isLoading: reportAsync.isLoading,
