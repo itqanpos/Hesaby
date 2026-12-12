@@ -293,6 +293,16 @@ String translateCustodyError(Object error) {
   if (msg.contains('Insufficient stock')) {
     return 'البضاعة غير كافية في المصدر.';
   }
+  // A cash movement now needs an open shift. Say that in Arabic instead of
+  // letting the database's shift_required reach the screen as a technical error.
+  if (msg.contains('shift_required') ||
+      msg.contains('has no open shift') ||
+      msg.contains('A cash movement was refused')) {
+    return 'افتح وردية أولاً، ثم أعد العملية.';
+  }
+  if (msg.contains('shift_previous_day_open')) {
+    return 'فيه وردية مفتوحة من يوم سابق. اقفلها أولاً ثم أعد العملية.';
+  }
   if (msg.contains('Permission denied')) {
     return 'لا تملك صلاحية لهذه العملية.';
   }

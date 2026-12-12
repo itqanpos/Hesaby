@@ -56,6 +56,18 @@ class _State extends ConsumerState<CustodyTransferDialog> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('المندوب: ${widget.repName}',
             style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          // The transfer moves cash, so the database refuses it without an open
+          // shift. Say so before the user types an amount, not after.
+          Row(children: [
+            Icon(Icons.info_outline, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('تحويل العهدة بيتطلب وردية مفتوحة. لو مفتحتهاش، افتحها الأول.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ),
+          ]),
           const SizedBox(height: 12),
           TextFormField(
             controller: _amountCtrl, autofocus: true, enabled: !_loading,
