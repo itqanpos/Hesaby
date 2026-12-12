@@ -53,11 +53,6 @@ void main() {
 
   testWidgets('the card shows the server total, not the sum of loaded rows',
       (WidgetTester tester) async {
-    final List<Sale> loaded = <Sale>[
-      _sale(id: 's1', total: 1000, paid: 0),
-      _sale(id: 's2', total: 1500, paid: 100),
-    ];
-
     await tester.pumpWidget(
       _wrap(
         SalesKpiRow(
