@@ -119,6 +119,13 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
     if (companyId == null) throw const CashException(type: CashFailureType.unauthorized, cause: 'No company');
     final member = ref.read(currentMemberProvider).valueOrNull;
     if (member == null) throw const CashException(type: CashFailureType.unauthorized, cause: 'No member');
+    if (member.userId.trim().isEmpty) {
+      // بدون معرّف مستخدم الوردية مش محمية بفهرس «وردية واحدة مفتوحة».
+      throw const CashException(
+        type: CashFailureType.unauthorized,
+        cause: 'Member has no user id.',
+      );
+    }
     final branchId = ref.read(companyContextProvider).currentBranch?.id;
     final shift = await ref.read(cashRepositoryProvider).openShift(
       companyId: companyId,

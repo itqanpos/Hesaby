@@ -243,7 +243,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                     ),
                     const SizedBox(width: 8),
                     _FilterChip(
-                      label: 'نواقص (≤ 10)',
+                      label: 'نواقص (1–10)',
                       value: 'low',
                       currentValue: _filterType,
                       onSelected: (v) => setState(() => _filterType = v),
