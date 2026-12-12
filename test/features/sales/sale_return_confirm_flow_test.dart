@@ -236,10 +236,8 @@ void main() {
       reason: 'a typed quantity must clear the "choose a quantity" warning',
     );
 
-    // A cash sale has no customer, so the default «خصم من الرصيد» is refused;
-    // pick the method a cashier would use for a cash sale.
-    await tester.tap(find.text('بدون استرداد'));
-    await tester.pumpAndSettle();
+    // The invoice has a registered customer, so the dialog opens on «خصم من
+    // الرصيد», which needs no open shift. «بدون استرداد» no longer exists.
 
     final Finder confirmLabel = find.text('حفظ وتأكيد');
     await tester.ensureVisible(confirmLabel);

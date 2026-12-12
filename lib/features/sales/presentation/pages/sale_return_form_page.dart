@@ -482,10 +482,6 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                         value: RefundMethod.creditNote,
                         child: Text('رصيد (خصم من حساب العميل)'),
                       ),
-                      DropdownMenuItem<String>(
-                        value: RefundMethod.none,
-                        child: Text('بدون استرداد'),
-                      ),
                     ],
                     onChanged: _isSubmitting
                         ? null
