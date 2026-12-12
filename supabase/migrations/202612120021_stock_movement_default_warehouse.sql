@@ -63,6 +63,9 @@ end;
 $$;
 
 drop trigger if exists stock_movements_fill_warehouse on public.stock_movements;
-create trigger stock_movements_fill_warehouse
+drop trigger if exists aa_stock_movements_fill_warehouse on public.stock_movements;
+-- الاسم مقصود يبدأ بـ aa: ترتيب تريجرات BEFORE INSERT أبجدي بالاسم، فلازم
+-- يشتغل قبل apply_stock_movement (اللي بيخصم من الرصيد وبيتخطى العهدة).
+create trigger aa_stock_movements_fill_warehouse
   before insert on public.stock_movements
   for each row execute function public.stock_movements_fill_warehouse();
