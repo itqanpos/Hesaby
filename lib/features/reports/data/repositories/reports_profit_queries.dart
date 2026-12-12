@@ -44,6 +44,7 @@ mixin ProfitReportQueries on ReportsQueriesBase implements ReportsRepository {
         costOfGoodsSold: reportAsDouble(row['cost_of_goods_sold']),
         grossProfit: reportAsDouble(row['gross_profit']),
         operatingExpenses: reportAsDouble(row['operating_expenses']),
+        salariesExpense: reportAsDouble(row['salaries_expense']),
       );
     } on ReportException {
       rethrow;
