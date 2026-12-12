@@ -222,11 +222,10 @@ class _PurchasePrintDialogState
           children: <Widget>[
             Center(
               child: SegmentedButton<ReceiptPaperSize>(
+                // مقاس واحد في التطبيق كله: 80 مم أو A4. مقاس 58 اتقفل في
+                // تفضيلات نقطة البيع (بيتحوّل لـ80)، وكان لسه ظاهر هنا بس —
+                // ففاتورة الشراء كانت المقاس الوحيد المختلف عن المرتجع والكاش.
                 segments: const <ButtonSegment<ReceiptPaperSize>>[
-                  ButtonSegment<ReceiptPaperSize>(
-                    value: ReceiptPaperSize.mm58,
-                    label: Text('58 مم'),
-                  ),
                   ButtonSegment<ReceiptPaperSize>(
                     value: ReceiptPaperSize.mm80,
                     label: Text('80 مم'),
