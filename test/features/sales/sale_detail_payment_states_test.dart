@@ -106,4 +106,45 @@ void main() {
 
     expect(find.text('طريقة الدفع غير مسجّلة'), findsOneWidget);
   });
+
+  group('which row the details screen shows', () {
+    test('the freshly read invoice wins over a cached list row', () {
+      final Sale cached = _sale();
+      final Sale fresh = _sale(withSnapshot: true);
+
+      final Sale? shown = resolveDisplayedSale(
+        fresh: fresh,
+        list: <Sale>[cached],
+        saleId: fresh.id,
+      );
+
+      expect(shown, same(fresh));
+      expect(shown!.hasBalanceSnapshot, isTrue,
+          reason: 'الصف الطازج هو اللي بيحدد إن الـsnapshot موجود');
+    });
+
+    test('the list is used only while the fresh read has no value', () {
+      final Sale cached = _sale();
+
+      expect(
+        resolveDisplayedSale(
+          fresh: null,
+          list: <Sale>[cached],
+          saleId: cached.id,
+        ),
+        same(cached),
+      );
+    });
+
+    test('no row anywhere yields null, not a made-up invoice', () {
+      expect(
+        resolveDisplayedSale(
+          fresh: null,
+          list: const <Sale>[],
+          saleId: 'missing',
+        ),
+        isNull,
+      );
+    });
+  });
 }

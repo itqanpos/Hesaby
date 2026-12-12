@@ -27,6 +27,24 @@ import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
 
+/// Which row the details screen shows.
+///
+/// The freshly read invoice wins; the list is only the fallback. The list can
+/// be served from the device cache, and a cached row may predate the
+/// confirmation — it then carries no balance snapshot even though the server
+/// has one. Kept as a plain function so the rule is testable without a backend.
+Sale? resolveDisplayedSale({
+  required Sale? fresh,
+  required List<Sale> list,
+  required String saleId,
+}) {
+  if (fresh != null) return fresh;
+  for (final Sale sale in list) {
+    if (sale.id == saleId) return sale;
+  }
+  return null;
+}
+
 class SaleDetailPage extends ConsumerStatefulWidget {
   const SaleDetailPage({super.key, required this.saleId});
 
@@ -110,7 +128,11 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     // The freshly read row wins; the list is only the fallback while the read
     // is in flight or when it fails.
     final Sale? sale =
-        freshSaleAsync.valueOrNull ?? _findSale(sales, widget.saleId);
+        resolveDisplayedSale(
+      fresh: freshSaleAsync.valueOrNull,
+      list: sales,
+      saleId: widget.saleId,
+    );
 
     if (sale == null) {
       return AppShell(
