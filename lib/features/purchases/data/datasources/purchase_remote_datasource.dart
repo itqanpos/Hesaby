@@ -152,22 +152,41 @@ class PurchaseRemoteDataSource {
     // Persist the initial payment: update `purchases.paid_amount` AND insert
     // a matching row in `supplier_payments`, so the supplier statement
     // reflects the payment instead of showing it as still owed.
+    //
+    // This must not fail quietly. The header was inserted with paid_amount = 0
+    // (see above), so if this step does not complete the invoice is left
+    // looking unpaid: no supplier payment, no cash movement, supplier still
+    // owed. A failure here is reported and the draft is cancelled, so the shop
+    // never ends up with a "paid" invoice that has no money behind it.
     if (paidAmount > 0) {
-      await client
-          .from('purchases')
-          .update(<String, dynamic>{'paid_amount': paidAmount})
-          .eq('id', purchaseId);
+      try {
+        await client.from('supplier_payments').insert(<String, dynamic>{
+          'company_id': companyId,
+          'supplier_id': supplierId,
+          'purchase_id': purchaseId,
+          'amount': paidAmount,
+          'payment_method': paymentMethod,
+          'payment_date': _formatDate(purchaseDate),
+          'notes': initialPaymentMarker,
+          if (createdBy != null) 'created_by': createdBy,
+        });
 
-      await client.from('supplier_payments').insert(<String, dynamic>{
-        'company_id': companyId,
-        'supplier_id': supplierId,
-        'purchase_id': purchaseId,
-        'amount': paidAmount,
-        'payment_method': paymentMethod,
-        'payment_date': _formatDate(purchaseDate),
-        'notes': initialPaymentMarker,
-        if (createdBy != null) 'created_by': createdBy,
-      });
+        await client
+            .from('purchases')
+            .update(<String, dynamic>{'paid_amount': paidAmount})
+            .eq('id', purchaseId);
+      } on Object catch (error, stackTrace) {
+        await _bestEffortCancel(client, purchaseId);
+        Error.throwWithStackTrace(
+          PurchaseException(
+            type: PurchaseFailureType.updateNotApplied,
+            cause: 'Could not record the paid amount of $paidAmount on the '
+                'new purchase; the purchase was cancelled so it is not left '
+                'looking paid without a payment. ($error)',
+          ),
+          stackTrace,
+        );
+      }
     }
 
     final Map<String, dynamic> finalRow = await client
@@ -196,14 +215,15 @@ class PurchaseRemoteDataSource {
     final SupabaseClient client = _requireClient();
     final String? createdBy = client.auth.currentUser?.id;
 
-    // See `createPurchase` for why paid_amount starts at 0.
+    // The paid amount is NOT part of the header payload: writing 0 here and
+    // re-applying it afterwards is what used to wipe a real payment when the
+    // form arrived with an empty paid field.
     final Map<String, dynamic> headerPayload = <String, dynamic>{
       'branch_id': branchId,
       'supplier_id': supplierId,
       'purchase_date': _formatDate(purchaseDate),
       'discount': discount,
       'tax_amount': taxAmount,
-      'paid_amount': 0.0,
       'payment_method': paymentMethod,
       'invoice_number':
           (invoiceNumber != null && invoiceNumber.trim().isNotEmpty)
@@ -233,35 +253,48 @@ class PurchaseRemoteDataSource {
       );
     }
 
-    // Reconcile the initial payment:
-    // 1. Remove any prior auto-generated initial payment for this purchase.
-    // 2. Re-insert it (if paidAmount > 0) and update `purchases.paid_amount`.
+    // Reconcile the initial payment, but only when the amount the shop typed
+    // actually differs from what is already recorded. The delete below removes
+    // a real payment (and the cash movement behind it), so it must never run
+    // just because the form opened with an empty paid field.
     //
     // Only rows tagged with [initialPaymentMarker] are touched, so
     // user-recorded payments (added via `supplier_payment_dialog`) are
     // preserved.
-    await client
+    final List<Map<String, dynamic>> marked = await client
         .from('supplier_payments')
-        .delete()
+        .select('id, amount')
         .eq('purchase_id', purchaseId)
         .eq('notes', initialPaymentMarker);
 
-    if (paidAmount > 0) {
+    final double recordedAmount = marked.isEmpty
+        ? 0
+        : (marked.first['amount'] as num?)?.toDouble() ?? 0;
+
+    if ((paidAmount - recordedAmount).abs() > 0.004) {
+      await client
+          .from('supplier_payments')
+          .delete()
+          .eq('purchase_id', purchaseId)
+          .eq('notes', initialPaymentMarker);
+
+      if (paidAmount > 0) {
+        await client.from('supplier_payments').insert(<String, dynamic>{
+          'company_id': companyId,
+          'supplier_id': supplierId,
+          'purchase_id': purchaseId,
+          'amount': paidAmount,
+          'payment_method': paymentMethod,
+          'payment_date': _formatDate(purchaseDate),
+          'notes': initialPaymentMarker,
+          if (createdBy != null) 'created_by': createdBy,
+        });
+      }
+
       await client
           .from('purchases')
           .update(<String, dynamic>{'paid_amount': paidAmount})
           .eq('id', purchaseId);
-
-      await client.from('supplier_payments').insert(<String, dynamic>{
-        'company_id': companyId,
-        'supplier_id': supplierId,
-        'purchase_id': purchaseId,
-        'amount': paidAmount,
-        'payment_method': paymentMethod,
-        'payment_date': _formatDate(purchaseDate),
-        'notes': initialPaymentMarker,
-        if (createdBy != null) 'created_by': createdBy,
-      });
     }
 
     final Map<String, dynamic> finalRow = await client
@@ -292,7 +325,18 @@ class PurchaseRemoteDataSource {
       );
     }
 
-    return PurchaseModel.fromMap(updated.first);
+    final PurchaseModel confirmed = PurchaseModel.fromMap(updated.first);
+    if (confirmed.status != 'confirmed') {
+      // A trigger can keep the invoice a draft (stock or shift guard). Report
+      // that instead of letting the screen claim the invoice was confirmed.
+      throw PurchaseException(
+        type: PurchaseFailureType.updateNotApplied,
+        cause: 'Purchase ${confirmed.id} is still "${confirmed.status}" after '
+            'the confirm request.',
+      );
+    }
+
+    return confirmed;
   }
 
   Future<PurchaseModel> cancelPurchase(String purchaseId) async {
