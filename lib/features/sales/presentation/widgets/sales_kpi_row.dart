@@ -1,6 +1,7 @@
 // lib/features/sales/presentation/widgets/sales_kpi_row.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/sale_entities.dart';
@@ -8,11 +9,16 @@ import '../providers/sales_providers.dart';
 
 /// A 2×2 grid of KPI cards shown at the top of the sales page.
 ///
-/// «غير محصل على الفواتير» comes from the server aggregate when it is
-/// available, so it covers every confirmed invoice instead of only the page
-/// loaded in the list. It is the unpaid amount on the invoices, not the
-/// customer's balance: a credit note lowers the balance without lowering the
-/// invoice. The other three KPIs are computed from the loaded list.
+/// «غير محصل على الفواتير» comes **only** from the server aggregate, so it
+/// covers every confirmed invoice in the period instead of the page loaded in
+/// the list. It has no local fallback: summing the loaded rows gave a number
+/// that grew with «تحميل المزيد» and ignored the status filter, which is how a
+/// cashier saw 4,219.25 turn into 10,439.00 on one more page. When the RPC is
+/// unavailable the card says so and offers a retry.
+///
+/// It is the unpaid amount on the invoices, not the customer's balance: a
+/// credit note lowers the balance without lowering the invoice. The other
+/// three KPIs are computed from the loaded list.
 ///
 /// Numbers are rendered with [AppFormatters] so they always use Latin
 /// digits, even when the locale would otherwise default to Arabic-Indic.
@@ -21,15 +27,20 @@ class SalesKpiRow extends StatelessWidget {
     super.key,
     required this.sales,
     this.serverUncollected,
+    this.onRetryUncollected,
     this.serverDayMonth,
     this.periodLabel,
   });
 
   final List<Sale> sales;
 
-  /// Server-side «غير محصل» aggregate. Null while the RPC is unavailable, in
-  /// which case the card falls back to summing the loaded list.
-  final SalesUncollectedTotals? serverUncollected;
+  /// Server-side «غير محصل» aggregate. Null value means the RPC has not
+  /// answered yet or returned nothing; an error state means it failed. Neither
+  /// case falls back to the loaded rows.
+  final AsyncValue<SalesUncollectedTotals?>? serverUncollected;
+
+  /// Invalidate the «غير محصل» RPC, used by the card's retry.
+  final VoidCallback? onRetryUncollected;
 
   /// Server-side «اليوم» and «هذا الشهر». Null while the RPC is unavailable,
   /// in which case both cards fall back to the loaded list.
@@ -47,10 +58,22 @@ class SalesKpiRow extends StatelessWidget {
     final int todayCount = serverDayMonth?.todayCount ?? data.todayCount;
     final double monthTotal = serverDayMonth?.monthTotal ?? data.monthTotal;
     final int monthCount = serverDayMonth?.monthCount ?? data.monthCount;
-    final double uncollectedTotal =
-        serverUncollected?.total ?? data.uncollectedTotal;
-    final int uncollectedCount =
-        serverUncollected?.count ?? data.uncollectedCount;
+    final SalesUncollectedTotals? uncollected = serverUncollected?.valueOrNull;
+    final bool uncollectedFailed = serverUncollected?.hasError ?? false;
+    final String uncollectedValue;
+    final String uncollectedSubtitle;
+    if (uncollectedFailed) {
+      uncollectedValue = '—';
+      uncollectedSubtitle = 'تعذّر تحميل الإجمالي — اضغط للتحديث';
+    } else if (uncollected == null) {
+      uncollectedValue = '—';
+      uncollectedSubtitle = 'جارٍ التحميل…';
+    } else {
+      uncollectedValue = AppFormatters.money(uncollected.total);
+      uncollectedSubtitle = periodLabel == null
+          ? '${AppFormatters.integer(uncollected.count)} فاتورة'
+          : '${AppFormatters.integer(uncollected.count)} فاتورة • $periodLabel';
+    }
 
     return Column(
       children: <Widget>[
@@ -87,15 +110,16 @@ class SalesKpiRow extends StatelessWidget {
               child: Tooltip(
                 message:
                     'المبلغ ده غير المدفوع على الفواتير. رصيد العميل ممكن يبقى أقل منه لأن الإشعارات الدائنة بتنزّل الرصيد بس مش الفاتورة.',
-                child: _KpiCard(
-                  icon: Icons.account_balance_wallet_outlined,
-                  iconColor: const Color(0xFFE65100),
-                  label: 'غير محصل على الفواتير',
-                  value: AppFormatters.money(uncollectedTotal),
-                  subtitle: periodLabel == null
-                      ? '${AppFormatters.integer(uncollectedCount)} فاتورة'
-                      : '${AppFormatters.integer(uncollectedCount)} فاتورة • $periodLabel',
-                  emphasize: uncollectedTotal > 0,
+                child: GestureDetector(
+                  onTap: uncollectedFailed ? onRetryUncollected : null,
+                  child: _KpiCard(
+                    icon: Icons.account_balance_wallet_outlined,
+                    iconColor: const Color(0xFFE65100),
+                    label: 'غير محصل على الفواتير',
+                    value: uncollectedValue,
+                    subtitle: uncollectedSubtitle,
+                    emphasize: (uncollected?.total ?? 0) > 0,
+                  ),
                 ),
               ),
             ),
@@ -126,8 +150,6 @@ class _KpiData {
     required this.todayTotal,
     required this.monthCount,
     required this.monthTotal,
-    required this.uncollectedCount,
-    required this.uncollectedTotal,
     required this.cancelledThisMonthCount,
   });
 
@@ -138,8 +160,6 @@ class _KpiData {
     double todayTotal = 0;
     int monthCount = 0;
     double monthTotal = 0;
-    int uncollectedCount = 0;
-    double uncollectedTotal = 0;
     int cancelledThisMonth = 0;
 
     for (final Sale sale in sales) {
@@ -162,13 +182,6 @@ class _KpiData {
         }
       }
 
-      // --- Uncollected balance across ALL confirmed sales, regardless of
-      //     when they happened. This is the true outstanding amount. ---
-      if (sale.isConfirmed && sale.amountDue > 0) {
-        uncollectedCount++;
-        uncollectedTotal += sale.amountDue;
-      }
-
       // --- Cancelled count for the current month ---
       if (sale.isCancelled && isSameMonth) {
         cancelledThisMonth++;
@@ -180,8 +193,6 @@ class _KpiData {
       todayTotal: todayTotal,
       monthCount: monthCount,
       monthTotal: monthTotal,
-      uncollectedCount: uncollectedCount,
-      uncollectedTotal: uncollectedTotal,
       cancelledThisMonthCount: cancelledThisMonth,
     );
   }
@@ -190,8 +201,6 @@ class _KpiData {
   final double todayTotal;
   final int monthCount;
   final double monthTotal;
-  final int uncollectedCount;
-  final double uncollectedTotal;
   final int cancelledThisMonthCount;
 }
 

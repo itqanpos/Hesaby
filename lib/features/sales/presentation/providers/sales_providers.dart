@@ -717,9 +717,12 @@ class SalesUncollectedTotals {
 /// The RPC `sales_uncollected_total` sums every confirmed invoice instead, with
 /// the same expression as [Sale.amountDue] (max(total - paid, 0)).
 ///
-/// Returns null while the RPC is unavailable (migration not applied yet) or on
-/// any error, so the card falls back to the local computation and the page
-/// keeps working.
+/// Errors are **not** swallowed. The card used to fall back to summing the
+/// loaded list when this failed, and that fallback is wrong by construction:
+/// it grows with «تحميل المزيد», ignores the date range and ignores the status
+/// filter, so a cashier read 4,219.25 that became 10,439.00 on one more page.
+/// A total that depends on how many rows are loaded is not a total. The card
+/// now shows an explicit unavailable state instead.
 final AutoDisposeFutureProviderFamily<SalesUncollectedTotals?,
         SalesUncollectedArgs> salesUncollectedTotalsProvider =
     FutureProvider.autoDispose
@@ -762,12 +765,10 @@ final AutoDisposeFutureProviderFamily<SalesUncollectedTotals?,
       final int count = (row['invoices_with_due'] as num?)?.toInt() ?? 0;
       return SalesUncollectedTotals(total: total, count: count);
     } on Object catch (error, stackTrace) {
-      // Expected until the migration runs; the KPI falls back to the page sum.
-      AppLogger.warning(
-        'sales_uncollected_total unavailable, falling back to local sum: $error',
-      );
+      // Surface it: a wrong money figure is worse than a visible gap.
+      AppLogger.warning('sales_uncollected_total failed: $error');
       AppLogger.debug('$stackTrace');
-      return null;
+      rethrow;
     }
   },
 );

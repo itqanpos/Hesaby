@@ -332,19 +332,28 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                         ),
                       )
                       .valueOrNull,
-                  serverUncollected: ref
-                      .watch(
-                        salesUncollectedTotalsProvider(
-                          SalesUncollectedArgs(
-                            companyId: contextState.currentCompany?.id ?? '',
-                            branchId: branchId,
-                            from: _filter.fromDate,
-                            to: _filter.toDate,
-                            search: _searchQuery,
-                          ),
-                        ),
-                      )
-                      .valueOrNull,
+                  serverUncollected: ref.watch(
+                    salesUncollectedTotalsProvider(
+                      SalesUncollectedArgs(
+                        companyId: contextState.currentCompany?.id ?? '',
+                        branchId: branchId,
+                        from: _filter.fromDate,
+                        to: _filter.toDate,
+                        search: _searchQuery,
+                      ),
+                    ),
+                  ),
+                  onRetryUncollected: () => ref.invalidate(
+                    salesUncollectedTotalsProvider(
+                      SalesUncollectedArgs(
+                        companyId: contextState.currentCompany?.id ?? '',
+                        branchId: branchId,
+                        from: _filter.fromDate,
+                        to: _filter.toDate,
+                        search: _searchQuery,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               Padding(
