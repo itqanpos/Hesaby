@@ -73,6 +73,11 @@ import '../shared/widgets/app_loader.dart';
 
 /// Route paths and names used across the application.
 abstract final class AppRouter {
+  /// مفيش شاشة فواتير مستقلة؛ الفواتير هي شاشة المبيعات. الراوت ده بيفضل
+  /// موجود عشان أي لينك قديم أو محفوظ مايطلعش «الصفحة غير موجودة».
+  static const String invoicesPath = '/invoices';
+  static const String invoicesName = 'invoices';
+
   static const String homePath = '/';
   static const String homeName = 'home';
 
@@ -574,6 +579,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.customersName,
         builder: (BuildContext context, GoRouterState state) =>
             const CustomersPage(),
+      ),
+      GoRoute(
+        path: AppRouter.invoicesPath,
+        name: AppRouter.invoicesName,
+        redirect: (BuildContext context, GoRouterState state) =>
+            AppRouter.salesPath,
       ),
       GoRoute(
         path: AppRouter.salesPath,
