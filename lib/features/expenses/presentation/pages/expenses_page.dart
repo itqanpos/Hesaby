@@ -145,8 +145,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         ),
         data: (List<Expense> all) {
           final List<Expense> filtered = _filter(all);
+          // The total is what the list under it shows. It used to sum `all`,
+          // so picking a date range or a category changed the rows and left
+          // the number untouched — a figure that belonged to a different
+          // question than the one on screen.
           final double total =
-              Money.sum(all.map((Expense e) => e.amount)).toDouble();
+              Money.sum(filtered.map((Expense e) => e.amount)).toDouble();
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
