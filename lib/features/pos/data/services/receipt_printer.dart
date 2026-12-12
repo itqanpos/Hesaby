@@ -7,6 +7,7 @@ import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/receipt.dart';
 import 'pdf_receipt_builder.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import 'package:flutter/widgets.dart';
 
 /// Contract for printing or sharing a POS receipt via PDF.
 abstract interface class ReceiptPrinter {
@@ -17,6 +18,7 @@ abstract interface class ReceiptPrinter {
     ReceiptPaperSize size = ReceiptPaperSize.mm80,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
     Uint8List? logoBytes,
+    BuildContext? context,
   });
 
   Future<bool> previewReceipt({
@@ -52,6 +54,7 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
     ReceiptPaperSize size = ReceiptPaperSize.mm80,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
     Uint8List? logoBytes,
+    BuildContext? context,
   }) async {
     try {
       final Uint8List bytes = await PdfReceiptBuilder.build(
@@ -65,6 +68,7 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
       await handOffPdf(
         bytes: bytes,
         filename: _fileNameFor(receipt),
+        context: context,
       );
 
       return true;
@@ -79,6 +83,7 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
     ReceiptPaperSize size = ReceiptPaperSize.mm80,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
     Uint8List? logoBytes,
+    BuildContext? context,
   }) async {
     // In this version, preview delegates to print, which opens the OS
     // share sheet. The WYSIWYG preview is handled elsewhere
@@ -97,6 +102,7 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
     ReceiptPaperSize size = ReceiptPaperSize.mm80,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
     Uint8List? logoBytes,
+    BuildContext? context,
   }) async {
     try {
       final Uint8List bytes = await PdfReceiptBuilder.build(
@@ -109,6 +115,7 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
       await handOffPdf(
         bytes: bytes,
         filename: _fileNameFor(receipt),
+        context: context,
       );
 
       return true;

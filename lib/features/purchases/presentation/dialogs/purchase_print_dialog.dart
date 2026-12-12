@@ -122,6 +122,7 @@ class _PurchasePrintDialogState
 
       // Fallback: system dialog.
       final bool ok = await _printer.printReceipt(
+        context: context,
         receipt: widget.receipt,
         size: _size,
         style: _readStyle(),

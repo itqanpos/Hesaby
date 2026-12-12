@@ -28,6 +28,7 @@ import 'widgets/statement_reconciliation_banner.dart';
 import 'widgets/statement_summary_bar.dart';
 import 'widgets/statement_table_header.dart';
 import '../../../core/printing/pdf_handoff.dart';
+import '../../../core/utils/file_names.dart';
 
 // ============================================================================
 // Configuration
@@ -200,10 +201,10 @@ class _AccountStatementPageState<T>
       );
       final Uint8List bytes = Uint8List.fromList(utf8.encode(csv));
 
-      final String safeName = view.partyName
-          .replaceAll(RegExp(r'[^\w\u0600-\u06FF-]'), '_');
+      // Latin, digits and dashes only: the party name stays in the file.
       final String filename =
-          'statement-$safeName-${DateTime.now().millisecondsSinceEpoch}.csv';
+          'statement-${FileNames.part(view.partyName, fallback: 'account')}'
+          '-${FileNames.date(DateTime.now())}.csv';
 
       await handOffPdf(bytes: bytes, filename: filename);
 
