@@ -95,6 +95,29 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
       appBar: AppBar(
         title: const Text('تفاصيل الفاتورة'),
         actions: <Widget>[
+          // مرتجع الشراء في الهيدر كمان، مش في آخر الصفحة بس: صاحب المحل
+          // بيدوّر عليه جوه الفاتورة نفسها من غير ما ينزل لتحت.
+          if (!anyLoading &&
+              !_isActing &&
+              _findPurchase(
+                    purchasesAsync.valueOrNull ?? const <Purchase>[],
+                    id,
+                  )
+                  ?.isConfirmed ==
+                  true)
+            IconButton(
+              tooltip: 'مرتجع شراء',
+              onPressed: () {
+                final Purchase? current = _findPurchase(
+                  purchasesAsync.valueOrNull ?? const <Purchase>[],
+                  id,
+                );
+                if (current != null) {
+                  _openReturn(context, current);
+                }
+              },
+              icon: const Icon(Icons.keyboard_return_outlined),
+            ),
           IconButton(
             tooltip: 'طباعة',
             onPressed: anyLoading || _isActing
