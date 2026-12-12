@@ -211,15 +211,24 @@ class ShiftReportPage extends ConsumerWidget {
           final double netCash = cashIn - totalOut;
 
           // المتوقع = الافتتاحي + الصافي. الافتتاحي إقرار، مش حركة.
-          final expected = shift.openingBalance + netCash;
+          final double liveExpected = shift.openingBalance + netCash;
+
+          // وردية مقفولة: الأرقام اللي اتخزنت وقت الإقفال هي الحقيقة
+          // (نفس اللي اتطبع واتعتمد)، فبنقراها من صف الوردية بدل ما نعيد
+          // حسابها في الواجهة. وردية مفتوحة: مفيش مخزّن، فبنحسب.
+          final bool closed = !shift.isOpen;
+          final double expected =
+              (closed ? shift.expectedClosingBalance : null) ?? liveExpected;
 
           // «الفعلي» هو النقدية اللي الكاشير عدّها وقت القفل، ومفيش مصدر
           // تاني ليه. وردية مفتوحة = لسه مفيش عدّ، فبيتعرض «—» بدل رقم
           // من رصيد الحساب (اللي كان بيطلع فرق وهمي).
-          final double? actual = shift.isOpen
+          final double? actual = closed
+              ? (shift.countedCash ?? shift.actualClosingBalance)
+              : null;
+          final double? diff = !closed
               ? null
-              : (shift.countedCash ?? shift.actualClosingBalance);
-          final double? diff = actual == null ? null : actual - expected;
+              : (shift.variance ?? (actual == null ? null : actual - expected));
           final cashierName = memberAsync.valueOrNull?.displayName ?? 'موظف';
 
           return ListView(
