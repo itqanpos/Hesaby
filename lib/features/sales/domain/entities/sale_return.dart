@@ -112,7 +112,10 @@ class SaleReturn extends Equatable {
   bool get isCreditNote => refundMethod == RefundMethod.creditNote;
   bool get isNoRefund => refundMethod == RefundMethod.none;
 
-  bool get affectsCustomerBalance => creditAmount > 0 && customerId != null;
+  /// True when the return moves the customer's balance: a credit note always
+  /// does, and a cash or card return does for the part it could not pay out.
+  bool get affectsCustomerBalance =>
+      customerId != null && (creditAmount > 0 || isCreditNote);
 
   /// True when the return both pays something out and leaves a credit on the
   /// customer's account.
