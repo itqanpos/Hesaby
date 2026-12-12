@@ -50,6 +50,13 @@ abstract final class PdfReceiptBuilder {
         padding = 28;
     }
 
+    // Blank paper under the footer so the sheet can be cut or filed without
+    // clipping the last line: 2.5cm on A4, a little on the roll formats.
+    final double bottomMargin = switch (size) {
+      ReceiptPaperSize.a4 => padding + 71,
+      _ => padding + 20,
+    };
+
     final pw.Document document = pw.Document(
       theme: theme,
       title: receipt.invoiceNumber ?? receipt.saleId,
@@ -60,7 +67,7 @@ abstract final class PdfReceiptBuilder {
     document.addPage(
       pw.Page(
         pageFormat: pageFormat,
-        margin: pw.EdgeInsets.all(padding),
+        margin: pw.EdgeInsets.fromLTRB(padding, padding, padding, bottomMargin),
         textDirection: L10n.current.direction == TextDirection.rtl
             ? pw.TextDirection.rtl
             : pw.TextDirection.ltr,
@@ -500,24 +507,43 @@ abstract final class PdfReceiptBuilder {
     );
   }
 
+  /// Printed under the company's own footer line: which program made the
+  /// paper. Small and faint, never competing with the invoice itself.
+  static const String systemCredit = 'بواسطة شركة إتقان — نظام حسابي';
+
   static pw.Widget _footer(
       Receipt receipt, _Sizes s, PrintStyleSettings style) {
-    return pw.Center(
-      child: pw.Text(
-        PdfSharedFormat.norm(_footerText(receipt)),
-        style: pw.TextStyle(
-            fontSize: s.footer,
-            color: PdfColors.black,
-            fontStyle: pw.FontStyle.italic),
-        textAlign: pw.TextAlign.center,
-      ),
+    final String message = _footerText(receipt);
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: <pw.Widget>[
+        if (message.isNotEmpty) ...<pw.Widget>[
+          pw.Text(
+            PdfSharedFormat.norm(message),
+            style: pw.TextStyle(
+                fontSize: s.footer,
+                color: PdfColors.black,
+                fontStyle: pw.FontStyle.italic),
+            textAlign: pw.TextAlign.center,
+          ),
+          pw.SizedBox(height: 3),
+        ],
+        pw.Text(
+          PdfSharedFormat.norm(systemCredit),
+          style: pw.TextStyle(
+            fontSize: s.footer - 2,
+            color: PdfColors.grey600,
+          ),
+          textAlign: pw.TextAlign.center,
+        ),
+      ],
     );
   }
 
   static String _footerText(Receipt receipt) {
+    // Empty stays empty: the company either wrote a footer or it did not.
     final String? custom = receipt.footer;
-    if (custom != null && custom.trim().isNotEmpty) return custom.trim();
-    return PdfSharedFooter.defaultThankYou;
+    return custom == null ? '' : custom.trim();
   }
 
   static pw.Widget _divider({bool double = false}) {
