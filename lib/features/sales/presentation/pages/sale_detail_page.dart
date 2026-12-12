@@ -458,13 +458,6 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  static Sale? _findSale(List<Sale> sales, String id) {
-    for (final Sale sale in sales) {
-      if (sale.id == id) return sale;
-    }
-    return null;
-  }
-
   static Customer? _findCustomer(List<Customer> customers, String? customerId) {
     if (customerId == null) return null;
     for (final Customer customer in customers) {
