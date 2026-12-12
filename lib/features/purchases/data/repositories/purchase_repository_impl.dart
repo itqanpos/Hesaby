@@ -363,6 +363,18 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
       return PurchaseFailureType.invalidResponse;
     }
 
+    // The paid-amount guard (migration 202612120032) refuses with P0001 and a
+    // stable message so the app can say what happened instead of showing a
+    // raw database exception.
+    if (code == 'P0001') {
+      if (message.contains('paid_amount_locked')) {
+        return PurchaseFailureType.paidAmountLocked;
+      }
+      if (message.contains('paid_amount_mismatch')) {
+        return PurchaseFailureType.paidAmountMismatch;
+      }
+    }
+
     if (code == 'PGRST116') {
       return PurchaseFailureType.notFound;
     }
