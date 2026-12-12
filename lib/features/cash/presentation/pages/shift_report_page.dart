@@ -36,6 +36,8 @@ class ShiftReportPage extends ConsumerWidget {
     double diff,
     double cashIn, // ✅ Added
     double cardIn, // ✅ Added
+    double returnsOut,
+    double netCash,
   ) async {
     final ReceiptPaperSize? selectedSize = await showDialog<ReceiptPaperSize>(
       context: context,
@@ -74,6 +76,8 @@ class ShiftReportPage extends ConsumerWidget {
             ReportKpi(label: 'الافتتاحي', value: AppFormatters.money(shift.openingBalance)),
             ReportKpi(label: 'إجمالي النقدي', value: AppFormatters.money(cashIn)), // ✅ Added
             ReportKpi(label: 'إجمالي البطاقة', value: AppFormatters.money(cardIn)), // ✅ Added
+            ReportKpi(label: 'مرتجعات وإلغاءات', value: AppFormatters.money(returnsOut)),
+            ReportKpi(label: 'صافي النقدي', value: AppFormatters.money(netCash), emphasized: true),
             ReportKpi(label: 'المتوقع', value: AppFormatters.money(expected)),
             ReportKpi(label: 'الفعلي', value: AppFormatters.money(actual)),
             ReportKpi(label: 'الفرق', value: AppFormatters.money(diff), emphasized: true),
@@ -167,15 +171,33 @@ class ShiftReportPage extends ConsumerWidget {
           double totalOut = 0;
           double cashIn = 0; // ✅ Added
           double cardIn = 0; // ✅ Added
+          // الدرج بيتحاسب على النقد بس: حركة بطاقة أو محفظة مش بتزوّد أو
+          // تنقص الكاش اللي الكاشير بيعدّه، وكانت بتعمل عجز وهمي.
           for (final tx in transactions) {
+            final bool isCash = tx.accountType == CashAccountType.cash;
             if (tx.direction == CashDirection.inFlow) {
-              totalIn += tx.amount;
-              if (tx.accountType == CashAccountType.cash) cashIn += tx.amount; // ✅ Added
-              if (tx.accountType == CashAccountType.card) cardIn += tx.amount; // ✅ Added
-            } else {
+              if (isCash) {
+                totalIn += tx.amount;
+                cashIn += tx.amount;
+              } else if (tx.accountType == CashAccountType.card) {
+                cardIn += tx.amount;
+              }
+            } else if (isCash) {
               totalOut += tx.amount;
             }
           }
+          // المرتجعات والإلغاءات = الحركات اللي هي عكس حركة (reversal) أو
+          // مصدرها مرتجع. بتتخصم من صافي النقدي عشان الرقم يطابق الخزنة.
+          double returnsOut = 0;
+          for (final tx in transactions) {
+            final bool isReversal = (tx.notes?.trim() ?? '').startsWith('عكس الحركة');
+            if (tx.direction == CashDirection.outFlow &&
+                (isReversal || tx.sourceType == 'sale_return')) {
+              returnsOut += tx.amount;
+            }
+          }
+          final double netCash = cashIn - returnsOut;
+
           final expected = shift.openingBalance + totalIn - totalOut;
           final actual = shift.actualClosingBalance ?? 0;
           final diff = actual - expected;
@@ -193,7 +215,9 @@ class ShiftReportPage extends ConsumerWidget {
                 diff: diff,
                 cashIn: cashIn, // ✅ Added
                 cardIn: cardIn, // ✅ Added
-                onPrint: () => _printReport(context, ref, shift, transactions, cashierName, expected, actual, diff, cashIn, cardIn),
+                returnsOut: returnsOut,
+                netCash: netCash,
+                onPrint: () => _printReport(context, ref, shift, transactions, cashierName, expected, actual, diff, cashIn, cardIn, returnsOut, netCash),
               ),
               const SizedBox(height: 16),
               Text('تفاصيل الحركات (${transactions.length})', style: Theme.of(context).textTheme.titleMedium),
@@ -229,6 +253,8 @@ class _SummaryCard extends StatelessWidget {
     required this.onPrint,
     required this.cashIn, // ✅ Added
     required this.cardIn, // ✅ Added
+    required this.returnsOut,
+    required this.netCash,
   });
 
   final Shift shift;
@@ -239,6 +265,8 @@ class _SummaryCard extends StatelessWidget {
   final VoidCallback onPrint;
   final double cashIn; // ✅ Added
   final double cardIn; // ✅ Added
+  final double returnsOut;
+  final double netCash;
 
   @override
   Widget build(BuildContext context) {
@@ -260,6 +288,8 @@ class _SummaryCard extends StatelessWidget {
             _row('الرصيد الافتتاحي', AppFormatters.money(shift.openingBalance)),
             _row('إجمالي النقدي', AppFormatters.money(cashIn), color: Colors.green), // ✅ Added
             _row('إجمالي البطاقة', AppFormatters.money(cardIn), color: Colors.blue), // ✅ Added
+            _row('مرتجعات وإلغاءات', AppFormatters.money(returnsOut), color: Colors.red),
+            _row('صافي النقدي', AppFormatters.money(netCash), isBold: true),
             const Divider(),
             _row('المتوقع', AppFormatters.money(expected)),
             _row('الفعلي', AppFormatters.money(actual)),
