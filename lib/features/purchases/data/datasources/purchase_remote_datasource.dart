@@ -99,6 +99,26 @@ class PurchaseRemoteDataSource {
 
     final String? createdBy = client.auth.currentUser?.id;
 
+    // A paid purchase goes through one database function so the invoice, its
+    // items, the supplier payment and the cash movement are one transaction:
+    // if the cash shift guard refuses the payment, nothing is written at all.
+    if (paidAmount > 0) {
+      return _createPaidPurchase(
+        client: client,
+        companyId: companyId,
+        branchId: branchId,
+        supplierId: supplierId,
+        purchaseDate: purchaseDate,
+        items: items,
+        invoiceNumber: invoiceNumber,
+        discount: discount,
+        taxAmount: taxAmount,
+        paidAmount: paidAmount,
+        paymentMethod: paymentMethod,
+        notes: notes,
+      );
+    }
+
     final String effectiveInvoiceNumber =
         await _resolveInvoiceNumber(client, companyId, invoiceNumber);
 
@@ -355,6 +375,68 @@ class PurchaseRemoteDataSource {
         .update(<String, dynamic>{'status': 'cancelled'})
         .eq('id', purchaseId)
         .select()
+        .single();
+
+    return PurchaseModel.fromMap(row);
+  }
+
+  /// Creates a paid purchase through `create_purchase_with_payment`, which
+  /// writes the header, items, payment and cash movement in one transaction
+  /// and confirms the invoice.
+  Future<PurchaseModel> _createPaidPurchase({
+    required SupabaseClient client,
+    required String companyId,
+    required String branchId,
+    required String supplierId,
+    required DateTime purchaseDate,
+    required List<PurchaseItemDraft> items,
+    String? invoiceNumber,
+    required double discount,
+    required double taxAmount,
+    required double paidAmount,
+    required String paymentMethod,
+    String? notes,
+  }) async {
+    final dynamic id = await client.rpc(
+      'create_purchase_with_payment',
+      params: <String, dynamic>{
+        'p_company_id': companyId,
+        'p_branch_id': branchId,
+        'p_supplier_id': supplierId,
+        'p_purchase_date': _formatDate(purchaseDate),
+        'p_items': <Map<String, dynamic>>[
+          for (final PurchaseItemDraft item in items)
+            <String, dynamic>{
+              'product_id': item.productId,
+              'unit_id': item.unitId,
+              'quantity': item.quantity,
+              'unit_cost': item.unitCost,
+              if (item.notes != null && item.notes!.trim().isNotEmpty)
+                'notes': item.notes!.trim(),
+            },
+        ],
+        'p_discount': discount,
+        'p_tax_amount': taxAmount,
+        'p_paid_amount': paidAmount,
+        'p_payment_method': paymentMethod,
+        if (notes != null && notes.trim().isNotEmpty) 'p_notes': notes.trim(),
+        if (invoiceNumber != null && invoiceNumber.trim().isNotEmpty)
+          'p_invoice_number': invoiceNumber.trim(),
+      },
+    );
+
+    final String? purchaseId = id is String ? id : null;
+    if (purchaseId == null || purchaseId.isEmpty) {
+      throw const PurchaseException(
+        type: PurchaseFailureType.invalidResponse,
+        cause: 'create_purchase_with_payment returned no purchase id.',
+      );
+    }
+
+    final Map<String, dynamic> row = await client
+        .from('purchases')
+        .select()
+        .eq('id', purchaseId)
         .single();
 
     return PurchaseModel.fromMap(row);
