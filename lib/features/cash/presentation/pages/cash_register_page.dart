@@ -381,9 +381,13 @@ class _TransactionTile extends StatelessWidget {
     // بتكتب «عكس الحركة» على بعض الحركات، وفيه حركات إلغاء قديمة من غير
     // النص ده. الإشارة اللي مابتغلطش هي الاتجاه: البيع بيطلع فلوس من الدرج
     // (out)، وعكسه بيرجّعها (in). نفس الكلام لمرتجع البيع.
-    final bool isReversal = notes.startsWith('عكس الحركة') ||
-        ((tx.sourceType == 'sale' || tx.sourceType == 'sale_return') &&
-            tx.direction == CashDirection.inFlow);
+    // البيع النقدي بيطلع `in` (الفلوس داخلة الدرج)، وإلغاؤه بيطلع `out`.
+    // مرتجع البيع العادي `out` (فلوس خارجة للعميل)، وإلغاء المرتجع `in`.
+    final bool isReversal = switch (tx.sourceType) {
+      'sale' => tx.direction == CashDirection.outFlow,
+      'sale_return' => tx.direction == CashDirection.inFlow,
+      _ => notes.startsWith('عكس الحركة'),
+    };
     if (isReversal) {
       if (tx.sourceType == 'sale') {
         return 'استرداد نقدي — إلغاء فاتورة';
