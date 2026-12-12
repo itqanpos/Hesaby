@@ -226,6 +226,18 @@ abstract final class DataInvalidation {
     }
   }
 
+  /// نفس [_afterCashMovement] لكن من notifier (بيمسك `Ref` مش `WidgetRef`).
+  ///
+  /// الحركة النقدية اليدوية كانت بتعمل invalidate لـ`cashOverviewProvider`
+  /// بس، فتقرير الخزنة (`cashReportsProvider`) يفضل بأرقامه القديمة لحد ما
+  /// الشاشة تتقفل وتتفتح. الاختبار الحي هو اللي كشفها: الخزنة 742→747
+  /// والتقرير واقف على 742.
+  static void afterCashMovementFromNotifier(Ref ref) {
+    for (final ProviderOrFamily provider in _cashProviders) {
+      ref.invalidate(provider);
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Expenses / payroll
   // ---------------------------------------------------------------------------

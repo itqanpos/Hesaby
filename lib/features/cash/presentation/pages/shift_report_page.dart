@@ -21,9 +21,28 @@ import '../providers/cash_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
 
-class ShiftReportPage extends ConsumerWidget {
+class ShiftReportPage extends ConsumerStatefulWidget {
   const ShiftReportPage({super.key, required this.shiftId});
   final String shiftId;
+
+  @override
+  ConsumerState<ShiftReportPage> createState() => _ShiftReportPageState();
+}
+
+class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
+  @override
+  void initState() {
+    super.initState();
+    // الوردية ممكن تكون اتقفلت والحركات اتكتبت بعد ما الشاشة اتفتحت قبل كده.
+    // من غير إعادة الجلب هنا، «تفاصيل الحركات» بتفضل على المجموعة القديمة
+    // بينما «المتوقع» بييجي مخزّن من صف الوردية — فالرقمين بيختلفوا في نفس
+    // المستند.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(shiftByIdProvider(widget.shiftId));
+      ref.invalidate(shiftTransactionsProvider(widget.shiftId));
+    });
+  }
 
   Future<void> _printReport(
     BuildContext context,
@@ -197,18 +216,18 @@ class ShiftReportPage extends ConsumerWidget {
       };
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final shiftAsync = ref.watch(shiftByIdProvider(shiftId));
-    final txAsync = ref.watch(shiftTransactionsProvider(shiftId));
+  Widget build(BuildContext context) {
+    final shiftAsync = ref.watch(shiftByIdProvider(widget.shiftId));
+    final txAsync = ref.watch(shiftTransactionsProvider(widget.shiftId));
     final memberAsync = ref.watch(currentMemberProvider);
 
     return AppShell(
       appBar: AppBar(title: const Text('تقرير الوردية')),
       body: PullToRefresh(
         onRefresh: () async {
-          ref.invalidate(shiftByIdProvider(shiftId));
-          ref.invalidate(shiftTransactionsProvider(shiftId));
-          await ref.read(shiftTransactionsProvider(shiftId).future);
+          ref.invalidate(shiftByIdProvider(widget.shiftId));
+          ref.invalidate(shiftTransactionsProvider(widget.shiftId));
+          await ref.read(shiftTransactionsProvider(widget.shiftId).future);
         },
         child: shiftAsync.when(
         loading: () => const AppLoader(),

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 
-import '../../../cash/presentation/providers/cash_providers.dart';
+
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/employee_payroll_remote_datasource.dart';
@@ -205,8 +205,7 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
     if (paidAt != null) {
       // Trigger posted a cash movement AND reduced the employee's open
       // advances (by `advancesDeducted`).
-      ref.invalidate(cashOverviewProvider);
-      ref.invalidate(cashTransactionsProvider);
+      DataInvalidation.afterCashMovementFromNotifier(ref);
       ref.invalidate(advancesProvider);
     }
     await refresh();
@@ -250,8 +249,7 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
               paidAt: paidAt,
             );
     // Trigger posted a cash movement AND reduced advances.
-    ref.invalidate(cashOverviewProvider);
-    ref.invalidate(cashTransactionsProvider);
+    DataInvalidation.afterCashMovementFromNotifier(ref);
     ref.invalidate(advancesProvider);
     await refresh();
     return updated;
