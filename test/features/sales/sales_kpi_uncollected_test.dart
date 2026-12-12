@@ -127,11 +127,49 @@ void main() {
       ),
     );
 
-    expect(find.text('—'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(3));
     expect(find.textContaining('تعذّر تحميل الإجمالي'), findsOneWidget);
 
-    await tester.tap(find.text('—'));
+    await tester.tap(find.textContaining('تعذّر تحميل الإجمالي').first);
     await tester.pump();
     expect(retries, 1);
+  });
+
+  testWidgets('the day and month cards come from the server too',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          sales: <Sale>[_sale(id: 's1', total: 4219.25, paid: 0)],
+          serverDayMonth: const AsyncData<SalesDayMonthTotals?>(
+            SalesDayMonthTotals(
+              todayTotal: 265.0,
+              todayCount: 7,
+              monthTotal: 1035.0,
+              monthCount: 26,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(AppFormatters.money(265.0)), findsOneWidget);
+    expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
+    expect(find.text(AppFormatters.money(4219.25)), findsNothing);
+  });
+
+  testWidgets('with no server answer the cards say so instead of guessing',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          sales: <Sale>[_sale(id: 's1', total: 4219.25, paid: 0)],
+        ),
+      ),
+    );
+
+    // اليوم + هذا الشهر + غير محصل = three gaps, and no invented number.
+    expect(find.text('—'), findsNWidgets(3));
+    expect(find.text(AppFormatters.money(4219.25)), findsNothing);
   });
 }

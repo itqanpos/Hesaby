@@ -29,6 +29,7 @@ class SalesKpiRow extends StatelessWidget {
     this.serverUncollected,
     this.onRetryUncollected,
     this.serverDayMonth,
+    this.onRetryDayMonth,
     this.periodLabel,
   });
 
@@ -42,9 +43,13 @@ class SalesKpiRow extends StatelessWidget {
   /// Invalidate the «غير محصل» RPC, used by the card's retry.
   final VoidCallback? onRetryUncollected;
 
-  /// Server-side «اليوم» and «هذا الشهر». Null while the RPC is unavailable,
-  /// in which case both cards fall back to the loaded list.
-  final SalesDayMonthTotals? serverDayMonth;
+  /// Server-side «اليوم» and «هذا الشهر». Same rule as «غير محصل»: no local
+  /// fallback. A number summed from the loaded page is not a total, so the
+  /// cards show an explicit gap instead.
+  final AsyncValue<SalesDayMonthTotals?>? serverDayMonth;
+
+  /// Invalidate the «اليوم»/«هذا الشهر» RPC, used by the cards' retry.
+  final VoidCallback? onRetryDayMonth;
 
   /// The period the «غير محصل» card covers, e.g. «كل الفترات» or
   /// «01/12/2026 - 12/12/2026». Shown on the card so the number is never read
@@ -54,10 +59,28 @@ class SalesKpiRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final _KpiData data = _KpiData.from(sales);
-    final double todayTotal = serverDayMonth?.todayTotal ?? data.todayTotal;
-    final int todayCount = serverDayMonth?.todayCount ?? data.todayCount;
-    final double monthTotal = serverDayMonth?.monthTotal ?? data.monthTotal;
-    final int monthCount = serverDayMonth?.monthCount ?? data.monthCount;
+    final SalesDayMonthTotals? dayMonth = serverDayMonth?.valueOrNull;
+    final bool dayMonthFailed = serverDayMonth?.hasError ?? false;
+    final String todayValue;
+    final String todaySubtitle;
+    final String monthValue;
+    final String monthSubtitle;
+    if (dayMonthFailed) {
+      todayValue = '—';
+      todaySubtitle = 'تعذّر التحميل — اضغط للتحديث';
+      monthValue = '—';
+      monthSubtitle = 'تعذّر التحميل — اضغط للتحديث';
+    } else if (dayMonth == null) {
+      todayValue = '—';
+      todaySubtitle = 'جارٍ التحميل…';
+      monthValue = '—';
+      monthSubtitle = 'جارٍ التحميل…';
+    } else {
+      todayValue = AppFormatters.money(dayMonth.todayTotal);
+      todaySubtitle = '${AppFormatters.integer(dayMonth.todayCount)} فاتورة';
+      monthValue = AppFormatters.money(dayMonth.monthTotal);
+      monthSubtitle = '${AppFormatters.integer(dayMonth.monthCount)} فاتورة';
+    }
     final SalesUncollectedTotals? uncollected = serverUncollected?.valueOrNull;
     final bool uncollectedFailed = serverUncollected?.hasError ?? false;
     final String uncollectedValue;
@@ -80,22 +103,30 @@ class SalesKpiRow extends StatelessWidget {
         Row(
           children: <Widget>[
             Expanded(
-              child: _KpiCard(
-                icon: Icons.today_outlined,
-                iconColor: const Color(0xFF0F7B6C),
-                label: 'اليوم',
-                value: AppFormatters.money(todayTotal),
-                subtitle: '${AppFormatters.integer(todayCount)} فاتورة',
+              child: GestureDetector(
+                onTap: dayMonthFailed ? onRetryDayMonth : null,
+                child: _KpiCard(
+                  icon: Icons.today_outlined,
+                  iconColor: const Color(0xFF0F7B6C),
+                  label: 'اليوم',
+                  value: todayValue,
+                  subtitle: todaySubtitle,
+                  emphasize: (dayMonth?.todayTotal ?? 0) > 0,
+                ),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: _KpiCard(
-                icon: Icons.calendar_month_outlined,
-                iconColor: const Color(0xFF0288D1),
-                label: 'هذا الشهر',
-                value: AppFormatters.money(monthTotal),
-                subtitle: '${AppFormatters.integer(monthCount)} فاتورة',
+              child: GestureDetector(
+                onTap: dayMonthFailed ? onRetryDayMonth : null,
+                child: _KpiCard(
+                  icon: Icons.calendar_month_outlined,
+                  iconColor: const Color(0xFF0288D1),
+                  label: 'هذا الشهر',
+                  value: monthValue,
+                  subtitle: monthSubtitle,
+                  emphasize: (dayMonth?.monthTotal ?? 0) > 0,
+                ),
               ),
             ),
           ],
@@ -146,41 +177,18 @@ class SalesKpiRow extends StatelessWidget {
 
 class _KpiData {
   const _KpiData({
-    required this.todayCount,
-    required this.todayTotal,
-    required this.monthCount,
-    required this.monthTotal,
     required this.cancelledThisMonthCount,
   });
 
   factory _KpiData.from(List<Sale> sales) {
     final DateTime now = DateTime.now();
 
-    int todayCount = 0;
-    double todayTotal = 0;
-    int monthCount = 0;
-    double monthTotal = 0;
     int cancelledThisMonth = 0;
 
     for (final Sale sale in sales) {
       final DateTime local = sale.saleDate.toLocal();
-      final bool isSameDay = local.year == now.year &&
-          local.month == now.month &&
-          local.day == now.day;
       final bool isSameMonth =
           local.year == now.year && local.month == now.month;
-
-      // --- Confirmed sales feed the "today" / "month" totals ---
-      if (sale.isConfirmed) {
-        if (isSameDay) {
-          todayCount++;
-          todayTotal += sale.total;
-        }
-        if (isSameMonth) {
-          monthCount++;
-          monthTotal += sale.total;
-        }
-      }
 
       // --- Cancelled count for the current month ---
       if (sale.isCancelled && isSameMonth) {
@@ -189,18 +197,10 @@ class _KpiData {
     }
 
     return _KpiData(
-      todayCount: todayCount,
-      todayTotal: todayTotal,
-      monthCount: monthCount,
-      monthTotal: monthTotal,
       cancelledThisMonthCount: cancelledThisMonth,
     );
   }
 
-  final int todayCount;
-  final double todayTotal;
-  final int monthCount;
-  final double monthTotal;
   final int cancelledThisMonthCount;
 }
 

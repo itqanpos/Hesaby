@@ -322,16 +322,22 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 child: SalesKpiRow(
                   sales: realSales,
                   periodLabel: _periodLabel(),
-                  serverDayMonth: ref
-                      .watch(
-                        salesDayMonthTotalsProvider(
-                          SalesDayMonthArgs(
-                            companyId: contextState.currentCompany?.id ?? '',
-                            branchId: branchId,
-                          ),
-                        ),
-                      )
-                      .valueOrNull,
+                  serverDayMonth: ref.watch(
+                    salesDayMonthTotalsProvider(
+                      SalesDayMonthArgs(
+                        companyId: contextState.currentCompany?.id ?? '',
+                        branchId: branchId,
+                      ),
+                    ),
+                  ),
+                  onRetryDayMonth: () => ref.invalidate(
+                    salesDayMonthTotalsProvider(
+                      SalesDayMonthArgs(
+                        companyId: contextState.currentCompany?.id ?? '',
+                        branchId: branchId,
+                      ),
+                    ),
+                  ),
                   serverUncollected: ref.watch(
                     salesUncollectedTotalsProvider(
                       SalesUncollectedArgs(

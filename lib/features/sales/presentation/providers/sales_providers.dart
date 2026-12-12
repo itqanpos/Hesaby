@@ -685,8 +685,10 @@ final AutoDisposeFutureProviderFamily<SalesDayMonthTotals?, SalesDayMonthArgs>
         monthCount: asInt(month['invoices']),
       );
     } on Object catch (error) {
+      // Not swallowed: the KPI cards show an explicit gap and a retry instead
+      // of a number summed from the loaded page.
       AppLogger.warning('dashboard_totals غير متاح لشاشة الفواتير: $error');
-      return null;
+      rethrow;
     }
   },
 );
