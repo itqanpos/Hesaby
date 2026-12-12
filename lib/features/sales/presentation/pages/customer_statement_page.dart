@@ -302,14 +302,14 @@ String _failureMessage(CustomerFailureType type) {
   }
 }
 
-/// A file-name-safe suffix for a statement: the last referenced invoice
-/// number when the statement has one, otherwise the customer id. Arabic
-/// customer names stay on the paper.
+/// A file-name-safe suffix for a statement: the customer's latin code first
+/// (that is what the shop knows the customer by), then the customer id. Never
+/// the Arabic name and never an invoice number — a statement covers many
+/// invoices, so naming it after one of them is misleading.
 String _statementFileSuffix(CustomerStatement statement) {
-  for (final CustomerStatementEntry entry in statement.entries.reversed) {
-    if (entry.hasReference) {
-      return '${FileNames.part(entry.reference)}-${FileNames.date(DateTime.now())}';
-    }
+  final String code = FileNames.part(statement.customer.code, fallback: '');
+  if (code.isNotEmpty) {
+    return '$code-${FileNames.date(DateTime.now())}';
   }
   final String id = statement.customer.id;
   final String shortId = id.length > 8 ? id.substring(0, 8) : id;
