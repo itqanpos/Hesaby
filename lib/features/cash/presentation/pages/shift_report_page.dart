@@ -272,7 +272,10 @@ class ShiftReportPage extends ConsumerWidget {
               else
                 for (final tx in transactions)
                   ListTile(
-                    title: Text(tx.categoryName ?? _sourceLabel(tx.sourceType)),
+                    // نفس دالة الـPDF. قبل كده الشاشة كانت بتقرأ categoryName
+                    // مباشرة، فسطر الإلغاء كان بيطلع «بيع نقدي» في الشاشة
+                    // بينما الـPDF والشاشة التانية بيقولوا استرداد.
+                    title: Text(_movementLabel(tx)),
                     subtitle: Text('${tx.accountName} · ${AppFormatters.time(tx.transactionDate)}'),
                     trailing: Text(
                       '${tx.direction == CashDirection.inFlow ? '+' : '-'}${AppFormatters.money(tx.amount)}',
