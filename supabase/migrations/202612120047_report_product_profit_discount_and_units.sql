@@ -82,10 +82,15 @@ begin
                and (v_to_date is null or s.sale_date <= v_to_date)
              )
              or exists (
+               -- الفلتر على مستوى **الفاتورة** مش السطر: لو فاتورة برّه
+               -- الفترة عليها مرتجع في الفترة على سطر واحد، لازم كل سطورها
+               -- تدخل مع بعض. وإلا الـwindow بتجمع سطر واحد بس، ونصيب
+               -- السطر من الخصم يطلع أكبر من الحقيقي.
                select 1
                  from public.sale_return_items r2
                  join public.sale_returns sr2 on sr2.id = r2.return_id
-                where r2.sale_item_id = i.id
+                 join public.sale_items i2 on i2.id = r2.sale_item_id
+                where i2.sale_id = s.id
                   and sr2.company_id = p_company_id
                   and sr2.status = 'confirmed'
                   and (v_from_date is null or sr2.return_date >= v_from_date)
