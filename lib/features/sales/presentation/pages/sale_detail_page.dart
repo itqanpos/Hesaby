@@ -45,16 +45,35 @@ Sale? resolveDisplayedSale({
   return null;
 }
 
-class SaleDetailPage extends ConsumerStatefulWidget {
+class SaleDetailPage extends StatelessWidget {
   const SaleDetailPage({super.key, required this.saleId});
 
   final String saleId;
 
   @override
-  ConsumerState<SaleDetailPage> createState() => _SaleDetailPageState();
+  Widget build(BuildContext context) => SaleDetailContent(saleId: saleId);
 }
 
-class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
+/// The invoice body on its own, so the desktop sales screen can show it in the
+/// side panel next to the list while the phone keeps the full page.
+class SaleDetailContent extends ConsumerStatefulWidget {
+  const SaleDetailContent({
+    super.key,
+    required this.saleId,
+    this.embedded = false,
+  });
+
+  final String saleId;
+
+  /// When true the content is drawn inside the desktop panel: no shell, no
+  /// app bar — a compact header with the same actions instead.
+  final bool embedded;
+
+  @override
+  ConsumerState<SaleDetailContent> createState() => _SaleDetailContentState();
+}
+
+class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
   bool _isActing = false;
   bool _isPrinting = false;
   bool _isSharing = false;
@@ -99,15 +118,11 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
         unitsAsync.error;
 
     if (anyLoading) {
-      return AppShell(
-        appBar: AppBar(title: Text(L10n.current.invoiceDetails)),
-        body: const AppLoader(),
-      );
+      return _frame(body: const AppLoader());
     }
 
     if (firstError != null) {
-      return AppShell(
-        appBar: AppBar(title: Text(L10n.current.invoiceDetails)),
+      return _frame(
         body: AppErrorView(
           title: L10n.current.couldNotLoadTheInvoice,
           message: _errorMessage(firstError),
@@ -135,8 +150,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     );
 
     if (sale == null) {
-      return AppShell(
-        appBar: AppBar(title: Text(L10n.current.invoiceDetails)),
+      return _frame(
         body: AppErrorView(
           title: L10n.current.theInvoiceDoesNotExist2,
           message: L10n.current.itMayHaveBeenDeletedOrYouDoNotHaveAccessToIt,
@@ -164,14 +178,11 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
       for (final Unit unit in units) unit.id: unit.name,
     };
 
-    return AppShell(
-      appBar: AppBar(
-        title: Text(
-          (sale.invoiceNumber != null && sale.invoiceNumber!.isNotEmpty)
-              ? sale.invoiceNumber!
-              : L10n.current.invoiceDetails,
-        ),
-        actions: <Widget>[
+    return _frame(
+      title: (sale.invoiceNumber != null && sale.invoiceNumber!.isNotEmpty)
+          ? sale.invoiceNumber!
+          : L10n.current.invoiceDetails,
+      actions: <Widget>[
           if (sale.isConfirmed)
             IconButton(
               tooltip: L10n.current.createAReturn,
@@ -224,8 +235,7 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
                       unitNames,
                     ),
           ),
-        ],
-      ),
+      ],
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(salesProvider);
@@ -273,6 +283,52 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
         ],
       ),
       ),
+    );
+  }
+
+  /// Full page on phones, a panel header + body when embedded on desktop.
+  Widget _frame({
+    required Widget body,
+    String? title,
+    List<Widget> actions = const <Widget>[],
+  }) {
+    if (widget.embedded) {
+      final ThemeData theme = Theme.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7FAF9),
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+                ),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                Text(
+                  title ?? L10n.current.invoiceDetails,
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const Spacer(),
+                ...actions,
+              ],
+            ),
+          ),
+          Expanded(child: body),
+        ],
+      );
+    }
+    return AppShell(
+      appBar: AppBar(
+        title: Text(title ?? L10n.current.invoiceDetails),
+        actions: actions,
+      ),
+      body: body,
     );
   }
 

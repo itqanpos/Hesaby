@@ -1,0 +1,259 @@
+// lib/features/pos/presentation/services/pos_product_add_flow.dart
+//
+// Adding a product to the POS cart from a list row. The phone layout and the
+// desktop catalogue share this flow so a tap behaves the same on both: the
+// stock check, the duplicate-line confirmation, the unit sheet and the error
+// messages all live here.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../l10n/app_localizations.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../inventory/presentation/providers/inventory_providers.dart';
+import '../../../products/domain/entities/product.dart';
+import '../../../products/domain/entities/product_unit.dart';
+import '../../../products/domain/entities/unit.dart';
+import '../../../products/presentation/providers/product_providers.dart';
+import '../../../products/presentation/providers/unit_providers.dart';
+import '../../domain/entities/pos_cart_line.dart';
+import '../dialogs/pos_duplicate_line_dialog.dart';
+import '../dialogs/pos_unit_quick_add_sheet.dart';
+import '../state/pos_providers.dart';
+
+/// Adds [product] to the cart, or opens the unit sheet when the product has
+/// more than one selling unit.
+Future<void> posAddProductFlow(
+  BuildContext context,
+  WidgetRef ref,
+  Product product,
+) async {
+  List<ProductUnit> extras;
+  try {
+    extras = await ref.read(productUnitsProvider(product.id).future);
+  } on Object {
+    if (!context.mounted) return;
+    await _openUnitSheet(context, ref, product);
+    return;
+  }
+  if (!context.mounted) return;
+
+  if (extras.isEmpty) {
+    await _addDirectly(context, ref, product);
+  } else {
+    await _openUnitSheet(context, ref, product);
+  }
+}
+
+Future<void> _addDirectly(
+  BuildContext context,
+  WidgetRef ref,
+  Product product,
+) async {
+  final double? stock = await posStockFor(ref, product.id);
+  if (!context.mounted) return;
+
+  final PosCartLine? existing = findExistingCartLine(
+    ref.read(posCartProvider),
+    product.id,
+    product.defaultUnitId,
+  );
+
+  if (stock != null) {
+    final double currentQty = existing?.quantity ?? 0;
+    final double newQty = currentQty + 1;
+    if (newQty > stock) {
+      posShowMessage(
+        context,
+        stock <= 0
+            ? L10n.current.noStockLeftFor(product.name)
+            : L10n.current.onlyAvailableAndYouAlreadyHaveInTheCart(
+                product.name,
+                posFormatQuantity(stock),
+                posFormatQuantity(currentQty),
+              ),
+        isError: true,
+      );
+      return;
+    }
+  }
+
+  if (existing != null) {
+    final bool confirmed = await confirmIncreaseExistingLine(
+      context,
+      productName: product.name,
+      currentQuantity: existing.quantity,
+    );
+    if (!context.mounted || !confirmed) return;
+  }
+
+  final PosQuickAddResult result = posQuickAddProduct(
+    ref,
+    product,
+    availableStock: stock,
+  );
+  if (!context.mounted) return;
+  switch (result) {
+    case PosQuickAddResult.success:
+      ref.read(posSearchProvider.notifier).clear();
+    case PosQuickAddResult.noBranch:
+      posShowMessage(context, L10n.current.chooseTheBranchBeforeAddingProducts,
+          isError: true);
+    case PosQuickAddResult.unitsNotLoaded:
+      posShowMessage(context, L10n.current.theUnitsAreStillLoadingTryAgain,
+          isError: true);
+    case PosQuickAddResult.noDefaultUnit:
+      posShowMessage(
+          context, L10n.current.couldNotWorkOutTheDefaultUnitForThisProduct,
+          isError: true);
+    case PosQuickAddResult.rejected:
+      if (stock != null) {
+        posShowMessage(
+          context,
+          stock <= 0
+              ? L10n.current.noStockLeftFor(product.name)
+              : L10n.current.onlyAvailable(product.name, posFormatQuantity(stock)),
+          isError: true,
+        );
+      } else {
+        posShowMessage(
+          context,
+          L10n.current.couldNotAddTheQuantityMayNotBeEnoughOrThePriceIs(
+            product.name,
+          ),
+          isError: true,
+        );
+      }
+  }
+}
+
+Future<void> _openUnitSheet(
+  BuildContext context,
+  WidgetRef ref,
+  Product product,
+) async {
+  final bool? added = await showPosUnitQuickAddSheet(
+    context: context,
+    product: product,
+  );
+  if (added == true) {
+    ref.read(posSearchProvider.notifier).clear();
+  }
+}
+
+/// Snack bar used by the add flow.
+void posShowMessage(
+  BuildContext context,
+  String message, {
+  bool isError = false,
+}) {
+  if (!context.mounted) return;
+  final ThemeData theme = Theme.of(context);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: isError ? TextStyle(color: theme.colorScheme.onError) : null,
+        ),
+        backgroundColor: isError ? theme.colorScheme.error : null,
+        duration: Duration(seconds: isError ? 5 : 3),
+      ),
+    );
+}
+
+/// Stock on hand for [productId] in the current branch, or null when the
+/// balance could not be read (unknown is not the same as zero).
+Future<double?> posStockFor(WidgetRef ref, String productId) async {
+  try {
+    final String? branchId = ref.read(
+      companyContextProvider.select(
+        (CompanyContextState s) => s.currentBranch?.id,
+      ),
+    );
+    if (branchId == null) return null;
+
+    final List<dynamic> balances =
+        await ref.read(inventoryBalancesProvider(branchId).future);
+    for (final dynamic b in balances) {
+      try {
+        final String? pid = b.productId as String?;
+        if (pid == productId) {
+          final dynamic qty = b.quantityOnHand;
+          if (qty is num) return qty.toDouble();
+          if (qty is String) return double.tryParse(qty);
+          return null;
+        }
+      } on Object {
+        continue;
+      }
+    }
+    return 0;
+  } on Object {
+    return null;
+  }
+}
+
+String posFormatQuantity(double value) {
+  if (value == value.roundToDouble()) {
+    return value.toInt().toString();
+  }
+  return value.toStringAsFixed(2);
+}
+
+// ============================================================================
+// Public quick-add helper
+// ============================================================================
+
+PosQuickAddResult posQuickAddProduct(
+  WidgetRef ref,
+  Product product, {
+  double? availableStock,
+}) {
+  final CompanyContextState state = ref.read(companyContextProvider);
+  final String? branchId = state.currentBranch?.id;
+  if (branchId == null) return PosQuickAddResult.noBranch;
+
+  final AsyncValue<List<Unit>> unitsAsync = ref.read(unitsProvider);
+  final List<Unit>? units = unitsAsync.valueOrNull;
+  if (units == null) return PosQuickAddResult.unitsNotLoaded;
+
+  String? unitName;
+  for (final Unit unit in units) {
+    if (unit.id == product.defaultUnitId) {
+      unitName = unit.name;
+      break;
+    }
+  }
+  if (unitName == null) return PosQuickAddResult.noDefaultUnit;
+
+  final bool added = ref.read(posCartProvider.notifier).addLine(
+        productId: product.id,
+        productName: product.name,
+        unitId: product.defaultUnitId,
+        unitName: unitName,
+        conversionFactor: 1,
+        quantity: 1,
+        unitPrice: product.sellingPrice,
+        minSellingPrice: product.minSellingPrice,
+        maxSellingPrice: product.maxSellingPrice,
+        availableStock: availableStock,
+      );
+
+  if (added) {
+    ref.read(focusedCartLineProvider.notifier).state =
+        '${product.id}::${product.defaultUnitId}';
+    return PosQuickAddResult.success;
+  }
+  return PosQuickAddResult.rejected;
+}
+
+enum PosQuickAddResult {
+  success,
+  noBranch,
+  unitsNotLoaded,
+  noDefaultUnit,
+  rejected,
+}

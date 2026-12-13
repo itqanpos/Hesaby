@@ -12,6 +12,7 @@ import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_focus_providers.dart';
 import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
+import '../widgets/pos_customer_bar.dart';
 import '../widgets/pos_header.dart';
 import 'pos_desktop_layout.dart';
 import 'pos_mobile_layout.dart';
@@ -22,6 +23,10 @@ import 'pos_tablet_layout.dart';
 /// Keyboard shortcuts (desktop / web):
 /// * **F2**  — focus the search field.
 /// * **F9**  — open the payment dialog (no-op on an empty cart).
+/// * **F3**  — pick the customer for the cart.
+/// * **F4**  — jump to the quantity box of the first cart line.
+/// * **F5**  — jump to the discount box.
+/// * **F6**  — jump to the price box of the first cart line.
 /// * **Esc** — clear the search query.
 class PosPage extends ConsumerWidget {
   const PosPage({super.key});
@@ -37,6 +42,14 @@ class PosPage extends ConsumerWidget {
               _focusSearch(ref),
           const SingleActivator(LogicalKeyboardKey.f9): () =>
               _handlePay(context, ref),
+          const SingleActivator(LogicalKeyboardKey.f3): () =>
+              showPosCustomerPicker(context, ref),
+          const SingleActivator(LogicalKeyboardKey.f4): () =>
+              _focusLineField(ref, quantity: true),
+          const SingleActivator(LogicalKeyboardKey.f5): () =>
+              ref.read(posDiscountFocusProvider).requestFocus(),
+          const SingleActivator(LogicalKeyboardKey.f6): () =>
+              _focusLineField(ref, quantity: false),
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               _clearSearch(ref),
         },
@@ -74,6 +87,19 @@ class PosPage extends ConsumerWidget {
 
   void _clearSearch(WidgetRef ref) {
     ref.read(posSearchProvider.notifier).clear();
+  }
+
+  /// F4/F6: put the caret in the quantity or the price box of the first cart
+  /// line. The tile listens for its own key and takes the focus.
+  void _focusLineField(WidgetRef ref, {required bool quantity}) {
+    final PosCart cart = ref.read(posCartProvider);
+    if (cart.isEmpty) return;
+    final String key = cart.lines.first.key;
+    if (quantity) {
+      ref.read(posQuantityFocusProvider.notifier).state = key;
+    } else {
+      ref.read(posPriceFocusProvider.notifier).state = key;
+    }
   }
 
   /// Opens the payment dialog when the cart is non-empty and the current

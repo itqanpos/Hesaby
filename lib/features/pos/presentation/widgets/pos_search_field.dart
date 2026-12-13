@@ -17,8 +17,8 @@ import '../services/mobile_scanner_service.dart';
 import '../state/pos_focus_providers.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
-import 'pos_results_list.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../services/pos_product_add_flow.dart';
 
 /// POS search field — the cashier's primary input.
 ///

@@ -2,6 +2,7 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/money.dart';
@@ -12,6 +13,7 @@ import '../../../products/domain/repositories/product_repository.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../domain/entities/pos_cart.dart';
+import '../dialogs/pos_payment_entry.dart' show PosPaymentMethod;
 import '../../domain/services/pos_tax_calculator.dart';
 import 'pos_cart_notifier.dart';
 import 'pos_search_notifier.dart';
@@ -32,6 +34,26 @@ final NotifierProvider<PosSearchNotifier, PosSearchState> posSearchProvider =
 /// القيمة هي `key` الخاص بالسطر (productId::unitId).
 final StateProvider<String?> focusedCartLineProvider =
     StateProvider<String?>((ref) => null);
+
+/// الدفع المختار مبدئيًا من لوحة السلة على الديسكتوب. نافذة الدفع تبدأ عليه،
+/// والافتراضي نقدي زي الأول.
+final StateProvider<String> posPreferredPaymentMethodProvider =
+    StateProvider<String>((ref) => PosPaymentMethod.cash);
+
+/// السطر اللي حقل الكمية بتاعه ياخد التركيز (F4 على الديسكتوب).
+final StateProvider<String?> posQuantityFocusProvider =
+    StateProvider<String?>((ref) => null);
+
+/// السطر اللي حقل السعر بتاعه ياخد التركيز (F6 على الديسكتوب).
+final StateProvider<String?> posPriceFocusProvider =
+    StateProvider<String?>((ref) => null);
+
+/// خانة الخصم في بلوك الإجماليات (F5 على الديسكتوب).
+final Provider<FocusNode> posDiscountFocusProvider = Provider<FocusNode>((ref) {
+  final FocusNode node = FocusNode(debugLabel: 'pos-discount');
+  ref.onDispose(node.dispose);
+  return node;
+});
 
 // ============================================================================
 // Search results — server-side

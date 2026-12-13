@@ -47,6 +47,7 @@ class PosTotalsBar extends ConsumerWidget {
             discount: totals.discount,
             maxAllowed: totals.subtotal,
             money: _money,
+            focusNode: ref.watch(posDiscountFocusProvider),
             onChanged: (double value) =>
                 ref.read(posCartProvider.notifier).setDiscount(value),
           ),
@@ -116,6 +117,7 @@ class _DiscountRow extends StatefulWidget {
     required this.maxAllowed,
     required this.money,
     required this.onChanged,
+    this.focusNode,
   });
 
   final double discount;
@@ -124,6 +126,9 @@ class _DiscountRow extends StatefulWidget {
   final double maxAllowed;
   final NumberFormat money;
   final ValueChanged<double> onChanged;
+
+  /// ييجي من الشاشة على الديسكتوب عشان F5 ينط على الخصم.
+  final FocusNode? focusNode;
 
   @override
   State<_DiscountRow> createState() => _DiscountRowState();
@@ -137,7 +142,7 @@ class _DiscountRowState extends State<_DiscountRow> {
   void initState() {
     super.initState();
     _controller = TextEditingController(text: _formatDiscount(widget.discount));
-    _focusNode = FocusNode();
+    _focusNode = widget.focusNode ?? FocusNode();
     _controller.addListener(_onTextChanged);
   }
 
@@ -153,7 +158,7 @@ class _DiscountRowState extends State<_DiscountRow> {
   void dispose() {
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
-    _focusNode.dispose();
+    if (widget.focusNode == null) _focusNode.dispose();
     super.dispose();
   }
 
