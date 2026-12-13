@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
@@ -606,11 +607,45 @@ class _ReturnPanel extends ConsumerWidget {
               const SizedBox(height: 8),
               if (saleReturn.cashRefundAmount > 0) _row('استرداد نقدي', DeskFormat.money(saleReturn.cashRefundAmount)),
               if (saleReturn.creditAmount > 0) _row('استرداد رصيد', DeskFormat.money(saleReturn.creditAmount)),
+              // المرتجع المسودة مالوش طريق للتأكيد من اللوحة، وكان لازم يتفتح
+              // الشيت القديم. الزر ده بيكمّل نفس اللي الشيت بيعمله.
+              if (saleReturn.status == ReturnStatus.draft) ...<Widget>[
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 32,
+                  child: FilledButton.icon(
+                    onPressed: () => _confirmDraft(context, ref),
+                    icon: const Icon(Icons.check_circle_outline, size: 16),
+                    label: const Text('تأكيد المرتجع', style: TextStyle(fontSize: 12)),
+                    style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ],
     );
+  }
+
+  Future<void> _confirmDraft(BuildContext context, WidgetRef ref) async {
+    final String? saleId = saleReturn.saleId;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    if (saleId == null) {
+      messenger.showSnackBar(const SnackBar(content: Text('المرتجع المستقل لا يحتاج تأكيدًا.')));
+      return;
+    }
+    try {
+      await ref.read(returnsProvider.notifier).confirmReturn(
+            returnId: saleReturn.id,
+            saleId: saleId,
+          );
+      // التأكيد بيكتب حركات مخزون وبيلمس رصيد العميل.
+      DataInvalidation.afterSale(ref);
+      messenger.showSnackBar(const SnackBar(content: Text('تم تأكيد المرتجع.')));
+    } on Object {
+      messenger.showSnackBar(const SnackBar(content: Text('تعذّر تأكيد المرتجع.')));
+    }
   }
 
   Widget _row(String label, String value) {

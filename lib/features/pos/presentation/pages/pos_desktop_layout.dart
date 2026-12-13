@@ -195,7 +195,7 @@ class _PosCatalogPanel extends ConsumerWidget {
                     ? GridView.builder(
                         padding: const EdgeInsets.all(8),
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 148,
+                          maxCrossAxisExtent: 116,
                           mainAxisExtent: 96,
                           mainAxisSpacing: 6,
                           crossAxisSpacing: 6,
