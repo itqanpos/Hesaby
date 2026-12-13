@@ -629,25 +629,21 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Clear old assets from "apk-latest"
+      - name: Recreate the "apk-latest" release
         # Only main publishes: a build from a branch must never replace the APK
         # people download.
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # The release keeps exactly one APK: the one this run uploads.
-          # Without this, every build leaves its APK behind and the release
-          # grows by one file per push to main.
+          # The release is deleted and published again by the next step, so it
+          # carries this build's date and is marked "Latest" on the releases
+          # page. Replacing only its asset left the release dated 2026-10-07 and
+          # marked pre-release, which kept the "Latest" badge on v1.0.3 (build 48,
+          # October) while the current APK sat in a release that looked stale.
           if gh release view apk-latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release view apk-latest --repo "$GITHUB_REPOSITORY" \
-              --json assets --jq '.assets[].name' |
-            while IFS= read -r asset; do
-              [ -n "$asset" ] || continue
-              echo "Removing old asset: $asset"
-              gh release delete-asset apk-latest "$asset" \
-                --repo "$GITHUB_REPOSITORY" --yes
-            done
+            echo "Deleting the previous apk-latest release (tag included)."
+            gh release delete apk-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           else
             echo "No apk-latest release yet."
           fi
@@ -669,4 +665,4 @@ jobs:
           files: build/apk/*.apk
           make_latest: true
           draft: false
-          prerelease: true
+          prerelease: false
