@@ -12,6 +12,33 @@ class ExpenseRemoteDataSource {
 
   bool get isAvailable => _client != null;
 
+  /// Reads the screen total from the database instead of adding up a page.
+  Future<Map<String, dynamic>> fetchExpensesTotals({
+    required String companyId,
+    String? branchId,
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? search,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    final Object? response = await client.rpc(
+      'expenses_totals',
+      params: <String, Object?>{
+        'p_company_id': companyId,
+        'p_branch_id': branchId,
+        'p_from': fromDate?.toIso8601String().split('T').first,
+        'p_to': toDate?.toIso8601String().split('T').first,
+        'p_search':
+            (search == null || search.trim().isEmpty) ? null : search.trim(),
+      },
+    );
+    if (response is List && response.isNotEmpty) {
+      return Map<String, dynamic>.from(response.first as Map);
+    }
+    if (response is Map) return Map<String, dynamic>.from(response);
+    return const <String, dynamic>{'expenses_count': 0, 'expenses_total': 0};
+  }
+
   Future<List<Map<String, dynamic>>> fetchExpenses({
     required String companyId,
     DateTime? fromDate,

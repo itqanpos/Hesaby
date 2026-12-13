@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -30,7 +29,7 @@ class ExpensesPage extends ConsumerStatefulWidget {
 
 class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   final TextEditingController _searchController = TextEditingController();
-  String _query = '';
+  String get _query => ref.watch(expenseSearchProvider);
 
   @override
   void dispose() {
@@ -145,8 +144,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         ),
         data: (List<Expense> all) {
           final List<Expense> filtered = _filter(all);
-          final double total =
-              Money.sum(all.map((Expense e) => e.amount)).toDouble();
+          final ExpensesTotals totals =
+              ref.watch(expensesTotalsProvider).valueOrNull ??
+                  ExpensesTotals.empty;
+          final bool searching = _query.trim().isNotEmpty;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -154,8 +155,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 12),
                 child: _KpiRow(
-                  count: all.length,
-                  total: total,
+                  count: totals.count,
+                  total: totals.total,
+                  filtered: searching,
                 ),
               ),
               AppTextField(
@@ -169,10 +171,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           _searchController.clear();
-                          setState(() => _query = '');
+                          ref.read(expenseSearchProvider.notifier).state = '';
                         },
                       ),
-                onChanged: (String v) => setState(() => _query = v),
+                onChanged: (String v) =>
+                    ref.read(expenseSearchProvider.notifier).state = v,
               ),
               const SizedBox(height: 8),
               Expanded(
@@ -222,10 +225,18 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 // ============================================================================
 
 class _KpiRow extends StatelessWidget {
-  const _KpiRow({required this.count, required this.total});
+  const _KpiRow({
+    required this.count,
+    required this.total,
+    required this.filtered,
+  });
 
   final int count;
   final double total;
+
+  /// True when the search box is narrowing the list: the label has to say the
+  /// figure describes those results, not every expense.
+  final bool filtered;
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +245,7 @@ class _KpiRow extends StatelessWidget {
         Expanded(
           child: _KpiCard(
             icon: Icons.receipt_long_outlined,
-            label: 'عدد المصروفات',
+            label: filtered ? 'عدد النتائج المفلترة' : 'عدد المصروفات',
             value: AppFormatters.integer(count),
             color: const Color(0xFF0288D1),
           ),
@@ -243,7 +254,7 @@ class _KpiRow extends StatelessWidget {
         Expanded(
           child: _KpiCard(
             icon: Icons.trending_down_outlined,
-            label: 'الإجمالي',
+            label: filtered ? 'إجمالي النتائج المفلترة' : 'الإجمالي',
             value: AppFormatters.money(total),
             color: const Color(0xFFC62828),
           ),
