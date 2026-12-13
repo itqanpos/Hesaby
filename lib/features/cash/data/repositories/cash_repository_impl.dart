@@ -170,13 +170,19 @@ class CashRepositoryImpl implements CashRepository {
         }
 
         final Object? count = m['movements_count'];
+        final String? sourceType = m['source_type'] as String?;
+        final bool isInflow = (m['direction'] as String?) == 'in';
         return CashReportBucket(
           isAccount: (m['bucket_kind'] as String?) == 'account',
           bucketId: m['bucket_id'] as String?,
           bucketName: m['bucket_name'] as String?,
-          sourceType: m['source_type'] as String?,
-          isReversal: m['is_reversal'] == true,
-          isInflow: (m['direction'] as String?) == 'in',
+          sourceType: sourceType,
+          isReversal: bucketIsReversal(
+            serverFlag: m['is_reversal'],
+            isInflow: isInflow,
+            sourceType: sourceType,
+          ),
+          isInflow: isInflow,
           total: read('total'),
           count: count is num ? count.toInt() : 0,
         );

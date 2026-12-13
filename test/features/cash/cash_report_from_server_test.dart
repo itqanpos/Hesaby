@@ -162,4 +162,26 @@ void main() {
     expect(labelForBucket(refund), 'استرداد نقدي — إلغاء فاتورة');
     expect(labelForBucket(categorised), 'كهرباء');
   });
+
+  test('a sale refund is a reversal even when the server omits the flag', () {
+    // النسخة المنفَّذة من cash_report_breakdown مش بترجّع is_reversal، فلازم
+    // الاسترداد يتعرف من الاتجاه بدل ما يتسمّى «بيع نقدي».
+    expect(
+      bucketIsReversal(serverFlag: null, isInflow: false, sourceType: 'sale'),
+      isTrue,
+    );
+    expect(
+      bucketIsReversal(serverFlag: null, isInflow: true, sourceType: 'sale'),
+      isFalse,
+    );
+    expect(
+      bucketIsReversal(serverFlag: true, isInflow: true, sourceType: 'sale'),
+      isTrue,
+      reason: 'لو السيرفر قالها، كلامه هو اللي بيمشي',
+    );
+    expect(
+      bucketIsReversal(serverFlag: null, isInflow: false, sourceType: 'expense'),
+      isFalse,
+    );
+  });
 }
