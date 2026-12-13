@@ -4,11 +4,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:printing/printing.dart';
 
 import 'pdf_download_stub.dart'
     if (dart.library.html) 'pdf_download_web.dart' as downloader;
+import 'pdf_print_stub.dart'
+    if (dart.library.html) 'pdf_print_web.dart' as printer;
 
 /// Hands a finished PDF to the user.
 ///
@@ -68,12 +69,24 @@ Future<void> handOffPdf({
         ),
         FilledButton(
           onPressed: () async {
+            final ScaffoldMessengerState messenger =
+                ScaffoldMessenger.of(context);
             Navigator.of(dialogContext).pop();
-            // Straight from the click: the browser sees a user gesture.
-            await Printing.layoutPdf(
-              onLayout: (PdfPageFormat _) => bytes,
-              name: filename,
+            // From our own click, into an iframe we own: no tab, and no
+            // User-Agent guessing about whether this is a desktop browser.
+            final bool printed = await printer.printPdfInPage(
+              bytes,
+              filename: filename,
             );
+            if (!printed) {
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'المتصفح ده مش بيفتح نافذة الطباعة. استخدم «تنزيل» واطبع الملف من جهازك.',
+                  ),
+                ),
+              );
+            }
           },
           child: const Text('طباعة'),
         ),
