@@ -111,6 +111,10 @@ jobs:
           cat > ~/.gradle/init.d/mirror.gradle <<'INIT'
           def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
 
+          // Only settings-level and buildscript repositories are added here.
+          // Adding a project-level repository fails the build: Flutter's
+          // settings sets repositoriesMode to PREFER_SETTINGS, and Gradle then
+          // refuses a repository that came from anywhere else.
           beforeSettings { settings ->
               settings.pluginManagement.repositories {
                   maven { url = MIRROR }
@@ -122,9 +126,6 @@ jobs:
                   repositories {
                       maven { url = MIRROR }
                   }
-              }
-              repositories {
-                  maven { url = MIRROR }
               }
           }
           INIT
