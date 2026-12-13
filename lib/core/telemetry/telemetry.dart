@@ -78,9 +78,15 @@ abstract final class Telemetry {
   static String? get screen => _screen;
 
   /// نسخة التطبيق من المنصة، مرة واحدة في عمر العملية.
+  ///
+  /// ليها سقف زمني لأنها بتتنادى من الإقلاع: على الويب `PackageInfo` بيجيب
+  /// `version.json` بالشبكة (لحد 3 طلبات ورا بعض)، وطلب متعلّق من غير سقف
+  /// كان بيمنع `runApp` والتطبيق يقعد على شاشة التحميل للأبد.
   static Future<void> warmUp() async {
     try {
-      _appVersion ??= (await PackageInfo.fromPlatform()).version;
+      _appVersion ??= (await PackageInfo.fromPlatform()
+              .timeout(const Duration(seconds: 3)))
+          .version;
     } on Object {
       // على الويب أو في الاختبارات ممكن ما يجاوبش؛ مش مشكلة.
     }
