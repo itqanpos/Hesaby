@@ -365,10 +365,10 @@ class _ReturnsTable extends StatelessWidget {
         const DesktopTableHeader(
           columns: <DesktopColumn>[
             DesktopColumn('رقم المرتجع', width: 106),
-            DesktopColumn('الفاتورة', width: 100),
+            DesktopColumn('الفاتورة', width: 92),
             DesktopColumn('العميل', flex: 3),
-            DesktopColumn('التاريخ', width: 78),
-            DesktopColumn('الاسترداد', width: 78),
+            DesktopColumn('التاريخ', width: 96),
+            DesktopColumn('الاسترداد', width: 74),
             DesktopColumn('الإجمالي', width: 86, align: TextAlign.end),
             DesktopColumn('الحالة', width: 72),
           ],
@@ -407,7 +407,7 @@ class _ReturnsTable extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          width: 100,
+                          width: 92,
                         ),
                         DeskCell(
                           Text(customer, style: deskText(), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -417,15 +417,16 @@ class _ReturnsTable extends StatelessWidget {
                           Text(
                             DateFormat('dd/MM HH:mm', 'en_US').format(r.returnDate.toLocal()),
                             style: deskText(size: Desk.smallFontSize, color: scheme.onSurfaceVariant, tabular: true),
+                            maxLines: 1,
                           ),
-                          width: 78,
+                          width: 96,
                         ),
                         DeskCell(
                           Text(
                             _refundMethodLabel(r.refundMethod),
                             style: deskText(size: Desk.smallFontSize, color: scheme.onSurfaceVariant),
                           ),
-                          width: 78,
+                          width: 74,
                         ),
                         DeskCell(
                           Text(
