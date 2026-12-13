@@ -56,7 +56,7 @@ class _StockCountSessionDetailPageState
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
-      backgroundColor: desktop ? Colors.transparent : null,
+      backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('تفاصيل الجرد'),
       ),
