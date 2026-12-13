@@ -38,6 +38,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Maven Central answers 429 to this runner pool often enough that the
+      # build has failed three times in a row waiting it out. A warm Gradle
+      # cache means the Kotlin plugin artifacts are already on disk and the
+      # build does not need to ask for them at all.
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -419,10 +433,16 @@ jobs:
               exit 1
             fi
             if [ "$attempt" = "3" ]; then
-              echo "::error::Maven Central kept answering 429 after three attempts."
+              echo "::error::Maven Central kept answering 429 after three attempts (60s, 180s, 300s of waiting)."
               exit 1
             fi
-            delay=$((attempt * 60))
+            # The limit can last minutes: on 2026-12-13 it was still answering
+            # 429 after 60s + 120s, so the waits are longer now.
+            case "$attempt" in
+              1) delay=60 ;;
+              2) delay=180 ;;
+              *) delay=300 ;;
+            esac
             echo "Maven Central rate limit hit (attempt $attempt of 3); retrying in ${delay}s."
             sleep "$delay"
           done

@@ -31,10 +31,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Pinned, and given a token: `version: latest` makes the action resolve
+      # the release through the unauthenticated GitHub API, which answers
+      # 429 on a shared runner IP. On 2026-12-13 that failed this workflow
+      # before it deployed anything.
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.20.3
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Link project
         env:
