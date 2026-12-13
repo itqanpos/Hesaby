@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/report_period.dart';
+import 'report_page_title.dart';
 import 'report_period_selector.dart';
 
 /// Shared scaffold for every report page.
@@ -58,7 +59,9 @@ class ReportPageScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppShell(
       appBar: AppBar(
-        title: Text(title),
+        // الشريط فيه زرار الطباعة وزر المدى، والمساحة الفاضلة للعنوان بتضيق
+        // على الموبايل — ReportPageTitle بيصغّر النص بدل ما يقطعه.
+        title: ReportPageTitle(title),
         actions: <Widget>[
           if (trailing != null) trailing!,
           Center(
