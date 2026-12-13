@@ -115,9 +115,15 @@ jobs:
           // Adding a project-level repository fails the build: Flutter's
           // settings sets repositoriesMode to PREFER_SETTINGS, and Gradle then
           // refuses a repository that came from anywhere else.
+          // Declaring repositories here replaces the defaults for any build
+          // this init script touches, so the portal and Google have to be
+          // listed as well: the Kotlin DSL plugin comes from the portal and
+          // would otherwise not be found at all.
           beforeSettings { settings ->
               settings.pluginManagement.repositories {
                   maven { url = MIRROR }
+                  gradlePluginPortal()
+                  google()
               }
           }
 
