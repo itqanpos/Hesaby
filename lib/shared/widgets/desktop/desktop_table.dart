@@ -51,6 +51,7 @@ class DesktopTable extends StatefulWidget {
     this.showRowNumbers = false,
     this.maxRowsBeforeScroll,
     this.footer,
+    this.fillHeight = false,
   });
 
   final List<DesktopTableColumn> columns;
@@ -74,6 +75,11 @@ class DesktopTable extends StatefulWidget {
 
   /// An optional totals row pinned under the body.
   final Widget? footer;
+
+  /// `true` when the table sits inside an [Expanded] and should scroll its own
+  /// rows. `false` when the page itself scrolls: then the table grows with its
+  /// content instead of taking a fixed height.
+  final bool fillHeight;
 
   @override
   State<DesktopTable> createState() => _DesktopTableState();
@@ -203,7 +209,7 @@ class _DesktopTableState extends State<DesktopTable> {
       ),
     );
 
-    final Widget body = visible.isEmpty
+    final Widget bodyRows = visible.isEmpty
         ? Container(
             padding: const EdgeInsets.symmetric(vertical: 28),
             alignment: Alignment.center,
@@ -216,10 +222,12 @@ class _DesktopTableState extends State<DesktopTable> {
             ),
           )
         : ListView.builder(
-            shrinkWrap: widget.maxRowsBeforeScroll == null,
-            physics: widget.maxRowsBeforeScroll == null
-                ? const NeverScrollableScrollPhysics()
-                : null,
+            shrinkWrap: !widget.fillHeight &&
+                widget.maxRowsBeforeScroll == null,
+            physics: (widget.fillHeight ||
+                    widget.maxRowsBeforeScroll != null)
+                ? null
+                : const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
             itemCount: visible.length,
             itemBuilder: (BuildContext context, int position) {
@@ -246,15 +254,17 @@ class _DesktopTableState extends State<DesktopTable> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         header,
-        if (widget.maxRowsBeforeScroll != null)
+        if (widget.fillHeight)
+          Expanded(child: bodyRows)
+        else if (widget.maxRowsBeforeScroll != null)
           ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: widget.maxRowsBeforeScroll! * widget.rowHeight,
             ),
-            child: body,
+            child: bodyRows,
           )
         else
-          body,
+          bodyRows,
         if (widget.footer != null) widget.footer!,
       ],
     );

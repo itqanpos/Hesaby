@@ -394,6 +394,7 @@ class _DesktopShifts extends ConsumerWidget {
                     children: <Widget>[
                       Expanded(
                         child: DesktopTable(
+                          fillHeight: true,
                           columns: const <DesktopTableColumn>[
                             DesktopTableColumn(label: 'الكاشير', flex: 3),
                             DesktopTableColumn(label: 'فتح', flex: 2),

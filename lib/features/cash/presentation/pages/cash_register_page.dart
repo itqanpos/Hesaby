@@ -652,6 +652,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                             const SizedBox(height: 6),
                             Expanded(
                               child: DesktopTable(
+                                fillHeight: true,
                                 columns: const <DesktopTableColumn>[
                                   DesktopTableColumn(
                                     label: 'الوقت',

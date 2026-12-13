@@ -630,6 +630,7 @@ class _DesktopShiftReport extends StatelessWidget {
                       ),
                       Expanded(
                         child: DesktopTable(
+                          fillHeight: true,
                           columns: const <DesktopTableColumn>[
                             DesktopTableColumn(label: 'الوقت', flex: 2),
                             DesktopTableColumn(label: 'الحركة', flex: 4),

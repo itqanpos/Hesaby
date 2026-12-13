@@ -312,8 +312,6 @@ class _DocumentBody extends StatelessWidget {
             ],
             rows: table.rows,
             searchQuery: query,
-            showRowNumbers: table.headers.isNotEmpty &&
-                table.headers.first.trim() == '#',
           ),
         );
       } else {

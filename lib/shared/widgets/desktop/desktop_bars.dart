@@ -175,8 +175,14 @@ class DesktopPageBar extends StatelessWidget {
             ),
           ],
           const SizedBox(width: 12),
-          ...leading,
-          const Spacer(),
+          // الفلاتر بتتحرك أفقيًا لو الشاشة ضيقة، بدل ما الشريط يفيض.
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: leading),
+            ),
+          ),
+          const SizedBox(width: 8),
           if (search != null) ...<Widget>[
             search!,
             const SizedBox(width: 8),
