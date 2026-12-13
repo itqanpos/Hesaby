@@ -1,10 +1,15 @@
 // lib/features/cash/presentation/pages/shifts_page.dart
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/desktop/desktop_bars.dart';
+import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -75,6 +80,18 @@ class ShiftsPage extends ConsumerWidget {
             );
             final bool lateOpen = previousDayOpen ||
                 (now.hour >= reminderHour && list.any((Shift s) => s.isOpen));
+            if (context.isDesktopOrWider) {
+              return _DesktopShifts(
+                shifts: list,
+                labels: shiftLabels,
+                mine: mine.valueOrNull,
+                lateOpen: lateOpen,
+                onRefresh: () async {
+                  ref.invalidate(todayShiftsProvider);
+                  await ref.read(todayShiftsProvider.future);
+                },
+              );
+            }
             if (list.isEmpty) {
               return ListView(
                 children: const <Widget>[
@@ -238,5 +255,222 @@ class _Row extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+// ============================================================================
+// Desktop
+// ============================================================================
+
+/// الورديات على شاشة الويندوز: كل ورديات اليوم في جدول واحد، بأرقام تسمح
+/// للمالك يقارن المتوقع بالمعدود في صف واحد بدل ما يفتح كل وردية لوحدها.
+class _DesktopShifts extends ConsumerWidget {
+  const _DesktopShifts({
+    required this.shifts,
+    required this.labels,
+    required this.mine,
+    required this.lateOpen,
+    required this.onRefresh,
+  });
+
+  final List<Shift> shifts;
+  final Map<String, String> labels;
+  final Shift? mine;
+  final bool lateOpen;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final DateTime now = DateTime.now();
+
+    double expectedTotal = 0;
+    double countedTotal = 0;
+    double varianceTotal = 0;
+    int openCount = 0;
+    for (final Shift shift in shifts) {
+      final double expected = shift.expectedClosingBalance ?? shift.float;
+      final double? counted = shift.countedCash ?? shift.actualClosingBalance;
+      final double? variance =
+          shift.variance ?? (counted == null ? null : counted - expected);
+      expectedTotal += expected;
+      if (counted != null) countedTotal += counted;
+      if (variance != null) varianceTotal += variance;
+      if (shift.isOpen) openCount++;
+    }
+
+    return AppShell(
+      hideAppBar: true,
+      constrainContentWidth: false,
+      applyHorizontalPadding: false,
+      body: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.f5): () => onRefresh(),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              DesktopPageBar(
+                title: 'الورديات',
+                subtitle: AppFormatters.date(now),
+                actions: <Widget>[
+                  DesktopBarButton(
+                    icon: Icons.refresh,
+                    label: 'تحديث',
+                    shortcut: 'F5',
+                    onPressed: () => onRefresh(),
+                  ),
+                  const SizedBox(width: 6),
+                  DesktopBarButton(
+                    icon: Icons.assessment_outlined,
+                    label: 'تقارير الخزنة',
+                    onPressed: () =>
+                        context.pushNamed(AppRouter.cashReportsName),
+                  ),
+                ],
+              ),
+              DesktopKpiStrip(
+                items: <DesktopKpi>[
+                  DesktopKpi('ورديات', '${shifts.length}'),
+                  DesktopKpi(
+                    'مفتوحة',
+                    '$openCount',
+                    tone: openCount > 0
+                        ? DesktopKpiTone.warning
+                        : DesktopKpiTone.neutral,
+                  ),
+                  DesktopKpi(
+                    'إجمالي المتوقع',
+                    AppFormatters.money(expectedTotal),
+                    tone: DesktopKpiTone.primary,
+                    emphasized: true,
+                  ),
+                  DesktopKpi(
+                    'إجمالي المعدود',
+                    AppFormatters.money(countedTotal),
+                  ),
+                  DesktopKpi(
+                    'إجمالي الفرق',
+                    AppFormatters.money(varianceTotal),
+                    tone: varianceTotal.abs() > 0.001
+                        ? DesktopKpiTone.danger
+                        : DesktopKpiTone.success,
+                  ),
+                ],
+              ),
+              if (lateOpen)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  color: scheme.errorContainer,
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.notifications_active,
+                        size: 16,
+                        color: scheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'وردية لسه مفتوحة. اقفلها بالمعدود والفرق قبل آخر '
+                          'اليوم، وإلا أول حركة كاش بكرة هتتوقف لحد ما تقفلها.',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onErrorContainer,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Expanded(
+                        child: DesktopTable(
+                          columns: const <DesktopTableColumn>[
+                            DesktopTableColumn(label: 'الكاشير', flex: 3),
+                            DesktopTableColumn(label: 'فتح', flex: 2),
+                            DesktopTableColumn(label: 'قفل', flex: 2),
+                            DesktopTableColumn(
+                              label: 'الافتتاحي',
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                            DesktopTableColumn(
+                              label: 'المتوقع',
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                            DesktopTableColumn(
+                              label: 'المعدود',
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                            DesktopTableColumn(
+                              label: 'الفرق',
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                            DesktopTableColumn(label: 'الحالة', flex: 2),
+                          ],
+                          rows: <List<String>>[
+                            for (final Shift shift in shifts) _row(shift),
+                          ],
+                          rowHeight: 30,
+                          emptyMessage: 'لا توجد ورديات اليوم.',
+                          // الصفوف بنفس ترتيب [shifts]، فالضغط على صف بيفتح
+                          // تقرير نفس الوردية بعد أي ترتيب للأعمدة.
+                          onRowTap: (int index) {
+                            if (index >= shifts.length) return;
+                            context.pushNamed(
+                              AppRouter.shiftReportName,
+                              pathParameters: <String, String>{
+                                'id': shifts[index].id,
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const DesktopShortcutBar(
+                hints: <(String, String)>[
+                  ('F5', 'تحديث'),
+                  ('Enter', 'فتح تقرير الوردية'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<String> _row(Shift shift) {
+    final double expected = shift.expectedClosingBalance ?? shift.float;
+    final double? counted = shift.countedCash ?? shift.actualClosingBalance;
+    final double? variance =
+        shift.variance ?? (counted == null ? null : counted - expected);
+    final String label = labels[shift.id] ?? 'كاشير/مندوب';
+    final bool isMine = mine?.id == shift.id;
+    return <String>[
+      isMine && !label.startsWith('كاشير/مندوب') ? '$label · ورديتي' : label,
+      AppFormatters.dateTime(shift.openedAt),
+      shift.closedAt == null ? '—' : AppFormatters.dateTime(shift.closedAt!),
+      AppFormatters.money(shift.float),
+      AppFormatters.money(expected),
+      counted == null ? '—' : AppFormatters.money(counted),
+      variance == null ? '—' : AppFormatters.money(variance),
+      shift.isOpen ? 'مفتوحة' : 'مقفولة',
+    ];
   }
 }

@@ -1,17 +1,21 @@
 // lib/features/cash/presentation/pages/cash_register_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../app/router.dart';
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/desktop/desktop_bars.dart';
+import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
@@ -112,6 +116,20 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
           final overview = overviewAsync.valueOrNull ?? const CashOverview.empty();
           final tx = txAsync.valueOrNull ?? const <CashTransaction>[];
           final activeShift = shiftAsync.valueOrNull;
+
+          if (context.isDesktopOrWider) {
+            return _DesktopCashRegister(
+              overview: overview,
+              transactions: tx,
+              shift: activeShift,
+              money: _money,
+              onOpenShift: _openShift,
+              onCloseShift: _closeShift,
+              onIncome: () => _addMovement(CashDirection.inFlow),
+              onExpense: () => _addMovement(CashDirection.outFlow),
+              onRefresh: _refresh,
+            );
+          }
 
           return RefreshIndicator(
             onRefresh: _refresh,
@@ -407,4 +425,401 @@ class _TransactionTile extends StatelessWidget {
     'supplier_refund' => 'استرداد من مورد', 'expense' => 'مصروف', 'salary' => 'راتب', 'advance' => 'سلفة',
     'transfer' => 'تحويل', 'opening' => 'رصيد افتتاحي', 'manual' => 'حركة يدوية', _ => sourceType,
   };
+}
+
+// ============================================================================
+// Desktop
+// ============================================================================
+
+/// الخزنة على شاشة الويندوز: شريط واحد بالأرقام والحالة، وجدول الحركات
+/// جنبه حسابات الخزنة وأزرار الحركة — بدل كروت فوق بعضها بتاخد الشاشة كلها.
+class _DesktopCashRegister extends StatefulWidget {
+  const _DesktopCashRegister({
+    required this.overview,
+    required this.transactions,
+    required this.shift,
+    required this.money,
+    required this.onOpenShift,
+    required this.onCloseShift,
+    required this.onIncome,
+    required this.onExpense,
+    required this.onRefresh,
+  });
+
+  final CashOverview overview;
+  final List<CashTransaction> transactions;
+  final Shift? shift;
+  final NumberFormat money;
+  final VoidCallback onOpenShift;
+  final void Function(Shift shift) onCloseShift;
+  final VoidCallback onIncome;
+  final VoidCallback onExpense;
+  final Future<void> Function() onRefresh;
+
+  @override
+  State<_DesktopCashRegister> createState() => _DesktopCashRegisterState();
+}
+
+class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
+  final TextEditingController _search = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  void _focusSearch() {
+    _searchFocus.requestFocus();
+    _search.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _search.text.length,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final Shift? shift = widget.shift;
+    final bool shiftOpen = shift != null && shift.isOpen;
+
+    final DateTime now = DateTime.now();
+    double inToday = 0;
+    double outToday = 0;
+    for (final CashTransaction tx in widget.transactions) {
+      final DateTime at = tx.transactionDate.toLocal();
+      if (at.year != now.year || at.month != now.month || at.day != now.day) {
+        continue;
+      }
+      if (tx.direction == CashDirection.inFlow) {
+        inToday += tx.amount;
+      } else {
+        outToday += tx.amount;
+      }
+    }
+
+    final List<List<String>> rows = <List<String>>[
+      for (final CashTransaction tx in widget.transactions)
+        <String>[
+          _CashRegisterPageState._dateTime.format(tx.transactionDate.toLocal()),
+          _TransactionTile._movementLabel(tx),
+          tx.accountName,
+          tx.direction == CashDirection.inFlow
+              ? '+${widget.money.format(tx.amount)}'
+              : '-${widget.money.format(tx.amount)}',
+        ],
+    ];
+
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.f2): _focusSearch,
+        const SingleActivator(LogicalKeyboardKey.f3): () =>
+            Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const ShiftsPage()),
+        ),
+        const SingleActivator(LogicalKeyboardKey.f5): () => widget.onRefresh(),
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          _search.clear();
+          setState(() => _query = '');
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        child: AppShell(
+          hideAppBar: true,
+          constrainContentWidth: false,
+          applyHorizontalPadding: false,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              DesktopPageBar(
+                title: 'الخزنة',
+                leading: <Widget>[
+                  DesktopTag(
+                    label: shiftOpen
+                        ? 'وردية مفتوحة ${_CashRegisterPageState._dateTime.format(shift.openedAt.toLocal())}'
+                        : 'لا توجد وردية مفتوحة',
+                    icon: shiftOpen
+                        ? Icons.lock_open_outlined
+                        : Icons.lock_outline,
+                  ),
+                ],
+                search: DesktopSearchField(
+                  controller: _search,
+                  focusNode: _searchFocus,
+                  hint: 'بحث في الحركات…',
+                  onChanged: (String value) =>
+                      setState(() => _query = value),
+                ),
+                actions: <Widget>[
+                  DesktopBarButton(
+                    icon: Icons.groups_outlined,
+                    label: 'الورديات',
+                    shortcut: 'F3',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ShiftsPage(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  DesktopBarButton(
+                    icon: Icons.assessment_outlined,
+                    label: 'تقارير الخزنة',
+                    onPressed: () => context.pushNamed(AppRouter.cashReportsName),
+                  ),
+                  const SizedBox(width: 6),
+                  DesktopBarButton(
+                    icon: Icons.refresh,
+                    label: 'تحديث',
+                    shortcut: 'F5',
+                    onPressed: () => widget.onRefresh(),
+                  ),
+                  const SizedBox(width: 6),
+                  DesktopBarButton(
+                    icon: shiftOpen ? Icons.lock_outline : Icons.play_arrow,
+                    label: shiftOpen ? 'تقفيل الوردية' : 'فتح وردية',
+                    primary: true,
+                    onPressed: shiftOpen
+                        ? () => widget.onCloseShift(shift)
+                        : widget.onOpenShift,
+                  ),
+                ],
+              ),
+              DesktopKpiStrip(
+                items: <DesktopKpi>[
+                  DesktopKpi(
+                    'إجمالي الخزنة',
+                    widget.money.format(widget.overview.totalBalance),
+                    tone: DesktopKpiTone.primary,
+                    emphasized: true,
+                  ),
+                  DesktopKpi(
+                    'حسابات',
+                    '${widget.overview.balances.length}',
+                  ),
+                  DesktopKpi(
+                    'وارد اليوم',
+                    widget.money.format(inToday),
+                    tone: DesktopKpiTone.success,
+                  ),
+                  DesktopKpi(
+                    'صادر اليوم',
+                    widget.money.format(outToday),
+                    tone: DesktopKpiTone.danger,
+                  ),
+                  DesktopKpi(
+                    'صافي اليوم',
+                    widget.money.format(inToday - outToday),
+                  ),
+                  DesktopKpi(
+                    'رصيد الافتتاح',
+                    widget.money.format(shift?.openingBalance ?? 0),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Text(
+                                  'آخر الحركات',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${widget.transactions.length} حركة',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Expanded(
+                              child: DesktopTable(
+                                columns: const <DesktopTableColumn>[
+                                  DesktopTableColumn(
+                                    label: 'الوقت',
+                                    flex: 2,
+                                  ),
+                                  DesktopTableColumn(
+                                    label: 'الحركة',
+                                    flex: 3,
+                                  ),
+                                  DesktopTableColumn(
+                                    label: 'الحساب',
+                                    flex: 2,
+                                  ),
+                                  DesktopTableColumn(
+                                    label: 'المبلغ',
+                                    flex: 2,
+                                    align: TextAlign.end,
+                                  ),
+                                ],
+                                rows: rows,
+                                searchQuery: _query,
+                                rowHeight: 28,
+                                emptyMessage: 'لا توجد حركات مسجّلة.',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Container(width: 1, color: scheme.outlineVariant),
+                    SizedBox(
+                      width: 330,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 8, 12, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Text(
+                              'حسابات الخزنة',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            DesktopTable(
+                              columns: const <DesktopTableColumn>[
+                                DesktopTableColumn(label: 'الحساب', flex: 3),
+                                DesktopTableColumn(
+                                  label: 'الرصيد',
+                                  flex: 2,
+                                  align: TextAlign.end,
+                                ),
+                              ],
+                              rows: <List<String>>[
+                                for (final CashAccountBalance balance
+                                    in widget.overview.balances)
+                                  <String>[
+                                    balance.account.name,
+                                    widget.money.format(balance.balance),
+                                  ],
+                              ],
+                              rowHeight: 28,
+                              emptyMessage: 'لم يتم إعداد حسابات الخزنة بعد.',
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              'حركة سريعة',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: DesktopBarButton(
+                                    icon: Icons.arrow_downward,
+                                    label: 'وارد',
+                                    onPressed:
+                                        shiftOpen ? widget.onIncome : null,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: DesktopBarButton(
+                                    icon: Icons.arrow_upward,
+                                    label: 'صادر',
+                                    onPressed:
+                                        shiftOpen ? widget.onExpense : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (!shiftOpen) ...<Widget>[
+                              const SizedBox(height: 8),
+                              Text(
+                                'افتح وردية الأول عشان تسجّل وارد أو صادر.',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            if (shift != null) ...<Widget>[
+                              Text(
+                                'الوردية الحالية',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              DesktopTable(
+                                columns: const <DesktopTableColumn>[
+                                  DesktopTableColumn(label: 'البند', flex: 3),
+                                  DesktopTableColumn(
+                                    label: 'القيمة',
+                                    flex: 2,
+                                    align: TextAlign.end,
+                                  ),
+                                ],
+                                rows: <List<String>>[
+                                  <String>[
+                                    'الافتتاحي',
+                                    widget.money.format(shift.openingBalance),
+                                  ],
+                                  if (shift.expectedClosingBalance != null)
+                                    <String>[
+                                      'المتوقع',
+                                      widget.money.format(
+                                        shift.expectedClosingBalance!,
+                                      ),
+                                    ],
+                                  if (shift.actualClosingBalance != null)
+                                    <String>[
+                                      'المعدود',
+                                      widget.money.format(
+                                        shift.actualClosingBalance!,
+                                      ),
+                                    ],
+                                  if (shift.difference != null)
+                                    <String>[
+                                      'الفرق',
+                                      widget.money.format(shift.difference!),
+                                    ],
+                                ],
+                                rowHeight: 28,
+                                emptyMessage: '—',
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              DesktopShortcutBar(
+                hints: const <(String, String)>[
+                  ('F2', 'بحث'),
+                  ('F3', 'الورديات'),
+                  ('F5', 'تحديث'),
+                  ('Esc', 'مسح البحث'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
