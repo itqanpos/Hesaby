@@ -163,6 +163,46 @@ class CashAccountBreakdown extends Equatable {
       <Object?>[accountId, accountName, totalIn, totalOut, count];
 }
 
+/// One grouped row returned by the server for the report breakdowns.
+///
+/// Raw values only: the database keeps the money, the app keeps the Arabic
+/// labels. [isReversal] is what lets the app label a reversal as a refund
+/// instead of merging it into «بيع نقدي».
+@immutable
+class CashReportBucket extends Equatable {
+  const CashReportBucket({
+    required this.isAccount,
+    required this.bucketId,
+    required this.bucketName,
+    required this.sourceType,
+    required this.isReversal,
+    required this.isInflow,
+    required this.total,
+    required this.count,
+  });
+
+  final bool isAccount;
+  final String? bucketId;
+  final String? bucketName;
+  final String? sourceType;
+  final bool isReversal;
+  final bool isInflow;
+  final double total;
+  final int count;
+
+  @override
+  List<Object?> get props => <Object?>[
+        isAccount,
+        bucketId,
+        bucketName,
+        sourceType,
+        isReversal,
+        isInflow,
+        total,
+        count,
+      ];
+}
+
 /// Everything the report page needs in one object.
 @immutable
 class CashReportBundle extends Equatable {

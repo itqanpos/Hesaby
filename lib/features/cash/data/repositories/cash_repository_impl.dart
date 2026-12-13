@@ -2,6 +2,7 @@
 
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/cash_entities.dart';
+import '../../domain/entities/cash_report_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../datasources/cash_remote_datasource.dart';
 
@@ -111,6 +112,79 @@ class CashRepositoryImpl implements CashRepository {
     countedCash: _optionalDouble(m, 'counted_cash'),
     variance: _optionalDouble(m, 'variance'),
   );
+
+  @override
+  Future<CashFlowSummary> cashReportTotals({
+    required String companyId,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    try {
+      final Map<String, dynamic> row = await _remote.fetchCashReportTotals(
+        companyId: companyId,
+        fromDate: fromDate,
+        toDate: toDate,
+      );
+      double read(String key) {
+        final Object? v = row[key];
+        if (v is num) return v.toDouble();
+        if (v is String) return double.tryParse(v) ?? 0;
+        return 0;
+      }
+
+      final Object? count = row['movements_count'];
+      return CashFlowSummary(
+        openingBalance: read('opening_balance'),
+        totalIn: read('total_in'),
+        totalOut: read('total_out'),
+        transactionCount: count is num ? count.toInt() : 0,
+        cashIn: read('cash_in'),
+        cardIn: read('card_in'),
+        cashOut: read('cash_out'),
+        cardOut: read('card_out'),
+      );
+    } catch (e, s) {
+      throw _unknown(e, s, 'cashReportTotals');
+    }
+  }
+
+  @override
+  Future<List<CashReportBucket>> cashReportBreakdown({
+    required String companyId,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    try {
+      final List<Map<String, dynamic>> rows =
+          await _remote.fetchCashReportBreakdown(
+        companyId: companyId,
+        fromDate: fromDate,
+        toDate: toDate,
+      );
+      return rows.map((Map<String, dynamic> m) {
+        double read(String key) {
+          final Object? v = m[key];
+          if (v is num) return v.toDouble();
+          if (v is String) return double.tryParse(v) ?? 0;
+          return 0;
+        }
+
+        final Object? count = m['movements_count'];
+        return CashReportBucket(
+          isAccount: (m['bucket_kind'] as String?) == 'account',
+          bucketId: m['bucket_id'] as String?,
+          bucketName: m['bucket_name'] as String?,
+          sourceType: m['source_type'] as String?,
+          isReversal: m['is_reversal'] == true,
+          isInflow: (m['direction'] as String?) == 'in',
+          total: read('total'),
+          count: count is num ? count.toInt() : 0,
+        );
+      }).toList(growable: false);
+    } catch (e, s) {
+      throw _unknown(e, s, 'cashReportBreakdown');
+    }
+  }
 
   @override
   Future<List<CashAccount>> listAccounts(String companyId) async {

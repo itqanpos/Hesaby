@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import '../entities/cash_entities.dart';
+import '../entities/cash_report_entities.dart';
 
 enum CashFailureType {
   network, unauthorized, notFound, invalidInput, invalidResponse, shiftRequired, unknown,
@@ -32,6 +33,24 @@ abstract interface class CashRepository {
     DateTime? toDate,
     int limit = 100,
   });
+  /// The period figures for the cash report, computed in the database.
+  ///
+  /// The screen used to load at most 20,000 movements (newest first) and add
+  /// them up, so past that the opening balance — which is built from the oldest
+  /// movements — silently described a shorter history.
+  Future<CashFlowSummary> cashReportTotals({
+    required String companyId,
+    DateTime? fromDate,
+    DateTime? toDate,
+  });
+
+  /// The grouped rows behind the by-category and by-account tables.
+  Future<List<CashReportBucket>> cashReportBreakdown({
+    required String companyId,
+    DateTime? fromDate,
+    DateTime? toDate,
+  });
+
   Future<void> recordSalePayments({
     required String companyId,
     required String saleId,
