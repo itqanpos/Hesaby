@@ -2,11 +2,9 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
+
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_table.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../domain/entities/purchase.dart';
 
 /// فواتير الشراء على الديسكتوب: شريط فلتر واحد + أرقام مضغوطة + جدول
@@ -57,22 +55,22 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
   static DeskBadge _statusBadge(String status) => switch (status) {
         PurchaseStatus.draft => const DeskBadge(
             label: 'مسودة',
-            color: DeskTokens.amber,
-            background: DeskTokens.amberSoft,
+            foreground: DeskColors.warning,
+            background: DeskColors.warningBg,
           ),
         PurchaseStatus.confirmed => const DeskBadge(
             label: 'معتمدة',
-            color: DeskTokens.green,
-            background: DeskTokens.greenSoft,
+            foreground: DeskColors.success,
+            background: DeskColors.successBg,
           ),
         PurchaseStatus.cancelled => const DeskBadge(
             label: 'ملغاة',
-            color: DeskTokens.red,
-            background: DeskTokens.redSoft,
+            foreground: DeskColors.danger,
+            background: DeskColors.dangerBg,
           ),
         _ => const DeskBadge(
             label: 'غير معروفة',
-            color: DeskTokens.muted,
+            foreground: DeskColors.neutral,
             background: Color(0xFFF3F6F5),
           ),
       };
@@ -118,65 +116,63 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
     return rows.first;
   }
 
-  List<DeskColumn<Purchase>> get _columns => <DeskColumn<Purchase>>[
-        DeskColumn<Purchase>(
+  List<DesktopDataColumn<Purchase>> get _columns => <DesktopDataColumn<Purchase>>[
+        DesktopDataColumn<Purchase>(
           label: 'رقم الفاتورة',
           width: 110,
           sortValue: (Purchase p) => p.invoiceNumber ?? '',
           cell: (BuildContext context, Purchase p) => Text(
             p.hasInvoiceNumber ? p.invoiceNumber! : '—',
-            style: DeskTokens.cellStrong,
+            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
           ),
         ),
-        DeskColumn<Purchase>(
+        DesktopDataColumn<Purchase>(
           label: 'المورد',
           flex: 6,
-          sortable: false,
           cell: (BuildContext context, Purchase p) => Text(
             widget.supplierNames[p.supplierId] ?? 'مورد محذوف',
-            style: DeskTokens.cell,
+            style: deskText(size: Desk.fontSize, tabular: true),
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        DeskColumn<Purchase>(
+        DesktopDataColumn<Purchase>(
           label: 'التاريخ',
           width: 100,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (Purchase p) => p.purchaseDate,
           cell: (BuildContext context, Purchase p) => Text(
             AppFormatters.date(p.purchaseDate),
-            style: DeskTokens.cell,
+            style: deskText(size: Desk.fontSize, tabular: true),
           ),
         ),
-        DeskColumn<Purchase>(
+        DesktopDataColumn<Purchase>(
           label: 'الإجمالي',
           width: 92,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (Purchase p) => p.total,
           cell: (BuildContext context, Purchase p) => Text(
             AppFormatters.money(p.total),
-            style: DeskTokens.cellStrong,
+            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
           ),
         ),
-        DeskColumn<Purchase>(
+        DesktopDataColumn<Purchase>(
           label: 'المتبقي',
           width: 88,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (Purchase p) => _remaining(p),
           cell: (BuildContext context, Purchase p) {
             final double remaining = _remaining(p);
             return Text(
               remaining <= 0 ? '—' : AppFormatters.money(remaining),
-              style: DeskTokens.cellStrong.copyWith(
-                color: remaining > 0 ? DeskTokens.amber : DeskTokens.muted,
+              style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true).copyWith(
+                color: remaining > 0 ? DeskColors.warning : DeskColors.neutral,
               ),
             );
           },
         ),
-        DeskColumn<Purchase>(
+        DesktopDataColumn<Purchase>(
           label: 'الحالة',
           width: 74,
-          sortable: false,
           cell: (BuildContext context, Purchase p) => _statusBadge(p.status),
         ),
       ];
@@ -212,15 +208,15 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
       onEscape: () => setState(() => _selectedId = null),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          DeskTokens.pagePadding,
-          DeskTokens.gap,
-          DeskTokens.pagePadding,
+          Desk.pagePadding,
+          Desk.gap,
+          Desk.pagePadding,
           0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            DeskTopBar(
+            DeskPageBar(
               title: 'فواتير الشراء',
               subtitle: '${rows.length} من ${widget.purchases.length} فاتورة',
               chips: <Widget>[
@@ -238,10 +234,10 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             DeskFilterBar(
               children: <Widget>[
-                DeskSearchField(
+                DesktopSearchBox(
                   controller: _search,
                   focusNode: _searchFocus,
                   hint: 'ابحث برقم الفاتورة أو اسم المورد',
@@ -251,23 +247,14 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                 DeskSegmented<String>(
                   value: _status,
                   onSelected: (String value) => setState(() => _status = value),
-                  options: const <DeskOption<String>>[
-                    DeskOption<String>(value: 'all', label: 'الكل'),
-                    DeskOption<String>(
-                      value: PurchaseStatus.draft,
-                      label: 'مسودة',
-                    ),
-                    DeskOption<String>(
-                      value: PurchaseStatus.confirmed,
-                      label: 'معتمدة',
-                    ),
-                    DeskOption<String>(
-                      value: PurchaseStatus.cancelled,
-                      label: 'ملغاة',
-                    ),
+                  options: const <(String, String)>[
+                    ('all', 'الكل'),
+                    (PurchaseStatus.draft, 'مسودة'),
+                    (PurchaseStatus.confirmed, 'معتمدة'),
+                    (PurchaseStatus.cancelled, 'ملغاة'),
                   ],
                 ),
-                DeskDropdown<String>(
+                DeskSelect<String>(
                   label: 'الترتيب',
                   valueLabel: switch (_sort) {
                     'dateAsc' => 'الأقدم',
@@ -276,17 +263,11 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                     _ => 'الأحدث',
                   },
                   icon: Icons.sort,
-                  options: const <DeskOption<String>>[
-                    DeskOption<String>(value: 'dateDesc', label: 'الأحدث'),
-                    DeskOption<String>(value: 'dateAsc', label: 'الأقدم'),
-                    DeskOption<String>(
-                      value: 'totalDesc',
-                      label: 'الأعلى قيمة',
-                    ),
-                    DeskOption<String>(
-                      value: 'totalAsc',
-                      label: 'الأقل قيمة',
-                    ),
+                  options: const <(String, String)>[
+                    ('dateDesc', 'الأحدث'),
+                    ('dateAsc', 'الأقدم'),
+                    ('totalDesc', 'الأعلى قيمة'),
+                    ('totalAsc', 'الأقل قيمة'),
                   ],
                   onSelected: (String value) => setState(() => _sort = value),
                 ),
@@ -299,49 +280,39 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
-            DeskKpiStrip(
+            const SizedBox(height: Desk.gap),
+            DesktopKpiStrip(
               items: <DeskKpi>[
-                DeskKpi(
-                  label: 'فواتير',
-                  value: AppFormatters.integer(widget.purchases.length),
+                DeskKpi('فواتير', AppFormatters.integer(widget.purchases.length),
                   icon: Icons.receipt_long_outlined,
                 ),
-                DeskKpi(
-                  label: 'إجمالي',
-                  value: AppFormatters.money(total),
+                DeskKpi('إجمالي', AppFormatters.money(total),
                   icon: Icons.payments_outlined,
                 ),
-                DeskKpi(
-                  label: 'مدفوع',
-                  value: AppFormatters.money(paid),
-                  color: DeskTokens.green,
+                DeskKpi('مدفوع', AppFormatters.money(paid),
+                  color: DeskColors.success,
                   icon: Icons.check_circle_outline,
                 ),
-                DeskKpi(
-                  label: 'متبقي',
-                  value: AppFormatters.money(total - paid),
-                  color: DeskTokens.amber,
+                DeskKpi('متبقي', AppFormatters.money(total - paid),
+                  color: DeskColors.warning,
                   icon: Icons.schedule,
                 ),
-                DeskKpi(
-                  label: 'مسودات',
-                  value: AppFormatters.integer(drafts),
-                  color: DeskTokens.blue,
+                DeskKpi('مسودات', AppFormatters.integer(drafts),
+                  color: DeskColors.info,
                   icon: Icons.edit_note,
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             Expanded(
               child: Container(
-                decoration: DeskTokens.card(),
+                decoration: deskPanelDecoration(context),
                 clipBehavior: Clip.antiAlias,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Expanded(
-                      child: DeskTable<Purchase>(
+                      child: DesktopDataTable<Purchase>(
                         rows: rows,
                         columns: _columns,
                         rowKey: (Purchase p) => p.id,
@@ -357,9 +328,8 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                           }
                         },
                         onEscape: () => setState(() => _selectedId = null),
-                        initialSortColumn: 2,
-                        initialSortAscending: false,
-                        empty: const DeskMessage(
+                        sortAscending: false,
+                        empty: const DeskErrorState(
                           icon: Icons.search_off_outlined,
                           title: 'لا توجد فواتير',
                           message: 'مفيش فاتورة شراء مطابقة للبحث أو الفلتر.',
@@ -371,15 +341,15 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                 ),
               ),
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             const DeskKeyBar(
-              hints: <DeskKeyHint>[
-                DeskKeyHint('F2', 'بحث'),
-                DeskKeyHint('F3', 'فلتر الحالة'),
-                DeskKeyHint('F5', 'تحديث'),
-                DeskKeyHint('↑↓', 'تنقّل'),
-                DeskKeyHint('Enter', 'فتح الفاتورة'),
-                DeskKeyHint('Esc', 'رجوع'),
+              hints: <(String, String)>[
+                ('F2', 'بحث'),
+                ('F3', 'فلتر الحالة'),
+                ('F5', 'تحديث'),
+                ('↑↓', 'تنقّل'),
+                ('Enter', 'فتح الفاتورة'),
+                ('Esc', 'رجوع'),
               ],
             ),
           ],
@@ -391,9 +361,9 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
   Widget _detail() {
     final Purchase? purchase = _selected;
     if (purchase == null) {
-      return const DeskDetailPanel(
+      return const DeskSidePanel(
         title: 'تفاصيل الفاتورة',
-        empty: DeskMessage(
+        empty: DeskErrorState(
           icon: Icons.touch_app_outlined,
           title: 'اختر فاتورة',
           message: 'اختار صف من الجدول تشوف تفاصيله.',
@@ -402,7 +372,7 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
     }
     final double remaining = _remaining(purchase);
 
-    return DeskDetailPanel(
+    return DeskSidePanel(
       title: purchase.hasInvoiceNumber
           ? 'فاتورة ${purchase.invoiceNumber}'
           : 'فاتورة شراء',
@@ -449,14 +419,14 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
         DeskDetailRow(
           label: 'المدفوع',
           value: AppFormatters.money(purchase.paidAmount),
-          color: DeskTokens.green,
+          color: DeskColors.success,
           divider: true,
         ),
         DeskDetailRow(
           label: 'المتبقي',
           value: AppFormatters.money(remaining),
           strong: true,
-          color: remaining > 0 ? DeskTokens.amber : null,
+          color: remaining > 0 ? DeskColors.warning : null,
           divider: true,
         ),
         DeskDetailRow(

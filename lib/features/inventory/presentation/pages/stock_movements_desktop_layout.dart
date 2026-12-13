@@ -2,11 +2,9 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
+
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_table.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../domain/entities/stock_movement.dart';
 
@@ -91,60 +89,60 @@ class _StockMovementsDesktopLayoutState
     return rows.first;
   }
 
-  List<DeskColumn<StockMovement>> get _columns =>
-      <DeskColumn<StockMovement>>[
-        DeskColumn<StockMovement>(
+  List<DesktopDataColumn<StockMovement>> get _columns =>
+      <DesktopDataColumn<StockMovement>>[
+        DesktopDataColumn<StockMovement>(
           label: 'التاريخ',
           width: 150,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (StockMovement m) => m.createdAt,
           cell: (BuildContext context, StockMovement m) => Text(
             AppFormatters.dateTime(m.createdAt),
-            style: DeskTokens.cell,
+            style: deskText(size: Desk.fontSize, tabular: true),
           ),
         ),
-        DeskColumn<StockMovement>(
+        DesktopDataColumn<StockMovement>(
           label: 'الصنف',
           flex: 5,
           sortValue: (StockMovement m) =>
               widget.productsById[m.productId]?.name ?? '',
           cell: (BuildContext context, StockMovement m) => Text(
             widget.productsById[m.productId]?.name ?? 'منتج محذوف',
-            style: DeskTokens.cellStrong,
+            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        DeskColumn<StockMovement>(
+        DesktopDataColumn<StockMovement>(
           label: 'النوع',
           width: 96,
           sortValue: (StockMovement m) => m.movementType,
           cell: (BuildContext context, StockMovement m) => DeskBadge(
             label: _typeLabel(m.movementType),
-            color: m.isIncrease ? DeskTokens.green : DeskTokens.red,
+            foreground: m.isIncrease ? DeskColors.success : DeskColors.danger,
             background:
-                m.isIncrease ? DeskTokens.greenSoft : DeskTokens.redSoft,
+                m.isIncrease ? DeskColors.successBg : DeskColors.dangerBg,
           ),
         ),
-        DeskColumn<StockMovement>(
+        DesktopDataColumn<StockMovement>(
           label: 'الكمية',
           width: 82,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (StockMovement m) => m.quantity,
           cell: (BuildContext context, StockMovement m) => Text(
             '${m.isIncrease ? '+' : '−'}${AppFormatters.quantity(m.absoluteQuantity)}',
-            style: DeskTokens.cellStrong.copyWith(
-              color: m.isIncrease ? DeskTokens.green : DeskTokens.red,
+            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true).copyWith(
+              color: m.isIncrease ? DeskColors.success : DeskColors.danger,
             ),
           ),
         ),
-        DeskColumn<StockMovement>(
+        DesktopDataColumn<StockMovement>(
           label: 'تكلفة الوحدة',
           width: 96,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (StockMovement m) => m.unitCost ?? 0,
           cell: (BuildContext context, StockMovement m) => Text(
             m.hasUnitCost ? AppFormatters.money(m.unitCost!) : '—',
-            style: DeskTokens.cell,
+            style: deskText(size: Desk.fontSize, tabular: true),
           ),
         ),
       ];
@@ -182,15 +180,15 @@ class _StockMovementsDesktopLayoutState
       },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          DeskTokens.pagePadding,
-          DeskTokens.gap,
-          DeskTokens.pagePadding,
+          Desk.pagePadding,
+          Desk.gap,
+          Desk.pagePadding,
           0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            DeskTopBar(
+            DeskPageBar(
               title: 'سجل الحركات',
               subtitle: '${rows.length} من ${widget.movements.length} حركة',
               chips: <Widget>[
@@ -204,14 +202,14 @@ class _StockMovementsDesktopLayoutState
                     icon: Icons.inventory_2_outlined,
                     label: 'صنف',
                     value: widget.productFilterName,
-                    color: DeskTokens.brand,
+                    color: DeskColors.info,
                   ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             DeskFilterBar(
               children: <Widget>[
-                DeskSearchField(
+                DesktopSearchBox(
                   controller: _search,
                   focusNode: _searchFocus,
                   hint: 'ابحث بالصنف أو النوع أو الملاحظات',
@@ -222,10 +220,10 @@ class _StockMovementsDesktopLayoutState
                   value: _direction,
                   onSelected: (String value) =>
                       setState(() => _direction = value),
-                  options: const <DeskOption<String>>[
-                    DeskOption<String>(value: 'all', label: 'الكل'),
-                    DeskOption<String>(value: 'in', label: 'وارد'),
-                    DeskOption<String>(value: 'out', label: 'صادر'),
+                  options: const <(String, String)>[
+                    ('all', 'الكل'),
+                    ('in', 'وارد'),
+                    ('out', 'صادر'),
                   ],
                 ),
                 const Spacer(),
@@ -237,44 +235,36 @@ class _StockMovementsDesktopLayoutState
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
-            DeskKpiStrip(
+            const SizedBox(height: Desk.gap),
+            DesktopKpiStrip(
               items: <DeskKpi>[
-                DeskKpi(
-                  label: 'حركات',
-                  value: AppFormatters.integer(widget.movements.length),
+                DeskKpi('حركات', AppFormatters.integer(widget.movements.length),
                   icon: Icons.history,
                 ),
-                DeskKpi(
-                  label: 'وارد',
-                  value: AppFormatters.quantity(inQty),
-                  color: DeskTokens.green,
+                DeskKpi('وارد', AppFormatters.quantity(inQty),
+                  color: DeskColors.success,
                   icon: Icons.south_west,
                 ),
-                DeskKpi(
-                  label: 'صادر',
-                  value: AppFormatters.quantity(outQty),
-                  color: DeskTokens.red,
+                DeskKpi('صادر', AppFormatters.quantity(outQty),
+                  color: DeskColors.danger,
                   icon: Icons.north_east,
                 ),
-                DeskKpi(
-                  label: 'الصافي',
-                  value: AppFormatters.quantity(inQty - outQty),
-                  color: DeskTokens.blue,
+                DeskKpi('الصافي', AppFormatters.quantity(inQty - outQty),
+                  color: DeskColors.info,
                   icon: Icons.balance,
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             Expanded(
               child: Container(
-                decoration: DeskTokens.card(),
+                decoration: deskPanelDecoration(context),
                 clipBehavior: Clip.antiAlias,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Expanded(
-                      child: DeskTable<StockMovement>(
+                      child: DesktopDataTable<StockMovement>(
                         rows: rows,
                         columns: _columns,
                         rowKey: (StockMovement m) => m.id,
@@ -284,9 +274,8 @@ class _StockMovementsDesktopLayoutState
                         onOpen: (String key) =>
                             setState(() => _selectedId = key),
                         onEscape: () => setState(() => _selectedId = null),
-                        initialSortColumn: 0,
-                        initialSortAscending: false,
-                        empty: const DeskMessage(
+                        sortAscending: false,
+                        empty: const DeskErrorState(
                           icon: Icons.history,
                           title: 'لا توجد حركات',
                           message: 'مفيش حركة مخزون مطابقة للبحث أو الفلتر.',
@@ -298,14 +287,14 @@ class _StockMovementsDesktopLayoutState
                 ),
               ),
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             const DeskKeyBar(
-              hints: <DeskKeyHint>[
-                DeskKeyHint('F2', 'بحث'),
-                DeskKeyHint('F3', 'فلتر وارد/صادر'),
-                DeskKeyHint('F5', 'تحديث'),
-                DeskKeyHint('↑↓', 'تنقّل'),
-                DeskKeyHint('Esc', 'رجوع'),
+              hints: <(String, String)>[
+                ('F2', 'بحث'),
+                ('F3', 'فلتر وارد/صادر'),
+                ('F5', 'تحديث'),
+                ('↑↓', 'تنقّل'),
+                ('Esc', 'رجوع'),
               ],
             ),
           ],
@@ -317,9 +306,9 @@ class _StockMovementsDesktopLayoutState
   Widget _detail() {
     final StockMovement? movement = _selected;
     if (movement == null) {
-      return const DeskDetailPanel(
+      return const DeskSidePanel(
         title: 'تفاصيل الحركة',
-        empty: DeskMessage(
+        empty: DeskErrorState(
           icon: Icons.touch_app_outlined,
           title: 'اختر حركة',
           message: 'اختار صف من الجدول تشوف تفاصيله.',
@@ -328,15 +317,15 @@ class _StockMovementsDesktopLayoutState
     }
     final Product? product = widget.productsById[movement.productId];
 
-    return DeskDetailPanel(
+    return DeskSidePanel(
       title: _typeLabel(movement.movementType),
       subtitle: AppFormatters.dateTime(movement.createdAt),
       badges: <Widget>[
         DeskBadge(
           label: movement.isIncrease ? 'وارد' : 'صادر',
-          color: movement.isIncrease ? DeskTokens.green : DeskTokens.red,
+          foreground: movement.isIncrease ? DeskColors.success : DeskColors.danger,
           background:
-              movement.isIncrease ? DeskTokens.greenSoft : DeskTokens.redSoft,
+              movement.isIncrease ? DeskColors.successBg : DeskColors.dangerBg,
         ),
       ],
       children: <Widget>[
@@ -351,7 +340,7 @@ class _StockMovementsDesktopLayoutState
           value:
               '${movement.isIncrease ? '+' : '−'}${AppFormatters.quantity(movement.absoluteQuantity)}',
           strong: true,
-          color: movement.isIncrease ? DeskTokens.green : DeskTokens.red,
+          color: movement.isIncrease ? DeskColors.success : DeskColors.danger,
           divider: true,
         ),
         if (movement.hasUnitCost)

@@ -6,14 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'stock_count_session_detail_desktop_layout.dart';
 import '../../domain/entities/stock_count.dart';
@@ -53,12 +51,12 @@ class _StockCountSessionDetailPageState
     final AsyncValue<List<StockCountItem>> itemsAsync =
         ref.watch(stockCountItemsProvider(widget.sessionId));
 
-    final bool desktop = useDesktopLayout(context);
+    final bool desktop = isDeskLayout(context);
 
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
-      backgroundColor: desktop ? DeskTokens.bg : null,
+      backgroundColor: desktop ? Colors.transparent : null,
       appBar: AppBar(
         title: const Text('تفاصيل الجرد'),
       ),
@@ -193,7 +191,7 @@ class _StockCountSessionDetailPageState
     }
     final Object? error = sessionAsync.error ?? itemsAsync.error;
     if (error != null) {
-      return DeskMessage(
+      return DeskErrorState(
         icon: Icons.cloud_off_outlined,
         title: 'تعذّر تحميل الجلسة',
         message: _errorMessage(error),

@@ -2,11 +2,9 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
+
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_table.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../domain/entities/inventory_balance.dart';
 
@@ -102,8 +100,8 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
     return row?.id ?? '';
   }
 
-  List<DeskColumn<InventoryBalance>> get _columns => <DeskColumn<InventoryBalance>>[
-        DeskColumn<InventoryBalance>(
+  List<DesktopDataColumn<InventoryBalance>> get _columns => <DesktopDataColumn<InventoryBalance>>[
+        DesktopDataColumn<InventoryBalance>(
           label: 'الصنف',
           flex: 5,
           sortValue: (InventoryBalance b) =>
@@ -115,67 +113,67 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
                 Flexible(
                   child: Text(
                     product?.name ?? 'منتج محذوف',
-                    style: DeskTokens.cellStrong,
+                    style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 if (product != null && product.hasSku) ...<Widget>[
                   const SizedBox(width: 6),
-                  Text(product.sku!, style: DeskTokens.small),
+                  Text(product.sku!, style: deskText(size: Desk.smallFontSize, color: DeskColors.neutral)),
                 ],
               ],
             );
           },
         ),
-        DeskColumn<InventoryBalance>(
+        DesktopDataColumn<InventoryBalance>(
           label: 'الكمية',
           width: 70,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (InventoryBalance b) => b.quantityOnHand,
           cell: (BuildContext context, InventoryBalance b) => Text(
             AppFormatters.quantity(b.quantityOnHand),
-            style: DeskTokens.cellStrong,
+            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
           ),
         ),
-        DeskColumn<InventoryBalance>(
+        DesktopDataColumn<InventoryBalance>(
           label: 'متوسط التكلفة',
           width: 92,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (InventoryBalance b) => b.averageCost,
           cell: (BuildContext context, InventoryBalance b) => Text(
             AppFormatters.money(b.averageCost),
-            style: DeskTokens.cell,
+            style: deskText(size: Desk.fontSize, tabular: true),
           ),
         ),
-        DeskColumn<InventoryBalance>(
+        DesktopDataColumn<InventoryBalance>(
           label: 'قيمة المخزون',
           width: 100,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (InventoryBalance b) =>
               b.quantityOnHand * b.averageCost,
           cell: (BuildContext context, InventoryBalance b) => Text(
             AppFormatters.money(b.quantityOnHand * b.averageCost),
-            style: DeskTokens.cell,
+            style: deskText(size: Desk.fontSize, tabular: true),
           ),
         ),
-        DeskColumn<InventoryBalance>(
+        DesktopDataColumn<InventoryBalance>(
           label: 'آخر حركة',
           width: 92,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (InventoryBalance b) =>
               b.lastMovementAt ?? b.updatedAt,
           cell: (BuildContext context, InventoryBalance b) {
             final DateTime? at = b.lastMovementAt;
             return Text(
               at == null ? '—' : AppFormatters.date(at),
-              style: DeskTokens.small,
+              style: deskText(size: Desk.smallFontSize, color: DeskColors.neutral),
             );
           },
         ),
-        DeskColumn<InventoryBalance>(
+        DesktopDataColumn<InventoryBalance>(
           label: 'الحالة',
           width: 74,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (InventoryBalance b) => b.quantityOnHand,
           cell: (BuildContext context, InventoryBalance b) =>
               _statusBadge(b.quantityOnHand),
@@ -186,21 +184,21 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
     if (quantity <= 0) {
       return const DeskBadge(
         label: 'نفد',
-        color: DeskTokens.red,
-        background: DeskTokens.redSoft,
+        foreground: DeskColors.danger,
+        background: DeskColors.dangerBg,
       );
     }
     if (quantity <= 10) {
       return const DeskBadge(
         label: 'نواقص',
-        color: DeskTokens.amber,
-        background: DeskTokens.amberSoft,
+        foreground: DeskColors.warning,
+        background: DeskColors.warningBg,
       );
     }
     return const DeskBadge(
       label: 'متاح',
-      color: DeskTokens.green,
-      background: DeskTokens.greenSoft,
+      foreground: DeskColors.success,
+      background: DeskColors.successBg,
     );
   }
 
@@ -247,15 +245,15 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
       },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          DeskTokens.pagePadding,
-          DeskTokens.gap,
-          DeskTokens.pagePadding,
+          Desk.pagePadding,
+          Desk.gap,
+          Desk.pagePadding,
           0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            DeskTopBar(
+            DeskPageBar(
               title: 'المخزون',
               subtitle: '${rows.length} من ${widget.balances.length} صنف',
               chips: <Widget>[
@@ -287,10 +285,10 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
                   ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             DeskFilterBar(
               children: <Widget>[
-                DeskSearchField(
+                DesktopSearchBox(
                   controller: _search,
                   focusNode: _searchFocus,
                   hint: 'ابحث بالاسم أو SKU أو الباركود',
@@ -300,10 +298,10 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
                 DeskSegmented<String>(
                   value: _status,
                   onSelected: (String value) => setState(() => _status = value),
-                  options: const <DeskOption<String>>[
-                    DeskOption<String>(value: 'all', label: 'الكل'),
-                    DeskOption<String>(value: 'low', label: 'نواقص'),
-                    DeskOption<String>(value: 'out', label: 'نفد'),
+                  options: const <(String, String)>[
+                    ('all', 'الكل'),
+                    ('low', 'نواقص'),
+                    ('out', 'نفد'),
                   ],
                 ),
                 const Spacer(),
@@ -315,43 +313,35 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
-            DeskKpiStrip(
+            const SizedBox(height: Desk.gap),
+            DesktopKpiStrip(
               items: <DeskKpi>[
-                DeskKpi(
-                  label: 'أصناف',
-                  value: AppFormatters.integer(widget.balances.length),
+                DeskKpi('أصناف', AppFormatters.integer(widget.balances.length),
                   icon: Icons.inventory_2_outlined,
                 ),
-                DeskKpi(
-                  label: 'قيمة المخزون',
-                  value: AppFormatters.money(value),
+                DeskKpi('قيمة المخزون', AppFormatters.money(value),
                   icon: Icons.payments_outlined,
                 ),
-                DeskKpi(
-                  label: 'نواقص',
-                  value: AppFormatters.integer(low),
-                  color: DeskTokens.amber,
+                DeskKpi('نواقص', AppFormatters.integer(low),
+                  color: DeskColors.warning,
                   icon: Icons.trending_down,
                 ),
-                DeskKpi(
-                  label: 'نفد',
-                  value: AppFormatters.integer(out),
-                  color: DeskTokens.red,
+                DeskKpi('نفد', AppFormatters.integer(out),
+                  color: DeskColors.danger,
                   icon: Icons.block,
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             Expanded(
               child: Container(
-                decoration: DeskTokens.card(),
+                decoration: deskPanelDecoration(context),
                 clipBehavior: Clip.antiAlias,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Expanded(
-                      child: DeskTable<InventoryBalance>(
+                      child: DesktopDataTable<InventoryBalance>(
                         rows: rows,
                         columns: _columns,
                         rowKey: (InventoryBalance b) => b.id,
@@ -368,8 +358,7 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
                           }
                         },
                         onEscape: () => setState(() => _selectedId = null),
-                        initialSortColumn: 0,
-                        empty: const DeskMessage(
+                        empty: const DeskErrorState(
                           icon: Icons.search_off_outlined,
                           title: 'لا نتائج',
                           message: 'مفيش صنف مطابق للبحث أو الفلتر.',
@@ -381,15 +370,15 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
                 ),
               ),
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             const DeskKeyBar(
-              hints: <DeskKeyHint>[
-                DeskKeyHint('F2', 'بحث'),
-                DeskKeyHint('F3', 'فلتر'),
-                DeskKeyHint('F5', 'تحديث'),
-                DeskKeyHint('↑↓', 'تنقّل'),
-                DeskKeyHint('Enter', 'حركات الصنف'),
-                DeskKeyHint('Esc', 'رجوع'),
+              hints: <(String, String)>[
+                ('F2', 'بحث'),
+                ('F3', 'فلتر'),
+                ('F5', 'تحديث'),
+                ('↑↓', 'تنقّل'),
+                ('Enter', 'حركات الصنف'),
+                ('Esc', 'رجوع'),
               ],
             ),
           ],
@@ -401,9 +390,9 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
   Widget _detail() {
     final InventoryBalance? balance = _selected;
     if (balance == null) {
-      return const DeskDetailPanel(
+      return const DeskSidePanel(
         title: 'تفاصيل الصنف',
-        empty: DeskMessage(
+        empty: DeskErrorState(
           icon: Icons.touch_app_outlined,
           title: 'اختر صنف',
           message: 'اختار صف من الجدول تشوف رصيده وحركاته.',
@@ -418,7 +407,7 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
         ? null
         : widget.categoryNames[product!.categoryId];
 
-    return DeskDetailPanel(
+    return DeskSidePanel(
       title: product?.name ?? 'منتج محذوف',
       subtitle: <String?>[
         if (product != null && product.hasSku) 'SKU ${product.sku}',

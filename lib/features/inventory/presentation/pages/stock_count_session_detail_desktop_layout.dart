@@ -2,11 +2,9 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
+
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_table.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../domain/entities/stock_count.dart';
 
 /// تفاصيل جلسة جرد على الديسكتوب: جدول بنود كثيف + عدّ وتعديل من الكيبورد.
@@ -53,22 +51,22 @@ class _StockCountSessionDetailDesktopLayoutState
   static DeskBadge _statusBadge(String status) => switch (status) {
         StockCountStatus.draft => const DeskBadge(
             label: 'مسودة',
-            color: DeskTokens.amber,
-            background: DeskTokens.amberSoft,
+            foreground: DeskColors.warning,
+            background: DeskColors.warningBg,
           ),
         StockCountStatus.confirmed => const DeskBadge(
             label: 'معتمدة',
-            color: DeskTokens.green,
-            background: DeskTokens.greenSoft,
+            foreground: DeskColors.success,
+            background: DeskColors.successBg,
           ),
         StockCountStatus.cancelled => const DeskBadge(
             label: 'ملغاة',
-            color: DeskTokens.red,
-            background: DeskTokens.redSoft,
+            foreground: DeskColors.danger,
+            background: DeskColors.dangerBg,
           ),
         _ => const DeskBadge(
             label: 'غير معروفة',
-            color: DeskTokens.muted,
+            foreground: DeskColors.neutral,
             background: Color(0xFFF3F6F5),
           ),
       };
@@ -96,98 +94,95 @@ class _StockCountSessionDetailDesktopLayoutState
     return rows.first;
   }
 
-  List<DeskColumn<StockCountItem>> get _columns =>
-      <DeskColumn<StockCountItem>>[
-        DeskColumn<StockCountItem>(
+  List<DesktopDataColumn<StockCountItem>> get _columns =>
+      <DesktopDataColumn<StockCountItem>>[
+        DesktopDataColumn<StockCountItem>(
           label: 'الصنف',
           flex: 5,
           sortValue: (StockCountItem i) => i.productName ?? '',
           cell: (BuildContext context, StockCountItem i) => Text(
             i.productName ?? 'منتج محذوف',
-            style: DeskTokens.cellStrong,
+            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        DeskColumn<StockCountItem>(
+        DesktopDataColumn<StockCountItem>(
           label: 'المتوقع',
           width: 84,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (StockCountItem i) => i.expectedQuantity,
           cell: (BuildContext context, StockCountItem i) => Text(
             AppFormatters.quantity(i.expectedQuantity),
-            style: DeskTokens.cell,
+            style: deskText(size: Desk.fontSize, tabular: true),
           ),
         ),
-        DeskColumn<StockCountItem>(
+        DesktopDataColumn<StockCountItem>(
           label: 'المعدود',
           width: 84,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (StockCountItem i) => i.actualQuantity ?? -1,
           cell: (BuildContext context, StockCountItem i) => Text(
             i.isCounted ? AppFormatters.quantity(i.actualQuantity!) : '—',
-            style: DeskTokens.cellStrong.copyWith(
-              color: i.isCounted ? DeskTokens.text : DeskTokens.mutedSoft,
+            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true).copyWith(
+              color: i.isCounted ? const Color(0xFF12211F) : DeskColors.neutral,
             ),
           ),
         ),
-        DeskColumn<StockCountItem>(
+        DesktopDataColumn<StockCountItem>(
           label: 'الفرق',
           width: 78,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (StockCountItem i) => i.isCounted ? i.variance : 0,
           cell: (BuildContext context, StockCountItem i) {
             if (!i.isCounted) {
-              return Text('—', style: DeskTokens.cellMuted);
+              return Text('—', style: deskText(size: Desk.fontSize, color: DeskColors.neutral));
             }
             if (!i.hasVariance) {
-              return Text('0', style: DeskTokens.cellMuted);
+              return Text('0', style: deskText(size: Desk.fontSize, color: DeskColors.neutral));
             }
             return Text(
               '${i.variance > 0 ? '+' : '−'}${AppFormatters.quantity(i.variance.abs())}',
-              style: DeskTokens.cellStrong.copyWith(
-                color: i.variance > 0 ? DeskTokens.green : DeskTokens.red,
+              style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true).copyWith(
+                color: i.variance > 0 ? DeskColors.success : DeskColors.danger,
               ),
             );
           },
         ),
-        DeskColumn<StockCountItem>(
+        DesktopDataColumn<StockCountItem>(
           label: 'الوحدة',
           width: 84,
-          sortable: false,
           cell: (BuildContext context, StockCountItem i) => Text(
             i.unitName ?? '—',
-            style: DeskTokens.cellMuted,
+            style: deskText(size: Desk.fontSize, color: DeskColors.neutral),
           ),
         ),
-        DeskColumn<StockCountItem>(
+        DesktopDataColumn<StockCountItem>(
           label: 'الحالة',
           width: 84,
-          sortable: false,
           cell: (BuildContext context, StockCountItem i) => i.isCounted
               ? (i.hasVariance
                   ? const DeskBadge(
                       label: 'فرق',
-                      color: DeskTokens.amber,
-                      background: DeskTokens.amberSoft,
+                      foreground: DeskColors.warning,
+                      background: DeskColors.warningBg,
                     )
                   : const DeskBadge(
                       label: 'مطابق',
-                      color: DeskTokens.green,
-                      background: DeskTokens.greenSoft,
+                      foreground: DeskColors.success,
+                      background: DeskColors.successBg,
                     ))
               : const DeskBadge(
                   label: 'لم يُعد',
-                  color: DeskTokens.muted,
+                  foreground: DeskColors.neutral,
                   background: Color(0xFFF3F6F5),
                 ),
         ),
-        DeskColumn<StockCountItem>(
+        DesktopDataColumn<StockCountItem>(
           label: 'ملاحظات',
           flex: 3,
-          sortable: false,
           cell: (BuildContext context, StockCountItem i) => Text(
             (i.notes ?? '').trim().isEmpty ? '—' : i.notes!.trim(),
-            style: DeskTokens.cellMuted,
+            style: deskText(size: Desk.fontSize, color: DeskColors.neutral),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -227,15 +222,15 @@ class _StockCountSessionDetailDesktopLayoutState
       onEscape: () => setState(() => _selectedId = null),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          DeskTokens.pagePadding,
-          DeskTokens.gap,
-          DeskTokens.pagePadding,
+          Desk.pagePadding,
+          Desk.gap,
+          Desk.pagePadding,
           0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            DeskTopBar(
+            DeskPageBar(
               title: 'تفاصيل الجرد',
               subtitle: AppFormatters.dateTime(widget.session.startedAt.toLocal()),
               chips: <Widget>[_statusBadge(widget.session.status)],
@@ -255,10 +250,10 @@ class _StockCountSessionDetailDesktopLayoutState
                   ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             DeskFilterBar(
               children: <Widget>[
-                DeskSearchField(
+                DesktopSearchBox(
                   controller: _search,
                   focusNode: _searchFocus,
                   hint: 'ابحث باسم الصنف',
@@ -268,16 +263,10 @@ class _StockCountSessionDetailDesktopLayoutState
                 DeskSegmented<String>(
                   value: _mode,
                   onSelected: (String value) => setState(() => _mode = value),
-                  options: const <DeskOption<String>>[
-                    DeskOption<String>(value: 'all', label: 'الكل'),
-                    DeskOption<String>(
-                      value: 'uncounted',
-                      label: 'لم يُعد',
-                    ),
-                    DeskOption<String>(
-                      value: 'variance',
-                      label: 'فيه فرق',
-                    ),
+                  options: const <(String, String)>[
+                    ('all', 'الكل'),
+                    ('uncounted', 'لم يُعد'),
+                    ('variance', 'فيه فرق'),
                   ],
                 ),
                 const Spacer(),
@@ -289,45 +278,35 @@ class _StockCountSessionDetailDesktopLayoutState
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
-            DeskKpiStrip(
+            const SizedBox(height: Desk.gap),
+            DesktopKpiStrip(
               items: <DeskKpi>[
-                DeskKpi(
-                  label: 'أصناف',
-                  value: AppFormatters.integer(widget.items.length),
+                DeskKpi('أصناف', AppFormatters.integer(widget.items.length),
                   icon: Icons.inventory_2_outlined,
                 ),
-                DeskKpi(
-                  label: 'معدود',
-                  value: AppFormatters.integer(counted),
-                  color: DeskTokens.green,
+                DeskKpi('معدود', AppFormatters.integer(counted),
+                  color: DeskColors.success,
                   icon: Icons.check,
                 ),
-                DeskKpi(
-                  label: 'لم يُعد',
-                  value: AppFormatters.integer(widget.items.length - counted),
-                  color: DeskTokens.amber,
+                DeskKpi('لم يُعد', AppFormatters.integer(widget.items.length - counted),
+                  color: DeskColors.warning,
                   icon: Icons.pending_outlined,
                 ),
-                DeskKpi(
-                  label: 'فروق',
-                  value: AppFormatters.integer(variances),
-                  color: DeskTokens.red,
+                DeskKpi('فروق', AppFormatters.integer(variances),
+                  color: DeskColors.danger,
                   icon: Icons.warning_amber_outlined,
                 ),
-                DeskKpi(
-                  label: 'التقدم',
-                  value: '${(progress.clamp(0, 1) * 100).round()}%',
+                DeskKpi('التقدم', '${(progress.clamp(0, 1) * 100).round()}%',
                   icon: Icons.trending_up,
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             Expanded(
               child: Container(
-                decoration: DeskTokens.card(),
+                decoration: deskPanelDecoration(context),
                 clipBehavior: Clip.antiAlias,
-                child: DeskTable<StockCountItem>(
+                child: DesktopDataTable<StockCountItem>(
                   rows: rows,
                   columns: _columns,
                   rowKey: (StockCountItem i) => i.id,
@@ -343,8 +322,7 @@ class _StockCountSessionDetailDesktopLayoutState
                     }
                   },
                   onEscape: () => setState(() => _selectedId = null),
-                  initialSortColumn: 0,
-                  empty: const DeskMessage(
+                  empty: const DeskErrorState(
                     icon: Icons.search_off_outlined,
                     title: 'لا نتائج',
                     message: 'مفيش بند مطابق للبحث أو الفلتر.',
@@ -352,16 +330,16 @@ class _StockCountSessionDetailDesktopLayoutState
                 ),
               ),
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             DeskKeyBar(
-              hints: <DeskKeyHint>[
-                const DeskKeyHint('F2', 'بحث'),
-                const DeskKeyHint('F3', 'فلتر'),
-                const DeskKeyHint('F5', 'تحديث'),
-                const DeskKeyHint('↑↓', 'تنقّل'),
+              hints: <(String, String)>[
+                const ('F2', 'بحث'),
+                const ('F3', 'فلتر'),
+                const ('F5', 'تحديث'),
+                const ('↑↓', 'تنقّل'),
                 if (widget.session.isDraft)
-                  const DeskKeyHint('Enter', 'عدّ الصنف'),
-                const DeskKeyHint('Esc', 'رجوع'),
+                  const ('Enter', 'عدّ الصنف'),
+                const ('Esc', 'رجوع'),
               ],
             ),
           ],

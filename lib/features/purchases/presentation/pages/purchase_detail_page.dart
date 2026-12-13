@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/money/money.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -93,12 +93,12 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
         productsAsync.error ??
         unitsAsync.error;
 
-    final bool desktop = useDesktopLayout(context);
+    final bool desktop = isDeskLayout(context);
 
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
-      backgroundColor: desktop ? DeskTokens.bg : null,
+      backgroundColor: desktop ? Colors.transparent : null,
       appBar: AppBar(
         title: const Text('تفاصيل الفاتورة'),
         actions: <Widget>[

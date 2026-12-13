@@ -2,10 +2,9 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
+
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
 import '../../domain/entities/supplier_payment.dart';
@@ -53,22 +52,22 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
   static DeskBadge _statusBadge(String status) => switch (status) {
         PurchaseStatus.draft => const DeskBadge(
             label: 'مسودة',
-            color: DeskTokens.amber,
-            background: DeskTokens.amberSoft,
+            foreground: DeskColors.warning,
+            background: DeskColors.warningBg,
           ),
         PurchaseStatus.confirmed => const DeskBadge(
             label: 'معتمدة',
-            color: DeskTokens.green,
-            background: DeskTokens.greenSoft,
+            foreground: DeskColors.success,
+            background: DeskColors.successBg,
           ),
         PurchaseStatus.cancelled => const DeskBadge(
             label: 'ملغاة',
-            color: DeskTokens.red,
-            background: DeskTokens.redSoft,
+            foreground: DeskColors.danger,
+            background: DeskColors.dangerBg,
           ),
         _ => const DeskBadge(
             label: 'غير معروفة',
-            color: DeskTokens.muted,
+            foreground: DeskColors.neutral,
             background: Color(0xFFF3F6F5),
           ),
       };
@@ -77,15 +76,15 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        DeskTokens.pagePadding,
-        DeskTokens.gap,
-        DeskTokens.pagePadding,
+        Desk.pagePadding,
+        Desk.gap,
+        Desk.pagePadding,
         0,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          DeskTopBar(
+          DeskPageBar(
             title: purchase.hasInvoiceNumber
                 ? 'فاتورة شراء ${purchase.invoiceNumber}'
                 : 'فاتورة شراء',
@@ -124,14 +123,14 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: DeskTokens.gap),
+          const SizedBox(height: Desk.gap),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(bottom: DeskTokens.gap),
+                    padding: const EdgeInsets.only(bottom: Desk.gap),
                     child: PurchaseItemsCard(
                       items: items,
                       productNames: productNames,
@@ -139,11 +138,11 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: DeskTokens.gap),
+                const SizedBox(width: Desk.gap),
                 SizedBox(
-                  width: DeskTokens.detailWidth,
+                  width: 382,
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(bottom: DeskTokens.gap),
+                    padding: const EdgeInsets.only(bottom: Desk.gap),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
@@ -151,9 +150,9 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
                           purchase: purchase,
                           supplierName: supplierName,
                         ),
-                        const SizedBox(height: DeskTokens.gap),
+                        const SizedBox(height: Desk.gap),
                         PurchaseTotalsCard(purchase: purchase),
-                        const SizedBox(height: DeskTokens.gap),
+                        const SizedBox(height: Desk.gap),
                         PurchasePaymentsCard(
                           supplierName: supplierName,
                           purchaseTotal: purchase.total,
@@ -173,9 +172,9 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
             ),
           ),
           const DeskKeyBar(
-            hints: <DeskKeyHint>[
-              DeskKeyHint('Esc', 'رجوع'),
-              DeskKeyHint('F5', 'تحديث'),
+            hints: <(String, String)>[
+              ('Esc', 'رجوع'),
+              ('F5', 'تحديث'),
             ],
           ),
         ],

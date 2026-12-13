@@ -4,11 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/validators.dart';
-import '../../../../shared/desktop/desktop_catalog_layout.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -18,6 +15,7 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/unit.dart';
 import '../../domain/repositories/unit_repository.dart';
 import '../providers/unit_providers.dart';
+import '../widgets/desktop_catalog_layout.dart';
 
 /// Unit management page.
 ///
@@ -32,12 +30,12 @@ class UnitsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
 
-    final bool desktop = useDesktopLayout(context);
+    final bool desktop = isDeskLayout(context);
 
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
-      backgroundColor: desktop ? DeskTokens.bg : null,
+      backgroundColor: desktop ? Colors.transparent : null,
       appBar: AppBar(
         title: const Text('الوحدات'),
         actions: <Widget>[
@@ -51,7 +49,7 @@ class UnitsPage extends ConsumerWidget {
       body: desktop
           ? unitsAsync.when(
               loading: () => const DeskLoading(),
-              error: (Object error, StackTrace _) => DeskMessage(
+              error: (Object error, StackTrace _) => DeskErrorState(
                 icon: Icons.cloud_off_outlined,
                 title: 'تعذّر تحميل الوحدات',
                 message: _errorMessage(error),

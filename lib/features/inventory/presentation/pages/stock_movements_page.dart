@@ -6,12 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'stock_movements_desktop_layout.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -72,12 +70,12 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
     final bool anyLoading =
         movementsAsync.isLoading || productsAsync.isLoading;
     final Object? firstError = movementsAsync.error ?? productsAsync.error;
-    final bool desktop = useDesktopLayout(context);
+    final bool desktop = isDeskLayout(context);
 
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
-      backgroundColor: desktop ? DeskTokens.bg : null,
+      backgroundColor: desktop ? Colors.transparent : null,
       appBar: AppBar(
         title: const Text('سجل الحركات'),
       ),
@@ -204,7 +202,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
     }
     final Object? error = movementsAsync.error ?? productsAsync.error;
     if (error != null) {
-      return DeskMessage(
+      return DeskErrorState(
         icon: Icons.cloud_off_outlined,
         title: 'تعذّر تحميل سجل الحركات',
         message: _errorMessage(error),

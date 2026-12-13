@@ -2,11 +2,9 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
+
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_table.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../providers/product_providers.dart';
@@ -105,17 +103,17 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
   DeskBadge _statusBadge(Product product) => product.isActive
       ? const DeskBadge(
           label: 'مفعّل',
-          color: DeskTokens.green,
-          background: DeskTokens.greenSoft,
+          foreground: DeskColors.success,
+          background: DeskColors.successBg,
         )
       : const DeskBadge(
           label: 'موقوف',
-          color: DeskTokens.muted,
+          foreground: DeskColors.neutral,
           background: Color(0xFFF3F6F5),
         );
 
-  List<DeskColumn<Product>> get _columns => <DeskColumn<Product>>[
-        DeskColumn<Product>(
+  List<DesktopDataColumn<Product>> get _columns => <DesktopDataColumn<Product>>[
+        DesktopDataColumn<Product>(
           label: 'الصنف',
           flex: 6,
           sortValue: (Product p) => p.name,
@@ -124,72 +122,68 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
               Flexible(
                 child: Text(
                   p.name,
-                  style: DeskTokens.cellStrong,
+                  style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (p.hasSku) ...<Widget>[
                 const SizedBox(width: 6),
-                Text(p.sku!, style: DeskTokens.small),
+                Text(p.sku!, style: deskText(size: Desk.smallFontSize, color: DeskColors.neutral)),
               ],
             ],
           ),
         ),
-        DeskColumn<Product>(
+        DesktopDataColumn<Product>(
           label: 'الفئة',
           flex: 3,
-          sortable: false,
           cell: (BuildContext context, Product p) {
             final String? name = _categoryName(p.categoryId);
             return Text(
               name ?? '—',
-              style: name == null ? DeskTokens.cellMuted : DeskTokens.cell,
+              style: name == null ? deskText(size: Desk.fontSize, color: DeskColors.neutral) : deskText(size: Desk.fontSize, tabular: true),
               overflow: TextOverflow.ellipsis,
             );
           },
         ),
-        DeskColumn<Product>(
+        DesktopDataColumn<Product>(
           label: 'الوحدة',
           width: 84,
-          sortable: false,
           cell: (BuildContext context, Product p) => Text(
             widget.unitNames[p.defaultUnitId] ?? '—',
-            style: DeskTokens.cellMuted,
+            style: deskText(size: Desk.fontSize, color: DeskColors.neutral),
           ),
         ),
-        DeskColumn<Product>(
+        DesktopDataColumn<Product>(
           label: 'سعر البيع',
           width: 92,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (Product p) => p.sellingPrice,
           cell: (BuildContext context, Product p) => Text(
             AppFormatters.money(p.sellingPrice),
-            style: DeskTokens.cellStrong,
+            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
           ),
         ),
-        DeskColumn<Product>(
+        DesktopDataColumn<Product>(
           label: 'سعر الشراء',
           width: 92,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (Product p) => p.costPrice,
           cell: (BuildContext context, Product p) => Text(
             AppFormatters.money(p.costPrice),
-            style: DeskTokens.cell,
+            style: deskText(size: Desk.fontSize, tabular: true),
           ),
         ),
-        DeskColumn<Product>(
+        DesktopDataColumn<Product>(
           label: 'الباركود',
           width: 116,
-          sortable: false,
           cell: (BuildContext context, Product p) => Text(
             p.hasBarcode ? p.barcode! : '—',
-            style: DeskTokens.cellMuted,
+            style: deskText(size: Desk.fontSize, color: DeskColors.neutral),
           ),
         ),
-        DeskColumn<Product>(
+        DesktopDataColumn<Product>(
           label: 'الحالة',
           width: 74,
-          sortable: false,
           cell: (BuildContext context, Product p) => _statusBadge(p),
         ),
       ];
@@ -220,15 +214,15 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
       onEscape: () => setState(() => _selectedId = null),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          DeskTokens.pagePadding,
-          DeskTokens.gap,
-          DeskTokens.pagePadding,
+          Desk.pagePadding,
+          Desk.gap,
+          Desk.pagePadding,
           0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            DeskTopBar(
+            DeskPageBar(
               title: 'المنتجات',
               subtitle: '${widget.products.length} من ${widget.counts.total} صنف',
               actions: <Widget>[
@@ -240,10 +234,10 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
                   ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             DeskFilterBar(
               children: <Widget>[
-                DeskSearchField(
+                DesktopSearchBox(
                   controller: _search,
                   focusNode: _searchFocus,
                   hint: 'ابحث بالاسم أو SKU أو الباركود',
@@ -261,25 +255,22 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
                     'inactive' => false,
                     _ => null,
                   }),
-                  options: const <DeskOption<String>>[
-                    DeskOption<String>(value: 'all', label: 'الكل'),
-                    DeskOption<String>(value: 'active', label: 'مفعّل'),
-                    DeskOption<String>(value: 'inactive', label: 'موقوف'),
+                  options: const <(String, String)>[
+                    ('all', 'الكل'),
+                    ('active', 'مفعّل'),
+                    ('inactive', 'موقوف'),
                   ],
                 ),
-                DeskDropdown<String>(
+                DeskSelect<String>(
                   label: 'الفئة',
                   valueLabel:
                       _categoryName(widget.filter.categoryId) ?? 'الكل',
                   icon: Icons.category_outlined,
-                  options: <DeskOption<String>>[
-                    const DeskOption<String>(value: '', label: 'كل الفئات'),
+                  options: <(String, String)>[
+                    const ('', 'كل الفئات'),
                     for (final ({String id, String name}) category
                         in widget.categories)
-                      DeskOption<String>(
-                        value: category.id,
-                        label: category.name,
-                      ),
+                      (category.id, category.name),
                   ],
                   onSelected: (String value) =>
                       widget.onCategory(value.isEmpty ? null : value),
@@ -300,38 +291,32 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
-            DeskKpiStrip(
+            const SizedBox(height: Desk.gap),
+            DesktopKpiStrip(
               items: <DeskKpi>[
-                DeskKpi(
-                  label: 'أصناف',
-                  value: AppFormatters.integer(widget.counts.total),
+                DeskKpi('أصناف', AppFormatters.integer(widget.counts.total),
                   icon: Icons.inventory_2_outlined,
                 ),
-                DeskKpi(
-                  label: 'مفعّل',
-                  value: AppFormatters.integer(widget.counts.active),
-                  color: DeskTokens.green,
+                DeskKpi('مفعّل', AppFormatters.integer(widget.counts.active),
+                  color: DeskColors.success,
                   icon: Icons.check_circle_outline,
                 ),
-                DeskKpi(
-                  label: 'موقوف',
-                  value: AppFormatters.integer(widget.counts.inactive),
-                  color: DeskTokens.muted,
+                DeskKpi('موقوف', AppFormatters.integer(widget.counts.inactive),
+                  color: DeskColors.neutral,
                   icon: Icons.pause_circle_outline,
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             Expanded(
               child: Container(
-                decoration: DeskTokens.card(),
+                decoration: deskPanelDecoration(context),
                 clipBehavior: Clip.antiAlias,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Expanded(
-                      child: DeskTable<Product>(
+                      child: DesktopDataTable<Product>(
                         rows: widget.products,
                         columns: _columns,
                         rowKey: (Product p) => p.id,
@@ -347,13 +332,18 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
                           }
                         },
                         onEscape: () => setState(() => _selectedId = null),
-                        initialSortColumn: _sortColumn,
-                        initialSortAscending: widget.filter.sortAscending,
-                        onSort: (int index, bool ascending) {
-                          if (index >= _sortFields.length) return;
-                          widget.onSort(_sortFields[index].$1, ascending);
+                        sortKey: _sortFields[_sortColumn].$1.name,
+                        sortAscending: widget.filter.sortAscending,
+                        onSort: (String key, bool ascending) {
+                          for (final (ProductSortField field, String _)
+                              in _sortFields) {
+                            if (field.name == key) {
+                              widget.onSort(field, ascending);
+                              return;
+                            }
+                          }
                         },
-                        empty: const DeskMessage(
+                        empty: const DeskErrorState(
                           icon: Icons.search_off_outlined,
                           title: 'لا نتائج',
                           message: 'مفيش صنف مطابق للبحث أو الفلتر.',
@@ -365,15 +355,15 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
                 ),
               ),
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             const DeskKeyBar(
-              hints: <DeskKeyHint>[
-                DeskKeyHint('F2', 'بحث'),
-                DeskKeyHint('F3', 'فلتر الحالة'),
-                DeskKeyHint('F5', 'تحديث'),
-                DeskKeyHint('↑↓', 'تنقّل'),
-                DeskKeyHint('Enter', 'تعديل الصنف'),
-                DeskKeyHint('Esc', 'رجوع'),
+              hints: <(String, String)>[
+                ('F2', 'بحث'),
+                ('F3', 'فلتر الحالة'),
+                ('F5', 'تحديث'),
+                ('↑↓', 'تنقّل'),
+                ('Enter', 'تعديل الصنف'),
+                ('Esc', 'رجوع'),
               ],
             ),
           ],
@@ -384,9 +374,9 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
 
   Widget _detail(Product? product) {
     if (product == null) {
-      return const DeskDetailPanel(
+      return const DeskSidePanel(
         title: 'تفاصيل الصنف',
-        empty: DeskMessage(
+        empty: DeskErrorState(
           icon: Icons.touch_app_outlined,
           title: 'اختر صنف',
           message: 'اختار صف من الجدول تشوف تفاصيله وإجراءاته.',
@@ -394,7 +384,7 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
       );
     }
 
-    return DeskDetailPanel(
+    return DeskSidePanel(
       title: product.name,
       subtitle: <String?>[
         if (product.hasSku) 'SKU ${product.sku}',
@@ -405,8 +395,8 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
         if (_categoryName(product.categoryId) != null)
           DeskBadge(
             label: _categoryName(product.categoryId)!,
-            color: DeskTokens.purple,
-            background: DeskTokens.purpleSoft,
+            foreground: DeskColors.invoice,
+            background: DeskColors.invoiceBg,
           ),
       ],
       actions: <Widget>[

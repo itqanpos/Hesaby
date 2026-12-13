@@ -7,14 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'inventory_desktop_layout.dart';
 import '../../../companies/domain/entities/company_member.dart';
@@ -106,12 +104,12 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     final bool anyLoading =
         balancesAsync.isLoading || productsAsync.isLoading;
     final Object? firstError = balancesAsync.error ?? productsAsync.error;
-    final bool desktop = useDesktopLayout(context);
+    final bool desktop = isDeskLayout(context);
 
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
-      backgroundColor: desktop ? DeskTokens.bg : null,
+      backgroundColor: desktop ? Colors.transparent : null,
       appBar: AppBar(
         title: const Text('المخزون'),
         actions: <Widget>[
@@ -345,7 +343,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     }
     final Object? error = balancesAsync.error ?? productsAsync.error;
     if (error != null) {
-      return DeskMessage(
+      return DeskErrorState(
         icon: Icons.cloud_off_outlined,
         title: 'تعذّر تحميل المخزون',
         message: _errorMessage(error),

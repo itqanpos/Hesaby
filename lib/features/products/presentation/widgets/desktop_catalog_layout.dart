@@ -1,12 +1,9 @@
-// lib/shared/desktop/desktop_catalog_layout.dart
+// lib/features/products/presentation/widgets/desktop_catalog_layout.dart
 
 import 'package:flutter/material.dart';
 
-import '../../core/utils/formatters.dart';
-import 'desktop_chrome.dart';
-import 'desktop_controls.dart';
-import 'desktop_table.dart';
-import 'desktop_tokens.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 
 /// صف في شاشة كتالوج بسيطة (وحدة، فئة، ...).
 @immutable
@@ -109,18 +106,18 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
   DeskBadge _badge(bool isActive) => isActive
       ? const DeskBadge(
           label: 'مفعّل',
-          color: DeskTokens.green,
-          background: DeskTokens.greenSoft,
+          foreground: DeskColors.success,
+          background: DeskColors.successBg,
         )
       : const DeskBadge(
           label: 'موقوف',
-          color: DeskTokens.muted,
+          foreground: DeskColors.neutral,
           background: Color(0xFFF3F6F5),
         );
 
-  List<DeskColumn<DeskCatalogRow>> get _columns =>
-      <DeskColumn<DeskCatalogRow>>[
-        DeskColumn<DeskCatalogRow>(
+  List<DesktopDataColumn<DeskCatalogRow>> get _columns =>
+      <DesktopDataColumn<DeskCatalogRow>>[
+        DesktopDataColumn<DeskCatalogRow>(
           label: widget.nameLabel,
           flex: 5,
           sortValue: (DeskCatalogRow r) => r.title,
@@ -129,41 +126,39 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
               Flexible(
                 child: Text(
                   r.title,
-                  style: DeskTokens.cellStrong,
+                  style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (r.subtitle != null && r.subtitle!.isNotEmpty) ...<Widget>[
                 const SizedBox(width: 6),
-                Text(r.subtitle!, style: DeskTokens.small),
+                Text(r.subtitle!, style: deskText(size: Desk.smallFontSize, color: DeskColors.neutral)),
               ],
             ],
           ),
         ),
-        DeskColumn<DeskCatalogRow>(
+        DesktopDataColumn<DeskCatalogRow>(
           label: widget.descriptionLabel,
           flex: 5,
-          sortable: false,
           cell: (BuildContext context, DeskCatalogRow r) => Text(
             (r.description ?? '').trim().isEmpty ? '—' : r.description!.trim(),
-            style: DeskTokens.cellMuted,
+            style: deskText(size: Desk.fontSize, color: DeskColors.neutral),
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        DeskColumn<DeskCatalogRow>(
+        DesktopDataColumn<DeskCatalogRow>(
           label: 'الترتيب',
           width: 70,
-          align: AlignmentDirectional.centerEnd,
+          align: TextAlign.end,
           sortValue: (DeskCatalogRow r) => r.order ?? 0,
           cell: (BuildContext context, DeskCatalogRow r) => Text(
             r.order == null ? '—' : AppFormatters.integer(r.order!),
-            style: DeskTokens.cell,
+            style: deskText(size: Desk.fontSize, tabular: true),
           ),
         ),
-        DeskColumn<DeskCatalogRow>(
+        DesktopDataColumn<DeskCatalogRow>(
           label: 'الحالة',
           width: 74,
-          sortable: false,
           cell: (BuildContext context, DeskCatalogRow r) => _badge(r.isActive),
         ),
       ];
@@ -191,15 +186,15 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
       onEscape: () => setState(() => _selectedId = null),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          DeskTokens.pagePadding,
-          DeskTokens.gap,
-          DeskTokens.pagePadding,
+          Desk.pagePadding,
+          Desk.gap,
+          Desk.pagePadding,
           0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            DeskTopBar(
+            DeskPageBar(
               title: widget.title,
               subtitle: '${rows.length} من ${widget.rows.length}',
               actions: <Widget>[
@@ -211,10 +206,10 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
                   ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             DeskFilterBar(
               children: <Widget>[
-                DeskSearchField(
+                DesktopSearchBox(
                   controller: _search,
                   focusNode: _searchFocus,
                   hint: 'ابحث بالاسم',
@@ -224,10 +219,10 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
                 DeskSegmented<String>(
                   value: _status,
                   onSelected: (String value) => setState(() => _status = value),
-                  options: const <DeskOption<String>>[
-                    DeskOption<String>(value: 'all', label: 'الكل'),
-                    DeskOption<String>(value: 'active', label: 'مفعّل'),
-                    DeskOption<String>(value: 'inactive', label: 'موقوف'),
+                  options: const <(String, String)>[
+                    ('all', 'الكل'),
+                    ('active', 'مفعّل'),
+                    ('inactive', 'موقوف'),
                   ],
                 ),
                 const Spacer(),
@@ -239,38 +234,32 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
-            DeskKpiStrip(
+            const SizedBox(height: Desk.gap),
+            DesktopKpiStrip(
               items: <DeskKpi>[
-                DeskKpi(
-                  label: 'الإجمالي',
-                  value: AppFormatters.integer(widget.rows.length),
+                DeskKpi('الإجمالي', AppFormatters.integer(widget.rows.length),
                   icon: Icons.list_alt,
                 ),
-                DeskKpi(
-                  label: 'مفعّل',
-                  value: AppFormatters.integer(active),
-                  color: DeskTokens.green,
+                DeskKpi('مفعّل', AppFormatters.integer(active),
+                  color: DeskColors.success,
                   icon: Icons.check_circle_outline,
                 ),
-                DeskKpi(
-                  label: 'موقوف',
-                  value: AppFormatters.integer(widget.rows.length - active),
-                  color: DeskTokens.muted,
+                DeskKpi('موقوف', AppFormatters.integer(widget.rows.length - active),
+                  color: DeskColors.neutral,
                   icon: Icons.pause_circle_outline,
                 ),
               ],
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             Expanded(
               child: Container(
-                decoration: DeskTokens.card(),
+                decoration: deskPanelDecoration(context),
                 clipBehavior: Clip.antiAlias,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Expanded(
-                      child: DeskTable<DeskCatalogRow>(
+                      child: DesktopDataTable<DeskCatalogRow>(
                         rows: rows,
                         columns: _columns,
                         rowKey: (DeskCatalogRow r) => r.id,
@@ -286,8 +275,7 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
                           }
                         },
                         onEscape: () => setState(() => _selectedId = null),
-                        initialSortColumn: 0,
-                        empty: const DeskMessage(
+                        empty: const DeskErrorState(
                           icon: Icons.search_off_outlined,
                           title: 'لا نتائج',
                           message: 'مفيش عنصر مطابق للبحث أو الفلتر.',
@@ -299,15 +287,15 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
                 ),
               ),
             ),
-            const SizedBox(height: DeskTokens.gap),
+            const SizedBox(height: Desk.gap),
             DeskKeyBar(
-              hints: <DeskKeyHint>[
-                const DeskKeyHint('F2', 'بحث'),
-                const DeskKeyHint('F3', 'فلتر'),
-                const DeskKeyHint('F5', 'تحديث'),
-                const DeskKeyHint('↑↓', 'تنقّل'),
-                if (widget.canWrite) const DeskKeyHint('Enter', 'تعديل'),
-                const DeskKeyHint('Esc', 'رجوع'),
+              hints: <(String, String)>[
+                const ('F2', 'بحث'),
+                const ('F3', 'فلتر'),
+                const ('F5', 'تحديث'),
+                const ('↑↓', 'تنقّل'),
+                if (widget.canWrite) const ('Enter', 'تعديل'),
+                const ('Esc', 'رجوع'),
               ],
             ),
           ],
@@ -319,9 +307,9 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
   Widget _detail() {
     final DeskCatalogRow? row = _selected;
     if (row == null) {
-      return const DeskDetailPanel(
+      return const DeskSidePanel(
         title: 'التفاصيل',
-        empty: DeskMessage(
+        empty: DeskErrorState(
           icon: Icons.touch_app_outlined,
           title: 'اختر عنصر',
           message: 'اختار صف من الجدول تشوف تفاصيله.',
@@ -329,7 +317,7 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
       );
     }
 
-    return DeskDetailPanel(
+    return DeskSidePanel(
       title: row.title,
       subtitle: row.subtitle,
       badges: <Widget>[_badge(row.isActive)],

@@ -7,10 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
-import '../../../../shared/desktop/desktop_chrome.dart';
-import '../../../../shared/desktop/desktop_controls.dart';
-import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -75,12 +73,12 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         purchasesAsync.isLoading || suppliersAsync.isLoading;
     final Object? firstError = purchasesAsync.error ?? suppliersAsync.error;
 
-    final bool desktop = useDesktopLayout(context);
+    final bool desktop = isDeskLayout(context);
 
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
-      backgroundColor: desktop ? DeskTokens.bg : null,
+      backgroundColor: desktop ? Colors.transparent : null,
       appBar: AppBar(
         title: const Text('فواتير الشراء'),
         actions: <Widget>[
@@ -353,7 +351,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     }
     final Object? error = purchasesAsync.error ?? suppliersAsync.error;
     if (error != null) {
-      return DeskMessage(
+      return DeskErrorState(
         icon: Icons.cloud_off_outlined,
         title: 'تعذّر تحميل فواتير الشراء',
         message: _errorMessage(error),
@@ -370,7 +368,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       );
     }
     if (branchId == null) {
-      return const DeskMessage(
+      return const DeskErrorState(
         icon: Icons.store_mall_directory_outlined,
         title: 'لم يتم اختيار فرع',
         message: 'اختر فرعًا من الصفحة الرئيسية لعرض فواتير الشراء.',
