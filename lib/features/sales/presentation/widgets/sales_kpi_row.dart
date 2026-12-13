@@ -138,12 +138,12 @@ class SalesKpiRow extends StatelessWidget {
         Row(
           children: <Widget>[
             Expanded(
-              // «غير محصل» هنا يعني غير مدفوع على الفواتير، مش رصيد العميل:
-              // الإشعار الدائن بينزّل رصيد العميل ومابيغيّرش الفاتورة، فالرقمين
-              // بيختلفوا والاتنين صح. الاسم والتلميح بيقولوا ده.
+              // «غير محصل» = مستحق الفواتير ناقص الإشعارات الدائنة، فبقى يطابق
+              // مجموع أرصدة العملاء. ولو فيه إشعارات دائنة بنقولها في سطر تحته
+              // عشان الرقم يبقى مفهوم.
               child: Tooltip(
                 message:
-                    'المبلغ ده غير المدفوع على الفواتير. رصيد العميل ممكن يبقى أقل منه لأن الإشعارات الدائنة بتنزّل الرصيد بس مش الفاتورة.',
+                    'غير المدفوع على الفواتير بعد خصم الإشعارات الدائنة. الإشعار الدائن بيعمل رصيد للعميل مش فاتورة، فبيتخصم من الإجمالي عشان الرقم يطابق أرصدة العملاء.',
                 child: GestureDetector(
                   onTap: uncollectedFailed ? onRetryUncollected : null,
                   child: _KpiCard(
@@ -178,6 +178,25 @@ class SalesKpiRow extends StatelessWidget {
             ),
           ],
         ),
+        if ((uncollected?.creditNotesTotal ?? 0) > 0.005)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, right: 4),
+            child: Row(
+              children: <Widget>[
+                const Icon(Icons.info_outline,
+                    size: 14, color: Color(0xFF6B7783)),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'منها إشعارات دائنة '
+                    '${AppFormatters.money(uncollected!.creditNotesTotal)}',
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF6B7783)),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

@@ -747,10 +747,23 @@ class SalesDayMonthArgs extends Equatable {
 
 /// Total still owed and the number of invoices that carry a balance.
 class SalesUncollectedTotals {
-  const SalesUncollectedTotals({required this.total, required this.count});
+  const SalesUncollectedTotals({
+    required this.total,
+    required this.count,
+    this.creditNotesTotal = 0,
+    this.grossTotal,
+  });
 
+  /// الصافي: مستحق الفواتير ناقص الإشعارات الدائنة (ميجريشن 058).
   final double total;
   final int count;
+
+  /// قيمة الإشعارات الدائنة اللي اتخصمت من [total]. صفر لو الدالة القديمة
+  /// لسه منشورة (مش بترجّع المفتاح) أو مفيش إشعارات.
+  final double creditNotesTotal;
+
+  /// مستحق الفواتير قبل خصم الإشعارات الدائنة. Null لو الدالة القديمة.
+  final double? grossTotal;
 }
 
 /// Server aggregate behind the «غير محصل» KPI card.
@@ -806,7 +819,17 @@ final AutoDisposeFutureProviderFamily<SalesUncollectedTotals?,
 
       final double total = (row['uncollected_total'] as num?)?.toDouble() ?? 0;
       final int count = (row['invoices_with_due'] as num?)?.toInt() ?? 0;
-      return SalesUncollectedTotals(total: total, count: count);
+      // 058 بترجّع الاتنين دول؛ الدالة القديمة لأ، وساعتها الإشعارات = 0
+      // والخام = الصافي، فالكارت بيعرض نفس الرقم اللي كان بيعرضه.
+      final double creditNotes =
+          (row['credit_notes_total'] as num?)?.toDouble() ?? 0;
+      final double? gross = (row['uncollected_gross'] as num?)?.toDouble();
+      return SalesUncollectedTotals(
+        total: total,
+        count: count,
+        creditNotesTotal: creditNotes,
+        grossTotal: gross,
+      );
     } on Object catch (error, stackTrace) {
       // Surface it: a wrong money figure is worse than a visible gap.
       AppLogger.warning('sales_uncollected_total failed: $error');

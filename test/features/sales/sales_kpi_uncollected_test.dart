@@ -205,4 +205,46 @@ void main() {
     expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
     expect(find.text('—'), findsNWidgets(2));
   });
+
+  testWidgets('the card says what credit notes it deducted',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          serverUncollected: const AsyncData<SalesUncollectedTotals?>(
+            SalesUncollectedTotals(
+              total: 354603.50,
+              count: 9,
+              creditNotesTotal: 105.0,
+              grossTotal: 354708.50,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // 354,708.50 − 105.00 = 354,603.50، والسطر بيقول الـ105 جاية منين.
+    expect(find.text(AppFormatters.money(354603.50)), findsOneWidget);
+    expect(find.textContaining('منها إشعارات دائنة'), findsOneWidget);
+    expect(
+      find.textContaining(AppFormatters.money(105.0)),
+      findsWidgets,
+      reason: 'الرقم اللي اتخصم لازم يبان، مش يتشال في صمت',
+    );
+  });
+
+  testWidgets('no credit-note line when nothing was deducted',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          serverUncollected: const AsyncData<SalesUncollectedTotals?>(
+            SalesUncollectedTotals(total: 265.0, count: 12),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('منها إشعارات دائنة'), findsNothing);
+  });
 }
