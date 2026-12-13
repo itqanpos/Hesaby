@@ -124,7 +124,7 @@ class SalesDesktopView extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               SizedBox(
-                width: 430,
+                width: 382,
                 child: Container(
                   decoration: BoxDecoration(
                     color: scheme.surface,
@@ -409,14 +409,14 @@ class _SalesTable extends StatelessWidget {
       children: <Widget>[
         const DesktopTableHeader(
           columns: <DesktopColumn>[
-            DesktopColumn('رقم الفاتورة', width: 112),
-            DesktopColumn('العميل', flex: 4),
-            DesktopColumn('البائع', width: 110),
-            DesktopColumn('التاريخ', width: 104),
-            DesktopColumn('الدفع', width: 96),
-            DesktopColumn('الإجمالي', width: 104, align: TextAlign.end),
-            DesktopColumn('المتبقي', width: 92, align: TextAlign.end),
-            DesktopColumn('الحالة', width: 88),
+            DesktopColumn('رقم الفاتورة', width: 92),
+            DesktopColumn('العميل', flex: 3),
+            DesktopColumn('البائع', width: 82),
+            DesktopColumn('التاريخ', width: 84),
+            DesktopColumn('الدفع', width: 78),
+            DesktopColumn('الإجمالي', width: 86, align: TextAlign.end),
+            DesktopColumn('المتبقي', width: 70, align: TextAlign.end),
+            DesktopColumn('الحالة', width: 72),
           ],
         ),
         Expanded(
@@ -443,9 +443,9 @@ class _SalesTable extends StatelessWidget {
                         DeskCell(
                           Text(
                             sale.invoiceNumber ?? '—',
-                            style: deskText(weight: FontWeight.w700, tabular: true),
+                            style: deskText(size: 11.5, weight: FontWeight.w700, tabular: true),
                           ),
-                          width: 112,
+                          width: 92,
                         ),
                         DeskCell(
                           Text(
@@ -454,7 +454,7 @@ class _SalesTable extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          flex: 4,
+                          flex: 3,
                         ),
                         DeskCell(
                           Text(
@@ -463,22 +463,22 @@ class _SalesTable extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          width: 110,
+                          width: 82,
                         ),
                         DeskCell(
                           Text(
                             DateFormat('dd/MM HH:mm', 'en_US').format(sale.saleDate.toLocal()),
                             style: deskText(size: Desk.smallFontSize, color: scheme.onSurfaceVariant, tabular: true),
                           ),
-                          width: 104,
+                          width: 84,
                         ),
-                        DeskCell(_paymentBadge(sale), width: 96),
+                        DeskCell(_paymentBadge(sale), width: 78),
                         DeskCell(
                           Text(
                             DeskFormat.amount(sale.total),
                             style: deskText(weight: FontWeight.w700, tabular: true),
                           ),
-                          width: 104,
+                          width: 86,
                           align: TextAlign.end,
                         ),
                         DeskCell(
@@ -490,10 +490,10 @@ class _SalesTable extends StatelessWidget {
                               color: remaining <= 0 ? scheme.onSurfaceVariant : DeskColors.warning,
                             ),
                           ),
-                          width: 92,
+                          width: 70,
                           align: TextAlign.end,
                         ),
-                        DeskCell(_statusBadge(sale), width: 88),
+                        DeskCell(_statusBadge(sale), width: 72),
                       ],
                     );
                   },
