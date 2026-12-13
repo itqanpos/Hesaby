@@ -325,21 +325,21 @@ class _ProductCard extends StatelessWidget {
                 ],
               ),
               const Spacer(),
+              if (unitName != null && unitName!.isNotEmpty)
+                Text(
+                  unitName!,
+                  style: deskText(size: 10, color: scheme.onSurfaceVariant),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              const SizedBox(height: 2),
               Row(
                 children: <Widget>[
                   Text(
                     DeskFormat.amount(product.sellingPrice),
                     style: deskText(size: 12.5, weight: FontWeight.w800, color: scheme.primary, tabular: true),
                   ),
-                  const SizedBox(width: 3),
-                  Expanded(
-                    child: Text(
-                      unitName ?? '',
-                      style: deskText(size: 10.5, color: scheme.onSurfaceVariant),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+                  const Spacer(),
                   Container(
                     height: 17,
                     constraints: const BoxConstraints(maxWidth: 46),
