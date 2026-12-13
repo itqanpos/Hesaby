@@ -117,10 +117,12 @@ abstract final class Telemetry {
     String severity = 'error',
     Map<String, Object?>? context,
     String? screenOverride,
+    String? messageOverride,
   }) {
     if (!_ready || _errorsSent >= _maxErrorsPerSession) return;
 
-    final String message = _clip(error.toString(), _maxMessageChars);
+    final String message =
+        _clip(messageOverride ?? error.toString(), _maxMessageChars);
     final String stackText = stack == null ? '' : _clipStack(stack.toString());
     final String errorKind = kind ?? error.runtimeType.toString();
     final String fingerprint = fingerprintOf(errorKind, message, stackText);
@@ -140,6 +142,26 @@ abstract final class Telemetry {
       'p_company_id': _companyId,
       'p_context': context == null ? null : sanitize(context),
     }));
+  }
+
+
+  /// فشل عملية بيع: SQLSTATE + اسم العملية، ومن غير أي بيانات عميل.
+  ///
+  /// ده اللي بيسمّي القيد اللي رفض البيعة على القاعدة من غير ما نفتح اللوج
+  /// يدويًا. مفيش اسم عميل ولا معرّف ولا مبلغ: اللي بيتبعت كود القاعدة ونص
+  /// القيد بس.
+  static void reportSaleFailure(
+    Object error,
+    StackTrace? stack, {
+    required String operation,
+  }) {
+    reportError(
+      error,
+      stack,
+      kind: 'sale_failed',
+      messageOverride: '$operation failed: ${saleFailureServerMessage(error)}',
+      context: saleFailureContext(error, operation: operation),
+    );
   }
 
   /// خطأ من إطار العمل. [FlutterErrorDetails] فيه الاستثناء والستاك والشاشة.
@@ -384,4 +406,24 @@ class TelemetryRouteObserver extends NavigatorObserver {
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
     if (newRoute != null) Telemetry.setScreen(_nameFor(newRoute));
   }
+}
+
+/// السياق اللي بيتبعت مع فشل البيع. مفصول عن الإرسال عشان يتختبر ويتأكد إنه
+/// مفيهوش أي بيانات عميل.
+Map<String, Object?> saleFailureContext(
+  Object error, {
+  required String operation,
+}) {
+  final String? sqlState = error is PostgrestException ? error.code : null;
+  return <String, Object?>{
+    'operation': operation,
+    'sqlstate': sqlState,
+  };
+}
+
+/// نص القيد من السيرفر (زي «violates check constraint ...»). الرسالة بس، مش
+/// التفاصيل ولا الـhint، لأن التفاصيل ممكن تحمل مفاتيح صفوف.
+String saleFailureServerMessage(Object error) {
+  if (error is PostgrestException) return error.message;
+  return error.runtimeType.toString();
 }

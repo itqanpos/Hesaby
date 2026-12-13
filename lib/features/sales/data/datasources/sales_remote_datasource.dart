@@ -541,7 +541,9 @@ class SalesRemoteDataSource {
     String? notes,
     required List<Map<String, dynamic>> legs,
   }) async {
-    final Object? rawId = await client.rpc(
+    Object? rawId;
+    try {
+      rawId = await client.rpc(
       'create_sale_draft',
       params: <String, dynamic>{
         'p_company_id': companyId,
@@ -568,7 +570,19 @@ class SalesRemoteDataSource {
         // exactly what an older database expects.
         if (legs.isNotEmpty) 'p_payments': legs,
       },
-    );
+      );
+    } on PostgrestException catch (error, stackTrace) {
+      // رفض من القاعدة: بنسجّل SQLSTATE واسم العملية عشان نعرف القيد اللي
+      // وقف البيعة من غير ما نفتح لوج Postgres. مفيش بيانات عميل.
+      if (!isMissingRpcCapability(code: error.code, message: error.message)) {
+        Telemetry.reportSaleFailure(
+          error,
+          stackTrace,
+          operation: 'create_sale_draft',
+        );
+      }
+      rethrow;
+    }
     if (rawId is! String || rawId.isEmpty) {
       throw const SaleException(
         type: SalesFailureType.invalidResponse,
