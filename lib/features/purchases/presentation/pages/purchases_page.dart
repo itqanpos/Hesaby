@@ -7,6 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../../shared/desktop/desktop_chrome.dart';
+import '../../../../shared/desktop/desktop_controls.dart';
+import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -20,6 +23,7 @@ import '../../../suppliers/presentation/providers/supplier_providers.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../providers/purchase_providers.dart';
+import 'purchases_desktop_layout.dart';
 
 /// Purchases list page.
 ///
@@ -71,7 +75,12 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         purchasesAsync.isLoading || suppliersAsync.isLoading;
     final Object? firstError = purchasesAsync.error ?? suppliersAsync.error;
 
+    final bool desktop = useDesktopLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? DeskTokens.bg : null,
       appBar: AppBar(
         title: const Text('فواتير الشراء'),
         actions: <Widget>[
@@ -85,7 +94,14 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           ),
         ],
       ),
-      body: Builder(
+      body: desktop
+          ? _buildDesktopBody(
+              context,
+              purchasesAsync: purchasesAsync,
+              suppliersAsync: suppliersAsync,
+              branchId: branchId,
+            )
+          : Builder(
         builder: (BuildContext context) {
           if (anyLoading) {
             return const AppLoader();
@@ -323,6 +339,65 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     }
 
     return list;
+  }
+
+  /// نسخة الديسكتوب: جدول الفواتير + لوحة تفاصيل بإجراءاتها.
+  Widget _buildDesktopBody(
+    BuildContext context, {
+    required AsyncValue<List<Purchase>> purchasesAsync,
+    required AsyncValue<List<Supplier>> suppliersAsync,
+    required String? branchId,
+  }) {
+    if (purchasesAsync.isLoading || suppliersAsync.isLoading) {
+      return const DeskLoading();
+    }
+    final Object? error = purchasesAsync.error ?? suppliersAsync.error;
+    if (error != null) {
+      return DeskMessage(
+        icon: Icons.cloud_off_outlined,
+        title: 'تعذّر تحميل فواتير الشراء',
+        message: _errorMessage(error),
+        danger: true,
+        action: DeskIconAction(
+          icon: Icons.refresh,
+          tooltip: 'إعادة المحاولة',
+          label: 'إعادة المحاولة',
+          onPressed: () {
+            ref.invalidate(purchasesProvider);
+            ref.invalidate(suppliersProvider);
+          },
+        ),
+      );
+    }
+    if (branchId == null) {
+      return const DeskMessage(
+        icon: Icons.store_mall_directory_outlined,
+        title: 'لم يتم اختيار فرع',
+        message: 'اختر فرعًا من الصفحة الرئيسية لعرض فواتير الشراء.',
+      );
+    }
+
+    final List<Supplier> suppliers =
+        suppliersAsync.value ?? const <Supplier>[];
+
+    return PurchasesDesktopLayout(
+      branchName: ref.watch(companyContextProvider).currentBranch?.name ?? '—',
+      purchases: purchasesAsync.value ?? const <Purchase>[],
+      supplierNames: <String, String>{
+        for (final Supplier supplier in suppliers)
+          supplier.id: supplier.name,
+      },
+      onRefresh: () async {
+        ref.invalidate(purchasesProvider);
+        ref.invalidate(suppliersProvider);
+        await ref.read(purchasesProvider.future);
+      },
+      onNew: () => context.pushNamed(AppRouter.purchaseNewName),
+      onOpen: (Purchase purchase) => _openDetail(context, purchase),
+      onEdit: (Purchase purchase) => _openEdit(context, purchase),
+      onConfirm: (Purchase purchase) => _confirmPurchase(context, purchase),
+      onCancel: (Purchase purchase) => _confirmCancel(context, purchase),
+    );
   }
 
   void _clearAllFilters() {
