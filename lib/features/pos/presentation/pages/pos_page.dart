@@ -33,8 +33,13 @@ class PosPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // على الديسكتوب الشاشة بتاخد العرض كله: الكروت والجدول بيكسبوا أعمدة
+    // على الشاشات العريضة بدل ما يقعدوا في نص الشاشة.
+    final bool isDesktop = MediaQuery.sizeOf(context).width >= 1024;
+
     return AppShell(
       resizeToAvoidBottomInset: false,
+      constrainContentWidth: !isDesktop,
       appBar: const PosHeader(),
       body: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
