@@ -240,24 +240,37 @@ jobs:
           # A branch other than the production branch becomes a preview
           # deployment, aliased at <branch>.hesaby.pages.dev. Production is not
           # touched by this step.
+          #
+          # The output is kept because Cloudflare prints the alias it actually
+          # created, and that alias is not always the branch name: it truncates
+          # long names (feat/desktop-inventory-catalog-purchases became
+          # feat-desktop-inventory-catal). Computing the alias by hand produced
+          # 404 links for those branches.
+          set -o pipefail
           npx --yes wrangler@4 pages deploy build/web \
             --project-name="$PAGES_PROJECT" \
             --branch="$PREVIEW_BRANCH" \
             --commit-dirty=true \
             --commit-hash="$GITHUB_SHA" \
-            --commit-message="preview $GITHUB_SHA"
+            --commit-message="preview $GITHUB_SHA" \
+            2>&1 | tee "$RUNNER_TEMP/preview-deploy.log"
 
       - name: Write the preview URL to the job summary
         env:
           PREVIEW_BRANCH: ${{ github.head_ref }}
         run: |
-          # Cloudflare lowercases the branch name and replaces every
-          # non-alphanumeric character with a hyphen, so mirror that exactly
-          # or the link below points at a different host than the deployment.
-          ALIAS=$(printf '%s' "$PREVIEW_BRANCH" \
-            | tr '[:upper:]' '[:lower:]' \
-            | tr -cs 'a-z0-9' '-' \
-            | sed -e 's/^-//' -e 's/-$//')
+          # Prefer the alias Cloudflare itself reported. It lowercases the
+          # branch name, replaces every non-alphanumeric character with a
+          # hyphen, and truncates long names, so a computed alias is only a
+          # fallback for when the deploy output does not name one.
+          ALIAS=$(sed -n 's/.*Deployment alias URL: https:\/\/\([^.]*\)\..*/\1/p' \
+            "$RUNNER_TEMP/preview-deploy.log" 2>/dev/null | tail -1)
+          if [ -z "$ALIAS" ]; then
+            ALIAS=$(printf '%s' "$PREVIEW_BRANCH" \
+              | tr '[:upper:]' '[:lower:]' \
+              | tr -cs 'a-z0-9' '-' \
+              | sed -e 's/^-//' -e 's/-$//')
+          fi
           {
             echo "### Preview deployment"
             echo ""
