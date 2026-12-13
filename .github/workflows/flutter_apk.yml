@@ -93,6 +93,35 @@ jobs:
             --description "Hesabi - Multi-Tenant SaaS for POS, Inventory, Sales & Accounting" \
             .
 
+      # Maven Central answers 429 to this runner pool often enough that five
+      # APK builds in a row failed on the Kotlin plugin BOM, and waiting it out
+      # (60s, 180s, 300s) plus a Gradle cache did not help: the cache is only
+      # saved by a successful build, so a cold cache stays cold. Google
+      # publishes a mirror of Maven Central; asking it first takes the build off
+      # the rate-limited host entirely. The original repositories stay as
+      # fallbacks, so a missing artifact is still found.
+      - name: Point Gradle at the Maven Central mirror
+        run: |
+          python3 - <<'PATCH'
+          import pathlib
+          MIRROR = 'maven("https://maven-central.storage-download.googleapis.com/maven2/")'
+          for name in ('android/settings.gradle.kts', 'android/build.gradle.kts'):
+              path = pathlib.Path(name)
+              if not path.exists():
+                  print('missing', name)
+                  continue
+              text = path.read_text()
+              if 'maven-central.storage-download.googleapis.com' in text:
+                  print('already patched', name)
+                  continue
+              if 'repositories {' not in text:
+                  print('no repositories block in', name)
+                  continue
+              text = text.replace('repositories {', 'repositories {\n        ' + MIRROR, 1)
+              path.write_text(text)
+              print('patched', name)
+          PATCH
+
       - name: Re-install dependencies after android generation
         run: flutter pub get
 
