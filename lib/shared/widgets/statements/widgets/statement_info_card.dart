@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../copy_value_button.dart';
 import '../models/statement_models.dart';
 
 class StatementInfoCard extends StatelessWidget {
@@ -41,7 +42,12 @@ class StatementInfoCard extends StatelessWidget {
       meta.add('كود: $code');
     }
     final String? phone = view.partyPhone;
-    if (phone != null && phone.trim().isNotEmpty) {
+    final bool hasPhone = phone != null && phone.trim().isNotEmpty;
+    // رقم العميل بيتعرض في سطره لوحده مع زرار النسخ جنبه. رقم المورد بيفضل
+    // في سطر البيانات زي ما هو: محمد طلب النسخ لرقم العميل بس.
+    final bool copyPhone =
+        view.partyKind == StatementPartyKind.customer && hasPhone;
+    if (hasPhone && !copyPhone) {
       meta.add(phone);
     }
 
@@ -90,6 +96,33 @@ class StatementInfoCard extends StatelessWidget {
                             color: scheme.onSurfaceVariant,
                           ),
                           overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                      if (copyPhone) ...<Widget>[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: <Widget>[
+                            Flexible(
+                              child: Text(
+                                phone,
+                                // الأرقام بتتعرض من الشمال لليمين زي ما
+                                // بتتقرا في التليفون، مش بترتيب العربي.
+                                textDirection: TextDirection.ltr,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            CopyValueButton(
+                              value: phone,
+                              copiedMessage: 'اتنسخ رقم التليفون',
+                            ),
+                          ],
                         ),
                       ],
                     ],
