@@ -14,6 +14,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -311,10 +312,30 @@ abstract final class Telemetry {
 class TelemetryRouteObserver extends NavigatorObserver {
   final Map<Route<dynamic>, Stopwatch> _open = <Route<dynamic>, Stopwatch>{};
 
+  GoRouter? _router;
+
+  /// بيربط المراقب بالراوتر عشان يعرف المسار الحالي.
+  ///
+  /// الشاشات في التطبيق مسجّلة بمسارات مش بأسماء (`GoRoute(path: '/pos')`)،
+  /// فـ`route.settings.name` بيكون null. من غير الربط ده، مفيش شاشة هتتبعت
+  /// أصلًا ومفيش `screen_open` هيوصل.
+  void attachRouter(GoRouter router) => _router = router;
+
+  /// اسم الشاشة: الاسم الصريح لو موجود، وإلا نمط المسار (`/sales/:id`)،
+  /// وإلا المسار الفعلي.
+  String? _nameFor(Route<dynamic> route) {
+    final String? explicit = route.settings.name;
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    final RouteMatchList? config = _router?.routerDelegate.currentConfiguration;
+    if (config == null) return null;
+    if (config.fullPath.isNotEmpty) return config.fullPath;
+    return config.uri.path.isEmpty ? null : config.uri.path;
+  }
+
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPush(route, previousRoute);
-    final String? name = route.settings.name;
+    final String? name = _nameFor(route);
     if (name == null) return;
     Telemetry.setScreen(name);
     final Stopwatch watch = Stopwatch()..start();
@@ -331,12 +352,14 @@ class TelemetryRouteObserver extends NavigatorObserver {
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPop(route, previousRoute);
     _open.remove(route);
-    Telemetry.setScreen(previousRoute?.settings.name);
+    Telemetry.setScreen(
+      previousRoute == null ? null : _nameFor(previousRoute),
+    );
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
-    if (newRoute != null) Telemetry.setScreen(newRoute.settings.name);
+    if (newRoute != null) Telemetry.setScreen(_nameFor(newRoute));
   }
 }

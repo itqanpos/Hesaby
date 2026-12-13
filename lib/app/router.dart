@@ -280,10 +280,12 @@ abstract final class AppRouter {
 }
 
 final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
+  // بيسجّل الشاشة الحالية (سياق أي خطأ) وزمن فتحها. بيتربط بالراوتر بعد
+  // إنشائه لأنه بيقرا المسار من الراوتر نفسه.
+  final TelemetryRouteObserver telemetryObserver = TelemetryRouteObserver();
   final GoRouter router = GoRouter(
     initialLocation: AppRouter.homePath,
-    // بيسجّل الشاشة الحالية (سياق أي خطأ) وزمن فتحها.
-    observers: <NavigatorObserver>[TelemetryRouteObserver()],
+    observers: <NavigatorObserver>[telemetryObserver],
     redirect: (BuildContext context, GoRouterState state) {
       final AuthState auth = ref.read(authProvider);
       final String location = state.matchedLocation;
@@ -780,6 +782,9 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       );
     },
   );
+
+  // الربط بعد الإنشاء: المراقب بيقرا المسار الحالي من الراوتر وقت التنقّل.
+  telemetryObserver.attachRouter(router);
 
   ref.listen<AuthState>(authProvider, (AuthState? previous, AuthState next) {
     if (previous?.status != next.status) {
