@@ -100,6 +100,36 @@ jobs:
       # publishes a mirror of Maven Central; asking it first takes the build off
       # the rate-limited host entirely. The original repositories stay as
       # fallbacks, so a missing artifact is still found.
+      # The Kotlin plugin BOM is pulled in by the buildscript of the Flutter
+      # SDK's included gradle build, whose repositories are not ours: it goes
+      # through gradlePluginPortal(), which redirects to repo.maven.apache.org
+      # and gets HTTP 429. An init script is applied to every build in the
+      # invocation, included builds too, so the mirror is consulted first there.
+      - name: Put the Maven Central mirror in front of every Gradle build
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'INIT'
+          def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url = MIRROR }
+              }
+          }
+
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url = MIRROR }
+                  }
+              }
+              repositories {
+                  maven { url = MIRROR }
+              }
+          }
+          INIT
+          cat ~/.gradle/init.d/mirror.gradle
+
       - name: Point Gradle at the Maven Central mirror
         run: |
           python3 - <<'PATCH'
