@@ -21,6 +21,20 @@ enum AuthFailureType {
   unknown,
 }
 
+/// كود قصير لمحاولة الدخول الفاشلة، بيتسجل في `log_login_failure` وبيظهر
+/// في لوحة المراجعة الأمنية. snake_case عن قصد عشان يتقرا من غير التطبيق.
+String loginFailureReason(AuthFailureType type) => switch (type) {
+      AuthFailureType.invalidCredentials => 'invalid_credentials',
+      AuthFailureType.emailNotConfirmed => 'email_not_confirmed',
+      AuthFailureType.userNotFound => 'user_not_found',
+      AuthFailureType.tooManyRequests => 'too_many_requests',
+      AuthFailureType.weakPassword => 'weak_password',
+      AuthFailureType.emailAlreadyInUse => 'email_already_in_use',
+      AuthFailureType.network => 'network',
+      AuthFailureType.serverError => 'server_error',
+      AuthFailureType.unknown => 'unknown',
+    };
+
 @immutable
 class AuthException extends Equatable implements Exception {
   const AuthException({

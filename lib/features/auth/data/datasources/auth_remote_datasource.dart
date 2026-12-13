@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // lib/features/auth/data/datasources/auth_remote_datasource.dart
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -32,6 +34,34 @@ class AuthRemoteDataSource {
       if (session == null) return null;
       return AuthSessionModel.fromSupabaseSession(session);
     });
+  }
+
+  /// يسجّل محاولة دخول فاشلة للمراجعة الأمنية.
+  ///
+  /// Fire-and-forget: مش بنستنى الرد، وفشل النداء نفسه مش بيغيّر رسالة
+  /// الخطأ اللي المستخدم شايفها. الدالة على القاعدة بتعمل التنضيف والتحقق
+  /// وحدود السبام (لكل بريد ولكل IP وسقف عام)، فالتطبيق مش بيعيدها هنا.
+  void logLoginFailure({required String email, String? reason}) {
+    final SupabaseClient? client = _client;
+    if (client == null) return;
+    unawaited(_logLoginFailureQuietly(client, email, reason));
+  }
+
+  Future<void> _logLoginFailureQuietly(
+    SupabaseClient client,
+    String email,
+    String? reason,
+  ) async {
+    try {
+      await client
+          .rpc<void>('log_login_failure', params: <String, dynamic>{
+            'p_email': email,
+            'p_reason': reason,
+          })
+          .timeout(const Duration(seconds: 5));
+    } on Object {
+      // مقصود: التسجيل للمراجعة، وفشله مش مشكلة المستخدم.
+    }
   }
 
   Future<AuthSessionModel> signInWithPassword({
