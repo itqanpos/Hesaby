@@ -121,9 +121,15 @@ jobs:
           // would otherwise not be found at all.
           beforeSettings { settings ->
               settings.pluginManagement.repositories {
+                  // google() first: the Android Gradle Plugin lives on Google's
+                  // Maven, not on the Maven Central mirror. When the mirror came
+                  // first, a plugin lookup that hit the mirror's 404 got cached
+                  // as "not found" and the build failed with
+                  // "Plugin [id: 'com.android.application', version: '9.1.0']
+                  // was not found" without ever asking dl.google.com.
+                  google()
                   maven { url = MIRROR }
                   gradlePluginPortal()
-                  google()
               }
           }
 
@@ -460,6 +466,17 @@ jobs:
               patched = patch_kotlin(original) if p.suffix == '.kts' else patch_groovy(original)
               p.write_text(patched)
           PY
+
+      - name: Drop stale Gradle module metadata
+        # Gradle remembers a missing module for 24 hours in
+        # ~/.gradle/caches/modules-2/metadata-*. A single bad lookup (the Maven
+        # Central mirror answering 404 for the Android Gradle Plugin) then makes
+        # every later build fail in eleven seconds without touching the network.
+        # The cache key never changes, so the poisoned entry survives restores.
+        run: |
+          rm -rf ~/.gradle/caches/modules-2/metadata-*
+          echo "remaining modules-2 entries:"
+          ls ~/.gradle/caches/modules-2 2>/dev/null || true
 
       - name: Build APK
         env:
