@@ -3,6 +3,8 @@
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
+import '../layouts/app_navigation.dart';
+
 /// مقاسات وألوان شاشات الديسكتوب (ويندوز).
 ///
 /// كل شاشة ديسكتوب بتسحب من نفس المفردات: سايدبار 198px، توب بار 46px،
@@ -139,5 +141,7 @@ bool useDesktopLayout(BuildContext context) {
     return false;
   }
   final double width = MediaQuery.sizeOf(context).width;
-  return width - DeskTokens.sidebarWidth >= 1024;
+  // بنطرح عرض السايدبار الحقيقي (مش 198 المذكور في لغة التصميم) عشان
+  // الجدول ما يبقاش مضغوط على شاشات 1280؛ تحت 1024 محتوى بيفضل شكل الموبايل.
+  return width - AppSidebar.width >= 1024;
 }
