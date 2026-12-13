@@ -94,6 +94,19 @@ void main() {
       expect(Telemetry.fingerprintOf('A', 'message', '#0  b'), isNot(base));
     });
 
+    test('قيمة البصمة ثابتة (نفس الرقم على الموبايل والويب)', () {
+      // الرقم ده محسوب بنفس الخوارزمية بره Dart. لو اتغير، معناها إن الحساب
+      // مش دقيق على منصة من المنصتين (JS مفيش فيه int 64-bit).
+      expect(
+        Telemetry.fingerprintOf(
+          'Exception',
+          'فشل تحميل 12 فاتورة',
+          '#0      Repo.load (package:x/repo.dart:12:3)\n#1      main',
+        ),
+        '879c8723f1fe4f4d',
+      );
+    });
+
     test('البصمة 16 حرف hex على الأقل 8', () {
       final String fp = Telemetry.fingerprintOf('A', 'message', '#0  a');
       expect(fp.length, 16);

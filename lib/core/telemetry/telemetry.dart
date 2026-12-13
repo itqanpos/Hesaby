@@ -207,13 +207,6 @@ abstract final class Telemetry {
 
   // ─── مساعدات قابلة للاختبار ─────────────────────────────────────────────
 
-  /// بصمة ثابتة لنفس الخطأ: النوع + الرسالة بعد التطبيع + أول سطر ستاك.
-  static String fingerprintOf(String kind, String message, String stack) {
-    final String firstFrame = _firstFrame(stack);
-    final String basis = '$kind|${normalizeMessage(message)}|$firstFrame';
-    return _fnv1a64(basis);
-  }
-
   /// تشيل من الرسالة اللي بيتغير كل مرة: الأرقام والمعرّفات والمسارات.
   static String normalizeMessage(String message) {
     return message
@@ -282,15 +275,38 @@ abstract final class Telemetry {
     };
   }
 
-  /// FNV-1a 64-bit، 16 حرف hex. مش تشفير، مجرد بصمة ثابتة بين التشغيلات.
-  static String _fnv1a64(String input) {
-    int hash = 0xcbf29ce484222325;
-    const int prime = 0x100000001b3;
-    for (final int byte in input.codeUnits) {
-      hash ^= byte;
-      hash = (hash * prime) & 0xFFFFFFFFFFFFFFFF;
+  /// بصمة FNV-1a 32-bit، مرتين ببذرة مختلفة = 16 حرف hex.
+  ///
+  /// 64-bit مش ممكن على الويب: dart2js بيرفض الثوابت الأكبر من 2^53
+  /// («integer literal can't be represented exactly in JavaScript»)، والـint
+  /// في JS مفيش فيه تجاوز 64-bit. عشان النتيجة تبقى واحدة على الموبايل
+  /// والويب، الضرب بيتم على نصفين 16-bit: كل ناتج وسيط أصغر من 2^53، فالـ
+  /// double في JS بيمثله بالظبط، والـ& 0xFFFFFFFF بيقفل على 32-bit.
+  static String fingerprintOf(String kind, String message, String stack) {
+    final String firstFrame = _firstFrame(stack);
+    final String basis = '$kind|${normalizeMessage(message)}|$firstFrame';
+    return _fnv1a32(basis, 0x811c9dc5) + _fnv1a32(basis, 0x01000193);
+  }
+
+  static String _fnv1a32(String input, int basis) {
+    int hash = basis;
+    for (int i = 0; i < input.length; i++) {
+      final int unit = input.codeUnitAt(i);
+      hash = _fnvStep(hash, unit & 0xFF);
+      hash = _fnvStep(hash, (unit >> 8) & 0xFF);
     }
-    return hash.toUnsigned(64).toRadixString(16).padLeft(16, '0');
+    return hash.toRadixString(16).padLeft(8, '0');
+  }
+
+  /// خطوة واحدة: hash = ((hash ^ byte) * 0x01000193) mod 2^32
+  /// الضرب على نصفين عشان يفضل دقيق في JavaScript.
+  static int _fnvStep(int hash, int byte) {
+    final int mixed = hash ^ byte;
+    final int low = mixed & 0xFFFF;
+    final int high = (mixed >> 16) & 0xFFFF;
+    final int product =
+        (low * 0x01000193 + (((high * 0x01000193) & 0xFFFF) << 16));
+    return product & 0xFFFFFFFF;
   }
 
   /// إرسال واحد، بلا إعادة محاولة، وبلا ما يوقف أي حاجة.
