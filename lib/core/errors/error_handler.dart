@@ -1,6 +1,7 @@
 // lib/core/errors/error_handler.dart
 import 'package:flutter/foundation.dart';
 
+import '../telemetry/telemetry.dart';
 import '../utils/logger.dart';
 import 'app_exception.dart';
 import 'failure.dart';
@@ -33,6 +34,8 @@ abstract final class ErrorHandler {
 
   /// Handler installed on [FlutterError.onError].
   static void handleFlutterError(FlutterErrorDetails details) {
+    // لوحة التحكم: نفس الخطأ بيتسجل عندنا كمان، best-effort.
+    Telemetry.reportFlutterError(details);
     AppLogger.error(
       'Flutter framework error',
       details.exception,
@@ -49,6 +52,7 @@ abstract final class ErrorHandler {
   /// Returning `true` marks the error as handled so the platform does not
   /// terminate the isolate.
   static bool handlePlatformError(Object error, StackTrace stackTrace) {
+    Telemetry.reportError(error, stackTrace, kind: 'platform');
     handle(error, stackTrace, source: 'PlatformDispatcher');
     return true;
   }

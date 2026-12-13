@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
@@ -803,9 +804,13 @@ final AutoDisposeFutureProviderFamily<SalesUncollectedTotals?,
         'p_invoice_search': args.search!.trim(),
     };
 
+    final Stopwatch watch = Stopwatch()..start();
     try {
       final dynamic res =
           await client.rpc('sales_uncollected_total', params: params);
+      watch.stop();
+      // قياس واحد للاستعلام المالي التقيل: مش تليمتري على كل حاجة.
+      Telemetry.reportPerf('rpc_sales_uncollected_total', watch.elapsed);
 
       Map<String, dynamic>? row;
       if (res is Map) {
