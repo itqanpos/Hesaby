@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/validators.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -16,6 +17,7 @@ import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../providers/sales_providers.dart';
 import 'customer_statement_page.dart';
+import 'customers_desktop_view.dart';
 
 /// Customer management page.
 class CustomersPage extends ConsumerStatefulWidget {
@@ -40,7 +42,12 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     final AsyncValue<List<Customer>> customersAsync =
         ref.watch(customersProvider);
 
+    final bool desktop = isDeskLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('العملاء'),
         actions: <Widget>[
@@ -66,6 +73,29 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
         ),
         data: (List<Customer> customers) {
           final List<Customer> filtered = _filter(customers, _searchQuery);
+
+          // الديسكتوب: نفس البحث ونفس الأزرار، بس جدول كثيف ولوحة تفاصيل.
+          if (desktop) {
+            return CustomersDesktopView(
+              customers: filtered,
+              allCount: customers.length,
+              searchController: _searchController,
+              onSearchChanged: (String value) =>
+                  setState(() => _searchQuery = value),
+              onRefresh: () async {
+                ref.invalidate(customersProvider);
+                await ref.read(customersProvider.future);
+              },
+              onAdd: () => _openCustomerForm(context),
+              onEdit: (Customer customer) =>
+                  _openCustomerForm(context, existing: customer),
+              onStatement: (Customer customer) =>
+                  _openStatement(context, customer),
+              onToggleActive: (Customer customer) =>
+                  _toggleActive(context, customer),
+              onDelete: (Customer customer) => _confirmDelete(context, customer),
+            );
+          }
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

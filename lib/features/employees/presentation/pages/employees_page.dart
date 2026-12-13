@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -13,6 +14,8 @@ import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../custody/presentation/pages/custody_page.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/sales_rep.dart';
@@ -45,6 +48,12 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   String _query = '';
   String _repQuery = '';
 
+  // حالة الديسكتوب: الصف المختار في كل جدول وحقول البحث اللي F2 بيروح لها.
+  String? _selectedEmployeeId;
+  String? _selectedRepId;
+  final FocusNode _searchFocus = FocusNode();
+  final FocusNode _repSearchFocus = FocusNode();
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +65,8 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   void dispose() {
     _searchController.dispose();
     _repSearchController.dispose();
+    _searchFocus.dispose();
+    _repSearchFocus.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -252,12 +263,16 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   @override
   Widget build(BuildContext context) {
     final int tabIndex = _tabController.index;
-    final bool showFab = tabIndex == 0 || tabIndex == 1;
+    final bool desktop = isDeskLayout(context);
+    final bool showFab = !desktop && (tabIndex == 0 || tabIndex == 1);
 
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('الفريق'),
-        bottom: TabBar(
+        bottom: desktop ? null : TabBar(
           controller: _tabController,
           tabs: const <Widget>[
             Tab(text: 'الموظفون', icon: Icon(Icons.badge_outlined, size: 18)),
@@ -321,7 +336,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
               label: Text(tabIndex == 0 ? 'موظف جديد' : 'مندوب جديد'),
             )
           : null,
-      body: TabBarView(
+      body: desktop ? _buildDesktopBody(context, tabIndex) : TabBarView(
         controller: _tabController,
         children: <Widget>[
           PullToRefresh(
@@ -343,6 +358,598 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       ),
     );
   }
+
+  // ═══════════════════ الديسكتوب ═══════════════════
+
+  Widget _buildDesktopBody(BuildContext context, int tabIndex) {
+    final CompanyContextState ctx = ref.watch(companyContextProvider);
+    final AsyncValue<List<Employee>> employeesAsync = ref.watch(employeesProvider);
+    final AsyncValue<List<SalesRep>> repsAsync = ref.watch(salesRepsProvider);
+
+    final List<Employee> employees =
+        _filter(employeesAsync.valueOrNull ?? const <Employee>[]);
+    final List<SalesRep> reps =
+        _filterReps(repsAsync.valueOrNull ?? const <SalesRep>[]);
+
+    final int activeEmployees = employees.where((Employee e) => e.isActive).length;
+    final int activeReps = reps.where((SalesRep r) => r.isActive).length;
+    final double payroll = employees.fold<double>(
+      0,
+      (double sum, Employee e) => sum + (e.isActive ? e.baseSalary : 0),
+    );
+
+    final bool isPeopleTab = tabIndex <= 1;
+
+    Future<void> refreshCurrent() async {
+      if (tabIndex == 0) {
+        await ref.read(employeesProvider.notifier).refresh();
+      } else if (tabIndex == 1) {
+        await ref.read(salesRepsProvider.notifier).refresh();
+        ref.invalidate(repCandidatesProvider);
+      }
+    }
+
+    return DeskShortcuts(
+      onSearch: () => (tabIndex == 1 ? _repSearchFocus : _searchFocus).requestFocus(),
+      onFilter: () {
+        _tabController.index = (tabIndex + 1) % 4;
+        setState(() {});
+      },
+      onRefresh: refreshCurrent,
+      onEscape: () => setState(() {
+        _selectedEmployeeId = null;
+        _selectedRepId = null;
+      }),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Desk.pagePadding,
+          Desk.gap,
+          Desk.pagePadding,
+          0,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DeskPageBar(
+              title: 'الفريق',
+              subtitle: 'الموظفون والمناديب والعهد والأهداف',
+              chips: <Widget>[
+                DeskTopChip(
+                  icon: Icons.storefront_outlined,
+                  label: 'الفرع',
+                  value: ctx.currentBranch?.name ?? 'كل الفروع',
+                ),
+                DeskTopChip(
+                  icon: Icons.badge_outlined,
+                  label: 'موظفون',
+                  value: DeskFormat.count(employees.length),
+                ),
+                DeskTopChip(
+                  icon: Icons.storefront_outlined,
+                  label: 'مناديب',
+                  value: DeskFormat.count(reps.length),
+                ),
+              ],
+              actions: <Widget>[
+                DeskIconAction(
+                  icon: Icons.admin_panel_settings_outlined,
+                  tooltip: 'الصلاحيات والأدوار',
+                  label: 'الصلاحيات',
+                  onPressed: () => context.pushNamed(AppRouter.membersName),
+                ),
+                DeskIconAction(
+                  icon: Icons.calendar_month_outlined,
+                  tooltip: 'سجل الحضور',
+                  label: 'الحضور',
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AttendancePage(),
+                      ),
+                    );
+                  },
+                ),
+                if (tabIndex == 0)
+                  DeskPrimaryButton(
+                    label: 'موظف جديد',
+                    icon: Icons.person_add_alt,
+                    onPressed: () => _openForm(),
+                  ),
+                if (tabIndex == 1)
+                  DeskPrimaryButton(
+                    label: 'مندوب جديد',
+                    icon: Icons.storefront_outlined,
+                    onPressed: () => _openRepForm(),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Desk.gap),
+            if (isPeopleTab) ...<Widget>[
+              DesktopKpiStrip(
+                items: tabIndex == 0
+                    ? <DeskKpi>[
+                        DeskKpi(
+                          'كل الموظفين',
+                          DeskFormat.count(employees.length),
+                          icon: Icons.badge_outlined,
+                        ),
+                        DeskKpi(
+                          'نشط',
+                          DeskFormat.count(activeEmployees),
+                          color: DeskColors.success,
+                          icon: Icons.check_circle_outline,
+                        ),
+                        DeskKpi(
+                          'معطّل',
+                          DeskFormat.count(employees.length - activeEmployees),
+                          color: DeskColors.neutral,
+                          icon: Icons.block,
+                        ),
+                        DeskKpi(
+                          'إجمالي المرتبات',
+                          DeskFormat.amount(payroll),
+                          icon: Icons.payments_outlined,
+                        ),
+                      ]
+                    : <DeskKpi>[
+                        DeskKpi(
+                          'كل المناديب',
+                          DeskFormat.count(reps.length),
+                          icon: Icons.storefront_outlined,
+                        ),
+                        DeskKpi(
+                          'نشط',
+                          DeskFormat.count(activeReps),
+                          color: DeskColors.success,
+                          icon: Icons.check_circle_outline,
+                        ),
+                        DeskKpi(
+                          'معطّل',
+                          DeskFormat.count(reps.length - activeReps),
+                          color: DeskColors.neutral,
+                          icon: Icons.block,
+                        ),
+                      ],
+              ),
+              const SizedBox(height: Desk.gap),
+            ],
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  SizedBox(
+                    width: 168,
+                    child: _TeamRail(
+                      index: tabIndex,
+                      onSelect: (int index) {
+                        _tabController.index = index;
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: Desk.gap),
+                  Expanded(
+                    child: switch (tabIndex) {
+                      0 => _employeesDesktop(context, employees, employeesAsync),
+                      1 => _repsDesktop(context, reps, repsAsync),
+                      2 => const CustodyPage(),
+                      _ => const RepTargetsTab(),
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: Desk.gap),
+            const DeskKeyBar(
+              hints: <(String, String)>[
+                ('F2', 'بحث'),
+                ('F3', 'القسم التالي'),
+                ('F5', 'تحديث'),
+                ('↑↓', 'تنقّل'),
+                ('Esc', 'إلغاء الاختيار'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _employeesDesktop(
+    BuildContext context,
+    List<Employee> employees,
+    AsyncValue<List<Employee>> async,
+  ) {
+    if (async.hasError && !async.hasValue) {
+      return DeskErrorState(
+        icon: Icons.cloud_off_outlined,
+        title: 'تعذّر تحميل الموظفين',
+        message: '${async.error}',
+        danger: true,
+        action: DeskActionButton(
+          label: 'إعادة المحاولة',
+          icon: Icons.refresh,
+          onPressed: () => ref.invalidate(employeesProvider),
+        ),
+      );
+    }
+    if (async.isLoading && !async.hasValue) {
+      return const DeskLoading();
+    }
+
+    Employee? selected;
+    for (final Employee employee in employees) {
+      if (employee.id == _selectedEmployeeId) {
+        selected = employee;
+        break;
+      }
+    }
+    selected ??= employees.isEmpty ? null : employees.first;
+
+    return Container(
+      decoration: deskPanelDecoration(context),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(
+            child: DesktopDataTable<Employee>(
+              rows: employees,
+              columns: _employeeColumns,
+              rowKey: (Employee e) => e.id,
+              selectedKey: selected?.id,
+              onSelect: (String key) =>
+                  setState(() => _selectedEmployeeId = key),
+              onEscape: () => setState(() => _selectedEmployeeId = null),
+              empty: const DeskErrorState(
+                icon: Icons.badge_outlined,
+                title: 'لا يوجد موظفون',
+                message: 'مفيش موظف مطابق للبحث.',
+              ),
+            ),
+          ),
+          if (selected == null)
+            const DeskSidePanel(
+              title: 'بيانات الموظف',
+              empty: DeskErrorState(
+                icon: Icons.touch_app_outlined,
+                title: 'اختر موظفاً',
+                message: 'اختار صف من الجدول تشوف بياناته ومرتبه.',
+              ),
+            )
+          else
+            DeskSidePanel(
+              title: selected.fullName,
+              subtitle: selected.position ?? 'بدون وظيفة محددة',
+              badges: <Widget>[
+                DeskBadge(
+                  label: selected.isActive ? 'نشط' : 'معطّل',
+                  foreground:
+                      selected.isActive ? DeskColors.success : DeskColors.neutral,
+                  background:
+                      selected.isActive ? DeskColors.successBg : DeskColors.neutralBg,
+                ),
+                if (selected.loginCode != null)
+                  DeskBadge(
+                    label: selected.loginCode!,
+                    foreground: DeskColors.neutral,
+                    background: DeskColors.neutralBg,
+                    dot: false,
+                  ),
+              ],
+              actions: <Widget>[
+                DeskIconAction(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'تعديل',
+                  onPressed: () => _openForm(existing: selected),
+                ),
+                DeskIconAction(
+                  icon: Icons.login,
+                  tooltip: 'إنشاء حساب دخول',
+                  onPressed: selected.companyMemberId == null
+                      ? () => _createLogin(selected!)
+                      : null,
+                ),
+                DeskIconAction(
+                  icon: selected.isActive ? Icons.block : Icons.check_circle_outline,
+                  tooltip: selected.isActive ? 'تعطيل' : 'تفعيل',
+                  onPressed: () => _toggleActive(selected!),
+                ),
+                DeskIconAction(
+                  icon: Icons.delete_outline,
+                  tooltip: 'حذف',
+                  onPressed: () => _confirmDelete(selected!),
+                ),
+              ],
+              children: <Widget>[
+                DeskDetailRow(
+                  label: 'المرتب الأساسي',
+                  value: DeskFormat.money(selected.baseSalary),
+                  strong: true,
+                  divider: true,
+                ),
+                DeskDetailRow(label: 'التليفون', value: selected.phone ?? '—'),
+                DeskDetailRow(label: 'البريد', value: selected.email ?? '—'),
+                DeskDetailRow(
+                  label: 'الرقم القومي',
+                  value: selected.nationalId ?? '—',
+                ),
+                DeskDetailRow(
+                  label: 'تاريخ التعيين',
+                  value: selected.hireDate == null
+                      ? '—'
+                      : AppFormatters.date(selected.hireDate!),
+                ),
+                DeskDetailRow(
+                  label: 'كود الدخول',
+                  value: selected.loginCode ?? '—',
+                ),
+                if (selected.notes != null && selected.notes!.isNotEmpty)
+                  DeskDetailRow(label: 'ملاحظات', value: selected.notes!),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  List<DesktopDataColumn<Employee>> get _employeeColumns =>
+      <DesktopDataColumn<Employee>>[
+        DesktopDataColumn<Employee>(
+          label: 'الموظف',
+          flex: 31,
+          sortValue: (Employee e) => e.fullName,
+          cell: (BuildContext context, Employee e) => Row(
+            children: <Widget>[
+              Icon(
+                Icons.badge_outlined,
+                size: 15,
+                color: e.isActive
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.outline,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  e.fullName,
+                  overflow: TextOverflow.ellipsis,
+                  style: deskText(
+                    size: Desk.fontSize,
+                    weight: FontWeight.w700,
+                    color: e.isActive ? null : DeskColors.neutral,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        DesktopDataColumn<Employee>(
+          label: 'الوظيفة',
+          flex: 17,
+          sortValue: (Employee e) => e.position ?? '',
+          cell: (BuildContext context, Employee e) => Text(
+            e.position ?? '—',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: deskText(
+              size: Desk.smallFontSize,
+              color: DeskColors.neutral,
+            ),
+          ),
+        ),
+        DesktopDataColumn<Employee>(
+          label: 'التليفون',
+          width: 118,
+          cell: (BuildContext context, Employee e) => Text(
+            e.phone ?? '—',
+            style: deskText(size: Desk.fontSize, color: DeskColors.neutral),
+          ),
+        ),
+        DesktopDataColumn<Employee>(
+          label: 'المرتب',
+          width: 92,
+          align: TextAlign.end,
+          sortValue: (Employee e) => e.baseSalary,
+          cell: (BuildContext context, Employee e) => Text(
+            DeskFormat.amount(e.baseSalary),
+            style: deskText(size: Desk.fontSize, tabular: true),
+          ),
+        ),
+        DesktopDataColumn<Employee>(
+          label: 'الحالة',
+          width: 74,
+          align: TextAlign.center,
+          sortValue: (Employee e) => e.isActive ? 1 : 0,
+          cell: (BuildContext context, Employee e) => DeskBadge(
+            label: e.isActive ? 'نشط' : 'معطّل',
+            foreground: e.isActive ? DeskColors.success : DeskColors.neutral,
+            background: e.isActive ? DeskColors.successBg : DeskColors.neutralBg,
+          ),
+        ),
+      ];
+
+  Widget _repsDesktop(
+    BuildContext context,
+    List<SalesRep> reps,
+    AsyncValue<List<SalesRep>> async,
+  ) {
+    if (async.hasError && !async.hasValue) {
+      return DeskErrorState(
+        icon: Icons.cloud_off_outlined,
+        title: 'تعذّر تحميل المناديب',
+        message: '${async.error}',
+        danger: true,
+        action: DeskActionButton(
+          label: 'إعادة المحاولة',
+          icon: Icons.refresh,
+          onPressed: () => ref.invalidate(salesRepsProvider),
+        ),
+      );
+    }
+    if (async.isLoading && !async.hasValue) {
+      return const DeskLoading();
+    }
+
+    SalesRep? selected;
+    for (final SalesRep rep in reps) {
+      if (rep.id == _selectedRepId) {
+        selected = rep;
+        break;
+      }
+    }
+    selected ??= reps.isEmpty ? null : reps.first;
+
+    return Container(
+      decoration: deskPanelDecoration(context),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(
+            child: DesktopDataTable<SalesRep>(
+              rows: reps,
+              columns: _repColumns,
+              rowKey: (SalesRep r) => r.id,
+              selectedKey: selected?.id,
+              onSelect: (String key) => setState(() => _selectedRepId = key),
+              onEscape: () => setState(() => _selectedRepId = null),
+              empty: const DeskErrorState(
+                icon: Icons.storefront_outlined,
+                title: 'لا يوجد مناديب',
+                message: 'مفيش مندوب مطابق للبحث.',
+              ),
+            ),
+          ),
+          if (selected == null)
+            const DeskSidePanel(
+              title: 'بيانات المندوب',
+              empty: DeskErrorState(
+                icon: Icons.touch_app_outlined,
+                title: 'اختر مندوباً',
+                message: 'اختار صف من الجدول تشوف بياناته.',
+              ),
+            )
+          else
+            DeskSidePanel(
+              title: selected.fullName,
+              subtitle: selected.branchName,
+              badges: <Widget>[
+                DeskBadge(
+                  label: selected.isActive ? 'نشط' : 'معطّل',
+                  foreground:
+                      selected.isActive ? DeskColors.success : DeskColors.neutral,
+                  background:
+                      selected.isActive ? DeskColors.successBg : DeskColors.neutralBg,
+                ),
+                DeskBadge(
+                  label: selected.repType == 'custody' ? 'بعهدة' : 'بدون عهدة',
+                  foreground: DeskColors.invoice,
+                  background: DeskColors.invoiceBg,
+                  dot: false,
+                ),
+              ],
+              actions: <Widget>[
+                DeskIconAction(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'تعديل',
+                  onPressed: () => _openRepForm(existing: selected),
+                ),
+                DeskIconAction(
+                  icon: selected.isActive ? Icons.block : Icons.check_circle_outline,
+                  tooltip: selected.isActive ? 'تعطيل' : 'تفعيل',
+                  onPressed: () => _toggleRepActive(selected!),
+                ),
+              ],
+              children: <Widget>[
+                DeskDetailRow(
+                  label: 'الفرع',
+                  value: selected.branchName,
+                  strong: true,
+                  divider: true,
+                ),
+                DeskDetailRow(label: 'التليفون', value: selected.phone ?? '—'),
+                DeskDetailRow(label: 'البريد', value: selected.email ?? '—'),
+                DeskDetailRow(label: 'المنطقة', value: selected.region ?? '—'),
+                DeskDetailRow(
+                  label: 'الكود',
+                  value: selected.employeeCode ?? '—',
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  List<DesktopDataColumn<SalesRep>> get _repColumns =>
+      <DesktopDataColumn<SalesRep>>[
+        DesktopDataColumn<SalesRep>(
+          label: 'المندوب',
+          flex: 26,
+          sortValue: (SalesRep r) => r.fullName,
+          cell: (BuildContext context, SalesRep r) => Row(
+            children: <Widget>[
+              Icon(
+                Icons.storefront_outlined,
+                size: 15,
+                color: r.isActive
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.outline,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  r.fullName,
+                  overflow: TextOverflow.ellipsis,
+                  style: deskText(
+                    size: Desk.fontSize,
+                    weight: FontWeight.w700,
+                    color: r.isActive ? null : DeskColors.neutral,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        DesktopDataColumn<SalesRep>(
+          label: 'الفرع',
+          flex: 20,
+          sortValue: (SalesRep r) => r.branchName,
+          cell: (BuildContext context, SalesRep r) => Text(
+            r.branchName,
+            overflow: TextOverflow.ellipsis,
+            style: deskText(size: Desk.fontSize, color: DeskColors.neutral),
+          ),
+        ),
+        DesktopDataColumn<SalesRep>(
+          label: 'النوع',
+          width: 92,
+          sortValue: (SalesRep r) => r.repType,
+          cell: (BuildContext context, SalesRep r) => Text(
+            r.repType == 'custody' ? 'بعهدة' : 'بدون عهدة',
+            style: deskText(size: Desk.fontSize, color: DeskColors.invoice),
+          ),
+        ),
+        DesktopDataColumn<SalesRep>(
+          label: 'التليفون',
+          width: 118,
+          cell: (BuildContext context, SalesRep r) => Text(
+            r.phone ?? '—',
+            style: deskText(size: Desk.fontSize, color: DeskColors.neutral),
+          ),
+        ),
+        DesktopDataColumn<SalesRep>(
+          label: 'الحالة',
+          width: 74,
+          align: TextAlign.center,
+          sortValue: (SalesRep r) => r.isActive ? 1 : 0,
+          cell: (BuildContext context, SalesRep r) => DeskBadge(
+            label: r.isActive ? 'نشط' : 'معطّل',
+            foreground: r.isActive ? DeskColors.success : DeskColors.neutral,
+            background: r.isActive ? DeskColors.successBg : DeskColors.neutralBg,
+          ),
+        ),
+      ];
 
   // ── محتوى تبويب الموظفين ──
   Widget _buildEmployeesTabContent() {
@@ -712,6 +1319,100 @@ class _KpiCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// Desktop rail
+// ============================================================================
+
+class _TeamRail extends StatelessWidget {
+  const _TeamRail({required this.index, required this.onSelect});
+
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  static const List<(IconData, String)> _items = <(IconData, String)>[
+    (Icons.badge_outlined, 'الموظفون'),
+    (Icons.storefront_outlined, 'المندوبون'),
+    (Icons.inventory_2_outlined, 'العهدة'),
+    (Icons.flag_outlined, 'الأهداف والعمولات'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: deskPanelDecoration(context),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: DeskColors.headerBg,
+              border: Border(
+                bottom: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.7),
+                ),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                Text(
+                  'أقسام الفريق',
+                  style: deskText(
+                    size: Desk.titleFontSize,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (int i = 0; i < _items.length; i++)
+            InkWell(
+              onTap: () => onSelect(i),
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: i == index
+                      ? scheme.primary.withValues(alpha: 0.10)
+                      : null,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: scheme.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      _items[i].$1,
+                      size: 15,
+                      color: i == index ? scheme.primary : scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        _items[i].$2,
+                        overflow: TextOverflow.ellipsis,
+                        style: deskText(
+                          size: Desk.smallFontSize,
+                          weight: i == index ? FontWeight.w700 : FontWeight.w500,
+                          color: i == index ? scheme.primary : scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
