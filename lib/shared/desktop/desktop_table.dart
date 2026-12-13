@@ -70,6 +70,13 @@ class DeskTable<T> extends StatefulWidget {
 class _DeskTableState<T> extends State<DeskTable<T>> {
   late int? _sortColumn = widget.initialSortColumn;
   late bool _ascending = widget.initialSortAscending;
+  final FocusNode _node = FocusNode(debugLabel: 'desk-table');
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant DeskTable<T> oldWidget) {
@@ -171,6 +178,7 @@ class _DeskTableState<T> extends State<DeskTable<T>> {
   Widget build(BuildContext context) {
     final List<T> rows = _sortedRows;
     return Focus(
+      focusNode: _node,
       autofocus: widget.autofocus,
       onKeyEvent: _handleKey,
       child: Column(
@@ -197,7 +205,10 @@ class _DeskTableState<T> extends State<DeskTable<T>> {
                         columns: widget.columns,
                         selected: key == widget.selectedKey,
                         zebra: index.isOdd,
-                        onTap: () => widget.onSelect?.call(key),
+                        onTap: () {
+                          _node.requestFocus();
+                          widget.onSelect?.call(key);
+                        },
                         onDoubleTap: () => widget.onOpen?.call(key),
                       );
                     },

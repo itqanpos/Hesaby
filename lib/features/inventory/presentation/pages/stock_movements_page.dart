@@ -9,7 +9,11 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/desktop/desktop_chrome.dart';
+import '../../../../shared/desktop/desktop_controls.dart';
+import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import 'stock_movements_desktop_layout.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -68,12 +72,23 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
     final bool anyLoading =
         movementsAsync.isLoading || productsAsync.isLoading;
     final Object? firstError = movementsAsync.error ?? productsAsync.error;
+    final bool desktop = useDesktopLayout(context);
 
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? DeskTokens.bg : null,
       appBar: AppBar(
         title: const Text('سجل الحركات'),
       ),
-      body: PullToRefresh(
+      body: desktop
+          ? _buildDesktopBody(
+              branchId: branchId,
+              movementsAsync: movementsAsync,
+              productsAsync: productsAsync,
+              extraProductId: extraProductId,
+            )
+          : PullToRefresh(
         onRefresh: () async {
           await ref
               .read(stockMovementsProvider(branchId).notifier)
@@ -174,6 +189,59 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
         },
       ),
       ),
+    );
+  }
+
+  /// نسخة الديسكتوب من السجل: جدول كثيف + لوحة تفاصيل. مفيش طباعة هنا.
+  Widget _buildDesktopBody({
+    required String branchId,
+    required AsyncValue<List<StockMovement>> movementsAsync,
+    required AsyncValue<List<Product>> productsAsync,
+    required String? extraProductId,
+  }) {
+    if (movementsAsync.isLoading || productsAsync.isLoading) {
+      return const DeskLoading();
+    }
+    final Object? error = movementsAsync.error ?? productsAsync.error;
+    if (error != null) {
+      return DeskMessage(
+        icon: Icons.cloud_off_outlined,
+        title: 'تعذّر تحميل سجل الحركات',
+        message: _errorMessage(error),
+        danger: true,
+        action: DeskIconAction(
+          icon: Icons.refresh,
+          tooltip: 'إعادة المحاولة',
+          label: 'إعادة المحاولة',
+          onPressed: () {
+            ref.invalidate(stockMovementsProvider(branchId));
+            ref.invalidate(productsProvider);
+          },
+        ),
+      );
+    }
+
+    final List<Product> products = productsAsync.value ?? const <Product>[];
+    final Map<String, Product> productsById = <String, Product>{
+      for (final Product product in products) product.id: product,
+    };
+    final List<StockMovement> allMovements =
+        movementsAsync.value ?? const <StockMovement>[];
+    final List<StockMovement> movements = extraProductId == null
+        ? allMovements
+        : allMovements
+            .where((StockMovement m) => m.productId == extraProductId)
+            .toList(growable: false);
+
+    return StockMovementsDesktopLayout(
+      branchName: ref.watch(companyContextProvider).currentBranch?.name ?? '—',
+      movements: movements,
+      productsById: productsById,
+      productFilterName:
+          extraProductId == null ? null : productsById[extraProductId]?.name,
+      onRefresh: () async {
+        await ref.read(stockMovementsProvider(branchId).notifier).refresh();
+      },
     );
   }
 

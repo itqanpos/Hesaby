@@ -11,7 +11,11 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/desktop/desktop_chrome.dart';
+import '../../../../shared/desktop/desktop_controls.dart';
+import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import 'stock_count_sessions_desktop_layout.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../domain/entities/stock_count.dart';
@@ -59,11 +63,23 @@ class _StockCountSessionsPageState
     final AsyncValue<List<StockCountSession>> sessionsAsync =
         ref.watch(stockCountSessionsProvider(args));
 
+    final bool desktop = useDesktopLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? DeskTokens.bg : null,
       appBar: AppBar(
         title: const Text('جلسات الجرد'),
       ),
-      body: PullToRefresh(
+      body: desktop
+          ? _buildDesktopBody(
+              context,
+              branchId: branchId,
+              sessionsAsync: sessionsAsync,
+              args: args,
+            )
+          : PullToRefresh(
         onRefresh: () async {
           await ref
               .read(stockCountSessionsProvider(args).notifier)
@@ -126,11 +142,53 @@ class _StockCountSessionsPageState
         ],
       ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _createSession(context, branchId),
-        icon: const Icon(Icons.add),
-        label: const Text('جرد جديد'),
-      ),
+      floatingActionButton: desktop
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _createSession(context, branchId),
+              icon: const Icon(Icons.add),
+              label: const Text('جرد جديد'),
+            ),
+    );
+  }
+
+  /// نسخة الديسكتوب: جدول الجلسات + لوحة تفاصيل. مفيش طباعة هنا.
+  Widget _buildDesktopBody(
+    BuildContext context, {
+    required String branchId,
+    required AsyncValue<List<StockCountSession>> sessionsAsync,
+    required StockCountSessionsArgs args,
+  }) {
+    if (sessionsAsync.isLoading) {
+      return const DeskLoading();
+    }
+    final Object? error = sessionsAsync.error;
+    if (error != null) {
+      return DeskMessage(
+        icon: Icons.cloud_off_outlined,
+        title: 'تعذّر تحميل الجلسات',
+        message: _errorMessage(error),
+        danger: true,
+        action: DeskIconAction(
+          icon: Icons.refresh,
+          tooltip: 'إعادة المحاولة',
+          label: 'إعادة المحاولة',
+          onPressed: () => ref.invalidate(stockCountSessionsProvider(args)),
+        ),
+      );
+    }
+
+    return StockCountSessionsDesktopLayout(
+      branchName: ref.watch(companyContextProvider).currentBranch?.name ?? '—',
+      sessions: sessionsAsync.value ?? const <StockCountSession>[],
+      statusFilter: _statusFilter,
+      onStatusChanged: (String? status) =>
+          setState(() => _statusFilter = status),
+      onRefresh: () async {
+        await ref.read(stockCountSessionsProvider(args).notifier).refresh();
+      },
+      onCreate: () => _createSession(context, branchId),
+      onOpen: (StockCountSession session) => _openSession(context, session),
     );
   }
 
