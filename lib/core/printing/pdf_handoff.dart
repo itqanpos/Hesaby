@@ -8,20 +8,21 @@ import 'package:printing/printing.dart';
 
 import 'pdf_download_stub.dart'
     if (dart.library.html) 'pdf_download_web.dart' as downloader;
-import 'pdf_print_stub.dart'
-    if (dart.library.html) 'pdf_print_web.dart' as printer;
 
 /// Hands a finished PDF to the user.
 ///
-/// On the web the browser has to see a real click: `Printing.sharePdf` builds a
-/// blob link and clicks it after the PDF is built, so Chrome opens a blank tab
-/// instead of the file, and `Printing.layoutPdf` falls back to that same blob
-/// link when the hidden iframe refuses to print. Both left the web with no
-/// working print.
+/// **Web is download only.** Every way of printing from the page ended the same
+/// way in the browser the shop actually uses: a blank `about:blank` tab with an
+/// empty document, no print dialog, and nothing thrown for us to catch.
+/// `Printing.sharePdf` clicks a blob link (Chrome opens a tab for the PDF
+/// viewer), `Printing.layoutPdf` prints from a hidden iframe, and printing from
+/// an iframe we created ourselves did the same. The tab is opened by the
+/// browser, not by our JavaScript, so there is no error to catch and no
+/// fallback message that could show.
 ///
-/// So on the web the user gets a small window with the file name and two
-/// buttons: «طباعة», which prints from their own click, and «تنزيل», which is a
-/// plain download. Everywhere else the share sheet stays as it was.
+/// A download never opens a tab and never needs a PDF viewer, so on the web the
+/// user gets the file and prints it from their own device. Everywhere else the
+/// share sheet stays as it was.
 Future<void> handOffPdf({
   required Uint8List bytes,
   required String filename,
@@ -50,7 +51,7 @@ Future<void> handOffPdf({
           Text(filename, style: Theme.of(dialogContext).textTheme.bodyMedium),
           const SizedBox(height: 8),
           Text(
-            'اطبع الملف أو نزّله على الجهاز.',
+            'نزّل الفاتورة واطبعها من جهازك. الطباعة المباشرة من المتصفح مش متاحة.',
             style: Theme.of(dialogContext).textTheme.bodySmall,
           ),
         ],
@@ -60,35 +61,12 @@ Future<void> handOffPdf({
           onPressed: () => Navigator.of(dialogContext).pop(),
           child: const Text('إلغاء'),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () {
             downloader.downloadPdfBytes(bytes, filename);
             Navigator.of(dialogContext).pop();
           },
-          child: const Text('تنزيل'),
-        ),
-        FilledButton(
-          onPressed: () async {
-            final ScaffoldMessengerState messenger =
-                ScaffoldMessenger.of(context);
-            Navigator.of(dialogContext).pop();
-            // From our own click, into an iframe we own: no tab, and no
-            // User-Agent guessing about whether this is a desktop browser.
-            final bool printed = await printer.printPdfInPage(
-              bytes,
-              filename: filename,
-            );
-            if (!printed) {
-              messenger.showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'المتصفح ده مش بيفتح نافذة الطباعة. استخدم «تنزيل» واطبع الملف من جهازك.',
-                  ),
-                ),
-              );
-            }
-          },
-          child: const Text('طباعة'),
+          child: const Text('تنزيل PDF'),
         ),
       ],
     ),
