@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/preferences/app_preferences_providers.dart';
+import '../core/telemetry/telemetry.dart';
 import '../core/utils/formatters.dart';
 import '../features/companies/presentation/providers/company_context_provider.dart';
 import '../features/companies/presentation/providers/company_context_state.dart';
@@ -34,6 +35,8 @@ class HesabiApp extends ConsumerWidget {
     // AppFormatters.
     final CompanyContextState companyContext =
         ref.watch(companyContextProvider);
+    // الشركة الحالية بتبعت مع أي خطأ أو قياس عشان اللوحة تجمّعهم.
+    Telemetry.setCompanyId(companyContext.currentCompany?.id);
     AppFormatters.setCurrencyCode(companyContext.currentCompany?.currency);
 
     // الإنجليزي لسه مش موجود: نصوص التطبيق عربي، فاختيار en بيقلب الاتجاه

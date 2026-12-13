@@ -1,10 +1,13 @@
 // lib/app/bootstrap/app_initializer.dart
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/errors/error_handler.dart';
+import '../../core/telemetry/telemetry.dart';
 import '../../core/utils/logger.dart';
 import '../config/app_config.dart';
 import '../config/app_constants.dart';
@@ -20,6 +23,13 @@ abstract final class AppInitializer {
     _installErrorHandlers();
 
     await _initializeSupabase(config);
+
+    // نسخة التطبيق مرة واحدة، وتسجيل الجهاز لو فيه جلسة محفوظة من تشغيل
+    // سابق (الدخول الجديد بيسجّل من مكانه).
+    await Telemetry.warmUp();
+    if (Supabase.instance.client.auth.currentUser != null) {
+      unawaited(Telemetry.registerDevice());
+    }
 
     AppLogger.info(
       'Hesabi initialised (environment: ${config.environment.name}, '

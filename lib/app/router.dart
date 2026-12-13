@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/app_config/app_config_provider.dart';
+import '../core/telemetry/telemetry.dart';
 import '../features/auth/presentation/pages/create_company_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/signup_page.dart';
@@ -281,6 +282,8 @@ abstract final class AppRouter {
 final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
   final GoRouter router = GoRouter(
     initialLocation: AppRouter.homePath,
+    // بيسجّل الشاشة الحالية (سياق أي خطأ) وزمن فتحها.
+    observers: <NavigatorObserver>[TelemetryRouteObserver()],
     redirect: (BuildContext context, GoRouterState state) {
       final AuthState auth = ref.read(authProvider);
       final String location = state.matchedLocation;

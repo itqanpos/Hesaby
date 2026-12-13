@@ -1,7 +1,10 @@
 // lib/features/auth/data/repositories/auth_repository_impl.dart
 
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -31,6 +34,9 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final AuthSessionModel model = await _remoteDataSource
           .signInWithPassword(email: email, password: password);
+      // تسجيل الجهاز مرة واحدة لكل جهاز بعد الدخول. best-effort: لو فشل أو
+      // النت مقطوع، الدخول بيكمّل عادي.
+      unawaited(Telemetry.registerDevice());
       return model.toEntity();
     } on supabase.AuthException catch (error, stackTrace) {
       throw _mapSupabaseAuthException(error, stackTrace);

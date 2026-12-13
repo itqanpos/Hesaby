@@ -3,6 +3,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart'
     show PostgrestException, SupabaseClient;
 
+import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/utils/logger.dart';
 
 import '../../domain/entities/sale_entities.dart';
@@ -318,10 +319,15 @@ class SalesRemoteDataSource {
       query = query.eq('status', status);
     }
 
+    final Stopwatch watch = Stopwatch()..start();
     final List<Map<String, dynamic>> rows = await query
         .order('sale_date', ascending: false)
         .order('created_at', ascending: false)
         .limit(effectiveLimit);
+    watch.stop();
+    // قياس قائمة الفواتير: الاستعلام التقيل اللي كل شاشة تقارير بتستناه.
+    Telemetry.reportPerf('query_sales_list', watch.elapsed,
+        meta: <String, Object?>{'rows': rows.length, 'limit': effectiveLimit});
 
     return rows.map(SaleModel.fromMap).toList(growable: false);
   }
