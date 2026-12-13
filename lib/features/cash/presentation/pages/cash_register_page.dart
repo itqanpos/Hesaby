@@ -88,19 +88,30 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
         (txAsync.isLoading && !txAsync.hasValue) ||
         (shiftAsync.isLoading && !shiftAsync.hasValue);
 
+    // على الويندوز الشريط العلوي بيتشال والشاشة بتاخد عرضها كله: شريط
+    // الصفحة الداخلي هو اللي فيه العنوان والأزرار.
+    final bool desktop = context.isDesktopOrWider;
+
     return AppShell(
-      appBar: AppBar(
-        title: const Text('الخزنة'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'الورديات',
-            icon: const Icon(Icons.groups_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ShiftsPage()),
+      appBar: desktop
+          ? null
+          : AppBar(
+              title: const Text('الخزنة'),
+              actions: <Widget>[
+                IconButton(
+                  tooltip: 'الورديات',
+                  icon: const Icon(Icons.groups_outlined),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ShiftsPage(),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      applyHorizontalPadding: !desktop,
       body: Builder(
         builder: (context) {
           if (anyLoading) return const AppLoader();
@@ -529,11 +540,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
       },
       child: Focus(
         autofocus: true,
-        child: AppShell(
-          hideAppBar: true,
-          constrainContentWidth: false,
-          applyHorizontalPadding: false,
-          body: Column(
+        child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               DesktopPageBar(
@@ -818,7 +825,6 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                 ],
               ),
             ],
-          ),
         ),
       ),
     );

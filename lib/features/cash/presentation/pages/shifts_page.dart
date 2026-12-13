@@ -57,8 +57,13 @@ class ShiftsPage extends ConsumerWidget {
       },
     };
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('الورديات')),
+    final bool desktop = context.isDesktopOrWider;
+
+    return AppShell(
+      appBar: desktop ? null : AppBar(title: const Text('الورديات')),
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      applyHorizontalPadding: !desktop,
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(todayShiftsProvider);
@@ -300,11 +305,7 @@ class _DesktopShifts extends ConsumerWidget {
       if (shift.isOpen) openCount++;
     }
 
-    return AppShell(
-      hideAppBar: true,
-      constrainContentWidth: false,
-      applyHorizontalPadding: false,
-      body: CallbackShortcuts(
+    return CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.f5): () => onRefresh(),
         },
@@ -450,7 +451,6 @@ class _DesktopShifts extends ConsumerWidget {
                 ],
               ),
             ],
-          ),
         ),
       ),
     );

@@ -225,8 +225,13 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
     final txAsync = ref.watch(shiftTransactionsProvider(widget.shiftId));
     final memberAsync = ref.watch(currentMemberProvider);
 
+    final bool desktop = context.isDesktopOrWider;
+
     return AppShell(
-      appBar: AppBar(title: const Text('تقرير الوردية')),
+      appBar: desktop ? null : AppBar(title: const Text('تقرير الوردية')),
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      applyHorizontalPadding: !desktop,
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(shiftByIdProvider(widget.shiftId));
@@ -502,11 +507,7 @@ class _DesktopShiftReport extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
     final bool closed = !shift.isOpen;
 
-    return AppShell(
-      hideAppBar: true,
-      constrainContentWidth: false,
-      applyHorizontalPadding: false,
-      body: CallbackShortcuts(
+    return CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.f5): () => onRefresh(),
           const SingleActivator(LogicalKeyboardKey.f7): onPrint,
@@ -668,7 +669,6 @@ class _DesktopShiftReport extends StatelessWidget {
                 ],
               ),
             ],
-          ),
         ),
       ),
     );
