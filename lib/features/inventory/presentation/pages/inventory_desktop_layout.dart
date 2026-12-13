@@ -62,7 +62,8 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
 
   List<InventoryBalance> get _filtered {
     final String query = _query.trim().toLowerCase();
-    return widget.balances.where((InventoryBalance balance) {
+    final List<InventoryBalance> rows = widget.balances
+        .where((InventoryBalance balance) {
       final Product? product = widget.productsById[balance.productId];
       if (_status == 'out' && balance.quantityOnHand > 0) return false;
       if (_status == 'low' &&
@@ -76,7 +77,15 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
       return name.contains(query) ||
           sku.contains(query) ||
           barcode.contains(query);
-    }).toList(growable: false);
+    }).toList(growable: true);
+    // نفس ترتيب الجدول الافتراضي (اسم الصنف تصاعدي) عشان أول صف هو اللي
+    // بيتحدد افتراضيًا وتظهر تفاصيله في اللوحة.
+    rows.sort((InventoryBalance a, InventoryBalance b) {
+      final String left = widget.productsById[a.productId]?.name ?? '';
+      final String right = widget.productsById[b.productId]?.name ?? '';
+      return left.compareTo(right);
+    });
+    return rows;
   }
 
   InventoryBalance? get _selected {
