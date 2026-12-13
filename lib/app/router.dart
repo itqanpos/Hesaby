@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/admin/presentation/pages/admin_companies_page.dart';
-import '../features/admin/presentation/pages/admin_dashboard_page.dart';
-import '../features/admin/presentation/providers/admin_app_config_provider.dart';
+import '../core/app_config/app_config_provider.dart';
 import '../features/auth/presentation/pages/create_company_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/signup_page.dart';
@@ -194,12 +192,6 @@ abstract final class AppRouter {
   static const String supportPath = '/support';
   static const String supportName = 'support';
 
-  static const String adminDashboardPath = '/admin/dashboard';
-  static const String adminDashboardName = 'admin-dashboard';
-
-  static const String adminCompaniesPath = '/admin/companies';
-  static const String adminCompaniesName = 'admin-companies';
-
   static const String cashRegisterPath = '/cash';
   static const String cashRegisterName = 'cash-register';
 
@@ -309,24 +301,18 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
           location == AppRouter.signupPath) {
         final profileAsync = ref.read(userProfileProvider);
         if (!profileAsync.hasValue) return AppRouter.loadingPath;
-        if (profileAsync.value?.isPlatformAdmin == true) {
-          return AppRouter.adminDashboardPath;
-        }
         return AppRouter.homePath;
       }
 
       if (location == AppRouter.loadingPath) {
         final profileAsync = ref.read(userProfileProvider);
         if (!profileAsync.hasValue) return null;
-        if (profileAsync.value?.isPlatformAdmin == true) {
-          return AppRouter.adminDashboardPath;
-        }
         return AppRouter.homePath;
       }
 
       final String? flagKey = AppRouter._featureFlagForPath(location);
       if (flagKey != null) {
-        final appConfig = ref.read(adminAppConfigProvider).valueOrNull;
+        final appConfig = ref.read(appConfigProvider).valueOrNull;
         final bool isEnabled = appConfig?.featureFlags[flagKey] as bool? ?? true;
         if (!isEnabled) return AppRouter.homePath;
       }
@@ -379,18 +365,6 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRouter.supportPath,
         name: AppRouter.supportName,
         redirect: (context, state) => AppRouter.accountPath,
-      ),
-      GoRoute(
-        path: AppRouter.adminDashboardPath,
-        name: AppRouter.adminDashboardName,
-        builder: (BuildContext context, GoRouterState state) =>
-            const AdminDashboardPage(),
-      ),
-      GoRoute(
-        path: AppRouter.adminCompaniesPath,
-        name: AppRouter.adminCompaniesName,
-        builder: (BuildContext context, GoRouterState state) =>
-            const AdminCompaniesPage(),
       ),
       GoRoute(
         path: AppRouter.cashRegisterPath,
@@ -818,7 +792,7 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
     }
   });
 
-  ref.listen<AsyncValue<AdminAppConfig>>(adminAppConfigProvider, (prev, next) {
+  ref.listen<AsyncValue<AdminAppConfig>>(appConfigProvider, (prev, next) {
     if (prev?.valueOrNull?.featureFlags != next.valueOrNull?.featureFlags) {
       router.refresh();
     }

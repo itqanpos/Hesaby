@@ -9,7 +9,6 @@ import '../../../../core/preferences/app_preferences_providers.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../core/version/app_version_text.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../../admin/presentation/providers/platform_admin_provider.dart';
 import '../../../assistant/presentation/widgets/assistant_section.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/domain/entities/company_subscription.dart';
@@ -27,7 +26,6 @@ class SettingsPage extends ConsumerWidget {
     final ThemeMode themeMode =
         ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.system;
     final Locale? locale = ref.watch(localeProvider).valueOrNull;
-    final bool isPlatformAdmin = ref.watch(isPlatformAdminProvider);
     final CompanySubscription? subscription = ref.watch(subscriptionProvider);
     // Cards are filtered by permission. While the membership is still loading
     // everything is shown so the list does not flash; after that an unknown
@@ -137,24 +135,6 @@ class SettingsPage extends ConsumerWidget {
               subtitle: 'الوحدات الأساسية ومعاملات التحويل',
               onTap: () => context.pushNamed(AppRouter.unitsName),
             ),
-
-          // ---- المالك (Platform Admin) ----
-          if (isPlatformAdmin) ...<Widget>[
-            const SizedBox(height: 8),
-            const _SectionHeader(title: 'لوحة المالك'),
-            _SettingsTile(
-              icon: Icons.dashboard_outlined,
-              title: 'لوحة تحكم المنصة',
-              subtitle: 'إدارة المستخدمين، الحالة العامة، والتحكم',
-              onTap: () => context.pushNamed(AppRouter.adminDashboardName),
-            ),
-            _SettingsTile(
-              icon: Icons.admin_panel_settings_outlined,
-              title: 'إدارة الشركات',
-              subtitle: 'عرض كل الشركات وتفعيل اشتراكاتها',
-              onTap: () => context.pushNamed(AppRouter.adminCompaniesName),
-            ),
-          ],
 
           const SizedBox(height: 8),
 

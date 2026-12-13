@@ -5,8 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/operation_trigger.dart';
 import '../../core/responsive/responsive_helper.dart';
-import '../../features/admin/presentation/providers/admin_app_config_provider.dart';
-import '../../features/admin/presentation/providers/platform_admin_provider.dart';
+import '../../core/app_config/app_config_provider.dart';
 import '../../features/notifications/presentation/providers/notifications_live_provider.dart';
 import '../../features/sales/presentation/providers/customers_live_provider.dart';
 import '../widgets/company_status_banner.dart';
@@ -77,9 +76,8 @@ class AppShell extends ConsumerWidget {
       }
     }
 
-    final AdminAppConfig? appConfig = ref.watch(adminAppConfigProvider).valueOrNull;
-    final bool isAdmin = ref.watch(isPlatformAdminProvider);
-    final bool underMaintenance = (appConfig?.maintenanceMode ?? false) && !isAdmin;
+    final AdminAppConfig? appConfig = ref.watch(appConfigProvider).valueOrNull;
+    final bool underMaintenance = appConfig?.maintenanceMode ?? false;
 
     if (underMaintenance) {
       return _MaintenanceView(message: appConfig?.maintenanceMessage ?? 'التطبيق تحت الصيانة.');

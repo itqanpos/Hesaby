@@ -10,8 +10,7 @@ import '../../features/companies/domain/entities/member_permission.dart';
 import '../../features/companies/presentation/providers/company_context_provider.dart';
 import '../../features/companies/presentation/providers/company_context_state.dart';
 import '../../features/companies/presentation/providers/members_providers.dart';
-import '../../features/admin/presentation/providers/platform_admin_provider.dart';
-import '../../features/admin/presentation/providers/admin_app_config_provider.dart';
+import '../../core/app_config/app_config_provider.dart';
 import '../widgets/role_gate.dart';
 
 // ============================================================================
@@ -194,7 +193,7 @@ bool _isActive(String location, String path) {
 
 List<_NavSection> _visibleSections(WidgetRef ref) {
   final AsyncValue<CompanyMember?> memberAsync = ref.watch(currentMemberProvider);
-  final appConfig = ref.watch(adminAppConfigProvider).valueOrNull;
+  final appConfig = ref.watch(appConfigProvider).valueOrNull;
   final flags = appConfig?.featureFlags ?? <String, dynamic>{};
 
   bool isFeatureEnabled(String? key) {
@@ -234,27 +233,6 @@ List<_NavSection> _visibleSections(WidgetRef ref) {
         result.add(_NavSection(title: section.title, items: visible));
       }
     }
-  }
-
-  // ⬇️ التعديل الجذري: إظهار القسم إذا كان أدمن منصة أو إيميله مطابق للإيميل الرئيسي
-  final bool isPlatformAdmin = ref.watch(isPlatformAdminProvider);
-  final String? email = ref.watch(authProvider).session?.email;
-  final bool isAdmin = isPlatformAdmin || email == 'mohammedelsonbaty866@gmail.com';
-
-  if (isAdmin) {
-    result.add(
-      const _NavSection(
-        title: 'إدارة المنصة',
-        items: <_NavDestination>[
-          _NavDestination(
-            label: 'لوحة تحكم المنصة',
-            path: '/admin/dashboard',
-            icon: Icons.admin_panel_settings_outlined,
-            color: Color(0xFFC62828),
-          ),
-        ],
-      ),
-    );
   }
 
   return result;

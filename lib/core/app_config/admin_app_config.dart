@@ -1,4 +1,4 @@
-// lib/features/admin/data/models/admin_app_config.dart
+// lib/core/app_config/admin_app_config.dart
 
 import 'package:flutter/foundation.dart';
 
