@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/network/presentation/pending_operations_badge.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -28,6 +29,7 @@ import '../providers/sales_providers.dart';
 import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../widgets/sales_kpi_row.dart';
+import 'sales_desktop_view.dart';
 
 /// Sales list page.
 class SalesPage extends ConsumerStatefulWidget {
@@ -44,6 +46,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
   final Set<String> _printingIds = <String>{};
   final Set<String> _sharingIds = <String>{};
+
+  /// الفاتورة المفتوحة في لوحة التفاصيل على الديسكتوب.
+  String? _selectedSaleId;
 
   @override
   void dispose() {
@@ -313,6 +318,68 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           final List<Sale> filtered = realSales
               .where((Sale s) => _matches(s, customerNames))
               .toList(growable: false);
+
+          // الديسكتوب: نفس الفلاتر والبحث، بس جدول كثيف ولوحة تفاصيل جنبه.
+          if (ResponsiveHelper.deviceTypeOfContext(context) ==
+                  DeviceType.desktop ||
+              ResponsiveHelper.deviceTypeOfContext(context) ==
+                  DeviceType.wideDesktop) {
+            final String? companyId = contextState.currentCompany?.id;
+            return SalesDesktopView(
+              sales: filtered,
+              customerNames: customerNames,
+              sellerNames: sellerNames,
+              currentUserId: currentUserId,
+              filter: _filter,
+              searchController: _searchController,
+              onSearchChanged: (String value) =>
+                  setState(() => _searchQuery = value),
+              onFilterChanged: (SalesFilter value) =>
+                  setState(() => _filter = value),
+              onOpenFilterSheet: _openFilterSheet,
+              onClearAllFilters: _clearAllFilters,
+              onRefresh: _refresh,
+              onNewSale: _openPos,
+              onPrint: (Sale sale) => _handlePrint(sale, customerNames),
+              onShare: (Sale sale) => _handleShare(sale, customerNames),
+              printingIds: _printingIds,
+              sharingIds: _sharingIds,
+              hasMore: realSales.length >= ref.watch(salesListLimitProvider),
+              loadingMore: salesAsync.isLoading,
+              onLoadMore: () => ref.read(salesProvider.notifier).loadMore(),
+              selectedSaleId: _selectedSaleId,
+              onSelect: (String id) => setState(() => _selectedSaleId = id),
+              dayTotals: companyId == null
+                  ? null
+                  : ref
+                      .watch(salesDayMonthTotalsProvider(
+                        SalesDayMonthArgs(companyId: companyId, branchId: branchId),
+                      ))
+                      .valueOrNull,
+              uncollected: ref
+                  .watch(salesUncollectedTotalsProvider(
+                    SalesUncollectedArgs(
+                      companyId: companyId ?? '',
+                      branchId: branchId,
+                      from: _filter.fromDate,
+                      to: _filter.toDate,
+                      search: _searchQuery,
+                    ),
+                  ))
+                  .valueOrNull,
+              onRetryUncollected: () => ref.invalidate(
+                salesUncollectedTotalsProvider(
+                  SalesUncollectedArgs(
+                    companyId: companyId ?? '',
+                    branchId: branchId,
+                    from: _filter.fromDate,
+                    to: _filter.toDate,
+                    search: _searchQuery,
+                  ),
+                ),
+              ),
+            );
+          }
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
