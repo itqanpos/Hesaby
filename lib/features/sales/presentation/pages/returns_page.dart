@@ -149,7 +149,12 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
     final Object? firstError =
         returnsAsync.error ?? customersAsync.error ?? salesAsync.error;
 
+    final bool isDesktopLayout =
+        ResponsiveHelper.deviceTypeOfContext(context) == DeviceType.desktop ||
+        ResponsiveHelper.deviceTypeOfContext(context) == DeviceType.wideDesktop;
+    // على الديسكتوب الجدول بيمتد على العرض كله.
     return AppShell(
+      constrainContentWidth: !isDesktopLayout,
       appBar: AppBar(
         title: const Text('المرتجعات'),
         actions: <Widget>[

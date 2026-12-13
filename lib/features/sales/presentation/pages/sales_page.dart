@@ -265,7 +265,12 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     final bool anyLoading = salesAsync.isLoading || customersAsync.isLoading;
     final Object? firstError = salesAsync.error ?? customersAsync.error;
 
+    final bool isDesktopLayout =
+        ResponsiveHelper.deviceTypeOfContext(context) == DeviceType.desktop ||
+        ResponsiveHelper.deviceTypeOfContext(context) == DeviceType.wideDesktop;
+    // على الديسكتوب الجدول بيمتد على العرض كله.
     return AppShell(
+      constrainContentWidth: !isDesktopLayout,
       appBar: AppBar(
         title: const Text('فواتير البيع'),
         actions: <Widget>[
