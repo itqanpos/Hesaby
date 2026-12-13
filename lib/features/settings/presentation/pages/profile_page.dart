@@ -637,6 +637,8 @@ String _authFailureMessage(AuthFailureType type) {
       return 'هذا البريد الإلكتروني مُستخدم بالفعل.';
     case AuthFailureType.network:
       return 'تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.';
+    case AuthFailureType.serverError:
+      return 'مش قادرين نغيّر كلمة المرور دلوقتي، جرّب تاني أو كلّم الإدارة.';
     case AuthFailureType.unknown:
       return 'تعذّر تغيير كلمة المرور. حاول مرة أخرى.';
   }

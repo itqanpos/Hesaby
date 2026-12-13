@@ -123,6 +123,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         'تعذّر الاتصال. تحقّق من الإنترنت وحاول مرة أخرى.',
       AuthFailureType.invalidCredentials ||
       AuthFailureType.userNotFound ||
+      AuthFailureType.serverError =>
+        'مش قادرين ننشئ الحساب دلوقتي، جرّب تاني أو كلّم الإدارة.',
       AuthFailureType.unknown =>
         'تعذّر إنشاء الحساب. تحقّق من البيانات وحاول مرة أخرى.',
     };

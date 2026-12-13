@@ -10,6 +10,8 @@ import '../features/auth/presentation/pages/create_company_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/signup_page.dart';
 import '../features/auth/presentation/providers/auth_provider.dart';
+import '../features/auth/presentation/providers/profile_gate.dart';
+import '../features/settings/domain/entities/user_profile.dart';
 import '../features/cash/presentation/pages/cash_register_page.dart';
 import '../features/cash/presentation/pages/cash_reports_page.dart';
 import '../features/cash/presentation/pages/shift_report_page.dart';
@@ -279,6 +281,16 @@ abstract final class AppRouter {
   }
 }
 
+/// المسار اللي الراوتر بيروحه وهو مستني البروفايل.
+///
+/// لو تحميل البروفايل فشل، [ProfileGateNotifier] هو اللي بيقرر: خطأ مؤكد في
+/// الحساب → صفحة الدخول (بعد تسجيل خروج)، وإلا المستخدم بيفضل على /loading
+/// اللي بتعرض شاشة خطأ بعد ما المحاولات تخلص.
+String? _profileGateRedirect(ProfileGateAction action, String location) {
+  if (action == ProfileGateAction.signOut) return AppRouter.loginPath;
+  return location == AppRouter.loadingPath ? null : AppRouter.loadingPath;
+}
+
 final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
   // بيسجّل الشاشة الحالية (سياق أي خطأ) وزمن فتحها. بيتربط بالراوتر بعد
   // إنشائه لأنه بيقرا المسار من الراوتر نفسه.
@@ -304,15 +316,17 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
 
       if (location == AppRouter.loginPath ||
           location == AppRouter.signupPath) {
-        final profileAsync = ref.read(userProfileProvider);
-        if (!profileAsync.hasValue) return AppRouter.loadingPath;
-        return AppRouter.homePath;
+        final AsyncValue<UserProfile?> profileAsync =
+            ref.read(userProfileProvider);
+        if (profileAsync.hasValue) return AppRouter.homePath;
+        return _profileGateRedirect(ref.read(profileGateProvider), location);
       }
 
       if (location == AppRouter.loadingPath) {
-        final profileAsync = ref.read(userProfileProvider);
-        if (!profileAsync.hasValue) return null;
-        return AppRouter.homePath;
+        final AsyncValue<UserProfile?> profileAsync =
+            ref.read(userProfileProvider);
+        if (profileAsync.hasValue) return AppRouter.homePath;
+        return _profileGateRedirect(ref.read(profileGateProvider), location);
       }
 
       final String? flagKey = AppRouter._featureFlagForPath(location);
@@ -800,6 +814,18 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
     }
   });
 
+  // بوابة البروفايل: بتتابع فشل تحميله (فيها ref.listen على البروفايل)،
+  // والراوتر بيقرا قرارها في الـredirect. الاستماع هنا كمان بيخليها عايشة
+  // وبينعاد الرسم لما قرارها يتغير.
+  ref.listen<ProfileGateAction>(profileGateProvider, (
+    ProfileGateAction? previous,
+    ProfileGateAction next,
+  ) {
+    if (previous != next) {
+      router.refresh();
+    }
+  });
+
   ref.listen<AsyncValue<AdminAppConfig>>(appConfigProvider, (prev, next) {
     if (prev?.valueOrNull?.featureFlags != next.valueOrNull?.featureFlags) {
       router.refresh();
@@ -811,11 +837,37 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class _AuthLoadingPage extends StatelessWidget {
+class _AuthLoadingPage extends ConsumerWidget {
   const _AuthLoadingPage();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ProfileGateAction action = ref.watch(profileGateProvider);
+
+    // تحميل البروفايل فشل أكتر من السقف: بنقول للمستخدم ونخليه يحاول، بدل
+    // ما يفضل قاعد على شاشة بتلف للأبد.
+    if (action == ProfileGateAction.showRetry) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: AppErrorView(
+                  title: 'تعذر تحميل بيانات الحساب',
+                  message: 'البيانات ما وصلتش. جرّب تاني، ولو المشكلة كملت كلّم الدعم.',
+                  retryLabel: 'حاول تاني',
+                  onRetry: () =>
+                      ref.read(profileGateProvider.notifier).retryNow(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return const Scaffold(body: AppLoader());
   }
 }

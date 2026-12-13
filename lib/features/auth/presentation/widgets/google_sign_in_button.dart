@@ -60,6 +60,8 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
           'هذا البريد مُستخدم بالفعل.',
         AuthFailureType.network =>
           'تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.',
+        AuthFailureType.serverError =>
+            'مش قادرين ندخلك دلوقتي، جرّب تاني أو كلّم الإدارة.',
         AuthFailureType.unknown =>
           'تعذّر بدء تسجيل الدخول بـ Google. حاول مرة أخرى.',
       };

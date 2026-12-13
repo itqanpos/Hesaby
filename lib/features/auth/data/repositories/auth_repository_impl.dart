@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../core/telemetry/telemetry.dart';
@@ -155,6 +156,13 @@ class AuthRepositoryImpl implements AuthRepository {
     final String? rawStatus = error.statusCode;
     final int? status = rawStatus == null ? null : int.tryParse(rawStatus);
 
+    // 5xx = خدمة المصادقة نفسها وقعت (زي فشل استعلام الـschema وقت محاولة
+    // دخول حساب محظور). ده مش خطأ في بيانات المستخدم، ومينفعش يتقال له
+    // «البيانات غلط» ولا «حسابك موقوف» من غير دليل.
+    if (isAuthServerError(statusCode: rawStatus)) {
+      return AuthFailureType.serverError;
+    }
+
     switch (code) {
       case 'invalid_credentials':
       case 'invalid_grant':
@@ -220,4 +228,13 @@ class AuthRepositoryImpl implements AuthRepository {
         value.contains('failed host lookup') ||
         value.contains('clientexception');
   }
+}
+
+/// 5xx من خدمة المصادقة: السيرفر نفسه، مش بيانات المستخدم.
+///
+/// عام عشان يتختبر من غير شبكة.
+@visibleForTesting
+bool isAuthServerError({String? statusCode}) {
+  final int? status = statusCode == null ? null : int.tryParse(statusCode);
+  return status != null && status >= 500;
 }

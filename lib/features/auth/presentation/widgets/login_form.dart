@@ -203,6 +203,8 @@ String _failureMessage(AuthFailureType type) => switch (type) {
         'هذا البريد الإلكتروني مُستخدم بالفعل. جرّب تسجيل الدخول.',
       AuthFailureType.network =>
         'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
+      AuthFailureType.serverError =>
+        'مش قادرين ندخلك دلوقتي، جرّب تاني أو كلّم الإدارة.',
       AuthFailureType.unknown =>
         'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
     };

@@ -107,6 +107,12 @@ class AuthNotifier extends Notifier<AuthState> {
       state = AuthState.authenticated(session);
       return null;
     } on AuthException catch (error) {
+      // محاولة فاشلة بالإيميل/الباسورد (مش جوجل): بتتسجل للمراجعة الأمنية
+      // من غير ما نستنى الرد، ورسالة الخطأ بتوصل للمستخدم زي ما هي.
+      ref.read(authRemoteDataSourceProvider).logLoginFailure(
+            email: email,
+            reason: loginFailureReason(error.type),
+          );
       return error.type;
     }
   }

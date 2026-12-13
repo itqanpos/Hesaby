@@ -24,12 +24,14 @@ abstract final class AppInitializer {
 
     await _initializeSupabase(config);
 
-    // نسخة التطبيق مرة واحدة، وتسجيل الجهاز لو فيه جلسة محفوظة من تشغيل
-    // سابق (الدخول الجديد بيسجّل من مكانه).
-    await Telemetry.warmUp();
-    if (Supabase.instance.client.auth.currentUser != null) {
-      unawaited(Telemetry.registerDevice());
-    }
+    // نسخة التطبيق وتسجيل الجهاز: الاتنين في الخلفية ومش بيوقفوا الإقلاع.
+    //
+    // `warmUp` بيسأل المنصة عن نسخة التطبيق، وعلى الويب ده طلب شبكة. وأي
+    // قراءة مباشرة لـ`Supabase.instance` هنا بترمي استثناء لو الـinitialize
+    // اللي فوق فشل (فشله بيتبلع في try/catch)، والاستثناء ده كان بيقتل `main`
+    // قبل `runApp`. `registerDevice` بتتحقق من الجاهزية بنفسها وبتتبلع فشلها.
+    unawaited(Telemetry.warmUp());
+    unawaited(Telemetry.registerDevice());
 
     AppLogger.info(
       'Hesabi initialised (environment: ${config.environment.name}, '
