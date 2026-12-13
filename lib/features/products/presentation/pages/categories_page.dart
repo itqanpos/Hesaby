@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/validators.dart';
+import '../../../../shared/desktop/desktop_catalog_layout.dart';
+import '../../../../shared/desktop/desktop_chrome.dart';
+import '../../../../shared/desktop/desktop_controls.dart';
+import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -29,7 +33,12 @@ class CategoriesPage extends ConsumerWidget {
     final AsyncValue<List<ProductCategory>> categoriesAsync =
         ref.watch(categoriesProvider);
 
+    final bool desktop = useDesktopLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? DeskTokens.bg : null,
       appBar: AppBar(
         title: const Text('التصنيفات'),
         actions: <Widget>[
@@ -40,7 +49,61 @@ class CategoriesPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: PullToRefresh(
+      body: desktop
+          ? categoriesAsync.when(
+              loading: () => const DeskLoading(),
+              error: (Object error, StackTrace _) => DeskMessage(
+                icon: Icons.cloud_off_outlined,
+                title: 'تعذّر تحميل التصنيفات',
+                message: _errorMessage(error),
+                danger: true,
+                action: DeskIconAction(
+                  icon: Icons.refresh,
+                  tooltip: 'إعادة المحاولة',
+                  label: 'إعادة المحاولة',
+                  onPressed: () => ref.invalidate(categoriesProvider),
+                ),
+              ),
+              data: (List<ProductCategory> categories) => DeskCatalogLayout(
+                title: 'التصنيفات',
+                addLabel: 'تصنيف جديد',
+                descriptionLabel: 'الوصف',
+                rows: <DeskCatalogRow>[
+                  for (final ProductCategory category in categories)
+                    DeskCatalogRow(
+                      id: category.id,
+                      title: category.name,
+                      description: category.description,
+                      order: category.sortOrder,
+                      isActive: category.isActive,
+                    ),
+                ],
+                onAdd: () => _openCategoryForm(context, ref),
+                onRefresh: () async {
+                  ref.invalidate(categoriesProvider);
+                  await ref.read(categoriesProvider.future);
+                },
+                onEdit: (DeskCatalogRow row) => _openCategoryForm(
+                  context,
+                  ref,
+                  category: categories
+                      .firstWhere((ProductCategory c) => c.id == row.id),
+                ),
+                onToggle: (DeskCatalogRow row) => _toggleActive(
+                  context,
+                  ref,
+                  categories
+                      .firstWhere((ProductCategory c) => c.id == row.id),
+                ),
+                onDelete: (DeskCatalogRow row) => _confirmDelete(
+                  context,
+                  ref,
+                  categories
+                      .firstWhere((ProductCategory c) => c.id == row.id),
+                ),
+              ),
+            )
+          : PullToRefresh(
         onRefresh: () async {
           ref.invalidate(categoriesProvider);
           await ref.read(categoriesProvider.future);

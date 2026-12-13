@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/validators.dart';
+import '../../../../shared/desktop/desktop_catalog_layout.dart';
+import '../../../../shared/desktop/desktop_chrome.dart';
+import '../../../../shared/desktop/desktop_controls.dart';
+import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -28,7 +32,12 @@ class UnitsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
 
+    final bool desktop = useDesktopLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? DeskTokens.bg : null,
       appBar: AppBar(
         title: const Text('الوحدات'),
         actions: <Widget>[
@@ -39,7 +48,56 @@ class UnitsPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: PullToRefresh(
+      body: desktop
+          ? unitsAsync.when(
+              loading: () => const DeskLoading(),
+              error: (Object error, StackTrace _) => DeskMessage(
+                icon: Icons.cloud_off_outlined,
+                title: 'تعذّر تحميل الوحدات',
+                message: _errorMessage(error),
+                danger: true,
+                action: DeskIconAction(
+                  icon: Icons.refresh,
+                  tooltip: 'إعادة المحاولة',
+                  label: 'إعادة المحاولة',
+                  onPressed: () => ref.invalidate(unitsProvider),
+                ),
+              ),
+              data: (List<Unit> units) => DeskCatalogLayout(
+                title: 'الوحدات',
+                addLabel: 'وحدة جديدة',
+                rows: <DeskCatalogRow>[
+                  for (final Unit unit in units)
+                    DeskCatalogRow(
+                      id: unit.id,
+                      title: unit.name,
+                      subtitle: unit.symbol,
+                      isActive: unit.isActive,
+                    ),
+                ],
+                onAdd: () => _openUnitForm(context, ref),
+                onRefresh: () async {
+                  ref.invalidate(unitsProvider);
+                  await ref.read(unitsProvider.future);
+                },
+                onEdit: (DeskCatalogRow row) => _openUnitForm(
+                  context,
+                  ref,
+                  unit: units.firstWhere((Unit u) => u.id == row.id),
+                ),
+                onToggle: (DeskCatalogRow row) => _toggleActive(
+                  context,
+                  ref,
+                  units.firstWhere((Unit u) => u.id == row.id),
+                ),
+                onDelete: (DeskCatalogRow row) => _confirmDelete(
+                  context,
+                  ref,
+                  units.firstWhere((Unit u) => u.id == row.id),
+                ),
+              ),
+            )
+          : PullToRefresh(
         onRefresh: () async {
           ref.invalidate(unitsProvider);
           await ref.read(unitsProvider.future);

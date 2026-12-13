@@ -47,6 +47,7 @@ class DeskTable<T> extends StatefulWidget {
     this.onEscape,
     this.initialSortColumn,
     this.initialSortAscending = true,
+    this.onSort,
     this.empty,
     this.autofocus = false,
   });
@@ -60,6 +61,11 @@ class DeskTable<T> extends StatefulWidget {
   final VoidCallback? onEscape;
   final int? initialSortColumn;
   final bool initialSortAscending;
+
+  /// لما يكون موجود، الترتيب بيتعمل بره الجدول (على السيرفر مثلًا):
+  /// الضغط على رأس العمود بينادي `onSort(index)` والجدول بيعرض الصفوف
+  /// زي ما جت وبيوضّح السهم من `initialSortColumn` / `initialSortAscending`.
+  final void Function(int index, bool ascending)? onSort;
   final Widget? empty;
   final bool autofocus;
 
@@ -90,6 +96,9 @@ class _DeskTableState<T> extends State<DeskTable<T>> {
 
   List<T> get _sortedRows {
     final List<T> rows = List<T>.of(widget.rows);
+    if (widget.onSort != null) {
+      return rows;
+    }
     final int? index = _sortColumn;
     if (index == null || index < 0 || index >= widget.columns.length) {
       return rows;
@@ -113,13 +122,19 @@ class _DeskTableState<T> extends State<DeskTable<T>> {
         widget.columns[index].sortValue == null) {
       return;
     }
-    setState(() {
-      if (_sortColumn == index) {
-        _ascending = !_ascending;
-      } else {
+    final bool nextAscending =
+        _sortColumn == index ? !_ascending : true;
+    if (widget.onSort != null) {
+      setState(() {
         _sortColumn = index;
-        _ascending = true;
-      }
+        _ascending = nextAscending;
+      });
+      widget.onSort!(index, nextAscending);
+      return;
+    }
+    setState(() {
+      _sortColumn = index;
+      _ascending = nextAscending;
     });
   }
 

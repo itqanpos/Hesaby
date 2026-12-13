@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_chrome.dart';
+import '../../../../shared/desktop/desktop_controls.dart';
+import '../../../../shared/desktop/desktop_tokens.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -22,6 +25,7 @@ import '../providers/product_providers.dart';
 import '../providers/unit_providers.dart';
 import 'product_form_dialog.dart';
 import 'product_units_dialog.dart';
+import 'products_desktop_layout.dart';
 
 /// Product management page.
 ///
@@ -121,7 +125,12 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     final Object? firstError =
         categoriesAsync.error ?? unitsAsync.error;
 
+    final bool desktop = useDesktopLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? DeskTokens.bg : null,
       appBar: AppBar(
         title: const Text('المنتجات'),
         actions: <Widget>[
@@ -135,7 +144,16 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           ),
         ],
       ),
-      body: Builder(
+      body: desktop
+          ? _buildDesktopBody(
+              context,
+              categoriesAsync: categoriesAsync,
+              unitsAsync: unitsAsync,
+              pagedAsync: pagedAsync,
+              countsAsync: countsAsync,
+              filter: filter,
+            )
+          : Builder(
         builder: (BuildContext context) {
           if (anyLoading) {
             return const AppLoader();
@@ -370,6 +388,82 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   // ---------------------------------------------------------------------------
   // Actions
   // ---------------------------------------------------------------------------
+
+  /// نسخة الديسكتوب: جدول الكتالوج + لوحة تفاصيل فيها كل الإجراءات.
+  Widget _buildDesktopBody(
+    BuildContext context, {
+    required AsyncValue<List<ProductCategory>> categoriesAsync,
+    required AsyncValue<List<Unit>> unitsAsync,
+    required AsyncValue<PagedProducts> pagedAsync,
+    required AsyncValue<ProductCounts> countsAsync,
+    required ProductsFilter filter,
+  }) {
+    if (categoriesAsync.isLoading || unitsAsync.isLoading) {
+      return const DeskLoading();
+    }
+    final Object? error = categoriesAsync.error ?? unitsAsync.error;
+    if (error != null) {
+      return DeskMessage(
+        icon: Icons.cloud_off_outlined,
+        title: 'تعذّر تحميل البيانات الأساسية',
+        message: _errorMessage(error),
+        danger: true,
+        action: DeskIconAction(
+          icon: Icons.refresh,
+          tooltip: 'إعادة المحاولة',
+          label: 'إعادة المحاولة',
+          onPressed: () {
+            ref.invalidate(categoriesProvider);
+            ref.invalidate(unitsProvider);
+          },
+        ),
+      );
+    }
+    final PagedProducts paged =
+        pagedAsync.value ?? const PagedProducts.initial();
+
+    return ProductsDesktopLayout(
+      products: paged.items,
+      counts: countsAsync.valueOrNull ?? const ProductCounts.zero(),
+      filter: filter,
+      categories: <({String id, String name})>[
+        for (final ProductCategory category
+            in categoriesAsync.value ?? const <ProductCategory>[])
+          (id: category.id, name: category.name),
+      ],
+      unitNames: <String, String>{
+        for (final Unit unit in unitsAsync.value ?? const <Unit>[])
+          unit.id: unit.name,
+      },
+      hasMore: paged.hasMore,
+      isLoadingMore: paged.isLoadingMore,
+      onSearch: (String value) {
+        _searchDebounce?.cancel();
+        _searchDebounce = Timer(
+          const Duration(milliseconds: 300),
+          () => ref.read(productsFilterProvider.notifier).setSearch(value),
+        );
+      },
+      onCategory: (String? id) =>
+          ref.read(productsFilterProvider.notifier).setCategory(id),
+      onStatus: (bool? status) =>
+          ref.read(productsFilterProvider.notifier).setStatus(status),
+      onSort: (ProductSortField field, bool ascending) =>
+          ref.read(productsFilterProvider.notifier)
+              .setSort(field, ascending: ascending),
+      onRefresh: () async {
+        ref.invalidate(productCountsProvider);
+        await ref.read(pagedProductsProvider.notifier).refresh();
+      },
+      onLoadMore: () => ref.read(pagedProductsProvider.notifier).loadMore(),
+      onAdd: () => _openProductForm(context),
+      onEdit: (Product product) =>
+          _openProductForm(context, product: product),
+      onUnits: (Product product) => _openProductUnits(context, product),
+      onToggleActive: (Product product) => _toggleActive(context, product),
+      onDelete: (Product product) => _confirmDelete(context, product),
+    );
+  }
 
   Future<void> _openProductForm(
     BuildContext context, {
