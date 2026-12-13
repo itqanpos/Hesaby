@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
 import '../entities/employee_advance.dart';
+import '../entities/payroll_totals.dart';
 
 enum AdvanceFailureType {
   network,
@@ -52,6 +53,9 @@ abstract interface class EmployeeAdvanceRepository {
   });
 
   Future<void> deleteAdvance(String advanceId);
+
+  /// إجماليات السلف من السيرفر — مش مجموع الصفحة المحمّلة.
+  Future<AdvancesTotals> advancesTotals({required String companyId});
 
   // Note: applying a deduction is handled automatically by the
   // `apply_advance_deduction` DB trigger whenever a salary is marked as

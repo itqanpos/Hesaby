@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -14,6 +13,7 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/employee_advance.dart';
 import '../../domain/entities/employee_salary.dart';
+import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_salary_repository.dart';
 import '../providers/employee_providers.dart';
 import '../providers/payroll_providers.dart';
@@ -229,18 +229,6 @@ class SalariesPage extends ConsumerWidget {
             for (final Employee e in employees) e.id: e,
           };
 
-          final Money totalNetMoney = Money.sum(
-            salaries.map((EmployeeSalary sal) => sal.netAmount),
-          );
-          final Money paidNetMoney = Money.sum(
-            salaries
-                .where((EmployeeSalary s) => s.isPaid)
-                .map((EmployeeSalary sal) => sal.netAmount),
-          );
-          final double totalNet = totalNetMoney.toDouble();
-          final double paidNet = paidNetMoney.toDouble();
-          final double unpaidNet = (totalNetMoney - paidNetMoney).toDouble();
-
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -257,14 +245,11 @@ class SalariesPage extends ConsumerWidget {
                 ),
               ),
 
-              // ---- KPI ----
+              // ---- KPI (من السيرفر) ----
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: _KpiRow(
-                  count: salaries.length,
-                  total: totalNet,
-                  paid: paidNet,
-                  unpaid: unpaidNet,
+                child: _PayrollTotalsKpi(
+                  onRetry: () => ref.invalidate(payrollTotalsProvider),
                 ),
               ),
 
@@ -376,6 +361,64 @@ class _MonthSelector extends StatelessWidget {
 // ============================================================================
 // KPI
 // ============================================================================
+
+/// إجماليات رواتب الشهر من السيرفر.
+///
+/// القايمة بتحمّل 500 راتب كحد أقصى، فمجموعها بيبقى ناقص عند أي شركة أكبر.
+class _PayrollTotalsKpi extends ConsumerWidget {
+  const _PayrollTotalsKpi({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<PayrollTotals> totals =
+        ref.watch(payrollTotalsProvider);
+    return totals.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: AppLoader(),
+      ),
+      error: (Object _, StackTrace __) => _TotalsUnavailable(
+        message: 'تعذّر تحميل إجماليات الرواتب.',
+        onRetry: onRetry,
+      ),
+      data: (PayrollTotals t) => _KpiRow(
+        count: t.salariesCount,
+        total: t.netTotal,
+        paid: t.paidTotal,
+        unpaid: t.unpaidTotal,
+      ),
+    );
+  }
+}
+
+class _TotalsUnavailable extends StatelessWidget {
+  const _TotalsUnavailable({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.error_outline, size: 18, color: theme.colorScheme.error),
+          const SizedBox(width: 8),
+          Expanded(child: Text(message, style: theme.textTheme.bodySmall)),
+          TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+        ],
+      ),
+    );
+  }
+}
 
 class _KpiRow extends StatelessWidget {
   const _KpiRow({

@@ -12,6 +12,7 @@ import '../../data/datasources/employee_payroll_remote_datasource.dart';
 import '../../data/repositories/employee_advance_repository_impl.dart';
 import '../../data/repositories/employee_salary_repository_impl.dart';
 import '../../domain/entities/employee_advance.dart';
+import '../../domain/entities/payroll_totals.dart';
 import '../../domain/entities/employee_salary.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../../domain/repositories/employee_salary_repository.dart';
@@ -73,6 +74,7 @@ class AdvancesNotifier extends AsyncNotifier<List<EmployeeAdvance>> {
 
   Future<void> refresh() async {
     ref.invalidateSelf();
+    ref.invalidate(advancesTotalsProvider);
     await future;
   }
 
@@ -122,6 +124,24 @@ final AsyncNotifierProvider<AdvancesNotifier, List<EmployeeAdvance>>
     AsyncNotifierProvider<AdvancesNotifier, List<EmployeeAdvance>>(
   AdvancesNotifier.new,
 );
+
+/// إجماليات السلف من السيرفر.
+///
+/// الأرقام دي مش مجموع الصفوف المحمّلة: الشاشة بتحمّل 200 سلفة بس، فمجموعها
+/// بيبقى ناقص عند أي عميل عدّى الحد. الرقم هنا على كل صفوف الشركة، ومش بيتأثر
+/// بفلتر «غير مخصومة» لأن الكارت بيوصف الكل.
+final FutureProvider<AdvancesTotals> advancesTotalsProvider =
+    FutureProvider<AdvancesTotals>((ref) async {
+  final String? companyId = ref.watch(
+    companyContextProvider.select(
+      (CompanyContextState s) => s.currentCompany?.id,
+    ),
+  );
+  if (companyId == null) return AdvancesTotals.empty;
+  return ref.read(advanceRepositoryProvider).advancesTotals(
+        companyId: companyId,
+      );
+});
 
 // ---------------------------------------------------------------------------
 // Salaries — month selection & list
@@ -174,6 +194,7 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
 
   Future<void> refresh() async {
     ref.invalidateSelf();
+    ref.invalidate(payrollTotalsProvider);
     await future;
   }
 
@@ -278,3 +299,19 @@ final AsyncNotifierProvider<SalariesNotifier, List<EmployeeSalary>>
     AsyncNotifierProvider<SalariesNotifier, List<EmployeeSalary>>(
   SalariesNotifier.new,
 );
+
+/// إجماليات رواتب الشهر المختار من السيرفر — مش مجموع الـ500 صف المحمّلة.
+final FutureProvider<PayrollTotals> payrollTotalsProvider =
+    FutureProvider<PayrollTotals>((ref) async {
+  final String? companyId = ref.watch(
+    companyContextProvider.select(
+      (CompanyContextState s) => s.currentCompany?.id,
+    ),
+  );
+  final DateTime month = ref.watch(salaryMonthProvider);
+  if (companyId == null) return PayrollTotals.empty;
+  return ref.read(salaryRepositoryProvider).payrollTotals(
+        companyId: companyId,
+        month: month,
+      );
+});

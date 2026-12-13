@@ -18,6 +18,47 @@ class EmployeePayrollRemoteDataSource {
   bool get isAvailable => _client != null;
 
   // ---------------------------------------------------------------------------
+  // Totals (server-side)
+  // ---------------------------------------------------------------------------
+
+  /// إجماليات السلف من الداتابيز على كل صفوف الشركة، مش على الصفحة المحمّلة.
+  Future<Map<String, dynamic>> fetchAdvancesTotals({
+    required String companyId,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    final Object? response = await client.rpc(
+      'employee_advances_totals',
+      params: <String, Object?>{'p_company_id': companyId},
+    );
+    if (response is List && response.isNotEmpty) {
+      return Map<String, dynamic>.from(response.first as Map);
+    }
+    if (response is Map) return Map<String, dynamic>.from(response);
+    return const <String, dynamic>{};
+  }
+
+  /// إجماليات رواتب شهر واحد من الداتابيز.
+  Future<Map<String, dynamic>> fetchPayrollTotals({
+    required String companyId,
+    required DateTime month,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    final Object? response = await client.rpc(
+      'payroll_totals',
+      params: <String, Object?>{
+        'p_company_id': companyId,
+        'p_month': '${month.year.toString().padLeft(4, '0')}-'
+            '${month.month.toString().padLeft(2, '0')}-01',
+      },
+    );
+    if (response is List && response.isNotEmpty) {
+      return Map<String, dynamic>.from(response.first as Map);
+    }
+    if (response is Map) return Map<String, dynamic>.from(response);
+    return const <String, dynamic>{};
+  }
+
+  // ---------------------------------------------------------------------------
   // Advances
   // ---------------------------------------------------------------------------
 

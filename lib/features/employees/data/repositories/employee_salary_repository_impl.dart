@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/employee_salary.dart';
+import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_salary_repository.dart';
 import '../datasources/employee_payroll_remote_datasource.dart';
 
@@ -132,6 +133,46 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
       rethrow;
     } on Object catch (e, s) {
       throw _unknown(e, s, 'listSalaries');
+    }
+  }
+
+  @override
+  Future<PayrollTotals> payrollTotals({
+    required String companyId,
+    required DateTime month,
+  }) async {
+    try {
+      final Map<String, dynamic> row = await _remote.fetchPayrollTotals(
+        companyId: companyId,
+        month: month,
+      );
+
+      double read(String key) {
+        final Object? v = row[key];
+        if (v is num) return v.toDouble();
+        if (v is String) return double.tryParse(v) ?? 0;
+        return 0;
+      }
+
+      int readInt(String key) {
+        final Object? v = row[key];
+        if (v is num) return v.toInt();
+        if (v is String) return int.tryParse(v) ?? 0;
+        return 0;
+      }
+
+      return PayrollTotals(
+        salariesCount: readInt('salaries_count'),
+        netTotal: read('net_total'),
+        paidTotal: read('paid_total'),
+        unpaidTotal: read('unpaid_total'),
+      );
+    } on supabase.PostgrestException catch (e, s) {
+      throw _postgrest(e, s, 'payrollTotals');
+    } on SalaryException {
+      rethrow;
+    } on Object catch (e, s) {
+      throw _unknown(e, s, 'payrollTotals');
     }
   }
 

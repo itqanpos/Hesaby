@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/employee_advance.dart';
+import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../datasources/employee_payroll_remote_datasource.dart';
 
@@ -120,6 +121,41 @@ class EmployeeAdvanceRepositoryImpl implements EmployeeAdvanceRepository {
       rethrow;
     } on Object catch (e, s) {
       throw _unknown(e, s, 'listAdvances');
+    }
+  }
+
+  @override
+  Future<AdvancesTotals> advancesTotals({required String companyId}) async {
+    try {
+      final Map<String, dynamic> row =
+          await _remote.fetchAdvancesTotals(companyId: companyId);
+
+      double read(String key) {
+        final Object? v = row[key];
+        if (v is num) return v.toDouble();
+        if (v is String) return double.tryParse(v) ?? 0;
+        return 0;
+      }
+
+      int readInt(String key) {
+        final Object? v = row[key];
+        if (v is num) return v.toInt();
+        if (v is String) return int.tryParse(v) ?? 0;
+        return 0;
+      }
+
+      return AdvancesTotals(
+        advancesCount: readInt('advances_count'),
+        openCount: readInt('open_count'),
+        openRemaining: read('open_remaining'),
+        totalPaid: read('total_paid'),
+      );
+    } on supabase.PostgrestException catch (e, s) {
+      throw _postgrest(e, s, 'advancesTotals');
+    } on AdvanceException {
+      rethrow;
+    } on Object catch (e, s) {
+      throw _unknown(e, s, 'advancesTotals');
     }
   }
 
