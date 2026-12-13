@@ -148,6 +148,10 @@ class _ProfitLossPageState extends ConsumerState<ProfitLossPage> {
       errorMessage:
           reportAsync.hasError ? _errorMessage(reportAsync.error!) : null,
       onRetry: () => ref.invalidate(profitLossProvider(period)),
+      desktopDocument: reportAsync.maybeWhen(
+        data: (ProfitLossSummary report) => _buildDocument(period, report),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final ProfitLossSummary? report = reportAsync.valueOrNull;

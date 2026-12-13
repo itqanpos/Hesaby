@@ -8,6 +8,7 @@ import '../../domain/entities/inventory_reports.dart';
 import '../../domain/entities/report_document.dart';
 import '../../domain/entities/report_period.dart';
 import '../../domain/repositories/reports_repository.dart';
+import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
@@ -100,6 +101,22 @@ class _DeadStockPageState extends ConsumerState<DeadStockPage> {
       errorMessage:
           itemsAsync.hasError ? _errorMessage(itemsAsync.error!) : null,
       onRetry: () => ref.invalidate(deadStockProvider(window)),
+      showPeriod: false,
+      desktopDocument: itemsAsync.maybeWhen(
+        data: (List<DeadStockItem> list) => _buildDocument(window, list),
+        orElse: () => null,
+      ),
+      desktopFilters: <Widget>[
+        DesktopSegmented<DeadStockWindow>(
+          options: <(DeadStockWindow, String)>[
+            for (final DeadStockWindow w in DeadStockWindow.values)
+              (w, w.label),
+          ],
+          selected: window,
+          onSelected: (DeadStockWindow w) =>
+              ref.read(deadStockWindowProvider.notifier).setWindow(w),
+        ),
+      ],
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[

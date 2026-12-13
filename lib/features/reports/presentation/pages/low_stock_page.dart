@@ -86,6 +86,11 @@ class _LowStockPageState extends ConsumerState<LowStockPage> {
       errorMessage:
           itemsAsync.hasError ? _errorMessage(itemsAsync.error!) : null,
       onRetry: () => ref.invalidate(lowStockProvider),
+      showPeriod: false,
+      desktopDocument: itemsAsync.maybeWhen(
+        data: (List<LowStockItem> items) => _buildDocument(items),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final List<LowStockItem>? list = itemsAsync.valueOrNull;

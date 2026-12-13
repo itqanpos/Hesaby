@@ -120,6 +120,10 @@ class _CashierReportPageState extends ConsumerState<CashierReportPage> {
           ? _errorMessage(rowsAsync.error!)
           : null,
       onRetry: () => ref.invalidate(salesByCashierProvider(period)),
+      desktopDocument: rowsAsync.maybeWhen(
+        data: (List<CashierSales> rows) => _buildDocument(period, rows),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final List<CashierSales>? rows = rowsAsync.valueOrNull;

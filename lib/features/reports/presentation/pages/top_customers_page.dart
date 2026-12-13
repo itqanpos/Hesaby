@@ -106,6 +106,10 @@ class _TopCustomersPageState extends ConsumerState<TopCustomersPage> {
           ? _errorMessage(customersAsync.error!)
           : null,
       onRetry: () => ref.invalidate(topCustomersProvider(period)),
+      desktopDocument: customersAsync.maybeWhen(
+        data: (List<TopCustomer> customers) => _buildDocument(period, customers),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final List<TopCustomer>? list = customersAsync.valueOrNull;

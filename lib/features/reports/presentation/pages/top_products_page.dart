@@ -95,6 +95,10 @@ class _TopProductsPageState extends ConsumerState<TopProductsPage> {
           ? _errorMessage(productsAsync.error!)
           : null,
       onRetry: () => ref.invalidate(topProductsProvider(period)),
+      desktopDocument: productsAsync.maybeWhen(
+        data: (List<TopProduct> products) => _buildDocument(period, products),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final List<TopProduct>? list = productsAsync.valueOrNull;
