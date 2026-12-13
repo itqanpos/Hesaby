@@ -49,6 +49,12 @@ abstract final class DataInvalidation {
     customerStatementProvider,
     customerPaymentsProvider,
     returnsProvider,
+    // كروت «اليوم» و«هذا الشهر» و«غير محصل» في شاشة فواتير البيع بتقرا من
+    // RPC `dashboard_totals` و`sales_uncollected_total`، وكانت بتفضل بأرقام
+    // قبل البيع لحد ما المستخدم يعمل ريفريش بنفسه. الفاتورة تظهر في القايمة
+    // فوق والكارت واقف على رقمه القديم.
+    salesDayMonthTotalsProvider,
+    salesUncollectedTotalsProvider,
     // ---- Inventory feature ----
     // The sale wrote a stock movement, so the balances the POS tiles read are
     // stale until these are refetched. Without this the tile keeps showing the
@@ -80,6 +86,8 @@ abstract final class DataInvalidation {
     ref.invalidate(customerStatementProvider);
     ref.invalidate(customerPaymentsProvider);
     ref.invalidate(returnsProvider);
+    ref.invalidate(salesDayMonthTotalsProvider);
+    ref.invalidate(salesUncollectedTotalsProvider);
 
     // ---- Inventory feature ----
     // The sale wrote a stock movement, so the balances the POS tiles read are
