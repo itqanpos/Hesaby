@@ -28,6 +28,7 @@ import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
+import '../../domain/receipt_balance.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../domain/entities/receipt.dart';
@@ -412,6 +413,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         invoiceNumber: confirmed.invoiceNumber,
         saleDate: confirmed.saleDate,
         contextState: contextState,
+        // The confirmed row carries the balance snapshot the database froze,
+        // the same one the invoice screen and a reprint read.
+        confirmedSale: confirmed,
+        balancePaidInThisSale: appliedToBalance,
       );
 
       ref.read(posCartProvider.notifier).reset();
@@ -577,6 +582,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       invoiceNumber: null,
       saleDate: DateTime.now(),
       contextState: contextState,
+      // An offline sale has no server row yet, so there is no snapshot to read.
+      balancePaidInThisSale: appliedToBalance,
     );
 
     ref.read(posCartProvider.notifier).reset();
@@ -712,6 +719,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     required String? invoiceNumber,
     required DateTime saleDate,
     required CompanyContextState contextState,
+    Sale? confirmedSale,
+    double balancePaidInThisSale = 0,
   }) {
     final cashierName = ref.read(userProfileProvider).valueOrNull?.fullName;
 
@@ -736,9 +745,16 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     final double totalPaid = _isCredit ? 0 : _totalPaid;
     // الباقي اللي بيرجع كاش مبيقلّلش من اللي اتحصّل من العميل.
     final double settledAmount = totalPaid - _changeDue;
-    final double newBalance = (_cart.hasCustomer)
-        ? _cart.customerBalance + _saleTotal - settledAmount
-        : 0;
+    // نفس الأرقام اللي شاشة الفاتورة وإعادة الطباعة بيقروا: snapshot الفاتورة
+    // لو موجود، وإلا حساب السلة (بيعة أوفلاين ملهاش صف على السيرفر).
+    final ReceiptBalance balance = receiptBalanceFor(
+      hasCustomer: _cart.hasCustomer,
+      confirmedSale: confirmedSale,
+      cartCustomerBalance: _cart.customerBalance,
+      saleTotal: _saleTotal,
+      settledAmount: settledAmount,
+      balancePaidInThisSale: balancePaidInThisSale,
+    );
 
     return Receipt(
       saleId: saleId,
@@ -785,8 +801,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       customerAddress: customerAddress,
       customerPhone: customerPhone,
       cashierName: cashierName,
-      previousBalance: _cart.hasCustomer ? _cart.customerBalance : null,
-      newBalance: _cart.hasCustomer ? newBalance : null,
+      previousBalance: balance.previousBalance,
+      newBalance: balance.newBalance,
       footer: ref.read(receiptFooterProvider),
     );
   }

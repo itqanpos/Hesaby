@@ -112,6 +112,10 @@ abstract final class DataInvalidation {
   /// full reload or the next shift close.
   static void afterSaleFromNotifier(Ref ref) {
     for (final ProviderOrFamily provider in _saleProviders) {
+      // The notifier that calls this *is* `salesProvider`. Invalidating it from
+      // inside itself is what Riverpod forbids ("a provider cannot depend on
+      // itself") and it asserts in debug; the caller reloads the list itself.
+      if (provider == salesProvider) continue;
       ref.invalidate(provider);
     }
     for (final ProviderOrFamily provider in _cashProviders) {

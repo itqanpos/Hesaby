@@ -27,6 +27,24 @@ import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
 
+/// Which row the details screen shows.
+///
+/// The freshly read invoice wins; the list is only the fallback. The list can
+/// be served from the device cache, and a cached row may predate the
+/// confirmation — it then carries no balance snapshot even though the server
+/// has one. Kept as a plain function so the rule is testable without a backend.
+Sale? resolveDisplayedSale({
+  required Sale? fresh,
+  required List<Sale> list,
+  required String saleId,
+}) {
+  if (fresh != null) return fresh;
+  for (final Sale sale in list) {
+    if (sale.id == saleId) return sale;
+  }
+  return null;
+}
+
 class SaleDetailPage extends ConsumerStatefulWidget {
   const SaleDetailPage({super.key, required this.saleId});
 
@@ -46,6 +64,10 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
   @override
   Widget build(BuildContext context) {
     final AsyncValue<List<Sale>> salesAsync = ref.watch(salesProvider);
+    // Re-read this invoice from the server: the row in the list may be a cached
+    // copy that predates the confirmation.
+    final AsyncValue<Sale> freshSaleAsync =
+        ref.watch(saleByIdProvider(widget.saleId));
     final AsyncValue<List<SaleItem>> itemsAsync =
         ref.watch(saleItemsProvider(widget.saleId));
     final AsyncValue<List<Customer>> customersAsync =
@@ -55,19 +77,22 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
     final AsyncValue<List<SalePayment>> paymentsAsync =
         ref.watch(salePaymentsProvider(widget.saleId));
+    final bool servedFromCache = ref.watch(salesServedFromCacheProvider);
     final Map<String, String> sellerNames = ref.watch(saleSellerNamesProvider);
     final String? currentUserId = ref.watch(
       authProvider.select((AuthState state) => state.session?.userId),
     );
 
-    final bool anyLoading = salesAsync.isLoading ||
+    final bool anyLoading = freshSaleAsync.isLoading ||
+        salesAsync.isLoading ||
         itemsAsync.isLoading ||
         customersAsync.isLoading ||
         productsAsync.isLoading ||
         unitsAsync.isLoading ||
         paymentsAsync.isLoading;
 
-    final Object? firstError = salesAsync.error ??
+    final Object? firstError = freshSaleAsync.error ??
+        salesAsync.error ??
         itemsAsync.error ??
         customersAsync.error ??
         productsAsync.error ??
@@ -100,7 +125,14 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
     }
 
     final List<Sale> sales = salesAsync.value ?? const <Sale>[];
-    final Sale? sale = _findSale(sales, widget.saleId);
+    // The freshly read row wins; the list is only the fallback while the read
+    // is in flight or when it fails.
+    final Sale? sale =
+        resolveDisplayedSale(
+      fresh: freshSaleAsync.valueOrNull,
+      list: sales,
+      saleId: widget.saleId,
+    );
 
     if (sale == null) {
       return AppShell(
@@ -232,6 +264,8 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
           InvoiceTotalsCard(
             sale: sale,
             payments: payments,
+            paymentsAsync: paymentsAsync,
+            servedFromCache: servedFromCache,
             customer: customer,
           ),
           const SizedBox(height: 12),
@@ -424,13 +458,6 @@ class _SaleDetailPageState extends ConsumerState<SaleDetailPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  static Sale? _findSale(List<Sale> sales, String id) {
-    for (final Sale sale in sales) {
-      if (sale.id == id) return sale;
-    }
-    return null;
-  }
-
   static Customer? _findCustomer(List<Customer> customers, String? customerId) {
     if (customerId == null) return null;
     for (final Customer customer in customers) {
@@ -449,11 +476,17 @@ class InvoiceTotalsCard extends StatelessWidget {
     super.key,
     required this.sale,
     required this.payments,
+    required this.paymentsAsync,
+    required this.servedFromCache,
     this.customer,
   });
 
   final Sale sale;
   final List<SalePayment> payments;
+  final AsyncValue<List<SalePayment>> paymentsAsync;
+
+  /// True when the invoice row on screen came from the device cache.
+  final bool servedFromCache;
   final Customer? customer;
 
   @override
@@ -522,7 +555,24 @@ class InvoiceTotalsCard extends StatelessWidget {
 
                   const Divider(height: 20),
 
-                  if (payments.isNotEmpty) ...[
+                  // Loading, failure and "no legs" are three different facts.
+                  // A failed read used to fall through to «آجل», which told the
+                  // cashier the customer paid nothing when the truth was that
+                  // the request had failed.
+                  if (paymentsAsync.isLoading) ...[
+                    _row(
+                      scheme,
+                      L10n.current.paymentMethod,
+                      'جارٍ التحميل…',
+                    ),
+                  ] else if (paymentsAsync.hasError) ...[
+                    _row(
+                      scheme,
+                      L10n.current.paymentMethod,
+                      'تعذّر تحميل تفاصيل الدفع',
+                      color: scheme.error,
+                    ),
+                  ] else if (payments.isNotEmpty) ...[
                     if (payments.length == 1)
                       _row(scheme, L10n.current.paymentMethod, _methodLabel(payments.first.method))
                     else
@@ -531,6 +581,16 @@ class InvoiceTotalsCard extends StatelessWidget {
                         _methodLabel(p.method),
                         AppFormatters.money(p.amount)
                       )),
+                  ] else if (sale.paidAmount > 0) ...[
+                    // Money was taken but no tender was recorded. Saying «آجل»
+                    // here would tell the cashier the customer paid nothing
+                    // while the paid amount sits right below it.
+                    _row(
+                      scheme,
+                      L10n.current.paymentMethod,
+                      'طريقة الدفع غير مسجّلة',
+                      color: scheme.error,
+                    ),
                   ] else ...[
                     _row(scheme, L10n.current.paymentMethod, L10n.current.credit),
                   ],
@@ -558,10 +618,22 @@ class InvoiceTotalsCard extends StatelessWidget {
                     ),
                   ],
 
-                  if (accountOwner != null && !hasSnapshot) ...[
+                  if (accountOwner != null && !hasSnapshot && !servedFromCache) ...[
                     const Divider(height: 20),
                     Text(
                       L10n.current.balanceFiguresWereNotSavedForThisInvoice,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  if (accountOwner != null && !hasSnapshot && servedFromCache) ...[
+                    const Divider(height: 20),
+                    // The row on screen came from the device cache: it can be
+                    // older than the invoice, so a missing snapshot here is not
+                    // evidence the server has none.
+                    Text(
+                      'الأرقام دي من نسخة محفوظة على الجهاز — اضغط للتحديث',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
