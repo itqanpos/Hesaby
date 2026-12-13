@@ -127,24 +127,29 @@ class PosCustomerBar extends ConsumerWidget {
   Future<void> _openCustomerPicker(
     BuildContext context,
     WidgetRef ref,
-  ) async {
-    final Customer? selected = await showModalBottomSheet<Customer>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (BuildContext sheetContext) => const _CustomerPickerSheet(),
-    );
+  ) =>
+      showPosCustomerPicker(context, ref);
+}
 
-    if (selected == null) {
-      return;
-    }
+/// Opens the customer picker and puts the choice in the cart. Shared with the
+/// desktop layout so F3 lands on the same sheet as tapping the bar.
+Future<void> showPosCustomerPicker(BuildContext context, WidgetRef ref) async {
+  final Customer? selected = await showModalBottomSheet<Customer>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (BuildContext sheetContext) => const _CustomerPickerSheet(),
+  );
 
-    ref.read(posCartProvider.notifier).setCustomer(
-          customerId: selected.id,
-          customerName: selected.name,
-          customerBalance: selected.balance,
-        );
+  if (selected == null) {
+    return;
   }
+
+  ref.read(posCartProvider.notifier).setCustomer(
+        customerId: selected.id,
+        customerName: selected.name,
+        customerBalance: selected.balance,
+      );
 }
 
 // ============================================================================

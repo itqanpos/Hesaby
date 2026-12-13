@@ -14,6 +14,9 @@ abstract final class AppPreferences {
   static const String themeModeKey = 'app.theme_mode';
   static const String localeKey = 'app.locale';
 
+  /// كيف يعرض الكاشير أصناف نقطة البيع على الديسكتوب: كروت أو جدول.
+  static const String posCatalogViewKey = 'pos.catalog_view';
+
   // ---------------------------------------------------------------------------
   // Theme mode
   // ---------------------------------------------------------------------------

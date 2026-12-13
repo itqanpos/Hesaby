@@ -360,6 +360,24 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
 
   @override
   Widget build(BuildContext context) {
+    // اختصارات الديسكتوب: F4 بيودّي على كمية أول سطر، وF6 على سعره.
+    ref.listen<String?>(posQuantityFocusProvider, (String? previous, String? next) {
+      if (next != null && next == widget.line.key) {
+        _focusQuantitySelectAll();
+        ref.read(posQuantityFocusProvider.notifier).state = null;
+      }
+    });
+    ref.listen<String?>(posPriceFocusProvider, (String? previous, String? next) {
+      if (next != null && next == widget.line.key) {
+        _priceFocus.requestFocus();
+        _priceController.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _priceController.text.length,
+        );
+        ref.read(posPriceFocusProvider.notifier).state = null;
+      }
+    });
+
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final PosCartLine line = widget.line;
