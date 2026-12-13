@@ -24,9 +24,12 @@
 --      the four figures. The trigger and any backfill call the same function,
 --      so they cannot drift apart.
 --   2. Rewrites the trigger to use it.
---   3. Removes `exception when others then return new;`. A snapshot that
---      cannot be computed must fail loudly: the silent catch left the columns
---      empty and the screen silently recomputed its own figures.
+--   3. Replaces the silent `exception when others then return new;` with a
+--      handler that logs and continues. The sale still goes through: a cashier
+--      who cannot close an invoice is worse than a missing snapshot. But it is
+--      no longer silent — the failure is raised as a WARNING carrying the sale
+--      id, the SQLSTATE and the message, so it shows up in the Postgres log
+--      (Supabase → Logs → Postgres) and can be found after the fact.
 --
 -- What this does not do
 --   * It does not rewrite existing snapshots. That is
@@ -138,18 +141,24 @@ begin
     return new;
   end if;
 
-  -- No catch: if the figures cannot be computed, the write fails and somebody
-  -- sees it. The previous version swallowed the error and left the columns
-  -- empty, so the screen quietly recomputed its own numbers.
-  select * into v from public.compute_sale_balance_snapshot(new.id);
+  -- الفشل هنا مش بيمنع البيع: الكاشير اللي مش قادر يقفل فاتورة أسوأ بكتير من
+  -- snapshot ناقص. بس مفيش صمت: التحذير بيتسجل في لوج Postgres بالـsale id
+  -- والخطأ، فالرقم الناقص بيتلاقى بعدين بدل ما يضيع.
+  begin
+    select * into v from public.compute_sale_balance_snapshot(new.id);
 
-  update public.sales
-     set previous_balance = v.previous_balance,
-         total_required = v.total_required,
-         paid_at_sale = v.paid_at_sale,
-         new_balance = v.new_balance,
-         balance_snapshot_at = now()
-   where id = new.id;
+    update public.sales
+       set previous_balance = v.previous_balance,
+           total_required = v.total_required,
+           paid_at_sale = v.paid_at_sale,
+           new_balance = v.new_balance,
+           balance_snapshot_at = now()
+     where id = new.id;
+  exception when others then
+    raise warning
+      'write_sale_balance_snapshot: snapshot فشل للفاتورة % (SQLSTATE %): %',
+      new.id, sqlstate, sqlerrm;
+  end;
 
   return new;
 end;
