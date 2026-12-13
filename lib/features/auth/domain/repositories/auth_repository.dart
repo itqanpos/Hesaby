@@ -15,6 +15,9 @@ enum AuthFailureType {
   weakPassword,
   emailAlreadyInUse,
   network,
+
+  /// خدمة المصادقة نفسها رجّعت 5xx (مش خطأ في بيانات المستخدم).
+  serverError,
   unknown,
 }
 
