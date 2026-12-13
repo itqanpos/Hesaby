@@ -6,7 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/entities/pos_cart_line.dart';
+import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
+
+import '../../../../core/money/number_input_formatter.dart';
+import '../../../../core/money/pasted_number.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -44,6 +49,16 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   String? _quantityError;
   String? _priceError;
 
+  // آخر قيمة وصلت للسلة فعلًا. الضغط على «تم» بيسيب الخانة، وساعتها بيتنادى
+  // الـcommit تاني بنفس الرقم — من غير الحاجز ده السلة بتستقبل نفس القيمة
+  // مرتين.
+  late double _lastCommittedQuantity;
+  late double _lastCommittedPrice;
+
+  // Kept as a field because `ref` is not usable from dispose(), and a line that
+  // goes away must not leave its issue behind for the pay gate to trip over.
+  late final StateController<Map<String, String>> _inputIssues;
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +68,14 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     _priceController = TextEditingController(
       text: _formatNumber(widget.line.unitPrice),
     );
+    _inputIssues = ref.read(posLineInputIssuesProvider.notifier);
+    _quantityController.addListener(_publishIssues);
+    _priceController.addListener(_publishIssues);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _publishIssues();
+    });
+    _lastCommittedQuantity = widget.line.quantity;
+    _lastCommittedPrice = widget.line.unitPrice;
     _quantityFocus = FocusNode()..addListener(_onQuantityFocusChange);
     _priceFocus = FocusNode()..addListener(_onPriceFocusChange);
 
@@ -68,10 +91,37 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     });
   }
 
+  /// Publishes this line's unreadable fields so the pay button can refuse to
+  /// start while the screen shows a value the cart never accepted.
+  void _publishIssues() {
+    final String? priceIssue =
+        readPastedNumber(_priceController.text, allowNegative: true).message;
+    final String? quantityIssue =
+        readPastedNumber(_quantityController.text).message;
+    final String? issue = priceIssue ?? quantityIssue;
+
+    final Map<String, String> current = _inputIssues.state;
+    final Map<String, String> next = Map<String, String>.of(current);
+    if (issue == null) {
+      next.remove(widget.line.key);
+    } else {
+      next[widget.line.key] = issue;
+    }
+    if (mapEquals(current, next)) return;
+    _inputIssues.state = next;
+  }
+
   @override
   void dispose() {
+    _quantityController.removeListener(_publishIssues);
+    _priceController.removeListener(_publishIssues);
     _quantityFocus.removeListener(_onQuantityFocusChange);
     _priceFocus.removeListener(_onPriceFocusChange);
+    final Map<String, String> current = _inputIssues.state;
+    if (current.containsKey(widget.line.key)) {
+      _inputIssues.state = Map<String, String>.of(current)
+        ..remove(widget.line.key);
+    }
     _quantityFocus.dispose();
     _priceFocus.dispose();
     _quantityController.dispose();
@@ -134,20 +184,31 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       _resetQuantity();
       return;
     }
-    final double? parsed = double.tryParse(raw);
-    if (parsed == null || parsed <= 0) {
-      _resetQuantity();
+
+    // نص مش مقروء كرقم واحد واضح بيترفض هنا، والسبب بيتقال. الخانة بتفضل زي
+    // ما المستخدم كتبها عشان يصلّحها، والسطر بيفضل على قيمته هو — يعني مفيش
+    // رقم قديم بيترجع في صمت ولا صفر بيتحسب مكان النص الغامض.
+    final PastedNumber read = readPastedNumber(raw);
+    if (read.isAmbiguous) {
+      _refuseQuantity(read.message!);
+      return;
+    }
+    final double? parsed = double.tryParse(read.normalized);
+    if (parsed == null) {
+      _refuseQuantity(L10n.current.invalidNumber);
+      return;
+    }
+    if (parsed <= 0) {
+      _refuseQuantity(L10n.current.theQuantityHasToBeMoreThanZero);
+      return;
+    }
+
+    if (parsed == _lastCommittedQuantity) {
       if (mounted) {
-        setState(() => _quantityError = L10n.current.invalidNumber);
-        // A red border alone says nothing: say what is wrong, and put the old
-        // quantity back so the cashier sees what the line actually holds.
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(L10n.current.theQuantityHasToBeMoreThanZero),
-            ),
-          );
+        setState(() {
+          _quantityError = null;
+          _quantityController.text = _formatQuantity(parsed);
+        });
       }
       return;
     }
@@ -179,6 +240,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       return;
     }
 
+    _lastCommittedQuantity = parsed;
     if (mounted) {
       setState(() {
         _quantityError = null;
@@ -193,22 +255,31 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       _resetPrice();
       return;
     }
-    final double? parsed = double.tryParse(raw);
-    if (parsed == null || parsed < 0) {
-      _resetPrice();
+
+    // Same rule as the quantity field: an ambiguous paste is refused with the
+    // reason it was refused, the text stays on screen to be corrected, and the
+    // line keeps the value it already had.
+    final PastedNumber read = readPastedNumber(raw, allowNegative: true);
+    if (read.isAmbiguous) {
+      _refusePrice(read.message!);
+      return;
+    }
+    final double? parsed = double.tryParse(read.normalized);
+    if (parsed == null) {
+      _refusePrice(L10n.current.enterAValidPrice);
+      return;
+    }
+    if (parsed < 0) {
+      _refusePrice(L10n.current.thePriceCannotBeNegative);
+      return;
+    }
+
+    if (parsed == _lastCommittedPrice) {
       if (mounted) {
-        setState(() => _priceError = L10n.current.invalidNumber);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                parsed != null && parsed < 0
-                    ? L10n.current.thePriceCannotBeNegative
-                    : L10n.current.enterAValidPrice,
-              ),
-            ),
-          );
+        setState(() {
+          _priceError = null;
+          _priceController.text = _formatNumber(parsed);
+        });
       }
       return;
     }
@@ -220,12 +291,43 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       return;
     }
 
+    _lastCommittedPrice = parsed;
     if (mounted) {
       setState(() {
         _priceError = null;
         _priceController.text = _formatNumber(parsed);
       });
     }
+  }
+
+  /// Shows why a value was refused, and leaves the text where it is.
+  void _refuseQuantity(String message) {
+    if (!mounted) return;
+    setState(() => _quantityError = message);
+    _publishIssues();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+  }
+
+  /// Shows why a value was refused, and leaves the text where it is.
+  void _refusePrice(String message) {
+    if (!mounted) return;
+    setState(() => _priceError = message);
+    _publishIssues();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
   }
 
   void _resetQuantity() {
@@ -399,7 +501,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   }
 }
 
-class _CompactField extends StatelessWidget {
+class _CompactField extends StatefulWidget {
   const _CompactField({
     required this.controller,
     required this.focusNode,
@@ -415,44 +517,102 @@ class _CompactField extends StatelessWidget {
   final bool allowNegative;
 
   @override
+  State<_CompactField> createState() => _CompactFieldState();
+}
+
+class _CompactFieldState extends State<_CompactField> {
+  NumberPasteIssue _pasteIssue = NumberPasteIssue.none;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_readPaste);
+    _readPaste();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_readPaste);
+    super.dispose();
+  }
+
+  /// ما في الخانة اتقرا بنفس القاعدة اللي الفلتر بيلبّغ بيها، فالرسالة
+  /// واللي مكتوب مش ممكن يختلفوا.
+  void _readPaste() {
+    final NumberPasteIssue issue = readPastedNumber(
+      widget.controller.text,
+      allowNegative: widget.allowNegative,
+    ).issue;
+    if (issue == _pasteIssue) return;
+    if (!mounted) {
+      _pasteIssue = issue;
+      return;
+    }
+    setState(() => _pasteIssue = issue);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final bool hasError = errorText != null;
+    final String? message =
+        readPastedNumber(widget.controller.text,
+                allowNegative: widget.allowNegative)
+            .message ??
+        widget.errorText;
+    final bool hasError = message != null;
 
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      textAlign: TextAlign.center,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(
-          allowNegative ? RegExp(r'[0-9.\-]') : RegExp(r'[0-9.]'),
-        ),
-      ],
-      textInputAction: TextInputAction.done,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      onSubmitted: (_) => onSubmitted(),
-      onTapOutside: (_) => FocusScope.of(context).unfocus(),
-      decoration: InputDecoration(
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 6,
-          vertical: 10,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: hasError
-                ? theme.colorScheme.error
-                : theme.colorScheme.outlineVariant,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        TextField(
+          controller: widget.controller,
+          focusNode: widget.focusNode,
+          textAlign: TextAlign.center,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: <TextInputFormatter>[
+            // بيحوّل الأرقام العربية، وبيبلّغ عن الفاصل الغامض بدل ما يشيله.
+            PasteSafeNumberInputFormatter(
+              allowNegative: widget.allowNegative,
+            ),
+          ],
+          textInputAction: TextInputAction.done,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          onSubmitted: (_) => widget.onSubmitted(),
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 6,
+              vertical: 10,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: hasError
+                    ? theme.colorScheme.error
+                    : theme.colorScheme.outlineVariant,
+              ),
+            ),
           ),
         ),
-      ),
+        if (message != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.error,
+                fontSize: 9,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

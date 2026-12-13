@@ -113,6 +113,38 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
   }
 
   @override
+  @override
+  Future<ExpensesTotals> expensesTotals({
+    required String companyId,
+    String? branchId,
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? search,
+  }) async {
+    try {
+      final Map<String, dynamic> row = await _remote.fetchExpensesTotals(
+        companyId: companyId,
+        branchId: branchId,
+        fromDate: fromDate,
+        toDate: toDate,
+        search: search,
+      );
+      final Object? count = row['expenses_count'];
+      final Object? total = row['expenses_total'];
+      return ExpensesTotals(
+        count: count is num ? count.toInt() : 0,
+        total: total is num ? total.toDouble() : 0,
+      );
+    } on supabase.PostgrestException catch (e, s) {
+      throw _postgrest(e, s, 'expensesTotals');
+    } on ExpenseException {
+      rethrow;
+    } on Object catch (e, s) {
+      throw _unknown(e, s, 'expensesTotals');
+    }
+  }
+
+  @override
   Future<Expense> createExpense({
     required String companyId,
     String? branchId,

@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -12,6 +11,7 @@ import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/employee_advance.dart';
+import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../providers/payroll_providers.dart';
 import '../widgets/advance_form_sheet.dart';
@@ -119,27 +119,13 @@ class AdvancesPage extends ConsumerWidget {
           onRetry: () => ref.read(advancesProvider.notifier).refresh(),
         ),
         data: (List<EmployeeAdvance> all) {
-          final int openCount =
-              all.where((EmployeeAdvance a) => !a.isFullyDeducted).length;
-          final double openAmount = Money.sum(
-            all
-                .where((EmployeeAdvance a) => !a.isFullyDeducted)
-                .map((EmployeeAdvance a) => a.remainingAmount),
-          ).toDouble();
-          final double totalPaid = Money.sum(
-            all.map((EmployeeAdvance a) => a.amount),
-          ).toDouble();
-
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 12),
-                child: _KpiRow(
-                  totalCount: all.length,
-                  openCount: openCount,
-                  openRemaining: openAmount,
-                  totalPaid: totalPaid,
+                child: _AdvancesTotalsKpi(
+                  onRetry: () => ref.invalidate(advancesTotalsProvider),
                 ),
               ),
               Expanded(
@@ -183,6 +169,65 @@ class AdvancesPage extends ConsumerWidget {
 // ============================================================================
 // KPI
 // ============================================================================
+
+/// الكارت العلوي بيقرأ إجماليات السيرفر.
+///
+/// القايمة تحت بتحمّل 200 سلفة بس، فمجموعها مش الإجمالي. لما الإجماليات ما
+/// توصلش بنقولها صريح بدل ما نعرض مجموع القايمة وكأنه إجمالي.
+class _AdvancesTotalsKpi extends ConsumerWidget {
+  const _AdvancesTotalsKpi({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<AdvancesTotals> totals =
+        ref.watch(advancesTotalsProvider);
+    return totals.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: AppLoader(),
+      ),
+      error: (Object _, StackTrace __) => _TotalsUnavailable(
+        message: 'تعذّر تحميل إجماليات السلف.',
+        onRetry: onRetry,
+      ),
+      data: (AdvancesTotals t) => _KpiRow(
+        totalCount: t.advancesCount,
+        openCount: t.openCount,
+        openRemaining: t.openRemaining,
+        totalPaid: t.totalPaid,
+      ),
+    );
+  }
+}
+
+class _TotalsUnavailable extends StatelessWidget {
+  const _TotalsUnavailable({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.error_outline, size: 18, color: theme.colorScheme.error),
+          const SizedBox(width: 8),
+          Expanded(child: Text(message, style: theme.textTheme.bodySmall)),
+          TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+        ],
+      ),
+    );
+  }
+}
 
 class _KpiRow extends StatelessWidget {
   const _KpiRow({

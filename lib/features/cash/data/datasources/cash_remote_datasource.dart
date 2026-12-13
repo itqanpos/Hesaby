@@ -47,6 +47,52 @@ class CashRemoteDataSource {
     return await query.order('transaction_date', ascending: false).order('created_at', ascending: false).limit(limit);
   }
 
+  /// Period figures from the database (migration 057).
+  Future<Map<String, dynamic>> fetchCashReportTotals({
+    required String companyId,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    final client = _requireClient();
+    final Object? response = await client.rpc(
+      'cash_report_totals',
+      params: <String, Object?>{
+        'p_company_id': companyId,
+        'p_from': fromDate?.toUtc().toIso8601String(),
+        'p_to': toDate?.toUtc().toIso8601String(),
+      },
+    );
+    if (response is List && response.isNotEmpty) {
+      return Map<String, dynamic>.from(response.first as Map);
+    }
+    if (response is Map) return Map<String, dynamic>.from(response);
+    return const <String, dynamic>{};
+  }
+
+  /// The grouped rows behind the breakdown tables.
+  Future<List<Map<String, dynamic>>> fetchCashReportBreakdown({
+    required String companyId,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    final client = _requireClient();
+    final Object? response = await client.rpc(
+      'cash_report_breakdown',
+      params: <String, Object?>{
+        'p_company_id': companyId,
+        'p_from': fromDate?.toUtc().toIso8601String(),
+        'p_to': toDate?.toUtc().toIso8601String(),
+      },
+    );
+    if (response is List) {
+      return response
+          .whereType<Map<Object?, Object?>>()
+          .map((Map<Object?, Object?> m) => Map<String, dynamic>.from(m))
+          .toList(growable: false);
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
   Future<Map<String, dynamic>> insertTransaction({
     required String companyId,
     required String accountId,

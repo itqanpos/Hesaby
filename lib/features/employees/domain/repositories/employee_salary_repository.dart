@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
 import '../entities/employee_salary.dart';
+import '../entities/payroll_totals.dart';
 
 enum SalaryFailureType {
   network,
@@ -83,4 +84,10 @@ abstract interface class EmployeeSalaryRepository {
   });
 
   Future<void> deleteSalary(String salaryId);
+
+  /// إجماليات رواتب الشهر من السيرفر — مش مجموع الصفحة المحمّلة.
+  Future<PayrollTotals> payrollTotals({
+    required String companyId,
+    required DateTime month,
+  });
 }

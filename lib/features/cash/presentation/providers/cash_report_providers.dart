@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
-import '../../domain/entities/cash_entities.dart';
 import '../../domain/entities/cash_report_entities.dart';
+import '../../domain/repositories/cash_repository.dart';
 import 'cash_providers.dart';
 
 // ---------------------------------------------------------------------------
@@ -55,13 +55,28 @@ class CashReportsNotifier extends AsyncNotifier<CashReportBundle> {
       return CashReportBundle.empty(period);
     }
 
-    final List<CashTransaction> all =
-        await ref.read(cashRepositoryProvider).listTransactions(
-              companyId: companyId,
-              limit: 20000,
-            );
+    // The figures come from the database for the whole period. The screen used
+    // to load at most 20,000 movements, newest first, and add them up — so the
+    // opening balance, which is built from the oldest movements, was the first
+    // number to go wrong.
+    final CashRepository repository = ref.read(cashRepositoryProvider);
+    final CashFlowSummary summary = await repository.cashReportTotals(
+      companyId: companyId,
+      fromDate: period.from,
+      toDate: period.to,
+    );
+    final List<CashReportBucket> buckets = await repository.cashReportBreakdown(
+      companyId: companyId,
+      fromDate: period.from,
+      toDate: period.to,
+    );
 
-    return _compute(all, period);
+    return CashReportBundle(
+      period: period,
+      summary: summary,
+      byCategory: _categoryRows(buckets),
+      byAccount: _accountRows(buckets),
+    );
   }
 
   Future<void> refresh() async {
@@ -69,121 +84,88 @@ class CashReportsNotifier extends AsyncNotifier<CashReportBundle> {
     await future;
   }
 
-  // ---------------------------------------------------------------------------
-  // Aggregation
-  // ---------------------------------------------------------------------------
-
-  static CashReportBundle _compute(
-    List<CashTransaction> all,
-    CashReportPeriod period,
+  /// Folds the server's grouped rows into the category table, keeping the
+  /// Arabic labels in the app: the database returns raw category/source values.
+  static List<CashCategoryBreakdown> _categoryRows(
+    List<CashReportBucket> buckets,
   ) {
-    final DateTime? from = period.from;
-    final DateTime? to = period.to;
-
-    double opening = 0;
-    if (from != null) {
-      for (final CashTransaction t in all) {
-        if (t.transactionDate.isBefore(from)) {
-          opening += t.signedAmount;
-        }
+    final Map<String, _CatAcc> acc = <String, _CatAcc>{};
+    for (final CashReportBucket b in buckets) {
+      if (b.isAccount) continue;
+      final String label = labelForBucket(b);
+      final _CatAcc row = acc.putIfAbsent(label, () => _CatAcc());
+      if (b.isInflow) {
+        row.inflow += b.total;
+      } else {
+        row.outflow += b.total;
       }
+      row.count += b.count;
     }
-
-    final List<CashTransaction> inPeriod = all.where((CashTransaction t) {
-      if (from != null && t.transactionDate.isBefore(from)) return false;
-      if (to != null && t.transactionDate.isAfter(to)) return false;
-      return true;
-    }).toList(growable: false);
-
-    double totalIn = 0;
-    double totalOut = 0;
-    double cashIn = 0;
-    double cardIn = 0;
-    double cashOut = 0;
-    double cardOut = 0;
-
-    final Map<String, _CatAcc> catMap = <String, _CatAcc>{};
-    final Map<String, _AccAcc> accMap = <String, _AccAcc>{};
-
-    for (final CashTransaction t in inPeriod) {
-      final bool isIn = t.direction == CashDirection.inFlow;
-      if (isIn) {
-        totalIn += t.amount;
-        if (t.accountType == CashAccountType.cash) cashIn += t.amount;
-        if (t.accountType == CashAccountType.card) cardIn += t.amount;
-      } else {
-        totalOut += t.amount;
-        if (t.accountType == CashAccountType.cash) cashOut += t.amount;
-        if (t.accountType == CashAccountType.card) cardOut += t.amount;
-      }
-
-      // لو الحركة ملهاش تصنيف (زي حركات المشتريات اللي بتتكتب من التريجر)،
-      // نسمّيها بنوع مصدرها بدل «بدون تصنيف». والحركة اللي هي عكس حركة
-      // تتسمّى باسترداد نقدي عشان ما تتجمعش مع «بيع نقدي».
-      final String catName = _labelFor(t);
-      final _CatAcc cat = catMap.putIfAbsent(catName, () => _CatAcc());
-      if (isIn) {
-        cat.inflow += t.amount;
-      } else {
-        cat.outflow += t.amount;
-      }
-      cat.count++;
-
-      final _AccAcc acc = accMap.putIfAbsent(
-        t.accountId,
-        () => _AccAcc(name: t.accountName),
-      );
-      if (isIn) {
-        acc.inflow += t.amount;
-      } else {
-        acc.outflow += t.amount;
-      }
-      acc.count++;
-    }
-
-    final List<CashCategoryBreakdown> byCategory = catMap.entries
-        .map(
-          (MapEntry<String, _CatAcc> e) => CashCategoryBreakdown(
-            categoryName: e.key,
-            totalIn: e.value.inflow,
-            totalOut: e.value.outflow,
-            count: e.value.count,
-          ),
-        )
-        .toList()
-      ..sort((CashCategoryBreakdown a, CashCategoryBreakdown b) =>
-          b.total.compareTo(a.total));
-
-    final List<CashAccountBreakdown> byAccount = accMap.entries
-        .map(
-          (MapEntry<String, _AccAcc> e) => CashAccountBreakdown(
-            accountId: e.key,
-            accountName: e.value.name,
-            totalIn: e.value.inflow,
-            totalOut: e.value.outflow,
-            count: e.value.count,
-          ),
-        )
-        .toList()
-      ..sort((CashAccountBreakdown a, CashAccountBreakdown b) =>
-          b.totalIn.compareTo(a.totalIn));
-
-    return CashReportBundle(
-      period: period,
-      summary: CashFlowSummary(
-        openingBalance: opening,
-        totalIn: totalIn,
-        totalOut: totalOut,
-        transactionCount: inPeriod.length,
-        cashIn: cashIn,
-        cardIn: cardIn,
-        cashOut: cashOut,
-        cardOut: cardOut,
-      ),
-      byCategory: byCategory,
-      byAccount: byAccount,
-    );
+    final List<CashCategoryBreakdown> rows = acc.entries
+        .map((MapEntry<String, _CatAcc> e) => CashCategoryBreakdown(
+              categoryName: e.key,
+              totalIn: e.value.inflow,
+              totalOut: e.value.outflow,
+              count: e.value.count,
+            ))
+        .toList(growable: false);
+    rows.sort((CashCategoryBreakdown a, CashCategoryBreakdown b) =>
+        b.total.compareTo(a.total));
+    return rows;
   }
+
+  static List<CashAccountBreakdown> _accountRows(
+    List<CashReportBucket> buckets,
+  ) {
+    final Map<String, _AccAcc> acc = <String, _AccAcc>{};
+    for (final CashReportBucket b in buckets) {
+      if (!b.isAccount) continue;
+      final String key = b.bucketId ?? '—';
+      final _AccAcc row =
+          acc.putIfAbsent(key, () => _AccAcc(name: b.bucketName ?? '—'));
+      if (b.isInflow) {
+        row.inflow += b.total;
+      } else {
+        row.outflow += b.total;
+      }
+      row.count += b.count;
+    }
+    return acc.entries
+        .map((MapEntry<String, _AccAcc> e) => CashAccountBreakdown(
+              accountId: e.key,
+              accountName: e.value.name,
+              totalIn: e.value.inflow,
+              totalOut: e.value.outflow,
+              count: e.value.count,
+            ))
+        .toList(growable: false);
+  }
+}
+
+/// The Arabic label for a grouped row. A reversal is a refund, not another
+/// sale, so it must not merge into «بيع نقدي».
+String labelForBucket(CashReportBucket b) {
+  if (b.isReversal) {
+    return switch (b.sourceType) {
+      'sale' => 'استرداد نقدي — إلغاء فاتورة',
+      'sale_return' => 'استرداد نقدي — إلغاء مرتجع',
+      _ => 'استرداد نقدي',
+    };
+  }
+  final String? category = b.bucketName;
+  if (category != null && category.trim().isNotEmpty) return category;
+
+  return switch (b.sourceType) {
+    'sale' => 'بيع نقدي',
+    'sale_return' => 'مرتجع بيع',
+    'purchase' => 'مشتريات',
+    'purchase_return' => 'مرتجع مشتريات',
+    'expense' => 'مصروف',
+    'salary' => 'راتب',
+    'advance' => 'سلفة',
+    'manual' => 'حركة يدوية',
+    _ => 'حركات أخرى',
+  };
 }
 
 final AsyncNotifierProvider<CashReportsNotifier, CashReportBundle>
@@ -191,10 +173,6 @@ final AsyncNotifierProvider<CashReportsNotifier, CashReportBundle>
     AsyncNotifierProvider<CashReportsNotifier, CashReportBundle>(
   CashReportsNotifier.new,
 );
-
-// ---------------------------------------------------------------------------
-// Mutable accumulators (private, throwaway)
-// ---------------------------------------------------------------------------
 
 class _CatAcc {
   double inflow = 0;
@@ -211,28 +189,3 @@ class _AccAcc {
   int count = 0;
 }
 
-/// اسم التصنيف المعروض لحركة خزنة.
-String _labelFor(CashTransaction t) {
-  final String notes = t.notes?.trim() ?? '';
-  if (notes.startsWith('عكس الحركة')) {
-    return switch (t.sourceType) {
-      'sale' => 'استرداد نقدي — إلغاء فاتورة',
-      'sale_return' => 'استرداد نقدي — إلغاء مرتجع',
-      _ => 'استرداد نقدي',
-    };
-  }
-  final String? category = t.categoryName;
-  if (category != null && category.trim().isNotEmpty) return category;
-
-  return switch (t.sourceType) {
-    'sale' => 'بيع نقدي',
-    'sale_return' => 'مرتجع بيع',
-    'purchase' => 'مشتريات',
-    'purchase_return' => 'مرتجع مشتريات',
-    'expense' => 'مصروف',
-    'salary' => 'راتب',
-    'advance' => 'سلفة',
-    'manual' => 'حركة يدوية',
-    _ => 'حركات أخرى',
-  };
-}

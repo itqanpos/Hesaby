@@ -34,6 +34,19 @@ class ExpenseException extends Equatable implements Exception {
   String toString() => 'ExpenseException(type: ${type.name})';
 }
 
+/// The figure the expenses screen shows above the list.
+///
+/// It comes from the database (`expenses_totals`) for the same filter the list
+/// uses, so the number above the rows always describes those rows.
+class ExpensesTotals {
+  const ExpensesTotals({required this.count, required this.total});
+
+  final int count;
+  final double total;
+
+  static const ExpensesTotals empty = ExpensesTotals(count: 0, total: 0);
+}
+
 abstract interface class ExpenseRepository {
   /// Lists expenses of [companyId], newest first.
   ///
@@ -43,6 +56,15 @@ abstract interface class ExpenseRepository {
     DateTime? fromDate,
     DateTime? toDate,
     int limit = 200,
+  });
+
+  /// Count and total of the expenses matching the same filter as the list.
+  Future<ExpensesTotals> expensesTotals({
+    required String companyId,
+    String? branchId,
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? search,
   });
 
   Future<Expense> createExpense({
