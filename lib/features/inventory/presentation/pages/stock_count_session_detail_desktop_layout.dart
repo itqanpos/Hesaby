@@ -207,6 +207,11 @@ class _StockCountSessionDetailDesktopLayoutState
         widget.items.where((StockCountItem i) => i.isCounted).length;
     final int variances =
         widget.items.where((StockCountItem i) => i.hasVariance).length;
+    // نسبة التقدم بتتحسب من البنود المحمّلة نفسها: عدّادات الجلسة بترجع
+    // صفر في نداء التفاصيل، فلو اعتمدنا عليها الشاشة بتقول 0% وفيه بنود
+    // معدودة فعلًا.
+    final double progress =
+        widget.items.isEmpty ? 0 : counted / widget.items.length;
 
     return DeskShortcuts(
       onSearch: _searchFocus.requestFocus,
@@ -312,8 +317,7 @@ class _StockCountSessionDetailDesktopLayoutState
                 ),
                 DeskKpi(
                   label: 'التقدم',
-                  value:
-                      '${(widget.session.progress.clamp(0, 1) * 100).round()}%',
+                  value: '${(progress.clamp(0, 1) * 100).round()}%',
                   icon: Icons.trending_up,
                 ),
               ],
