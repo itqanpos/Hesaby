@@ -1,0 +1,471 @@
+// lib/features/inventory/presentation/pages/inventory_desktop_layout.dart
+
+import 'package:flutter/material.dart';
+
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_chrome.dart';
+import '../../../../shared/desktop/desktop_controls.dart';
+import '../../../../shared/desktop/desktop_table.dart';
+import '../../../../shared/desktop/desktop_tokens.dart';
+import '../../../products/domain/entities/product.dart';
+import '../../domain/entities/inventory_balance.dart';
+
+/// المخزون على الديسكتوب: شريط فلتر واحد + أرقام مضغوطة + جدول كثيف
+/// ولوحة تفاصيل جنبه. نفس بيانات شاشة الموبايل بالظبط، شكل مختلف.
+class InventoryDesktopLayout extends StatefulWidget {
+  const InventoryDesktopLayout({
+    super.key,
+    required this.branchName,
+    required this.balances,
+    required this.productsById,
+    required this.unitNames,
+    required this.categoryNames,
+    required this.canAdjust,
+    required this.onRefresh,
+    required this.onAdjust,
+    required this.onMovements,
+    required this.onTransfer,
+    required this.onQuote,
+    required this.onStockCount,
+  });
+
+  final String branchName;
+  final List<InventoryBalance> balances;
+  final Map<String, Product> productsById;
+  final Map<String, String> unitNames;
+  final Map<String, String> categoryNames;
+  final bool canAdjust;
+  final Future<void> Function() onRefresh;
+  final void Function(InventoryBalance balance, Product? product) onAdjust;
+  final void Function(String? productId) onMovements;
+  final VoidCallback onTransfer;
+  final VoidCallback onQuote;
+  final VoidCallback onStockCount;
+
+  @override
+  State<InventoryDesktopLayout> createState() => _InventoryDesktopLayoutState();
+}
+
+class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
+  final TextEditingController _search = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  String _query = '';
+  String _status = 'all';
+  String? _selectedId;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  List<InventoryBalance> get _filtered {
+    final String query = _query.trim().toLowerCase();
+    return widget.balances.where((InventoryBalance balance) {
+      final Product? product = widget.productsById[balance.productId];
+      if (_status == 'out' && balance.quantityOnHand > 0) return false;
+      if (_status == 'low' &&
+          (balance.quantityOnHand <= 0 || balance.quantityOnHand > 10)) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      final String name = (product?.name ?? '').toLowerCase();
+      final String sku = (product?.sku ?? '').toLowerCase();
+      final String barcode = (product?.barcode ?? '').toLowerCase();
+      return name.contains(query) ||
+          sku.contains(query) ||
+          barcode.contains(query);
+    }).toList(growable: false);
+  }
+
+  InventoryBalance? get _selected {
+    final List<InventoryBalance> rows = _filtered;
+    if (rows.isEmpty) return null;
+    for (final InventoryBalance row in rows) {
+      if (row.id == _selectedId) return row;
+    }
+    return rows.first;
+  }
+
+  String get _selectedKey {
+    final InventoryBalance? row = _selected;
+    return row?.id ?? '';
+  }
+
+  List<DeskColumn<InventoryBalance>> get _columns => <DeskColumn<InventoryBalance>>[
+        DeskColumn<InventoryBalance>(
+          label: 'الصنف',
+          flex: 5,
+          sortValue: (InventoryBalance b) =>
+              widget.productsById[b.productId]?.name ?? '',
+          cell: (BuildContext context, InventoryBalance b) {
+            final Product? product = widget.productsById[b.productId];
+            return Row(
+              children: <Widget>[
+                Flexible(
+                  child: Text(
+                    product?.name ?? 'منتج محذوف',
+                    style: DeskTokens.cellStrong,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (product != null && product.hasSku) ...<Widget>[
+                  const SizedBox(width: 6),
+                  Text(product.sku!, style: DeskTokens.small),
+                ],
+              ],
+            );
+          },
+        ),
+        DeskColumn<InventoryBalance>(
+          label: 'الكمية',
+          width: 70,
+          align: AlignmentDirectional.centerEnd,
+          sortValue: (InventoryBalance b) => b.quantityOnHand,
+          cell: (BuildContext context, InventoryBalance b) => Text(
+            AppFormatters.quantity(b.quantityOnHand),
+            style: DeskTokens.cellStrong,
+          ),
+        ),
+        DeskColumn<InventoryBalance>(
+          label: 'متوسط التكلفة',
+          width: 92,
+          align: AlignmentDirectional.centerEnd,
+          sortValue: (InventoryBalance b) => b.averageCost,
+          cell: (BuildContext context, InventoryBalance b) => Text(
+            AppFormatters.money(b.averageCost),
+            style: DeskTokens.cell,
+          ),
+        ),
+        DeskColumn<InventoryBalance>(
+          label: 'قيمة المخزون',
+          width: 100,
+          align: AlignmentDirectional.centerEnd,
+          sortValue: (InventoryBalance b) =>
+              b.quantityOnHand * b.averageCost,
+          cell: (BuildContext context, InventoryBalance b) => Text(
+            AppFormatters.money(b.quantityOnHand * b.averageCost),
+            style: DeskTokens.cell,
+          ),
+        ),
+        DeskColumn<InventoryBalance>(
+          label: 'آخر حركة',
+          width: 92,
+          align: AlignmentDirectional.centerEnd,
+          sortValue: (InventoryBalance b) =>
+              b.lastMovementAt ?? b.updatedAt,
+          cell: (BuildContext context, InventoryBalance b) {
+            final DateTime? at = b.lastMovementAt;
+            return Text(
+              at == null ? '—' : AppFormatters.date(at),
+              style: DeskTokens.small,
+            );
+          },
+        ),
+        DeskColumn<InventoryBalance>(
+          label: 'الحالة',
+          width: 74,
+          align: AlignmentDirectional.centerEnd,
+          sortValue: (InventoryBalance b) => b.quantityOnHand,
+          cell: (BuildContext context, InventoryBalance b) =>
+              _statusBadge(b.quantityOnHand),
+        ),
+      ];
+
+  Widget _statusBadge(double quantity) {
+    if (quantity <= 0) {
+      return const DeskBadge(
+        label: 'نفد',
+        color: DeskTokens.red,
+        background: DeskTokens.redSoft,
+      );
+    }
+    if (quantity <= 10) {
+      return const DeskBadge(
+        label: 'نواقص',
+        color: DeskTokens.amber,
+        background: DeskTokens.amberSoft,
+      );
+    }
+    return const DeskBadge(
+      label: 'متاح',
+      color: DeskTokens.green,
+      background: DeskTokens.greenSoft,
+    );
+  }
+
+  Future<void> _refresh() async {
+    await widget.onRefresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<InventoryBalance> rows = _filtered;
+    int out = 0;
+    int low = 0;
+    double value = 0;
+    for (final InventoryBalance balance in widget.balances) {
+      if (balance.quantityOnHand <= 0) {
+        out++;
+      } else if (balance.quantityOnHand <= 10) {
+        low++;
+      }
+      value += balance.quantityOnHand * balance.averageCost;
+    }
+
+    return DeskShortcuts(
+      onSearch: _searchFocus.requestFocus,
+      onFilter: () => setState(() {
+        _status = switch (_status) {
+          'all' => 'low',
+          'low' => 'out',
+          _ => 'all',
+        };
+      }),
+      onRefresh: _refresh,
+      onOpen: () {
+        final InventoryBalance? row = _selected;
+        if (row != null) widget.onMovements(row.productId);
+      },
+      onEscape: () {
+        if (_search.text.isNotEmpty) {
+          _search.clear();
+          setState(() => _query = '');
+        } else {
+          setState(() => _selectedId = null);
+        }
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          DeskTokens.pagePadding,
+          DeskTokens.gap,
+          DeskTokens.pagePadding,
+          0,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DeskTopBar(
+              title: 'المخزون',
+              subtitle: '${rows.length} من ${widget.balances.length} صنف',
+              chips: <Widget>[
+                DeskTopChip(
+                  icon: Icons.storefront_outlined,
+                  label: 'الفرع',
+                  value: widget.branchName,
+                ),
+              ],
+              actions: <Widget>[
+                DeskIconAction(
+                  icon: Icons.request_quote_outlined,
+                  tooltip: 'عرض أسعار',
+                  label: 'عرض أسعار',
+                  onPressed: widget.onQuote,
+                ),
+                DeskIconAction(
+                  icon: Icons.fact_check_outlined,
+                  tooltip: 'جلسات الجرد',
+                  label: 'الجرد',
+                  onPressed: widget.onStockCount,
+                ),
+                if (widget.canAdjust)
+                  DeskIconAction(
+                    icon: Icons.swap_horiz,
+                    tooltip: 'تحويل بين المخازن',
+                    label: 'تحويل',
+                    onPressed: widget.onTransfer,
+                  ),
+              ],
+            ),
+            const SizedBox(height: DeskTokens.gap),
+            DeskFilterBar(
+              children: <Widget>[
+                DeskSearchField(
+                  controller: _search,
+                  focusNode: _searchFocus,
+                  hint: 'ابحث بالاسم أو SKU أو الباركود',
+                  width: 260,
+                  onChanged: (String value) => setState(() => _query = value),
+                ),
+                DeskSegmented<String>(
+                  value: _status,
+                  onSelected: (String value) => setState(() => _status = value),
+                  options: const <DeskOption<String>>[
+                    DeskOption<String>(value: 'all', label: 'الكل'),
+                    DeskOption<String>(value: 'low', label: 'نواقص'),
+                    DeskOption<String>(value: 'out', label: 'نفد'),
+                  ],
+                ),
+                const Spacer(),
+                DeskIconAction(
+                  icon: Icons.refresh,
+                  tooltip: 'تحديث (F5)',
+                  label: 'تحديث',
+                  onPressed: _refresh,
+                ),
+              ],
+            ),
+            const SizedBox(height: DeskTokens.gap),
+            DeskKpiStrip(
+              items: <DeskKpi>[
+                DeskKpi(
+                  label: 'أصناف',
+                  value: AppFormatters.integer(widget.balances.length),
+                  icon: Icons.inventory_2_outlined,
+                ),
+                DeskKpi(
+                  label: 'قيمة المخزون',
+                  value: AppFormatters.money(value),
+                  icon: Icons.payments_outlined,
+                ),
+                DeskKpi(
+                  label: 'نواقص',
+                  value: AppFormatters.integer(low),
+                  color: DeskTokens.amber,
+                  icon: Icons.trending_down,
+                ),
+                DeskKpi(
+                  label: 'نفد',
+                  value: AppFormatters.integer(out),
+                  color: DeskTokens.red,
+                  icon: Icons.block,
+                ),
+              ],
+            ),
+            const SizedBox(height: DeskTokens.gap),
+            Expanded(
+              child: Container(
+                decoration: DeskTokens.card(),
+                clipBehavior: Clip.antiAlias,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(
+                      child: DeskTable<InventoryBalance>(
+                        rows: rows,
+                        columns: _columns,
+                        rowKey: (InventoryBalance b) => b.id,
+                        selectedKey: _selectedKey,
+                        onSelect: (String key) =>
+                            setState(() => _selectedId = key),
+                        onOpen: (String key) {
+                          setState(() => _selectedId = key);
+                          for (final InventoryBalance row in rows) {
+                            if (row.id == key) {
+                              widget.onMovements(row.productId);
+                              break;
+                            }
+                          }
+                        },
+                        onEscape: () => setState(() => _selectedId = null),
+                        initialSortColumn: 0,
+                        empty: const DeskMessage(
+                          icon: Icons.search_off_outlined,
+                          title: 'لا نتائج',
+                          message: 'مفيش صنف مطابق للبحث أو الفلتر.',
+                        ),
+                      ),
+                    ),
+                    _detail(),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: DeskTokens.gap),
+            const DeskKeyBar(
+              hints: <DeskKeyHint>[
+                DeskKeyHint('F2', 'بحث'),
+                DeskKeyHint('F3', 'فلتر'),
+                DeskKeyHint('F5', 'تحديث'),
+                DeskKeyHint('↑↓', 'تنقّل'),
+                DeskKeyHint('Enter', 'حركات الصنف'),
+                DeskKeyHint('Esc', 'رجوع'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _detail() {
+    final InventoryBalance? balance = _selected;
+    if (balance == null) {
+      return const DeskDetailPanel(
+        title: 'تفاصيل الصنف',
+        empty: DeskMessage(
+          icon: Icons.touch_app_outlined,
+          title: 'اختر صنف',
+          message: 'اختار صف من الجدول تشوف رصيده وحركاته.',
+        ),
+      );
+    }
+    final Product? product = widget.productsById[balance.productId];
+    final String? unitName = product == null
+        ? null
+        : widget.unitNames[product.defaultUnitId];
+    final String? categoryName = product?.categoryId == null
+        ? null
+        : widget.categoryNames[product!.categoryId];
+
+    return DeskDetailPanel(
+      title: product?.name ?? 'منتج محذوف',
+      subtitle: <String?>[
+        if (product != null && product.hasSku) 'SKU ${product.sku}',
+        if (product != null && product.hasBarcode) product.barcode,
+      ].whereType<String>().join(' · '),
+      badges: <Widget>[_statusBadge(balance.quantityOnHand)],
+      actions: <Widget>[
+        DeskIconAction(
+          icon: Icons.history,
+          tooltip: 'حركات الصنف',
+          onPressed: () => widget.onMovements(balance.productId),
+        ),
+        if (widget.canAdjust)
+          DeskIconAction(
+            icon: Icons.edit_note,
+            tooltip: 'تسجيل حركة',
+            onPressed: () => widget.onAdjust(balance, product),
+          ),
+      ],
+      children: <Widget>[
+        DeskDetailRow(
+          label: 'الرصيد الحالي',
+          value: '${AppFormatters.quantity(balance.quantityOnHand)} '
+              '${unitName ?? ''}',
+          strong: true,
+          divider: true,
+        ),
+        DeskDetailRow(
+          label: 'متوسط التكلفة',
+          value: AppFormatters.money(balance.averageCost),
+          divider: true,
+        ),
+        DeskDetailRow(
+          label: 'قيمة المخزون',
+          value:
+              AppFormatters.money(balance.quantityOnHand * balance.averageCost),
+          strong: true,
+          divider: true,
+        ),
+        if (product != null)
+          DeskDetailRow(
+            label: 'سعر البيع',
+            value: AppFormatters.money(product.sellingPrice),
+            divider: true,
+          ),
+        if (categoryName != null)
+          DeskDetailRow(label: 'الفئة', value: categoryName, divider: true),
+        if (unitName != null)
+          DeskDetailRow(label: 'الوحدة', value: unitName, divider: true),
+        DeskDetailRow(
+          label: 'آخر حركة',
+          value: balance.lastMovementAt == null
+              ? '—'
+              : AppFormatters.dateTime(balance.lastMovementAt!),
+        ),
+      ],
+    );
+  }
+}
