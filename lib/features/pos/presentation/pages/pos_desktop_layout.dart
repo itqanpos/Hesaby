@@ -196,7 +196,7 @@ class _PosCatalogPanel extends ConsumerWidget {
                         padding: const EdgeInsets.all(8),
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 116,
-                          mainAxisExtent: 96,
+                          mainAxisExtent: 102,
                           mainAxisSpacing: 6,
                           crossAxisSpacing: 6,
                         ),
@@ -297,7 +297,7 @@ class _ProductCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       product.name,
-                      style: deskText(size: 11.5, weight: FontWeight.w700),
+                      style: deskText(size: 11, weight: FontWeight.w700),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -332,20 +332,25 @@ class _ProductCard extends StatelessWidget {
                     style: deskText(size: 12.5, weight: FontWeight.w800, color: scheme.primary, tabular: true),
                   ),
                   const SizedBox(width: 3),
-                  Text(
-                    unitName ?? '',
-                    style: deskText(size: 10.5, color: scheme.onSurfaceVariant),
-                    overflow: TextOverflow.ellipsis,
+                  Expanded(
+                    child: Text(
+                      unitName ?? '',
+                      style: deskText(size: 10.5, color: scheme.onSurfaceVariant),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  const Spacer(),
                   Container(
                     height: 17,
+                    constraints: const BoxConstraints(maxWidth: 46),
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     decoration: BoxDecoration(color: stockBg, borderRadius: BorderRadius.circular(4)),
                     child: Center(
                       child: Text(
                         stock == null ? '—' : posFormatQuantity(stock!),
                         style: deskText(size: 10, weight: FontWeight.w700, color: stockFg, tabular: true),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
