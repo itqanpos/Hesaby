@@ -19,7 +19,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:hesabi/app/theme/app_theme.dart';
-import 'package:hesabi/features/admin/presentation/providers/platform_admin_provider.dart';
 import 'package:hesabi/features/pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import 'package:hesabi/features/sales/data/services/pdf_statement_builder.dart';
@@ -181,8 +180,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
-          isPlatformAdminProvider.overrideWithValue(false),
-        ],
+            ],
         child: MaterialApp(
           theme: AppTheme.light(),
           debugShowCheckedModeBanner: false,
@@ -245,8 +243,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
-          isPlatformAdminProvider.overrideWithValue(false),
-        ],
+            ],
         child: MaterialApp(
           theme: AppTheme.light(),
           debugShowCheckedModeBanner: false,

@@ -1,7 +1,7 @@
 // test/app_config_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hesabi/features/admin/presentation/providers/admin_app_config_provider.dart';
+import 'package:hesabi/core/app_config/app_config_provider.dart';
 
 void main() {
   group('AdminAppConfig', () {

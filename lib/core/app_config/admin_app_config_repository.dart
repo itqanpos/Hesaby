@@ -1,10 +1,10 @@
-// lib/features/admin/data/repositories/admin_app_config_repository.dart
+// lib/core/app_config/admin_app_config_repository.dart
 
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
-import '../../../../core/errors/app_exception.dart';
-import '../../../../core/utils/logger.dart';
-import '../models/admin_app_config.dart';
+import '../errors/app_exception.dart';
+import '../utils/logger.dart';
+import 'admin_app_config.dart';
 
 /// Reads and writes the `app_config` singleton row.
 class AdminAppConfigRepository {

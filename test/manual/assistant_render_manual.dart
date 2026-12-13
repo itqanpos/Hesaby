@@ -22,7 +22,6 @@ import 'package:hesabi/app/theme/app_theme.dart';
 import 'package:hesabi/core/network/network_status_provider.dart';
 import 'package:hesabi/core/network/supabase_client_provider.dart';
 import 'package:hesabi/core/preferences/app_preferences_providers.dart';
-import 'package:hesabi/features/admin/presentation/providers/platform_admin_provider.dart';
 import 'package:hesabi/features/companies/presentation/providers/subscription_providers.dart';
 import 'package:hesabi/features/settings/presentation/pages/settings_page.dart';
 import 'package:hesabi/l10n/app_localizations.dart';
@@ -84,7 +83,6 @@ Widget _app({ThemeMode mode = ThemeMode.light}) {
       ),
       themeModeProvider.overrideWith(() => _PreviewThemeMode(mode)),
       localeProvider.overrideWith(_PreviewLocale.new),
-      isPlatformAdminProvider.overrideWithValue(false),
       subscriptionProvider.overrideWithValue(null),
     ],
     child: MaterialApp(

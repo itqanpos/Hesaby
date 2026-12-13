@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
-import '../../features/admin/presentation/providers/platform_admin_provider.dart';
 import '../../features/companies/domain/entities/company_subscription.dart';
 import '../../features/companies/presentation/providers/company_status_provider.dart';
 import '../../features/companies/presentation/providers/subscription_providers.dart';
@@ -24,8 +23,6 @@ class CompanyStatusBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(isPlatformAdminProvider)) return const SizedBox.shrink();
-
     final CompanyBannerVisual visual = companyBannerFor(
       info: ref.watch(companyStatusProvider),
       sub: ref.watch(subscriptionProvider),
