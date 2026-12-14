@@ -276,14 +276,13 @@ abstract final class PdfReportBuilder {
 
     for (int i = 0; i < kpis.length; i += columns) {
       final List<pw.Widget> cells = <pw.Widget>[];
-      for (int j = 0; j < columns; j++) {
-        final int index = i + j;
-        if (index < kpis.length) {
-          cells.add(pw.Expanded(child: _buildKpiCard(kpis[index], style)));
-        } else {
-          cells.add(pw.Expanded(child: pw.SizedBox()));
-        }
-        if (j < columns - 1) cells.add(pw.SizedBox(width: 8));
+      final int remaining = kpis.length - i;
+      final int inRow = remaining < columns ? remaining : columns;
+      for (int j = 0; j < inRow; j++) {
+        if (j > 0) cells.add(pw.SizedBox(width: 8));
+        // الكارت بياخد عرضه من عدد الكروت الفعلي في الصف: كارت أخير
+        // لوحده بياخد الصف كله، ومفيش خلية فاضية بتطلع مستطيل أبيض.
+        cells.add(pw.Expanded(child: _buildKpiCard(kpis[i + j], style)));
       }
       rows.add(pw.Row(children: cells));
       if (i + columns < kpis.length) rows.add(pw.SizedBox(height: 8));
@@ -344,30 +343,28 @@ abstract final class PdfReportBuilder {
   ) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 2),
+      // التسمية يمين والقيمة جنبها. قبل كده كان `Expanded` على التسمية
+      // فالقيمة كانت بتترمي على أقصى شمال الصفحة، وبينهم فراغ كبير.
       child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.end,
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: <pw.Widget>[
-          pw.Expanded(
-            child: pw.Text(
-              PdfSharedFormat.norm(line.label),
-              style: pw.TextStyle(
-                fontSize: PdfSharedStyle.size(style, 10),
-                fontWeight:
-                    PdfSharedStyle.weight(style, emphasized: false),
-              ),
-              softWrap: true,
+          pw.Text(
+            PdfSharedFormat.norm(line.label),
+            style: pw.TextStyle(
+              fontSize: PdfSharedStyle.size(style, 10),
+              fontWeight: PdfSharedStyle.weight(style, emphasized: false),
             ),
           ),
-          pw.SizedBox(width: 8),
+          pw.SizedBox(width: 10),
           pw.Text(
             PdfSharedFormat.norm(line.value),
             style: pw.TextStyle(
               fontSize:
                   PdfSharedStyle.size(style, line.emphasized ? 11 : 10),
-              fontWeight: PdfSharedStyle.weight(style,
-                  emphasized: line.emphasized),
+              fontWeight:
+                  PdfSharedStyle.weight(style, emphasized: line.emphasized),
             ),
-            textAlign: pw.TextAlign.right,
           ),
         ],
       ),
@@ -628,7 +625,8 @@ abstract final class PdfReportBuilder {
               paginate: false,
             ),
           ],
-          pw.Divider(thickness: 0.3, color: PdfColors.grey400),
+          if (_thermalHasFollowingContent(document.sections, section))
+            pw.Divider(thickness: 0.3, color: PdfColors.grey400),
         ],
         pw.SizedBox(height: 8),
         PdfSharedFooter.build(context, style, showPageNumber: false),
@@ -640,6 +638,19 @@ abstract final class PdfReportBuilder {
   ///
   /// قسم فيه جدول تفصيل بس (زي «تفاصيل المخزون») بيتشال بالكامل — عنوان
   /// فاضي من غير بيانات أسوأ من مفيش قسم.
+  /// هل فيه قسم تاني بعد ده هيظهر على الحراري؟ الفاصل في الآخر بيفضل
+  /// خط/مستطيل فاضي تحت آخر سطر.
+  static bool _thermalHasFollowingContent(
+    List<ReportSection> sections,
+    ReportSection current,
+  ) {
+    final int index = sections.indexOf(current);
+    for (int i = index + 1; i < sections.length; i++) {
+      if (_thermalHasContent(sections[i])) return true;
+    }
+    return false;
+  }
+
   static bool _thermalHasContent(ReportSection section) {
     final bool hasKpis = section.kpis != null && section.kpis!.isNotEmpty;
     final bool hasLines = section.lines != null && section.lines!.isNotEmpty;

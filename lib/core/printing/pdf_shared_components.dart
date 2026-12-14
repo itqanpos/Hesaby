@@ -138,7 +138,20 @@ abstract final class PdfSharedFormat {
           out.writeCharCode(c);
       }
     }
-    return out.toString();
+    return _keepSpaceBeforeDigits(out.toString());
+  }
+
+  /// مسافة واحدة بين نص عربي ورقم لاتيني بتتبلع في الـPDF.
+  ///
+  /// الـshaper بيشيل المسافة اللي في آخر المقطع العربي قبل ما يبدأ مقطع
+  /// الأرقام، فـ«أرز مصري 1 كيلو» كانت بتطلع «أرز مصرى1 كيلو». الحل:
+  /// المسافة دي بتتحوّل لـNBSP + مسافة عادية، والاتنين بيتطبعوا. اتأكدت
+  /// بالعين على 400dpi مقابل 6 صيغ مختلفة.
+  static String _keepSpaceBeforeDigits(String input) {
+    return input.replaceAllMapped(
+      RegExp(r'([\u0600-\u06FF])\s(?=\d)'),
+      (Match m) => '${m[1]}\u00A0 ',
+    );
   }
 
   /// نفس شكل المبلغ في كل المستندات: منزلتين عشريتين دايماً + رمز العملة.
