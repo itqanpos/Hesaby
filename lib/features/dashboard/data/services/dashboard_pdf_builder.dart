@@ -47,8 +47,9 @@ abstract final class DashboardPdfBuilder {
               ],
             ),
           ),
-          _sectionTitle('المؤشرات'),
-          _keyValueTable(<List<String>>[
+          _keyValueTable(
+            title: 'المؤشرات',
+            <List<String>>[
             <String>['مبيعات الفترة', AppFormatters.money(snapshot.salesTotal)],
             <String>['فواتير الفترة', '${snapshot.invoiceCount}'],
             <String>[
@@ -64,52 +65,53 @@ abstract final class DashboardPdfBuilder {
             ],
           ]),
           pw.SizedBox(height: 12),
-          _sectionTitle('مبيعات آخر ٧ أيام'),
           _table(
+            title: 'مبيعات آخر ٧ أيام',
             header: <String>['اليوم', 'الإجمالي'],
-            rows: <List<String>>[
-              for (final DailySalesPoint point in snapshot.daily)
-                <String>[
-                  '${AppFormatters.dayName(point.day)} ${AppFormatters.date(point.day)}',
-                  AppFormatters.money(point.total),
-                ],
-            ],
+              rows: <List<String>>[
+                for (final DailySalesPoint point in snapshot.daily)
+                  <String>[
+                    '${AppFormatters.dayName(point.day)} ${AppFormatters.date(point.day)}',
+                    AppFormatters.money(point.total),
+                  ],
+              ],
           ),
           pw.SizedBox(height: 12),
-          _sectionTitle('طرق الدفع'),
           _table(
+            title: 'طرق الدفع',
             header: <String>['الطريقة', 'المبلغ', 'النسبة'],
             rows: paymentRows(snapshot),
           ),
           pw.SizedBox(height: 12),
-          _sectionTitle('أفضل الأصناف بالإيراد'),
           _table(
+            title: 'أفضل الأصناف بالإيراد',
             header: <String>['الصنف', 'الإيراد'],
-            rows: <List<String>>[
-              for (final TopProductRow product in snapshot.topProducts)
-                <String>[product.name, AppFormatters.money(product.revenue)],
-            ],
+              rows: <List<String>>[
+                for (final TopProductRow product in snapshot.topProducts)
+                  <String>[product.name, AppFormatters.money(product.revenue)],
+              ],
           ),
           pw.SizedBox(height: 12),
-          _sectionTitle('أحدث الفواتير'),
           _table(
+            title: 'أحدث الفواتير',
             header: <String>['الفاتورة', 'العميل', 'الوقت', 'الدفع', 'الحالة', 'الإجمالي'],
-            rows: <List<String>>[
-              for (final RecentInvoiceRow invoice in snapshot.recent)
-                <String>[
-                  invoice.number,
-                  invoice.customerName,
-                  AppFormatters.time(invoice.at),
-                  invoice.methodLabel,
-                  invoice.statusLabel,
-                  AppFormatters.moneyPlain(invoice.total),
-                ],
-            ],
+              rows: <List<String>>[
+                for (final RecentInvoiceRow invoice in snapshot.recent)
+                  <String>[
+                    invoice.number,
+                    invoice.customerName,
+                    AppFormatters.time(invoice.at),
+                    invoice.methodLabel,
+                    invoice.statusLabel,
+                    AppFormatters.moneyPlain(invoice.total),
+                  ],
+              ],
           ),
           if (snapshot.drawer != null) ...<pw.Widget>[
             pw.SizedBox(height: 12),
-            _sectionTitle('ملخص الوردية'),
-            _keyValueTable(<List<String>>[
+            _keyValueTable(
+              title: 'ملخص الوردية',
+              <List<String>>[
               <String>['الكاشير', snapshot.drawer!.cashierName],
               <String>['بداية الوردية', AppFormatters.time(snapshot.drawer!.openedAt)],
               <String>['فتح الخزنة', AppFormatters.money(snapshot.drawer!.openingBalance)],
@@ -129,6 +131,30 @@ abstract final class DashboardPdfBuilder {
     return document.save();
   }
 
+  /// صف عنوان القسم فوق جدوله، جوّه نفس الجدول.
+  ///
+  /// pdf 3.12 مفيهاش `KeepTogether`، والبديل الصح إن العنوان يبقى **صف في
+  /// الجدول** ومعاه `repeat: true`: صف الجدول ما بيتقسمش على صفحتين،
+  /// فالجدول ما يبدأش صفحة جديدة من غير عنوانه، والعنوان بيتكرر لو الجدول
+  /// امتد لصفحة تانية. قبل كده كان عنوان منفصل، فوقع آخر صفحة والبيانات
+  /// بدأت في اللي بعدها («أحدث الفواتير» و«المرتجعات»).
+  static pw.TableRow? _titleRow(String? title, int columnCount) {
+    if (title == null) return null;
+    return pw.TableRow(
+      repeat: true,
+      children: <pw.Widget>[
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 8, bottom: 4),
+          child: pw.Text(
+            title,
+            style: pw.TextStyle(fontSize: 11.5, fontWeight: pw.FontWeight.bold),
+          ),
+        ),
+        for (int i = 1; i < columnCount; i++) pw.SizedBox(),
+      ],
+    );
+  }
+
   static pw.Widget _sectionTitle(String title) => pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 5),
         child: pw.Text(
@@ -138,34 +164,62 @@ abstract final class DashboardPdfBuilder {
       );
 
   static pw.Widget _table({
+    String? title,
     required List<String> header,
     required List<List<String>> rows,
   }) {
     if (rows.isEmpty) {
-      return pw.Text('لا توجد بيانات', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700));
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: <pw.Widget>[
+          if (title != null) _sectionTitle(title),
+          pw.Text('لا توجد بيانات',
+              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+        ],
+      );
     }
-    return pw.TableHelper.fromTextArray(
-      headers: header,
-      data: rows,
-      headerStyle: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold),
-      cellStyle: const pw.TextStyle(fontSize: 8.5),
-      headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
-      cellAlignment: pw.Alignment.centerRight,
-      headerAlignment: pw.Alignment.centerRight,
-      cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+    final pw.TableRow? titleRow = _titleRow(title, header.length);
+    return pw.Table(
+      columnWidths: null,
+      border: const pw.TableBorder(
+        horizontalInside: pw.BorderSide(width: 0.4, color: PdfColors.grey400),
+        bottom: pw.BorderSide(width: 0.4, color: PdfColors.grey400),
+      ),
+      children: <pw.TableRow>[
+        if (titleRow != null) titleRow,
+        pw.TableRow(
+          repeat: true,
+          decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+          children: <pw.Widget>[
+            for (final String cell in header) _cell(cell, bold: true),
+          ],
+        ),
+        for (final List<String> row in rows)
+          pw.TableRow(
+            children: <pw.Widget>[
+              for (final String cell in row) _cell(cell),
+            ],
+          ),
+      ],
     );
   }
 
-  static pw.Widget _keyValueTable(List<List<String>> rows) {
-    return pw.TableHelper.fromTextArray(
-      headers: const <String>['البند', 'القيمة'],
-      data: rows,
-      headerStyle: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold),
-      cellStyle: const pw.TextStyle(fontSize: 8.5),
-      headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
-      cellAlignment: pw.Alignment.centerRight,
-      headerAlignment: pw.Alignment.centerRight,
-      cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+  static pw.Widget _cell(String text, {bool bold = false}) => pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+        child: pw.Text(
+          text,
+          style: pw.TextStyle(
+            fontSize: 8.5,
+            fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+          ),
+        ),
+      );
+
+  static pw.Widget _keyValueTable(List<List<String>> rows, {String? title}) {
+    return _table(
+      title: title,
+      header: const <String>['البند', 'القيمة'],
+      rows: rows,
     );
   }
 

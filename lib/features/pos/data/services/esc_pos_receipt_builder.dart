@@ -322,7 +322,9 @@ class _Painter {
           ));
         }
       }
-    } else {
+    } else if (r.paidAmount <= 0) {
+      // فاتورة آجل فعلاً (مفيش دفع). لو فيه مدفوع من غير سطور دفع،
+      // البيانات ناقصة ومانطبعش «آجل» — نفس قاعدة إيصال الـPDF.
       rows.add(_TotalsRow.text(L10n.current.paymentMethod, L10n.current.credit));
     }
     rows.add(_TotalsRow.divider());

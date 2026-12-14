@@ -126,6 +126,7 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
         context: context,
         bytes: bytes,
         filename: _fileName(),
+        kind: PdfHandoffKind.returnReceipt,
       );
 
       if (!mounted) return;
@@ -151,7 +152,11 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
         logoBytes: logo,
       );
 
-      await handOffPdf(bytes: bytes, filename: _fileName());
+      await handOffPdf(
+        bytes: bytes,
+        filename: _fileName(),
+        kind: PdfHandoffKind.returnReceipt,
+      );
 
       if (!mounted) return;
       Navigator.of(context).pop();

@@ -21,18 +21,57 @@ abstract final class PdfReceiptBuilder {
   /// كان `200mm + 20mm لكل سطر` — أي 623pt لفاتورة صنف واحد، والطباعة
   /// بتخلص عند 40% من الورق. دلوقتي: هوامش ثابتة (هيدر + ملخص + فوتر + QR)
   /// + عدد السطور × ارتفاع السطر الحقيقي، بحد أدنى معقول.
-  static double _calculateHeight(int lineCount, ReceiptPaperSize size) {
+  /// ارتفاع الرول = المحتوى الفعلي، مش رقم ثابت لكل صنف.
+  ///
+  /// الأرقام هنا **مقيسة** من رندرات حقيقية بـ100dpi: ولّدت إيصالات
+  /// (1، 2، 5، 10 أصناف + خصم + ضريبة + دفعتين + 3 دفعات + رصيد سابق)
+  /// وقست آخر سطر حبر في كل واحد. النتيجة:
+  ///   * سطر صنف / خصم / ضريبة = 12.7mm
+  ///   * سطر إضافي في صندوق الإجماليات = 8.75mm
+  ///   * بلوك الرصيد السابق (رصيد + فاصل + المستحق) = 26.5mm
+  ///   * أساس 58مم أطول من 80مم بـ14.9mm (هيدر بيلف على سطور أكتر)
+  ///
+  /// الفورمولا القديمة كانت `200mm + 20mm لكل صنف` وبعدها `168mm +
+  /// 4.6mm لكل سطر` — الاتنين كانوا بيقصّوا الـQR والفوتر لما الفاتورة
+  /// فيها خصم أو دفعات أو أكتر من صنفين.
+  static double _calculateHeight(Receipt receipt, ReceiptPaperSize size) {
     if (size == ReceiptPaperSize.a4) return PdfPageFormat.a4.height;
 
     final bool narrow = size == ReceiptPaperSize.mm58;
-    // ارتفاع سطر واحد على الرول: 4.6mm للـ80 و4.2mm للـ58.
-    final double lineMm = narrow ? 4.2 : 4.6;
-    // هيدر + بيانات الفاتورة + الإجماليات + الفوتر + مربّع الـQR.
-    final double chromeMm = narrow ? 148.0 : 168.0;
-    final double minMm = narrow ? 152.0 : 172.0;
-    final double maxMm = 900.0; // سقف أمان: الرول أطول من كده بيتقطع.
-    final double totalMm =
-        (chromeMm + lineCount * lineMm).clamp(minMm, maxMm);
+
+    const double tableRowMm = 12.7;
+    const double totalsRowMm = 8.75;
+    const double previousBlockMm = 26.5;
+    const double qrBlockMm = 24.0; // 60pt + المسافة حواليه
+    const double safetyMm = 3.0;
+
+    // الورق الفاضي تحت الفوتر عشان القص أو الحفظ ما يقطعش آخر سطر.
+    final double bottomMarginMm = narrow ? 8.5 : 9.2;
+    // الأساس مقيس مع وجود الـQR؛ من غيره بنشيل مساحته.
+    final double baseMm = (narrow ? 164.3 : 149.4) -
+        (receipt.showQrOnPrint ? 0 : qrBlockMm);
+
+    final int tableRows = receipt.lines.length +
+        (receipt.hasDiscountToPrint ? 1 : 0) +
+        (receipt.hasTaxToPrint ? 1 : 0);
+
+    // صندوق الإجماليات: أول دفعة بتحل محل سطر «طريقة الدفع»، والباقي
+    // سطور إضافية.
+    final int extraTotalsRows =
+        receipt.payments.length > 1 ? receipt.payments.length - 1 : 0;
+
+    // بلوك «الرصيد السابق / المستحق» بيضيف رصيد + فاصل + المستحق.
+    final double previousBlockHeight =
+        receipt.hasPreviousBalanceBlock ? previousBlockMm : 0;
+
+    final double contentMm = baseMm +
+        tableRows * tableRowMm +
+        extraTotalsRows * totalsRowMm +
+        previousBlockHeight +
+        (receipt.showQrOnPrint ? qrBlockMm : 0);
+
+    final double totalMm = (contentMm + bottomMarginMm + safetyMm)
+        .clamp(narrow ? 120.0 : 140.0, 900.0); // سقف أمان: الرول الأطول بيتقطع
     return totalMm * PdfPageFormat.mm;
   }
 
@@ -50,13 +89,13 @@ abstract final class PdfReceiptBuilder {
       case ReceiptPaperSize.mm58:
         pageFormat = PdfPageFormat(
           58 * PdfPageFormat.mm,
-          _calculateHeight(receipt.lines.length, size),
+          _calculateHeight(receipt, size),
         );
         padding = 4;
       case ReceiptPaperSize.mm80:
         pageFormat = PdfPageFormat(
           80 * PdfPageFormat.mm,
-          _calculateHeight(receipt.lines.length, size),
+          _calculateHeight(receipt, size),
         );
         padding = 6;
       case ReceiptPaperSize.a4:
@@ -143,8 +182,10 @@ abstract final class PdfReceiptBuilder {
       _totalsSection(receipt, s, style),
       pw.SizedBox(height: s.sectionGap * 1.5),
       _divider(),
-      pw.SizedBox(height: s.sectionGap),
-      _qrBlock(receipt, s),
+      if (receipt.showQrOnPrint) ...<pw.Widget>[
+        pw.SizedBox(height: s.sectionGap),
+        _qrBlock(receipt, s),
+      ],
       pw.SizedBox(height: s.sectionGap),
       _footer(receipt, s, style),
     ];
@@ -224,10 +265,12 @@ abstract final class PdfReceiptBuilder {
   ) {
     final Map<int, pw.TableColumnWidth> columnWidths =
         <int, pw.TableColumnWidth>{
-      0: pw.FlexColumnWidth(1.4),
-      1: pw.FlexColumnWidth(1.2),
-      2: pw.FlexColumnWidth(1.3),
-      3: pw.FlexColumnWidth(2.5),
+      // عرض الأعمدة مضبوط على «100.00 ج.م» كامل في سطر واحد: عمود السعر
+      // بقى أوسع وعمود الصنف أضيق شوية، وإلا المبلغ بيلف سطرين.
+      0: pw.FlexColumnWidth(1.5),
+      1: pw.FlexColumnWidth(1.7),
+      2: pw.FlexColumnWidth(1.0),
+      3: pw.FlexColumnWidth(2.1),
       // ✅ زيادة عرض عمود رقم المسلسل من 16 إلى 24
       4: pw.FixedColumnWidth(24), 
     };
@@ -319,8 +362,10 @@ abstract final class PdfReceiptBuilder {
     ));
 
     if (receipt.hasDiscountToPrint) {
+      // الخصم بيتطبع كرقم سالب (`-16.00 ج.م`) بدل ما نلزق «- » بالإيد:
+      // في سياق RTL الشرطة كانت بتقف على الناحية الغلط والسطر بيلف سطرين.
       rows.add(_summaryRow(
-          L10n.current.discount, '- ${_money(receipt.discount, receipt)}', s, style));
+          L10n.current.discount, _money(-receipt.discount, receipt), s, style));
     }
     if (receipt.hasTaxToPrint) {
       rows.add(
@@ -427,7 +472,8 @@ abstract final class PdfReceiptBuilder {
           ));
         }
       }
-    } else {
+    } else if (receipt.paidAmount <= 0) {
+      // مفيش سطور دفع ومدفوع صفر: دي فاتورة آجل فعلاً.
       children.add(_pdfRow(
         L10n.current.paymentMethod,
         L10n.current.credit,
@@ -435,6 +481,8 @@ abstract final class PdfReceiptBuilder {
         style,
       ));
     }
+    // مفيش سطور دفع بس فيه مدفوع: البيانات ناقصة، ومانطبعش «آجل» على
+    // فاتورة مدفوعة — بنسيب سطر المدفوع هو اللي بيتكلم.
 
     children.add(_pdfDivider(s));
 
@@ -605,8 +653,16 @@ abstract final class PdfReceiptBuilder {
   static pw.Widget _singleRule() =>
       pw.Container(height: 0.6, color: PdfColors.grey600);
 
-  static String _money(double value, Receipt receipt) =>
-      ReceiptNumberFormat.money(value, currency: '');
+  /// كل مبلغ في الإيصال: منزلتين عشريتين + رمز العملة حسب إعداد الشركة.
+  ///
+  /// كان الرمز بيتبعت فاضي على طول، فالإيصال ماكانش بيوري «ج.م» حتى لو
+  /// الإعداد مفعّل — باج اتشاف في مراجعة إيصال 80مم.
+  static String _money(double value, Receipt receipt) => ReceiptNumberFormat.money(
+        value,
+        currency: receipt.showCurrencySymbol
+            ? PdfSharedFormat.defaultCurrency
+            : '',
+      );
 
   static String _methodLabel(String method) => switch (method) {
         'cash' => L10n.current.cash,

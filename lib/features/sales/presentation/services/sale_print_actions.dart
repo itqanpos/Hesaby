@@ -20,6 +20,7 @@ import '../../../pos/data/services/printer_service.dart';
 import '../../../pos/domain/entities/printer_device.dart';
 import '../../../pos/domain/entities/receipt.dart';
 import '../../../pos/presentation/providers/printer_providers.dart';
+import '../seller_names.dart';
 import '../../../settings/data/services/company_logo_loader.dart';
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
@@ -122,6 +123,7 @@ Future<bool> _shareReceiptAsImage(BuildContext context, WidgetRef ref, Receipt r
         bytes: pdfBytes,
         filename: 'invoice-$filenameSuffix.pdf',
         context: context,
+        kind: PdfHandoffKind.invoice,
       );
       return true;
     }
@@ -229,6 +231,7 @@ Receipt buildReceiptFromSale({
     showTaxNumberOnPrint: settings?.showTaxNumberOnPrint ?? false,
     showCommercialRegisterOnPrint: settings?.showCommercialRegisterOnPrint ?? false,
     showCurrencySymbol: settings?.showCurrencySymbol ?? true,
+    showQrOnPrint: settings?.showQrOnPrint ?? true,
     lines: <ReceiptLine>[
       for (final SaleItem item in items)
         ReceiptLine(
@@ -251,7 +254,7 @@ Receipt buildReceiptFromSale({
     customerName: sale.customerId != null ? customerName : null,
     customerAddress: sale.customerId != null ? customerAddress : null,
     customerPhone: sale.customerId != null ? customerPhone : null,
-    cashierName: cashierName,
+    cashierName: cashierName ?? _resolveCashierName(ref, sale.createdBy),
     previousBalance: previousBalance,
     newBalance: resolvedNewBalance,
     footer: ref.read(receiptFooterProvider),
@@ -293,4 +296,21 @@ String receiptProductLabel(String? stored, String? current, String productId) {
   if (live.isNotEmpty) return live;
   final String short = productId.length > 8 ? productId.substring(0, 8) : productId;
   return 'صنف $short';
+}
+
+/// اسم الكاشير اللي طبع الفاتورة.
+///
+/// `sales.created_by` هو المصدر، والاسم بيتجاب من نفس خريطة أسماء
+/// البائعين اللي شاشة الفواتير بتستخدمها (`saleSellerNamesProvider`).
+/// قبل كده محدش كان بيبعت `cashierName`، فسطر «الكاشير» ماكانش بيظهر
+/// في الإيصال خالص.
+///
+/// لو الاسم مش مقروء (RLS بتمنع بروفايل زميل) بيرجع `null` والسطر
+/// بيتشال — ما ينفعش نطبع «مستخدم abc123» على إيصال عميل.
+String? _resolveCashierName(WidgetRef ref, String? createdBy) {
+  final String id = (createdBy ?? '').trim();
+  if (id.isEmpty) return null;
+  final Map<String, String> names = ref.read(saleSellerNamesProvider);
+  final String name = (names[id] ?? '').trim();
+  return name.isEmpty ? null : name;
 }

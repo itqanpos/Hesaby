@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/printing/pdf_shared_components.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/domain/entities/print_style_settings.dart';
@@ -20,6 +21,9 @@ import '../../domain/entities/report_document.dart';
 /// * `ReceiptPaperSize.a4` — Full detailed report (multi-page).
 /// * `ReceiptPaperSize.mm80` / `mm58` — Thermal summary (KPIs + Lines).
 abstract final class PdfReportBuilder {
+  /// النسخة الحرارية بتطبع الملخص (KPIs والسطور) من غير جداول التفصيل.
+  static const bool _thermalSummarisesOnly = true;
+
   static Future<Uint8List> build({
     required ReportDocument document,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
@@ -45,7 +49,10 @@ abstract final class PdfReportBuilder {
       int otherLines = 0;
       int sectionTitles = 0;
       for (final ReportSection section in document.sections) {
-        tableRows += section.table?.rows.length ?? 0;
+        // الجداول مش بتتطبع في النسخة الحرارية، فما تحسبش مساحتها.
+        if (!_thermalSummarisesOnly) {
+          tableRows += section.table?.rows.length ?? 0;
+        }
         otherLines += (section.lines?.length ?? 0) + (section.kpis?.length ?? 0);
         if (section.title != null) sectionTitles += 1;
       }
@@ -95,8 +102,10 @@ abstract final class PdfReportBuilder {
                   titleFontSize: 16,
                 )
               : PdfSharedHeader.build(
+                  // العنوان بييجي في بلوك العنوان تحت (مع الفترة والتاريخ)،
+                  // فمنكررهوش هنا. كان بيطلع مرتين ورا بعض: «تقرير» +
+                  // «تقييم المخزون» في الهيدر، وبعدها «تقييم المخزون» تاني.
                   title: 'تقرير',
-                  subtitle: document.title,
                   companyName: document.companyName,
                   branchName: document.branchName,
                   style: style,
@@ -175,7 +184,8 @@ abstract final class PdfReportBuilder {
               ),
               pw.Text(
                 PdfSharedFormat.norm(
-                  'تاريخ الإصدار: ${PdfSharedFormat.date(document.generatedAt)}',
+                  // تنسيق واحد مع التطبيق: 2026/12/14 مش 14-12-2026.
+                  'تاريخ الإصدار: ${AppFormatters.date(document.generatedAt)}',
                 ),
                 style: pw.TextStyle(
                   fontSize: PdfSharedStyle.size(style, 9),
@@ -201,7 +211,10 @@ abstract final class PdfReportBuilder {
   ) {
     final List<pw.Widget> children = <pw.Widget>[];
 
-    if (section.title != null) {
+    final bool titleGoesWithTable =
+        section.title != null && section.table != null && section.table!.rows.isNotEmpty;
+
+    if (section.title != null && !titleGoesWithTable) {
       children.add(
         pw.Container(
           width: double.infinity,
@@ -240,7 +253,15 @@ abstract final class PdfReportBuilder {
     }
 
     if (section.table != null && section.table!.rows.isNotEmpty) {
-      children.addAll(_buildTableWidgets(section.table!, style));
+      // العنوان بيدخل جوّه أول بلوك للجدول: `MultiPage` بيقدر يقسم الصفحة
+      // بين أي عنصرين، فالعنوان لوحده كان ممكن يقع آخر صفحة والبيانات تبدأ
+      // في اللي بعدها («المرتجعات»).
+      final bool titleAlreadyEmitted = section.title != null && children.isNotEmpty;
+      children.addAll(_buildTableWidgets(
+        section.table!,
+        style,
+        title: titleAlreadyEmitted ? section.title : null,
+      ));
     }
 
     return children;
@@ -255,14 +276,13 @@ abstract final class PdfReportBuilder {
 
     for (int i = 0; i < kpis.length; i += columns) {
       final List<pw.Widget> cells = <pw.Widget>[];
-      for (int j = 0; j < columns; j++) {
-        final int index = i + j;
-        if (index < kpis.length) {
-          cells.add(pw.Expanded(child: _buildKpiCard(kpis[index], style)));
-        } else {
-          cells.add(pw.Expanded(child: pw.SizedBox()));
-        }
-        if (j < columns - 1) cells.add(pw.SizedBox(width: 8));
+      final int remaining = kpis.length - i;
+      final int inRow = remaining < columns ? remaining : columns;
+      for (int j = 0; j < inRow; j++) {
+        if (j > 0) cells.add(pw.SizedBox(width: 8));
+        // الكارت بياخد عرضه من عدد الكروت الفعلي في الصف: كارت أخير
+        // لوحده بياخد الصف كله، ومفيش خلية فاضية بتطلع مستطيل أبيض.
+        cells.add(pw.Expanded(child: _buildKpiCard(kpis[i + j], style)));
       }
       rows.add(pw.Row(children: cells));
       if (i + columns < kpis.length) rows.add(pw.SizedBox(height: 8));
@@ -323,30 +343,28 @@ abstract final class PdfReportBuilder {
   ) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 2),
+      // التسمية يمين والقيمة جنبها. قبل كده كان `Expanded` على التسمية
+      // فالقيمة كانت بتترمي على أقصى شمال الصفحة، وبينهم فراغ كبير.
       child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.end,
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: <pw.Widget>[
-          pw.Expanded(
-            child: pw.Text(
-              PdfSharedFormat.norm(line.label),
-              style: pw.TextStyle(
-                fontSize: PdfSharedStyle.size(style, 10),
-                fontWeight:
-                    PdfSharedStyle.weight(style, emphasized: false),
-              ),
-              softWrap: true,
+          pw.Text(
+            PdfSharedFormat.norm(line.label),
+            style: pw.TextStyle(
+              fontSize: PdfSharedStyle.size(style, 10),
+              fontWeight: PdfSharedStyle.weight(style, emphasized: false),
             ),
           ),
-          pw.SizedBox(width: 8),
+          pw.SizedBox(width: 10),
           pw.Text(
             PdfSharedFormat.norm(line.value),
             style: pw.TextStyle(
               fontSize:
                   PdfSharedStyle.size(style, line.emphasized ? 11 : 10),
-              fontWeight: PdfSharedStyle.weight(style,
-                  emphasized: line.emphasized),
+              fontWeight:
+                  PdfSharedStyle.weight(style, emphasized: line.emphasized),
             ),
-            textAlign: pw.TextAlign.right,
           ),
         ],
       ),
@@ -368,6 +386,7 @@ abstract final class PdfReportBuilder {
     PrintStyleSettings style, {
     double baseFontSize = 9,
     bool paginate = true,
+    String? title,
   }) {
     final double fontSize = PdfSharedStyle.size(style, baseFontSize);
 
@@ -380,10 +399,29 @@ abstract final class PdfReportBuilder {
       columnWidths[i] = pw.FlexColumnWidth(flex);
     }
 
-    pw.Widget headerRow() => pw.Table(
+    /// صف عنوان القسم جوّه الجدول (بيمتد على كل الأعمدة).
+    pw.TableRow titleRow() => pw.TableRow(
+          children: <pw.Widget>[
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 6),
+              child: pw.Text(
+                PdfSharedFormat.norm(title!),
+                style: pw.TextStyle(
+                  fontSize: PdfSharedStyle.size(style, 12),
+                  fontWeight:
+                      PdfSharedStyle.weight(style, emphasized: true),
+                ),
+              ),
+            ),
+            for (int i = 1; i < table.columnCount; i++) pw.SizedBox(),
+          ],
+        );
+
+    pw.Widget headerRow({bool withTitle = false}) => pw.Table(
           border: PdfSharedTable.border,
           columnWidths: columnWidths,
           children: <pw.TableRow>[
+            if (withTitle) titleRow(),
             pw.TableRow(
               decoration: PdfSharedTable.headerDecoration,
               children: <pw.Widget>[
@@ -431,7 +469,7 @@ abstract final class PdfReportBuilder {
 
     if (!paginate) {
       return <pw.Widget>[
-        headerRow(),
+        headerRow(withTitle: title != null),
         for (int r = 0; r < table.rows.length; r++) bodyRow(r),
       ];
     }
@@ -442,9 +480,50 @@ abstract final class PdfReportBuilder {
     while (row < table.rows.length) {
       final int take = first ? firstPageRows : perPage;
       if (!first) widgets.add(pw.NewPage());
-      widgets.add(headerRow());
-      for (int i = 0; i < take && row < table.rows.length; i++, row++) {
-        widgets.add(bodyRow(row));
+      if (first) {
+        // العنوان + الهيدر + أول صف في جدول واحد: بلوك قصير ما بيتقسمش،
+        // فمستحيل الصفحة تقف بعد العنوان.
+        widgets.add(pw.Table(
+          border: PdfSharedTable.border,
+          columnWidths: columnWidths,
+          children: <pw.TableRow>[
+            if (title != null) titleRow(),
+            pw.TableRow(
+              decoration: PdfSharedTable.headerDecoration,
+              children: <pw.Widget>[
+                for (final String h in table.headers)
+                  _cell(h,
+                      fontSize: fontSize,
+                      style: style,
+                      emphasized: true,
+                      align: pw.TextAlign.center),
+              ],
+            ),
+            pw.TableRow(
+              decoration: PdfSharedTable.zebraDecoration(row.isOdd),
+              children: <pw.Widget>[
+                for (int i = 0; i < table.columnCount; i++)
+                  _cell(
+                    i < table.rows[row].length ? table.rows[row][i] : '',
+                    fontSize: fontSize,
+                    style: style,
+                    align: table.leftAlignedColumns.contains(i)
+                        ? pw.TextAlign.left
+                        : (i > 0 ? pw.TextAlign.center : pw.TextAlign.right),
+                  ),
+              ],
+            ),
+          ],
+        ));
+        row++;
+        for (int i = 1; i < take && row < table.rows.length; i++, row++) {
+          widgets.add(bodyRow(row));
+        }
+      } else {
+        widgets.add(headerRow());
+        for (int i = 0; i < take && row < table.rows.length; i++, row++) {
+          widgets.add(bodyRow(row));
+        }
       }
       first = false;
     }
@@ -509,10 +588,11 @@ abstract final class PdfReportBuilder {
           pw.Divider(thickness: 0.5),
           _thermRow('الفترة', document.periodLabel ?? 'الكل', style),
           _thermRow(
-              'التاريخ', PdfSharedFormat.date(document.generatedAt), style),
+              'التاريخ', AppFormatters.date(document.generatedAt), style),
         ],
         pw.Divider(thickness: 0.5),
-        for (final ReportSection section in document.sections) ...<pw.Widget>[
+        for (final ReportSection section in document.sections)
+          if (_thermalHasContent(section)) ...<pw.Widget>[
           if (section.title != null) ...<pw.Widget>[
             pw.SizedBox(height: 4),
             pw.Text(
@@ -531,7 +611,12 @@ abstract final class PdfReportBuilder {
           if (section.lines != null)
             for (final ReportLine line in section.lines!)
               _thermRow(line.label, line.value, style),
-          if (section.table != null && section.table!.rows.isNotEmpty) ...<pw.Widget>[
+          // النسخة الحرارية ملخص بس: النص في الشاشة بيوعد بـ«ملخص KPIs
+          // والجدول التفصيلي في نسخة A4». قبل كده كانت بتطبع الجدول كامل
+          // (27 صف على 80مم) بأعمدة مش مقروءة.
+          if (section.table != null &&
+              section.table!.rows.isNotEmpty &&
+              !_thermalSummarisesOnly) ...<pw.Widget>[
             pw.SizedBox(height: 4),
             ..._buildTableWidgets(
               section.table!,
@@ -540,12 +625,38 @@ abstract final class PdfReportBuilder {
               paginate: false,
             ),
           ],
-          pw.Divider(thickness: 0.3, color: PdfColors.grey400),
+          if (_thermalHasFollowingContent(document.sections, section))
+            pw.Divider(thickness: 0.3, color: PdfColors.grey400),
         ],
         pw.SizedBox(height: 8),
         PdfSharedFooter.build(context, style, showPageNumber: false),
       ],
     );
+  }
+
+  /// هل القسم ده فيه حاجة تتنشر على الحراري؟
+  ///
+  /// قسم فيه جدول تفصيل بس (زي «تفاصيل المخزون») بيتشال بالكامل — عنوان
+  /// فاضي من غير بيانات أسوأ من مفيش قسم.
+  /// هل فيه قسم تاني بعد ده هيظهر على الحراري؟ الفاصل في الآخر بيفضل
+  /// خط/مستطيل فاضي تحت آخر سطر.
+  static bool _thermalHasFollowingContent(
+    List<ReportSection> sections,
+    ReportSection current,
+  ) {
+    final int index = sections.indexOf(current);
+    for (int i = index + 1; i < sections.length; i++) {
+      if (_thermalHasContent(sections[i])) return true;
+    }
+    return false;
+  }
+
+  static bool _thermalHasContent(ReportSection section) {
+    final bool hasKpis = section.kpis != null && section.kpis!.isNotEmpty;
+    final bool hasLines = section.lines != null && section.lines!.isNotEmpty;
+    if (hasKpis || hasLines) return true;
+    final bool hasTable = section.table != null && section.table!.rows.isNotEmpty;
+    return hasTable && !_thermalSummarisesOnly;
   }
 
   static pw.Widget _thermRow(

@@ -64,6 +64,7 @@ class PurchaseReceiptPrinterImpl implements PurchaseReceiptPrinter {
         bytes: bytes,
         filename: _fileNameFor(receipt),
         context: context,
+        kind: PdfHandoffKind.purchaseInvoice,
       );
 
       return true;
@@ -92,6 +93,7 @@ class PurchaseReceiptPrinterImpl implements PurchaseReceiptPrinter {
         bytes: bytes,
         filename: _fileNameFor(receipt),
         context: context,
+        kind: PdfHandoffKind.purchaseInvoice,
       );
 
       return true;

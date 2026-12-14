@@ -1,28 +1,21 @@
 // lib/features/pos/domain/services/receipt_number_format.dart
 
+import '../../../../core/money/money_format.dart';
+
 /// Number formatting shared by the receipt builders (ESC/POS and PDF).
 ///
 /// Kept free of Flutter and PDF imports so it can be unit-tested directly.
 abstract final class ReceiptNumberFormat {
   /// Formats an amount as `1,250.50 <currency>`.
   ///
-  /// Thousands are separated in both the whole and the decimal form
-  /// (`1,250` and `1,250.50`). Negative amounts keep a leading minus sign,
-  /// and a value that rounds to zero is never shown as `-0.00`.
-  static String money(double value, {required String currency}) {
-    final double abs = value.abs();
-    final String absFixed = abs.toStringAsFixed(2);
-    final bool negative = value < 0 && absFixed != '0.00';
-
-    final String body;
-    if (abs == abs.roundToDouble()) {
-      body = thousands(abs.toInt().toString());
-    } else {
-      final int dot = absFixed.indexOf('.');
-      body = '${thousands(absFixed.substring(0, dot))}${absFixed.substring(dot)}';
-    }
-    return '${negative ? '-' : ''}$body $currency';
-  }
+  /// **دايماً منزلتين عشريتين**: `32` بتطلع `32.00` مش `32`. كان ده سبب
+  /// إن الإيصال المطبوع كان بيوري المبالغ من غير كسور ولا رمز عملة
+  /// (باج اتشاف في مراجعة إيصال 80مم).
+  ///
+  /// الشغل الفعلي في [MoneyFormat] عشان الـPDF والتقارير يستخدموا نفس
+  /// الكود بالحرف.
+  static String money(double value, {required String currency}) =>
+      MoneyFormat.money(value, currency: currency);
 
   /// Formats a quantity: whole numbers without decimals, otherwise two.
   static String quantity(double value) {

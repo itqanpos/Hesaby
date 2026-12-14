@@ -68,6 +68,7 @@ class Receipt extends Equatable {
     this.showTaxNumberOnPrint = false,
     this.showCommercialRegisterOnPrint = false,
     this.showCurrencySymbol = true,
+    this.showQrOnPrint = true,
     this.customerName,
     this.customerAddress,
     this.customerPhone,
@@ -115,6 +116,9 @@ class Receipt extends Equatable {
   /// Whether the currency symbol (ج.م) is printed next to amounts.
   final bool showCurrencySymbol;
 
+  /// هل يطبع QR أسفل الإيصال؟ مصدره إعداد الشركة `show_qr_on_print`.
+  final bool showQrOnPrint;
+
   // ---- Parties ----
   final String? customerName;
   final String? customerAddress;
@@ -159,6 +163,10 @@ class Receipt extends Equatable {
 
   /// A discount row is printed only when there is a discount.
   bool get hasDiscountToPrint => discount > 0;
+  /// بلوك «الرصيد السابق / المستحق» بيظهر للعميل المسجل لما يكون عليه
+  /// رصيد قديم — الإيصال بيطبع 3 سطور زيادة في الحالة دي.
+  bool get hasPreviousBalanceBlock =>
+      hasCustomer && (previousBalance ?? 0) != 0;
 
   /// A tax row is printed only when tax was applied.
   bool get hasTaxToPrint => taxAmount > 0;
@@ -209,6 +217,7 @@ class Receipt extends Equatable {
     bool? showTaxNumberOnPrint,
     bool? showCommercialRegisterOnPrint,
     bool? showCurrencySymbol,
+    bool? showQrOnPrint,
     String? customerName,
     String? customerAddress,
     String? customerPhone,
@@ -241,6 +250,7 @@ class Receipt extends Equatable {
       showCommercialRegisterOnPrint:
           showCommercialRegisterOnPrint ?? this.showCommercialRegisterOnPrint,
       showCurrencySymbol: showCurrencySymbol ?? this.showCurrencySymbol,
+      showQrOnPrint: showQrOnPrint ?? this.showQrOnPrint,
       customerName: customerName ?? this.customerName,
       customerAddress: customerAddress ?? this.customerAddress,
       customerPhone: customerPhone ?? this.customerPhone,
@@ -274,6 +284,7 @@ class Receipt extends Equatable {
         showTaxNumberOnPrint,
         showCommercialRegisterOnPrint,
         showCurrencySymbol,
+        showQrOnPrint,
         customerName,
         customerAddress,
         customerPhone,
@@ -289,7 +300,8 @@ class Receipt extends Equatable {
       'type: ${documentType.name}, '
       'lines: ${lines.length}, total: $total, paidAmount: $paidAmount, '
       'payments: ${payments.length}, '
-      'newBalance: $newBalance, showCurrencySymbol: $showCurrencySymbol)';
+      'newBalance: $newBalance, showCurrencySymbol: $showCurrencySymbol, '
+      'showQrOnPrint: $showQrOnPrint)';
 }
 
 /// Immutable, self-contained representation of a single receipt line.

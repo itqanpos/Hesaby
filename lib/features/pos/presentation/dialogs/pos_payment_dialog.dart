@@ -792,6 +792,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       showCommercialRegisterOnPrint:
           ref.read(showCommercialRegisterOnPrintProvider),
       showCurrencySymbol: ref.read(showCurrencySymbolProvider),
+      showQrOnPrint: ref.read(showQrOnPrintProvider),
       lines: <ReceiptLine>[
         for (final PosCartLine line in _cart.lines)
           ReceiptLine(

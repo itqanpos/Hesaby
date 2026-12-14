@@ -67,6 +67,7 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
     bool? showTaxNumberOnPrint,
     bool? showCommercialRegisterOnPrint,
     bool? showCurrencySymbol,
+    bool? showQrOnPrint,
   }) async {
     try {
       final supabase.SupabaseClient client = _requireClient();
@@ -110,6 +111,9 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       if (showCommercialRegisterOnPrint != null) {
         payload['show_commercial_register_on_print'] =
             showCommercialRegisterOnPrint;
+      }
+      if (showQrOnPrint != null) {
+        payload['show_qr_on_print'] = showQrOnPrint;
       }
       if (showCurrencySymbol != null) {
         payload['show_currency_symbol'] = showCurrencySymbol;
@@ -164,6 +168,7 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
           _optionalBool(map, 'show_commercial_register_on_print') ?? false,
       showCurrencySymbol:
           _optionalBool(map, 'show_currency_symbol') ?? true,
+      showQrOnPrint: _optionalBool(map, 'show_qr_on_print') ?? true,
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );

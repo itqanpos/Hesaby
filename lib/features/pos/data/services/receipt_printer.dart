@@ -69,6 +69,7 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
         bytes: bytes,
         filename: _fileNameFor(receipt),
         context: context,
+        kind: PdfHandoffKind.invoice,
       );
 
       return true;
@@ -116,6 +117,7 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
         bytes: bytes,
         filename: _fileNameFor(receipt),
         context: context,
+        kind: PdfHandoffKind.invoice,
       );
 
       return true;
