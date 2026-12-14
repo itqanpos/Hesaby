@@ -105,7 +105,7 @@ comment on function public.close_shift_with_count(uuid, numeric, text) is
   'Closes one shift with the cash the person counted, and stores the variance against the expected drawer. The variance is never computed away. Only the shift owner or an owner/admin/manager of the same company may close it.';
 
 revoke all on function public.close_shift_with_count(uuid, numeric, text) from anon, public;
-grant execute on function public.close_shift_with_count(uuid, numeric, text) to authenticated;
+grant execute on function public.close_shift_with_count(uuid, numeric, text) to authenticated, service_role;
 
 -- ----------------------------------------------------------------------------
 -- (8) عضوية الشركة: تغيير الدور أو التفعيل بيتطلب owner
