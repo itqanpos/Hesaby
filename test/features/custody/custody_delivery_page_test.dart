@@ -85,6 +85,29 @@ void main() {
     expect(find.text('تسليم 0 صنف للمندوب'), findsOneWidget);
   });
 
+  testWidgets('الخانة نفسها بتتقصّ على المتاح لما تسيبها', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    // أرز مصري متاح 12: كتابة 20 بتتقصّ لـ12 في الموديل والملخص.
+    final Finder field = find.byType(QuantityField).first;
+    await tester.enterText(field, '20');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('فقط'), findsWidgets);
+
+    // وأول ما الخانة تفقد التركيز، النص نفسه بيطابق الكمية الفعلية.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+
+    final TextField input = tester.widget<TextField>(
+      find.descendant(of: field, matching: find.byType(TextField)),
+    );
+    expect(input.controller?.text, '12');
+    expect(find.textContaining('12 وحدة'), findsOneWidget);
+  });
+
   testWidgets('the quantity cannot go past what the warehouse has', (
     WidgetTester tester,
   ) async {

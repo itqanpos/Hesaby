@@ -125,5 +125,17 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('/downloads/delivery-quantity-filled-390x844.png'),
     );
+
+    // الحالة 3: كتابة أكتر من المتاح (20 والمتاح 12) ثم الخروج من الخانة:
+    // الخانة نفسها لازم تقرا 12، مش 20.
+    await tester.enterText(fields.at(0), '20');
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('/downloads/delivery-quantity-clamped-390x844.png'),
+    );
   });
 }

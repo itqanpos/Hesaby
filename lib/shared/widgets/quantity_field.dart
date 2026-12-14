@@ -51,22 +51,39 @@ class _QuantityFieldState extends State<QuantityField> {
   void initState() {
     super.initState();
     _ctrl = TextEditingController(text: format(widget.value));
-    _focus = FocusNode()..addListener(_selectAllOnFocus);
+    _focus = FocusNode()..addListener(_onFocusChanged);
   }
 
-  void _selectAllOnFocus() {
-    if (!_focus.hasFocus) return;
-    _ctrl.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _ctrl.text.length,
+  void _onFocusChanged() {
+    if (_focus.hasFocus) {
+      // أول ما الخانة تتاخد تركيز: النص كله بيتحدد، فكتابة رقم بتستبدل القديم.
+      _ctrl.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _ctrl.text.length,
+      );
+      return;
+    }
+    // والخروج من الخانة: النص لازم يطابق الكمية الفعلية. لو المستخدم كتب أكتر
+    // من المتاح، الأب قصّها (وطلّع رسالة بالمتاح) — من غير المزامنة دي الخانة
+    // كانت تفضل مكتوب فيها الرقم الكبير والإجمالي بيقول حاجة تانية.
+    _syncTextToValue();
+  }
+
+  void _syncTextToValue() {
+    final String synced = format(widget.value);
+    if (_ctrl.text == synced) return;
+    _ctrl.value = TextEditingValue(
+      text: synced,
+      selection: TextSelection.collapsed(offset: synced.length),
     );
   }
 
   @override
   void didUpdateWidget(covariant QuantityField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // القيمة اتغيّرت من برّه (+/− أو قصّ على المتاح) وإحنا مش بنكتب.
     if (!_focus.hasFocus && format(widget.value) != _ctrl.text) {
-      _ctrl.text = format(widget.value);
+      _syncTextToValue();
     }
   }
 
