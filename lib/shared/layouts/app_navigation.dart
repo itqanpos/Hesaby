@@ -148,6 +148,13 @@ const List<_NavSection> _sections = <_NavSection>[
         requiredRoles: teamPageRoles,
       ),
       _NavDestination(
+        label: 'المحاسبة',
+        path: '/accounting',
+        icon: Icons.calculate_outlined,
+        color: Color(0xFF00695C),
+        requiredPermission: MemberPermission.accountingView,
+      ),
+      _NavDestination(
         label: 'التقارير',
         path: '/reports',
         icon: Icons.analytics_outlined,
