@@ -14,8 +14,8 @@ import '../../../products/presentation/providers/unit_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
-import '../services/pos_product_add_flow.dart';
 import '../../domain/entities/pos_cart_line.dart';
+import '../../domain/pos_available_label.dart';
 import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
@@ -278,7 +278,7 @@ class _PosUnitSelectorSheetState
               available <= 0
                   ? 'مفيش رصيد من «${widget.product.name}» في الفرع ده.'
                   : 'المتاح من «${widget.product.name}» '
-                      '${posFormatQuantity(available)} بس.',
+                      '${availableLabel(available: available, conversionFactor: conversionFactor, unitName: selectedUnit.name)} بس.',
             ),
           ),
         );
@@ -531,7 +531,7 @@ class _PosUnitSelectorSheetState
                               vertical: 14,
                               horizontal: 12,
                             ),
-                            suffixText: '${AppFormatters.currencySymbol}',
+                            suffixText: AppFormatters.currencySymbol,
                             errorText: priceValid
                                 ? null
                                 : L10n.current.thePriceIsOutOfTheAllowedRange,
