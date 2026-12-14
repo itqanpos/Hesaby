@@ -2,6 +2,7 @@
 
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:pdf/pdf.dart';
 import 'package:flutter/widgets.dart' show TextDirection;
 import 'package:pdf/widgets.dart' as pw;
@@ -15,11 +16,24 @@ import '../../../../l10n/app_localizations.dart';
 enum ReceiptPaperSize { mm58, mm80, a4 }
 
 abstract final class PdfReceiptBuilder {
+  /// ارتفاع ورق الرول: بيتبع المحتوى مش صفحة ثابتة.
+  ///
+  /// كان `200mm + 20mm لكل سطر` — أي 623pt لفاتورة صنف واحد، والطباعة
+  /// بتخلص عند 40% من الورق. دلوقتي: هوامش ثابتة (هيدر + ملخص + فوتر + QR)
+  /// + عدد السطور × ارتفاع السطر الحقيقي، بحد أدنى معقول.
   static double _calculateHeight(int lineCount, ReceiptPaperSize size) {
     if (size == ReceiptPaperSize.a4) return PdfPageFormat.a4.height;
 
-    final double baseMm = 200.0 + (lineCount * 20.0);
-    return baseMm * PdfPageFormat.mm;
+    final bool narrow = size == ReceiptPaperSize.mm58;
+    // ارتفاع سطر واحد على الرول: 4.6mm للـ80 و4.2mm للـ58.
+    final double lineMm = narrow ? 4.2 : 4.6;
+    // هيدر + بيانات الفاتورة + الإجماليات + الفوتر + مربّع الـQR.
+    final double chromeMm = narrow ? 148.0 : 168.0;
+    final double minMm = narrow ? 152.0 : 172.0;
+    final double maxMm = 900.0; // سقف أمان: الرول أطول من كده بيتقطع.
+    final double totalMm =
+        (chromeMm + lineCount * lineMm).clamp(minMm, maxMm);
+    return totalMm * PdfPageFormat.mm;
   }
 
   static Future<Uint8List> build({
@@ -129,6 +143,8 @@ abstract final class PdfReceiptBuilder {
       _totalsSection(receipt, s, style),
       pw.SizedBox(height: s.sectionGap * 1.5),
       _divider(),
+      pw.SizedBox(height: s.sectionGap),
+      _qrBlock(receipt, s),
       pw.SizedBox(height: s.sectionGap),
       _footer(receipt, s, style),
     ];
@@ -510,6 +526,33 @@ abstract final class PdfReceiptBuilder {
   /// Printed under the company's own footer line: which program made the
   /// paper. Small and faint, never competing with the invoice itself.
   static const String systemCredit = 'بواسطة شركة إتقان — نظام حسابي';
+
+
+  /// نص الـQR على الإيصال: رقم الفاتورة، التاريخ، الإجمالي، واسم الشركة.
+  ///
+  /// ده محتوى للعميل بس — مش فاتورة إلكترونية ولا أي ادعاء ضريبي.
+  @visibleForTesting
+  static String qrPayload(Receipt receipt) {
+    final List<String> parts = <String>[
+      if (receipt.invoiceNumber != null && receipt.invoiceNumber!.isNotEmpty)
+        'فاتورة: ${receipt.invoiceNumber}',
+      'التاريخ: ${PdfSharedFormat.dayDate(receipt.dateTime)}',
+      'الإجمالي: ${ReceiptNumberFormat.money(receipt.total, currency: receipt.showCurrencySymbol ? PdfSharedFormat.defaultCurrency : '')}',
+      'الشركة: ${receipt.companyName}',
+    ];
+    return parts.join('\n');
+  }
+
+  static pw.Widget _qrBlock(Receipt receipt, _Sizes s) {
+    return pw.Center(
+      child: pw.BarcodeWidget(
+        barcode: pw.Barcode.qrCode(),
+        data: qrPayload(receipt),
+        width: 60,
+        height: 60,
+      ),
+    );
+  }
 
   static pw.Widget _footer(
       Receipt receipt, _Sizes s, PrintStyleSettings style) {
