@@ -272,6 +272,12 @@ begin
   values (v_rep_user, 'خالد إبراهيم')
   on conflict (user_id) do update set full_name = excluded.full_name, updated_at = now();
 
+  -- تطبيق المندوب بيقرأ العضوية الأول (company_members) وبعدها sales_reps،
+  -- فالمندوب لازم يكون عضو نشط في الشركة بكود دخول شغّال.
+  insert into public.company_members (company_id, user_id, role)
+  values (v_co, v_rep_user, 'cashier')
+  on conflict (company_id, user_id) do nothing;
+
   insert into public.sales_reps (
     company_id, user_id, rep_type, branch_id, employee_code, phone, region, is_active
   ) values (
