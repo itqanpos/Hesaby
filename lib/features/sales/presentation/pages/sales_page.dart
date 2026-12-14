@@ -1109,6 +1109,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
+      SalesFailureType.serverOutOfDate =>
+        'تعذّر حفظ التعديل، جرّب تاني. لو اتكرر كلّم المسؤول.',
       SalesFailureType.unknown =>
         'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.',
     };

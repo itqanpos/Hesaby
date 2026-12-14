@@ -155,6 +155,10 @@ enum SalesFailureType {
   shiftPreviousDayOpen,
   refreshFailed,
   invalidResponse,
+
+  /// The database is behind the app: a sale RPC the app needs is not there.
+  /// This is the deploy window, not something the user can fix by retrying.
+  serverOutOfDate,
   unknown,
 }
 
