@@ -10,9 +10,12 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../products/domain/entities/product.dart';
+import '../../../products/presentation/providers/product_providers.dart';
+import '../../../products/domain/entities/product_unit.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/services/barcode_scanner_service.dart';
 import '../dialogs/pos_duplicate_line_dialog.dart';
+import '../widgets/pos_unit_selector_sheet.dart';
 import '../services/mobile_scanner_service.dart';
 import '../state/pos_focus_providers.dart';
 import '../state/pos_providers.dart';
@@ -151,6 +154,18 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     await _quickAddIfSingleMatch();
   }
 
+  /// هل المنتج مسجّل له أكتر من وحدة؟ لو الاستعلام فشل بنعامله كوحدة واحدة
+  /// ونكمّل الإضافة السريعة — الاختيار مش أهم من إن البيعة تخلص.
+  Future<bool> _hasSeveralUnits(String productId) async {
+    try {
+      final List<ProductUnit> units =
+          await ref.read(productUnitsProvider(productId).future);
+      return units.length > 1;
+    } on Object {
+      return false;
+    }
+  }
+
   Future<void> _quickAddIfSingleMatch({String? scannedValue}) async {
     final List<Product>? products =
         ref.read(posSearchResultsProvider).valueOrNull;
@@ -177,6 +192,16 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     }
 
     final Product product = products.first;
+
+    // منتج بأكتر من وحدة: الوحدة الافتراضية مش دايمًا اللي الكاشير عايزها
+    // (كرتونة ولا قطعة)، فبنسيبه يختار بدل ما نضيفها بهدوء.
+    if (await _hasSeveralUnits(product.id)) {
+      if (!mounted) return;
+      await showPosUnitSelectorSheet(context: context, product: product);
+      if (!mounted) return;
+      _handleClear();
+      return;
+    }
 
     // ⬇️ جلب المخزون الفعلي قبل الإضافة
     final double? stock = await _fetchStockFor(ref, product.id);
