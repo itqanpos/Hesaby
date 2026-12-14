@@ -86,6 +86,11 @@ class _StockValuationPageState extends ConsumerState<StockValuationPage> {
       errorMessage:
           reportAsync.hasError ? _errorMessage(reportAsync.error!) : null,
       onRetry: () => ref.invalidate(stockValuationProvider),
+      showPeriod: false,
+      desktopDocument: reportAsync.maybeWhen(
+        data: (StockValuationReport report) => _buildDocument(report),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final StockValuationReport? report = reportAsync.valueOrNull;

@@ -83,6 +83,11 @@ class _ReceivablesPageState extends ConsumerState<ReceivablesPage> {
       errorMessage:
           reportAsync.hasError ? _errorMessage(reportAsync.error!) : null,
       onRetry: () => ref.invalidate(receivablesProvider),
+      showPeriod: false,
+      desktopDocument: reportAsync.maybeWhen(
+        data: (ReceivablesReport report) => _buildDocument(report),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final ReceivablesReport? report = reportAsync.valueOrNull;

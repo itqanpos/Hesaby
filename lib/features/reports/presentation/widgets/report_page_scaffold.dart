@@ -2,9 +2,12 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../domain/entities/report_document.dart';
 import '../../domain/entities/report_period.dart';
+import 'desktop_report_view.dart';
 import 'report_period_selector.dart';
 
 /// Shared scaffold for every report page.
@@ -12,7 +15,9 @@ import 'report_period_selector.dart';
 /// Provides:
 /// * a title bar,
 /// * the current period as a tappable pill (opens the period selector),
-/// * a consistent loading / error / body layout.
+/// * a consistent loading / error / body layout,
+/// * on a desktop window, the same report drawn as a dense table with a
+///   filter bar, a KPI strip and keyboard shortcuts ([desktopDocument]).
 class ReportPageScaffold extends StatelessWidget {
   const ReportPageScaffold({
     super.key,
@@ -24,6 +29,11 @@ class ReportPageScaffold extends StatelessWidget {
     this.errorMessage,
     this.onRetry,
     this.trailing,
+    this.desktopDocument,
+    this.desktopFilters = const <Widget>[],
+    this.desktopHints = const <(String, String)>[],
+    this.emptyMessage = 'لا توجد بيانات في هذه الفترة.',
+    this.showPeriod = true,
   });
 
   final String title;
@@ -43,6 +53,23 @@ class ReportPageScaffold extends StatelessWidget {
   /// Optional trailing widget (e.g. an export button).
   final Widget? trailing;
 
+  /// The printable document the report already builds. On desktop it is the
+  /// table: same numbers, same order as the paper. `null` means the report has
+  /// nothing to show for the period.
+  final ReportDocument? desktopDocument;
+
+  /// Extra controls for the desktop filter bar (a 30/60/90 day choice, a
+  /// warehouse selector…).
+  final List<Widget> desktopFilters;
+
+  /// Extra keyboard hints for the desktop bottom bar.
+  final List<(String, String)> desktopHints;
+
+  final String emptyMessage;
+
+  /// State reports (stock, balances) have no period to choose.
+  final bool showPeriod;
+
   Future<void> _openPeriodSelector(BuildContext context) async {
     final ReportPeriod? result = await showReportPeriodSelector(
       context: context,
@@ -56,6 +83,10 @@ class ReportPageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isDesktopOrWider) {
+      return _buildDesktop(context);
+    }
+
     return AppShell(
       appBar: AppBar(
         title: Text(title),
@@ -71,6 +102,29 @@ class ReportPageScaffold extends StatelessWidget {
         ],
       ),
       body: _buildBody(context),
+    );
+  }
+
+  /// The desktop window has no Material app bar: the report bar carries the
+  /// title, the period and the actions, and the table keeps the height.
+  Widget _buildDesktop(BuildContext context) {
+    return AppShell(
+      hideAppBar: true,
+      constrainContentWidth: false,
+      applyHorizontalPadding: false,
+      body: DesktopReportView(
+        title: title,
+        period: period,
+        onPeriodChanged: onPeriodChanged,
+        document: desktopDocument,
+        isLoading: isLoading,
+        errorMessage: errorMessage,
+        onRefresh: onRetry,
+        extraFilters: desktopFilters,
+        emptyMessage: emptyMessage,
+        hints: desktopHints,
+        showPeriod: showPeriod,
+      ),
     );
   }
 

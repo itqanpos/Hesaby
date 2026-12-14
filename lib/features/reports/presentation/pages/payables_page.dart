@@ -104,6 +104,10 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
       errorMessage:
           reportAsync.hasError ? _errorMessage(reportAsync.error!) : null,
       onRetry: () => ref.invalidate(payablesProvider(period)),
+      desktopDocument: reportAsync.maybeWhen(
+        data: (PayablesReport report) => _buildDocument(period, report),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final PayablesReport? report = reportAsync.valueOrNull;

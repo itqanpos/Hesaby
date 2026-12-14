@@ -137,6 +137,10 @@ class _ProfitByProductPageState
           ? _errorMessage(reportAsync.error!)
           : null,
       onRetry: () => ref.invalidate(productProfitProvider(period)),
+      desktopDocument: reportAsync.maybeWhen(
+        data: (ProductProfitReport report) => _buildDocument(period, report),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final ProductProfitReport? report = reportAsync.valueOrNull;

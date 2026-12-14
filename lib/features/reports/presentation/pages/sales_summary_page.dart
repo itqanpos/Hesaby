@@ -162,6 +162,10 @@ class _SalesSummaryPageState extends ConsumerState<SalesSummaryPage> {
           ? _errorMessage(summaryAsync.error!)
           : null,
       onRetry: () => ref.invalidate(salesSummaryProvider(period)),
+      desktopDocument: summaryAsync.maybeWhen(
+        data: (SalesSummary summary) => _buildDocument(period, summary),
+        orElse: () => null,
+      ),
       trailing: ReportPrintAction(
         documentBuilder: () {
           final SalesSummary? summary = summaryAsync.valueOrNull;
