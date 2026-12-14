@@ -10,7 +10,6 @@ import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../../warehouse_transfer/presentation/providers/warehouse_transfer_providers.dart';
 import '../../domain/entities/stock_item.dart';
 import '../../domain/entities/stock_request.dart';
-import 'new_stock_request_page.dart';
 import '../providers/custody_providers.dart';
 
 class CustodyRequestsPage extends ConsumerWidget {
@@ -23,29 +22,11 @@ class CustodyRequestsPage extends ConsumerWidget {
     // الموحّد (زرار القايمة على الموبايل، وسهم رجوع لو الصفحة متدفوعة).
     // الشاشة دي كانت Scaffold لوحدها، فكانت بتطلع عنوان من غير زرار القايمة
     // خالص — بخلاف باقي شاشات التطبيق.
+    // الصفحة دي للموافقة على طلبات المندوبين بس. إنشاء طلب من حسابي اتشال:
+    // المدير بيسلّم البضاعة من «تسليم عهدة» في شاشة العهد.
     return AppShell(
       appBar: AppBar(
         title: const Text('طلبات توريد البضاعة'),
-        actions: <Widget>[
-          TextButton.icon(
-            onPressed: () async {
-              final String? companyId =
-                  ref.read(companyContextProvider).currentCompany?.id;
-              if (companyId == null) return;
-              final bool? created = await Navigator.of(context).push<bool>(
-                MaterialPageRoute<bool>(
-                  builder: (_) => NewStockRequestPage(companyId: companyId),
-                ),
-              );
-              if (created == true) {
-                ref.invalidate(allStockRequestsProvider);
-                ref.invalidate(pendingStockRequestsCountProvider);
-              }
-            },
-            icon: const Icon(Icons.add),
-            label: const Text('طلب جديد'),
-          ),
-        ],
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),

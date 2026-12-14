@@ -375,12 +375,6 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'اكتب الكمية في الخانة (0 أو فاضي = الصنف مش في التسليم) · Enter أو أول همزة للبحث',
-              style: TextStyle(fontSize: 10.5, color: _D.textSecondary),
-              textAlign: TextAlign.center,
-            ),
           ],
         ),
       ),
