@@ -330,9 +330,6 @@ String translateCustodyError(Object error) {
   if (msg.contains('Rep not found or not active')) {
     return 'المندوب مش موجود أو مش نشط.';
   }
-  if (msg.contains('Not an active rep')) {
-    return 'حسابك مش مربوط بمندوب نشط في الشركة دي.';
-  }
   if (msg.contains('Empty items')) {
     return 'الطلب مفيهوش أصناف.';
   }

@@ -3,7 +3,9 @@
 // بيرندر شاشة «طلب توريد جديد» بحالتين على 390×844.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/features/custody/domain/entities/custody_dashboard.dart';
@@ -75,6 +77,15 @@ class _FakeSource implements StockRequestSource {
 
 void main() {
   testWidgets('render new stock request page', (WidgetTester tester) async {
+    // AppShell بيقرا حالة الاتصال؛ القناة دي مش موجودة في بيئة الاختبار.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/connectivity_status'),
+      (MethodCall call) async => null,
+    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+      (MethodCall call) async => 'wifi',
+    );
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
@@ -84,6 +95,11 @@ void main() {
         child: MaterialApp(
           locale: const Locale('ar', 'EG'),
           supportedLocales: const <Locale>[Locale('ar', 'EG')],
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: Directionality(
             textDirection: TextDirection.rtl,
             child: NewStockRequestPage(
