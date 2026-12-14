@@ -8,6 +8,7 @@ import '../../domain/entities/aging_reports.dart';
 import '../../domain/entities/report_document.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
+import '../widgets/report_page_title.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../core/utils/formatters.dart';
 
@@ -109,7 +110,7 @@ class CustomerAgingPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('أعمار ديون العملاء'),
+        title: const ReportPageTitle('أعمار ديون العملاء'),
         actions: <Widget>[
           ReportPrintAction(
             documentBuilder: () {

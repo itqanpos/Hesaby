@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../../reports/presentation/widgets/report_page_title.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
@@ -310,11 +311,12 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
             ),
             child: Row(
               children: <Widget>[
-                Text(
-                  title ?? L10n.current.invoiceDetails,
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                Expanded(
+                  child: ReportPageTitle(
+                    title ?? L10n.current.invoiceDetails,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ),
-                const Spacer(),
                 ...actions,
               ],
             ),
@@ -325,7 +327,8 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     }
     return AppShell(
       appBar: AppBar(
-        title: Text(title ?? L10n.current.invoiceDetails),
+        // نفس حل عنوان التقارير: الرقم بيصغر بدل ما يتقطع لما الأزرار تاخد مساحة.
+        title: ReportPageTitle(title ?? L10n.current.invoiceDetails),
         actions: actions,
       ),
       body: body,
