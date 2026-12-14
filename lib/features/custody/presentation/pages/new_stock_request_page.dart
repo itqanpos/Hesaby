@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/quantity_field.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/stock_item.dart';
@@ -145,6 +146,17 @@ class _NewStockRequestPageState extends ConsumerState<NewStockRequestPage> {
   }
 
   void _setQuantity(WarehouseStockItem item, double value) {
+    if (value > item.quantityOnHand) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'المتاح من «${item.productName}» في مخزن المندوب '
+            '${item.quantityOnHand.toStringAsFixed(0)} فقط',
+          ),
+        ),
+      );
+      value = item.quantityOnHand;
+    }
     setState(() {
       if (value <= 0) {
         _quantities.remove(item.productId);
@@ -295,14 +307,15 @@ class _NewStockRequestPageState extends ConsumerState<NewStockRequestPage> {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              IconButton(
-                icon: const Icon(Icons.remove_circle_outline),
-                onPressed: qty <= 0 ? null : () => _setQuantity(item, qty - 1),
+              QuantityField(
+                value: qty,
+                width: 60,
+                onChanged: (double v) => _setQuantity(item, v),
               ),
-              Text(qty.toStringAsFixed(0),
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
               IconButton(
-                icon: const Icon(Icons.add_circle_outline),
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.add_circle_outline, size: 20),
+                tooltip: 'زيادة ١',
                 onPressed: qty >= item.quantityOnHand
                     ? null
                     : () => _setQuantity(item, qty + 1),

@@ -9,6 +9,7 @@ import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/stock_item.dart';
 import '../providers/custody_providers.dart';
+import '../../../../shared/widgets/quantity_field.dart';
 import '../../../../shared/layouts/app_shell.dart';
 
 /// ألوان الشاشة زي التصميم المعتمد.
@@ -69,11 +70,9 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
   double get _units =>
       _quantities.values.fold<double>(0, (double s, double q) => s + q);
 
-  void _bump(WarehouseStockItem item, double delta) {
-    final double current = _quantities[item.productId] ?? 0;
-    final double next = current + delta;
-
-    if (delta > 0 && next > item.quantityOnHand) {
+  /// كتابة الكمية بالإيد: 0 أو فاضي = الصنف مش في التسليم.
+  void _setQuantity(WarehouseStockItem item, double value) {
+    if (value > item.quantityOnHand) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -82,16 +81,15 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
           ),
         ),
       );
-      return;
+      value = item.quantityOnHand;
     }
-
     setState(() {
-      if (next <= 0) {
+      if (value <= 0) {
         _quantities.remove(item.productId);
         _chosen.remove(item.productId);
         return;
       }
-      _quantities[item.productId] = next;
+      _quantities[item.productId] = value;
       _chosen[item.productId] = item;
     });
   }
@@ -271,7 +269,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                   itemBuilder: (BuildContext _, int i) => _DeliveryRow(
                     item: visible[i],
                     quantity: _quantities[visible[i].productId] ?? 0,
-                    onBump: (double d) => _bump(visible[i], d),
+                    onQuantityChanged: (double v) => _setQuantity(visible[i], v),
                   ),
                 ),
         ),
@@ -379,7 +377,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'بزيادة: Enter أو أول همزة · −/+ لتعديل الكمية',
+              'اكتب الكمية في الخانة (0 أو فاضي = الصنف مش في التسليم) · Enter أو أول همزة للبحث',
               style: TextStyle(fontSize: 10.5, color: _D.textSecondary),
               textAlign: TextAlign.center,
             ),
@@ -394,21 +392,25 @@ class _DeliveryRow extends StatelessWidget {
   const _DeliveryRow({
     required this.item,
     required this.quantity,
-    required this.onBump,
+    required this.onQuantityChanged,
   });
 
   final WarehouseStockItem item;
   final double quantity;
-  final ValueChanged<double> onBump;
+  final ValueChanged<double> onQuantityChanged;
 
   @override
   Widget build(BuildContext context) {
+    final bool picked = quantity > 0;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _D.border),
+        border: Border.all(
+          color: picked ? _D.primary : _D.border,
+          width: picked ? 1.4 : 1,
+        ),
       ),
       child: Row(
         children: <Widget>[
@@ -437,46 +439,10 @@ class _DeliveryRow extends StatelessWidget {
             style: const TextStyle(fontSize: 11.5, color: _D.textSecondary),
           ),
           const SizedBox(width: 10),
-          if (quantity > 0)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                IconButton(
-                  onPressed: () => onBump(-1),
-                  icon: const Icon(Icons.remove_circle_outline, size: 20),
-                  color: _D.primary,
-                  visualDensity: VisualDensity.compact,
-                  tooltip: 'قلّل الكمية',
-                ),
-                Text(
-                  _fmt(quantity),
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => onBump(1),
-                  icon: const Icon(Icons.add_circle_outline, size: 20),
-                  color: _D.primary,
-                  visualDensity: VisualDensity.compact,
-                  tooltip: 'زوّد الكمية',
-                ),
-              ],
-            )
-          else
-            OutlinedButton(
-              onPressed: () => onBump(1),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: _D.primary,
-                side: const BorderSide(color: _D.primary),
-                visualDensity: VisualDensity.compact,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: const Text('+ أضف'),
-            ),
+          QuantityField(
+            value: quantity,
+            onChanged: onQuantityChanged,
+          ),
         ],
       ),
     );

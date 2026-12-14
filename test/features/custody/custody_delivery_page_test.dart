@@ -1,8 +1,8 @@
 // test/features/custody/custody_delivery_page_test.dart
 //
-// صفحة تسليم العهدة: المدير بيشوف المتاح في مخزن المصدر جنب كل صنف، بيزوّد
-// بـ+، والملخص بيعرض عدد الأصناف والوحدات، والزر بيمنع التسليم لو مفيش حاجة
-// متحددة. والتعديل مش بيتجاوز المتاح.
+// صفحة تسليم العهدة: المدير بيشوف المتاح في مخزن المصدر جنب كل صنف، بيكتب
+// الكمية في خانة كل صنف، والملخص بيعرض عدد الأصناف والوحدات، والزر بيمنع
+// التسليم لو مفيش حاجة متحددة. والكتابة مش بتتجاوز المتاح.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/features/custody/domain/entities/stock_item.dart';
 import 'package:hesabi/features/custody/presentation/pages/custody_delivery_page.dart';
 import 'package:hesabi/features/custody/presentation/providers/custody_providers.dart';
+import 'package:hesabi/shared/widgets/quantity_field.dart';
 
 Widget _app() => ProviderScope(
       overrides: <Override>[
@@ -61,11 +62,27 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('+ أضف').first);
+    await tester.enterText(find.byType(QuantityField).first, '1');
     await tester.pumpAndSettle();
 
     expect(find.text('صنف واحد · وحدة واحدة'), findsOneWidget);
     expect(find.text('تسليم صنف واحد للمندوب'), findsOneWidget);
+  });
+
+  testWidgets('مسح الخانة أو كتابة صفر بيشيل الصنف من التسليم', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(QuantityField).first, '3');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3 وحدات'), findsOneWidget);
+
+    await tester.enterText(find.byType(QuantityField).first, '');
+    await tester.pumpAndSettle();
+    expect(find.text('0 صنف · 0 وحدة'), findsOneWidget);
+    expect(find.text('تسليم 0 صنف للمندوب'), findsOneWidget);
   });
 
   testWidgets('the quantity cannot go past what the warehouse has', (
@@ -74,14 +91,8 @@ void main() {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('+ أضف').first);
-    await tester.pumpAndSettle();
-
-    // أرز مصري متاح 12: 12 زيادة من 1 = 13 مرفوضة.
-    for (int i = 0; i < 12; i++) {
-      await tester.tap(find.byTooltip('زوّد الكمية').first);
-      await tester.pump();
-    }
+    // أرز مصري متاح 12: كتابة 13 بتتقصّ لـ12.
+    await tester.enterText(find.byType(QuantityField).first, '13');
     await tester.pumpAndSettle();
 
     expect(find.text('صنف واحد · 12 وحدة'), findsOneWidget);
