@@ -2,6 +2,7 @@
 
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -78,16 +79,7 @@ abstract final class DashboardPdfBuilder {
           _sectionTitle('طرق الدفع'),
           _table(
             header: <String>['الطريقة', 'المبلغ', 'النسبة'],
-            rows: <List<String>>[
-              for (final PaymentSlice slice in snapshot.payments)
-                <String>[
-                  slice.label,
-                  AppFormatters.money(slice.amount),
-                  snapshot.paymentsTotal <= 0
-                      ? '0%'
-                      : '${(slice.amount / snapshot.paymentsTotal * 100).round()}%',
-                ],
-            ],
+            rows: paymentRows(snapshot),
           ),
           pw.SizedBox(height: 12),
           _sectionTitle('أفضل الأصناف بالإيراد'),
@@ -175,5 +167,25 @@ abstract final class DashboardPdfBuilder {
       headerAlignment: pw.Alignment.centerRight,
       cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3),
     );
+  }
+
+  /// صفوف جدول «طرق الدفع» في التصدير.
+  ///
+  /// بيستخدم [DashboardSnapshot.paymentSlices] — نفس اللي الشاشة بتعرضه:
+  /// طرق الدفع الفعلية **زائد** شريحة «آجل» بقيمة `creditTotal`. قبل كده كان
+  /// بيستخدم `payments` لوحدها، فصف الآجل كان بيختفي والنسبة تطلع 100% لنقدي.
+  @visibleForTesting
+  static List<List<String>> paymentRows(DashboardSnapshot snapshot) {
+    final List<PaymentSlice> slices = snapshot.paymentSlices;
+    final double total = slices.fold<double>(
+        0, (double sum, PaymentSlice s) => sum + s.amount);
+    return <List<String>>[
+      for (final PaymentSlice slice in slices)
+        <String>[
+          slice.label,
+          AppFormatters.money(slice.amount),
+          total <= 0 ? '0%' : '${(slice.amount / total * 100).round()}%',
+        ],
+    ];
   }
 }
