@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../core/preferences/app_preferences_providers.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../core/version/app_version_text.dart';
@@ -14,6 +15,8 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/domain/entities/company_subscription.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/domain/entities/member_permission.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../companies/presentation/providers/subscription_providers.dart';
 
@@ -37,9 +40,23 @@ class SettingsPage extends ConsumerWidget {
     bool can(String code) =>
         permissionsUnknown || (member != null && member.hasPermission(code));
 
+    final bool desktop = isDeskLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(title: const Text('الإعدادات')),
-      body: ListView(
+      body: desktop
+          ? _buildDesktopBody(
+              context,
+              ref,
+              themeMode: themeMode,
+              locale: locale,
+              subscription: subscription,
+              can: can,
+            )
+          : ListView(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
         children: <Widget>[
           // ---- الحساب ----
@@ -352,6 +369,267 @@ class SettingsPage extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
     await ref.read(authProvider.notifier).logout();
   }
+
+  // ---------------------------------------------------------------------------
+  // Desktop (Windows)
+  // ---------------------------------------------------------------------------
+
+  Widget _buildDesktopBody(
+    BuildContext context,
+    WidgetRef ref, {
+    required ThemeMode themeMode,
+    required Locale? locale,
+    required CompanySubscription? subscription,
+    required bool Function(String code) can,
+  }) {
+    final CompanyContextState ctx = ref.watch(companyContextProvider);
+
+    return DeskShortcuts(
+      onSearch: () {},
+      onFilter: () {},
+      onRefresh: () {
+        ref.invalidate(companyContextProvider);
+        ref.invalidate(currentMemberProvider);
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+        Desk.pagePadding,
+        Desk.gap,
+        Desk.pagePadding,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          DeskPageBar(
+            title: 'الإعدادات',
+            subtitle: 'النظام',
+            chips: <Widget>[
+              DeskTopChip(
+                icon: Icons.business_outlined,
+                label: 'الشركة',
+                value: ctx.currentCompany?.name ?? '—',
+              ),
+              DeskTopChip(
+                icon: Icons.storefront_outlined,
+                label: 'الفرع',
+                value: ctx.currentBranch?.name ?? 'كل الفروع',
+              ),
+            ],
+            actions: <Widget>[
+              DeskActionButton(
+                label: 'حسابي',
+                icon: Icons.account_circle_outlined,
+                onPressed: () => context.pushNamed(AppRouter.accountName),
+              ),
+            ],
+          ),
+          const SizedBox(height: Desk.gap),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _SettingsDeskCard(
+                          title: 'الحساب',
+                          tiles: <Widget>[
+                            _SettingsDeskTile(
+                              icon: Icons.person_outline,
+                              title: 'الملف الشخصي',
+                              subtitle: 'الاسم، الهاتف، كلمة المرور',
+                              onTap: () => context.pushNamed(AppRouter.profileName),
+                            ),
+                            _SettingsDeskTile(
+                              icon: Icons.account_circle_outlined,
+                              title: 'حسابي',
+                              subtitle: subscription != null
+                                  ? _subscriptionSubtitle(subscription)
+                                  : 'الاشتراك، الدعم الفني، الفواتير',
+                              onTap: () => context.pushNamed(AppRouter.accountName),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: Desk.gap),
+                        _SettingsDeskCard(
+                          title: 'المظهر واللغة',
+                          tiles: <Widget>[
+                            _SettingsDeskTile(
+                              icon: Icons.brightness_6_outlined,
+                              title: 'وضع المظهر',
+                              subtitle: _themeModeLabel(themeMode),
+                              onTap: () => _pickThemeMode(context, ref, themeMode),
+                            ),
+                            _SettingsDeskTile(
+                              icon: Icons.language_outlined,
+                              title: 'لغة التطبيق',
+                              subtitle: _localeLabel(locale),
+                              onTap: () => _pickLocale(context, ref, locale),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: Desk.gap),
+                        const AssistantSection(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: Desk.gap),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _SettingsDeskCard(
+                          title: 'الشركة',
+                          tiles: <Widget>[
+                            if (can(MemberPermission.settingsCompany))
+                              _SettingsDeskTile(
+                                icon: Icons.business_outlined,
+                                title: 'بيانات الشركة',
+                                subtitle:
+                                    'الاسم، الهاتف، العنوان، العملة، المنطقة الزمنية',
+                                onTap: () =>
+                                    context.pushNamed(AppRouter.companyProfileName),
+                              ),
+                            if (can(MemberPermission.settingsBranches))
+                              _SettingsDeskTile(
+                                icon: Icons.store_mall_directory_outlined,
+                                title: 'الفروع',
+                                subtitle: 'إضافة وتعديل فروع الشركة',
+                                onTap: () =>
+                                    context.pushNamed(AppRouter.branchesName),
+                              ),
+                            if (can(MemberPermission.payrollView))
+                              _SettingsDeskTile(
+                                icon: Icons.payments_outlined,
+                                title: 'السلف',
+                                subtitle: 'سلف الموظفين وتتبع الخصم',
+                                onTap: () =>
+                                    context.pushNamed(AppRouter.advancesName),
+                              ),
+                            if (can(MemberPermission.payrollView))
+                              _SettingsDeskTile(
+                                icon: Icons.account_balance_outlined,
+                                title: 'الرواتب',
+                                subtitle: 'دفع رواتب الموظفين الشهرية',
+                                onTap: () =>
+                                    context.pushNamed(AppRouter.salariesName),
+                              ),
+                            if (can(MemberPermission.expensesView))
+                              _SettingsDeskTile(
+                                icon: Icons.receipt_long_outlined,
+                                title: 'المصروفات',
+                                subtitle:
+                                    'الإيجار، الكهرباء، الصيانة، ومصاريف التشغيل',
+                                onTap: () =>
+                                    context.pushNamed(AppRouter.expensesName),
+                              ),
+                            if (can(MemberPermission.settingsCompany))
+                              _SettingsDeskTile(
+                                icon: Icons.tune_outlined,
+                                title: 'إعدادات الشركة',
+                                subtitle:
+                                    'الضريبة والخصم وقواعد البيع وتذييل الإيصال',
+                                onTap: () => context
+                                    .pushNamed(AppRouter.companySettingsName),
+                              ),
+                            _SettingsDeskTile(
+                              icon: Icons.settings_backup_restore,
+                              title: 'النسخ الاحتياطي',
+                              subtitle: 'نسخة يدوية على جهازك',
+                              onTap: () => context.pushNamed(AppRouter.backupName),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: Desk.gap),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _SettingsDeskCard(
+                          title: 'الكتالوج والطابعة',
+                          tiles: <Widget>[
+                            if (can(MemberPermission.productsEdit))
+                              _SettingsDeskTile(
+                                icon: Icons.category_outlined,
+                                title: 'التصنيفات',
+                                subtitle: 'مجموعات المنتجات لتنظيم الكتالوج',
+                                onTap: () =>
+                                    context.pushNamed(AppRouter.categoriesName),
+                              ),
+                            if (can(MemberPermission.productsEdit))
+                              _SettingsDeskTile(
+                                icon: Icons.straighten_outlined,
+                                title: 'وحدات القياس',
+                                subtitle: 'الوحدات الأساسية ومعاملات التحويل',
+                                onTap: () => context.pushNamed(AppRouter.unitsName),
+                              ),
+                            if (can(MemberPermission.settingsPrinter))
+                              _SettingsDeskTile(
+                                icon: Icons.print_outlined,
+                                title: 'إعدادات الطابعة',
+                                subtitle: 'اختيار طابعة حرارية للطباعة المباشرة',
+                                onTap: () => context
+                                    .pushNamed(AppRouter.printerSettingsName),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: Desk.gap),
+                        _SettingsDeskCard(
+                          title: 'حول التطبيق',
+                          tiles: <Widget>[
+                            _SettingsDeskTile(
+                              icon: Icons.info_outline,
+                              title: 'الإصدار',
+                              subtitleWidget: const AppVersionText(
+                                prefix: 'v',
+                                textAlign: TextAlign.end,
+                              ),
+                            ),
+                            const _SettingsDeskTile(
+                              icon: Icons.code_outlined,
+                              title: 'المطوّر',
+                              subtitle: 'itqanpos',
+                              enabled: false,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: Desk.gap),
+                        _SettingsDeskCard(
+                          title: 'الجلسة',
+                          tiles: <Widget>[
+                            _SettingsDeskTile(
+                              icon: Icons.logout,
+                              title: 'تسجيل الخروج',
+                              subtitle: 'إنهاء الجلسة على هذا الجهاز',
+                              isDestructive: true,
+                              onTap: () => _confirmLogout(context, ref),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: Desk.gap),
+          const DeskKeyBar(
+            hints: <(String, String)>[
+              ('F5', 'تحديث'),
+            ],
+          ),
+        ],
+      ),
+      ),
+    );
+  }
 }
 
 class _SectionHeader extends StatelessWidget {
@@ -656,5 +934,149 @@ class _OptionTile<T> extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+// ============================================================================
+// Desktop cards
+// ============================================================================
+
+/// كارت قسم في شاشة الإعدادات على الديسكتوب: بياخد قد محتواه.
+class _SettingsDeskCard extends StatelessWidget {
+  const _SettingsDeskCard({required this.title, required this.tiles});
+
+  final String title;
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: deskPanelDecoration(context),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: DeskColors.headerBg,
+              border: Border(
+                bottom: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.7),
+                ),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                Text(
+                  title,
+                  style: deskText(
+                    size: Desk.titleFontSize,
+                    weight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (int i = 0; i < tiles.length; i++) ...<Widget>[
+            tiles[i],
+            if (i != tiles.length - 1)
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// صف إعداد مضغوط: أيقونة، عنوان، شرح، وسهم.
+class _SettingsDeskTile extends StatelessWidget {
+  const _SettingsDeskTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.subtitleWidget,
+    this.onTap,
+    this.enabled = true,
+    this.isDestructive = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? subtitleWidget;
+  final VoidCallback? onTap;
+  final bool enabled;
+  final bool isDestructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color accent = isDestructive ? DeskColors.danger : scheme.primary;
+    final Color fg = !enabled
+        ? scheme.onSurfaceVariant
+        : isDestructive
+            ? DeskColors.danger
+            : scheme.onSurface;
+
+    final Widget row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(icon, size: 15, color: accent),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: deskText(
+                    size: Desk.smallFontSize,
+                    weight: FontWeight.w700,
+                    color: fg,
+                  ),
+                ),
+                if (subtitleWidget != null)
+                  subtitleWidget!
+                else if (subtitle != null && subtitle!.isNotEmpty)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: deskText(
+                      size: Desk.smallFontSize,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (enabled && onTap != null)
+            Icon(Icons.chevron_left, size: 16, color: scheme.onSurfaceVariant),
+        ],
+      ),
+    );
+
+    if (!enabled || onTap == null) return row;
+    return InkWell(onTap: onTap, child: row);
   }
 }

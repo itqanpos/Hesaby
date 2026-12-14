@@ -1,9 +1,13 @@
 // lib/features/cash/presentation/pages/shift_report_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/desktop/desktop_bars.dart';
+import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -222,8 +226,13 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
     final txAsync = ref.watch(shiftTransactionsProvider(widget.shiftId));
     final memberAsync = ref.watch(currentMemberProvider);
 
+    final bool desktop = context.isDesktopOrWider;
+
     return AppShell(
-      appBar: AppBar(title: const Text('تقرير الوردية')),
+      appBar: desktop ? null : AppBar(title: const Text('تقرير الوردية')),
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      applyHorizontalPadding: !desktop,
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(shiftByIdProvider(widget.shiftId));
@@ -268,6 +277,40 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
               ? null
               : (shift.variance ?? (actual == null ? null : actual - expected));
           final cashierName = memberAsync.valueOrNull?.displayName ?? 'موظف';
+
+          if (context.isDesktopOrWider) {
+            return _DesktopShiftReport(
+              shift: shift,
+              cashierName: cashierName,
+              transactions: transactions,
+              expected: expected,
+              actual: actual,
+              diff: diff,
+              cashIn: cashIn,
+              cardIn: cardIn,
+              returnsOut: returnsOut,
+              netCash: netCash,
+              onRefresh: () async {
+                ref.invalidate(shiftByIdProvider(widget.shiftId));
+                ref.invalidate(shiftTransactionsProvider(widget.shiftId));
+                await ref.read(shiftTransactionsProvider(widget.shiftId).future);
+              },
+              onPrint: () => _printReport(
+                context,
+                ref,
+                shift,
+                transactions,
+                cashierName,
+                expected,
+                actual,
+                diff,
+                cashIn,
+                cardIn,
+                returnsOut,
+                netCash,
+              ),
+            );
+          }
 
           return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -388,6 +431,215 @@ class _SummaryCard extends StatelessWidget {
           Text(label),
           Text(value, style: TextStyle(fontWeight: isBold ? FontWeight.bold : null, color: color)),
         ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// Desktop
+// ============================================================================
+
+/// تقفيل الوردية على شاشة الويندوز: نفس أرقام تقرير الطباعة، بس في صف واحد
+/// فوق وجدول حركات تحته، عشان المالك يراجع وردية في ثانية.
+class _DesktopShiftReport extends StatelessWidget {
+  const _DesktopShiftReport({
+    required this.shift,
+    required this.cashierName,
+    required this.transactions,
+    required this.expected,
+    required this.actual,
+    required this.diff,
+    required this.cashIn,
+    required this.cardIn,
+    required this.returnsOut,
+    required this.netCash,
+    required this.onRefresh,
+    required this.onPrint,
+  });
+
+  final Shift shift;
+  final String cashierName;
+  final List<CashTransaction> transactions;
+  final double expected;
+  final double? actual;
+  final double? diff;
+  final double cashIn;
+  final double cardIn;
+  final double returnsOut;
+  final double netCash;
+  final Future<void> Function() onRefresh;
+  final VoidCallback onPrint;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final bool closed = !shift.isOpen;
+
+    return CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.f5): () => onRefresh(),
+          const SingleActivator(LogicalKeyboardKey.f7): onPrint,
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              Navigator.of(context).maybePop(),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              DesktopPageBar(
+                title: 'تقرير الوردية',
+                leading: <Widget>[
+                  DesktopTag(label: cashierName, icon: Icons.person_outline),
+                  const SizedBox(width: 6),
+                  DesktopTag(
+                    label: closed ? 'مقفولة' : 'مفتوحة',
+                    icon: closed ? Icons.lock_outline : Icons.lock_open_outlined,
+                  ),
+                  const SizedBox(width: 6),
+                  DesktopTag(
+                    label: AppFormatters.dateTime(shift.openedAt),
+                    icon: Icons.schedule,
+                  ),
+                ],
+                actions: <Widget>[
+                  DesktopBarButton(
+                    icon: Icons.refresh,
+                    label: 'تحديث',
+                    shortcut: 'F5',
+                    onPressed: () => onRefresh(),
+                  ),
+                  const SizedBox(width: 6),
+                  DesktopBarButton(
+                    icon: Icons.ios_share,
+                    label: 'طباعة',
+                    shortcut: 'F7',
+                    onPressed: onPrint,
+                  ),
+                  const SizedBox(width: 6),
+                  DesktopBarButton(
+                    icon: Icons.arrow_forward,
+                    label: 'رجوع',
+                    shortcut: 'Esc',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ],
+              ),
+              DesktopKpiStrip(
+                items: <DesktopKpi>[
+                  DesktopKpi(
+                    'الافتتاحي',
+                    AppFormatters.money(shift.openingBalance),
+                  ),
+                  DesktopKpi(
+                    'نقدي داخل',
+                    AppFormatters.money(cashIn),
+                    tone: DesktopKpiTone.success,
+                  ),
+                  DesktopKpi(
+                    'بطاقة',
+                    AppFormatters.money(cardIn),
+                    tone: DesktopKpiTone.info,
+                  ),
+                  DesktopKpi(
+                    'مرتجعات',
+                    AppFormatters.money(returnsOut),
+                    tone: DesktopKpiTone.warning,
+                  ),
+                  DesktopKpi(
+                    'صافي النقدي',
+                    AppFormatters.money(netCash),
+                  ),
+                  DesktopKpi(
+                    'المتوقع',
+                    AppFormatters.money(expected),
+                    tone: DesktopKpiTone.primary,
+                    emphasized: true,
+                  ),
+                  DesktopKpi(
+                    'المعدود',
+                    actual == null ? '—' : AppFormatters.money(actual!),
+                  ),
+                  DesktopKpi(
+                    'الفرق',
+                    diff == null ? '—' : AppFormatters.money(diff!),
+                    tone: diff == null
+                        ? DesktopKpiTone.neutral
+                        : (diff!.abs() > 0.001
+                            ? DesktopKpiTone.danger
+                            : DesktopKpiTone.success),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          children: <Widget>[
+                            Text(
+                              'تفاصيل الحركات',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${transactions.length} حركة',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: DesktopTable(
+                          fillHeight: true,
+                          columns: const <DesktopTableColumn>[
+                            DesktopTableColumn(label: 'الوقت', flex: 2),
+                            DesktopTableColumn(label: 'الحركة', flex: 4),
+                            DesktopTableColumn(label: 'الحساب', flex: 2),
+                            DesktopTableColumn(
+                              label: 'المبلغ',
+                              flex: 2,
+                              align: TextAlign.end,
+                            ),
+                          ],
+                          rows: <List<String>>[
+                            for (final CashTransaction tx in transactions)
+                              <String>[
+                                AppFormatters.time(tx.transactionDate),
+                                _ShiftReportPageState._movementLabel(tx),
+                                tx.accountName,
+                                tx.direction == CashDirection.inFlow
+                                    ? '+${AppFormatters.money(tx.amount)}'
+                                    : '-${AppFormatters.money(tx.amount)}',
+                              ],
+                          ],
+                          rowHeight: 28,
+                          emptyMessage: 'لا توجد حركات في هذه الوردية.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const DesktopShortcutBar(
+                hints: <(String, String)>[
+                  ('F5', 'تحديث'),
+                  ('F7', 'طباعة'),
+                  ('Esc', 'رجوع'),
+                ],
+              ),
+            ],
+        ),
       ),
     );
   }

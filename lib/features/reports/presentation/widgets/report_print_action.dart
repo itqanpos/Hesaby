@@ -43,72 +43,82 @@ class ReportPrintAction extends ConsumerWidget {
   }
 
   Future<void> _onPressed(BuildContext context, WidgetRef ref) async {
-    final ReportDocument? raw = documentBuilder();
-    if (raw == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('لا توجد بيانات كافية للطباعة.')),
-        );
-      return;
-    }
+    await printReportDocument(context, ref, documentBuilder());
+  }
+}
 
-    final CompanyContextState ctx = ref.read(companyContextProvider);
-    // A quote prints the company name only, so the branch is not filled in
-    // for it: nothing would read it.
-    final ReportDocument doc = raw.copyWith(
-      companyName: ctx.currentCompany?.name ?? raw.companyName,
-      branchName: raw.headerStyle == ReportHeaderStyle.full
-          ? (ctx.currentBranch?.name ?? raw.branchName)
-          : raw.branchName,
-    );
-
-    // Reports are always A4 by default, but we pass the style anyway.
-    final CompanySettings? settings =
-        ref.read(companySettingsProvider).valueOrNull;
-    final PrintStyleSettings style = settings == null
-        ? const PrintStyleSettings.defaults()
-        : PrintStyleSettings(
-            fontScale: settings.printFontScaleA4,
-            fontWeight: settings.printFontWeight,
-          );
-
-    // ---- Load logo once (non-fatal) ----
-    final Uint8List? logoBytes = await _loadLogoBytes(ref);
-
-    // ---- Direct print path (only for thermal) ----
-    // Note: In this version, direct print is handled inside the dialog
-    // because the user needs to choose the paper size first.
-    
-    if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (BuildContext dialogContext) => _PrintDialog(
-        document: doc,
-        style: style,
-        logoBytes: logoBytes,
-      ),
-    );
+/// Opens the print / share dialog for a report document.
+///
+/// The desktop bars call this directly so the same dialog serves the phone
+/// icon button and the Windows "طباعة" button (and its F7 key).
+Future<void> printReportDocument(
+  BuildContext context,
+  WidgetRef ref,
+  ReportDocument? raw,
+) async {
+  if (raw == null) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('لا توجد بيانات كافية للطباعة.')),
+      );
+    return;
   }
 
-  /// Loads the company logo bytes for PDF embedding.
-  ///
-  /// Returns `null` on any failure — the report is still printable
-  /// without a logo.
-  static Future<Uint8List?> _loadLogoBytes(WidgetRef ref) async {
-    final CompanySettings? s =
-        ref.read(companySettingsProvider).valueOrNull;
-    if (s == null || s.companyId.isEmpty) return null;
-    try {
-      return await const CompanyLogoLoader().load(
-        companyId: s.companyId,
-        logoUrl: s.logoUrl,
-      );
-    } on Object catch (e) {
-      AppLogger.warning('Logo load failed (non-fatal): $e');
-      return null;
-    }
+  final CompanyContextState ctx = ref.read(companyContextProvider);
+  // A quote prints the company name only, so the branch is not filled in
+  // for it: nothing would read it.
+  final ReportDocument doc = raw.copyWith(
+    companyName: ctx.currentCompany?.name ?? raw.companyName,
+    branchName: raw.headerStyle == ReportHeaderStyle.full
+        ? (ctx.currentBranch?.name ?? raw.branchName)
+        : raw.branchName,
+  );
+
+  // Reports are always A4 by default, but we pass the style anyway.
+  final CompanySettings? settings =
+      ref.read(companySettingsProvider).valueOrNull;
+  final PrintStyleSettings style = settings == null
+      ? const PrintStyleSettings.defaults()
+      : PrintStyleSettings(
+          fontScale: settings.printFontScaleA4,
+          fontWeight: settings.printFontWeight,
+        );
+
+  // ---- Load logo once (non-fatal) ----
+  final Uint8List? logoBytes = await _loadLogoBytes(ref);
+
+  // ---- Direct print path (only for thermal) ----
+  // Note: In this version, direct print is handled inside the dialog
+  // because the user needs to choose the paper size first.
+  
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    builder: (BuildContext dialogContext) => _PrintDialog(
+      document: doc,
+      style: style,
+      logoBytes: logoBytes,
+    ),
+  );
+}
+
+/// Loads the company logo bytes for PDF embedding.
+///
+/// Returns `null` on any failure — the report is still printable
+/// without a logo.
+Future<Uint8List?> _loadLogoBytes(WidgetRef ref) async {
+  final CompanySettings? s = ref.read(companySettingsProvider).valueOrNull;
+  if (s == null || s.companyId.isEmpty) return null;
+  try {
+    return await const CompanyLogoLoader().load(
+      companyId: s.companyId,
+      logoUrl: s.logoUrl,
+    );
+  } on Object catch (e) {
+    AppLogger.warning('Logo load failed (non-fatal): $e');
+    return null;
   }
 }
 

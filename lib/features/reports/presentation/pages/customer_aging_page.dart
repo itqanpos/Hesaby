@@ -6,8 +6,10 @@ import 'package:intl/intl.dart';
 
 import '../../domain/entities/aging_reports.dart';
 import '../../domain/entities/report_document.dart';
+import '../../domain/entities/report_period.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
+import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../core/utils/formatters.dart';
 
@@ -107,48 +109,29 @@ class CustomerAgingPage extends ConsumerWidget {
     final AsyncValue<AgingReport> reportAsync =
         ref.watch(customerAgingProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('أعمار ديون العملاء'),
-        actions: <Widget>[
-          ReportPrintAction(
-            documentBuilder: () {
-              final AgingReport? report = reportAsync.valueOrNull;
-              if (report == null) return null;
-              return _buildDocument(report);
-            },
-          ),
-        ],
+    return ReportPageScaffold(
+      title: 'أعمار ديون العملاء',
+      period: const ReportPeriod(type: ReportPeriodType.all),
+      onPeriodChanged: (_) {},
+      showPeriod: false,
+      isLoading: reportAsync.isLoading,
+      errorMessage:
+          reportAsync.hasError ? _errorMessage(reportAsync.error!) : null,
+      onRetry: () => ref.invalidate(customerAgingProvider),
+      trailing: ReportPrintAction(
+        documentBuilder: () {
+          final AgingReport? report = reportAsync.valueOrNull;
+          if (report == null) return null;
+          return _buildDocument(report);
+        },
+      ),
+      desktopDocument: reportAsync.maybeWhen(
+        data: (AgingReport report) => _buildDocument(report),
+        orElse: () => null,
       ),
       body: reportAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (Object error, StackTrace _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  Icons.error_outline,
-                  color: Theme.of(context).colorScheme.error,
-                  size: 48,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  _errorMessage(error),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => ref.invalidate(customerAgingProvider),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('إعادة المحاولة'),
-                ),
-              ],
-            ),
-          ),
-        ),
+        loading: () => const SizedBox.shrink(),
+        error: (_, __) => const SizedBox.shrink(),
         data: (AgingReport report) => _AgingBody(
           report: report,
           money: _money,

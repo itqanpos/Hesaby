@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -19,6 +20,7 @@ import '../widgets/supplier_card_widgets.dart';
 import '../widgets/supplier_form_dialog.dart';
 import '../widgets/supplier_support.dart';
 import 'supplier_statement_page.dart';
+import 'suppliers_desktop_view.dart';
 
 /// Supplier management page.
 ///
@@ -85,7 +87,12 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
     final Map<String, SupplierBalance> balances =
         balancesAsync.valueOrNull ?? const <String, SupplierBalance>{};
 
+    final bool desktop = isDeskLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('الموردون'),
         actions: <Widget>[
@@ -116,6 +123,41 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
         ),
         data: (List<Supplier> suppliers) {
           final List<Supplier> visible = _filterAndSort(suppliers, balances);
+
+          // الديسكتوب: نفس الفلاتر والترتيب، بس جدول كثيف ولوحة تفاصيل.
+          if (desktop) {
+            return SuppliersDesktopView(
+              suppliers: visible,
+              allCount: suppliers.length,
+              balances: balances,
+              counts: countsAsync.valueOrNull ?? const SupplierCounts.zero(),
+              searchController: _searchController,
+              onSearchChanged: (String value) =>
+                  setState(() => _searchQuery = value),
+              statusFilter: _statusFilter,
+              onStatusChanged: (SupplierStatusFilter value) =>
+                  setState(() => _statusFilter = value),
+              sort: _sort,
+              onSortChanged: (SupplierSortOption value) =>
+                  setState(() => _sort = value),
+              onRefresh: () async {
+                ref.invalidate(suppliersProvider);
+                ref.invalidate(supplierCountsProvider);
+                ref.invalidate(supplierBalancesProvider);
+              },
+              onAdd: () => _openSupplierForm(context),
+              onEdit: (Supplier supplier) =>
+                  _openSupplierForm(context, existing: supplier),
+              onViewStatement: (Supplier supplier) =>
+                  _viewStatement(context, supplier),
+              onRecordPayment: (Supplier supplier) =>
+                  _recordPayment(context, supplier),
+              onToggleActive: (Supplier supplier) =>
+                  _toggleActive(context, supplier),
+              onDelete: (Supplier supplier) =>
+                  _confirmDelete(context, supplier),
+            );
+          }
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,9 +1,13 @@
 // lib/features/cash/presentation/pages/cash_reports_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/desktop/desktop_bars.dart';
+import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -43,6 +47,18 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
     final CashReportPeriod period = ref.watch(cashReportPeriodProvider);
     final AsyncValue<CashReportBundle> async =
         ref.watch(cashReportsProvider);
+
+    if (context.isDesktopOrWider) {
+      return _DesktopCashReports(
+        period: period,
+        view: _view,
+        async: async,
+        onPeriodChanged: (CashReportPeriodType type) =>
+            ref.read(cashReportPeriodProvider.notifier).setType(type),
+        onViewChanged: (_ReportView v) => setState(() => _view = v),
+        onRefresh: () => ref.read(cashReportsProvider.notifier).refresh(),
+      );
+    }
 
     return AppShell(
       appBar: AppBar(
@@ -698,5 +714,278 @@ class _KpiCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// ============================================================================
+// Desktop
+// ============================================================================
+
+/// تقارير الخزنة على شاشة الويندوز: الفترة ونوع التقرير في الشريط، والأرقام
+/// في صف واحد، والتفصيل جدول — بدل كروت فوق بعضها.
+class _DesktopCashReports extends StatelessWidget {
+  const _DesktopCashReports({
+    required this.period,
+    required this.view,
+    required this.async,
+    required this.onPeriodChanged,
+    required this.onViewChanged,
+    required this.onRefresh,
+  });
+
+  final CashReportPeriod period;
+  final _ReportView view;
+  final AsyncValue<CashReportBundle> async;
+  final ValueChanged<CashReportPeriodType> onPeriodChanged;
+  final ValueChanged<_ReportView> onViewChanged;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final CashReportBundle? bundle = async.valueOrNull;
+
+    return AppShell(
+      hideAppBar: true,
+      constrainContentWidth: false,
+      applyHorizontalPadding: false,
+      body: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.f5): () => onRefresh(),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              DesktopPageBar(
+                title: 'تقارير الخزنة',
+                leading: <Widget>[
+                  DesktopSegmented<CashReportPeriodType>(
+                    options: const <(CashReportPeriodType, String)>[
+                      (CashReportPeriodType.today, 'اليوم'),
+                      (CashReportPeriodType.thisMonth, 'هذا الشهر'),
+                      (CashReportPeriodType.thisYear, 'هذا العام'),
+                      (CashReportPeriodType.all, 'كل الفترات'),
+                    ],
+                    selected: period.type,
+                    onSelected: onPeriodChanged,
+                  ),
+                  const SizedBox(width: 8),
+                  DesktopSegmented<_ReportView>(
+                    options: const <(_ReportView, String)>[
+                      (_ReportView.summary, 'ملخص'),
+                      (_ReportView.categories, 'تصنيفات'),
+                      (_ReportView.accounts, 'حسابات'),
+                    ],
+                    selected: view,
+                    onSelected: onViewChanged,
+                  ),
+                ],
+                actions: <Widget>[
+                  DesktopBarButton(
+                    icon: Icons.refresh,
+                    label: 'تحديث',
+                    shortcut: 'F5',
+                    onPressed: () => onRefresh(),
+                  ),
+                ],
+              ),
+              if (bundle != null)
+                DesktopKpiStrip(
+                  items: <DesktopKpi>[
+                    DesktopKpi(
+                      'الافتتاحي',
+                      AppFormatters.money(bundle.summary.openingBalance),
+                    ),
+                    DesktopKpi(
+                      'وارد',
+                      AppFormatters.money(bundle.summary.totalIn),
+                      tone: DesktopKpiTone.success,
+                    ),
+                    DesktopKpi(
+                      'صادر',
+                      AppFormatters.money(bundle.summary.totalOut),
+                      tone: DesktopKpiTone.danger,
+                    ),
+                    DesktopKpi(
+                      'صافي التغيير',
+                      AppFormatters.money(bundle.summary.netChange),
+                      tone: DesktopKpiTone.primary,
+                      emphasized: true,
+                    ),
+                    DesktopKpi(
+                      'حركات',
+                      AppFormatters.integer(bundle.summary.transactionCount),
+                    ),
+                    DesktopKpi(
+                      'نقدي داخل',
+                      AppFormatters.money(bundle.summary.cashIn),
+                    ),
+                    DesktopKpi(
+                      'بطاقة',
+                      AppFormatters.money(bundle.summary.cardIn),
+                    ),
+                  ],
+                ),
+              Expanded(
+                child: async.when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (Object error, StackTrace _) => Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(Icons.error_outline,
+                            size: 36, color: scheme.error),
+                        const SizedBox(height: 8),
+                        Text(
+                          'تعذّر تحميل التقرير.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton.icon(
+                          onPressed: () => onRefresh(),
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('إعادة المحاولة'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  data: (CashReportBundle data) => Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                    child: ListView(
+                      children: <Widget>[
+                        Text(
+                          _viewTitle(view),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _desktopTable(data),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const DesktopShortcutBar(
+                hints: <(String, String)>[('F5', 'تحديث')],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _viewTitle(_ReportView view) => switch (view) {
+        _ReportView.summary => 'ملخص الحركة',
+        _ReportView.categories => 'الحركة حسب التصنيف',
+        _ReportView.accounts => 'الحركة حسب الحساب',
+      };
+
+  Widget _desktopTable(CashReportBundle bundle) {
+    switch (view) {
+      case _ReportView.summary:
+        final CashFlowSummary s = bundle.summary;
+        return DesktopTable(
+          columns: const <DesktopTableColumn>[
+            DesktopTableColumn(label: 'البند', flex: 4),
+            DesktopTableColumn(label: 'نقدي', flex: 2, align: TextAlign.end),
+            DesktopTableColumn(label: 'بطاقة', flex: 2, align: TextAlign.end),
+            DesktopTableColumn(
+              label: 'الإجمالي',
+              flex: 2,
+              align: TextAlign.end,
+            ),
+          ],
+          rows: <List<String>>[
+            <String>[
+              'الرصيد الافتتاحي',
+              AppFormatters.money(s.openingBalance),
+              '—',
+              AppFormatters.money(s.openingBalance),
+            ],
+            <String>[
+              'وارد',
+              AppFormatters.money(s.cashIn),
+              AppFormatters.money(s.cardIn),
+              AppFormatters.money(s.totalIn),
+            ],
+            <String>[
+              'صادر',
+              AppFormatters.money(s.cashOut),
+              AppFormatters.money(s.cardOut),
+              AppFormatters.money(s.totalOut),
+            ],
+            <String>[
+              'صافي التغيير',
+              AppFormatters.money(s.cashIn - s.cashOut),
+              AppFormatters.money(s.cardIn - s.cardOut),
+              AppFormatters.money(s.netChange),
+            ],
+            <String>[
+              'عدد الحركات',
+              '—',
+              '—',
+              AppFormatters.integer(s.transactionCount),
+            ],
+          ],
+          rowHeight: 30,
+        );
+      case _ReportView.categories:
+        return DesktopTable(
+          columns: const <DesktopTableColumn>[
+            DesktopTableColumn(label: 'التصنيف', flex: 4),
+            DesktopTableColumn(label: 'وارد', flex: 2, align: TextAlign.end),
+            DesktopTableColumn(label: 'صادر', flex: 2, align: TextAlign.end),
+            DesktopTableColumn(label: 'الصافي', flex: 2, align: TextAlign.end),
+            DesktopTableColumn(
+              label: 'حركات',
+              flex: 1,
+              align: TextAlign.end,
+            ),
+          ],
+          rows: <List<String>>[
+            for (final CashCategoryBreakdown item in bundle.byCategory)
+              <String>[
+                item.categoryName,
+                AppFormatters.money(item.totalIn),
+                AppFormatters.money(item.totalOut),
+                AppFormatters.money(item.totalIn - item.totalOut),
+                AppFormatters.integer(item.count),
+              ],
+          ],
+          rowHeight: 30,
+          emptyMessage: 'لا توجد حركات في هذه الفترة.',
+        );
+      case _ReportView.accounts:
+        return DesktopTable(
+          columns: const <DesktopTableColumn>[
+            DesktopTableColumn(label: 'الحساب', flex: 4),
+            DesktopTableColumn(label: 'وارد', flex: 2, align: TextAlign.end),
+            DesktopTableColumn(label: 'صادر', flex: 2, align: TextAlign.end),
+            DesktopTableColumn(label: 'الصافي', flex: 2, align: TextAlign.end),
+            DesktopTableColumn(
+              label: 'حركات',
+              flex: 1,
+              align: TextAlign.end,
+            ),
+          ],
+          rows: <List<String>>[
+            for (final CashAccountBreakdown item in bundle.byAccount)
+              <String>[
+                item.accountName,
+                AppFormatters.money(item.totalIn),
+                AppFormatters.money(item.totalOut),
+                AppFormatters.money(item.totalIn - item.totalOut),
+                AppFormatters.integer(item.count),
+              ],
+          ],
+          rowHeight: 30,
+          emptyMessage: 'لا توجد حركات في هذه الفترة.',
+        );
+    }
   }
 }
