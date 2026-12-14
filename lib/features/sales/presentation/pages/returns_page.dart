@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/invalidation/data_invalidation.dart';
+import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -27,6 +28,7 @@ import '../dialogs/return_print_dialog.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
 import 'sale_return_form_page.dart'; // ⬅️ المدخل الجديد
+import 'returns_desktop_view.dart';
 import '../../../../core/utils/formatters.dart';
 
 /// Returns list page.
@@ -41,6 +43,9 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   SalesFilter _filter = const SalesFilter();
+
+  /// المرتجع المفتوح في لوحة التفاصيل على الديسكتوب.
+  String? _selectedReturnId;
 
   @override
   void dispose() {
@@ -144,7 +149,12 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
     final Object? firstError =
         returnsAsync.error ?? customersAsync.error ?? salesAsync.error;
 
+    final bool isDesktopLayout =
+        ResponsiveHelper.deviceTypeOfContext(context) == DeviceType.desktop ||
+        ResponsiveHelper.deviceTypeOfContext(context) == DeviceType.wideDesktop;
+    // على الديسكتوب الجدول بيمتد على العرض كله.
     return AppShell(
+      constrainContentWidth: !isDesktopLayout,
       appBar: AppBar(
         title: const Text('المرتجعات'),
         actions: <Widget>[
@@ -199,6 +209,37 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                 .where((SaleReturn r) =>
                     _matches(r, customerNames, invoiceBySaleId))
                 .toList(growable: false);
+
+            // الديسكتوب: نفس الفلاتر والبحث، بجدول كثيف ولوحة تفاصيل جنبه.
+            if (ResponsiveHelper.deviceTypeOfContext(context) ==
+                    DeviceType.desktop ||
+                ResponsiveHelper.deviceTypeOfContext(context) ==
+                    DeviceType.wideDesktop) {
+              return ReturnsDesktopView(
+                returns: filtered,
+                allReturns: allReturns,
+                customerNames: customerNames,
+                invoiceBySaleId: invoiceBySaleId,
+                filter: _filter,
+                searchController: _searchController,
+                onSearchChanged: (String value) =>
+                    setState(() => _searchQuery = value),
+                onFilterChanged: (SalesFilter value) =>
+                    setState(() => _filter = value),
+                onOpenFilterSheet: _openFilterSheet,
+                onClearAllFilters: _clearAllFilters,
+                onRefresh: () async {
+                  ref.invalidate(returnsProvider);
+                  ref.invalidate(customersProvider);
+                  ref.invalidate(salesProvider);
+                },
+                onNewReturn: _openNewReturn,
+                onPrint: (SaleReturn r) => _printReturn(context, r),
+                selectedReturnId: _selectedReturnId,
+                onSelect: (String id) =>
+                    setState(() => _selectedReturnId = id),
+              );
+            }
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

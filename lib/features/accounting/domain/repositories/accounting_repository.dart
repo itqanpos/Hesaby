@@ -1,0 +1,90 @@
+// lib/features/accounting/domain/repositories/accounting_repository.dart
+
+import '../entities/accounting_reports.dart';
+import '../entities/gl_account.dart';
+import '../entities/journal_entry.dart';
+
+/// A failure the accounting screen can show as it is.
+class AccountingException implements Exception {
+  const AccountingException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Everything the accounting screens read and the three things they write.
+///
+/// Posting a document is not here on purpose: sales, purchases, expenses and
+/// payments post themselves from the database, so the app can never leave a
+/// document without its entry.
+abstract interface class AccountingRepository {
+  Future<List<GlAccount>> getAccounts(String companyId);
+
+  /// The latest entries of the company inside the window, newest first.
+  Future<List<JournalEntryRow>> getEntries({
+    required String companyId,
+    required DateTime from,
+    required DateTime to,
+    int limit = 300,
+  });
+
+  /// The lines of those entries, grouped by entry id.
+  Future<Map<String, List<JournalEntryLine>>> getLines({
+    required String companyId,
+    required List<String> entryIds,
+  });
+
+  Future<TrialBalance> getTrialBalance({
+    required String companyId,
+    required DateTime from,
+    required DateTime to,
+  });
+
+  Future<BalanceSheet> getBalanceSheet({
+    required String companyId,
+    required DateTime asOf,
+  });
+
+  Future<IncomeStatement> getIncomeStatement({
+    required String companyId,
+    required DateTime from,
+    required DateTime to,
+  });
+
+  /// The month the company's fiscal year starts in (1 = January).
+  Future<int> getFiscalYearStartMonth(String companyId);
+
+  Future<void> setFiscalYearStartMonth(String companyId, int month);
+
+  Future<void> createAccount({
+    required String companyId,
+    required String code,
+    required String name,
+    required GlAccountKind kind,
+    required GlNormalSide normalSide,
+    String? parentCode,
+  });
+
+  Future<void> updateAccount({
+    required String accountId,
+    required String name,
+    required bool isActive,
+  });
+
+  /// Posts a manual entry. Returns the entry id.
+  ///
+  /// [clientUuid] is generated once per save so a retry after a dropped
+  /// connection returns the same entry instead of posting twice.
+  Future<String> postManualEntry({
+    required String companyId,
+    required DateTime date,
+    required String memo,
+    required List<JournalLine> lines,
+    required String clientUuid,
+  });
+
+  /// Posts the mirror of an entry. Nothing is deleted from the journal.
+  Future<void> reverseEntry(String entryId);
+}

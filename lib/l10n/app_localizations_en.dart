@@ -583,6 +583,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get thatDidNotGoThroughTryAgain => 'That did not go through. Try again.';
   @override
+  String get theServerIsBehindTheAppTryAgain =>
+      'Could not save the change, try again. If it keeps failing, contact the administrator.';
+  @override
   String get thatInvoiceDoesNotExistOrWasDeleted => 'That invoice does not exist or was deleted.';
   @override
   String get thatInvoiceNumberIsAlreadyUsed => 'That invoice number is already used.';

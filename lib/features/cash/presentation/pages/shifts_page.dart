@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../domain/entities/cash_entities.dart';
+import '../../domain/shift_totals.dart';
 import '../providers/cash_providers.dart';
 import '../widgets/close_shift_dialog.dart';
 import 'shift_display_labels.dart';
@@ -24,8 +25,26 @@ import 'shift_display_labels.dart';
 /// what the drawer should hold, what was counted, and the difference.
 ///
 /// This is the screen the shop asked for: «كل مندوب معاه كام، وقفل إزاي».
-class ShiftsPage extends ConsumerWidget {
+class ShiftsPage extends ConsumerStatefulWidget {
   const ShiftsPage({super.key});
+
+  @override
+  ConsumerState<ShiftsPage> createState() => _ShiftsPageState();
+}
+
+class _ShiftsPageState extends ConsumerState<ShiftsPage> {
+  @override
+  void initState() {
+    super.initState();
+    // الشاشة دي بتقرر فلوس: كل فتحة بتقرا من جديد، مش تعرض نسخة من قبل
+    // آخر حركة. الوردية المفتوحة بتحسب «المتوقع» من حركاتها، فلازم الحركات
+    // تكون محدّثة.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(todayShiftsProvider);
+      ref.invalidate(shiftTransactionsProvider);
+    });
+  }
 
   /// When the reminder starts. Midnight, the moment the working day turns
   /// over, so the reminder and the refusal share one boundary: a shift from an
@@ -37,7 +56,8 @@ class ShiftsPage extends ConsumerWidget {
   static const int reminderHour = 0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  @override
+  Widget build(BuildContext context) {
     final AsyncValue<List<Shift>> shifts = ref.watch(todayShiftsProvider);
     final AsyncValue<Shift?> mine = ref.watch(activeShiftProvider);
     final List<CompanyMember> members =
@@ -152,7 +172,19 @@ class _ShiftTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final bool isMine = mine?.id == shift.id;
-    final double expected = shift.expectedClosingBalance ?? shift.float;
+
+    // وردية مفتوحة: «المتوقع» بيتحسب لحظيًا من حركاتها بنفس معادلة الإقفال،
+    // وبيتحدّث مع أي حركة أو ريفريش. قبل كده كان بيرجع للافتتاحي، فالكاشير
+    // يدخّل المعدود على رقم غلط والفرق يطلع وهمي وقت الإقفال.
+    // وردية مقفولة: الرقم المخزّن وقت الإقفال هو الحقيقة اللي اتطبع واتعتمد.
+    double expected = shift.expectedClosingBalance ?? shift.float;
+    if (shift.isOpen) {
+      final List<CashTransaction>? live =
+          ref.watch(shiftTransactionsProvider(shift.id)).valueOrNull;
+      if (live != null) {
+        expected = computeShiftTotals(live).expectedFrom(shift.openingBalance);
+      }
+    }
     final double? counted = shift.countedCash ?? shift.actualClosingBalance;
     final double? variance = shift.variance ??
         (counted == null ? null : counted - expected);

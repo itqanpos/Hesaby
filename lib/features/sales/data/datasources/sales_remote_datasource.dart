@@ -482,11 +482,19 @@ class SalesRemoteDataSource {
         if (!isMissingRpcCapability(code: error.code, message: error.message)) {
           rethrow;
         }
+        // القاعدة مش محدّثة: الدالة اللي بتاخد أرجل الدفع مش موجودة. الكتابة
+        // المنفصلة (بيعة بدون أرجل + طلب تاني للأرجل) بتسيب بيعة مدفوعة من
+        // غير أرجل لو التاني فشل، فبنرفض بدل ما نكتب نص بيعة.
         AppLogger.error(
-          'create_sale_draft does not take payment legs yet; writing them as a '
-          'separate request',
+          'create_sale_draft does not take payment legs; the database is '
+          'behind the app',
           error,
           stackTrace,
+        );
+        throw SaleException(
+          type: SalesFailureType.serverOutOfDate,
+          cause: error,
+          stackTrace: stackTrace,
         );
       }
     }
@@ -505,24 +513,6 @@ class SalesRemoteDataSource {
       notes: notes,
       legs: const <Map<String, dynamic>>[],
     );
-
-    if (legs.isNotEmpty) {
-      // Database without the atomic RPC: the legs are a second request, and a
-      // failure here leaves the sale without them — the gap the RPC removes.
-      try {
-        await insertSalePayments(
-          companyId: companyId,
-          saleId: saleId,
-          payments: payments,
-        );
-      } on Object catch (error, stackTrace) {
-        AppLogger.error(
-          'Failed to record the sale payment legs',
-          error,
-          stackTrace,
-        );
-      }
-    }
 
     return _readSale(client, saleId);
   }
@@ -658,51 +648,55 @@ class SalesRemoteDataSource {
         if (!isMissingRpcCapability(code: error.code, message: error.message)) {
           rethrow;
         }
+        // القاعدة مش محدّثة: مفيش `update_sale_draft`. الكتابة المنفصلة اللي
+        // كانت هنا (تحديث الرأس ثم حذف البنود ثم إدخالها) مش في transaction،
+        // ولو الاتصال اتقطع في النص الفاتورة تفضل بدون بنود. بنرفض بدل ما
+        // نكتب نص تعديل.
         AppLogger.error(
-          'update_sale_draft is missing; falling back to separate writes',
+          'update_sale_draft is missing; the database is behind the app',
           error,
           stackTrace,
+        );
+        throw SaleException(
+          type: SalesFailureType.serverOutOfDate,
+          cause: error,
+          stackTrace: stackTrace,
         );
       }
     }
 
-    final Map<String, dynamic> headerPayload = <String, dynamic>{
-      'branch_id': branchId,
-      'customer_id': customerId,
-      'sale_date': _formatTimestamp(saleDate),
-      'discount': discount,
-      'tax_amount': taxAmount,
-      'paid_amount': 0,
-      'invoice_number':
-          (invoiceNumber != null && invoiceNumber.trim().isNotEmpty)
-              ? invoiceNumber.trim()
-              : null,
-      'notes': (notes != null && notes.trim().isNotEmpty)
-          ? notes.trim()
-          : null,
-    };
+    // مفيش أرجل دفع: التعديل بيتكتب بنفس الـRPC الأصلي (بدون p_payments).
+    final Object? rawId = await client.rpc(
+      'update_sale_draft',
+      params: <String, dynamic>{
+        'p_sale_id': saleId,
+        'p_company_id': companyId,
+        'p_branch_id': branchId,
+        'p_customer_id': customerId,
+        'p_sale_date': _formatTimestamp(saleDate),
+        'p_discount': discount,
+        'p_tax_amount': taxAmount,
+        'p_paid_amount': paid,
+        'p_invoice_number': invoiceNumber,
+        'p_notes': notes,
+        'p_items': <Map<String, dynamic>>[
+          for (final SaleItemDraft item in items)
+            <String, dynamic>{
+              'product_id': item.productId,
+              'unit_id': item.unitId,
+              'quantity': item.quantity,
+              'unit_price': item.unitPrice,
+              if (item.notes != null && item.notes!.trim().isNotEmpty)
+                'notes': item.notes!.trim(),
+            },
+        ],
+      },
+    );
 
-    await client.from('sales').update(headerPayload).eq('id', saleId);
-
-    await client.from('sale_items').delete().eq('sale_id', saleId);
-
-    if (items.isNotEmpty) {
-      await _insertItems(
-        client: client,
-        companyId: companyId,
-        saleId: saleId,
-        items: items,
-      );
-    }
-
-    if (paid > 0) {
-      await client
-          .from('sales')
-          .update(<String, dynamic>{'paid_amount': paid})
-          .eq('id', saleId);
-    }
-
-    return _readSale(client, saleId);
+    return _readSale(
+      client,
+      rawId is String && rawId.isNotEmpty ? rawId : saleId,
+    );
   }
 
   Future<SaleModel> confirmSale(String saleId) async {
@@ -1071,30 +1065,6 @@ class SalesRemoteDataSource {
   // Internal helpers
   // ===========================================================================
 
-  static Future<void> _insertItems({
-    required SupabaseClient client,
-    required String companyId,
-    required String saleId,
-    required List<SaleItemDraft> items,
-  }) async {
-    final List<Map<String, dynamic>> payloads =
-        <Map<String, dynamic>>[
-      for (final SaleItemDraft item in items)
-        <String, dynamic>{
-          'company_id': companyId,
-          'sale_id': saleId,
-          'product_id': item.productId,
-          'unit_id': item.unitId,
-          'quantity': item.quantity,
-          'unit_price': item.unitPrice,
-          'line_total': item.quantity * item.unitPrice,
-          if (item.notes != null && item.notes!.trim().isNotEmpty)
-            'notes': item.notes!.trim(),
-        },
-    ];
-
-    await client.from('sale_items').insert(payloads);
-  }
 
   static Future<void> _insertReturnItems({
     required SupabaseClient client,

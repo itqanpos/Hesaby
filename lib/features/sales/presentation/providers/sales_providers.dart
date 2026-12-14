@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/utils/logger.dart';
+import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/sales_remote_datasource.dart';
@@ -423,6 +424,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     final Sale confirmed =
         await ref.read(salesRepositoryProvider).confirmSale(saleId);
     ref.invalidate(saleItemsProvider(saleId));
+    ref.invalidate(saleByIdProvider(saleId));
     _invalidateSaleReturns(saleId);
     // Confirming takes the stock out and moves the money; refresh both.
     DataInvalidation.afterSaleFromNotifier(ref);
@@ -444,6 +446,9 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     final Sale cancelled =
         await ref.read(salesRepositoryProvider).cancelSale(saleId);
     ref.invalidate(saleItemsProvider(saleId));
+    // بانل التفاصيل بيقرا نسخته من `saleByIdProvider`، ولو مااتنفضّتش بيفضل
+    // عارض «مؤكدة» وزرار الإلغاء بعد ما الفاتورة تبقى ملغاة في القايمة.
+    ref.invalidate(saleByIdProvider(saleId));
     _invalidateSaleReturns(saleId);
     // Cancelling a confirmed invoice puts the stock back and reverses the cash,
     // so everything that shows either has to refetch.
@@ -562,6 +567,11 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     ref.invalidate(saleReturnsProvider(saleId));
     ref.invalidate(customerStatementProvider);
     ref.invalidate(customersProvider);
+    // المرتجع بيكتب حركة مخزون عكسية، فرصيد الأصناف وحركات المخزون بيبقوا
+    // قدام المستخدم بأرقام قديمة لحد ما يتنفضّوا.
+    ref.invalidate(inventoryBalancesProvider);
+    ref.invalidate(stockMovementsProvider);
+    ref.invalidate(saleByIdProvider(saleId));
     await _reload();
     return confirmed;
   }
@@ -574,6 +584,9 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     ref.invalidate(saleReturnsProvider(saleId));
     ref.invalidate(customerStatementProvider);
     ref.invalidate(customersProvider);
+    ref.invalidate(inventoryBalancesProvider);
+    ref.invalidate(stockMovementsProvider);
+    ref.invalidate(saleByIdProvider(saleId));
     await _reload();
     return cancelled;
   }

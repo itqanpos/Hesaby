@@ -11,6 +11,12 @@ import '../../../products/domain/entities/product_unit.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../inventory/presentation/providers/inventory_providers.dart';
+import '../../domain/entities/pos_cart_line.dart';
+import '../../domain/pos_available_label.dart';
+import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -183,14 +189,42 @@ class _PosUnitSelectorSheetState
     return widget.product.sellingPrice * extra.conversionFactor;
   }
 
+  /// رصيد المنتج في فرع الجلسة الحالية، أو `null` لو مش معروف.
+  ///
+  /// `null` معناها «ما نمنعش»: الشيت مايقفلش البيعة لأن الأرصدة مش جاية.
+  Future<double?> _stockFor(String productId) async {
+    try {
+      final String? branchId = ref.read(
+        companyContextProvider.select(
+          (CompanyContextState s) => s.currentBranch?.id,
+        ),
+      );
+      if (branchId == null) return null;
+
+      final List<dynamic> balances =
+          await ref.read(inventoryBalancesProvider(branchId).future);
+      for (final dynamic b in balances) {
+        if ((b.productId as String?) != productId) continue;
+        final dynamic qty = b.quantityOnHand;
+        if (qty is num) return qty.toDouble();
+        if (qty is String) return double.tryParse(qty);
+        return null;
+      }
+      // المنتج مش في الأرصدة → صفر.
+      return 0;
+    } on Object {
+      return null;
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Submit
   // ---------------------------------------------------------------------------
 
-  void _submit({
+  Future<void> _submit({
     required List<ProductUnit> extras,
     required List<Unit> availableUnits,
-  }) {
+  }) async {
     if (_quantity <= 0) {
       return;
     }
@@ -222,7 +256,37 @@ class _PosUnitSelectorSheetState
     final ProductUnit? extra = _extraFor(unitId, extras);
     final double conversionFactor = extra?.conversionFactor ?? 1;
 
-    ref.read(posCartProvider.notifier).addLine(
+    // فحص المتاح: الشيت كان بيضيف من غير `availableStock`، فالكاشير يقدر
+    // يبيع أكتر من الموجود من مسار اختيار الوحدة (وده بقى مسار المسح كمان).
+    //
+    // المقارنة بالوحدة الأساسية: الكرتونة بـ12 قطعة، فبند بـ2 كرتونة = 24
+    // قطعة مش 2. وبنحسب كمان السطر الموجود في السلة لنفس الوحدة.
+    final double? available = await _stockFor(widget.product.id);
+    if (!mounted) return;
+    if (available != null) {
+      final PosCartLine? existing = findExistingCartLine(
+        ref.read(posCartProvider),
+        widget.product.id,
+        unitId,
+      );
+      final double neededBase =
+          (_quantity + (existing?.quantity ?? 0)) * conversionFactor;
+      if (neededBase > available) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              available <= 0
+                  ? 'مفيش رصيد من «${widget.product.name}» في الفرع ده.'
+                  : 'المتاح من «${widget.product.name}» '
+                      '${availableLabel(available: available, conversionFactor: conversionFactor, unitName: selectedUnit.name)} بس.',
+            ),
+          ),
+        );
+        return;
+      }
+    }
+
+    final bool added = ref.read(posCartProvider.notifier).addLine(
           productId: widget.product.id,
           productName: widget.product.name,
           unitId: unitId,
@@ -232,7 +296,11 @@ class _PosUnitSelectorSheetState
           unitPrice: _unitPrice,
           minSellingPrice: minPrice,
           maxSellingPrice: maxPrice,
+          // الفحص فوق بيتم بالوحدة الأساسية، فالـnotifier مايقارنش تاني
+          // بكمية بالوحدة المختارة.
+          availableStock: null,
         );
+    if (!added) return;
 
     Navigator.of(context).pop(true);
   }
@@ -463,7 +531,7 @@ class _PosUnitSelectorSheetState
                               vertical: 14,
                               horizontal: 12,
                             ),
-                            suffixText: '${AppFormatters.currencySymbol}',
+                            suffixText: AppFormatters.currencySymbol,
                             errorText: priceValid
                                 ? null
                                 : L10n.current.thePriceIsOutOfTheAllowedRange,

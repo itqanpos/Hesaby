@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/entities/pos_cart_line.dart';
+import '../../domain/pos_available_label.dart';
 import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
@@ -216,10 +217,19 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     final bool accepted = widget.onSetQuantity(parsed);
     if (!accepted) {
       final double? available = widget.line.availableStock;
+      // المتاح بالوحدة الأساسية، والسطر ممكن يكون بالكرتونة — الرقم الخام
+      // لوحده بيقرأ غلط، فبنقول المتاح بالوحدة اللي قدام الكاشير كمان.
+      final String? availableText = available == null
+          ? null
+          : availableLabel(
+              available: available,
+              conversionFactor: widget.line.conversionFactor,
+              unitName: widget.line.unitName,
+            );
       if (mounted) {
         setState(() {
-          _quantityError = available != null
-              ? L10n.current.available(_formatQuantity(available))
+          _quantityError = availableText != null
+              ? L10n.current.available(availableText)
               : L10n.current.quantityRejected;
         });
 
@@ -228,8 +238,8 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
           ..showSnackBar(
             SnackBar(
               content: Text(
-                available != null
-                    ? L10n.current.onlyIsAvailable(_formatQuantity(available))
+                availableText != null
+                    ? L10n.current.onlyIsAvailable(availableText)
                     : L10n.current.thatQuantityIsNotAvailable,
               ),
               backgroundColor: Theme.of(context).colorScheme.error,
@@ -360,6 +370,24 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
 
   @override
   Widget build(BuildContext context) {
+    // اختصارات الديسكتوب: F4 بيودّي على كمية أول سطر، وF6 على سعره.
+    ref.listen<String?>(posQuantityFocusProvider, (String? previous, String? next) {
+      if (next != null && next == widget.line.key) {
+        _focusQuantitySelectAll();
+        ref.read(posQuantityFocusProvider.notifier).state = null;
+      }
+    });
+    ref.listen<String?>(posPriceFocusProvider, (String? previous, String? next) {
+      if (next != null && next == widget.line.key) {
+        _priceFocus.requestFocus();
+        _priceController.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _priceController.text.length,
+        );
+        ref.read(posPriceFocusProvider.notifier).state = null;
+      }
+    });
+
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final PosCartLine line = widget.line;

@@ -21,6 +21,7 @@ import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../domain/entities/cash_entities.dart';
+import '../../domain/shift_totals.dart';
 import '../providers/cash_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
@@ -249,43 +250,12 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
         data: (shift) {
           final transactions = txAsync.valueOrNull ?? [];
           
-          double totalOut = 0;
-          double cashIn = 0; // ✅ Added
-          double cardIn = 0; // ✅ Added
-          // الدرج بيتحاسب على النقد بس: حركة بطاقة أو محفظة مش بتزوّد أو
-          // تنقص الكاش اللي الكاشير بيعدّه، وكانت بتعمل عجز وهمي.
-          for (final tx in transactions) {
-            // The opening float already sits inside the shift through
-            // opening_float and its own shift_opening movement; counting that
-            // movement here as well would double it.
-            if (tx.sourceType == 'shift_opening') {
-              continue;
-            }
-            final bool isCash = tx.accountType == CashAccountType.cash;
-            if (tx.direction == CashDirection.inFlow) {
-              if (isCash) {
-                cashIn += tx.amount;
-              } else if (tx.accountType == CashAccountType.card) {
-                cardIn += tx.amount;
-              }
-            } else if (isCash) {
-              totalOut += tx.amount;
-            }
-          }
-          // المرتجعات والإلغاءات = الحركات اللي هي عكس حركة (reversal) أو
-          // مصدرها مرتجع. بتتخصم من صافي النقدي عشان الرقم يطابق الخزنة.
-          double returnsOut = 0;
-          for (final tx in transactions) {
-            final bool isReversal = (tx.notes?.trim() ?? '').startsWith('عكس الحركة');
-            if (tx.direction == CashDirection.outFlow &&
-                (isReversal || tx.sourceType == 'sale_return')) {
-              returnsOut += tx.amount;
-            }
-          }
-          // صافي النقدي = كل حركات الدرج بإشاراتها. كان بيحسب الوارد ناقص
-          // المرتجعات بس، فأي صادر (دفعة مورد، مصروف، حركة يدوية) كان بيختفي
-          // من الصافي ويطلع صفر على وردية فيها صادر.
-          final double netCash = cashIn - totalOut;
+          // معادلة واحدة للتطبيق كله (نفس اللي قايمة الورديات بتستخدمه).
+          final ShiftTotals totals = computeShiftTotals(transactions);
+          final double cashIn = totals.cashIn;
+          final double cardIn = totals.cardIn;
+          final double returnsOut = totals.returnsOut;
+          final double netCash = totals.netCash;
 
           // المتوقع = الافتتاحي + الصافي. الافتتاحي إقرار، مش حركة.
           final double liveExpected = shift.openingBalance + netCash;

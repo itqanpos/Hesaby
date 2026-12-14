@@ -128,8 +128,13 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     _totals = ref.read(posTotalsProvider);
 
     // ✅ الحقل بيبدأ فاضي — الكاشير بيكتب المبلغ بنفسه بعد ما يشوف الأرصدة.
+    // الكاشير بيختار طريقة الدفع من لوحة السلة على الديسكتوب، والنافذة تبدأ
+    // عليها؛ لو مفيش اختيار تفضل نقدي زي الأول.
     _payments = <PosPaymentEntry>[
-      PosPaymentEntry(method: PosPaymentMethod.cash, amount: 0),
+      PosPaymentEntry(
+        method: ref.read(posPreferredPaymentMethodProvider),
+        amount: 0,
+      ),
     ];
   }
 
@@ -1178,5 +1183,7 @@ String posFailureMessageFor(SalesFailureType type) => switch (type) {
         L10n.current.saleRecordedButTheDataCouldNotBeRefreshedDoNotSe,
       SalesFailureType.invalidResponse =>
         L10n.current.couldNotReadTheDataTryAgain,
+      SalesFailureType.serverOutOfDate =>
+        L10n.current.theServerIsBehindTheAppTryAgain,
       SalesFailureType.unknown => L10n.current.theSaleDidNotGoThroughTryAgain,
     };
