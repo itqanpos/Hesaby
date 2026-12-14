@@ -165,26 +165,6 @@ class CustodyRepository {
     return res as Map<String, dynamic>;
   }
 
-  /// إنشاء طلب توريد. [salesRepId] فاضي = الطلب لصاحب الجلسة (نفس مسار
-  /// تطبيق المندوب)؛ موجود = المالك/المدير بيعمل طلب لمندوب معيّن.
-  Future<String> createStockRequest({
-    required String companyId,
-    required List<Map<String, dynamic>> items,
-    String? salesRepId,
-  }) async {
-    final dynamic res = await _supabase.rpc(
-      'create_stock_request',
-      params: <String, dynamic>{
-        'p_company_id': companyId,
-        'p_items': items,
-        'p_sales_rep_id': salesRepId,
-      },
-    );
-    final Map<String, dynamic> map =
-        (res as Map<dynamic, dynamic>).cast<String, dynamic>();
-    return (map['request_id'] as String?) ?? '';
-  }
-
   Future<List<StockRequest>> adminListStockRequests(
       String companyId) async {
     final dynamic res = await _supabase.rpc(
