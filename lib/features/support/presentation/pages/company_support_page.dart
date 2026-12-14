@@ -224,7 +224,7 @@ class _CompanyTicketDetailPageState extends ConsumerState<_CompanyTicketDetailPa
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Scaffold(
+    return AppShell(
       appBar: AppBar(title: Text(widget.ticket.subject)),
       body: Column(
         children: <Widget>[
