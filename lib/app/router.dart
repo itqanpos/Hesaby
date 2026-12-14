@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/app_config/app_config_provider.dart';
 import '../core/telemetry/telemetry.dart';
 import '../features/auth/presentation/pages/create_company_page.dart';
+import '../features/auth/presentation/pages/demo_entry_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/signup_page.dart';
 import '../features/auth/presentation/providers/auth_provider.dart';
@@ -87,6 +88,10 @@ abstract final class AppRouter {
 
   static const String signupPath = '/signup';
   static const String signupName = 'signup';
+
+  /// لينك الديمو: بيدخل على محل تجريبي جاهز من غير تسجيل.
+  static const String demoPath = '/demo';
+  static const String demoName = 'demo';
 
   static const String loadingPath = '/loading';
   static const String loadingName = 'loading';
@@ -307,8 +312,11 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       if (auth.isUnauthenticated) {
-        // ✅ الإصلاح: السماح بالوصول لصفحة الدخول وصفحة التسجيل معاً
-        if (location == AppRouter.loginPath || location == AppRouter.signupPath) {
+        // ✅ الإصلاح: السماح بالوصول لصفحة الدخول وصفحة التسجيل معاً،
+        // ولينك الديمو كمان — الزائر مش داخل بأي حساب أصلًا.
+        if (location == AppRouter.loginPath ||
+            location == AppRouter.signupPath ||
+            location == AppRouter.demoPath) {
           return null;
         }
         return AppRouter.loginPath;
@@ -356,6 +364,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.signupName,
         builder: (BuildContext context, GoRouterState state) =>
             const SignUpPage(),
+      ),
+      GoRoute(
+        path: AppRouter.demoPath,
+        name: AppRouter.demoName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const DemoEntryPage(),
       ),
       GoRoute(
         path: AppRouter.loadingPath,
