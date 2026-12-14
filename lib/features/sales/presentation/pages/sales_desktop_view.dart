@@ -14,6 +14,7 @@ import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
 import '../seller_names.dart';
 import 'sale_detail_page.dart';
+import '../widgets/cancelled_by_row.dart';
 
 class SalesDesktopView extends StatelessWidget {
   const SalesDesktopView({
@@ -416,7 +417,7 @@ class _SalesTable extends StatelessWidget {
             DesktopColumn('الدفع', width: 84),
             DesktopColumn('الإجمالي', width: 80, align: TextAlign.end),
             DesktopColumn('المتبقي', width: 62, align: TextAlign.end),
-            DesktopColumn('الحالة', width: 66),
+            DesktopColumn('الحالة', width: 104),
           ],
         ),
         Expanded(
@@ -435,6 +436,14 @@ class _SalesTable extends StatelessWidget {
                       names: sellerNames,
                       currentUserId: currentUserId,
                     );
+                    final String? canceller =
+                        sale.isCancelled && sale.cancelledBy != null
+                            ? saleSellerLabel(
+                                createdBy: sale.cancelledBy,
+                                names: sellerNames,
+                                currentUserId: currentUserId,
+                              )
+                            : null;
                     final double remaining = (sale.total - sale.paidAmount).clamp(0, double.infinity);
                     return DesktopTableRow(
                       selected: sale.id == selectedSaleId,
@@ -496,7 +505,24 @@ class _SalesTable extends StatelessWidget {
                           width: 62,
                           align: TextAlign.end,
                         ),
-                        DeskCell(_statusBadge(sale), width: 66),
+                        // الملغاة بتبان معاها مين لغاها، جنب الشارة نفسها.
+                        DeskCell(
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              _statusBadge(sale),
+                              if (canceller != null)
+                                CancelledByRow(
+                                  label: canceller,
+                                  compact: true,
+                                  textColor: scheme.error,
+                                ),
+                            ],
+                          ),
+                          width: 104,
+                        ),
                       ],
                     );
                   },

@@ -24,12 +24,15 @@ import '../../domain/entities/return_receipt.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../dialogs/return_print_dialog.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
 import 'sale_return_form_page.dart'; // ⬅️ المدخل الجديد
+import '../seller_names.dart';
 import 'returns_desktop_view.dart';
 import '../../../../core/utils/formatters.dart';
+import '../widgets/cancelled_by_row.dart';
 
 /// Returns list page.
 class ReturnsPage extends ConsumerStatefulWidget {
@@ -976,6 +979,10 @@ class _ReturnDetailSheet extends ConsumerWidget {
     final List<Product> products =
         ref.watch(productsProvider).value ?? const <Product>[];
     final List<Unit> units = ref.watch(unitsProvider).value ?? const <Unit>[];
+    final Map<String, String> sellerNames = ref.watch(saleSellerNamesProvider);
+    final String? currentUserId = ref.watch(
+      authProvider.select((AuthState state) => state.session?.userId),
+    );
 
     final Map<String, String> productNames = <String, String>{
       for (final Product p in products) p.id: p.name,
@@ -1038,6 +1045,18 @@ class _ReturnDetailSheet extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      if (saleReturn.isCancelled &&
+                          saleReturn.cancelledBy != null) ...<Widget>[
+                        const SizedBox(height: 6),
+                        CancelledByRow(
+                          label: saleSellerLabel(
+                            createdBy: saleReturn.cancelledBy,
+                            names: sellerNames,
+                            currentUserId: currentUserId,
+                          ),
+                          at: saleReturn.cancelledAt,
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       const Divider(height: 1),
                       const SizedBox(height: 12),

@@ -30,6 +30,7 @@ import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../widgets/sales_kpi_row.dart';
 import 'sales_desktop_view.dart';
+import '../widgets/cancelled_by_row.dart';
 
 /// Sales list page.
 class SalesPage extends ConsumerStatefulWidget {
@@ -550,6 +551,14 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                               names: sellerNames,
                               currentUserId: currentUserId,
                             ),
+                            cancellerLabel:
+                                sale.isCancelled && sale.cancelledBy != null
+                                    ? saleSellerLabel(
+                                        createdBy: sale.cancelledBy,
+                                        names: sellerNames,
+                                        currentUserId: currentUserId,
+                                      )
+                                    : null,
                             isPrinting: _printingIds.contains(sale.id),
                             isSharing: _sharingIds.contains(sale.id),
                             onTap: () => _openDetail(context, sale),
@@ -792,6 +801,7 @@ class _SaleCard extends StatelessWidget {
     required this.sale,
     required this.customerName,
     required this.sellerLabel,
+    this.cancellerLabel,
     required this.isPrinting,
     required this.isSharing,
     required this.onTap,
@@ -804,6 +814,10 @@ class _SaleCard extends StatelessWidget {
 
   /// Who sold the invoice, already resolved to a readable name.
   final String sellerLabel;
+
+  /// Who cancelled the invoice, already resolved to a readable name. Null on
+  /// an invoice that is not cancelled.
+  final String? cancellerLabel;
   final bool isPrinting;
   final bool isSharing;
   final VoidCallback onTap;
@@ -907,6 +921,13 @@ class _SaleCard extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (cancellerLabel != null) ...<Widget>[
+                          const SizedBox(height: 2),
+                          CancelledByRow(
+                            label: cancellerLabel!,
+                            compact: true,
+                          ),
+                        ],
                         const SizedBox(height: 4),
                         // A Wrap, not a Row: at 360 the payment badge used to
                         // overflow the card and get clipped to «ير مدفوعة».
