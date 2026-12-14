@@ -2,7 +2,10 @@
 //   flutter test --update-goldens test/manual/new_stock_request_manual.dart
 // بيرندر شاشة «طلب توريد جديد» بحالتين على 390×844.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -75,8 +78,30 @@ class _FakeSource implements StockRequestSource {
       'req-1';
 }
 
+Future<void> _loadCairo() async {
+  final FontLoader loader = FontLoader('Cairo');
+  for (final String path in <String>[
+    'assets/fonts/Cairo-Regular.ttf',
+    'assets/fonts/Cairo-Bold.ttf',
+  ]) {
+    final ByteData data = await rootBundle.load(path);
+    loader.addFont(Future<ByteData>.value(data));
+  }
+  await loader.load();
+
+  // أيقونات Material مش موجودة في بيئة الاختبار، فبتطلع مربعات فاضية.
+  final FontLoader icons = FontLoader('MaterialIcons');
+  icons.addFont(Future<ByteData>.value(
+    await File(
+      '/home/sandbox/flutter-sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    ).readAsBytes().then(ByteData.sublistView),
+  ));
+  await icons.load();
+}
+
 void main() {
   testWidgets('render new stock request page', (WidgetTester tester) async {
+    await _loadCairo();
     // AppShell بيقرا حالة الاتصال؛ القناة دي مش موجودة في بيئة الاختبار.
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('dev.fluttercommunity.plus/connectivity_status'),
@@ -93,6 +118,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          theme: ThemeData(fontFamily: 'Cairo'),
           locale: const Locale('ar', 'EG'),
           supportedLocales: const <Locale>[Locale('ar', 'EG')],
           localizationsDelegates: const <LocalizationsDelegate<dynamic>>[

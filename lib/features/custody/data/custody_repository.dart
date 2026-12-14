@@ -323,6 +323,12 @@ String translateCustodyError(Object error) {
   if (msg.contains('shift_previous_day_open')) {
     return 'فيه وردية مفتوحة من يوم سابق. اقفلها أولاً ثم أعد العملية.';
   }
+  // تريجر block_duplicate_stock_request بيرفض نفس المندوب بنفس البنود
+  // وهو لسه pending (كود 23505).
+  if (msg.contains('duplicate of stock request')) {
+    return 'فيه طلب توريد مفتوح لنفس المندوب بنفس الأصناف — '
+        'استنى الموافقة عليه أو عدّل الكميات.';
+  }
   // رسايل إنشاء الطلب بالنيابة (مايغريشن 100).
   if (msg.contains('Not allowed to create a stock request for another rep')) {
     return 'مالكش صلاحية تعمل طلب لمندوب تاني.';
