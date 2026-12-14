@@ -50,6 +50,10 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   /// الفاتورة المفتوحة في لوحة التفاصيل على الديسكتوب.
   String? _selectedSaleId;
 
+  /// المسودات صفوف حقيقية في القاعدة، وكانت بتتشال من القايمة فالحفظ يبان
+  /// كأنه فشل. بتظهر بشارة «مسودة»، والمستخدم يقدر يخفيها.
+  bool _hideDrafts = false;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -103,10 +107,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 
   bool _matches(Sale sale, Map<String, String> customerNames) {
-    if (sale.isDraft) {
-      return false;
-    }
-
+    // المسودات مش بتتشال هنا: البوابة الوحيدة هي شيب «إخفاء المسودات».
+    // الاستبعاد المزدوج (هنا + في القايمة) هو اللي خلّى «حفظ كمسودة» يبان
+    // كأنه فشل رغم إن الصف بيتكتب.
     if (_filter.status != null && sale.status != _filter.status) {
       return false;
     }
@@ -265,7 +268,12 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     final bool anyLoading = salesAsync.isLoading || customersAsync.isLoading;
     final Object? firstError = salesAsync.error ?? customersAsync.error;
 
+    final bool isDesktopLayout =
+        ResponsiveHelper.deviceTypeOfContext(context) == DeviceType.desktop ||
+        ResponsiveHelper.deviceTypeOfContext(context) == DeviceType.wideDesktop;
+    // على الديسكتوب الجدول بيمتد على العرض كله.
     return AppShell(
+      constrainContentWidth: !isDesktopLayout,
       appBar: AppBar(
         title: const Text('فواتير البيع'),
         actions: <Widget>[
@@ -308,8 +316,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           final List<Customer> customers =
               customersAsync.value ?? const <Customer>[];
 
-          final List<Sale> realSales =
-              allSales.where((Sale s) => !s.isDraft).toList(growable: false);
+          final List<Sale> realSales = _hideDrafts
+              ? allSales.where((Sale s) => !s.isDraft).toList(growable: false)
+              : allSales;
 
           final Map<String, String> customerNames = <String, String>{
             for (final Customer c in customers) c.id: c.name,
@@ -450,6 +459,13 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                         onChanged: (String v) =>
                             setState(() => _searchQuery = v),
                       ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilterChip(
+                      label: const Text('إخفاء المسودات'),
+                      selected: _hideDrafts,
+                      onSelected: (bool value) =>
+                          setState(() => _hideDrafts = value),
                     ),
                     const SizedBox(width: 8),
                     _FilterButton(
@@ -1104,6 +1120,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
+      SalesFailureType.serverOutOfDate =>
+        'تعذّر حفظ التعديل، جرّب تاني. لو اتكرر كلّم المسؤول.',
       SalesFailureType.unknown =>
         'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.',
     };

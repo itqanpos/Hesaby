@@ -72,9 +72,14 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
-    final double threshold =
-        _scrollController.position.maxScrollExtent * 0.85;
-    if (_scrollController.position.pixels >= threshold) {
+    // `position` بيبقى موجود قبل أول layout (بعد ما الـcontroller يتمسّك
+    // بالـScrollable)، وقراءة أبعاد قبل ما الـRenderBox يتعملها layout بترمي
+    // «Bad state: RenderBox was not laid out» — وده كان بيتكرر على الويب مع
+    // كل rebuild للقائمة.
+    final ScrollPosition position = _scrollController.position;
+    if (!position.hasContentDimensions || !position.hasPixels) return;
+    final double threshold = position.maxScrollExtent * 0.85;
+    if (position.pixels >= threshold) {
       unawaited(ref.read(pagedProductsProvider.notifier).loadMore());
     }
   }
@@ -92,10 +97,18 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     });
   }
 
+  /// الرجوع لأول القائمة بعد البحث/الفلاتر.
+  ///
+  /// بيتأجل لآخر الـframe: لحظة تغيير الفلاتر القائمة ممكن تكون بتتبني من
+  /// جديد (أو اتستبدلت بواجهة «مفيش نتائج»)، و`jumpTo` على scrollable لسه
+  /// ماتعملّهاش layout بيرمي «Bad state: RenderBox was not laid out».
   void _jumpToTop() {
-    if (_scrollController.hasClients) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final ScrollPosition position = _scrollController.position;
+      if (!position.hasContentDimensions || !position.hasPixels) return;
       _scrollController.jumpTo(0);
-    }
+    });
   }
 
   void _clearAllFilters() {

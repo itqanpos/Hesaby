@@ -42,7 +42,11 @@ class PosCartNotifier extends Notifier<PosCart> {
       }
 
       final double mergedQuantity = line.quantity + quantity;
-      if (availableStock != null && mergedQuantity > availableStock) {
+      // المقارنة بالوحدة الأساسية: الكمية في السطر بالوحدة المختارة
+      // (كرتونة مثلاً)، والمتاح محفوظ بالوحدة الأساسية (قطعة). من غير ضرب
+      // معامل التحويل، 3 كراتين (36 قطعة) بتعدّي على متاح 30.
+      if (availableStock != null &&
+          baseQuantity(mergedQuantity, conversionFactor) > availableStock) {
         return false;
       }
 
@@ -67,7 +71,8 @@ class PosCartNotifier extends Notifier<PosCart> {
     }
 
     if (!merged) {
-      if (availableStock != null && quantity > availableStock) {
+      if (availableStock != null &&
+          baseQuantity(quantity, conversionFactor) > availableStock) {
         return false;
       }
       next.add(
@@ -104,7 +109,9 @@ class PosCartNotifier extends Notifier<PosCart> {
       }
       final double candidate = line.quantity + 1;
       final double? available = line.availableStock;
-      if (available != null && candidate > available) {
+      // بالوحدة الأساسية: candidate بالوحدة المختارة.
+      if (available != null &&
+          baseQuantity(candidate, line.conversionFactor) > available) {
         return line;
       }
       applied = true;
@@ -156,7 +163,9 @@ class PosCartNotifier extends Notifier<PosCart> {
         continue;
       }
       final double? available = line.availableStock;
-      if (available != null && quantity > available) {
+      // بالوحدة الأساسية: quantity بالوحدة المختارة.
+      if (available != null &&
+          baseQuantity(quantity, line.conversionFactor) > available) {
         rejected = true;
         next.add(line);
         continue;

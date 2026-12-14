@@ -112,7 +112,9 @@ class PosCartLine extends Equatable {
     if (available == null) {
       return true;
     }
-    return quantity < available;
+    // `availableStock` بالوحدة الأساسية (قطعة)، والكمية بالوحدة المختارة
+    // (كرتونة) — لازم التحويل قبل المقارنة، وإلا 2 كرتونة تبان أقل من 30.
+    return baseQuantity(quantity, conversionFactor) < available;
   }
 
   // ---------------------------------------------------------------------------
@@ -174,4 +176,14 @@ class PosCartLine extends Equatable {
   String toString() =>
       'PosCartLine(productId: $productId, unitId: $unitId, '
       'quantity: $quantity, unitPrice: $unitPrice)';
+}
+
+/// الكمية بالوحدة الأساسية.
+///
+/// كل مقارنة مخزون لازم تعدّي من هنا: `availableStock` محفوظ بالوحدة
+/// الأساسية، وأي كمية على سطر بتتقاس بوحدة السطر. الكرتونة بمعامل 12 تعني
+/// 2 كرتونة = 24 قطعة، مش 2.
+double baseQuantity(double quantity, double conversionFactor) {
+  final double factor = conversionFactor <= 0 ? 1 : conversionFactor;
+  return quantity * factor;
 }

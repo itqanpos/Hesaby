@@ -14,7 +14,7 @@ import '../../domain/entities/custody_dashboard.dart';
 import '../providers/custody_providers.dart';
 import '../widgets/custody_ledger_list.dart';
 import '../widgets/custody_transfer_dialog.dart';
-import '../widgets/custody_transfer_stock_dialog.dart';
+import 'custody_delivery_page.dart';
 import 'admin_rep_reports_page.dart'; // ⬅️ جديد
 import 'custody_requests_page.dart';    // ⬅️ موجود
 
@@ -567,6 +567,7 @@ class _RepCard extends ConsumerWidget {
     String dir,
   ) async {
     String? src;
+    String srcName = 'مخزن المندوب';
     final String? companyId =
         ref.read(companyContextProvider).currentCompany?.id;
     if (companyId == null) return;
@@ -577,6 +578,7 @@ class _RepCard extends ConsumerWidget {
       for (final Map<String, dynamic> w in whs) {
         if (w['kind'] == 'main') {
           src = w['id'] as String;
+          srcName = (w['name'] as String?) ?? srcName;
           break;
         }
       }
@@ -585,13 +587,17 @@ class _RepCard extends ConsumerWidget {
     }
     if (src == null || !context.mounted) return;
 
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => CustodyTransferStockDialog(
-        repId: rep.salesRepId,
-        repName: rep.fullName,
-        direction: dir,
-        sourceWarehouseId: src!,
+    // صفحة كاملة بدل الديالوج: المدير بيختار أصناف وكميات وبيشوف المتاح
+    // جنب كل صنف، والديالوج كان بيحشر ده في 450 بكسل.
+    final bool? ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => CustodyDeliveryPage(
+          repId: rep.salesRepId,
+          repName: rep.fullName,
+          direction: dir,
+          sourceWarehouseId: src!,
+          sourceWarehouseName: srcName,
+        ),
       ),
     );
     if (ok == true && context.mounted) {

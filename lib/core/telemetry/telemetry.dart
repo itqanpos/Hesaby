@@ -92,6 +92,19 @@ abstract final class Telemetry {
     }
   }
 
+  /// نسخة التطبيق، بمحاولة تانية لو `warmUp` ما جابهاش.
+  static Future<String?> _resolvedVersion() async {
+    if (_appVersion != null) return _appVersion;
+    try {
+      _appVersion = (await PackageInfo.fromPlatform()
+              .timeout(const Duration(seconds: 3)))
+          .version;
+    } on Object {
+      // على الويب أو في الاختبارات ممكن ما يجاوبش؛ مش مشكلة.
+    }
+    return _appVersion;
+  }
+
   static SupabaseClient? get _client {
     if (_clientOverride != null) return _clientOverride;
     try {
@@ -125,7 +138,12 @@ abstract final class Telemetry {
         _clip(messageOverride ?? error.toString(), _maxMessageChars);
     final String stackText = stack == null ? '' : _clipStack(stack.toString());
     final String errorKind = kind ?? error.runtimeType.toString();
-    final String fingerprint = fingerprintOf(errorKind, message, stackText);
+    final String fingerprint = fingerprintOf(
+      errorKind,
+      message,
+      stackText,
+      screen: screenOverride ?? _screen,
+    );
     if (!_sentFingerprints.add(fingerprint)) return;
     _errorsSent++;
 
@@ -240,6 +258,10 @@ abstract final class Telemetry {
     return message
         .replaceAll(RegExp(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
             r'[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'), '<uuid>')
+        // أسماء مضغوطة في بناء الويب: minified:awf#3d4a1 — الاسم والهاش
+        // بيتغيّروا مع كل بناء، فكانوا بيقسّموا نفس الخطأ لمجموعات مختلفة.
+        .replaceAll(RegExp(r'minified:[A-Za-z0-9_$]+(#[0-9a-z]+)?'), '<minified>')
+        .replaceAll(RegExp(r'#[0-9a-z]{4,}'), '<hash>')
         .replaceAll(RegExp(r'0x[0-9a-fA-F]+'), '<hex>')
         .replaceAll(RegExp(r'\b\d+(\.\d+)?\b'), '<n>')
         .replaceAll(RegExp(r'\s+'), ' ')
@@ -310,9 +332,16 @@ abstract final class Telemetry {
   /// في JS مفيش فيه تجاوز 64-bit. عشان النتيجة تبقى واحدة على الموبايل
   /// والويب، الضرب بيتم على نصفين 16-bit: كل ناتج وسيط أصغر من 2^53، فالـ
   /// double في JS بيمثله بالظبط، والـ& 0xFFFFFFFF بيقفل على 32-bit.
-  static String fingerprintOf(String kind, String message, String stack) {
+  static String fingerprintOf(
+    String kind,
+    String message,
+    String stack, {
+    String? screen,
+  }) {
     final String firstFrame = _firstFrame(stack);
-    final String basis = '$kind|${normalizeMessage(message)}|$firstFrame';
+    final String where = (screen == null || screen.isEmpty) ? '' : '|$screen';
+    final String basis =
+        '$kind|${normalizeMessage(message)}|$firstFrame$where';
     return _fnv1a32(basis, 0x811c9dc5) + _fnv1a32(basis, 0x01000193);
   }
 
@@ -340,6 +369,13 @@ abstract final class Telemetry {
   /// إرسال واحد، بلا إعادة محاولة، وبلا ما يوقف أي حاجة.
   static Future<void> _send(String fn, Map<String, dynamic> params) async {
     try {
+      // الإقلاع بيحاول يجيب النسخة مرة واحدة، وعلى الويب `PackageInfo` ممكن
+      // يفشل وقتها فتفضل null للأبد. بنحاول تاني هنا قبل الإرسال عشان كل
+      // حدث يبقى معاه نسخة التطبيق اللي حصل فيها.
+      if (params.containsKey('p_app_version') &&
+          params['p_app_version'] == null) {
+        params['p_app_version'] = await _resolvedVersion();
+      }
       await _client
           ?.rpc<void>(fn, params: params)
           .timeout(const Duration(seconds: 8));

@@ -25,6 +25,20 @@
 
   <title>Hesabi</title>
 
+  <!--
+    لينك الديمو: hesaby.pages.dev/demo
+    التطبيق بيقرا المسار من الهاش، فبنحوّل /demo لـ #/demo قبل ما Flutter
+    يقوم، عشان اللينك القصير يشتغل زي ما هو من غير ما حد يحتاج يعرف الهاش.
+  -->
+  <script>
+    (function () {
+      var path = window.location.pathname;
+      if (!window.location.hash && /\/demo\/?$/.test(path)) {
+        window.location.replace(path.replace(/\/demo\/?$/, '/') + '#/demo');
+      }
+    })();
+  </script>
+
   <style>
     body {
       background-color: #F5F7F7;

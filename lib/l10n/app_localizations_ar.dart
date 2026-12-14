@@ -582,6 +582,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get thatDidNotGoThroughTryAgain => 'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.';
   @override
+  String get theServerIsBehindTheAppTryAgain =>
+      'تعذّر حفظ التعديل، جرّب تاني. لو اتكرر كلّم المسؤول.';
+  @override
   String get thatInvoiceDoesNotExistOrWasDeleted => 'الفاتورة المطلوبة غير موجودة أو تم حذفها.';
   @override
   String get thatInvoiceNumberIsAlreadyUsed => 'رقم الفاتورة مستخدم بالفعل.';

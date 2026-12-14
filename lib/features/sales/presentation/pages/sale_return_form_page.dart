@@ -12,6 +12,7 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../widgets/standalone_return_hint.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -463,6 +464,8 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                         : (String? v) =>
                             setState(() => _selectedCustomerId = v),
                   ),
+                  const SizedBox(height: 8),
+                  const StandaloneReturnHint(),
                   const SizedBox(height: 8),
 
                   DropdownButtonFormField<String>(
