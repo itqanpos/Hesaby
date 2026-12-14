@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/printing/pdf_shared_components.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/domain/entities/print_style_settings.dart';
@@ -20,6 +21,9 @@ import '../../domain/entities/report_document.dart';
 /// * `ReceiptPaperSize.a4` — Full detailed report (multi-page).
 /// * `ReceiptPaperSize.mm80` / `mm58` — Thermal summary (KPIs + Lines).
 abstract final class PdfReportBuilder {
+  /// النسخة الحرارية بتطبع الملخص (KPIs والسطور) من غير جداول التفصيل.
+  static const bool _thermalSummarisesOnly = true;
+
   static Future<Uint8List> build({
     required ReportDocument document,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
@@ -45,7 +49,10 @@ abstract final class PdfReportBuilder {
       int otherLines = 0;
       int sectionTitles = 0;
       for (final ReportSection section in document.sections) {
-        tableRows += section.table?.rows.length ?? 0;
+        // الجداول مش بتتطبع في النسخة الحرارية، فما تحسبش مساحتها.
+        if (!_thermalSummarisesOnly) {
+          tableRows += section.table?.rows.length ?? 0;
+        }
         otherLines += (section.lines?.length ?? 0) + (section.kpis?.length ?? 0);
         if (section.title != null) sectionTitles += 1;
       }
@@ -95,8 +102,10 @@ abstract final class PdfReportBuilder {
                   titleFontSize: 16,
                 )
               : PdfSharedHeader.build(
+                  // العنوان بييجي في بلوك العنوان تحت (مع الفترة والتاريخ)،
+                  // فمنكررهوش هنا. كان بيطلع مرتين ورا بعض: «تقرير» +
+                  // «تقييم المخزون» في الهيدر، وبعدها «تقييم المخزون» تاني.
                   title: 'تقرير',
-                  subtitle: document.title,
                   companyName: document.companyName,
                   branchName: document.branchName,
                   style: style,
@@ -175,7 +184,8 @@ abstract final class PdfReportBuilder {
               ),
               pw.Text(
                 PdfSharedFormat.norm(
-                  'تاريخ الإصدار: ${PdfSharedFormat.date(document.generatedAt)}',
+                  // تنسيق واحد مع التطبيق: 2026/12/14 مش 14-12-2026.
+                  'تاريخ الإصدار: ${AppFormatters.date(document.generatedAt)}',
                 ),
                 style: pw.TextStyle(
                   fontSize: PdfSharedStyle.size(style, 9),
@@ -581,10 +591,11 @@ abstract final class PdfReportBuilder {
           pw.Divider(thickness: 0.5),
           _thermRow('الفترة', document.periodLabel ?? 'الكل', style),
           _thermRow(
-              'التاريخ', PdfSharedFormat.date(document.generatedAt), style),
+              'التاريخ', AppFormatters.date(document.generatedAt), style),
         ],
         pw.Divider(thickness: 0.5),
-        for (final ReportSection section in document.sections) ...<pw.Widget>[
+        for (final ReportSection section in document.sections)
+          if (_thermalHasContent(section)) ...<pw.Widget>[
           if (section.title != null) ...<pw.Widget>[
             pw.SizedBox(height: 4),
             pw.Text(
@@ -603,7 +614,12 @@ abstract final class PdfReportBuilder {
           if (section.lines != null)
             for (final ReportLine line in section.lines!)
               _thermRow(line.label, line.value, style),
-          if (section.table != null && section.table!.rows.isNotEmpty) ...<pw.Widget>[
+          // النسخة الحرارية ملخص بس: النص في الشاشة بيوعد بـ«ملخص KPIs
+          // والجدول التفصيلي في نسخة A4». قبل كده كانت بتطبع الجدول كامل
+          // (27 صف على 80مم) بأعمدة مش مقروءة.
+          if (section.table != null &&
+              section.table!.rows.isNotEmpty &&
+              !_thermalSummarisesOnly) ...<pw.Widget>[
             pw.SizedBox(height: 4),
             ..._buildTableWidgets(
               section.table!,
@@ -618,6 +634,18 @@ abstract final class PdfReportBuilder {
         PdfSharedFooter.build(context, style, showPageNumber: false),
       ],
     );
+  }
+
+  /// هل القسم ده فيه حاجة تتنشر على الحراري؟
+  ///
+  /// قسم فيه جدول تفصيل بس (زي «تفاصيل المخزون») بيتشال بالكامل — عنوان
+  /// فاضي من غير بيانات أسوأ من مفيش قسم.
+  static bool _thermalHasContent(ReportSection section) {
+    final bool hasKpis = section.kpis != null && section.kpis!.isNotEmpty;
+    final bool hasLines = section.lines != null && section.lines!.isNotEmpty;
+    if (hasKpis || hasLines) return true;
+    final bool hasTable = section.table != null && section.table!.rows.isNotEmpty;
+    return hasTable && !_thermalSummarisesOnly;
   }
 
   static pw.Widget _thermRow(
