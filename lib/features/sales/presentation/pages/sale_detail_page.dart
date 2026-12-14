@@ -26,6 +26,7 @@ import '../providers/sales_providers.dart';
 import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../widgets/cancelled_by_row.dart';
 
 /// Which row the details screen shows.
 ///
@@ -255,6 +256,14 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
               names: sellerNames,
               currentUserId: currentUserId,
             ),
+            // على فاتورة ملغاة بس، ولما يكون فيه مستخدم متسجّل وراء الإلغاء.
+            cancellerLabel: sale.isCancelled && sale.cancelledBy != null
+                ? saleSellerLabel(
+                    createdBy: sale.cancelledBy,
+                    names: sellerNames,
+                    currentUserId: currentUserId,
+                  )
+                : null,
           ),
           const SizedBox(height: 12),
           _ActionsCard(
@@ -750,6 +759,7 @@ class _HeaderCard extends StatelessWidget {
     required this.sale,
     required this.customerName,
     required this.sellerLabel,
+    this.cancellerLabel,
   });
 
   final Sale sale;
@@ -757,6 +767,11 @@ class _HeaderCard extends StatelessWidget {
 
   /// Who sold the invoice, already resolved to a readable name.
   final String sellerLabel;
+
+  /// Who cancelled the invoice, already resolved to a readable name. Null on
+  /// an invoice that is not cancelled, or one cancelled without a signed-in
+  /// user.
+  final String? cancellerLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -839,6 +854,10 @@ class _HeaderCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (cancellerLabel != null) ...<Widget>[
+              const SizedBox(height: 6),
+              CancelledByRow(label: cancellerLabel!, at: sale.cancelledAt),
+            ],
             if (sale.hasNotes) ...<Widget>[
               const SizedBox(height: 8),
               Text(

@@ -28,6 +28,7 @@ class SaleReturnModel extends Equatable {
     this.createdBy,
     this.confirmedAt,
     this.cancelledAt,
+    this.cancelledBy,
   });
 
   factory SaleReturnModel.fromMap(Map<String, dynamic> map) {
@@ -52,6 +53,7 @@ class SaleReturnModel extends Equatable {
       createdBy: _optionalString(map, 'created_by'),
       confirmedAt: _optionalTimestamp(map, 'confirmed_at'),
       cancelledAt: _optionalTimestamp(map, 'cancelled_at'),
+      cancelledBy: _optionalString(map, 'cancelled_by'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );
@@ -76,6 +78,7 @@ class SaleReturnModel extends Equatable {
   final String? createdBy;
   final DateTime? confirmedAt;
   final DateTime? cancelledAt;
+  final String? cancelledBy;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -99,6 +102,7 @@ class SaleReturnModel extends Equatable {
         createdBy: createdBy,
         confirmedAt: confirmedAt,
         cancelledAt: cancelledAt,
+        cancelledBy: cancelledBy,
         createdAt: createdAt,
         updatedAt: updatedAt,
       );
@@ -238,6 +242,7 @@ class SaleReturnModel extends Equatable {
         createdBy,
         confirmedAt,
         cancelledAt,
+        cancelledBy,
         createdAt,
         updatedAt,
       ];

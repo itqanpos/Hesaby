@@ -57,6 +57,7 @@ class SaleReturn extends Equatable {
     this.createdBy,
     this.confirmedAt,
     this.cancelledAt,
+    this.cancelledBy,
   });
 
   final String id;
@@ -86,6 +87,10 @@ class SaleReturn extends Equatable {
   final String? createdBy;
   final DateTime? confirmedAt;
   final DateTime? cancelledAt;
+
+  /// The auth user who cancelled the return, stamped by the database from
+  /// `auth.uid()`. Null when the return was cancelled from SQL.
+  final String? cancelledBy;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -142,6 +147,7 @@ class SaleReturn extends Equatable {
         createdBy,
         confirmedAt,
         cancelledAt,
+        cancelledBy,
         createdAt,
         updatedAt,
       ];

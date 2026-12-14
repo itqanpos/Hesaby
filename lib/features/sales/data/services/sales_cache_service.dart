@@ -117,6 +117,7 @@ class SalesCacheService {
         'created_by': sale.createdBy,
         'confirmed_at': sale.confirmedAt?.toUtc().toIso8601String(),
         'cancelled_at': sale.cancelledAt?.toUtc().toIso8601String(),
+        'cancelled_by': sale.cancelledBy,
         'created_at': sale.createdAt.toUtc().toIso8601String(),
         'updated_at': sale.updatedAt.toUtc().toIso8601String(),
       };
@@ -167,6 +168,7 @@ class SalesCacheService {
         cancelledAt: json['cancelled_at'] is String
             ? asDate(json['cancelled_at']! as String)
             : null,
+        cancelledBy: json['cancelled_by'] as String?,
         createdAt: asDate(createdAtRaw),
         updatedAt: asDate(updatedAtRaw),
       );

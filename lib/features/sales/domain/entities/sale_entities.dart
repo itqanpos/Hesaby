@@ -149,6 +149,7 @@ class Sale extends Equatable {
     this.createdBy,
     this.confirmedAt,
     this.cancelledAt,
+    this.cancelledBy,
     this.previousBalance,
     this.totalRequired,
     this.paidAtSale,
@@ -185,6 +186,11 @@ class Sale extends Equatable {
   final String? createdBy;
   final DateTime? confirmedAt;
   final DateTime? cancelledAt;
+
+  /// The auth user who cancelled the invoice, stamped by the database from
+  /// `auth.uid()` when the status moved to cancelled. Null on an invoice
+  /// cancelled from SQL or by a session that was not signed in.
+  final String? cancelledBy;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -233,6 +239,7 @@ class Sale extends Equatable {
         createdBy,
         confirmedAt,
         cancelledAt,
+        cancelledBy,
         createdAt,
         updatedAt,
       ];
