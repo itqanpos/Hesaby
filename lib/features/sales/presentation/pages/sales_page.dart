@@ -107,10 +107,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 
   bool _matches(Sale sale, Map<String, String> customerNames) {
-    if (sale.isDraft) {
-      return false;
-    }
-
+    // المسودات مش بتتشال هنا: البوابة الوحيدة هي شيب «إخفاء المسودات».
+    // الاستبعاد المزدوج (هنا + في القايمة) هو اللي خلّى «حفظ كمسودة» يبان
+    // كأنه فشل رغم إن الصف بيتكتب.
     if (_filter.status != null && sale.status != _filter.status) {
       return false;
     }

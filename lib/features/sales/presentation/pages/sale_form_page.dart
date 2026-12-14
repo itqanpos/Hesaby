@@ -262,9 +262,13 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
       if (item.productId == null) {
         continue;
       }
-      if (item.unitId == null ||
-          item.quantity <= 0 ||
-          item.unitPrice < 0) {
+      if (item.unitId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('اختر وحدة الصنف الأول.')),
+        );
+        return null;
+      }
+      if (item.quantity <= 0 || item.unitPrice < 0) {
         setState(() => _failureType = SalesFailureType.invalidResponse);
         return null;
       }
