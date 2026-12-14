@@ -4,6 +4,7 @@ import '../../../../core/money/money.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
+import '../../domain/entities/opening_balances.dart';
 import '../../domain/repositories/accounting_repository.dart';
 import '../datasources/accounting_remote_datasource.dart';
 
@@ -166,4 +167,26 @@ class AccountingRepositoryImpl implements AccountingRepository {
 
   @override
   Future<void> reverseEntry(String entryId) => _remote.reverseEntry(entryId);
+
+  @override
+  Future<OpeningBalances?> getOpeningBalances(String companyId) async {
+    final List<Map<String, dynamic>> rows =
+        await _remote.openingBalances(companyId);
+    if (rows.isEmpty) {
+      return null;
+    }
+    return OpeningBalances.fromJson(rows.first);
+  }
+
+  @override
+  Future<String> postOpeningBalances({
+    required String companyId,
+    required List<JournalLine> lines,
+    DateTime? asOf,
+  }) =>
+      _remote.postOpeningBalances(
+        companyId: companyId,
+        lines: lines.map((JournalLine l) => l.toJson()).toList(),
+        asOf: asOf,
+      );
 }

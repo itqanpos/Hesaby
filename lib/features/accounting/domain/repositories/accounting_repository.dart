@@ -1,6 +1,7 @@
 // lib/features/accounting/domain/repositories/accounting_repository.dart
 
 import '../entities/accounting_reports.dart';
+import '../entities/opening_balances.dart';
 import '../entities/gl_account.dart';
 import '../entities/journal_entry.dart';
 
@@ -87,4 +88,15 @@ abstract interface class AccountingRepository {
 
   /// Posts the mirror of an entry. Nothing is deleted from the journal.
   Future<void> reverseEntry(String entryId);
+
+  /// The opening entry of the company, or null when there is none yet.
+  Future<OpeningBalances?> getOpeningBalances(String companyId);
+
+  /// Posts the opening entry. [asOf] defaults to the fiscal year start.
+  /// Returns the entry id; a second call returns the same entry.
+  Future<String> postOpeningBalances({
+    required String companyId,
+    required List<JournalLine> lines,
+    DateTime? asOf,
+  });
 }
