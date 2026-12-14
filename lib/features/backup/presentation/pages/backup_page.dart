@@ -7,12 +7,11 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../widgets/backup_export_panel.dart';
+import 'restore_page.dart';
 
 /// Settings, then البيانات, then النسخ الاحتياطي.
 ///
-/// This page is export only. Restoring a backup is not built yet: it is being
-/// designed and tested against synthetic data first, so there is no restore
-/// button here that could not keep its promise.
+/// Export, then restore: الاسترجاع بيفتح شاشة معاينة قبل أي كتابة.
 class BackupPage extends ConsumerWidget {
   const BackupPage({super.key});
 
@@ -23,7 +22,18 @@ class BackupPage extends ConsumerWidget {
     final String? companyName = ctx.currentCompany?.name;
 
     return AppShell(
-      appBar: AppBar(title: const Text('النسخ الاحتياطي')),
+      appBar: AppBar(
+        title: const Text('النسخ الاحتياطي'),
+        actions: <Widget>[
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const RestorePage()),
+            ),
+            icon: const Icon(Icons.restore, size: 18),
+            label: const Text('استرجاع'),
+          ),
+        ],
+      ),
       body: companyId == null || companyName == null
           ? const Center(child: Text('اختار شركة الأول'))
           : BackupExportPanel(
