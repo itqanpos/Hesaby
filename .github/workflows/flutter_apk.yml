@@ -550,6 +550,40 @@ jobs:
           cp "build/app/outputs/flutter-apk/app-$BUILD_TYPE.apk" "build/apk/$APK_NAME"
           echo "APK_NAME=$APK_NAME" >> $GITHUB_ENV
 
+      # AGP stops adding the v1 (JAR) signature once minSdk reaches 24, and
+      # some installers still refuse a package without one. Re-signing here
+      # puts v1, v2 and v3 on the exact file that gets published.
+      - name: Re-sign the published APK with v1 + v2 + v3
+        if: ${{ (github.event.inputs.build_type || 'release') == 'release' }}
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK="build/apk/$APK_NAME"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER=$(find "$SDK/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$APKSIGNER" ]; then
+            APKSIGNER=$(find /usr/local/lib/android -maxdepth 4 -name apksigner -type f 2>/dev/null | sort -V | tail -1 || true)
+          fi
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found; cannot re-sign the APK."
+            exit 1
+          fi
+          ZIPALIGN="$(dirname "$APKSIGNER")/zipalign"
+          "$ZIPALIGN" -p -f 4 "$APK" "$APK.aligned"
+          "$APKSIGNER" sign \
+            --ks android/app/upload-keystore.jks \
+            --ks-key-alias "$ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$APK.signed" "$APK.aligned"
+          mv "$APK.signed" "$APK"
+          rm -f "$APK.aligned"
+
       - name: Verify the APK carries the release key
         if: ${{ (github.event.inputs.build_type || 'release') == 'release' }}
         env:
