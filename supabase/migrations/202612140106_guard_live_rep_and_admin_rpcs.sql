@@ -212,9 +212,11 @@ $function$;
 -- ---------------------------------------------------------------------------
 -- 5) admin_role_of
 -- ---------------------------------------------------------------------------
--- الجسم من القاعدة (LANGUAGE sql كان): `select s.role_id from admin_staff s
--- where s.user_id = p_user and s.is_active limit 1`. اتحوّل plpgsql عشان
--- الحارس، بنفس الـreturns ونفس الـDEFAULT (p_user uuid default auth.uid()).
+-- الجسم من القاعدة بالحرف (LANGUAGE sql كان):
+--   select s.role_id from public.admin_staff s
+--    where s.user_id = p_user and s.is_active limit 1;
+-- اتحوّل plpgsql عشان الحارس، بنفس الـreturns ونفس الـDEFAULT
+-- (p_user uuid default auth.uid()) ونفس search_path.
 --
 -- استثناء `auth.uid() is null` ده للـSQL Editor وservice_role بس: `anon`
 -- مسحوب منه EXECUTE تحت في نفس الملف، والطلب المجهول uid بتاعه null — لولا
@@ -231,7 +233,7 @@ begin
   if not (auth.uid() is null
           or coalesce(p_user = auth.uid(), false)
           or public.is_platform_admin()) then
-    raise exception 'الوصول لبيانات حساب حد تاني مش مسموح.'
+    raise exception 'مش مسموحلك تشوف رتبة حساب تاني.'
       using errcode = '42501';
   end if;
 
@@ -248,19 +250,24 @@ $function$;
 -- ---------------------------------------------------------------------------
 -- 6) admin_mfa_state
 -- ---------------------------------------------------------------------------
--- الجسم من القاعدة: jsonb_build_object('enforced', admin_mfa_required(),
--- 'exempt', admin_mfa_exempt(), 'aal', admin_mfa_aal(), 'exempt_emails',
--- (select value from platform_settings where key='security.mfa_exempt_emails')).
+-- الجسم من القاعدة بالحرف (LANGUAGE plpgsql, STABLE, search_path=public, auth):
+--   jsonb_build_object('enforced', admin_mfa_required(), 'exempt',
+--   admin_mfa_exempt(), 'aal', admin_aal(), 'exempt_emails', coalesce(
+--   (select value from platform_settings where key='security.mfa_exempt_emails'),
+--   '[]'::jsonb))
 --
--- `exempt_emails` قايمة إيميلات إدارة المنصة، فبتغيب من الكائن لغير أدمن
--- المنصة — بتغيب مش بتبقى null، عشان الشاشة اللي بتقرا الحقل ما تتكسرش.
--- باقي الحقول زي ما هي: enforced/exempt/aal بتتكلم عن المُنادي نفسه.
+-- التغيير الوحيد: `exempt_emails` (قايمة إيميلات إدارة المنصة) بتتضاف **بس**
+-- لأدمن المنصة، وبتغيب خالص لغير كده — مش null — عشان الشاشة اللي بتقرا
+-- الحقل ما تتكسرش. باقي الحقول زي ما هي لأنها بتتكلم عن المُنادي نفسه.
+-- ملاحظة: الدالة اللي بترجّع مستوى التحقق اسمها `public.admin_aal()` — مش
+-- `admin_mfa_aal` (اللي مش موجودة أصلًا).
 
 create or replace function public.admin_mfa_state()
 returns jsonb
 language plpgsql
+stable
 security definer
-set search_path = public
+set search_path = public, auth
 as $function$
 declare
   v_state jsonb;
@@ -268,16 +275,19 @@ begin
   v_state := jsonb_build_object(
     'enforced', public.admin_mfa_required(),
     'exempt', public.admin_mfa_exempt(),
-    'aal', public.admin_mfa_aal(),
-    'exempt_emails', (
-      select ps.value
-        from public.platform_settings ps
-       where ps.key = 'security.mfa_exempt_emails'
-    )
+    'aal', public.admin_aal()
   );
 
-  if not public.is_platform_admin() then
-    v_state := v_state - 'exempt_emails';
+  if public.is_platform_admin() then
+    v_state := v_state || jsonb_build_object(
+      'exempt_emails',
+      coalesce(
+        (select value
+           from public.platform_settings
+          where key = 'security.mfa_exempt_emails'),
+        '[]'::jsonb
+      )
+    );
   end if;
 
   return v_state;
@@ -368,10 +378,17 @@ begin
     raise exception 'anon must not execute admin_role_of';
   end if;
 
-  -- admin_mfa_state: الفلتر موجود، وanon ممنوع.
-  if position('is_platform_admin' in pg_get_functiondef(
-       'public.admin_mfa_state()'::regprocedure)) = 0 then
+  -- admin_mfa_state: الفلتر موجود، وبتنادي admin_aal (مش admin_mfa_aal)،
+  -- وanon ممنوع.
+  v_def := pg_get_functiondef('public.admin_mfa_state()'::regprocedure);
+  if position('is_platform_admin' in v_def) = 0 then
     raise exception 'admin_mfa_state does not filter exempt_emails';
+  end if;
+  if position('public.admin_aal()' in v_def) = 0 then
+    raise exception 'admin_mfa_state does not call public.admin_aal()';
+  end if;
+  if position('admin_mfa_aal' in v_def) > 0 then
+    raise exception 'admin_mfa_state still calls the missing admin_mfa_aal()';
   end if;
   if has_function_privilege('anon',
        'public.admin_mfa_state()'::regprocedure, 'EXECUTE') then
