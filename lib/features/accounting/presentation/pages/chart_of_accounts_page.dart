@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../companies/domain/entities/member_permission.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/role_gate.dart';
 import '../../domain/entities/gl_account.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/account_form_dialog.dart';
+import 'chart_of_accounts_desktop_layout.dart';
 
 /// دليل الحسابات: كل حساب بكوده ونوعه، مع إضافة وتعديل وتعطيل.
 class ChartOfAccountsPage extends ConsumerWidget {
@@ -18,6 +20,33 @@ class ChartOfAccountsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<GlAccount>> accountsAsync =
         ref.watch(glAccountsProvider);
+    final bool canManage = memberCan(ref, MemberPermission.accountingManage);
+
+    // الويندوز: جدول كثيف ولوحة تفاصيل — نفس بيانات الشاشة.
+    if (isDeskLayout(context)) {
+      return AppShell(
+        hideAppBar: true,
+        constrainContentWidth: false,
+        applyHorizontalPadding: false,
+        body: accountsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (Object error, StackTrace _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('$error', textAlign: TextAlign.center),
+            ),
+          ),
+          data: (List<GlAccount> accounts) => ChartOfAccountsDesktopLayout(
+            accounts: accounts,
+            canManage: canManage,
+            onAdd: () => showAccountFormDialog(context, ref),
+            onEdit: (GlAccount account) =>
+                showAccountFormDialog(context, ref, account: account),
+            onRefresh: () async => ref.invalidate(glAccountsProvider),
+          ),
+        ),
+      );
+    }
 
     return AppShell(
       appBar: AppBar(
@@ -31,7 +60,7 @@ class ChartOfAccountsPage extends ConsumerWidget {
         ],
       ),
       // تعديل دليل الحسابات كتابة: بيظهر لصاحب accounting.manage بس.
-      floatingActionButton: memberCan(ref, MemberPermission.accountingManage)
+      floatingActionButton: canManage
           ? FloatingActionButton.extended(
               onPressed: () => showAccountFormDialog(context, ref),
               icon: const Icon(Icons.add),

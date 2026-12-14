@@ -3,7 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
 import '../../domain/entities/accounting_reports.dart';
@@ -20,6 +22,72 @@ class TrialBalancePage extends ConsumerStatefulWidget {
 class _TrialBalancePageState extends ConsumerState<TrialBalancePage> {
   ReportPeriod _period = ReportPeriod.thisMonth();
 
+  /// نفس أرقام الشاشة، بنفس الترتيب، للجدول الكثيف على الويندوز وللطباعة.
+  ReportDocument? _buildDocument(TrialBalance balance) {
+    final List<TrialBalanceRow> rows = balance.visibleRows;
+    if (rows.isEmpty) return null;
+    String money(Money value) =>
+        value.isZero ? '' : AppFormatters.money(value.toDouble());
+    return ReportDocument(
+      title: 'ميزان المراجعة',
+      companyName: '—',
+      generatedAt: DateTime.now(),
+      sections: <ReportSection>[
+        ReportSection(
+          kpis: <ReportKpi>[
+            ReportKpi(
+              label: 'إجمالي مدين',
+              value: AppFormatters.money(balance.totalClosingDebit.toDouble()),
+              emphasized: true,
+            ),
+            ReportKpi(
+              label: 'إجمالي دائن',
+              value: AppFormatters.money(balance.totalClosingCredit.toDouble()),
+              emphasized: true,
+            ),
+            ReportKpi(
+              label: 'الحسابات',
+              value: AppFormatters.integer(rows.length),
+            ),
+            ReportKpi(
+              label: 'الحالة',
+              value: balance.isBalanced ? 'متوازن' : 'غير متوازن',
+            ),
+          ],
+        ),
+        ReportSection(
+          title: 'الأرصدة',
+          table: ReportTable(
+            headers: <String>[
+              'كود',
+              'الحساب',
+              'افتتاحي مدين',
+              'افتتاحي دائن',
+              'حركة مدين',
+              'حركة دائن',
+              'ختامي مدين',
+              'ختامي دائن',
+            ],
+            flex: <double>[0.6, 2.6, 1, 1, 1, 1, 1, 1],
+            rows: <List<String>>[
+              for (final TrialBalanceRow row in rows)
+                <String>[
+                  row.code,
+                  row.name,
+                  money(row.openingDebit),
+                  money(row.openingCredit),
+                  money(row.periodDebit),
+                  money(row.periodCredit),
+                  money(row.closingDebit),
+                  money(row.closingCredit),
+                ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AsyncValue<TrialBalance> balanceAsync =
@@ -32,6 +100,10 @@ class _TrialBalancePageState extends ConsumerState<TrialBalancePage> {
       isLoading: balanceAsync.isLoading,
       errorMessage: balanceAsync.hasError ? '${balanceAsync.error}' : null,
       onRetry: () => ref.invalidate(trialBalanceProvider(_period)),
+      desktopDocument: balanceAsync.maybeWhen(
+        data: (TrialBalance balance) => _buildDocument(balance),
+        orElse: () => null,
+      ),
       body: _TrialBalanceView(
         balance: balanceAsync.valueOrNull ??
             TrialBalance.fromRows(const <TrialBalanceRow>[]),
