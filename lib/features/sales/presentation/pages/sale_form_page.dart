@@ -393,6 +393,17 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
       if (!mounted) {
         return;
       }
+      // رسالة نجاح قبل الرجوع: الحفظ كان بينجح ويسيب المستخدم على القايمة من
+      // غير أي تأكيد، فيفتكر إن الضغطة ماعملتش حاجة.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              andConfirm ? 'تم حفظ الفاتورة وتأكيدها' : 'تم حفظ المسودة',
+            ),
+          ),
+        );
       Navigator.of(context).pop(true);
     } on SaleException catch (error) {
       if (!mounted) {

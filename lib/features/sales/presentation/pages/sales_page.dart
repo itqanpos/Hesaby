@@ -50,6 +50,10 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   /// الفاتورة المفتوحة في لوحة التفاصيل على الديسكتوب.
   String? _selectedSaleId;
 
+  /// المسودات صفوف حقيقية في القاعدة، وكانت بتتشال من القايمة فالحفظ يبان
+  /// كأنه فشل. بتظهر بشارة «مسودة»، والمستخدم يقدر يخفيها.
+  bool _hideDrafts = false;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -313,8 +317,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           final List<Customer> customers =
               customersAsync.value ?? const <Customer>[];
 
-          final List<Sale> realSales =
-              allSales.where((Sale s) => !s.isDraft).toList(growable: false);
+          final List<Sale> realSales = _hideDrafts
+              ? allSales.where((Sale s) => !s.isDraft).toList(growable: false)
+              : allSales;
 
           final Map<String, String> customerNames = <String, String>{
             for (final Customer c in customers) c.id: c.name,
@@ -455,6 +460,13 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                         onChanged: (String v) =>
                             setState(() => _searchQuery = v),
                       ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilterChip(
+                      label: const Text('إخفاء المسودات'),
+                      selected: _hideDrafts,
+                      onSelected: (bool value) =>
+                          setState(() => _hideDrafts = value),
                     ),
                     const SizedBox(width: 8),
                     _FilterButton(

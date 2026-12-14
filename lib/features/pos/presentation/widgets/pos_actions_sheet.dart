@@ -220,24 +220,28 @@ class _PosActionsSheet extends ConsumerWidget {
   /// يحفظ السلة الحالية في `heldCartProvider` ثم يفرغ السلة.
   void _holdCart(BuildContext context, WidgetRef ref) {
     final cart = ref.read(posCartProvider);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     ref.read(heldCartProvider.notifier).state = cart;
     ref.read(posCartProvider.notifier).reset();
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.current.invoiceHeld)),
-    );
+    // الرسالة بعد الـpop كانت بتتنادى على context اتشال من الشجرة، فماكانتش
+    // بتظهر خالص. بنمسك الـmessenger قبل الـpop.
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(L10n.current.invoiceHeld)));
   }
 
   /// يستعيد السلة المعلقة.
   void _restoreCart(BuildContext context, WidgetRef ref) {
     final heldCart = ref.read(heldCartProvider);
     if (heldCart == null) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     ref.read(posCartProvider.notifier).restore(heldCart);
     ref.read(heldCartProvider.notifier).state = null;
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.current.heldCartRestored)),
-    );
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(L10n.current.heldCartRestored)));
   }
 
   Future<void> _viewCurrentReceipt(BuildContext context, WidgetRef ref) async {
