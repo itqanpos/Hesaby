@@ -151,6 +151,46 @@ function siteOrigin(app: string): string {
   return "https://hesaby.pages.dev";
 }
 
+/// `notifications.route` → المسار الداخلي في كل تطبيق.
+///
+/// نفس الخريطة في `lib/core/push/notification_routes.dart` في الريبوهين.
+/// التطبيقين مساراتهم مختلفة (المندوب عنده وردية وتحصيل، لوحة التحكم عندها
+/// مخزون واشتراك)، فالمفتاح الواحد بيدي مسارين. أي قيمة مش معروفة بتروح
+/// لصفحة الإشعارات — المستخدم يشوف الإشعار اللي داس عليه بدل شاشة غلط.
+const NOTIFICATION_PATHS: Record<string, Record<string, string>> = {
+  hesaby: {
+    inventory: "/inventory",
+    sales: "/sales",
+    "custody-requests": "/custody/requests",
+    custody: "/custody/me",
+    subscription: "/subscription",
+    release: "/notifications",
+  },
+  rep: {
+    inventory: "/custody",
+    sales: "/sales",
+    "custody-requests": "/custody",
+    custody: "/custody",
+    subscription: "/settings",
+    shift: "/shifts",
+    collections: "/collections",
+    release: "/notifications",
+  },
+};
+
+function pathFor(route: string | null, app: string): string {
+  const map = NOTIFICATION_PATHS[app === "rep" ? "rep" : "hesaby"];
+  return map[(route ?? "").trim()] ?? "/notifications";
+}
+
+/// لينك كامل لضغطة الإشعار.
+///
+/// التطبيقين hash-routed (`/#/inventory`)، فلينك `/inventory` بيفتح الرئيسية
+/// بدل الشاشة المطلوبة.
+function deepLink(app: string, route: string | null): string {
+  return `${siteOrigin(app)}/#${pathFor(route, app)}`;
+}
+
 /// How many alerts the recipient still has unread, which is the number the
 /// phone shows on the app icon while the app is closed.
 ///
@@ -192,6 +232,8 @@ function message(
       data: {
         notification_id: row.id,
         route,
+        // اللينك كامل ومحسوب هنا، فالـservice worker مايحلّش مسار غلط.
+        url: deepLink(token.app, route),
         type: row.type,
         severity: row.severity,
         // FCM only accepts string values here; the service worker turns it back
@@ -210,9 +252,7 @@ function message(
       webpush: {
         // Absolute, or FCM rejects the whole message.
         fcm_options: {
-          link: route
-            ? `${siteOrigin(token.app)}/${route.replace(/^\/+/, "")}`
-            : `${siteOrigin(token.app)}/`,
+          link: deepLink(token.app, route),
         },
         notification: {
           icon: `${siteOrigin(token.app)}/icons/Icon-192.png`,

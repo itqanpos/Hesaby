@@ -2,11 +2,14 @@
 
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/app_config/app_config_provider.dart';
+import '../core/push/notification_routes.dart';
+import '../core/utils/logger.dart';
 import '../core/telemetry/telemetry.dart';
 import '../features/auth/presentation/pages/create_company_page.dart';
 import '../features/auth/presentation/pages/demo_entry_page.dart';
@@ -940,6 +943,10 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
 
   ref.onDispose(router.dispose);
 
+  // ضغطة الإشعار بتفتح الشاشة اللي الإشعار بيخصها، بنفس خريطة
+  // NotificationRoutes اللي صفحة الإشعارات بتستخدمها.
+  unawaited(_wireNotificationTaps(router));
+
   return router;
 });
 
@@ -975,5 +982,35 @@ class _AuthLoadingPage extends ConsumerWidget {
     }
 
     return const Scaffold(body: AppLoader());
+  }
+}
+
+/// توجيه ضغطة الإشعار جوه التطبيق.
+///
+/// لينك الويب بيتحل في الـservice worker، لكن الإشعار اللي بيوصل والتطبيق
+/// مفتوح (أو اللي فتح التطبيق من الخلفية) بيوصل كـ`RemoteMessage`، ولازم
+/// التطبيق يودّي المستخدم لنفس الشاشة بنفس الخريطة.
+Future<void> _wireNotificationTaps(GoRouter router) async {
+  try {
+    final RemoteMessage? initial =
+        await FirebaseMessaging.instance.getInitialMessage();
+    final Object? initialRaw = initial?.data['route'];
+    final String? initialRoute = initialRaw is String ? initialRaw : null;
+    if (initialRoute != null && initialRoute.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        router.go(NotificationRoutes.pathFor(initialRoute, app: 'hesaby'));
+      });
+    }
+
+    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+      final Object? raw = message.data['route'];
+      final String route = raw is String ? raw : '';
+      if (route.isEmpty) return;
+      router.go(NotificationRoutes.pathFor(route, app: 'hesaby'));
+    });
+  } on Object catch (error) {
+    // Firebase مش مهيّأ (ويب من غير إعداد، أو بناء بدون push): مفيش ضغطة
+    // إشعار تتوجّه، وده مش خطأ يوقف التطبيق.
+    AppLogger.warning('Notification taps are not wired: $error');
   }
 }
