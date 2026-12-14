@@ -251,7 +251,7 @@ begin
       confirmation_token, recovery_token, email_change, email_change_token_new
     ) values (
       '00000000-0000-0000-0000-000000000000', v_rep_user, 'authenticated', 'authenticated',
-      'khaled01@hesaby.local', extensions.crypt('RepDemo2026', extensions.gen_salt('bf')), now(),
+      'khaled01@hesaby.local', extensions.crypt('HesabyDemo2026', extensions.gen_salt('bf')), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('full_name', 'خالد إبراهيم', 'email_verified', true),
       now(), now(), '', '', '', ''
@@ -261,6 +261,12 @@ begin
             jsonb_build_object('sub', v_rep_user::text, 'email', 'khaled01@hesaby.local', 'email_verified', true),
             now(), now());
   end if;
+
+  update auth.users
+     set encrypted_password = extensions.crypt('HesabyDemo2026', extensions.gen_salt('bf')),
+         email_confirmed_at = coalesce(email_confirmed_at, now()),
+         updated_at = now()
+   where id = v_rep_user;
 
   insert into public.profiles (user_id, full_name)
   values (v_rep_user, 'خالد إبراهيم')
