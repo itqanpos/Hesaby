@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration : 202612140082_gl_backfill_all_documents.sql
+-- Migration : 202612140102_gl_backfill_all_documents.sql
 -- Purpose   : One backfill entry point per company, covering every document
 --             type, so a company can be brought into the journal with a single
 --             call and nothing else has to be remembered.
@@ -37,8 +37,12 @@ declare
   v_row record;
   v_any boolean := false;
 begin
-  if not public.is_company_member(p_company_id) then
-    raise exception 'Permission denied: not a member of company %', p_company_id
+  -- العضوية لوحدها مش كفاية: ده بيكتب قيود في اليومية لتاريخ الشركة كلها،
+  -- فأي كاشير كان يقدر ينده عليه. نفس نمط 078: الشرط القديم **و**
+  -- has_permission (موديل deny-list، فمفيش توسيع صلاحيات لأي حد).
+  if not (public.is_company_member(p_company_id)
+          and public.has_permission(p_company_id, 'reports.financial')) then
+    raise exception 'Permission denied: % needs membership and reports.financial', p_company_id
       using errcode = '42501';
   end if;
   if not public.gl_ready(p_company_id) then
@@ -106,7 +110,9 @@ begin
   for v_company in
     select c.id, c.name
       from public.companies c
-     where (auth.uid() is null or public.is_company_member(c.id))
+     where (auth.uid() is null
+            or (public.is_company_member(c.id)
+                and public.has_permission(c.id, 'reports.financial')))
        and public.gl_ready(c.id)
      order by c.name
   loop
@@ -131,6 +137,71 @@ grant execute on function public.gl_backfill_company_documents(uuid, timestamptz
 revoke all on function public.gl_backfill_all_documents(timestamptz) from public, anon;
 grant execute on function public.gl_backfill_all_documents(timestamptz) to authenticated;
 
+-- إعادة المنح بعد كل create or replace (تريجر 075 بيسحب EXECUTE من public
+-- على أي دالة جديدة، والمنح لـauthenticated لازم يتكتب صريح في نفس الملف).
+revoke all on function public.gl_backfill_company_documents(uuid, timestamptz)
+  from public, anon;
+grant execute on function public.gl_backfill_company_documents(uuid, timestamptz)
+  to authenticated;
+revoke all on function public.gl_backfill_all_documents(timestamptz) from public, anon;
+grant execute on function public.gl_backfill_all_documents(timestamptz) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- الدوال القديمة من 074: نفس الاسم، جسم جديد بينادي النسخة الكاملة
+-- ---------------------------------------------------------------------------
+-- ليه ده أنضف من سحب الـgrant؟
+--   * سحب المنح بيسيب الدالة الناقصة موجودة، وأي منح مستقبلي أو نداء من
+--     SQL Editor يرجع لنفس الـbackfill الناقص (من غير مردودات مشتريات
+--     ولا مرتبات) — يعني الباج يفضل مستخبي.
+--   * الجسم الجديد بيخلي فيه **تنفيذ واحد** بس للـbackfill: أي تصليح جاي
+--     بيحصل في `gl_backfill_all_documents` وبيوصل للقديمة تلقائيًا.
+--   * التوقيع والمخرجات زي ما هي، فالعميل الحالي مش هيتكسر، وفحص
+--     `reports.financial` بيتطبق جوه الدالة الجديدة فبيغطي القديمة كمان.
+
+create or replace function public.gl_backfill_company(
+  p_company_id uuid,
+  p_from timestamptz default null
+)
+returns table (document text, posted int, failed int)
+language plpgsql
+security definer
+set search_path = public
+as $function$
+begin
+  if not (public.is_company_member(p_company_id)
+          and public.has_permission(p_company_id, 'reports.financial')) then
+    raise exception 'Permission denied: % needs membership and reports.financial', p_company_id
+      using errcode = '42501';
+  end if;
+  return query
+    select * from public.gl_backfill_company_documents(p_company_id, p_from);
+end;
+$function$;
+
+create or replace function public.gl_backfill_all(
+  p_from timestamptz default null
+)
+returns table (
+  company_id uuid,
+  company_name text,
+  document text,
+  posted int,
+  failed int
+)
+language plpgsql
+security definer
+set search_path = public
+as $function$
+begin
+  return query select * from public.gl_backfill_all_documents(p_from);
+end;
+$function$;
+
+revoke all on function public.gl_backfill_company(uuid, timestamptz) from public, anon;
+grant execute on function public.gl_backfill_company(uuid, timestamptz) to authenticated;
+revoke all on function public.gl_backfill_all(timestamptz) from public, anon;
+grant execute on function public.gl_backfill_all(timestamptz) to authenticated;
+
 do $$
 declare v_n int;
 begin
@@ -141,7 +212,17 @@ begin
   if v_n <> 2 then
     raise exception 'expected 2 backfill functions, found %', v_n;
   end if;
+
+  select count(*) into v_n from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.proname in ('gl_backfill_company', 'gl_backfill_all');
+  if v_n <> 2 then
+    raise exception 'old backfill wrappers missing, found %', v_n;
+  end if;
   raise notice 'document backfill ready';
 end $$;
+
+notify pgrst, 'reload schema';
 
 commit;
