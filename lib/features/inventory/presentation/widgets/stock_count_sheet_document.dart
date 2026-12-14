@@ -63,6 +63,10 @@ ReportDocument? buildStockCountDocument({
           rows: rows,
           flex: const <double>[3, 1, 1, 1, 1],
           leftAlignedColumns: const <int>[2, 3, 4],
+          // على 80 مم: الصنف … الفرق، وتحته «المعدود: 22».
+          thermalLabelColumn: 0,
+          thermalValueColumn: 4,
+          thermalDetailColumn: 3,
         ),
       ),
       const ReportSection(
