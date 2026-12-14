@@ -75,7 +75,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
-      backgroundColor: desktop ? Colors.transparent : null,
+      backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('سجل الحركات'),
       ),
