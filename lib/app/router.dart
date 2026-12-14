@@ -320,6 +320,9 @@ String? _profileGateRedirect(ProfileGateAction action, String location) {
   return location == AppRouter.loadingPath ? null : AppRouter.loadingPath;
 }
 
+/// آخر مسار اتطلب قبل ما حالة الدخول تتحمّل (لينك مباشر أو bookmark).
+String? _pendingLocation;
+
 final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
   // بيسجّل الشاشة الحالية (سياق أي خطأ) وزمن فتحها. بيتربط بالراوتر بعد
   // إنشائه لأنه بيقرا المسار من الراوتر نفسه.
@@ -331,8 +334,26 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       final AuthState auth = ref.read(authProvider);
       final String location = state.matchedLocation;
 
+      // لينك مباشر أو bookmark بيوصل قبل ما حالة الدخول تتحمّل، فكنا بنرميه
+      // على شاشة التحميل وبعدها على الرئيسية — الرابط المطلوب بيضيع.
+      // بنحفظه هنا ونرجّع له أول ما الدخول يخلص.
       if (auth.isUnknown) {
+        if (location != AppRouter.loadingPath &&
+            location != AppRouter.loginPath &&
+            location != AppRouter.signupPath &&
+            location != AppRouter.demoPath) {
+          _pendingLocation = state.uri.toString();
+        }
         return location == AppRouter.loadingPath ? null : AppRouter.loadingPath;
+      }
+
+      if (_pendingLocation != null &&
+          (location == AppRouter.loadingPath ||
+              location == AppRouter.homePath) &&
+          auth.isAuthenticated) {
+        final String target = _pendingLocation!;
+        _pendingLocation = null;
+        if (target != location) return target;
       }
 
       if (auth.isUnauthenticated) {
