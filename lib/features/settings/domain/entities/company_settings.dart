@@ -46,6 +46,7 @@ class CompanySettings extends Equatable {
     required this.showTaxNumberOnPrint,
     required this.showCommercialRegisterOnPrint,
     required this.showCurrencySymbol,
+    required this.showQrOnPrint,
     required this.createdAt,
     required this.updatedAt,
     this.logoUrl,
@@ -65,6 +66,7 @@ class CompanySettings extends Equatable {
         showTaxNumberOnPrint: false,
         showCommercialRegisterOnPrint: false,
         showCurrencySymbol: true,
+        showQrOnPrint: true,
         createdAt: DateTime.now().toUtc(),
         updatedAt: DateTime.now().toUtc(),
       );
@@ -93,6 +95,9 @@ class CompanySettings extends Equatable {
   /// Whether the currency symbol (ج.م) is printed next to amounts.
   final bool showCurrencySymbol;
 
+  /// هل يطبع QR أسفل الإيصالات؟ (`company_settings.show_qr_on_print`)
+  final bool showQrOnPrint;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -116,6 +121,7 @@ class CompanySettings extends Equatable {
         showTaxNumberOnPrint,
         showCommercialRegisterOnPrint,
         showCurrencySymbol,
+        showQrOnPrint,
         createdAt,
         updatedAt,
       ];
@@ -135,6 +141,7 @@ class CompanySettings extends Equatable {
     bool? showTaxNumberOnPrint,
     bool? showCommercialRegisterOnPrint,
     bool? showCurrencySymbol,
+    bool? showQrOnPrint,
     DateTime? updatedAt,
   }) {
     return CompanySettings(
@@ -155,6 +162,7 @@ class CompanySettings extends Equatable {
       showCommercialRegisterOnPrint: showCommercialRegisterOnPrint ??
           this.showCommercialRegisterOnPrint,
       showCurrencySymbol: showCurrencySymbol ?? this.showCurrencySymbol,
+      showQrOnPrint: showQrOnPrint ?? this.showQrOnPrint,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -168,5 +176,5 @@ class CompanySettings extends Equatable {
       'hasLogo: $hasLogo, '
       'showTaxNumberOnPrint: $showTaxNumberOnPrint, '
       'showCommercialRegisterOnPrint: $showCommercialRegisterOnPrint, '
-      'showCurrencySymbol: $showCurrencySymbol)';
+      'showCurrencySymbol: $showCurrencySymbol, showQrOnPrint: $showQrOnPrint)';
 }

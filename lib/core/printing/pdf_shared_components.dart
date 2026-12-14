@@ -5,6 +5,7 @@
 // الصفحة بسبب fontScale مرتفع أو مرور قيمة مكبّرة مسبقاً (double-scaling).
 
 import 'dart:typed_data';
+import '../money/money_format.dart';
 
 import 'package:flutter/services.dart' show ByteData, rootBundle;
 import 'package:pdf/pdf.dart';
@@ -140,13 +141,18 @@ abstract final class PdfSharedFormat {
     return out.toString();
   }
 
+  /// نفس شكل المبلغ في كل المستندات: منزلتين عشريتين دايماً + رمز العملة.
+  /// التفويض لـ[MoneyFormat] عشان الإيصالات والتقارير ما يختلفوش تاني.
   static String money(
     double value, {
     String? currency,
     bool showCurrency = true,
   }) {
-    final String num = _groupThousands(value);
-    return showCurrency ? '$num ${currency ?? defaultCurrency}' : num;
+    return MoneyFormat.money(
+      value,
+      currency: currency ?? defaultCurrency,
+      showCurrency: showCurrency,
+    );
   }
 
   static String quantity(double value) {
@@ -186,23 +192,6 @@ abstract final class PdfSharedFormat {
     }
     if (from != null) return 'من ${date(from)}';
     return 'حتى ${date(to!)}';
-  }
-
-  static String _groupThousands(double value) {
-    final bool negative = value < 0;
-    final double abs = value.abs();
-    final String raw = abs.toStringAsFixed(2);
-    final int dot = raw.indexOf('.');
-    final String intPart = dot < 0 ? raw : raw.substring(0, dot);
-    final String decPart = dot < 0 ? '' : raw.substring(dot);
-    final StringBuffer buf = StringBuffer();
-    if (negative) buf.write('-');
-    for (int i = 0; i < intPart.length; i++) {
-      if (i > 0 && (intPart.length - i) % 3 == 0) buf.write(',');
-      buf.write(intPart[i]);
-    }
-    buf.write(decPart);
-    return buf.toString();
   }
 
   static const List<String> _arabicDays = <String>[

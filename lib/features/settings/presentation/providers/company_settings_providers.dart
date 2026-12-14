@@ -255,6 +255,14 @@ final Provider<bool> showCurrencySymbolProvider = Provider<bool>((ref) {
   return settings.showCurrencySymbol;
 });
 
+/// هل يطبع QR أسفل الإيصالات؟ (`show_qr_on_print` في إعدادات الشركة)
+final Provider<bool> showQrOnPrintProvider = Provider<bool>((ref) {
+  final CompanySettings settings =
+      ref.watch(companySettingsProvider).valueOrNull ??
+          CompanySettings.defaults('');
+  return settings.showQrOnPrint;
+});
+
 /// Storage access for company logos.
 ///
 /// Replaces the old `logoStorageServiceFromSupabase` global, which read
