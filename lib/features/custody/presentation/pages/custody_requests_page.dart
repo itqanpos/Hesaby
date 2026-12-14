@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
+import '../../../../shared/widgets/app_empty.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../../warehouse_transfer/presentation/providers/warehouse_transfer_providers.dart';
 import '../../domain/entities/stock_item.dart';
@@ -22,7 +23,14 @@ class CustodyRequestsPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(translateCustodyError(e))),
         data: (reqs) {
-          if (reqs.isEmpty) return const Center(child: Text('لا توجد طلبات حالياً'));
+          if (reqs.isEmpty) {
+            return const AppEmptyView(
+              icon: Icons.request_page_outlined,
+              title: 'مفيش طلبات توريد حالية',
+              message: 'لما مندوب يطلب بضاعة من المخزن الرئيسي، الطلب هيظهر هنا '
+                  'وتقدر توافق عليه أو ترفضه.',
+            );
+          }
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(allStockRequestsProvider),
             child: ListView.builder(

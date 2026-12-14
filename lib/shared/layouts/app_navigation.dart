@@ -10,6 +10,7 @@ import '../../features/companies/domain/entities/member_permission.dart';
 import '../../features/companies/presentation/providers/company_context_provider.dart';
 import '../../features/companies/presentation/providers/company_context_state.dart';
 import '../../features/companies/presentation/providers/members_providers.dart';
+import '../../features/custody/presentation/providers/custody_providers.dart';
 import '../../core/app_config/app_config_provider.dart';
 import '../widgets/role_gate.dart';
 
@@ -27,6 +28,7 @@ class _NavDestination {
     this.requiredPermission,
     this.requiredRoles,
     this.featureFlagKey,
+    this.countsPendingRequests = false,
   });
 
   final String label;
@@ -38,6 +40,9 @@ class _NavDestination {
   /// أدوار مسموح لها بالعنصر ده. المالك بيمرّ دايمًا.
   final List<String>? requiredRoles;
   final String? featureFlagKey;
+
+  /// البند ده بيعرض عدد الطلبات المعلّقة كشارة (طلبات توريد البضاعة).
+  final bool countsPendingRequests;
 }
 
 @immutable
@@ -102,6 +107,15 @@ const List<_NavSection> _sections = <_NavSection>[
         color: Color(0xFF0288D1),
         requiredPermission: MemberPermission.purchasesView,
         featureFlagKey: 'purchases',
+      ),
+      _NavDestination(
+        label: 'طلبات توريد البضاعة',
+        path: '/custody/requests',
+        icon: Icons.request_page_outlined,
+        color: Color(0xFF00796B),
+        // نفس شرط `admin_list_stock_requests`: مالك/أدمن/مدير.
+        requiredRoles: <String>['owner', 'admin', 'manager'],
+        countsPendingRequests: true,
       ),
       _NavDestination(
         label: 'المرتجعات',
@@ -412,13 +426,13 @@ class _Header extends ConsumerWidget {
 // Section & Tile
 // ============================================================================
 
-class _SectionGroup extends StatelessWidget {
+class _SectionGroup extends ConsumerWidget {
   const _SectionGroup({required this.section, required this.location});
   final _NavSection section;
   final String location;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
@@ -443,6 +457,9 @@ class _SectionGroup extends StatelessWidget {
             _NavigationTile(
               destination: destination,
               isActive: _isActive(location, destination.path),
+              badgeCount: destination.countsPendingRequests
+                  ? ref.watch(pendingStockRequestsCountProvider)
+                  : 0,
             ),
         ],
       ),
@@ -451,9 +468,14 @@ class _SectionGroup extends StatelessWidget {
 }
 
 class _NavigationTile extends StatelessWidget {
-  const _NavigationTile({required this.destination, required this.isActive});
+  const _NavigationTile({
+    required this.destination,
+    required this.isActive,
+    this.badgeCount = 0,
+  });
   final _NavDestination destination;
   final bool isActive;
+  final int badgeCount;
 
   void _handleTap(BuildContext context) {
     if (isActive) return;
@@ -514,6 +536,27 @@ class _NavigationTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (badgeCount > 0) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: destination.color,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '$badgeCount',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
