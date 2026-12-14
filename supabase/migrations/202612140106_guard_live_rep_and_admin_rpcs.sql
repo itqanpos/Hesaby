@@ -3,8 +3,11 @@
 -- Purpose   : حراس على 4 دوال حية كانت بتقرا/تكتب بيانات شركة أو مندوب تاني
 --             من غير تحقق كافي.
 --
---   1) get_rep_sales            — مبيعات مندوب: عضوية الشركة أو صاحب المندوب.
---   2) get_rep_sale_detail      — تفاصيل فاتورة: عضوية الشركة.
+--   1) get_rep_sales            — مبيعات مندوب: المندوب نفسه بس، أو
+--      owner/admin/manager. مندوب ما يقراش مبيعات زميله (عمولات وعملاء
+--      وأسعار مكشوفة).
+--   2) get_rep_sale_detail      — تفاصيل فاتورة: صاحب الفاتورة أو
+--      owner/admin/manager.
 --   3) admin_approve_stock_request (النسخة التنائية) — بتتشال بالكامل: صفر
 --      نداءات، ومفيش أي عميل بيستخدمها، والنسخة التلاتية المحمية هي المستخدمة.
 --   5) admin_role_of          — حد يشوف رتبته هو، أو أدمن المنصة. غير كده 42501.
@@ -25,6 +28,9 @@ begin;
 -- ---------------------------------------------------------------------------
 -- الدالة كانت LANGUAGE sql، ومفيش فيها مكان لحارس بيرمي استثناء، فبقت plpgsql
 -- بنفس التوقيع ونفس أعمدة الإرجاع ونفس الترتيب.
+--
+-- العزل: المندوب بيقرا مبيعاته هو بس. اللي بيشوف كل المندوبين هو
+-- owner/admin/manager — مش أي عضو شركة (كاشير مثلاً مايشوفش عمولات مندوب).
 --
 -- ملاحظة مهمة على الشرط: `current_sales_rep_id` بترجّع null لو المستخدم مش
 -- مندوب، و`null = p_sales_rep_id` بتطلع null، و`not (false or null)` بتطلع
@@ -60,9 +66,10 @@ security definer
 set search_path = public
 as $function$
 begin
-  if not (public.is_company_member(p_company_id)
-          or coalesce(public.current_sales_rep_id(p_company_id) = p_sales_rep_id,
-                      false)) then
+  if not (coalesce(public.current_sales_rep_id(p_company_id) = p_sales_rep_id,
+                   false)
+          or public.has_company_role(p_company_id,
+                                     array['owner','admin','manager'])) then
     raise exception 'الوصول لمبيعات المندوب ده مش مسموح لحسابك.'
       using errcode = '42501';
   end if;
@@ -115,8 +122,25 @@ set search_path = public
 as $function$
 declare
   v_result jsonb;
+  v_rep_id uuid;
 begin
-  if not public.is_company_member(p_company_id) then
+  -- الأول: الفاتورة دي في الشركة دي؟ لو لأ، بنرجّع null زي ما كانت بتعمل
+  -- بالظبط (مفيش تسريب ومفيش تغيير في السلوك).
+  select s.sales_rep_id
+    into v_rep_id
+    from public.sales s
+   where s.id = p_sale_id
+     and s.company_id = p_company_id;
+  if not found then
+    return null;
+  end if;
+
+  -- وبعدين: صاحب الفاتورة أو owner/admin/manager. فاتورة من غير مندوب
+  -- (بيعة من الإدارة) مالهاش صاحب، فبتتقفل على الإدارة.
+  if not (public.has_company_role(p_company_id,
+                                  array['owner','admin','manager'])
+          or coalesce(public.current_sales_rep_id(p_company_id) = v_rep_id,
+                      false)) then
     raise exception 'الوصول لتفاصيل الفاتورة دي مش مسموح لحسابك.'
       using errcode = '42501';
   end if;
@@ -345,11 +369,24 @@ begin
     end if;
   end loop;
 
-  -- الحارس بتاع get_rep_sales لازم يكون null-safe.
+  -- الحراس: null-safe + عزل المندوبين (دور إداري أو صاحب المندوب).
   v_def := pg_get_functiondef(
     'public.get_rep_sales(uuid,uuid,timestamptz,timestamptz,text,integer)'::regprocedure);
   if position('coalesce' in lower(v_def)) = 0 then
     raise exception 'get_rep_sales guard is not null-safe';
+  end if;
+  if position('has_company_role' in v_def) = 0
+     or position('current_sales_rep_id' in v_def) = 0 then
+    raise exception 'get_rep_sales has no rep-isolation guard';
+  end if;
+
+  v_def := pg_get_functiondef('public.get_rep_sale_detail(uuid,uuid)'::regprocedure);
+  if position('coalesce' in lower(v_def)) = 0 then
+    raise exception 'get_rep_sale_detail guard is not null-safe';
+  end if;
+  if position('has_company_role' in v_def) = 0
+     or position('current_sales_rep_id' in v_def) = 0 then
+    raise exception 'get_rep_sale_detail has no rep-isolation guard';
   end if;
 
   -- التنائية اتشالت خلاص.
