@@ -118,6 +118,13 @@ class AccountingHubPage extends ConsumerWidget {
             routeName: AppRouter.accountingJournalName,
           ),
           _Tile(
+            icon: Icons.report_problem_outlined,
+            color: const Color(0xFFC62828),
+            title: 'أخطاء الترحيل',
+            subtitle: 'مستندات اتحفظت من غير قيد',
+            routeName: AppRouter.accountingErrorsName,
+          ),
+          _Tile(
             icon: Icons.balance_outlined,
             color: const Color(0xFF0288D1),
             title: 'ميزان المراجعة',

@@ -4,6 +4,7 @@ import '../../../../core/money/money.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
+import '../../domain/entities/posting_error.dart';
 import '../../domain/repositories/accounting_repository.dart';
 import '../datasources/accounting_remote_datasource.dart';
 
@@ -166,4 +167,23 @@ class AccountingRepositoryImpl implements AccountingRepository {
 
   @override
   Future<void> reverseEntry(String entryId) => _remote.reverseEntry(entryId);
+
+  @override
+  Future<List<PostingError>> getPostingErrors(String companyId) async {
+    final List<Map<String, dynamic>> rows =
+        await _remote.postingErrors(companyId);
+    return rows.map(PostingError.fromJson).toList(growable: false);
+  }
+
+  @override
+  Future<void> retryPosting({
+    required String companyId,
+    required String sourceType,
+    required String sourceId,
+  }) =>
+      _remote.retryPosting(
+        companyId: companyId,
+        sourceType: sourceType,
+        sourceId: sourceId,
+      );
 }

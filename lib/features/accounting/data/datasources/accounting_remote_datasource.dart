@@ -270,6 +270,39 @@ class AccountingRemoteDataSource {
   /// resource can come back as an object or as a one-element list. Casting the
   /// result straight to List<Map<String, dynamic>> throws at runtime on the
   /// web build, so every row is converted here instead.
+  Future<List<Map<String, dynamic>>> postingErrors(String companyId) async {
+    try {
+      final dynamic rows = await _requireClient
+          .from('gl_posting_errors')
+          .select('id, source_type, source_id, message, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', ascending: false)
+          .limit(200);
+      return _rows(rows);
+    } catch (error) {
+      _fail(error, 'تعذّر تحميل أخطاء الترحيل.');
+    }
+  }
+
+  Future<void> retryPosting({
+    required String companyId,
+    required String sourceType,
+    required String sourceId,
+  }) async {
+    try {
+      await _requireClient.rpc(
+        'gl_retry_posting',
+        params: <String, dynamic>{
+          'p_company_id': companyId,
+          'p_source_type': sourceType,
+          'p_source_id': sourceId,
+        },
+      );
+    } catch (error) {
+      _fail(error, 'لسه مش قادر يترحّل. السبب زي ما هو في الرسالة.');
+    }
+  }
+
   static List<Map<String, dynamic>> _rows(dynamic result) {
     if (result is! List) {
       return const <Map<String, dynamic>>[];
