@@ -95,7 +95,7 @@ abstract final class PdfReportBuilder {
                   titleFontSize: 16,
                 )
               : PdfSharedHeader.build(
-                  title: 'تقرير',
+                  title: document.kindLabel,
                   subtitle: document.title,
                   companyName: document.companyName,
                   branchName: document.branchName,
@@ -250,7 +250,8 @@ abstract final class PdfReportBuilder {
     List<ReportKpi> kpis,
     PrintStyleSettings style,
   ) {
-    const int columns = 2;
+    // تلات كروت على صف واحد بدل 2 + كارت لوحده نص عرض في صف تاني.
+    final int columns = kpis.length == 3 ? 3 : 2;
     final List<pw.Widget> rows = <pw.Widget>[];
 
     for (int i = 0; i < kpis.length; i += columns) {
@@ -497,7 +498,7 @@ abstract final class PdfReportBuilder {
           )
         else ...<pw.Widget>[
           PdfSharedHeader.build(
-            title: 'تقرير',
+            title: document.kindLabel,
             subtitle: document.title,
             companyName: document.companyName,
             branchName: document.branchName,
@@ -533,12 +534,7 @@ abstract final class PdfReportBuilder {
               _thermRow(line.label, line.value, style),
           if (section.table != null && section.table!.rows.isNotEmpty) ...<pw.Widget>[
             pw.SizedBox(height: 4),
-            ..._buildTableWidgets(
-              section.table!,
-              style,
-              baseFontSize: 7,
-              paginate: false,
-            ),
+            ..._thermTableRows(section.table!, style),
           ],
           pw.Divider(thickness: 0.3, color: PdfColors.grey400),
         ],
@@ -546,6 +542,53 @@ abstract final class PdfReportBuilder {
         PdfSharedFooter.build(context, style, showPageNumber: false),
       ],
     );
+  }
+
+
+  /// جدول على إيصال 80 مم: الأعمدة الخمسة مستحيلة على العرض ده، فبنرسم
+  /// صف لكل سطر: عمود التسمية، وعمود القيمة، وأي عمود إضافي بيتكتب تحت
+  /// التسمية باسم عموده («المعدود: 22»). الأعمدة دي بتتحدد في
+  /// `ReportTable.thermalLabelColumn/thermalValueColumn/thermalDetailColumn`،
+  /// ولو مش متحددة بنستخدم الأول والأخير.
+  static List<pw.Widget> _thermTableRows(
+    ReportTable table,
+    PrintStyleSettings style,
+  ) {
+    final int labelColumn = table.thermalLabelColumn ?? 0;
+    final int valueColumn =
+        table.thermalValueColumn ?? (table.columnCount - 1);
+    final int? detailColumn = table.thermalDetailColumn;
+
+    String cell(List<String> row, int column) =>
+        column >= 0 && column < row.length ? row[column] : '';
+
+    final List<pw.Widget> widgets = <pw.Widget>[];
+    for (final List<String> row in table.rows) {
+      widgets.add(_thermRow(
+        cell(row, labelColumn),
+        cell(row, valueColumn),
+        style,
+      ));
+      final String detail = cell(row, detailColumn ?? -1);
+      if (detailColumn != null && detail.trim().isNotEmpty) {
+        final String header = detailColumn < table.headers.length
+            ? table.headers[detailColumn]
+            : '';
+        widgets.add(pw.Padding(
+          padding: const pw.EdgeInsets.only(bottom: 2),
+          child: pw.Text(
+            PdfSharedFormat.norm(
+              header.isEmpty ? detail : '$header: $detail',
+            ),
+            style: pw.TextStyle(
+              fontSize: 7,
+              color: PdfColors.grey700,
+            ),
+          ),
+        ));
+      }
+    }
+    return widgets;
   }
 
   static pw.Widget _thermRow(

@@ -22,12 +22,16 @@ class ReportDocument extends Equatable {
     required this.companyName,
     required this.generatedAt,
     required this.sections,
+    this.kindLabel = 'تقرير',
     this.periodLabel,
     this.branchName,
     this.headerStyle = ReportHeaderStyle.full,
   });
 
   final String title;
+
+  /// تصنيف المستند اللي بيظهر فوق العنوان في الهيدر («تقرير»، «سند»...).
+  final String kindLabel;
 
   /// Localized period label (e.g. "هذا الشهر"). `null` for state reports
   /// like stock valuation or receivables.
@@ -41,6 +45,7 @@ class ReportDocument extends Equatable {
 
   ReportDocument copyWith({
     String? title,
+    String? kindLabel,
     String? periodLabel,
     String? companyName,
     String? branchName,
@@ -50,6 +55,7 @@ class ReportDocument extends Equatable {
   }) {
     return ReportDocument(
       title: title ?? this.title,
+      kindLabel: kindLabel ?? this.kindLabel,
       periodLabel: periodLabel ?? this.periodLabel,
       companyName: companyName ?? this.companyName,
       branchName: branchName ?? this.branchName,

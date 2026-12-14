@@ -11,7 +11,6 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../data/services/pos_preferences.dart';
 import '../../data/services/receipt_printer.dart';
 import '../../domain/entities/receipt.dart';
-import 'pos_print_preview_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 
 // ============================================================================
@@ -38,13 +37,42 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
   bool _isSharing = false;
   bool _isPrinting = false;
 
+  /// مسار واحد زي الفواتير والخزنة: PDF + نافذة «الملف جاهز» (بتنزّل على
+  /// الويب، وشيت المشاركة على الموبايل). مفيش معاينة جوه التطبيق، لأن زرار
+  /// الطباعة جواها كان مابيعملش حاجة.
   Future<void> _handlePrint() async {
     if (!mounted) return;
     setState(() => _isPrinting = true);
     try {
-      await showPosPrintPreviewDialog(
-        context: context,
+      final settings = ref.read(companySettingsProvider).valueOrNull;
+      final style = settings == null
+          ? const PrintStyleSettings.defaults()
+          : PrintStyleSettings.fromCompanySettings(settings);
+      final size = ref.read(posPaperSizeProvider).valueOrNull ??
+          PosPreferences.defaultPaperSize;
+
+      final logo = await _loadLogoBytes();
+      if (!mounted) return;
+
+      final bool ok = await _pdfPrinter.printReceipt(
         receipt: widget.receipt,
+        size: size,
+        style: style,
+        logoBytes: logo,
+        context: context,
+      );
+
+      if (!mounted) return;
+      if (!ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(L10n.current.couldNotShareTheReceipt)),
+        );
+      }
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('POS receipt dialog: print failed', error, stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(L10n.current.couldNotShareTheReceipt)),
       );
     } finally {
       if (mounted) setState(() => _isPrinting = false);

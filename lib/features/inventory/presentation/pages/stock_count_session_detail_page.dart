@@ -12,6 +12,10 @@ import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../reports/presentation/widgets/report_print_action.dart';
+import '../widgets/stock_count_sheet_document.dart';
 import '../../domain/entities/stock_count.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
@@ -52,6 +56,21 @@ class _StockCountSessionDetailPageState
     return AppShell(
       appBar: AppBar(
         title: const Text('تفاصيل الجرد'),
+        actions: <Widget>[
+          ReportPrintAction(
+            documentBuilder: () {
+              final StockCountSession? session = sessionAsync.valueOrNull;
+              if (session == null) return null;
+              final CompanyContextState company = ref.read(companyContextProvider);
+              return buildStockCountDocument(
+                session: session,
+                items: itemsAsync.valueOrNull ?? const <StockCountItem>[],
+                companyName: company.currentCompany?.name ?? '—',
+                branchName: company.currentBranch?.name,
+              );
+            },
+          ),
+        ],
       ),
       body: PullToRefresh(
         onRefresh: () async {
