@@ -19,30 +19,58 @@
 --     that salary's entry is reused and its settlement is skipped.
 --   * It never deletes or edits an existing entry.
 --
+-- العائد (posted / created / existing)
+--   الـwriters بترجّع رقم القيد الموجود كمان لما يكون الوثيقة متسجلة قبل كده،
+--   فـ`posted` لوحده كان بيخلط الجديد بالموجود (مرتب اتسجل قبل كده كان
+--   بيتحسب «posted» تاني). هنا بناخد snapshot لأعداد القيود لكل source_type
+--   قبل وبعد، والفرق هو `created` (الجديد فعلًا)، و`posted - created` هو
+--   `existing`. مش بنلمس `_gl_post_entry_core` ولا أي writer.
+--
 -- Safe to run more than once.
 -- ============================================================================
 
 begin;
 
+-- المخرجات اتوسّعت، و`create or replace` مش بيغيّر نوع الإرجاع: الدروب قبل
+-- الإنشاء. الدوال اللي بتناديها (gl_backfill_company / gl_backfill_all)
+-- بتتعاد تعريفها في نفس الملف تحت.
+drop function if exists public.gl_backfill_company_documents(uuid, timestamptz);
+drop function if exists public.gl_backfill_all_documents(timestamptz);
+
 create or replace function public.gl_backfill_company_documents(
   p_company_id uuid,
   p_from timestamptz default null
 )
-returns table (document text, posted int, failed int)
+returns table (
+  document text,
+  posted int,
+  created int,
+  existing int,
+  failed int
+)
 language plpgsql
 security definer
 set search_path = public
 as $function$
 declare
-  v_row record;
-  v_any boolean := false;
+  v_row     record;
+  v_rec     record;
+  v_type    text;
+  v_types   text[];
+  v_out     jsonb := '[]'::jsonb;
+  v_before  jsonb := '{}'::jsonb;
+  v_after   jsonb := '{}'::jsonb;
+  v_created int;
 begin
-  -- العضوية لوحدها مش كفاية: ده بيكتب قيود في اليومية لتاريخ الشركة كلها،
-  -- فأي كاشير كان يقدر ينده عليه. نفس نمط 078: الشرط القديم **و**
-  -- has_permission (موديل deny-list، فمفيش توسيع صلاحيات لأي حد).
-  if not (public.is_company_member(p_company_id)
-          and public.has_permission(p_company_id, 'reports.financial')) then
-    raise exception 'Permission denied: % needs membership and reports.financial', p_company_id
+  -- استثناء `auth.uid() is null` ده للـSQL Editor وservice_role بس: التنفيذ
+  -- اليدوي من غير مستخدم مسجّل لازم يقدر يعمل backfill. و`anon` ممنوع ياخد
+  -- EXECUTE على الدالة دي — الطلب المجهول بيبقى uid بتاعه null، فلو الـanon
+  -- عنده EXECUTE هيعدي من الاستثناء ده ويترحّل قيود من غير أي هوية.
+  -- (المنح تحت: authenticated بس، والـrevoke من anon في نفس البلوك.)
+  if not (auth.uid() is null
+          or (public.is_company_member(p_company_id)
+              and public.has_permission(p_company_id, 'accounting.manage'))) then
+    raise exception 'Permission denied: % needs membership and accounting.manage', p_company_id
       using errcode = '42501';
   end if;
   if not public.gl_ready(p_company_id) then
@@ -50,39 +78,89 @@ begin
       using errcode = '22023';
   end if;
 
+  -- snapshot قبل: عدد القيود القائمة لكل source_type.
+  select coalesce(jsonb_object_agg(t.source_type, t.n), '{}'::jsonb)
+    into v_before
+    from (
+      select e.source_type, count(*)::int as n
+        from public.gl_journal_entries e
+       where e.company_id = p_company_id
+         and e.reversal_of is null
+       group by e.source_type
+    ) t;
+
   for v_row in
     select * from public._gl_backfill_company_core(p_company_id, p_from)
   loop
-    v_any := true;
-    document := v_row.document;
-    posted := v_row.posted;
-    failed := v_row.failed;
-    return next;
+    v_types := case v_row.document
+                 when 'sales' then array['sale']
+                 when 'sale_returns' then array['sale_return']
+                 when 'purchases' then array['purchase']
+                 when 'expenses' then array['expense']
+                 when 'customer_payments' then array['customer_payment']
+                 when 'supplier_payments' then array['supplier_payment']
+                 else array[]::text[]
+               end;
+    v_out := v_out || jsonb_build_object(
+      'document', v_row.document,
+      'posted', v_row.posted,
+      'failed', v_row.failed,
+      'types', to_jsonb(v_types)
+    );
   end loop;
 
   for v_row in
     select * from public.gl_backfill_purchase_returns(p_company_id, p_from)
   loop
-    v_any := true;
-    document := 'purchase_returns';
-    posted := v_row.posted;
-    failed := v_row.failed;
-    return next;
+    v_out := v_out || jsonb_build_object(
+      'document', 'purchase_returns',
+      'posted', v_row.posted,
+      'failed', v_row.failed,
+      'types', to_jsonb(array['purchase_return']::text[])
+    );
   end loop;
 
   for v_row in
     select * from public._gl_backfill_payroll(p_company_id, p_from)
   loop
-    v_any := true;
-    document := 'payroll_accrual';
-    posted := v_row.posted;
-    failed := v_row.failed;
-    return next;
+    v_out := v_out || jsonb_build_object(
+      'document', 'payroll_accrual',
+      'posted', v_row.posted,
+      'failed', v_row.failed,
+      'types', to_jsonb(array['payroll', 'payroll_payment']::text[])
+    );
   end loop;
 
-  if not v_any then
-    return;
-  end if;
+  -- snapshot بعد، والفرق لكل document هو الجديد فعلًا.
+  select coalesce(jsonb_object_agg(t.source_type, t.n), '{}'::jsonb)
+    into v_after
+    from (
+      select e.source_type, count(*)::int as n
+        from public.gl_journal_entries e
+       where e.company_id = p_company_id
+         and e.reversal_of is null
+       group by e.source_type
+    ) t;
+
+  for v_rec in select value from jsonb_array_elements(v_out)
+  loop
+    document := v_rec->>'document';
+    posted := coalesce((v_rec->>'posted')::int, 0);
+    failed := coalesce((v_rec->>'failed')::int, 0);
+
+    v_created := 0;
+    for v_type in select jsonb_array_elements_text(v_rec->'types')
+    loop
+      v_created := v_created + greatest(
+        0,
+        coalesce((v_after->>v_type)::int, 0) - coalesce((v_before->>v_type)::int, 0)
+      );
+    end loop;
+
+    created := v_created;
+    existing := greatest(0, posted - v_created);
+    return next;
+  end loop;
 end;
 $function$;
 
@@ -97,6 +175,8 @@ returns table (
   company_name text,
   document text,
   posted int,
+  created int,
+  existing int,
   failed int
 )
 language plpgsql
@@ -112,7 +192,7 @@ begin
       from public.companies c
      where (auth.uid() is null
             or (public.is_company_member(c.id)
-                and public.has_permission(c.id, 'reports.financial')))
+                and public.has_permission(c.id, 'accounting.manage')))
        and public.gl_ready(c.id)
      order by c.name
   loop
@@ -123,6 +203,8 @@ begin
       company_name := v_company.name;
       document := v_row.document;
       posted := v_row.posted;
+      created := v_row.created;
+      existing := v_row.existing;
       failed := v_row.failed;
       return next;
     end loop;
@@ -148,8 +230,9 @@ grant execute on function public.gl_backfill_all_documents(timestamptz) to authe
 --     ولا مرتبات) — يعني الباج يفضل مستخبي.
 --   * الجسم الجديد بيخلي فيه **تنفيذ واحد** بس للـbackfill: أي تصليح جاي
 --     بيحصل في `gl_backfill_all_documents` وبيوصل للقديمة تلقائيًا.
---   * التوقيع والمخرجات زي ما هي، فالعميل الحالي مش هيتكسر، وفحص
---     `reports.financial` بيتطبق جوه الدالة الجديدة فبيغطي القديمة كمان.
+--   * التوقيع والمخرجات زي ما هي (posted/failed بس)، فالعميل الحالي مش
+--     هيتكسر، وفحص `accounting.manage` بيتطبق جوه الدالة الجديدة فبيغطي
+--     القديمة كمان. اللي عايز `created`/`existing` بينادي الدالة الجديدة.
 
 create or replace function public.gl_backfill_company(
   p_company_id uuid,
@@ -161,13 +244,16 @@ security definer
 set search_path = public
 as $function$
 begin
-  if not (public.is_company_member(p_company_id)
-          and public.has_permission(p_company_id, 'reports.financial')) then
-    raise exception 'Permission denied: % needs membership and reports.financial', p_company_id
+  -- نفس استثناء الـSQL Editor/service_role (و`anon` مسحوب منها المنح).
+  if not (auth.uid() is null
+          or (public.is_company_member(p_company_id)
+              and public.has_permission(p_company_id, 'accounting.manage'))) then
+    raise exception 'Permission denied: % needs membership and accounting.manage', p_company_id
       using errcode = '42501';
   end if;
   return query
-    select * from public.gl_backfill_company_documents(p_company_id, p_from);
+    select d.document, d.posted, d.failed
+      from public.gl_backfill_company_documents(p_company_id, p_from) d;
 end;
 $function$;
 
@@ -186,7 +272,9 @@ security definer
 set search_path = public
 as $function$
 begin
-  return query select * from public.gl_backfill_all_documents(p_from);
+  return query
+    select d.company_id, d.company_name, d.document, d.posted, d.failed
+      from public.gl_backfill_all_documents(p_from) d;
 end;
 $function$;
 
@@ -196,7 +284,9 @@ revoke all on function public.gl_backfill_all(timestamptz) from public, anon;
 grant execute on function public.gl_backfill_all(timestamptz) to authenticated;
 
 do $$
-declare v_n int;
+declare
+  v_n    int;
+  v_def  text;
 begin
   select count(*) into v_n from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
@@ -213,6 +303,35 @@ begin
   if v_n <> 2 then
     raise exception 'old backfill wrappers missing, found %', v_n;
   end if;
+
+  -- الفحص بيقرا تعريف الدالة نفسها: شرط accounting.manage + استثناء uid null.
+  select pg_get_functiondef(p.oid) into v_def
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'gl_backfill_company_documents';
+  if position('accounting.manage' in v_def) = 0
+     or position('auth.uid() is null' in v_def) = 0 then
+    raise exception 'gl_backfill_company_documents lost its permission guard';
+  end if;
+
+  -- anon ممنوع ياخد EXECUTE: الطلب المجهول uid بتاعه null، فلو خد EXECUTE
+  -- هيعدي من استثناء الـSQL Editor.
+  if has_function_privilege('anon',
+       (select p.oid from pg_proc p
+          join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'public'
+           and p.proname = 'gl_backfill_company_documents'
+         limit 1), 'EXECUTE') then
+    raise exception 'anon must not execute gl_backfill_company_documents';
+  end if;
+  if not has_function_privilege('authenticated',
+       (select p.oid from pg_proc p
+          join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'public'
+           and p.proname = 'gl_backfill_company_documents'
+         limit 1), 'EXECUTE') then
+    raise exception 'authenticated lost EXECUTE on gl_backfill_company_documents';
+  end if;
+
   raise notice 'document backfill ready';
 end $$;
 
