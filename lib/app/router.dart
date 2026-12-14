@@ -1,5 +1,7 @@
 // lib/app/router.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,7 @@ import '../core/telemetry/telemetry.dart';
 import '../features/auth/presentation/pages/create_company_page.dart';
 import '../features/auth/presentation/pages/demo_entry_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
+import '../features/notifications/presentation/providers/push_providers.dart';
 import '../features/auth/presentation/pages/signup_page.dart';
 import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/providers/profile_gate.dart';
@@ -324,6 +327,14 @@ String? _profileGateRedirect(ProfileGateAction action, String location) {
 String? _pendingLocation;
 
 final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
+  // تسجيل جهاز الإشعارات بعد الدخول. البرومبت مش هنا: لو الإذن مش ممنوح
+  // بنرجع بهدوء، والكارت في صفحة الإشعارات هو اللي بيطلبه.
+  ref.listen<AuthState>(authProvider, (AuthState? previous, AuthState next) {
+    if (!next.isAuthenticated) return;
+    unawaited(
+      ref.read(pushServiceProvider).registerIfPermitted(app: 'hesaby'),
+    );
+  }, fireImmediately: true);
   // بيسجّل الشاشة الحالية (سياق أي خطأ) وزمن فتحها. بيتربط بالراوتر بعد
   // إنشائه لأنه بيقرا المسار من الراوتر نفسه.
   final TelemetryRouteObserver telemetryObserver = TelemetryRouteObserver();

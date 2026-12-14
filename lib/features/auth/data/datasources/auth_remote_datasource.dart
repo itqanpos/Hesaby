@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 
+import '../../../../core/push/push_service.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_session_model.dart';
 
@@ -178,6 +179,9 @@ class AuthRemoteDataSource {
         cause: _supabaseUnavailableMessage,
       );
     }
+    // قبل الخروج: الجهاز المشترك مايفضلش يستقبل إشعارات الحساب اللي خرج.
+    // بعد signOut مبقاش فيه صلاحية تمسح الصف، فده لازم يتنفذ هنا.
+    await PushService(client).unregisterCurrentToken();
     await client.auth.signOut();
   }
 
