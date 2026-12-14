@@ -11,17 +11,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/features/accounting/domain/default_chart.dart';
 import 'package:hesabi/features/accounting/domain/entities/gl_account.dart';
 
-const String _migrationPath =
-    'supabase/migrations/202612140071_gl_chart_and_journal.sql';
+const List<String> _migrationPaths = <String>[
+  'supabase/migrations/202612140071_gl_chart_and_journal.sql',
+  'supabase/migrations/202612140072_gl_posting_and_reports.sql',
+];
 
 void main() {
   late String sql;
 
   setUpAll(() {
-    final File file = File(_migrationPath);
-    expect(file.existsSync(), isTrue,
-        reason: 'ملف الميجريشن لازم يكون في المستودع: $_migrationPath');
-    sql = file.readAsStringSync();
+    final StringBuffer buffer = StringBuffer();
+    for (final String path in _migrationPaths) {
+      final File file = File(path);
+      expect(file.existsSync(), isTrue,
+          reason: 'ملف الميجريشن لازم يكون في المستودع: $path');
+      buffer.writeln(file.readAsStringSync());
+    }
+    sql = buffer.toString();
   });
 
   test('every seeded account exists in the migration with the same name', () {
@@ -71,6 +77,8 @@ void main() {
       GlCodes.cash,
       GlCodes.bank,
       GlCodes.receivable,
+      GlCodes.inventory,
+      GlCodes.vatReceivable,
       GlCodes.salesRevenue,
       GlCodes.salesDiscount,
       GlCodes.vatPayable,

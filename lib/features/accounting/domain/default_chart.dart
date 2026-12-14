@@ -12,6 +12,8 @@ abstract final class GlCodes {
   static const String bank = '1102';
   static const String receivable = '1201';
   static const String inventory = '1301';
+  static const String inventoryVariance = '1302';
+  static const String vatReceivable = '1401';
   static const String vatPayable = '2101';
   static const String payables = '2201';
   static const String salariesPayable = '2301';
@@ -50,6 +52,18 @@ const List<GlAccount> kDefaultChart = <GlAccount>[
   GlAccount(
     code: GlCodes.inventory,
     name: 'المخزون',
+    kind: GlAccountKind.asset,
+    normalSide: GlNormalSide.debit,
+  ),
+  GlAccount(
+    code: GlCodes.inventoryVariance,
+    name: 'فروق الجرد',
+    kind: GlAccountKind.expense,
+    normalSide: GlNormalSide.debit,
+  ),
+  GlAccount(
+    code: GlCodes.vatReceivable,
+    name: 'ضريبة القيمة المضافة (مدين)',
     kind: GlAccountKind.asset,
     normalSide: GlNormalSide.debit,
   ),

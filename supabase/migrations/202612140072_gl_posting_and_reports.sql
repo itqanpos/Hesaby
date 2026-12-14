@@ -1,12 +1,12 @@
 -- ============================================================================
--- Migration : 202612140002_gl_posting_and_reports.sql
+-- Migration : 202612140072_gl_posting_and_reports.sql
 -- Purpose   : Slice 1 of accounting that actually runs: post the documents the
 --             app already produces into the journal created by
---             202612130056, and read the statements out of it.
+--             202612140071, and read the statements out of it.
 --
 -- NOT EXECUTED. Nothing here has run on any database.
 --
--- Builds on 202612130056_gl_chart_and_journal.sql:
+-- Builds on 202612140071_gl_chart_and_journal.sql:
 --   gl_accounts, gl_journal_entries, gl_journal_lines, gl_seed_default_chart,
 --   gl_post_entry (the client-facing writer, membership checked).
 --
@@ -1172,6 +1172,147 @@ create trigger gl_salaries_post
   for each row execute function public.gl_trigger_salary();
 
 -- ---------------------------------------------------------------------------
+-- 7b) Cost of a sale that is written before its stock movements
+-- ---------------------------------------------------------------------------
+
+-- Most sales confirm through an update, and the stock movements are written by
+-- the BEFORE trigger of that same statement, so the cost is there when the
+-- entry is built. An offline sale is different: the row is inserted already
+-- confirmed and its movements follow, so the entry would go out with no cost
+-- of goods sold. This adds the cost to that entry once its movements exist.
+create or replace function public.gl_add_document_cost(
+  p_source_type text,
+  p_source_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  v_entry       public.gl_journal_entries%rowtype;
+  v_cogs        numeric(15,4) := 0;
+  v_line_no     int;
+  v_company     uuid;
+  v_debit_id    uuid;
+  v_credit_id   uuid;
+  v_debit_line  uuid;
+  v_credit_line uuid;
+begin
+  select * into v_entry
+    from public.gl_journal_entries
+   where source_type = p_source_type
+     and source_id = p_source_id
+     and reversal_of is null
+     and status = 'posted';
+
+  if v_entry.id is null then
+    return;
+  end if;
+
+  v_company := v_entry.company_id;
+
+  if p_source_type = 'sale' then
+    select coalesce(sum(-sm.quantity * coalesce(sm.unit_cost, 0)), 0)
+      into v_cogs
+      from public.stock_movements sm
+     where sm.company_id = v_company
+       and sm.reference_type = 'sale'
+       and sm.reference_id = p_source_id
+       and sm.quantity < 0;
+  elsif p_source_type = 'sale_return' then
+    select coalesce(sum(sm.quantity * coalesce(sm.unit_cost, 0)), 0)
+      into v_cogs
+      from public.stock_movements sm
+     where sm.company_id = v_company
+       and sm.reference_type = 'sale_return'
+       and sm.reference_id = p_source_id
+       and sm.quantity > 0;
+  else
+    return;
+  end if;
+
+  if v_cogs <= 0 then
+    return;
+  end if;
+
+  if p_source_type = 'sale' then
+    select id into v_debit_id from public.gl_accounts
+     where company_id = v_company and code = '5101';
+    select id into v_credit_id from public.gl_accounts
+     where company_id = v_company and code = '1301';
+  else
+    select id into v_debit_id from public.gl_accounts
+     where company_id = v_company and code = '1301';
+    select id into v_credit_id from public.gl_accounts
+     where company_id = v_company and code = '5101';
+  end if;
+
+  if v_debit_id is null or v_credit_id is null then
+    return;
+  end if;
+
+  select id into v_debit_line
+    from public.gl_journal_lines
+   where entry_id = v_entry.id and account_id = v_debit_id and debit > 0
+   limit 1;
+  select id into v_credit_line
+    from public.gl_journal_lines
+   where entry_id = v_entry.id and account_id = v_credit_id and credit > 0
+   limit 1;
+
+  -- A sale with several items writes one movement per item, so this runs more
+  -- than once per document: the pair is set to the total, not added to.
+  if v_debit_line is not null and v_credit_line is not null then
+    update public.gl_journal_lines set debit = v_cogs where id = v_debit_line;
+    update public.gl_journal_lines set credit = v_cogs where id = v_credit_line;
+    return;
+  end if;
+
+  select coalesce(max(line_no), 0) into v_line_no
+    from public.gl_journal_lines where entry_id = v_entry.id;
+
+  if v_debit_line is null then
+    insert into public.gl_journal_lines
+      (entry_id, company_id, line_no, account_id, debit, credit, memo)
+    values (v_entry.id, v_company, v_line_no + 1, v_debit_id, v_cogs, 0,
+            'تكلفة المستند');
+    v_line_no := v_line_no + 1;
+  end if;
+
+  if v_credit_line is null then
+    insert into public.gl_journal_lines
+      (entry_id, company_id, line_no, account_id, debit, credit, memo)
+    values (v_entry.id, v_company, v_line_no + 1, v_credit_id, 0, v_cogs,
+            'تكلفة المستند');
+  end if;
+end;
+$function$;
+
+create or replace function public.gl_trigger_stock_cost()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $function$
+begin
+  if new.reference_id is not null
+     and new.reference_type in ('sale', 'sale_return') then
+    perform public.gl_add_document_cost(new.reference_type, new.reference_id);
+  end if;
+  return null;
+end;
+$function$;
+
+drop trigger if exists gl_stock_movements_cost on public.stock_movements;
+create trigger gl_stock_movements_cost
+  after insert on public.stock_movements
+  for each row execute function public.gl_trigger_stock_cost();
+
+revoke all on function public.gl_add_document_cost(text, uuid) from public, anon, authenticated;
+revoke all on function public.gl_trigger_stock_cost() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
 -- 8) The statements
 -- ---------------------------------------------------------------------------
 
@@ -1771,6 +1912,9 @@ grant execute on function public.gl_trial_balance(uuid, date, date) to authentic
 grant execute on function public.gl_balance_sheet(uuid, date) to authenticated;
 grant execute on function public.gl_income_statement(uuid, date, date) to authenticated;
 grant execute on function public.gl_backfill_company(uuid, timestamptz) to authenticated;
+-- gl_balance_sheet runs as the caller (RLS decides what it may see), so the
+-- caller also needs the fiscal-year helper it calls.
+grant execute on function public.gl_fiscal_year_start(uuid, date) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 13) Checks
@@ -1803,9 +1947,9 @@ begin
      and tgname in ('gl_sales_post', 'gl_sale_returns_post', 'gl_purchases_post',
                     'gl_expenses_post', 'gl_customer_payments_post',
                     'gl_supplier_payments_post', 'gl_salaries_post',
-                    'zz_gl_companies_seed_chart');
-  if v_n <> 8 then
-    v_missing := v_missing || ('triggers (' || v_n || ' of 8)');
+                    'gl_stock_movements_cost', 'zz_gl_companies_seed_chart');
+  if v_n <> 9 then
+    v_missing := v_missing || ('triggers (' || v_n || ' of 9)');
   end if;
 
   select count(*) into v_n

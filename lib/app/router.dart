@@ -14,6 +14,12 @@ import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/providers/profile_gate.dart';
 import '../features/settings/domain/entities/user_profile.dart';
 import '../features/cash/presentation/pages/cash_register_page.dart';
+import '../features/accounting/presentation/pages/accounting_hub_page.dart';
+import '../features/accounting/presentation/pages/balance_sheet_page.dart';
+import '../features/accounting/presentation/pages/chart_of_accounts_page.dart';
+import '../features/accounting/presentation/pages/journal_page.dart';
+import '../features/accounting/presentation/pages/manual_entry_page.dart';
+import '../features/accounting/presentation/pages/trial_balance_page.dart';
 import '../features/cash/presentation/pages/cash_reports_page.dart';
 import '../features/cash/presentation/pages/shift_report_page.dart';
 import '../features/companies/presentation/pages/branch_form_page.dart';
@@ -229,6 +235,24 @@ abstract final class AppRouter {
 
   static const String expensesPath = '/expenses';
   static const String expensesName = 'expenses';
+
+  static const String accountingPath = '/accounting';
+  static const String accountingName = 'accounting';
+
+  static const String accountingChartPath = '/accounting/chart';
+  static const String accountingChartName = 'accounting-chart';
+
+  static const String accountingJournalPath = '/accounting/journal';
+  static const String accountingJournalName = 'accounting-journal';
+
+  static const String accountingManualEntryPath = '/accounting/journal/new';
+  static const String accountingManualEntryName = 'accounting-manual-entry';
+
+  static const String accountingTrialBalancePath = '/accounting/trial-balance';
+  static const String accountingTrialBalanceName = 'accounting-trial-balance';
+
+  static const String accountingBalanceSheetPath = '/accounting/balance-sheet';
+  static const String accountingBalanceSheetName = 'accounting-balance-sheet';
 
   static const String reportsPath = '/reports';
   static const String reportsName = 'reports';
@@ -718,6 +742,42 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
                 const PrinterSettingsPage(),
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRouter.accountingPath,
+        name: AppRouter.accountingName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const AccountingHubPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingChartPath,
+        name: AppRouter.accountingChartName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ChartOfAccountsPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingJournalPath,
+        name: AppRouter.accountingJournalName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const JournalPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingManualEntryPath,
+        name: AppRouter.accountingManualEntryName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ManualEntryPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingTrialBalancePath,
+        name: AppRouter.accountingTrialBalanceName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const TrialBalancePage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingBalanceSheetPath,
+        name: AppRouter.accountingBalanceSheetName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const BalanceSheetPage(),
       ),
       GoRoute(
         path: AppRouter.reportsPath,

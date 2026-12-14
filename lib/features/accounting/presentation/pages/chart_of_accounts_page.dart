@@ -1,0 +1,115 @@
+// lib/features/accounting/presentation/pages/chart_of_accounts_page.dart
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../shared/layouts/app_shell.dart';
+import '../../domain/entities/gl_account.dart';
+import '../providers/accounting_providers.dart';
+import '../widgets/account_form_dialog.dart';
+
+/// دليل الحسابات: كل حساب بكوده ونوعه، مع إضافة وتعديل وتعطيل.
+class ChartOfAccountsPage extends ConsumerWidget {
+  const ChartOfAccountsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<List<GlAccount>> accountsAsync =
+        ref.watch(glAccountsProvider);
+
+    return AppShell(
+      appBar: AppBar(
+        title: const Text('دليل الحسابات'),
+        actions: <Widget>[
+          IconButton(
+            tooltip: 'تحديث',
+            onPressed: () => ref.invalidate(glAccountsProvider),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showAccountFormDialog(context, ref),
+        icon: const Icon(Icons.add),
+        label: const Text('حساب جديد'),
+      ),
+      body: accountsAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (Object error, StackTrace _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text('$error', textAlign: TextAlign.center),
+          ),
+        ),
+        data: (List<GlAccount> accounts) => _ChartList(accounts: accounts),
+      ),
+    );
+  }
+}
+
+class _ChartList extends ConsumerWidget {
+  const _ChartList({required this.accounts});
+
+  final List<GlAccount> accounts;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (accounts.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('مفيش دليل حسابات للشركة دي لسه.',
+              textAlign: TextAlign.center),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 88),
+      itemCount: accounts.length,
+      itemBuilder: (BuildContext context, int index) {
+        final GlAccount account = accounts[index];
+        final bool newGroup =
+            index == 0 || accounts[index - 1].kind != account.kind;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (newGroup)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Text(
+                  glKindLabel(account.kind),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ListTile(
+              dense: true,
+              leading: SizedBox(width: 48, child: Text(account.code)),
+              title: Text(
+                account.name,
+                style: TextStyle(
+                  color: account.isActive ? null : Colors.grey,
+                  decoration: account.isActive
+                      ? null
+                      : TextDecoration.lineThrough,
+                ),
+              ),
+              subtitle: account.isPostable
+                  ? null
+                  : const Text('حساب تجميعي — ميقبلش قيود'),
+              trailing: account.isActive
+                  ? const Icon(Icons.chevron_left, size: 18)
+                  : const Icon(Icons.block, size: 18, color: Colors.grey),
+              onTap: () =>
+                  showAccountFormDialog(context, ref, account: account),
+            ),
+            const Divider(height: 1),
+          ],
+        );
+      },
+    );
+  }
+}

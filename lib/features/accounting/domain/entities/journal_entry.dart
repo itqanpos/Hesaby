@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/money/money.dart';
 
-/// One side of one account in a journal entry.
+/// One side of one account in a journal entry that is being built.
 ///
 /// A line carries either a debit or a credit, never both and never zero: a
 /// zero line or a two-sided line is always a mistake in the caller, and the
@@ -85,7 +85,7 @@ class JournalEntryDraft extends Equatable {
 
   bool get isBalanced => totalDebit == totalCredit;
 
-  /// The payload `gl_post_entry` takes.
+  /// The payload `gl_post_manual_entry` takes.
   List<Map<String, Object?>> toJsonLines() =>
       lines.map((JournalLine line) => line.toJson()).toList();
 
@@ -103,5 +103,132 @@ class JournalEntryDraft extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[entryDate, sourceType, sourceId, memo, lines];
+  List<Object?> get props =>
+      <Object?>[entryDate, sourceType, sourceId, memo, lines];
+}
+
+/// Arabic label for the document an entry came from.
+String glSourceLabel(String sourceType) {
+  switch (sourceType) {
+    case 'sale':
+      return 'فاتورة بيع';
+    case 'sale_return':
+      return 'مرتجع بيع';
+    case 'purchase':
+      return 'فاتورة شراء';
+    case 'purchase_return':
+      return 'مرتجع شراء';
+    case 'customer_payment':
+      return 'دفعة عميل';
+    case 'supplier_payment':
+      return 'دفعة مورد';
+    case 'expense':
+      return 'مصروف';
+    case 'payroll':
+      return 'راتب';
+    case 'stock_adjustment':
+      return 'تسوية مخزون';
+    case 'opening':
+      return 'رصيد افتتاحي';
+    case 'manual':
+      return 'قيد يدوي';
+    default:
+      return sourceType;
+  }
+}
+
+/// A posted entry as the journal lists it (`gl_journal_entries`).
+@immutable
+class JournalEntryRow extends Equatable {
+  const JournalEntryRow({
+    required this.id,
+    required this.entryNo,
+    required this.entryDate,
+    required this.sourceType,
+    required this.status,
+    this.memo,
+    this.isReversal = false,
+    this.debitTotal = Money.zero,
+  });
+
+  factory JournalEntryRow.fromJson(Map<String, dynamic> json) {
+    final String rawDate = json['entry_date'] as String? ?? '';
+    return JournalEntryRow(
+      id: json['id'] as String? ?? '',
+      entryNo: (json['entry_no'] as num?)?.toInt() ?? 0,
+      entryDate: DateTime.tryParse(rawDate) ?? DateTime.now(),
+      sourceType: json['source_type'] as String? ?? 'manual',
+      status: json['status'] as String? ?? 'posted',
+      memo: json['memo'] as String?,
+      isReversal: json['reversal_of'] != null,
+    );
+  }
+
+  final String id;
+  final int entryNo;
+  final DateTime entryDate;
+  final String sourceType;
+  final String status;
+  final String? memo;
+
+  /// True when this entry reverses another one.
+  final bool isReversal;
+
+  /// Filled in by the journal once the entry's lines are read.
+  final Money debitTotal;
+
+  JournalEntryRow withTotal(Money total) => JournalEntryRow(
+        id: id,
+        entryNo: entryNo,
+        entryDate: entryDate,
+        sourceType: sourceType,
+        status: status,
+        memo: memo,
+        isReversal: isReversal,
+        debitTotal: total,
+      );
+
+  @override
+  List<Object?> get props =>
+      <Object?>[id, entryNo, entryDate, sourceType, status, memo, isReversal];
+}
+
+/// One posted line (`gl_journal_lines` joined to its account).
+@immutable
+class JournalEntryLine extends Equatable {
+  const JournalEntryLine({
+    required this.entryId,
+    required this.accountCode,
+    required this.accountName,
+    this.debit = Money.zero,
+    this.credit = Money.zero,
+    this.memo,
+    this.partyType,
+  });
+
+  factory JournalEntryLine.fromJson(Map<String, dynamic> json) {
+    final Map<String, dynamic>? account =
+        json['account'] as Map<String, dynamic>?;
+    return JournalEntryLine(
+      entryId: json['entry_id'] as String? ?? '',
+      accountCode: account == null ? '' : account['code'] as String? ?? '',
+      accountName: account == null ? '' : account['name'] as String? ?? '',
+      debit: Money.fromDouble((json['debit'] as num?)?.toDouble() ?? 0),
+      credit: Money.fromDouble((json['credit'] as num?)?.toDouble() ?? 0),
+      memo: json['memo'] as String?,
+      partyType: json['party_type'] as String?,
+    );
+  }
+
+  final String entryId;
+  final String accountCode;
+  final String accountName;
+  final Money debit;
+  final Money credit;
+  final String? memo;
+  final String? partyType;
+
+  @override
+  List<Object?> get props =>
+      <Object?>[entryId, accountCode, debit, credit, memo, partyType];
 }

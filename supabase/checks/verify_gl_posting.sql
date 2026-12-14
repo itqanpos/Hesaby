@@ -1,5 +1,5 @@
 -- ============================================================================
--- verify_gl_posting.sql — read-only. Run it after 202612140002.
+-- verify_gl_posting.sql — read-only. Run it after 202612140072.
 -- Nothing here writes: every query is a select.
 -- ============================================================================
 
