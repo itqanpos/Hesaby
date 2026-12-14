@@ -11,6 +11,8 @@ import '../../features/sales/presentation/providers/customers_live_provider.dart
 import '../widgets/company_status_banner.dart';
 import '../widgets/sync_status_indicator.dart';
 import 'app_navigation.dart';
+import 'app_top_bar.dart';
+import 'nav_glyph.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({
@@ -69,11 +71,22 @@ class AppShell extends ConsumerWidget {
     // explicit back button and keep the drawer reachable from a menu action.
     final bool routeCanPop = ModalRoute.of(context)?.canPop ?? false;
     PreferredSizeWidget? effectiveAppBar = appBar;
-    if (showDrawer && routeCanPop && appBar is AppBar) {
+    // على الموبايل كل الشاشات بتاخد الشريط الموحّد [AppTopBar]. الشاشات اللي
+    // عندها شريط مخصص (بحث/فلاتر) بترجع زي ما هي من غير تغيير.
+    if (showDrawer && appBar is AppBar) {
       final AppBar bar = appBar! as AppBar;
-      if (bar.leading == null && bar.automaticallyImplyLeading) {
-        effectiveAppBar = _appBarWithBack(bar);
-      }
+      // صفحة متدفّعة: زرار رجوع في الأول، والقايمة تتنقل لأيقونة في الآخر —
+      // نفس السلوك القديم.
+      final bool showBack = routeCanPop &&
+          bar.leading == null &&
+          bar.automaticallyImplyLeading;
+      effectiveAppBar = AppTopBar.fromAppBar(
+        bar,
+        leading: showBack ? BackButton(color: bar.foregroundColor) : bar.leading,
+        showMenuButton: !showBack,
+        extraActions:
+            showBack ? const <Widget>[_DrawerMenuAction()] : const <Widget>[],
+      );
     }
 
     final AdminAppConfig? appConfig = ref.watch(appConfigProvider).valueOrNull;
@@ -136,39 +149,23 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-/// Copy of [bar] with a back button as leading and the drawer moved to an
-/// action, so a pushed page has both "go back" and the navigation menu.
-AppBar _appBarWithBack(AppBar bar) {
-  return AppBar(
-    title: bar.title,
-    leading: BackButton(color: bar.foregroundColor),
-    automaticallyImplyLeading: bar.automaticallyImplyLeading,
-    actions: <Widget>[
-      ...?bar.actions,
-      Builder(
-        builder: (BuildContext context) => IconButton(
-          tooltip: 'القائمة',
-          icon: const Icon(Icons.menu),
-          onPressed: () => Scaffold.of(context).openDrawer(),
-        ),
+/// أيقونة القايمة في الشاشات اللي فيها زرار رجوع في الأول.
+class _DrawerMenuAction extends StatelessWidget {
+  const _DrawerMenuAction();
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'القائمة',
+      onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
+      icon: const NavGlyph(
+        shape: navGlyphMenu,
+        color: Color(0xFF31423F),
+        size: 20,
+        strokeWidth: 1.8,
       ),
-    ],
-    bottom: bar.bottom,
-    backgroundColor: bar.backgroundColor,
-    foregroundColor: bar.foregroundColor,
-    elevation: bar.elevation,
-    shadowColor: bar.shadowColor,
-    surfaceTintColor: bar.surfaceTintColor,
-    shape: bar.shape,
-    centerTitle: bar.centerTitle,
-    titleSpacing: bar.titleSpacing,
-    titleTextStyle: bar.titleTextStyle,
-    toolbarHeight: bar.toolbarHeight,
-    leadingWidth: bar.leadingWidth,
-    flexibleSpace: bar.flexibleSpace,
-    systemOverlayStyle: bar.systemOverlayStyle,
-    scrolledUnderElevation: bar.scrolledUnderElevation,
-  );
+    );
+  }
 }
 
 class _MaintenanceView extends StatelessWidget {
