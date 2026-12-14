@@ -9,6 +9,7 @@ import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/stock_item.dart';
 import '../providers/custody_providers.dart';
+import '../../../../shared/layouts/app_shell.dart';
 
 /// ألوان الشاشة زي التصميم المعتمد.
 abstract final class _D {
@@ -145,7 +146,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
       }
     }
 
-    return Scaffold(
+    return AppShell(
       backgroundColor: _D.bg,
       appBar: AppBar(
         backgroundColor: Colors.white,

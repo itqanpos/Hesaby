@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
+import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../../warehouse_transfer/presentation/providers/warehouse_transfer_providers.dart';
@@ -17,7 +18,11 @@ class CustodyRequestsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(allStockRequestsProvider);
-    return Scaffold(
+    // AppShell مش Scaffold مباشرة: هو اللي بيحوّل الـAppBar لشريط التطبيق
+    // الموحّد (زرار القايمة على الموبايل، وسهم رجوع لو الصفحة متدفوعة).
+    // الشاشة دي كانت Scaffold لوحدها، فكانت بتطلع عنوان من غير زرار القايمة
+    // خالص — بخلاف باقي شاشات التطبيق.
+    return AppShell(
       appBar: AppBar(title: const Text('طلبات توريد البضاعة')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),

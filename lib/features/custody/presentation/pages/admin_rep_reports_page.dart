@@ -7,6 +7,7 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../providers/custody_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/layouts/app_shell.dart';
 
 class AdminRepReportsPage extends ConsumerStatefulWidget {
   final String repId;
@@ -68,7 +69,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppShell(
       appBar: AppBar(
         title: Text('تقرير: ${widget.repName}'),
         actions: <Widget>[
