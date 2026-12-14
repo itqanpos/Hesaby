@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/money/money.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -30,6 +31,7 @@ import '../providers/supplier_payment_providers.dart';
 import '../widgets/purchase_detail_cards.dart';
 import '../widgets/purchase_payments_card.dart';
 import '../widgets/purchase_support.dart';
+import 'purchase_detail_desktop_layout.dart';
 
 import '../dialogs/purchase_print_dialog.dart';
 import '../dialogs/supplier_payment_dialog.dart';
@@ -91,7 +93,12 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
         productsAsync.error ??
         unitsAsync.error;
 
+    final bool desktop = isDeskLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? Colors.transparent : null,
       appBar: AppBar(
         title: const Text('تفاصيل الفاتورة'),
         actions: <Widget>[
@@ -188,6 +195,31 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
           final List<SupplierPayment> manualPayments = payments
               .where((p) => p.notes != 'دفعة عند الإنشاء')
               .toList();
+
+          if (desktop) {
+            return PurchaseDetailDesktopLayout(
+              purchase: purchase,
+              supplierName: supplierName,
+              items: items,
+              productNames: productNames,
+              unitNames: unitNames,
+              manualPayments: manualPayments,
+              totalPaid: totalPaid,
+              remaining: remaining,
+              isBusy: _isActing,
+              onBack: () => context.pop(),
+              onPrint: () => _print(context),
+              onEdit: () => _openEdit(context, purchase),
+              onConfirm: () => _confirm(context, purchase),
+              onCancel: () => _cancel(context, purchase),
+              onAddPayment: () => _recordPayment(
+                context,
+                purchase: purchase,
+                supplierName: supplierName,
+                remaining: remaining,
+              ),
+            );
+          }
 
           return SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 24),

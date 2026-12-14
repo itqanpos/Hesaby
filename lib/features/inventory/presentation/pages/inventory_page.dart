@@ -7,20 +7,24 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import 'inventory_desktop_layout.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/domain/entities/member_permission.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
+import '../../../products/domain/entities/category.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/product_unit.dart';
 import '../../../products/domain/entities/unit.dart';
+import '../../../products/presentation/providers/category_providers.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/inventory_balance.dart';
@@ -100,8 +104,12 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     final bool anyLoading =
         balancesAsync.isLoading || productsAsync.isLoading;
     final Object? firstError = balancesAsync.error ?? productsAsync.error;
+    final bool desktop = isDeskLayout(context);
 
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? Colors.transparent : null,
       appBar: AppBar(
         title: const Text('المخزون'),
         actions: <Widget>[
@@ -140,7 +148,15 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
             ),
         ],
       ),
-      body: PullToRefresh(
+      body: desktop
+          ? _buildDesktopBody(
+              context,
+              branchId: branchId,
+              balancesAsync: balancesAsync,
+              productsAsync: productsAsync,
+              canAdjust: canAdjust,
+            )
+          : PullToRefresh(
         onRefresh: () async {
           ref.invalidate(inventoryBalancesProvider(branchId));
           ref.invalidate(productsProvider);
@@ -311,6 +327,96 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
         },
       ),
       ),
+    );
+  }
+
+  /// نسخة الديسكتوب: نفس الأرصدة والأصناف، بس بجدول ولوحة تفاصيل.
+  Widget _buildDesktopBody(
+    BuildContext context, {
+    required String branchId,
+    required AsyncValue<List<InventoryBalance>> balancesAsync,
+    required AsyncValue<List<Product>> productsAsync,
+    required bool canAdjust,
+  }) {
+    if (balancesAsync.isLoading || productsAsync.isLoading) {
+      return const DeskLoading();
+    }
+    final Object? error = balancesAsync.error ?? productsAsync.error;
+    if (error != null) {
+      return DeskErrorState(
+        icon: Icons.cloud_off_outlined,
+        title: 'تعذّر تحميل المخزون',
+        message: _errorMessage(error),
+        danger: true,
+        action: DeskIconAction(
+          icon: Icons.refresh,
+          tooltip: 'إعادة المحاولة',
+          label: 'إعادة المحاولة',
+          onPressed: () {
+            ref.invalidate(inventoryBalancesProvider(branchId));
+            ref.invalidate(productsProvider);
+          },
+        ),
+      );
+    }
+
+    final List<Product> products = productsAsync.value ?? const <Product>[];
+    final Set<String> withBalance = <String>{
+      for (final InventoryBalance b
+          in balancesAsync.value ?? const <InventoryBalance>[])
+        b.productId,
+    };
+    final List<InventoryBalance> balances = <InventoryBalance>[
+      ...balancesAsync.value ?? const <InventoryBalance>[],
+      for (final Product product in products)
+        if (product.isActive && !withBalance.contains(product.id))
+          InventoryBalance(
+            id: 'zero-${product.id}',
+            companyId: product.companyId,
+            branchId: branchId,
+            productId: product.id,
+            quantityOnHand: 0,
+            averageCost: 0,
+            createdAt: product.createdAt,
+            updatedAt: product.updatedAt,
+          ),
+    ];
+    final List<Unit> units =
+        ref.watch(unitsProvider).valueOrNull ?? const <Unit>[];
+    final List<ProductCategory> categories =
+        ref.watch(categoriesProvider).valueOrNull ?? const <ProductCategory>[];
+
+    return InventoryDesktopLayout(
+      branchName: ref.watch(companyContextProvider).currentBranch?.name ?? '—',
+      balances: balances,
+      productsById: <String, Product>{
+        for (final Product product in products) product.id: product,
+      },
+      unitNames: <String, String>{
+        for (final Unit unit in units) unit.id: unit.name,
+      },
+      categoryNames: <String, String>{
+        for (final ProductCategory category in categories)
+          category.id: category.name,
+      },
+      canAdjust: canAdjust,
+      onRefresh: () async {
+        ref.invalidate(inventoryBalancesProvider(branchId));
+        ref.invalidate(productsProvider);
+        await ref.read(inventoryBalancesProvider(branchId).future);
+      },
+      onAdjust: (InventoryBalance balance, Product? product) => _openAdjustment(
+        context,
+        branchId: branchId,
+        productId: balance.productId,
+        productName: product?.name ?? 'منتج محذوف',
+        currentQuantity: balance.quantityOnHand,
+      ),
+      onMovements: (String? productId) =>
+          _openMovements(context, branchId: branchId, productId: productId),
+      onTransfer: () => _openTransfer(context, branchId),
+      onQuote: () => context.pushNamed(AppRouter.inventoryQuoteName),
+      onStockCount: () => _openStockCount(context),
     );
   }
 

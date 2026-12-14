@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
+import 'stock_count_session_detail_desktop_layout.dart';
 import '../../domain/entities/stock_count.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
@@ -49,11 +51,18 @@ class _StockCountSessionDetailPageState
     final AsyncValue<List<StockCountItem>> itemsAsync =
         ref.watch(stockCountItemsProvider(widget.sessionId));
 
+    final bool desktop = isDeskLayout(context);
+
     return AppShell(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor: desktop ? Colors.transparent : null,
       appBar: AppBar(
         title: const Text('تفاصيل الجرد'),
       ),
-      body: PullToRefresh(
+      body: desktop
+          ? _buildDesktopBody(context, sessionAsync, itemsAsync)
+          : PullToRefresh(
         onRefresh: () async {
           await ref
               .read(stockCountSessionProvider(widget.sessionId).notifier)
@@ -168,6 +177,52 @@ class _StockCountSessionDetailPageState
         },
       ),
       ),
+    );
+  }
+
+  /// نسخة الديسكتوب: بنود الجرد في جدول كثيف. مفيش طباعة هنا.
+  Widget _buildDesktopBody(
+    BuildContext context,
+    AsyncValue<StockCountSession> sessionAsync,
+    AsyncValue<List<StockCountItem>> itemsAsync,
+  ) {
+    if (sessionAsync.isLoading || itemsAsync.isLoading) {
+      return const DeskLoading();
+    }
+    final Object? error = sessionAsync.error ?? itemsAsync.error;
+    if (error != null) {
+      return DeskErrorState(
+        icon: Icons.cloud_off_outlined,
+        title: 'تعذّر تحميل الجلسة',
+        message: _errorMessage(error),
+        danger: true,
+        action: DeskIconAction(
+          icon: Icons.refresh,
+          tooltip: 'إعادة المحاولة',
+          label: 'إعادة المحاولة',
+          onPressed: () {
+            ref.invalidate(stockCountSessionProvider(widget.sessionId));
+            ref.invalidate(stockCountItemsProvider(widget.sessionId));
+          },
+        ),
+      );
+    }
+    final StockCountSession session = sessionAsync.value!;
+
+    return StockCountSessionDetailDesktopLayout(
+      session: session,
+      items: itemsAsync.value ?? const <StockCountItem>[],
+      onRefresh: () async {
+        await ref
+            .read(stockCountSessionProvider(widget.sessionId).notifier)
+            .refresh();
+        await ref
+            .read(stockCountItemsProvider(widget.sessionId).notifier)
+            .refresh();
+      },
+      onEdit: (StockCountItem item) => _editItem(context, item),
+      onConfirm: () => _confirmSession(context, session),
+      onCancel: () => _cancelSession(context, session),
     );
   }
 

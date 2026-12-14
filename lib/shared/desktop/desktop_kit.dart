@@ -6,8 +6,10 @@
 // providers and actions, so the phone layout is untouched.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/responsive/responsive_helper.dart';
 import '../../core/utils/formatters.dart';
 
 /// Numbers used by every dense desktop table. The approved design is built on
@@ -23,6 +25,24 @@ abstract final class Desk {
   static const double smallFontSize = 11.5;
   static const double titleFontSize = 13;
   static const double gap = 8;
+  static const double pagePadding = 10;
+}
+
+/// هل نعرض شكل الديسكتوب؟ نفس قاعدة شاشات الكاشير: عرض النافذة يدخل في
+/// تصنيف desktop أو wideDesktop. الموبايل والتابلت بيفضلوا على شكلهم.
+bool isDeskLayout(BuildContext context) {
+  final DeviceType type = ResponsiveHelper.deviceTypeOfContext(context);
+  return type == DeviceType.desktop || type == DeviceType.wideDesktop;
+}
+
+/// زخرفة اللوحة البيضاء بحد رفيع — للاستخدام مع الحاويات المخصّصة.
+BoxDecoration deskPanelDecoration(BuildContext context) {
+  final ColorScheme scheme = Theme.of(context).colorScheme;
+  return BoxDecoration(
+    color: scheme.surface,
+    borderRadius: BorderRadius.circular(Desk.radius),
+    border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+  );
 }
 
 /// Semantic colours used by the desktop tables and badges. They match the
@@ -261,16 +281,18 @@ class DesktopTableHeader extends StatelessWidget {
       ),
     );
 
-    final Widget sized = column.width != null
-        ? SizedBox(width: column.width, child: cell)
-        : Expanded(flex: column.flex, child: cell);
+    final Widget tappable = column.sortKey == null || onSort == null
+        ? cell
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onSort!(column.sortKey!),
+            child: cell,
+          );
 
-    if (column.sortKey == null || onSort == null) return sized;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onSort!(column.sortKey!),
-      child: sized,
-    );
+    // الـ Expanded لازم يكون ابن مباشر للـ Row، فالتغليف بيحصل جوه الخانة.
+    return column.width != null
+        ? SizedBox(width: column.width, child: tappable)
+        : Expanded(flex: column.flex, child: tappable);
   }
 }
 
@@ -778,6 +800,974 @@ class DeskEmpty extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ============================================================================
+// Generic dense table
+// ============================================================================
+
+/// A full desktop table: header with sorting, dense rows, selection and
+/// keyboard navigation (↑ ↓ move, Enter opens, Esc clears).
+///
+/// The screen supplies the cells; sorting is local unless [onSort] is given, in
+/// which case the screen sorts (server-side paging, for example) and the arrow
+/// just reflects [sortKey]/[sortAscending].
+class DesktopTableView<T> extends StatefulWidget {
+  const DesktopTableView({
+    super.key,
+    required this.rows,
+    required this.columns,
+    required this.rowKey,
+    required this.cells,
+    this.selectedKey,
+    this.onSelect,
+    this.onOpen,
+    this.onEscape,
+    this.sortKey,
+    this.sortAscending = true,
+    this.onSort,
+    this.sortValue,
+    this.empty,
+    this.autofocus = false,
+  });
+
+  final List<T> rows;
+  final List<DesktopColumn> columns;
+  final String Function(T row) rowKey;
+  final List<Widget> Function(BuildContext context, T row, bool selected) cells;
+  final String? selectedKey;
+  final ValueChanged<String>? onSelect;
+  final ValueChanged<String>? onOpen;
+  final VoidCallback? onEscape;
+  final String? sortKey;
+  final bool sortAscending;
+  final void Function(String sortKey, bool ascending)? onSort;
+  final Comparable<Object?> Function(T row, String sortKey)? sortValue;
+  final Widget? empty;
+  final bool autofocus;
+
+  @override
+  State<DesktopTableView<T>> createState() => _DesktopTableViewState<T>();
+}
+
+class _DesktopTableViewState<T> extends State<DesktopTableView<T>> {
+  late String? _sortKey = widget.sortKey;
+  late bool _ascending = widget.sortAscending;
+  final FocusNode _node = FocusNode(debugLabel: 'desktop-table');
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  List<T> get _rows {
+    final List<T> rows = List<T>.of(widget.rows);
+    final String? key = _sortKey;
+    final Comparable<Object?> Function(T, String)? resolver = widget.sortValue;
+    if (key == null || resolver == null || widget.onSort != null) {
+      return rows;
+    }
+    rows.sort((T a, T b) {
+      final int result = resolver(a, key).compareTo(resolver(b, key));
+      return _ascending ? result : -result;
+    });
+    return rows;
+  }
+
+  void _handleSort(String key) {
+    final bool nextAscending = _sortKey == key ? !_ascending : true;
+    setState(() {
+      _sortKey = key;
+      _ascending = nextAscending;
+    });
+    widget.onSort?.call(key, nextAscending);
+  }
+
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final List<T> rows = _rows;
+    final LogicalKeyboardKey key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape) {
+      if (widget.onEscape == null) return KeyEventResult.ignored;
+      widget.onEscape!();
+      return KeyEventResult.handled;
+    }
+    if (rows.isEmpty) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.arrowUp) {
+      final int step = key == LogicalKeyboardKey.arrowDown ? 1 : -1;
+      int index = rows.indexWhere(
+        (T row) => widget.rowKey(row) == widget.selectedKey,
+      );
+      index = index < 0 ? 0 : (index + step).clamp(0, rows.length - 1);
+      widget.onSelect?.call(widget.rowKey(rows[index]));
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      final T row = rows.firstWhere(
+        (T r) => widget.rowKey(r) == widget.selectedKey,
+        orElse: () => rows.first,
+      );
+      widget.onOpen?.call(widget.rowKey(row));
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<T> rows = _rows;
+    return Focus(
+      focusNode: _node,
+      autofocus: widget.autofocus,
+      onKeyEvent: _handleKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          DesktopTableHeader(
+            columns: widget.columns,
+            sortKey: _sortKey,
+            ascending: _ascending,
+            onSort: _handleSort,
+          ),
+          Expanded(
+            child: rows.isEmpty
+                ? (widget.empty ??
+                    const DeskEmpty(
+                      icon: Icons.inbox_outlined,
+                      message: 'لا توجد بيانات',
+                    ))
+                : ListView.builder(
+                    padding: EdgeInsets.zero,
+                    itemExtent: Desk.rowHeight,
+                    itemCount: rows.length,
+                    itemBuilder: (BuildContext context, int index) {
+                      final T row = rows[index];
+                      final String key = widget.rowKey(row);
+                      return DesktopTableRow(
+                        cells: widget.cells(
+                          context,
+                          row,
+                          key == widget.selectedKey,
+                        ),
+                        selected: key == widget.selectedKey,
+                        onTap: () {
+                          _node.requestFocus();
+                          widget.onSelect?.call(key);
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// Filter-bar select
+// ============================================================================
+
+/// Compact popup select for the filter bar: «الحالة: الكل».
+class DeskSelect<T> extends StatelessWidget {
+  const DeskSelect({
+    super.key,
+    required this.label,
+    required this.valueLabel,
+    required this.options,
+    required this.onSelected,
+    this.icon,
+  });
+
+  final String label;
+  final String valueLabel;
+  final List<(T, String)> options;
+  final ValueChanged<T> onSelected;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<T>(
+      tooltip: label,
+      padding: EdgeInsets.zero,
+      position: PopupMenuPosition.under,
+      onSelected: onSelected,
+      itemBuilder: (BuildContext context) => <PopupMenuEntry<T>>[
+        for (final (T value, String text) in options)
+          PopupMenuItem<T>(
+            value: value,
+            height: 32,
+            child: Text(text, style: deskText(size: Desk.fontSize)),
+          ),
+      ],
+      child: Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (icon != null) ...<Widget>[
+              Icon(icon, size: 14, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: deskText(
+                size: Desk.smallFontSize,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              valueLabel,
+              style: deskText(
+                size: Desk.smallFontSize,
+                weight: FontWeight.w700,
+              ),
+            ),
+            Icon(Icons.expand_more, size: 14, color: scheme.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// Labelled compact action
+// ============================================================================
+
+/// Compact labelled action for a filter bar («صنف جديد», «فاتورة شراء»).
+class DeskActionButton extends StatelessWidget {
+  const DeskActionButton({
+    super.key,
+    required this.label,
+    this.icon,
+    this.onPressed,
+    this.primary = false,
+  });
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool enabled = onPressed != null;
+    final Color fg = primary ? Colors.white : scheme.onSurfaceVariant;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onPressed,
+      child: Container(
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: primary
+              ? (enabled
+                  ? scheme.primary
+                  : scheme.primary.withValues(alpha: 0.4))
+              : scheme.surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: primary ? Colors.transparent : scheme.outlineVariant,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (icon != null) ...<Widget>[
+              Icon(icon, size: 15, color: fg),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: deskText(
+                size: Desk.smallFontSize,
+                weight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// Side detail panel
+// ============================================================================
+
+/// Side panel for the selected row's details — same frame as the invoices
+/// screen, with an optional header and [DeskDetailRow] children.
+class DeskSidePanel extends StatelessWidget {
+  const DeskSidePanel({
+    super.key,
+    this.title,
+    this.subtitle,
+    this.badges = const <Widget>[],
+    this.actions = const <Widget>[],
+    this.children = const <Widget>[],
+    this.empty,
+    this.width = 340,
+  });
+
+  final String? title;
+  final String? subtitle;
+  final List<Widget> badges;
+  final List<Widget> actions;
+  final List<Widget> children;
+  final Widget? empty;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isEmpty = children.isEmpty && empty != null;
+    return SizedBox(
+      width: width,
+      child: Container(
+        decoration: deskPanelDecoration(context),
+        clipBehavior: Clip.antiAlias,
+        child: isEmpty
+            ? empty!
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                title ?? '',
+                                style: deskText(
+                                  size: Desk.titleFontSize,
+                                  weight: FontWeight.w700,
+                                  color: scheme.onSurface,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            for (final Widget action in actions) ...<Widget>[
+                              const SizedBox(width: 4),
+                              action,
+                            ],
+                          ],
+                        ),
+                        if (subtitle != null) ...<Widget>[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            style: deskText(
+                              size: Desk.smallFontSize,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        if (badges.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 6),
+                          Wrap(spacing: 4, runSpacing: 4, children: badges),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    color: scheme.outlineVariant.withValues(alpha: 0.7),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// «label / value» row inside [DeskSidePanel].
+class DeskDetailRow extends StatelessWidget {
+  const DeskDetailRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.strong = false,
+    this.color,
+    this.divider = false,
+  });
+
+  final String label;
+  final String value;
+  final bool strong;
+  final Color? color;
+  final bool divider;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      decoration: divider
+          ? BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                ),
+              ),
+            )
+          : null,
+      child: Row(
+        children: <Widget>[
+          Text(
+            label,
+            style: deskText(
+              size: Desk.smallFontSize,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: deskText(
+              size: Desk.fontSize,
+              weight: strong ? FontWeight.w700 : FontWeight.w500,
+              color: color ?? scheme.onSurface,
+              tabular: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small loading state for a desktop panel.
+class DeskLoading extends StatelessWidget {
+  const DeskLoading({super.key, this.label = 'جارٍ التحميل...'});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: deskText(
+              size: Desk.smallFontSize,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// Page bar, sugar and states used by the inventory / catalogue / purchases
+// screens. They sit on the primitives above so there is still one kit.
+// ============================================================================
+
+/// The titled bar at the top of a desktop screen: page title, context chips
+/// and the screen actions.
+class DeskPageBar extends StatelessWidget {
+  const DeskPageBar({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.chips = const <Widget>[],
+    this.actions = const <Widget>[],
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> chips;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: deskPanelDecoration(context),
+      child: Row(
+        children: <Widget>[
+          Text(
+            title,
+            style: deskText(
+              size: Desk.titleFontSize,
+              weight: FontWeight.w800,
+              color: scheme.onSurface,
+            ),
+          ),
+          if (subtitle != null) ...<Widget>[
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                subtitle!,
+                style: deskText(
+                  size: Desk.smallFontSize,
+                  color: scheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+          if (chips.isNotEmpty) ...<Widget>[
+            const SizedBox(width: 10),
+            Container(
+              width: 1,
+              height: 20,
+              color: scheme.outlineVariant.withValues(alpha: 0.7),
+            ),
+            const SizedBox(width: 8),
+            for (final Widget chip in chips) ...<Widget>[
+              chip,
+              const SizedBox(width: 6),
+            ],
+          ],
+          const Spacer(),
+          for (final Widget action in actions) ...<Widget>[
+            action,
+            const SizedBox(width: 6),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Context chip for [DeskPageBar] (branch, cashier, product filter).
+class DeskTopChip extends StatelessWidget {
+  const DeskTopChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.value,
+    this.onTap,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? value;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 7),
+        decoration: BoxDecoration(
+          color: DeskColors.headerBg,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 13, color: color ?? scheme.onSurfaceVariant),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: deskText(
+                size: Desk.smallFontSize,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            if (value != null) ...<Widget>[
+              const SizedBox(width: 4),
+              Text(
+                value!,
+                style: deskText(
+                  size: Desk.smallFontSize,
+                  weight: FontWeight.w700,
+                  color: color ?? scheme.onSurface,
+                ),
+              ),
+            ],
+            if (onTap != null)
+              Icon(
+                Icons.expand_more,
+                size: 13,
+                color: scheme.onSurfaceVariant,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One row of filter controls above a table.
+class DeskFilterBar extends StatelessWidget {
+  const DeskFilterBar({super.key, required this.children, this.height = 46});
+
+  final List<Widget> children;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: deskPanelDecoration(context),
+      child: Row(
+        children: <Widget>[
+          for (int i = 0; i < children.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(width: 6),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact segmented filter built from [DeskChip]s.
+class DeskSegmented<T> extends StatelessWidget {
+  const DeskSegmented({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.onSelected,
+  });
+
+  final List<(T, String)> options;
+  final T value;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return DeskChipGroup(
+      chips: <Widget>[
+        for (final (T optionValue, String label) in options)
+          DeskChip(
+            label: label,
+            selected: optionValue == value,
+            onTap: () => onSelected(optionValue),
+          ),
+      ],
+    );
+  }
+}
+
+/// Compact icon action; shows a label when one is given.
+class DeskIconAction extends StatelessWidget {
+  const DeskIconAction({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.label,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final String? label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    if (label == null) {
+      return DeskIconButton(
+        icon: icon,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        color: active ? Theme.of(context).colorScheme.primary : null,
+      );
+    }
+    return DeskActionButton(
+      label: label!,
+      icon: icon,
+      onPressed: onPressed,
+      primary: active,
+    );
+  }
+}
+
+/// Primary action in a page bar («صنف جديد», «فاتورة شراء»).
+class DeskPrimaryButton extends StatelessWidget {
+  const DeskPrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return DeskActionButton(
+      label: label,
+      icon: icon,
+      onPressed: onPressed,
+      primary: true,
+    );
+  }
+}
+
+/// Shortcut bar: «F2 بحث · F3 فلتر · …».
+class DeskKeyBar extends StatelessWidget {
+  const DeskKeyBar({super.key, required this.hints});
+
+  final List<(String, String)> hints;
+
+  @override
+  Widget build(BuildContext context) {
+    return DesktopShortcutBar(items: hints);
+  }
+}
+
+/// Error / empty state inside a desktop panel, with an optional action.
+class DeskErrorState extends StatelessWidget {
+  const DeskErrorState({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.action,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final Widget? action;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              icon,
+              size: 26,
+              color: danger ? DeskColors.danger : scheme.outline,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: deskText(
+                size: Desk.titleFontSize,
+                weight: FontWeight.w700,
+                color: danger ? DeskColors.danger : scheme.onSurface,
+              ),
+            ),
+            if (message != null) ...<Widget>[
+              const SizedBox(height: 3),
+              Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: deskText(
+                  size: Desk.smallFontSize,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (action != null) ...<Widget>[
+              const SizedBox(height: 8),
+              action!,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Binds the desktop function keys (F2 search, F3 filter, F5 refresh) for a
+/// screen and keeps the keyboard focus in the page.
+class DeskShortcuts extends StatelessWidget {
+  const DeskShortcuts({
+    super.key,
+    required this.child,
+    required this.onSearch,
+    required this.onFilter,
+    required this.onRefresh,
+    this.onOpen,
+    this.onEscape,
+  });
+
+  final Widget child;
+  final VoidCallback onSearch;
+  final VoidCallback onFilter;
+  final VoidCallback onRefresh;
+  final VoidCallback? onOpen;
+  final VoidCallback? onEscape;
+
+  @override
+  Widget build(BuildContext context) {
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.f2): onSearch,
+        const SingleActivator(LogicalKeyboardKey.f3): onFilter,
+        const SingleActivator(LogicalKeyboardKey.f5): onRefresh,
+        if (onOpen != null)
+          const SingleActivator(LogicalKeyboardKey.f4): onOpen!,
+        if (onEscape != null)
+          const SingleActivator(LogicalKeyboardKey.escape): onEscape!,
+      },
+      child: Focus(autofocus: true, child: child),
+    );
+  }
+}
+
+/// A column of a typed desktop table: label, sizing, sort key and the cell
+/// builder for one row.
+class DesktopDataColumn<T> {
+  const DesktopDataColumn({
+    required this.label,
+    required this.cell,
+    this.width,
+    this.flex = 1,
+    this.align = TextAlign.start,
+    this.sortKey,
+    this.sortValue,
+  });
+
+  final String label;
+  final Widget Function(BuildContext context, T row) cell;
+  final double? width;
+  final int flex;
+  final TextAlign align;
+
+  /// When set the header is sortable and reports this key.
+  final String? sortKey;
+
+  /// Value used for local sorting; ignored when the screen sorts itself.
+  final Comparable<Object?> Function(T row)? sortValue;
+
+  DesktopColumn toColumn() => DesktopColumn(
+        label,
+        width: width,
+        flex: flex,
+        align: align,
+        // عمود عنده sortValue يبقى قابل للترتيب من غير ما الشاشة تكرر المفتاح.
+        sortKey: sortKey ?? (sortValue != null ? label : null),
+      );
+}
+
+/// Typed dense table on top of [DesktopTableView]: columns carry their own cell
+/// builder, so a screen only describes its data once.
+class DesktopDataTable<T> extends StatelessWidget {
+  const DesktopDataTable({
+    super.key,
+    required this.rows,
+    required this.columns,
+    required this.rowKey,
+    this.selectedKey,
+    this.onSelect,
+    this.onOpen,
+    this.onEscape,
+    this.sortKey,
+    this.sortAscending = true,
+    this.onSort,
+    this.empty,
+  });
+
+  final List<T> rows;
+  final List<DesktopDataColumn<T>> columns;
+  final String Function(T row) rowKey;
+  final String? selectedKey;
+  final ValueChanged<String>? onSelect;
+  final ValueChanged<String>? onOpen;
+  final VoidCallback? onEscape;
+  final String? sortKey;
+  final bool sortAscending;
+  final void Function(String sortKey, bool ascending)? onSort;
+  final Widget? empty;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? firstSortKey = sortKey ??
+        columns
+            .map((DesktopDataColumn<T> c) => c.sortKey)
+            .firstWhere((String? key) => key != null, orElse: () => null);
+
+    return DesktopTableView<T>(
+      rows: rows,
+      columns: <DesktopColumn>[
+        for (final DesktopDataColumn<T> column in columns) column.toColumn(),
+      ],
+      rowKey: rowKey,
+      selectedKey: selectedKey,
+      onSelect: onSelect,
+      onOpen: onOpen,
+      onEscape: onEscape,
+      sortKey: firstSortKey,
+      sortAscending: sortAscending,
+      onSort: onSort,
+      sortValue: (T row, String key) {
+        for (final DesktopDataColumn<T> column in columns) {
+          if (column.sortKey == key && column.sortValue != null) {
+            return column.sortValue!(row);
+          }
+        }
+        return 0;
+      },
+      empty: empty,
+      cells: (BuildContext context, T row, bool selected) => <Widget>[
+        for (final DesktopDataColumn<T> column in columns)
+          DeskCell(
+            column.cell(context, row),
+            width: column.width,
+            flex: column.flex,
+            align: column.align,
+          ),
+      ],
     );
   }
 }

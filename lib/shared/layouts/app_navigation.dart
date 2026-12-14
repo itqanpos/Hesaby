@@ -325,11 +325,54 @@ class _NavigationBodyState extends ConsumerState<_NavigationBody> {
     super.dispose();
   }
 
+  // ارتفاع تقريبي للعنصر ورأس القسم — بيستخدم في تمرير القائمة للعنصر النشط.
+  static const double _tileExtent = 52;
+  static const double _sectionHeaderExtent = 34;
+  String? _revealedFor;
+
+  /// يمرّر القائمة مرة واحدة لكل مسار عشان العنصر النشط يبان.
+  void _revealActive(List<_NavSection> visible, String location) {
+    double offset = 4;
+    bool found = false;
+    for (final _NavSection section in visible) {
+      offset += _sectionHeaderExtent;
+      for (final _NavDestination destination in section.items) {
+        if (_isActive(location, destination.path)) {
+          found = true;
+          break;
+        }
+        offset += _tileExtent;
+      }
+      if (found) {
+        break;
+      }
+    }
+    if (!found) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) {
+        return;
+      }
+      final ScrollPosition position = _controller.position;
+      final double target =
+          (offset - (position.viewportDimension - _tileExtent) / 2)
+              .clamp(0.0, position.maxScrollExtent);
+      if ((_controller.offset - target).abs() > 4) {
+        _controller.jumpTo(target);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final String location = _currentLocation(context);
     final List<_NavSection> visible = _visibleSections(ref);
+    if (_revealedFor != location) {
+      _revealedFor = location;
+      _revealActive(visible, location);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

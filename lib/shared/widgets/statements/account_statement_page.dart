@@ -15,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/layouts/app_shell.dart';
+import '../../desktop/desktop_kit.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import 'models/statement_models.dart';
@@ -251,8 +253,14 @@ class _AccountStatementPageState<T>
     final T? raw = async.valueOrNull;
     final StatementView? view = raw == null ? null : config.adapt(raw);
 
+    final bool desktop = isDeskLayout(context);
+
     return AppShell(
-      appBar: AppBar(
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
+      backgroundColor:
+          desktop ? Theme.of(context).scaffoldBackgroundColor : null,
+      appBar: desktop ? null : AppBar(
         title: Text(config.title),
         actions: <Widget>[
           if (config.extraAction != null)
@@ -306,6 +314,11 @@ class _AccountStatementPageState<T>
   // ---------------------------------------------------------------------------
 
   Widget _buildBody(StatementView view, T rawStatement) {
+    // الديسكتوب: جدول كشف حساب كثيف بنفس أدوات الموبايل.
+    if (isDeskLayout(context)) {
+      return _buildDesktopBody(view: view, rawStatement: rawStatement);
+    }
+
     final ComputedStatement computed = ComputedStatement.from(view);
     final List<StatementEntryFilter> filters =
         availableEntryFilters(view.partyKind);
@@ -367,6 +380,350 @@ class _AccountStatementPageState<T>
                 ),
         ),
       ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Desktop (Windows)
+  // ---------------------------------------------------------------------------
+
+  Widget _buildDesktopBody({
+    required StatementView view,
+    required T rawStatement,
+  }) {
+    final ComputedStatement computed = ComputedStatement.from(view);
+    final List<StatementEntryFilter> filters = availableEntryFilters(view.partyKind);
+    final StatementEntryFilter activeFilter =
+        filters.contains(_entryFilter) ? _entryFilter : StatementEntryFilter.all;
+    final List<AugmentedEntry> display = computed.displayFiltered(activeFilter);
+    final double? storedBalance = view.storedBalance;
+    final bool mismatch = storedBalance != null && view.hasReconciliationMismatch;
+
+    final String periodLabel = (_from == null && _to == null)
+        ? 'كل الفترات'
+        : '${_from == null ? 'البداية' : AppFormatters.date(_from!)}'
+            ' - ${_to == null ? 'النهاردة' : AppFormatters.date(_to!)}';
+
+    final Color closingColor = computed.closingBalance > 0.005
+        ? DeskColors.warning
+        : computed.closingBalance < -0.005
+            ? DeskColors.success
+            : Theme.of(context).colorScheme.onSurface;
+
+    return DeskShortcuts(
+      onSearch: () {},
+      onFilter: () {
+        final int index = filters.indexOf(activeFilter);
+        setState(() => _entryFilter = filters[(index + 1) % filters.length]);
+      },
+      onRefresh: _refresh,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Desk.pagePadding,
+          Desk.gap,
+          Desk.pagePadding,
+          0,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DeskPageBar(
+              title: widget.config.title,
+              subtitle: view.partyKind == StatementPartyKind.customer
+                  ? 'عميل'
+                  : 'مورد',
+              chips: <Widget>[
+                DeskTopChip(
+                  icon: widget.config.avatarIcon,
+                  label: view.partyName,
+                  value: view.partyCode ?? '—',
+                ),
+              ],
+              actions: <Widget>[
+                if (widget.config.print != null)
+                  DeskActionButton(
+                    label: 'طباعة',
+                    icon: Icons.print_outlined,
+                    onPressed: () => _print(rawStatement),
+                  ),
+                if (widget.config.enableCsvExport)
+                  DeskIconAction(
+                    icon: Icons.file_download_outlined,
+                    tooltip: 'تصدير CSV',
+                    onPressed: () => _exportCsv(view),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Desk.gap),
+            DeskFilterBar(
+              children: <Widget>[
+                DeskSegmented<StatementEntryFilter>(
+                  value: activeFilter,
+                  onSelected: (StatementEntryFilter value) =>
+                      setState(() => _entryFilter = value),
+                  options: <(StatementEntryFilter, String)>[
+                    for (final StatementEntryFilter filter in filters)
+                      (filter, filter.arabicLabel),
+                  ],
+                ),
+                DeskChip(
+                  label: periodLabel,
+                  icon: Icons.date_range_outlined,
+                  selected: _from != null || _to != null,
+                  onTap: _pickRange,
+                ),
+                if (_from != null || _to != null)
+                  DeskChip(
+                    label: 'مسح الفترة',
+                    icon: Icons.close,
+                    onTap: _clearRange,
+                  ),
+                const Spacer(),
+                if (mismatch)
+                  DeskBadge(
+                    label: 'الرصيد المخزّن ${DeskFormat.amount(storedBalance)} '
+                        'مختلف عن الكشف',
+                    foreground: DeskColors.warning,
+                    background: DeskColors.warningBg,
+                  ),
+                Text(
+                  '${DeskFormat.count(display.length)} من '
+                  '${DeskFormat.count(view.entryCount)} حركة',
+                  style: deskText(
+                    size: Desk.smallFontSize,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                DeskIconAction(
+                  icon: Icons.refresh,
+                  tooltip: 'تحديث (F5)',
+                  onPressed: _refresh,
+                ),
+              ],
+            ),
+            const SizedBox(height: Desk.gap),
+            DesktopKpiStrip(
+              items: <DeskKpi>[
+                DeskKpi('رصيد افتتاحي', DeskFormat.amount(view.openingBalance)),
+                DeskKpi(
+                  'مدين (عليه)',
+                  DeskFormat.amount(view.totalDebit),
+                  color: DeskColors.warning,
+                ),
+                DeskKpi(
+                  'دائن (له)',
+                  DeskFormat.amount(view.totalCredit),
+                  color: DeskColors.success,
+                ),
+                DeskKpi(
+                  'الرصيد الحالي',
+                  DeskFormat.amount(computed.closingBalance),
+                  color: closingColor,
+                ),
+                DeskKpi('عدد الحركات', DeskFormat.count(view.entryCount)),
+              ],
+            ),
+            const SizedBox(height: Desk.gap),
+            Expanded(
+              child: Container(
+                decoration: deskPanelDecoration(context),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: DeskColors.headerBg,
+                        border: Border(
+                          bottom: BorderSide(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .outlineVariant
+                                .withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Text(
+                            'الحركات',
+                            style: deskText(
+                              size: Desk.titleFontSize,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            periodLabel,
+                            style: deskText(
+                              size: Desk.smallFontSize,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: display.isEmpty
+                          ? DeskErrorState(
+                              icon: Icons.receipt_long_outlined,
+                              title: view.hasEntries
+                                  ? 'لا توجد حركات من النوع المختار'
+                                  : 'لا توجد حركات',
+                              message: view.hasEntries
+                                  ? 'جرّب «الكل» أو غيّر الفترة.'
+                                  : 'لسه مفيش حركات مسجّلة على الحساب ده.',
+                            )
+                          : ListView.builder(
+                              padding: EdgeInsets.zero,
+                              itemExtent: Desk.rowHeight,
+                              itemCount: display.length,
+                              itemBuilder: (BuildContext context, int index) {
+                                final AugmentedEntry aug = display[index];
+                                final StatementEntryView entry = aug.entry;
+                                final ColorScheme scheme =
+                                    Theme.of(context).colorScheme;
+                                return DesktopTableRow(
+                                  cells: <Widget>[
+                                    DeskCell(
+                                      Text(
+                                        AppFormatters.date(entry.date),
+                                        style: deskText(
+                                          size: Desk.fontSize,
+                                          tabular: true,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      flex: 10,
+                                    ),
+                                    DeskCell(
+                                      Text(
+                                        entry.hasDescription
+                                            ? entry.description!
+                                            : entry.kind.arabicLabel,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: deskText(size: Desk.fontSize),
+                                      ),
+                                      flex: 30,
+                                    ),
+                                    DeskCell(
+                                      Text(
+                                        entry.hasReference ? entry.reference! : '—',
+                                        style: deskText(
+                                          size: Desk.fontSize,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      flex: 14,
+                                    ),
+                                    DeskCell(
+                                      Text(
+                                        entry.isDebit
+                                            ? DeskFormat.amount(entry.debit)
+                                            : '—',
+                                        style: deskText(
+                                          size: Desk.fontSize,
+                                          tabular: true,
+                                          color: entry.isDebit
+                                              ? DeskColors.warning
+                                              : scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      flex: 11,
+                                      align: TextAlign.end,
+                                    ),
+                                    DeskCell(
+                                      Text(
+                                        entry.isCredit
+                                            ? DeskFormat.amount(entry.credit)
+                                            : '—',
+                                        style: deskText(
+                                          size: Desk.fontSize,
+                                          tabular: true,
+                                          color: entry.isCredit
+                                              ? DeskColors.success
+                                              : scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      flex: 11,
+                                      align: TextAlign.end,
+                                    ),
+                                    DeskCell(
+                                      Text(
+                                        DeskFormat.amount(aug.currentBalance),
+                                        style: deskText(
+                                          size: Desk.fontSize,
+                                          weight: FontWeight.w700,
+                                          tabular: true,
+                                          color: aug.currentBalance > 0.005
+                                              ? DeskColors.warning
+                                              : aug.currentBalance < -0.005
+                                                  ? DeskColors.success
+                                                  : scheme.onSurface,
+                                        ),
+                                      ),
+                                      flex: 12,
+                                      align: TextAlign.end,
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                    ),
+                    Container(
+                      height: 32,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Desk.cellPadding,
+                      ),
+                      decoration: BoxDecoration(
+                        color: DeskColors.headerBg,
+                        border: Border(
+                          top: BorderSide(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .outlineVariant
+                                .withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Text(
+                            'الرصيد الختامي',
+                            style: deskText(
+                              size: Desk.smallFontSize,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            DeskFormat.money(computed.closingBalance),
+                            style: deskText(
+                              size: 13,
+                              weight: FontWeight.w800,
+                              tabular: true,
+                              color: closingColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: Desk.gap),
+            DeskKeyBar(
+              hints: <(String, String)>[
+                ('F3', 'نوع الحركة'),
+                ('F5', 'تحديث'),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
