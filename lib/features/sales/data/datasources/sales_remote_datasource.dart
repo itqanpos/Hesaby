@@ -3,6 +3,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart'
     show PostgrestException, SupabaseClient;
 
+import 'package:uuid/uuid.dart';
+
 import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/utils/logger.dart';
 
@@ -458,6 +460,8 @@ class SalesRemoteDataSource {
     final List<Map<String, dynamic>> legs = buildSalePaymentsPayload(payments);
     final double paid =
         salePaidAmount(payments: payments, fallback: paidAmount);
+    // معرّف ثابت للحفظة دي: القاعدة بترجّع نفس الفاتورة لو اتعادت.
+    final String clientUuid = const Uuid().v4();
 
     // One atomic RPC: header + items + payment legs in a single DB
     // transaction (see supabase/migrations/202612060004_*.sql).
@@ -476,6 +480,7 @@ class SalesRemoteDataSource {
           paidAmount: paid,
           notes: notes,
           legs: legs,
+          clientUuid: clientUuid,
         );
         return await _readSale(client, saleId);
       } on PostgrestException catch (error, stackTrace) {
@@ -512,6 +517,7 @@ class SalesRemoteDataSource {
       paidAmount: paid,
       notes: notes,
       legs: const <Map<String, dynamic>>[],
+      clientUuid: clientUuid,
     );
 
     return _readSale(client, saleId);
@@ -530,6 +536,7 @@ class SalesRemoteDataSource {
     required double paidAmount,
     String? notes,
     required List<Map<String, dynamic>> legs,
+    String? clientUuid,
   }) async {
     Object? rawId;
     try {
@@ -545,6 +552,8 @@ class SalesRemoteDataSource {
         'p_paid_amount': paidAmount,
         'p_invoice_number': invoiceNumber,
         'p_notes': notes,
+        // Idempotency: نفس الحفظ لو اتعاد مايعملش فاتورة تانية.
+        if (clientUuid != null) 'p_client_uuid': clientUuid,
         'p_items': <Map<String, dynamic>>[
           for (final SaleItemDraft item in items)
             <String, dynamic>{
