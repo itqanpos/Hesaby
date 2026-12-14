@@ -624,7 +624,10 @@ jobs:
           # Every scheme, so no installer or Android version can refuse it.
           SCHEMES=$("$APKSIGNER" verify --verbose "$APK")
           echo "$SCHEMES" | grep -E "Verified using v"
-          for v in "v1 scheme" "v2 scheme" "v3 scheme"; do
+          # v1 (JAR) is only meaningful below API 24, and apksigner refuses to
+          # add it once minSdk is 24 or higher. This app is minSdk 24, so v2 and
+          # v3 are what every device that can install it actually checks.
+          for v in "v2 scheme" "v3 scheme"; do
             if ! echo "$SCHEMES" | grep -q "Verified using $v (.*: true"; then
               echo "::error::the APK is not signed with $v"
               exit 1
