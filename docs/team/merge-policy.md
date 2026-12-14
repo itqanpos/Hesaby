@@ -26,6 +26,8 @@
 
 8. **أي ميجريشن بيعيد تعريف دالة أو ينشئ دالة جديدة لازم يعمل `grant execute` صريح للأدوار اللي محتاجاها.** السبب: فيه event trigger على `public` بيسحب `EXECUTE` من `public` و`anon` عند كل `create or replace function`، وسحب `public` بيشيل صلاحية `authenticated` كمان. من غير grant صريح، الدالة بتفضل للمالك بس والتطبيق بيفشل. والدوال اللي anon محتاجها (تسعة بس بعد 075، منهم 8 دوال مساعدة بتتنادى جوه سياسات RLS) لازم تاخد grant لـanon كمان، وإلا القراءة المجهولة على الجداول دي بترجع `permission denied for function`.
 
+9. **كل جسم دالة بينتهي بـ`$function$` لازم يتبعه `;`** قبل أي جملة بعده (`comment on`, `grant`, `revoke`). من غيره الملف بيفشل كله بـ`42601 syntax error at or near "comment"`، والتجربة بتضيع دورة كاملة. نفس القاعدة لأي dollar-quote tag (`$$`, `$fn$`, `$wrapper$`).
+
 ## 4. المعاينات
 
 - كل PR بيطلع معاينة على `https://<اسم-الفرع>.hesaby.pages.dev` (الشرطة `/` بتتحول لـ`-`). اللينك في ملخص الـrun.
