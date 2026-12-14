@@ -12,6 +12,7 @@ import '../../data/repositories/accounting_repository_impl.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
+import '../../domain/entities/posting_error.dart';
 import '../../domain/repositories/accounting_repository.dart';
 
 final Provider<AccountingRepository> accountingRepositoryProvider =
@@ -47,6 +48,16 @@ final FutureProvider<List<GlAccount>> glAccountsProvider =
     return const <GlAccount>[];
   }
   return ref.watch(accountingRepositoryProvider).getAccounts(companyId);
+});
+
+/// Documents whose journal entry could not be posted.
+final FutureProvider<List<PostingError>> postingErrorsProvider =
+    FutureProvider<List<PostingError>>((ref) async {
+  final String? companyId = _companyId(ref);
+  if (companyId == null) {
+    return const <PostingError>[];
+  }
+  return ref.watch(accountingRepositoryProvider).getPostingErrors(companyId);
 });
 
 /// The month the fiscal year starts in, 1 = January.
@@ -132,6 +143,7 @@ final FutureProviderFamily<IncomeStatement, ReportPeriod> incomeStatementProvide
 /// Invalidate everything the accounting screens show after a write.
 void refreshAccounting(WidgetRef ref) {
   ref.invalidate(glAccountsProvider);
+  ref.invalidate(postingErrorsProvider);
   ref.invalidate(journalProvider);
   ref.invalidate(trialBalanceProvider);
   ref.invalidate(balanceSheetProvider);
@@ -198,6 +210,20 @@ class AccountingActions {
 
   Future<void> reverseEntry(String entryId) async {
     await _repository.reverseEntry(entryId);
+    refreshAccounting(_ref);
+  }
+
+  Future<void> retryPosting({
+    required String companyId,
+    required String sourceType,
+    required String sourceId,
+  }) async {
+    await _repository.retryPosting(
+      companyId: companyId,
+      sourceType: sourceType,
+      sourceId: sourceId,
+    );
+    _ref.invalidate(postingErrorsProvider);
     refreshAccounting(_ref);
   }
 }

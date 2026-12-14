@@ -1,6 +1,7 @@
 // lib/features/accounting/domain/repositories/accounting_repository.dart
 
 import '../entities/accounting_reports.dart';
+import '../entities/posting_error.dart';
 import '../entities/gl_account.dart';
 import '../entities/journal_entry.dart';
 
@@ -87,4 +88,14 @@ abstract interface class AccountingRepository {
 
   /// Posts the mirror of an entry. Nothing is deleted from the journal.
   Future<void> reverseEntry(String entryId);
+
+  /// Documents that saved but whose entry could not be posted.
+  Future<List<PostingError>> getPostingErrors(String companyId);
+
+  /// Tries to post the document again and clears its error when it works.
+  Future<void> retryPosting({
+    required String companyId,
+    required String sourceType,
+    required String sourceId,
+  });
 }

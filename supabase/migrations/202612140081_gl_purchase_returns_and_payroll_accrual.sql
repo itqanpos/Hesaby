@@ -110,7 +110,9 @@ begin
     return null;
   end if;
   return public._gl_post_entry_core(
-    v_return.company_id, v_return.return_date::timestamptz, 'purchase_return',
+    v_return.company_id,
+    (v_return.return_date::timestamp + interval '12 hours') at time zone 'UTC',
+    'purchase_return',
     v_return.id, public.gl_purchase_return_lines(v_return),
     'مرتجع شراء ' || coalesce(v_return.return_number, left(v_return.id::text, 8)),
     null
