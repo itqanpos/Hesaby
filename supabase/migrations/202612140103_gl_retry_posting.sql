@@ -77,8 +77,8 @@ begin
   -- العضوية لوحدها مش كفاية: الدالة بترحّل قيود في اليومية. نفس نمط 078:
   -- الشرط القديم **و** has_permission (deny-list، فمفيش توسيع لأي حد).
   if not (public.is_company_member(p_company_id)
-          and public.has_permission(p_company_id, 'reports.financial')) then
-    raise exception 'Permission denied: % needs membership and reports.financial', p_company_id
+          and public.has_permission(p_company_id, 'accounting.manage')) then
+    raise exception 'Permission denied: % needs membership and accounting.manage', p_company_id
       using errcode = '42501';
   end if;
   if p_source_id is null then
