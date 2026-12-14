@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration : 202612130056_gl_chart_and_journal.sql
+-- Migration : 202612140071_gl_chart_and_journal.sql
 -- Purpose   : First slice of the accounting module: a chart of accounts and a
 --             journal that cannot hold an unbalanced entry.
 --

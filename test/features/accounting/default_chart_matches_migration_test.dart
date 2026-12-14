@@ -12,7 +12,7 @@ import 'package:hesabi/features/accounting/domain/default_chart.dart';
 import 'package:hesabi/features/accounting/domain/entities/gl_account.dart';
 
 const String _migrationPath =
-    'supabase/migrations/202612130056_gl_chart_and_journal.sql';
+    'supabase/migrations/202612140071_gl_chart_and_journal.sql';
 
 void main() {
   late String sql;

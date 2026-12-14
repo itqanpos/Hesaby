@@ -5,7 +5,7 @@ import 'entities/gl_account.dart';
 /// The account numbers the posting rules refer to.
 ///
 /// These are the same numbers `gl_seed_default_chart` writes in
-/// `supabase/migrations/202612130056_gl_chart_and_journal.sql`; a test reads
+/// `supabase/migrations/202612140071_gl_chart_and_journal.sql`; a test reads
 /// that file and fails if the two drift apart.
 abstract final class GlCodes {
   static const String cash = '1101';
