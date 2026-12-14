@@ -2,10 +2,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/push/notification_routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -122,9 +123,9 @@ class NotificationsPage extends ConsumerWidget {
     }
     if (!context.mounted) return;
 
-    final String? routeName = _routeName(notification.route);
-    if (routeName == null) return;
-    context.pushNamed(routeName);
+    // نفس خريطة اللي بيستخدمها لينك الإشعار (NotificationRoutes)، فالصف
+    // والضغطة من برّه بيوصلوا لنفس الشاشة.
+    context.push(NotificationRoutes.pathFor(notification.route, app: 'hesaby'));
   }
 
   /// Opens the direct download link of an `app_update` notification.
@@ -185,21 +186,6 @@ class NotificationsPage extends ConsumerWidget {
 
   /// The notification stores the app route *name*, so a screen that is renamed
   /// or removed only loses the jump instead of breaking the inbox.
-  static String? _routeName(String? route) {
-    switch (route) {
-      case 'inventory':
-        return AppRouter.inventoryName;
-      case 'sales':
-        return AppRouter.salesName;
-      case 'subscription':
-        return AppRouter.subscriptionName;
-      case 'custody-requests':
-        return AppRouter.custodyRequestsName;
-      default:
-        return null;
-    }
-  }
-
   static String _errorMessage(Object error) {
     final String text = error.toString();
     if (text.contains('PGRST202') ||

@@ -1,8 +1,11 @@
 // lib/core/push/push_service.dart
 
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/logger.dart';
@@ -224,6 +227,54 @@ class PushService {
     }
   }
 
+  /// المفتاح اللي بنحفظ فيه آخر توكن على الجهاز.
+  ///
+  /// الحفظ المحلي مش رفاهية: عند تسجيل الخروج محتاجين التوكن عشان نمسح
+  /// صفه، و`getToken()` مش مضمون بعد الخروج ولا من غير إذن.
+  static const String _tokenPrefsKey = 'hesabi.push.last_token';
+
+  bool _listeningForRefresh = false;
+
+  /// يسجّل الجهاز بهدوء لو الإذن ممنوح من قبل — من غير أي برومبت.
+  ///
+  /// بيتنادى بعد تسجيل الدخول وعند فتح التطبيق. الإذن مش ممنوح مش خطأ:
+  /// المستخدم ما طلبش، والكارت اليدوي فاضل مكانه في صفحة الإشعارات.
+  Future<bool> registerIfPermitted({required String app}) async {
+    if (await currentPermission() != PushPermission.granted) return false;
+
+    final String? deviceToken = await token();
+    if (deviceToken == null || deviceToken.isEmpty) return false;
+
+    // توكن جديد بيوصل بعد تغيير أو إعادة تثبيت؛ من غير المستمع ده الجهاز
+    // بيسكت لحد ما المستخدم يفتح صفحة الإشعارات تاني.
+    if (!_listeningForRefresh) {
+      _listeningForRefresh = true;
+      // ignore: deprecated_member_use
+      FirebaseMessaging.instance.onTokenRefresh.listen((String fresh) {
+        unawaited(registerToken(token: fresh, app: app));
+      });
+    }
+
+    return registerToken(token: deviceToken, app: app);
+  }
+
+  /// آخر توكن اتسجل من الجهاز ده، أو `null`.
+  Future<String?> storedToken() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? stored = prefs.getString(_tokenPrefsKey);
+    return (stored == null || stored.isEmpty) ? null : stored;
+  }
+
+  Future<void> _rememberToken(String token) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenPrefsKey, token);
+  }
+
+  Future<void> _forgetToken() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenPrefsKey);
+  }
+
   /// Stores the token for the signed-in user so the server knows where to
   /// send. Returns false when the row could not be written.
   Future<bool> registerToken({
@@ -239,24 +290,64 @@ class PushService {
       return false;
     }
 
+    final String platform = kIsWeb ? 'web' : 'android';
+
+    // الجهاز الواحد ممكن يتسجل لحسابين (تبديل حساب من غير خروج صريح). الـRLS
+    // بيمنع العميل يعدّل صف مستخدم تاني، فالتسليم بيحصل في دالة
+    // `register_device_token` (SECURITY DEFINER) اللي بتنقل الصف للمستخدم
+    // الحالي. لو الميجريشن لسه ما اتنفذش، بنرجع للـupsert القديم.
+    try {
+      await client.rpc(
+        'register_device_token',
+        params: <String, dynamic>{
+          'p_token': token,
+          'p_platform': platform,
+          'p_app': app,
+        },
+      );
+      await _rememberToken(token);
+      AppLogger.info('Push token registered for $platform.');
+      return true;
+    } on PostgrestException catch (error) {
+      if (!_isMissingFunction(error)) {
+        AppLogger.warning('Push token could not be stored: ${error.message}');
+        return false;
+      }
+      AppLogger.info(
+        'register_device_token is not deployed yet; falling back to the '
+        'direct write.',
+      );
+    } on Object catch (error) {
+      AppLogger.warning('Push token could not be stored: $error');
+      return false;
+    }
+
     try {
       await client.from(tableName).upsert(
         <String, dynamic>{
           'user_id': user.id,
           'token': token,
-          'platform': kIsWeb ? 'web' : 'android',
+          'platform': platform,
           'app': app,
           'last_seen_at': DateTime.now().toUtc().toIso8601String(),
         },
         onConflict: 'token',
       );
-      AppLogger.info(
-          'Push token registered for ${kIsWeb ? 'web' : 'android'}.');
+      await _rememberToken(token);
+      AppLogger.info('Push token registered for $platform.');
       return true;
     } on Object catch (error) {
       AppLogger.warning('Push token could not be stored: $error');
       return false;
     }
+  }
+
+  /// الدالة لسه مش موجودة على السيرفر (الميجريشن ما اتنفذش).
+  static bool _isMissingFunction(PostgrestException error) {
+    if (error.code == 'PGRST202' || error.code == 'PGRST203') return true;
+    final String text = error.message.toLowerCase();
+    return text.contains('could not find the function') ||
+        text.contains('does not exist');
   }
 
   /// Removes the token on sign-out so a shared device stops receiving alerts
@@ -269,6 +360,17 @@ class PushService {
     } on Object catch (error) {
       AppLogger.warning('Push token could not be removed: $error');
     }
+  }
+
+  /// مسح توكن الجهاز ده عند الخروج الصريح.
+  ///
+  /// من غير كده الجهاز المشترك يفضل يستقبل إشعارات الحساب اللي خرج. بيتنادى
+  /// **قبل** `signOut()` لأن الصلاحية بتروح مع الخروج.
+  Future<void> unregisterCurrentToken() async {
+    final String? stored = await storedToken();
+    if (stored == null) return;
+    await unregisterToken(stored);
+    await _forgetToken();
   }
 
   /// Stops the token from being used, then forgets it.
