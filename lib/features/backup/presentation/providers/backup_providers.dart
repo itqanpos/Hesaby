@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/version/app_version_text.dart';
 import '../../data/repositories/supabase_backup_export_repository.dart';
+import '../../data/repositories/supabase_backup_restore_repository.dart';
 import '../../data/services/backup_file_service.dart';
 import '../../data/services/drive/drive_api.dart';
 import '../../data/services/drive/drive_auth_platform.dart';
@@ -14,6 +15,7 @@ import '../../data/services/drive/drive_config.dart';
 import '../../data/services/drive/drive_link_service_impl.dart';
 import '../../data/services/drive/drive_token_store.dart';
 import '../../domain/repositories/backup_export_repository.dart';
+import '../../domain/repositories/backup_restore_repository.dart';
 import '../../domain/services/drive_link_service.dart';
 
 /// Builds a backup for the signed-in company.
@@ -21,6 +23,14 @@ final Provider<BackupExportRepository> backupExportRepositoryProvider =
     Provider<BackupExportRepository>((Ref ref) {
   final supabase.SupabaseClient? client = ref.watch(supabaseClientProvider);
   return SupabaseBackupExportRepository(client);
+});
+
+/// استرجاع نسخة على نفس الشركة: معاينة قراءة بس، وبعدها استرجاع في معاملة
+/// واحدة على السيرفر.
+final Provider<BackupRestoreRepository> backupRestoreRepositoryProvider =
+    Provider<BackupRestoreRepository>((Ref ref) {
+  final supabase.SupabaseClient? client = ref.watch(supabaseClientProvider);
+  return SupabaseBackupRestoreRepository(client);
 });
 
 /// Device file access. Overridden in tests with an in-memory implementation.
