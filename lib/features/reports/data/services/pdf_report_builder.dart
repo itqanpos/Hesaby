@@ -201,7 +201,10 @@ abstract final class PdfReportBuilder {
   ) {
     final List<pw.Widget> children = <pw.Widget>[];
 
-    if (section.title != null) {
+    final bool titleGoesWithTable =
+        section.title != null && section.table != null && section.table!.rows.isNotEmpty;
+
+    if (section.title != null && !titleGoesWithTable) {
       children.add(
         pw.Container(
           width: double.infinity,
@@ -240,7 +243,15 @@ abstract final class PdfReportBuilder {
     }
 
     if (section.table != null && section.table!.rows.isNotEmpty) {
-      children.addAll(_buildTableWidgets(section.table!, style));
+      // العنوان بيدخل جوّه أول بلوك للجدول: `MultiPage` بيقدر يقسم الصفحة
+      // بين أي عنصرين، فالعنوان لوحده كان ممكن يقع آخر صفحة والبيانات تبدأ
+      // في اللي بعدها («المرتجعات»).
+      final bool titleAlreadyEmitted = section.title != null && children.isNotEmpty;
+      children.addAll(_buildTableWidgets(
+        section.table!,
+        style,
+        title: titleAlreadyEmitted ? section.title : null,
+      ));
     }
 
     return children;
@@ -368,6 +379,7 @@ abstract final class PdfReportBuilder {
     PrintStyleSettings style, {
     double baseFontSize = 9,
     bool paginate = true,
+    String? title,
   }) {
     final double fontSize = PdfSharedStyle.size(style, baseFontSize);
 
@@ -380,10 +392,29 @@ abstract final class PdfReportBuilder {
       columnWidths[i] = pw.FlexColumnWidth(flex);
     }
 
-    pw.Widget headerRow() => pw.Table(
+    /// صف عنوان القسم جوّه الجدول (بيمتد على كل الأعمدة).
+    pw.TableRow titleRow() => pw.TableRow(
+          children: <pw.Widget>[
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 6),
+              child: pw.Text(
+                PdfSharedFormat.norm(title!),
+                style: pw.TextStyle(
+                  fontSize: PdfSharedStyle.size(style, 12),
+                  fontWeight:
+                      PdfSharedStyle.weight(style, emphasized: true),
+                ),
+              ),
+            ),
+            for (int i = 1; i < table.columnCount; i++) pw.SizedBox(),
+          ],
+        );
+
+    pw.Widget headerRow({bool withTitle = false}) => pw.Table(
           border: PdfSharedTable.border,
           columnWidths: columnWidths,
           children: <pw.TableRow>[
+            if (withTitle) titleRow(),
             pw.TableRow(
               decoration: PdfSharedTable.headerDecoration,
               children: <pw.Widget>[
@@ -431,7 +462,7 @@ abstract final class PdfReportBuilder {
 
     if (!paginate) {
       return <pw.Widget>[
-        headerRow(),
+        headerRow(withTitle: title != null),
         for (int r = 0; r < table.rows.length; r++) bodyRow(r),
       ];
     }
@@ -442,9 +473,50 @@ abstract final class PdfReportBuilder {
     while (row < table.rows.length) {
       final int take = first ? firstPageRows : perPage;
       if (!first) widgets.add(pw.NewPage());
-      widgets.add(headerRow());
-      for (int i = 0; i < take && row < table.rows.length; i++, row++) {
-        widgets.add(bodyRow(row));
+      if (first) {
+        // العنوان + الهيدر + أول صف في جدول واحد: بلوك قصير ما بيتقسمش،
+        // فمستحيل الصفحة تقف بعد العنوان.
+        widgets.add(pw.Table(
+          border: PdfSharedTable.border,
+          columnWidths: columnWidths,
+          children: <pw.TableRow>[
+            if (title != null) titleRow(),
+            pw.TableRow(
+              decoration: PdfSharedTable.headerDecoration,
+              children: <pw.Widget>[
+                for (final String h in table.headers)
+                  _cell(h,
+                      fontSize: fontSize,
+                      style: style,
+                      emphasized: true,
+                      align: pw.TextAlign.center),
+              ],
+            ),
+            pw.TableRow(
+              decoration: PdfSharedTable.zebraDecoration(row.isOdd),
+              children: <pw.Widget>[
+                for (int i = 0; i < table.columnCount; i++)
+                  _cell(
+                    i < table.rows[row].length ? table.rows[row][i] : '',
+                    fontSize: fontSize,
+                    style: style,
+                    align: table.leftAlignedColumns.contains(i)
+                        ? pw.TextAlign.left
+                        : (i > 0 ? pw.TextAlign.center : pw.TextAlign.right),
+                  ),
+              ],
+            ),
+          ],
+        ));
+        row++;
+        for (int i = 1; i < take && row < table.rows.length; i++, row++) {
+          widgets.add(bodyRow(row));
+        }
+      } else {
+        widgets.add(headerRow());
+        for (int i = 0; i < take && row < table.rows.length; i++, row++) {
+          widgets.add(bodyRow(row));
+        }
       }
       first = false;
     }

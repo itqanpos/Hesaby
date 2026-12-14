@@ -123,6 +123,7 @@ Future<bool> _shareReceiptAsImage(BuildContext context, WidgetRef ref, Receipt r
         bytes: pdfBytes,
         filename: 'invoice-$filenameSuffix.pdf',
         context: context,
+        kind: PdfHandoffKind.invoice,
       );
       return true;
     }

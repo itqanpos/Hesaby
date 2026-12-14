@@ -23,10 +23,31 @@ import 'pdf_download_stub.dart'
 /// A download never opens a tab and never needs a PDF viewer, so on the web the
 /// user gets the file and prints it from their own device. Everywhere else the
 /// share sheet stays as it was.
+/// نوع الملف اللي بنسلّمه، عشان نص الديالوج يقول الحقيقة.
+///
+/// قبل كده كان مكتوب «نزّل الفاتورة» على طول — حتى وإنت بتصدّر تقرير أو
+/// لوحة تحكم.
+enum PdfHandoffKind {
+  invoice('الفاتورة'),
+  report('التقرير'),
+  dashboard('ملف لوحة التحكم'),
+  statement('كشف الحساب'),
+  shiftReport('تقرير الوردية'),
+  purchaseInvoice('فاتورة المشتريات'),
+  returnReceipt('إيصال المرتجع'),
+  other('الملف');
+
+  const PdfHandoffKind(this.noun);
+
+  /// الاسم اللي بيدخل في نص الديالوج: «الفاتورة» / «التقرير» ...
+  final String noun;
+}
+
 Future<void> handOffPdf({
   required Uint8List bytes,
   required String filename,
   BuildContext? context,
+  PdfHandoffKind kind = PdfHandoffKind.other,
 }) async {
   if (!kIsWeb) {
     await Printing.sharePdf(bytes: bytes, filename: filename);
@@ -51,7 +72,9 @@ Future<void> handOffPdf({
           Text(filename, style: Theme.of(dialogContext).textTheme.bodyMedium),
           const SizedBox(height: 8),
           Text(
-            'نزّل الفاتورة واطبعها من جهازك. الطباعة المباشرة من المتصفح مش متاحة.',
+            // نوع الملف بيحدد النص: «نزّل الفاتورة» على تقرير كانت غلط.
+            'نزّل ${kind.noun} وافتحه من جهازك. '
+            'الطباعة المباشرة من المتصفح مش متاحة.',
             style: Theme.of(dialogContext).textTheme.bodySmall,
           ),
         ],

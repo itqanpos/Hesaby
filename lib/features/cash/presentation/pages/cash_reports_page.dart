@@ -15,6 +15,8 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../providers/cash_report_providers.dart';
+import '../../../reports/presentation/widgets/report_print_action.dart';
+import '../services/cash_report_document.dart';
 
 /// Cash reports page — three views over the cash ledger:
 /// * **ملخص** — opening / in / out / closing for the period.
@@ -63,6 +65,18 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
     return AppShell(
       appBar: AppBar(
         title: const Text('تقارير الخزنة'),
+        actions: <Widget>[
+          if (async.valueOrNull != null)
+            IconButton(
+              tooltip: 'طباعة / تصدير',
+              icon: const Icon(Icons.ios_share),
+              onPressed: () => printReportDocument(
+                context,
+                ref,
+                CashReportDocument.build(async.valueOrNull!),
+              ),
+            ),
+        ],
       ),
       body: PullToRefresh(
         onRefresh: () async {
@@ -723,7 +737,7 @@ class _KpiCard extends StatelessWidget {
 
 /// تقارير الخزنة على شاشة الويندوز: الفترة ونوع التقرير في الشريط، والأرقام
 /// في صف واحد، والتفصيل جدول — بدل كروت فوق بعضها.
-class _DesktopCashReports extends StatelessWidget {
+class _DesktopCashReports extends ConsumerWidget {
   const _DesktopCashReports({
     required this.period,
     required this.view,
@@ -741,7 +755,7 @@ class _DesktopCashReports extends StatelessWidget {
   final Future<void> Function() onRefresh;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final CashReportBundle? bundle = async.valueOrNull;
@@ -753,6 +767,12 @@ class _DesktopCashReports extends StatelessWidget {
       body: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.f5): () => onRefresh(),
+          // F7 = طباعة، زي باقي التقارير.
+          const SingleActivator(LogicalKeyboardKey.f7): () => printReportDocument(
+                context,
+                ref,
+                bundle == null ? null : CashReportDocument.build(bundle),
+              ),
         },
         child: Focus(
           autofocus: true,
@@ -789,6 +809,19 @@ class _DesktopCashReports extends StatelessWidget {
                     label: 'تحديث',
                     shortcut: 'F5',
                     onPressed: () => onRefresh(),
+                  ),
+                  const SizedBox(width: 6),
+                  DesktopBarButton(
+                    icon: Icons.ios_share,
+                    label: 'طباعة',
+                    shortcut: 'F7',
+                    onPressed: bundle == null
+                        ? null
+                        : () => printReportDocument(
+                              context,
+                              ref,
+                              CashReportDocument.build(bundle),
+                            ),
                   ),
                 ],
               ),

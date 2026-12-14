@@ -213,6 +213,7 @@ Future<void> _print(
       context: context,
       bytes: bytes,
       filename: fileName,
+      kind: PdfHandoffKind.statement,
     );
   } on Object catch (e) {
     AppLogger.warning('Supplier statement print failed: $e');

@@ -59,6 +59,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         bytes: bytes,
         filename:
             'hesaby-dashboard-${FileNames.date(DateTime.now())}.pdf',
+        kind: PdfHandoffKind.dashboard,
       );
     } finally {
       if (mounted) setState(() => _exporting = false);

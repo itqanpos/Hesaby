@@ -58,12 +58,16 @@ abstract final class PdfReceiptBuilder {
     // صندوق الإجماليات: أول دفعة بتحل محل سطر «طريقة الدفع»، والباقي
     // سطور إضافية.
     final int extraTotalsRows =
-        (receipt.payments.length > 1 ? receipt.payments.length - 1 : 0) +
-        (receipt.hasPreviousBalanceBlock ? 3 : 0);
+        receipt.payments.length > 1 ? receipt.payments.length - 1 : 0;
+
+    // بلوك «الرصيد السابق / المستحق» بيضيف رصيد + فاصل + المستحق.
+    final double previousBlockHeight =
+        receipt.hasPreviousBalanceBlock ? previousBlockMm : 0;
 
     final double contentMm = baseMm +
         tableRows * tableRowMm +
         extraTotalsRows * totalsRowMm +
+        previousBlockHeight +
         (receipt.showQrOnPrint ? qrBlockMm : 0);
 
     final double totalMm = (contentMm + bottomMarginMm + safetyMm)

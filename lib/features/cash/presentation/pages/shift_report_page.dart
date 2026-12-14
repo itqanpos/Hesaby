@@ -156,7 +156,12 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
       // A name a printer and a filesystem both like: latin, digits and a date.
       final String fileName =
           'shift-${FileNames.date(shift.openedAt)}.pdf';
-      await handOffPdf(bytes: bytes, filename: fileName, context: context);
+      await handOffPdf(
+        bytes: bytes,
+        filename: fileName,
+        context: context,
+        kind: PdfHandoffKind.shiftReport,
+      );
     } on Object {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت طباعة التقرير.')));

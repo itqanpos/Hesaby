@@ -71,6 +71,7 @@ class AppPrintEngine {
       await handOffPdf(
         bytes: bytes,
         filename: 'invoice-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
+        kind: PdfHandoffKind.invoice,
       );
       return true;
     } catch (e, s) {
@@ -96,6 +97,7 @@ class AppPrintEngine {
       await handOffPdf(
         bytes: bytes,
         filename: 'invoice-${receipt.invoiceNumber ?? receipt.saleId}.pdf',
+        kind: PdfHandoffKind.invoice,
       );
       return true;
     } catch (e, s) {
