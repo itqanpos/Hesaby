@@ -91,4 +91,60 @@ void main() {
       expect(notifier.state.lines.first.quantity, 1); // لم يتغير
     });
   });
+
+  group('المتاح بالوحدة الأساسية', () {
+    // كرتونة = 12 قطعة، والمتاح 30 قطعة.
+    bool addCartons(double cartons) => notifier.addLine(
+          productId: 'p1',
+          productName: 'أرز',
+          unitId: 'carton',
+          unitName: 'كرتونة',
+          conversionFactor: 12,
+          quantity: cartons,
+          unitPrice: 120,
+          availableStock: 30,
+        );
+
+    test('3 كراتين = 36 قطعة على متاح 30 → مرفوضة', () {
+      expect(addCartons(3), isFalse);
+      expect(notifier.state.isEmpty, isTrue);
+    });
+
+    test('2 كرتونة = 24 قطعة → مقبولة', () {
+      expect(addCartons(2), isTrue);
+      expect(notifier.state.lines.single.quantity, 2);
+    });
+
+    test('تعديل الكمية لرقم يعدّي المتاح بعد التحويل → مرفوض', () {
+      expect(addCartons(2), isTrue);
+      final bool accepted = notifier.setLineQuantity(
+        productId: 'p1',
+        unitId: 'carton',
+        quantity: 3,
+      );
+      expect(accepted, isFalse);
+      expect(notifier.state.lines.single.quantity, 2);
+    });
+
+    test('الزيادة خطوة بخطوة بتقف عند المتاح', () {
+      expect(addCartons(2), isTrue);
+      // 2 كرتونة = 24 قطعة؛ كرتونة تالتة = 36 > 30.
+      expect(notifier.incrementLine(productId: 'p1', unitId: 'carton'), isFalse);
+      expect(notifier.state.lines.single.quantity, 2);
+    });
+
+    test('الوحدة الأساسية بتتقارن بالرقم الخام', () {
+      final bool added = notifier.addLine(
+        productId: 'p2',
+        productName: 'أرز',
+        unitId: 'piece',
+        unitName: 'قطعة',
+        conversionFactor: 1,
+        quantity: 31,
+        unitPrice: 10,
+        availableStock: 30,
+      );
+      expect(added, isFalse);
+    });
+  });
 }
