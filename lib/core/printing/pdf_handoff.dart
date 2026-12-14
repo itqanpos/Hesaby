@@ -51,7 +51,7 @@ Future<void> handOffPdf({
           Text(filename, style: Theme.of(dialogContext).textTheme.bodyMedium),
           const SizedBox(height: 8),
           Text(
-            'نزّل الفاتورة واطبعها من جهازك. الطباعة المباشرة من المتصفح مش متاحة.',
+            'نزّل الملف واطبعه من جهازك. الطباعة المباشرة من المتصفح مش متاحة.',
             style: Theme.of(dialogContext).textTheme.bodySmall,
           ),
         ],

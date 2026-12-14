@@ -206,7 +206,7 @@ class _AccountStatementPageState<T>
           'statement-${FileNames.part(view.partyName, fallback: 'account')}'
           '-${FileNames.date(DateTime.now())}.csv';
 
-      await handOffPdf(bytes: bytes, filename: filename);
+      await handOffPdf(bytes: bytes, filename: filename, context: context);
 
       if (!mounted) return;
       ScaffoldMessenger.of(context)

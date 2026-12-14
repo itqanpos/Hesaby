@@ -171,7 +171,8 @@ class _PrintDialogState extends ConsumerState<_PrintDialog> {
       }
 
       // ✅ شيت المشاركة (بدلاً من layoutPdf)
-      await handOffPdf(bytes: bytes, filename: _fileName);
+      if (!mounted) return;
+      await handOffPdf(bytes: bytes, filename: _fileName, context: context);
       if (!mounted) return;
       Navigator.of(context).pop();
     } on Object catch (e) {
