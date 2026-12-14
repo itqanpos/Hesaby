@@ -185,7 +185,11 @@ class _RequestCard extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('طلب بتاريخ ${DateFormat('yyyy/MM/dd HH:mm').format(req.createdAt)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  'طلب بتاريخ '
+                  '${DateFormat('yyyy/MM/dd HH:mm').format(req.createdAt.toLocal())}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 Chip(
                   label: Text(isApproved ? 'تمت الموافقة' : (isPending ? 'قيد الانتظار' : 'مرفوض')),
                   backgroundColor: isApproved
