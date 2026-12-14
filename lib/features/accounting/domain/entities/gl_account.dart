@@ -29,6 +29,22 @@ String glKindLabel(GlAccountKind kind) {
   }
 }
 
+/// A PostgREST embedded row, whether it came back as an object or as a
+/// one-element array. Returns null when there is nothing embedded.
+Map<String, dynamic>? asJsonMap(Object? value) {
+  if (value is Map<String, dynamic>) {
+    return value;
+  }
+  if (value is Map) {
+    return value.map((Object? key, Object? item) =>
+        MapEntry<String, dynamic>('$key', item));
+  }
+  if (value is List && value.isNotEmpty) {
+    return asJsonMap(value.first);
+  }
+  return null;
+}
+
 /// One row of the chart of accounts (`public.gl_accounts`).
 @immutable
 class GlAccount extends Equatable {
@@ -46,8 +62,7 @@ class GlAccount extends Equatable {
   /// Reads a row the way PostgREST returns it. The parent account is joined as
   /// `parent:gl_accounts!parent_id(code)`.
   factory GlAccount.fromJson(Map<String, dynamic> json) {
-    final Map<String, dynamic>? parent =
-        json['parent'] as Map<String, dynamic>?;
+    final Map<String, dynamic>? parent = asJsonMap(json['parent']);
     return GlAccount(
       id: json['id'] as String?,
       code: json['code'] as String? ?? '',

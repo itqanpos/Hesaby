@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/money/money.dart';
+import 'gl_account.dart' show asJsonMap;
 
 /// One side of one account in a journal entry that is being built.
 ///
@@ -207,8 +208,7 @@ class JournalEntryLine extends Equatable {
   });
 
   factory JournalEntryLine.fromJson(Map<String, dynamic> json) {
-    final Map<String, dynamic>? account =
-        json['account'] as Map<String, dynamic>?;
+    final Map<String, dynamic>? account = asJsonMap(json['account']);
     return JournalEntryLine(
       entryId: json['entry_id'] as String? ?? '',
       accountCode: account == null ? '' : account['code'] as String? ?? '',

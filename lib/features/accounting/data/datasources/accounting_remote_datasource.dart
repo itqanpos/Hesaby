@@ -42,7 +42,7 @@ class AccountingRemoteDataSource {
 
   Future<List<Map<String, dynamic>>> fetchAccounts(String companyId) async {
     try {
-      final List<Map<String, dynamic>> rows = await _requireClient
+      final dynamic rows = await _requireClient
           .from('gl_accounts')
           .select(
             'id, code, name, kind, normal_side, is_postable, is_active, '
@@ -50,7 +50,7 @@ class AccountingRemoteDataSource {
           )
           .eq('company_id', companyId)
           .order('code');
-      return rows;
+      return _rows(rows);
     } catch (error) {
       _fail(error, 'تعذّر تحميل دليل الحسابات.');
     }
@@ -63,7 +63,7 @@ class AccountingRemoteDataSource {
     required int limit,
   }) async {
     try {
-      final List<Map<String, dynamic>> rows = await _requireClient
+      final dynamic rows = await _requireClient
           .from('gl_journal_entries')
           .select(
             'id, entry_no, entry_date, memo, source_type, status, reversal_of',
@@ -73,7 +73,7 @@ class AccountingRemoteDataSource {
           .lte('entry_date', _timestamp(to))
           .order('entry_no', ascending: false)
           .limit(limit);
-      return rows;
+      return _rows(rows);
     } catch (error) {
       _fail(error, 'تعذّر تحميل دفتر اليومية.');
     }
@@ -87,7 +87,7 @@ class AccountingRemoteDataSource {
       return const <Map<String, dynamic>>[];
     }
     try {
-      final List<Map<String, dynamic>> rows = await _requireClient
+      final dynamic rows = await _requireClient
           .from('gl_journal_lines')
           .select(
             'entry_id, debit, credit, memo, party_type, '
@@ -96,7 +96,7 @@ class AccountingRemoteDataSource {
           .eq('company_id', companyId)
           .inFilter('entry_id', entryIds)
           .order('line_no');
-      return rows;
+      return _rows(rows);
     } catch (error) {
       _fail(error, 'تعذّر تحميل سطور القيود.');
     }
@@ -264,10 +264,25 @@ class AccountingRemoteDataSource {
     }
   }
 
+  /// Normalises what the client returned into plain maps.
+  ///
+  /// A select comes back as the client's own list/map types, and an embedded
+  /// resource can come back as an object or as a one-element list. Casting the
+  /// result straight to List<Map<String, dynamic>> throws at runtime on the
+  /// web build, so every row is converted here instead.
   static List<Map<String, dynamic>> _rows(dynamic result) {
-    if (result is List) {
-      return result.whereType<Map<String, dynamic>>().toList(growable: false);
+    if (result is! List) {
+      return const <Map<String, dynamic>>[];
     }
-    return const <Map<String, dynamic>>[];
+    final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+    for (final Object? item in result) {
+      if (item is Map<String, dynamic>) {
+        rows.add(item);
+      } else if (item is Map) {
+        rows.add(item.map((Object? key, Object? value) =>
+            MapEntry<String, dynamic>('$key', value)));
+      }
+    }
+    return rows;
   }
 }
