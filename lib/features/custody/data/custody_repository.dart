@@ -323,6 +323,19 @@ String translateCustodyError(Object error) {
   if (msg.contains('shift_previous_day_open')) {
     return 'فيه وردية مفتوحة من يوم سابق. اقفلها أولاً ثم أعد العملية.';
   }
+  // رسايل إنشاء الطلب بالنيابة (مايغريشن 100).
+  if (msg.contains('Not allowed to create a stock request for another rep')) {
+    return 'مالكش صلاحية تعمل طلب لمندوب تاني.';
+  }
+  if (msg.contains('Rep not found or not active')) {
+    return 'المندوب مش موجود أو مش نشط.';
+  }
+  if (msg.contains('Not an active rep')) {
+    return 'حسابك مش مربوط بمندوب نشط في الشركة دي.';
+  }
+  if (msg.contains('Empty items')) {
+    return 'الطلب مفيهوش أصناف.';
+  }
   if (msg.contains('Permission denied')) {
     return 'لا تملك صلاحية لهذه العملية.';
   }

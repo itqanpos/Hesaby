@@ -62,7 +62,11 @@ begin
            )
       into v_can_create;
 
-    if not coalesce(v_can_create, false) then
+    -- فحص الدور + الصلاحية: `has_permission` بتحترم denied_permissions،
+    -- والمالك بيرجع true تلقائي. الاتنين مع بعض عشان منع صلاحية في
+    -- company_members يوقف الإنابة فعلاً.
+    if not (coalesce(v_can_create, false)
+            and public.has_permission(p_company_id, 'inventory.adjust')) then
       raise exception 'Not allowed to create a stock request for another rep';
     end if;
 
@@ -99,6 +103,11 @@ revoke all on function public.create_stock_request(uuid, jsonb, uuid) from publi
 revoke all on function public.create_stock_request(uuid, jsonb, uuid) from anon;
 grant execute on function public.create_stock_request(uuid, jsonb, uuid)
   to authenticated, service_role;
+
+-- بعد الـdrop للتوقيع القديم، كاش الـschema ممكن يفضل شايف الدالة القديمة
+-- وكل نداء من تطبيق المندوب ياخد PGRST202 لحد ما يتحدث لوحده. ده اللي حصل
+-- مع create_sale_draft، فبنعمل reload هنا صراحةً.
+notify pgrst, 'reload schema';
 
 -- التحقق بعد التنفيذ:
 --   select proname, pg_get_function_identity_arguments(oid) from pg_proc
