@@ -389,6 +389,18 @@ begin
     raise exception 'source type check does not allow payroll_payment: %', v_def;
   end if;
 
+  -- تأمين زيادة: مفيش أي CHECK تاني على الجدول بيتكلم عن source_type
+  -- ومن غير payroll_payment — يعني مفيش تعريف قديم شغّال جنب الجديد.
+  select count(*) into v_n
+    from pg_constraint
+   where conrelid = 'public.gl_journal_entries'::regclass
+     and contype = 'c'
+     and pg_get_constraintdef(oid) ilike '%source_type%'
+     and position('payroll_payment' in pg_get_constraintdef(oid)) = 0;
+  if v_n <> 0 then
+    raise exception 'a source_type constraint without payroll_payment is still active (%)', v_n;
+  end if;
+
   raise notice 'purchase returns and payroll accrual ready';
 end $$;
 
