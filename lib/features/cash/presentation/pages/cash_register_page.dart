@@ -16,6 +16,7 @@ import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
 import '../widgets/add_cash_transaction_sheet.dart';
+import '../widgets/cash_voucher_print.dart';
 import '../widgets/close_shift_dialog.dart';
 import '../widgets/open_shift_dialog.dart';
 import 'shifts_page.dart';
@@ -341,13 +342,34 @@ class _QuickActions extends StatelessWidget {
   }
 }
 
-class _TransactionTile extends StatelessWidget {
+class _TransactionTile extends ConsumerWidget {
   const _TransactionTile({required this.transaction, required this.money, required this.dateTime});
   final CashTransaction transaction;
   final NumberFormat money;
   final DateFormat dateTime;
+
+  /// حركات الخزنة اللي ليها سند قبض/صرف. البيع والمرتجع ليهم فاتورتهم، فمش
+  /// منطقي يطلع لهم سند كمان على نفس الحركة.
+  static bool _hasVoucher(CashTransaction tx) =>
+      tx.sourceType != 'sale' && tx.sourceType != 'sale_return';
+
+  Future<void> _printVoucher(BuildContext context, WidgetRef ref) async {
+    try {
+      await printCashVoucher(
+        context: context,
+        ref: ref,
+        transaction: transaction,
+      );
+    } on Object {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذّرت طباعة السند. حاول مرة أخرى.')),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isIn = transaction.direction == CashDirection.inFlow;
@@ -365,6 +387,13 @@ class _TransactionTile extends StatelessWidget {
           ])),
           const SizedBox(width: 8),
           Text('${isIn ? '+' : '-'}${money.format(transaction.amount)}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: isIn ? scheme.primary : scheme.error)),
+          if (_hasVoucher(transaction))
+            IconButton(
+              tooltip: 'طباعة سند',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.print_outlined, size: 20, color: scheme.onSurfaceVariant),
+              onPressed: () => _printVoucher(context, ref),
+            ),
         ]),
       ),
     );

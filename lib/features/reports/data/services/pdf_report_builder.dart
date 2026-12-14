@@ -95,7 +95,7 @@ abstract final class PdfReportBuilder {
                   titleFontSize: 16,
                 )
               : PdfSharedHeader.build(
-                  title: 'تقرير',
+                  title: document.kindLabel,
                   subtitle: document.title,
                   companyName: document.companyName,
                   branchName: document.branchName,
@@ -497,7 +497,7 @@ abstract final class PdfReportBuilder {
           )
         else ...<pw.Widget>[
           PdfSharedHeader.build(
-            title: 'تقرير',
+            title: document.kindLabel,
             subtitle: document.title,
             companyName: document.companyName,
             branchName: document.branchName,
