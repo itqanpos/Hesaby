@@ -3,6 +3,7 @@
 // بيرندر شاشة «طلب توريد جديد» بحالتين على 390×844.
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -90,12 +91,11 @@ Future<void> _loadCairo() async {
   await loader.load();
 
   // أيقونات Material مش موجودة في بيئة الاختبار، فبتطلع مربعات فاضية.
+  final Uint8List iconBytes = File(
+    '/home/sandbox/flutter-sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  ).readAsBytesSync();
   final FontLoader icons = FontLoader('MaterialIcons');
-  icons.addFont(Future<ByteData>.value(
-    await File(
-      '/home/sandbox/flutter-sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-    ).readAsBytes().then(ByteData.sublistView),
-  ));
+  icons.addFont(Future<ByteData>.value(ByteData.view(iconBytes.buffer)));
   await icons.load();
 }
 
@@ -119,6 +119,7 @@ void main() {
       ProviderScope(
         child: MaterialApp(
           theme: ThemeData(fontFamily: 'Cairo'),
+          debugShowCheckedModeBanner: false,
           locale: const Locale('ar', 'EG'),
           supportedLocales: const <Locale>[Locale('ar', 'EG')],
           localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
