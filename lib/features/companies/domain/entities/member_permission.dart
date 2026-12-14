@@ -105,6 +105,12 @@ abstract final class MemberPermission {
   static const String reportsExport = 'reports.export';
 
   // ---------------------------------------------------------------------------
+  // Accounting
+  // ---------------------------------------------------------------------------
+  static const String accountingView = 'accounting.view';
+  static const String accountingManage = 'accounting.manage';
+
+  // ---------------------------------------------------------------------------
   // Settings & members
   // ---------------------------------------------------------------------------
   static const String settingsCompany = 'settings.company';
@@ -196,6 +202,9 @@ abstract final class MemberPermission {
     reportsFinancial,
     reportsCash,
     reportsExport,
+    // Accounting
+    accountingView,
+    accountingManage,
     // Settings & members
     settingsCompany,
     settingsBranches,
@@ -295,6 +304,10 @@ abstract final class MemberPermission {
         return 'تقارير الخزنة والتدفق النقدي';
       case reportsExport:
         return 'تصدير التقارير PDF';
+      case accountingView:
+        return 'عرض المحاسبة واليومية والميزان';
+      case accountingManage:
+        return 'إضافة قيود وتعديل دليل الحسابات';
       case settingsCompany:
         return 'إعدادات الشركة';
       case settingsBranches:
@@ -441,6 +454,14 @@ const List<PermissionGroup> kPermissionGroups = <PermissionGroup>[
       MemberPermission.reportsFinancial,
       MemberPermission.reportsCash,
       MemberPermission.reportsExport,
+    ],
+  ),
+  PermissionGroup(
+    key: 'accounting',
+    label: 'المحاسبة',
+    permissions: <String>[
+      MemberPermission.accountingView,
+      MemberPermission.accountingManage,
     ],
   ),
   PermissionGroup(

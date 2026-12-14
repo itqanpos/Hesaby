@@ -7,12 +7,19 @@ import 'package:go_router/go_router.dart';
 import '../core/app_config/app_config_provider.dart';
 import '../core/telemetry/telemetry.dart';
 import '../features/auth/presentation/pages/create_company_page.dart';
+import '../features/auth/presentation/pages/demo_entry_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/signup_page.dart';
 import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/providers/profile_gate.dart';
 import '../features/settings/domain/entities/user_profile.dart';
 import '../features/cash/presentation/pages/cash_register_page.dart';
+import '../features/accounting/presentation/pages/accounting_hub_page.dart';
+import '../features/accounting/presentation/pages/balance_sheet_page.dart';
+import '../features/accounting/presentation/pages/chart_of_accounts_page.dart';
+import '../features/accounting/presentation/pages/journal_page.dart';
+import '../features/accounting/presentation/pages/manual_entry_page.dart';
+import '../features/accounting/presentation/pages/trial_balance_page.dart';
 import '../features/cash/presentation/pages/cash_reports_page.dart';
 import '../features/cash/presentation/pages/shift_report_page.dart';
 import '../features/companies/presentation/pages/branch_form_page.dart';
@@ -60,6 +67,7 @@ import '../features/sales/presentation/pages/customers_page.dart';
 import '../features/sales/presentation/pages/returns_page.dart';
 import '../features/sales/presentation/pages/sale_detail_page.dart';
 import '../features/sales/presentation/pages/sale_form_page.dart';
+import '../features/sales/presentation/pages/sale_return_form_page.dart';
 import '../features/sales/presentation/pages/sales_page.dart';
 import '../features/settings/presentation/pages/company_settings_page.dart';
 import '../features/settings/presentation/pages/profile_page.dart';
@@ -87,6 +95,10 @@ abstract final class AppRouter {
 
   static const String signupPath = '/signup';
   static const String signupName = 'signup';
+
+  /// لينك الديمو: بيدخل على محل تجريبي جاهز من غير تسجيل.
+  static const String demoPath = '/demo';
+  static const String demoName = 'demo';
 
   static const String loadingPath = '/loading';
   static const String loadingName = 'loading';
@@ -149,6 +161,8 @@ abstract final class AppRouter {
 
   static const String returnsPath = '/returns';
   static const String returnsName = 'returns';
+  static const String returnNewPath = '/returns/new';
+  static const String returnNewName = 'return-new';
 
   static const String settingsPath = '/settings';
   static const String settingsName = 'settings';
@@ -225,6 +239,24 @@ abstract final class AppRouter {
   static const String expensesPath = '/expenses';
   static const String expensesName = 'expenses';
 
+  static const String accountingPath = '/accounting';
+  static const String accountingName = 'accounting';
+
+  static const String accountingChartPath = '/accounting/chart';
+  static const String accountingChartName = 'accounting-chart';
+
+  static const String accountingJournalPath = '/accounting/journal';
+  static const String accountingJournalName = 'accounting-journal';
+
+  static const String accountingManualEntryPath = '/accounting/journal/new';
+  static const String accountingManualEntryName = 'accounting-manual-entry';
+
+  static const String accountingTrialBalancePath = '/accounting/trial-balance';
+  static const String accountingTrialBalanceName = 'accounting-trial-balance';
+
+  static const String accountingBalanceSheetPath = '/accounting/balance-sheet';
+  static const String accountingBalanceSheetName = 'accounting-balance-sheet';
+
   static const String reportsPath = '/reports';
   static const String reportsName = 'reports';
 
@@ -291,6 +323,9 @@ String? _profileGateRedirect(ProfileGateAction action, String location) {
   return location == AppRouter.loadingPath ? null : AppRouter.loadingPath;
 }
 
+/// آخر مسار اتطلب قبل ما حالة الدخول تتحمّل (لينك مباشر أو bookmark).
+String? _pendingLocation;
+
 final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
   // بيسجّل الشاشة الحالية (سياق أي خطأ) وزمن فتحها. بيتربط بالراوتر بعد
   // إنشائه لأنه بيقرا المسار من الراوتر نفسه.
@@ -302,13 +337,34 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       final AuthState auth = ref.read(authProvider);
       final String location = state.matchedLocation;
 
+      // لينك مباشر أو bookmark بيوصل قبل ما حالة الدخول تتحمّل، فكنا بنرميه
+      // على شاشة التحميل وبعدها على الرئيسية — الرابط المطلوب بيضيع.
+      // بنحفظه هنا ونرجّع له أول ما الدخول يخلص.
       if (auth.isUnknown) {
+        if (location != AppRouter.loadingPath &&
+            location != AppRouter.loginPath &&
+            location != AppRouter.signupPath &&
+            location != AppRouter.demoPath) {
+          _pendingLocation = state.uri.toString();
+        }
         return location == AppRouter.loadingPath ? null : AppRouter.loadingPath;
       }
 
+      if (_pendingLocation != null &&
+          (location == AppRouter.loadingPath ||
+              location == AppRouter.homePath) &&
+          auth.isAuthenticated) {
+        final String target = _pendingLocation!;
+        _pendingLocation = null;
+        if (target != location) return target;
+      }
+
       if (auth.isUnauthenticated) {
-        // ✅ الإصلاح: السماح بالوصول لصفحة الدخول وصفحة التسجيل معاً
-        if (location == AppRouter.loginPath || location == AppRouter.signupPath) {
+        // ✅ الإصلاح: السماح بالوصول لصفحة الدخول وصفحة التسجيل معاً،
+        // ولينك الديمو كمان — الزائر مش داخل بأي حساب أصلًا.
+        if (location == AppRouter.loginPath ||
+            location == AppRouter.signupPath ||
+            location == AppRouter.demoPath) {
           return null;
         }
         return AppRouter.loginPath;
@@ -356,6 +412,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.signupName,
         builder: (BuildContext context, GoRouterState state) =>
             const SignUpPage(),
+      ),
+      GoRoute(
+        path: AppRouter.demoPath,
+        name: AppRouter.demoName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const DemoEntryPage(),
       ),
       GoRoute(
         path: AppRouter.loadingPath,
@@ -622,6 +684,14 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.returnsName,
         builder: (BuildContext context, GoRouterState state) =>
             const ReturnsPage(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'new',
+            name: AppRouter.returnNewName,
+            builder: (BuildContext context, GoRouterState state) =>
+                const SaleReturnFormPage(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRouter.settingsPath,
@@ -704,6 +774,42 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
                 const PrinterSettingsPage(),
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRouter.accountingPath,
+        name: AppRouter.accountingName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const AccountingHubPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingChartPath,
+        name: AppRouter.accountingChartName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ChartOfAccountsPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingJournalPath,
+        name: AppRouter.accountingJournalName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const JournalPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingManualEntryPath,
+        name: AppRouter.accountingManualEntryName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ManualEntryPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingTrialBalancePath,
+        name: AppRouter.accountingTrialBalanceName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const TrialBalancePage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingBalanceSheetPath,
+        name: AppRouter.accountingBalanceSheetName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const BalanceSheetPage(),
       ),
       GoRoute(
         path: AppRouter.reportsPath,

@@ -73,6 +73,17 @@ final warehouseStockProvider = FutureProvider.autoDispose.family<List<WarehouseS
   return ref.read(custodyRepositoryProvider).listWarehouseStock(companyId: companyId, warehouseId: warehouseId);
 });
 
+/// عدد طلبات التوريد المعلّقة، لشارة القايمة.
+///
+/// صفر لو القائمة مش متاحة: `admin_list_stock_requests` مرفوضة لغير
+/// مالك/أدمن/مدير، والبند نفسه مش ظاهر ليهم، فمفيش داعي لنداء فاشل.
+final Provider<int> pendingStockRequestsCountProvider = Provider<int>((ref) {
+  final List<StockRequest> requests =
+      ref.watch(allStockRequestsProvider).valueOrNull ??
+          const <StockRequest>[];
+  return requests.where((StockRequest r) => r.status == 'pending').length;
+});
+
 final allStockRequestsProvider = FutureProvider.autoDispose<List<StockRequest>>((ref) async {
   final companyId = ref.watch(companyContextProvider.select((CompanyContextState s) => s.currentCompany?.id));
   if (companyId == null) return const [];

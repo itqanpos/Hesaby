@@ -340,6 +340,7 @@ abstract class AppLocalizations {
   String get thankYouForShoppingWithUs;
   String get thatDidNotGoThrough;
   String get thatDidNotGoThroughTryAgain;
+  String get theServerIsBehindTheAppTryAgain;
   String get thatInvoiceDoesNotExistOrWasDeleted;
   String get thatInvoiceNumberIsAlreadyUsed;
   String get thatPaymentIsNotValidCheckTheAmountAndTheMethod;
