@@ -51,8 +51,8 @@ void main() {
     expect(find.textContaining('تسليم عهدة — أحمد مصطفي'), findsOneWidget);
     expect(find.text('أرز مصري'), findsOneWidget);
     expect(find.text('المتاح 12'), findsOneWidget);
-    expect(find.text('0 أصناف · 0 وحدات'), findsOneWidget);
-    expect(find.text('تسليم 0 أصناف للمندوب'), findsOneWidget);
+    expect(find.text('0 صنف · 0 وحدة'), findsOneWidget);
+    expect(find.text('تسليم 0 صنف للمندوب'), findsOneWidget);
   });
 
   testWidgets('adding an item updates the summary and the button', (
@@ -64,8 +64,8 @@ void main() {
     await tester.tap(find.text('+ أضف').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('1 أصناف · 1 وحدات'), findsOneWidget);
-    expect(find.text('تسليم 1 أصناف للمندوب'), findsOneWidget);
+    expect(find.text('صنف واحد · وحدة واحدة'), findsOneWidget);
+    expect(find.text('تسليم صنف واحد للمندوب'), findsOneWidget);
   });
 
   testWidgets('the quantity cannot go past what the warehouse has', (
@@ -84,7 +84,7 @@ void main() {
     }
     await tester.pumpAndSettle();
 
-    expect(find.text('1 أصناف · 12 وحدات'), findsOneWidget);
+    expect(find.text('صنف واحد · 12 وحدة'), findsOneWidget);
     expect(find.textContaining('فقط'), findsWidgets);
   });
 }

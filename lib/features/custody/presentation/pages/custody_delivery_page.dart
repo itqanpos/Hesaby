@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/utils/arabic_count.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
@@ -331,7 +332,8 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Text(
-                  '$_lines أصناف · ${_fmt(_units)} وحدات',
+                  '${arabicCount(_lines, ArabicNoun.product)} · '
+                  '${arabicQuantity(_units, ArabicNoun.unit)}',
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
@@ -363,8 +365,8 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                   : const Icon(Icons.local_shipping_outlined, size: 18),
               label: Text(
                 _isAssign
-                    ? 'تسليم $_lines أصناف للمندوب'
-                    : 'استرجاع $_lines أصناف من المندوب',
+                    ? 'تسليم ${arabicCount(_lines, ArabicNoun.product)} للمندوب'
+                    : 'استرجاع ${arabicCount(_lines, ArabicNoun.product)} من المندوب',
               ),
               style: FilledButton.styleFrom(
                 backgroundColor: _D.primary,
