@@ -1,5 +1,7 @@
 // lib/shared/layouts/app_navigation.dart
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,9 @@ import '../../features/companies/presentation/providers/company_context_provider
 import '../../features/companies/presentation/providers/company_context_state.dart';
 import '../../features/companies/presentation/providers/members_providers.dart';
 import '../../features/custody/presentation/providers/custody_providers.dart';
+import '../../core/network/network_status_provider.dart';
+import '../../app/theme/app_colors.dart';
+import 'nav_glyph.dart';
 import '../../core/app_config/app_config_provider.dart';
 import '../widgets/role_gate.dart';
 
@@ -287,20 +292,404 @@ class AppSidebar extends StatelessWidget {
 // Drawer (mobile / tablet)
 // ============================================================================
 
+// ============================================================================
+// Mobile drawer
+// ============================================================================
+
+/// السايد بار على الموبايل بس.
+///
+/// `app_shell` بيبنيه لما الشاشة مش عريضة؛ سطح المكتب بيفضل على [AppSidebar]
+/// الفاتح زي ما هو بالحرف. التصميم من الموك أب المعتمد: بينزلق من اليمين في
+/// RTL، خلفية #0B4A42، عرضه 78% من الشاشة بحد أقصى 308px، والعنصر المفعّل
+/// pill فاتح بشريط على حرف السطر.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
+  /// عرض الـdrawer: نسبة من عرض الشاشة، وبحد أقصى بالبكسل.
+  static const double widthFactor = 0.78;
+  static const double maxWidth = 308;
+
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final double width = math.min(
+      MediaQuery.sizeOf(context).width * widthFactor,
+      maxWidth,
+    );
+
     return Drawer(
+      width: width,
+      elevation: 0,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      backgroundColor: scheme.surface,
-      child: const SafeArea(child: _NavigationBody()),
+      backgroundColor: AppColors.drawerBackground,
+      child: DecoratedBox(
+        // ظل الـdrawer ناحية الشمال: -10px 0 30px rgba(0,0,0,.30)
+        decoration: const BoxDecoration(
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Color(0x4D000000),
+              offset: Offset(-10, 0),
+              blurRadius: 30,
+            ),
+          ],
+        ),
+        child: const SafeArea(child: _MobileDrawerBody()),
+      ),
     );
   }
 }
 
+/// لون العنصر المفعّل: خلفية الـpill، وحبر النص والأيقونة.
+const Color _activeInk = Color(0xFF08322C);
+
+class _MobileDrawerBody extends ConsumerWidget {
+  const _MobileDrawerBody();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String location = _currentLocation(context);
+    final List<_NavSection> visible = _visibleSections(ref);
+    final int itemCount = visible.fold<int>(
+      0,
+      (int sum, _NavSection section) => sum + section.items.length,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const _MobileDrawerHeader(),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              // المطلوب: كل العناصر تدخل من غير سكرول على 360×800. لو
+              // المساحة ضيقة بنقص ارتفاع العنصر (مش حجم الخط).
+              const double sectionHeight = 24;
+              // كل عنصر عليه 1px فوق و1px تحت (مسافة بين العناصر).
+              const double rowPadding = 1;
+              final double available =
+                  constraints.maxHeight - sectionHeight * visible.length;
+              final double perItem =
+                  itemCount == 0 ? 40 : available / itemCount;
+              final double itemHeight =
+                  (perItem - rowPadding * 2).clamp(28.0, 38.0);
+
+              final Widget list = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (final _NavSection section in visible)
+                    ...<Widget>[
+                      SizedBox(
+                        height: sectionHeight,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 7, 18, 3),
+                          child: Text(
+                            section.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0x73FFFFFF),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      for (final _NavDestination destination in section.items)
+                        _MobileNavTile(
+                          destination: destination,
+                          isActive: _isActive(location, destination.path),
+                          height: itemHeight,
+                        ),
+                    ],
+                ],
+              );
+
+              final double needed = (itemHeight + rowPadding * 2) * itemCount +
+                  sectionHeight * visible.length;
+              if (needed <= constraints.maxHeight) return list;
+              return SingleChildScrollView(child: list);
+            },
+          ),
+        ),
+        const _MobileDrawerFooter(),
+      ],
+    );
+  }
+}
+
+class _MobileDrawerHeader extends ConsumerWidget {
+  const _MobileDrawerHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final CompanyContextState ctx = ref.watch(companyContextProvider);
+
+    final String? branchName = ctx.currentBranch?.name;
+    final String? companyName = ctx.currentCompany?.name;
+    final String subtitle = <String>[
+      if (branchName != null && branchName.isNotEmpty) branchName,
+      if (companyName != null && companyName.isNotEmpty) companyName,
+    ].join(' · ');
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0x21FFFFFF))),
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Center(
+              child: NavGlyph(
+                shape: navGlyphLogo,
+                color: AppColors.drawerBackground,
+                size: 22,
+                strokeWidth: 1.6,
+              ),
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Text(
+                  'حسابي',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
+                ),
+                if (subtitle.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0x9EFFFFFF),
+                        fontSize: 10,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          _DrawerCloseButton(),
+        ],
+      ),
+    );
+  }
+}
+
+class _DrawerCloseButton extends StatelessWidget {
+  const _DrawerCloseButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'إغلاق القائمة',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: () => Scaffold.maybeOf(context)?.closeDrawer(),
+        child: const SizedBox(
+          width: 32,
+          height: 32,
+          child: Center(
+            child: NavGlyph(
+              shape: navGlyphClose,
+              color: Color(0xBFFFFFFF),
+              size: 17,
+              strokeWidth: 2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileNavTile extends StatelessWidget {
+  const _MobileNavTile({
+    required this.destination,
+    required this.isActive,
+    required this.height,
+  });
+
+  final _NavDestination destination;
+  final bool isActive;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = destination.color;
+    final NavGlyphShape? shape = navGlyphShapes[destination.label];
+
+    // العنصر المفعّل: الأيقونة بلون العنصر جوه chip غامق شفاف.
+    // غير المفعّل: chip بلون العنصر بـ20%، والأيقونة نفس اللون مفتّح 55%.
+    final Color chipBackground =
+        isActive ? const Color(0x1F0B4A42) : color.withValues(alpha: 0.20);
+    final Color glyphColor =
+        isActive ? color : Color.lerp(color, Colors.white, 0.55)!;
+
+    final Widget glyph = shape == null
+        ? Icon(destination.icon, size: 18, color: glyphColor)
+        : NavGlyph(shape: shape, color: glyphColor, size: 18);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+      child: Material(
+        color: isActive ? AppColors.drawerActivePill : Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(11),
+          onTap: () {
+            Scaffold.maybeOf(context)?.closeDrawer();
+            if (!isActive) context.go(destination.path);
+          },
+          child: Stack(
+            children: <Widget>[
+              if (isActive)
+                // شريط الحرف: على اليمين في RTL.
+                PositionedDirectional(
+                  start: 0,
+                  top: 9,
+                  bottom: 9,
+                  child: Container(
+                    width: 3.5,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              SizedBox(
+                height: height,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: chipBackground,
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Center(child: glyph),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          destination.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight:
+                                isActive ? FontWeight.w800 : FontWeight.w500,
+                            color: isActive
+                                ? _activeInk
+                                : const Color(0xE0FFFFFF),
+                          ),
+                        ),
+                      ),
+                      if (destination.countsPendingRequests)
+                        _MobilePendingBadge(color: color),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MobilePendingBadge extends ConsumerWidget {
+  const _MobilePendingBadge({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int count = ref.watch(pendingStockRequestsCountProvider);
+    if (count <= 0) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsetsDirectional.only(start: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        '$count',
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileDrawerFooter extends ConsumerWidget {
+  const _MobileDrawerFooter();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool online = ref.watch(isOnlineProvider);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0x21FFFFFF))),
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: online ? const Color(0xFF4CD08A) : const Color(0xFFF0A23C),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(
+            online ? 'متصل بالخادم' : 'غير متصل',
+            style: const TextStyle(
+              color: Color(0x8CFFFFFF),
+              fontSize: 10.5,
+            ),
+          ),
+          const Spacer(),
+          const Text(
+            'v1.1.0',
+            style: TextStyle(color: Color(0x8CFFFFFF), fontSize: 10.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
 // ============================================================================
 // Shared body
 // ============================================================================
