@@ -77,6 +77,15 @@ abstract final class MemberPermission {
   static const String cashManageCategories = 'cash.manage_categories';
 
   // ---------------------------------------------------------------------------
+  // Shifts (فتح وإقفال الوردية)
+  // ---------------------------------------------------------------------------
+  // منفصلين عن cash.* عن قصد: الكاشير اللي ممنوع من حركات الخزنة لازم يفضل
+  // يقدر يفتح ويقفل ورديته. وبما إن الموديل deny-list، الكودين مسموحين
+  // افتراضيًا لحد ما حد يمنعهم.
+  static const String shiftsView = 'shifts.view';
+  static const String shiftsWrite = 'shifts.write';
+
+  // ---------------------------------------------------------------------------
   // Employees
   // ---------------------------------------------------------------------------
   static const String employeesView = 'employees.view';
@@ -186,6 +195,8 @@ abstract final class MemberPermission {
     cashWrite,
     cashManageAccounts,
     cashManageCategories,
+    shiftsView,
+    shiftsWrite,
     // Employees
     employeesView,
     employeesManage,
@@ -276,6 +287,10 @@ abstract final class MemberPermission {
         return 'عرض الخزنة';
       case cashWrite:
         return 'إضافة حركة يدوية';
+      case shiftsView:
+        return 'عرض الورديات';
+      case shiftsWrite:
+        return 'فتح وإقفال الوردية';
       case cashManageAccounts:
         return 'إدارة حسابات الخزنة';
       case cashManageCategories:
@@ -418,6 +433,8 @@ const List<PermissionGroup> kPermissionGroups = <PermissionGroup>[
       MemberPermission.cashWrite,
       MemberPermission.cashManageAccounts,
       MemberPermission.cashManageCategories,
+      MemberPermission.shiftsView,
+      MemberPermission.shiftsWrite,
     ],
   ),
   PermissionGroup(

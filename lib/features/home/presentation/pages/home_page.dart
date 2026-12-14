@@ -4,9 +4,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../app/config/app_config.dart';
-import '../../../../app/router.dart';
 import '../../../../shared/layouts/app_navigation.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -52,13 +50,9 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('الرئيسية'),
         actions: <Widget>[
-          // ✅ تم إزالة زر التحديث من هنا
+          // الإعدادات اتشالت من هنا: موجودة في القايمة الجانبية، والموك أب
+          // المعتمد بيخلي الشريط هامبرجر + جرس + أفاتار.
           const NotificationsBell(),
-          IconButton(
-            tooltip: 'الإعدادات',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.pushNamed(AppRouter.settingsName),
-          ),
         ],
       ),
       // لوحة التحكم على سطح المكتب شبكة ثابتة بارتفاع الشاشة، فمبتتحطش جوه
