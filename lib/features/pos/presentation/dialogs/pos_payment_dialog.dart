@@ -32,6 +32,7 @@ import '../../domain/receipt_balance.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../domain/entities/receipt.dart';
+import '../../domain/pos_payment_legs.dart';
 import '../../pos_payment_split.dart';
 import '../providers/printer_providers.dart';
 import '../state/pos_providers.dart';
@@ -440,11 +441,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         await _refreshAfterConfirmedSale();
         return;
       }
-      if (error.type == SalesFailureType.network && createdSale == null) {
-        if (!mounted) return;
-        await _submitOffline(contextState: contextState, branchId: branchId);
-        return;
-      }
+      // مفيش تحويل تلقائي للطابور هنا: التحويل الصامت كان بيخلي البيعة
+      // تتسجل بطريقة دفع واحدة والإجمالي (باج INV-2026-0058/0059). الطابور
+      // بقى للـoffline الحقيقي بس (`isOnline == false`)، وأي فشل هنا بيظهر
+      // للمستخدم بدل ما يتخزن بصمت.
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
@@ -544,9 +544,24 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     final double appliedToBalance = split.customerPayment;
     _changeDue = split.changeToCustomer;
 
+    // الأرجل كاملة — نفس توزيع المسار الأونلاين بالحرف. لو ضاعت هنا،
+    // الدفع المقسوم بيتسجل بطريقة واحدة والإجمالي (باج INV-2026-0058/0059).
+    final List<Map<String, Object?>> offlineLegs = _isCredit
+        ? const <Map<String, Object?>>[]
+        : buildPosPaymentLegs(
+            entries: <PosPaymentInput>[
+              for (final PosPaymentEntry e in _payments)
+                PosPaymentInput(method: e.method, amount: e.amount),
+            ],
+            appliedToSale: appliedToSale,
+            cashShiftId: ref.read(activeShiftProvider).valueOrNull?.id,
+          );
+
     final String? paymentMethod = _isCredit
         ? null
-        : (_payments.isNotEmpty ? _payments.first.method : 'cash');
+        : (offlineLegs.isNotEmpty
+            ? offlineLegs.first['payment_method'] as String?
+            : (_payments.isNotEmpty ? _payments.first.method : 'cash'));
 
     final String? saleUuid = await OfflineWriter.enqueueSale(
       ref: ref,
@@ -559,6 +574,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       paidAmount: appliedToSale,
       paymentMethod: paymentMethod,
       notes: null,
+      payments: offlineLegs,
     );
 
     if (saleUuid == null) {

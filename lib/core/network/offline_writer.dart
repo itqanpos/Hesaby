@@ -61,6 +61,13 @@ abstract final class OfflineWriter {
     String? paymentMethod,
     String? notes,
     String? clientUuid,
+    /// أرجل الدفع كاملة: `[{amount, payment_method, shift_id?}]`.
+    ///
+    /// لما تكون موجودة، الـreplay بيبعت `p_payload->'payments'` للـRPC
+    /// (اللي بيلف عليها ويكتب كل رجل لوحدها). لما تكون فاضية، المفتاح
+    /// بيتشال خالص والـRPC بيرجع لـ`payment_method` + `paid_amount` — وده
+    /// اللي بيخلي العمليات القديمة اللي في الطابور بشكلها القديم تتنفّذ صح.
+    List<Map<String, Object?>> payments = const <Map<String, Object?>>[],
   }) async {
     return _enqueue(
       ref: ref,
@@ -76,6 +83,7 @@ abstract final class OfflineWriter {
         'paid_amount': paidAmount,
         'payment_method': paymentMethod,
         'notes': notes,
+        if (payments.isNotEmpty) 'payments': payments,
       },
     );
   }
