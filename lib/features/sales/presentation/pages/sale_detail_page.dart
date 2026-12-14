@@ -1392,6 +1392,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
           L10n.current.saleRecordedButTheDataCouldNotBeRefreshedDoNotSe,
       SalesFailureType.invalidResponse =>
         L10n.current.couldNotReadTheInvoiceDataTryAgainLater,
+      SalesFailureType.serverOutOfDate =>
+        L10n.current.theServerIsBehindTheAppTryAgain,
       SalesFailureType.unknown =>
         L10n.current.thatDidNotGoThroughTryAgain,
     };

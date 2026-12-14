@@ -1210,6 +1210,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
           'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
       SalesFailureType.invalidResponse =>
         'القيم المُدخلة غير صحيحة. يرجى التحقق من الكميات والأسعار.',
+      SalesFailureType.serverOutOfDate =>
+        'تعذّر حفظ الفاتورة، جرّب تاني. لو اتكرر كلّم المسؤول.',
       SalesFailureType.unknown =>
         'تعذّر حفظ الفاتورة. يرجى المحاولة مرة أخرى.',
     };
