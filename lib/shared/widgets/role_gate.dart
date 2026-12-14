@@ -72,6 +72,17 @@ class PermissionGate extends ConsumerWidget {
   }
 }
 
+/// هل العضو الحالي مسموح له بالكود ده؟ — نفس قواعد [PermissionGate].
+///
+/// بتتستخدم لإخفاء نقاط الكتابة جوّه شاشة مفتوحة (زرار «قيد يدوي»، «عكس
+/// القيد»، إضافة حساب…) بدل ما تفضل ظاهرة وبعدين ترفض من السيرفر.
+/// المالك دايمًا مسموح، والعضو اللي لسه بيتحمّل بنسمح (ما ينفعش نخفي زرار
+/// وهو لسه بيقرا)، وبعد التحميل الغياب = منع.
+bool memberCan(WidgetRef ref, String permission) => PermissionGate.allows(
+      ref.watch(currentMemberProvider).valueOrNull,
+      permission,
+    );
+
 class _NoAccessPage extends StatelessWidget {
   const _NoAccessPage({this.title});
 

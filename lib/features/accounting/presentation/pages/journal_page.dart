@@ -7,8 +7,10 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/role_gate.dart';
 import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
+import '../../../companies/domain/entities/member_permission.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/entry_detail_sheet.dart';
@@ -36,11 +38,15 @@ class _JournalPageState extends ConsumerState<JournalPage> {
       isLoading: entriesAsync.isLoading,
       errorMessage: entriesAsync.hasError ? '${entriesAsync.error}' : null,
       onRetry: () => ref.invalidate(journalProvider(_period)),
-      trailing: IconButton(
-        tooltip: 'قيد يدوي',
-        onPressed: () => context.pushNamed(AppRouter.accountingManualEntryName),
-        icon: const Icon(Icons.add),
-      ),
+      // القيد اليدوي كتابة في اليومية: بيظهر لصاحب accounting.manage بس.
+      trailing: memberCan(ref, MemberPermission.accountingManage)
+          ? IconButton(
+              tooltip: 'قيد يدوي',
+              onPressed: () =>
+                  context.pushNamed(AppRouter.accountingManualEntryName),
+              icon: const Icon(Icons.add),
+            )
+          : null,
       body: _JournalList(entries: entriesAsync.valueOrNull ?? const <JournalEntryRow>[]),
     );
   }

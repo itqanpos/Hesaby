@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../companies/domain/entities/member_permission.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/role_gate.dart';
 import '../providers/accounting_providers.dart';
 
 /// مدخل المحاسبة: أربع شاشات، وإعداد السنة المالية للشركة.
@@ -83,26 +85,30 @@ class AccountingHubPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
         children: <Widget>[
-          Card(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: ListTile(
-              leading: const Icon(Icons.event_repeat_outlined),
-              title: const Text('بداية السنة المالية'),
-              subtitle: Text(
-                fiscalAsync.when(
-                  data: (int month) => 'تبدأ في ١ ${_months[month - 1]}',
-                  loading: () => '...',
-                  error: (Object error, StackTrace _) => 'تعذّر القراءة',
+          // بداية السنة المالية إعداد شركة مش عملية محاسبة (بتكتب
+          // fiscal_year_start_month في company_settings)، فشرطها
+          // settings.company — نفس شرط gl_set_fiscal_year في السيرفر.
+          if (memberCan(ref, MemberPermission.settingsCompany))
+            Card(
+              margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: ListTile(
+                leading: const Icon(Icons.event_repeat_outlined),
+                title: const Text('بداية السنة المالية'),
+                subtitle: Text(
+                  fiscalAsync.when(
+                    data: (int month) => 'تبدأ في ١ ${_months[month - 1]}',
+                    loading: () => '...',
+                    error: (Object error, StackTrace _) => 'تعذّر القراءة',
+                  ),
+                ),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => _pickFiscalMonth(
+                  context,
+                  ref,
+                  fiscalAsync.valueOrNull ?? 1,
                 ),
               ),
-              trailing: const Icon(Icons.chevron_left),
-              onTap: () => _pickFiscalMonth(
-                context,
-                ref,
-                fiscalAsync.valueOrNull ?? 1,
-              ),
             ),
-          ),
           _Tile(
             icon: Icons.account_tree_outlined,
             color: const Color(0xFF0F7B6C),

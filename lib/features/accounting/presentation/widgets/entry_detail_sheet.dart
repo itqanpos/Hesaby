@@ -3,7 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../companies/domain/entities/member_permission.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/role_gate.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../providers/accounting_providers.dart';
 
@@ -53,7 +55,9 @@ class _EntryDetailSheet extends ConsumerWidget {
               data: (List<JournalEntryLine> lines) =>
                   _LinesView(lines: lines),
             ),
-            if (entry.status == 'posted' && !entry.isReversal) ...<Widget>[
+            if (entry.status == 'posted' &&
+                !entry.isReversal &&
+                memberCan(ref, MemberPermission.accountingManage)) ...<Widget>[
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: () => _reverse(context, ref),
