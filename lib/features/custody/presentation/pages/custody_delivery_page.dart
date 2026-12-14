@@ -94,33 +94,6 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
     });
   }
 
-  void _bump(WarehouseStockItem item, double delta) {
-    final double current = _quantities[item.productId] ?? 0;
-    final double next = current + delta;
-
-    if (delta > 0 && next > item.quantityOnHand) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'المتاح من «${item.productName}» في المخزن '
-            '${_fmt(item.quantityOnHand)} فقط',
-          ),
-        ),
-      );
-      return;
-    }
-
-    setState(() {
-      if (next <= 0) {
-        _quantities.remove(item.productId);
-        _chosen.remove(item.productId);
-        return;
-      }
-      _quantities[item.productId] = next;
-      _chosen[item.productId] = item;
-    });
-  }
-
   Future<void> _submit() async {
     if (_quantities.isEmpty || _submitting) return;
     setState(() => _submitting = true);
