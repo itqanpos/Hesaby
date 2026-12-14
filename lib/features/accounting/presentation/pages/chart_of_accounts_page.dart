@@ -3,7 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../companies/domain/entities/member_permission.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/role_gate.dart';
 import '../../domain/entities/gl_account.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/account_form_dialog.dart';
@@ -28,11 +30,14 @@ class ChartOfAccountsPage extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showAccountFormDialog(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('حساب جديد'),
-      ),
+      // تعديل دليل الحسابات كتابة: بيظهر لصاحب accounting.manage بس.
+      floatingActionButton: memberCan(ref, MemberPermission.accountingManage)
+          ? FloatingActionButton.extended(
+              onPressed: () => showAccountFormDialog(context, ref),
+              icon: const Icon(Icons.add),
+              label: const Text('حساب جديد'),
+            )
+          : null,
       body: accountsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace _) => Center(
@@ -103,8 +108,9 @@ class _ChartList extends ConsumerWidget {
               trailing: account.isActive
                   ? const Icon(Icons.chevron_left, size: 18)
                   : const Icon(Icons.block, size: 18, color: Colors.grey),
-              onTap: () =>
-                  showAccountFormDialog(context, ref, account: account),
+              onTap: memberCan(ref, MemberPermission.accountingManage)
+                  ? () => showAccountFormDialog(context, ref, account: account)
+                  : null,
             ),
             const Divider(height: 1),
           ],

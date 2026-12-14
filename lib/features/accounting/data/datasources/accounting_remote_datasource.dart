@@ -1,6 +1,7 @@
 // lib/features/accounting/data/datasources/accounting_remote_datasource.dart
 
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestException, SupabaseClient;
 
 import '../../../../core/utils/logger.dart';
 import '../../domain/repositories/accounting_repository.dart';
@@ -32,10 +33,19 @@ class AccountingRemoteDataSource {
 
   static String _timestamp(DateTime value) => value.toUtc().toIso8601String();
 
+  /// صلاحية مرفوضة من السيرفر (42501): رسالة عربية مفهومة بدل
+  /// `permission denied for function ...` الخام. بتحصل لما الصلاحية تتغير
+  /// والشاشة مفتوحة عند عضو، أو لو حد نده الدالة من برّه التطبيق.
+  static const String permissionDeniedMessage =
+      'مش عندك صلاحية تعديل المحاسبة.';
+
   static Never _fail(Object error, String fallback) {
     AppLogger.error(fallback, error);
     if (error is AccountingException) {
       throw error;
+    }
+    if (error is PostgrestException && error.code == '42501') {
+      throw const AccountingException(permissionDeniedMessage);
     }
     throw AccountingException(fallback);
   }

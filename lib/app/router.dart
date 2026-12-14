@@ -793,11 +793,17 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         builder: (BuildContext context, GoRouterState state) =>
             const JournalPage(),
       ),
+      // القيد اليدوي شاشة كتابة في اليومية: بتتقفل بالصلاحية مش بالزرار بس،
+      // لأن الراوت مفتوح لأي حد عنده اللينك على الويب.
       GoRoute(
         path: AppRouter.accountingManualEntryPath,
         name: AppRouter.accountingManualEntryName,
         builder: (BuildContext context, GoRouterState state) =>
-            const ManualEntryPage(),
+            const PermissionGate(
+          permission: MemberPermission.accountingManage,
+          title: 'المحاسبة',
+          child: ManualEntryPage(),
+        ),
       ),
       GoRoute(
         path: AppRouter.accountingTrialBalancePath,
