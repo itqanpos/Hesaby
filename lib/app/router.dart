@@ -67,6 +67,7 @@ import '../features/sales/presentation/pages/customers_page.dart';
 import '../features/sales/presentation/pages/returns_page.dart';
 import '../features/sales/presentation/pages/sale_detail_page.dart';
 import '../features/sales/presentation/pages/sale_form_page.dart';
+import '../features/sales/presentation/pages/sale_return_form_page.dart';
 import '../features/sales/presentation/pages/sales_page.dart';
 import '../features/settings/presentation/pages/company_settings_page.dart';
 import '../features/settings/presentation/pages/profile_page.dart';
@@ -160,6 +161,8 @@ abstract final class AppRouter {
 
   static const String returnsPath = '/returns';
   static const String returnsName = 'returns';
+  static const String returnNewPath = '/returns/new';
+  static const String returnNewName = 'return-new';
 
   static const String settingsPath = '/settings';
   static const String settingsName = 'settings';
@@ -681,6 +684,14 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.returnsName,
         builder: (BuildContext context, GoRouterState state) =>
             const ReturnsPage(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'new',
+            name: AppRouter.returnNewName,
+            builder: (BuildContext context, GoRouterState state) =>
+                const SaleReturnFormPage(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRouter.settingsPath,
