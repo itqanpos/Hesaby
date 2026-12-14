@@ -31,9 +31,12 @@ begin
     raise exception 'Permission denied' using errcode = '42501';
   end if;
 
+  -- `limit 1` من غير ترتيب كان بياخد مخزن عشوائي لما الشركة عندها أكتر من
+  -- مخزن رئيسي. الأقدم هو المقصود.
   select id, branch_id into v_main_wh, v_branch_id
   from warehouses
   where company_id = p_company_id and kind = 'main'
+  order by created_at, id
   limit 1;
   if v_main_wh is null then return; end if;
 
