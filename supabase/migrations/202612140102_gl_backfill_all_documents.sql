@@ -130,13 +130,6 @@ begin
 end;
 $function$;
 
-revoke all on function public.gl_backfill_company_documents(uuid, timestamptz)
-  from public, anon;
-grant execute on function public.gl_backfill_company_documents(uuid, timestamptz)
-  to authenticated;
-revoke all on function public.gl_backfill_all_documents(timestamptz) from public, anon;
-grant execute on function public.gl_backfill_all_documents(timestamptz) to authenticated;
-
 -- إعادة المنح بعد كل create or replace (تريجر 075 بيسحب EXECUTE من public
 -- على أي دالة جديدة، والمنح لـauthenticated لازم يتكتب صريح في نفس الملف).
 revoke all on function public.gl_backfill_company_documents(uuid, timestamptz)
