@@ -463,6 +463,12 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                         : (String? v) =>
                             setState(() => _selectedCustomerId = v),
                   ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'المرتجع بدون فاتورة بيضاف رصيد للعميل بس. لو عايز استرداد '
+                    'كاش، اعمله من الفاتورة الأصلية.',
+                    style: TextStyle(fontSize: 11.5, height: 1.4),
+                  ),
                   const SizedBox(height: 8),
 
                   DropdownButtonFormField<String>(

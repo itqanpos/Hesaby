@@ -1,5 +1,7 @@
 // lib/features/pos/presentation/widgets/pos_actions_sheet.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +12,7 @@ import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../../sales/presentation/pages/sale_return_form_page.dart'; // ⬅️ استيراد شاشة المرتجع الجديدة
 import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
+import '../../data/held_cart_store.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_print_settings_sheet.dart';
 import '../state/pos_providers.dart';
@@ -27,8 +30,39 @@ Future<void> showPosActionsSheet({required BuildContext context}) {
   );
 }
 
-// ⬇️ مزود لحالة السلة المعلقة (في الذاكرة مؤقتاً)
-final heldCartProvider = StateProvider<PosCart?>((ref) => null);
+/// السلة المعلّقة: بتتحفظ على الجهاز، وبترجع أول ما الشاشة تفتح.
+class HeldCartNotifier extends Notifier<PosCart?> {
+  @override
+  PosCart? build() {
+    // القراءة من الجهاز مش async في `build`، فبنحمّل بعد أول بناء.
+    // القيمة بتوصل والشاشة مفتوحة، ولو المستخدم سبق وضغط «استعادة» قبل
+    // ما توصل، الحالة بتتحدّث تحته.
+    unawaited(_hydrate());
+    return null;
+  }
+
+  Future<void> _hydrate() async {
+    final PosCart? stored = await HeldCartStore.load();
+    if (stored != null && state == null) {
+      state = stored;
+    }
+  }
+
+  /// بيعلّق [cart] ويحفظها على الجهاز.
+  Future<void> hold(PosCart cart) async {
+    state = cart;
+    await HeldCartStore.save(cart);
+  }
+
+  /// بيمسح السلة المعلّقة من الذاكرة ومن الجهاز.
+  Future<void> clear() async {
+    state = null;
+    await HeldCartStore.save(null);
+  }
+}
+
+final NotifierProvider<HeldCartNotifier, PosCart?> heldCartProvider =
+    NotifierProvider<HeldCartNotifier, PosCart?>(HeldCartNotifier.new);
 
 class _PosActionsSheet extends ConsumerWidget {
   const _PosActionsSheet();
@@ -217,25 +251,29 @@ class _PosActionsSheet extends ConsumerWidget {
       );
   }
 
-  /// يحفظ السلة الحالية في `heldCartProvider` ثم يفرغ السلة.
-  void _holdCart(BuildContext context, WidgetRef ref) {
-    final cart = ref.read(posCartProvider);
-    ref.read(heldCartProvider.notifier).state = cart;
+  /// بيعلّق السلة الحالية (وبيحفظها على الجهاز) ثم يفرغ السلة.
+  Future<void> _holdCart(BuildContext context, WidgetRef ref) async {
+    final PosCart cart = ref.read(posCartProvider);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final NavigatorState navigator = Navigator.of(context);
+    await ref.read(heldCartProvider.notifier).hold(cart);
     ref.read(posCartProvider.notifier).reset();
-    Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
+    navigator.pop();
+    messenger.showSnackBar(
       SnackBar(content: Text(L10n.current.invoiceHeld)),
     );
   }
 
   /// يستعيد السلة المعلقة.
-  void _restoreCart(BuildContext context, WidgetRef ref) {
-    final heldCart = ref.read(heldCartProvider);
+  Future<void> _restoreCart(BuildContext context, WidgetRef ref) async {
+    final PosCart? heldCart = ref.read(heldCartProvider);
     if (heldCart == null) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final NavigatorState navigator = Navigator.of(context);
     ref.read(posCartProvider.notifier).restore(heldCart);
-    ref.read(heldCartProvider.notifier).state = null;
-    Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
+    await ref.read(heldCartProvider.notifier).clear();
+    navigator.pop();
+    messenger.showSnackBar(
       SnackBar(content: Text(L10n.current.heldCartRestored)),
     );
   }
