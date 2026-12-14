@@ -108,6 +108,15 @@ abstract final class PdfSharedFormat {
   /// «بيانات الشركة»، ومصدره الوحيد [AppFormatters].
   static String get defaultCurrency => AppFormatters.currencySymbol;
 
+  /// حزمة الـpdf بتفقد مسافة واحدة بين كلمتين عربيتين لما النص فيه رقم
+  /// («عصير مانجو 1 لتر» تطلع «عصيرمانجو 1 لتر»). الحل هنا: النص اللي فيه
+  /// أرقام بيتبعت بمسافتين مكان كل مسافة، والمسافة الزيادة هي اللي بتضيع،
+  /// فالفراغ النهائي يبقى زي الطبيعي. مكان واحد لكل مستندات الـPDF.
+  static String _doubleSpacesForDigits(String input) {
+    if (!input.contains(RegExp(r'[0-9]'))) return input;
+    return input.replaceAll(' ', '  ');
+  }
+
   static String norm(String input) {
     final StringBuffer out = StringBuffer();
     for (int i = 0; i < input.length; i++) {
@@ -137,7 +146,7 @@ abstract final class PdfSharedFormat {
           out.writeCharCode(c);
       }
     }
-    return out.toString();
+    return _doubleSpacesForDigits(out.toString());
   }
 
   static String money(
