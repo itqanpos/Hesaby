@@ -9,8 +9,6 @@
 --
 -- الشركة التجريبية معزولة تمامًا: RLS بيخلي حساب الديمو يشوف شركته بس.
 --
--- حارس guard_demo_account بيمنع تغيير باسورد حساب الديمو من التطبيق،
--- عشان زائر ما يقفلش الديمو على الناس.
 -- حسابي — محل تجريبي للديمو
 -- ينشئ (أو يعيد إنشاء) حساب الديمو + شركة تجريبية كاملة ببيانات جاهزة.
 -- التشغيل: مرة واحدة، وأي مرة تحب تصفّر بيانات الديمو وترجّعها زي الأول.
@@ -37,6 +35,10 @@ declare
   v_total numeric;
   v_paid numeric;
   v_cust uuid;
+  v_rep uuid;
+  v_rep_user uuid;
+  v_items jsonb;
+  v_treasury uuid;
   v_date timestamptz;
   i int; j int; k int; n int; m int; sku int := 0;
 begin
@@ -94,6 +96,7 @@ begin
     alter table public.purchase_items   disable trigger trg_purchase_items_guard_mutation;
     alter table public.sale_items       disable trigger trg_sale_items_guard_mutation;
     alter table public.sale_return_items disable trigger trg_sale_return_items_guard_mutation;
+    alter table public.employee_salaries disable trigger trg_prevent_unpay_paid_salary;
 
     delete from public.companies where id = v_co;
 
@@ -104,6 +107,7 @@ begin
     alter table public.purchase_items   enable trigger trg_purchase_items_guard_mutation;
     alter table public.sale_items       enable trigger trg_sale_items_guard_mutation;
     alter table public.sale_return_items enable trigger trg_sale_return_items_guard_mutation;
+    alter table public.employee_salaries enable trigger trg_prevent_unpay_paid_salary;
     v_co := null;
   end if;
 
@@ -141,6 +145,14 @@ begin
   insert into public.warehouses (company_id, branch_id, name, kind)
   values (v_co, v_branch, 'المخزن الرئيسي', 'main')
   returning id into v_wh;
+
+  -- خزنة الفرع الرئيسي: عليها الحركة النقدية، ومنها بتتحمّل عهدة المندوب
+  insert into public.treasuries (company_id, branch_id, name, kind, cash_account_id)
+  select v_co, v_branch, 'خزنة الفرع الرئيسي', 'main', a.id
+    from public.cash_accounts a
+   where a.company_id = v_co and a.type = 'cash'
+   limit 1
+  returning id into v_treasury;
 
   -- ============ 4) وحدات و تصنيفات ============
   insert into public.units (company_id, name, symbol) values
@@ -227,15 +239,52 @@ begin
   n := array_length(v_products, 1);
   m := array_length(v_customers, 1);
 
+  -- ============ 6ب) مندوب المبيعات ============
+  -- مندوب بيدخل من تطبيق المندوب (مش عضو في تطبيق المحل)، واسمه بيظهر
+  -- في صفحة الفريق وفي تقارير المندوبين.
+  select id into v_rep_user from auth.users where email = 'khaled01@hesaby.local';
+  if v_rep_user is null then
+    v_rep_user := gen_random_uuid();
+    insert into auth.users (
+      instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change, email_change_token_new
+    ) values (
+      '00000000-0000-0000-0000-000000000000', v_rep_user, 'authenticated', 'authenticated',
+      'khaled01@hesaby.local', extensions.crypt('RepDemo2026', extensions.gen_salt('bf')), now(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      jsonb_build_object('full_name', 'خالد إبراهيم', 'email_verified', true),
+      now(), now(), '', '', '', ''
+    );
+    insert into auth.identities (id, user_id, provider, provider_id, identity_data, created_at, updated_at)
+    values (gen_random_uuid(), v_rep_user, 'email', v_rep_user::text,
+            jsonb_build_object('sub', v_rep_user::text, 'email', 'khaled01@hesaby.local', 'email_verified', true),
+            now(), now());
+  end if;
+
+  insert into public.profiles (user_id, full_name)
+  values (v_rep_user, 'خالد إبراهيم')
+  on conflict (user_id) do update set full_name = excluded.full_name, updated_at = now();
+
+  insert into public.sales_reps (
+    company_id, user_id, rep_type, branch_id, employee_code, phone, region, is_active
+  ) values (
+    v_co, v_rep_user, 'custody', v_branch, 'khaled01', '01198765432', 'المنصورة وطلخا', true
+  )
+  on conflict (company_id, user_id) do update
+    set is_active = true, updated_at = now()
+  returning id into v_rep;
+
   -- ============ 7) مشتريات (بضاعة افتتاحية) ============
   -- الحركات النقدية القديمة مش مربوطة بوردية مفتوحة، فبنوقف حارس الوردية هنا بس.
   perform set_config('hesaby.cash_shift_guard', 'off', true);
 
   -- رصيد افتتاحي للخزنة، عشان الدرج يبدأ موجب زي أي محل شغال
   insert into public.cash_transactions (
-    company_id, branch_id, account_id, direction, amount, source_type, notes, recorded_by
+    company_id, branch_id, account_id, treasury_id, direction, amount,
+    source_type, notes, recorded_by
   )
-  select v_co, v_branch, a.id, 'in', 90000, 'opening',
+  select v_co, v_branch, a.id, v_treasury, 'in', 150000, 'opening',
          'رصيد افتتاحي للخزنة', v_uid
     from public.cash_accounts a
    where a.company_id = v_co and a.type = 'cash'
@@ -265,6 +314,23 @@ begin
     update public.purchases set status = 'confirmed', paid_amount = v_total where id = v_s;
   end loop;
 
+  -- ============ 7ب) عهدة المندوب (بضاعة + نقدية) ============
+  perform set_config('request.jwt.claims',
+                     json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
+  perform public.admin_grant_rep_custody(v_co, v_rep);
+
+  select jsonb_agg(jsonb_build_object('product_id', t.id, 'quantity', t.qty))
+    into v_items
+    from (select id, 25 as qty
+            from public.products
+           where company_id = v_co
+           order by name
+           limit 10) t;
+
+  perform public.custody_transfer_stock(v_co, v_rep, 'assign', v_items, 'تحميل عهدة بداية الشهر');
+  perform public.custody_transfer_cash(v_co, v_rep, 'assign', 2500, 'عهدة نقدية لتحصيل العملاء');
+  perform set_config('request.jwt.claims', '', true);
+
   -- ============ 8) مبيعات آخر ٣ أسابيع ============
   for k in 1..54 loop
     -- التواريخ طالعة من الأقدم للأحدث، عشان أرقام الفواتير تطلع متسلسلة
@@ -275,17 +341,26 @@ begin
     v_cust := case when k % 3 = 0 then v_customers[1 + (k % m)] else null end;
 
     insert into public.sales (
-      company_id, branch_id, customer_id, sale_date, status, created_by
-    ) values (v_co, v_branch, v_cust, v_date, 'draft', v_uid)
+      company_id, branch_id, customer_id, sale_date, status, created_by, sales_rep_id
+    ) values (
+      v_co, v_branch, v_cust, v_date, 'draft', v_uid,
+      case when k % 4 = 0 then v_rep else null end
+    )
     returning id into v_s;
 
     for j in 1..(1 + (k % 3)) loop
-      i := 1 + ((k * 7 + j * 11) % n);
+      -- فاتورة المندوب بتتخصم من عهدته، فبتتباع من أول ١٠ أصناف المحمّلة
+      if k % 4 = 0 then
+        i := 1 + ((k * 7 + j * 11) % 10);
+      else
+        i := 1 + ((k * 7 + j * 11) % n);
+      end if;
       insert into public.sale_items (
         company_id, sale_id, product_id, unit_id, quantity, unit_price, line_total
       )
       select v_co, v_s, p.id, p.default_unit_id,
-             1 + ((k + j) % 4), v_prices[i], 0
+             case when k % 4 = 0 then 1 + ((k + j) % 2) else 1 + ((k + j) % 4) end,
+             v_prices[i], 0
         from public.products p where p.id = v_products[i];
     end loop;
 
@@ -330,6 +405,49 @@ begin
     update public.sale_returns set status = 'confirmed' where id = v_wh;
   end loop;
 
+  -- ============ 9ب) زيارات المندوب ============
+  insert into public.sales_rep_visits (
+    company_id, sales_rep_id, customer_id, visit_date, purpose, notes,
+    latitude, longitude, client_uuid
+  )
+  select v_co, v_rep, c.id,
+         now() - make_interval(days => (g.n % 12), hours => (g.n % 7)),
+         'general',
+         case when g.n % 3 = 0 then 'تحصيل ومتابعة الرصيد' else 'زيارة دورية وعرض الأصناف الجديدة' end,
+         31.0400 + (g.n * 0.0007), 31.3800 + (g.n * 0.0009), gen_random_uuid()
+    from generate_series(1, 9) as g(n)
+    join public.customers c on c.id = v_customers[1 + (g.n % m)];
+
+  -- ============ 9ج) الموظفين والرواتب والسلف ============
+  insert into public.employees (
+    company_id, full_name, phone, position, hire_date, base_salary, is_active, created_by
+  ) values
+    (v_co, 'أحمد فتحي',      '01012345678', 'كاشير',              current_date - 420, 6500, true, v_uid),
+    (v_co, 'محمود عبد العال', '01123456789', 'أمين مخزن',           current_date - 300, 7000, true, v_uid),
+    (v_co, 'خالد إبراهيم',    '01198765432', 'مندوب مبيعات',        current_date - 210, 6000, true, v_uid),
+    (v_co, 'نهى سامي',        '01234567890', 'محاسبة',              current_date - 150, 8000, true, v_uid),
+    (v_co, 'سيد الشربيني',    '01098765432', 'عامل تحميل وتغليف',   current_date -  95, 5000, true, v_uid);
+
+  insert into public.employee_salaries (
+    company_id, employee_id, salary_month, base_amount, bonuses, deductions,
+    advances_deducted, net_amount, payment_method, paid_at, created_by
+  )
+  select v_co, e.id, (date_trunc('month', now()) - interval '1 month')::date,
+         e.base_salary, 0, 0, 0, e.base_salary, 'cash',
+         (date_trunc('month', now()) - interval '1 day' + interval '10 hours'), v_uid
+    from public.employees e
+   where e.company_id = v_co;
+
+  insert into public.employee_advances (
+    company_id, employee_id, amount, remaining_amount, advance_date, reason, status, created_by
+  )
+  select v_co, e.id, a.amt, a.amt, current_date - a.days_ago, a.reason, 'open', v_uid
+    from public.employees e
+    join (values ('أحمد فتحي', 500.00, 9, 'سلفة شخصية'),
+                 ('سيد الشربيني', 300.00, 4, 'سلفة ظروف طارئة')) as a(name, amt, days_ago, reason)
+      on a.name = e.full_name
+   where e.company_id = v_co;
+
   -- ============ 10) مصاريف ============
   insert into public.expenses (
     company_id, branch_id, description, amount, expense_date, payment_method, created_by
@@ -350,6 +468,13 @@ begin
    where ib.product_id = p.id
      and ib.company_id = v_co
      and p.name in ('جبنة رومي (كيلو)', 'نسكافيه ١٠٠ جم');
+
+  -- حركات الكاش اللي جاية من المشتريات والمصاريف والرواتب مش بتربط خزنة،
+  -- فبنربطها بخزنة الفرع عشان رصيد الخزنة ورصيد الحساب يبقوا نفس الرقم.
+  update public.cash_transactions
+     set treasury_id = v_treasury
+   where company_id = v_co
+     and treasury_id is null;
 
   -- ============ 11) وردية مفتوحة النهاردة ============
   insert into public.shifts (
