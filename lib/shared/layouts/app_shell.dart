@@ -116,6 +116,8 @@ class AppShell extends ConsumerWidget {
       backgroundColor: backgroundColor,
       appBar: hideAppBar ? null : effectiveAppBar,
       drawer: showDrawer ? const AppDrawer() : null,
+      // نفس سكريم الموك أب: rgba(4,22,19,.52)
+      drawerScrimColor: showDrawer ? const Color(0x85041613) : null,
       bottomNavigationBar: bottomNavigationBar,
       floatingActionButton: floatingActionButton,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,

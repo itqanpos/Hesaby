@@ -6,6 +6,12 @@ abstract final class AppColors {
   /// Primary brand colour of the HESABI identity.
   static const Color brandPrimary = Color(0xFF0F7B6C);
 
+  /// خلفية السايد بار على الموبايل (من الموك أب المعتمد).
+  static const Color drawerBackground = Color(0xFF0B4A42);
+
+  /// خلفية الـpill بتاع العنصر المفعّل في السايد بار.
+  static const Color drawerActivePill = Color(0xFFE8F3F1);
+
   static const Color success = Color(0xFF2E7D32);
   static const Color warning = Color(0xFFED6C02);
   static const Color danger = Color(0xFFD32F2F);
