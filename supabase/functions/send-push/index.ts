@@ -11,10 +11,12 @@
 //     table: notifications, events: INSERT
 //     type: HTTP Request, method POST
 //     URL: https://<project-ref>.supabase.co/functions/v1/send-push
-//     header: Authorization: Bearer <service role key>
-//
-// The service role key in that header is what the edge runtime verifies, so
-// the function needs no secret of its own beyond the Firebase credentials.
+//   The trigger public.notify_send_push() posts here with
+//   Authorization: Bearer <push_dispatch_secret>, and this function verifies it
+//   through public.push_verify_token() before reading the body.
+//   `verify_jwt = false` is set for this function in supabase/config.toml: the
+//   database cannot mint a JWT, and the platform's default JWT check accepts
+//   the public anon key.
 //
 // Required secret:
 //   FCM_SERVICE_ACCOUNT  the whole Firebase service account JSON, one line
@@ -26,6 +28,17 @@
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+/// Verified-token cache: sha256(token) -> ok, one minute. Good tokens only.
+const tokenCache = new Map<string, { ok: boolean; at: number }>();
+const TOKEN_CACHE_MS = 60_000;
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 interface ServiceAccount {
   project_id: string;
@@ -224,6 +237,39 @@ function message(
 
 serve(async (request: Request): Promise<Response> => {
   if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
+
+  // Shared-secret guard, before anything else is read. The secret lives in
+  // Vault and is compared there by public.push_verify_token(); this function
+  // never holds it. Only a hash of a good token is kept, for one minute, so a
+  // stranger hitting this public URL cannot make us ask the database to
+  // decrypt the secret on every request, and cannot grow the cache either.
+  // Worst case a revoked token keeps working for 60 seconds.
+  const presented = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!presented) return json({ error: "unauthorized" }, 401);
+
+  const tokenHash = await sha256Hex(presented);
+  const cached = tokenCache.get(tokenHash);
+  const fresh = cached != null && Date.now() - cached.at < TOKEN_CACHE_MS;
+
+  if (!fresh) {
+    const verifier = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } },
+    );
+    const { data: verified, error: verifyError } = await verifier.rpc("push_verify_token", {
+      p_token: presented,
+    });
+    if (verifyError) {
+      return json({ error: `could not verify the dispatch token: ${verifyError.message}` }, 500);
+    }
+    if (verified === true) {
+      if (tokenCache.size > 8) tokenCache.clear();
+      tokenCache.set(tokenHash, { ok: true, at: Date.now() });
+    } else {
+      return json({ error: "unauthorized" }, 401);
+    }
+  }
 
   const raw = await request.text();
   if (!raw) return json({ error: "empty body" }, 400);

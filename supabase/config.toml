@@ -12,3 +12,11 @@ verify_jwt = true
 
 [functions.admin-update-user]
 verify_jwt = true
+
+[functions.send-push]
+# The notifications trigger posts here with a static shared secret
+# (push_dispatch_secret, read from Vault by public.push_verify_token()). The
+# database cannot mint a JWT, and the platform's default JWT check accepts the
+# public anon key, so JWT verification is off and the shared secret is the
+# guard instead.
+verify_jwt = false
