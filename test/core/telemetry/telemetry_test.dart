@@ -71,6 +71,24 @@ void main() {
     test('بيضغط المسافات الزيادة', () {
       expect(Telemetry.normalizeMessage('a\n\n   b'), 'a b');
     });
+
+    test('أسماء البناء المضغوط بتتطبّع عشان التكرار يتجمّع', () {
+      final String a = Telemetry.normalizeMessage(
+        'TypeError: minified:awf#3d4a1 is not a function',
+      );
+      final String b = Telemetry.normalizeMessage(
+        'TypeError: minified:qzx#91bf2 is not a function',
+      );
+      expect(a, b);
+      expect(a, contains('<minified>'));
+    });
+
+    test('الهاش العريان (من غير minified:) بيتطبّع كمان', () {
+      final String a = Telemetry.normalizeMessage('render failed at #3d4a1');
+      final String b = Telemetry.normalizeMessage('render failed at #91bf2');
+      expect(a, b);
+      expect(a, contains('<hash>'));
+    });
   });
 
   group('fingerprintOf', () {
@@ -86,6 +104,22 @@ void main() {
         '#0      Repo.load (package:x/repo.dart:12:3)\n#1      main',
       );
       expect(one, two);
+    });
+
+    test('نفس الخطأ على شاشة مختلفة بيطلع بصمة مختلفة', () {
+      final String products = Telemetry.fingerprintOf(
+        'Bad state',
+        'RenderBox was not laid out',
+        '#0  build',
+        screen: 'products',
+      );
+      final String inventory = Telemetry.fingerprintOf(
+        'Bad state',
+        'RenderBox was not laid out',
+        '#0  build',
+        screen: 'inventory',
+      );
+      expect(products, isNot(inventory));
     });
 
     test('نوع مختلف أو مكان مختلف بيطلع بصمة مختلفة', () {
