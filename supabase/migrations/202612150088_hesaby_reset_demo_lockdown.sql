@@ -1,5 +1,5 @@
 -- ============================================================================
--- 202612150082_hesaby_reset_demo_lockdown.sql
+-- 202612150088_hesaby_reset_demo_lockdown.sql
 --
 -- مقترح — **مش منفذ**. بيقفل `hesaby_reset_demo()` على service_role بس.
 --
