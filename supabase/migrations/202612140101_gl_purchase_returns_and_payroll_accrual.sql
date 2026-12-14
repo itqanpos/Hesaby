@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration : 202612140081_gl_purchase_returns_and_payroll_accrual.sql
+-- Migration : 202612140101_gl_purchase_returns_and_payroll_accrual.sql
 -- Purpose   : Two gaps in the first slice, both visible in the income
 --             statement: purchase returns were not posted at all, and a salary
 --             was only expensed on the day it was paid.
@@ -32,23 +32,18 @@ begin;
 -- 1) One more source type for a salary payment
 -- ---------------------------------------------------------------------------
 
+-- الدروب والأد بيتعملوا على طول: لو الـconstraint موجود بتعريف قديم من غير
+-- payroll_payment، الشرط «موجود بالاسم» كان بيعدّي ويكمّل بفحص وهمي.
 alter table public.gl_journal_entries
   drop constraint if exists gl_journal_entries_source_type_check;
 
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint where conname = 'gl_journal_entries_source_type_check'
-  ) then
-    alter table public.gl_journal_entries
-      add constraint gl_journal_entries_source_type_check
-      check (source_type in (
-        'sale', 'sale_return', 'purchase', 'purchase_return',
-        'customer_payment', 'supplier_payment', 'expense', 'payroll',
-        'payroll_payment', 'stock_adjustment', 'opening', 'manual'
-      ));
-  end if;
-end $$;
+alter table public.gl_journal_entries
+  add constraint gl_journal_entries_source_type_check
+  check (source_type in (
+    'sale', 'sale_return', 'purchase', 'purchase_return',
+    'customer_payment', 'supplier_payment', 'expense', 'payroll',
+    'payroll_payment', 'stock_adjustment', 'opening', 'manual'
+  ));
 
 -- ---------------------------------------------------------------------------
 -- 2) Purchase return
@@ -367,7 +362,9 @@ revoke all on function public.gl_backfill_purchase_returns(uuid, timestamptz)
   from public, anon, authenticated;
 
 do $$
-declare v_n int;
+declare
+  v_n   int;
+  v_def text;
 begin
   select count(*) into v_n from pg_trigger
    where not tgisinternal and tgname = 'gl_purchase_returns_post';
@@ -375,13 +372,26 @@ begin
     raise exception 'gl_purchase_returns_post trigger missing';
   end if;
 
+  -- الاسم لوحده مش كفاية: لازم تعريف الـconstraint نفسه يكون فيه
+  -- payroll_payment، وإلا يبقى الفحص عدّى على تعريف قديم.
   select count(*) into v_n from pg_constraint
-   where conname = 'gl_journal_entries_source_type_check';
+   where conname = 'gl_journal_entries_source_type_check'
+     and conrelid = 'public.gl_journal_entries'::regclass;
   if v_n <> 1 then
     raise exception 'source type check missing';
   end if;
 
+  select pg_get_constraintdef(oid) into v_def
+    from pg_constraint
+   where conname = 'gl_journal_entries_source_type_check'
+     and conrelid = 'public.gl_journal_entries'::regclass;
+  if v_def is null or position('payroll_payment' in v_def) = 0 then
+    raise exception 'source type check does not allow payroll_payment: %', v_def;
+  end if;
+
   raise notice 'purchase returns and payroll accrual ready';
 end $$;
+
+notify pgrst, 'reload schema';
 
 commit;

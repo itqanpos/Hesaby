@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration : 202612140083_gl_retry_posting.sql
+-- Migration : 202612140103_gl_retry_posting.sql
 -- Purpose   : Retry a document whose posting failed, from the app.
 --
 -- Since 073 a posting failure never blocks a document: it is recorded in
@@ -74,8 +74,11 @@ as $function$
 declare
   v_entry uuid;
 begin
-  if not public.is_company_member(p_company_id) then
-    raise exception 'Permission denied: not a member of company %', p_company_id
+  -- العضوية لوحدها مش كفاية: الدالة بترحّل قيود في اليومية. نفس نمط 078:
+  -- الشرط القديم **و** has_permission (deny-list، فمفيش توسيع لأي حد).
+  if not (public.is_company_member(p_company_id)
+          and public.has_permission(p_company_id, 'reports.financial')) then
+    raise exception 'Permission denied: % needs membership and reports.financial', p_company_id
       using errcode = '42501';
   end if;
   if p_source_id is null then
@@ -152,6 +155,7 @@ $function$;
 
 revoke all on function public.gl_document_has_value(text, uuid)
   from public, anon, authenticated;
+-- إعادة المنح بعد الـcreate or replace (تريجر 075 بيسحب EXECUTE من public).
 revoke all on function public.gl_retry_posting(uuid, text, uuid) from public, anon;
 grant execute on function public.gl_retry_posting(uuid, text, uuid) to authenticated;
 
@@ -166,5 +170,7 @@ begin
   end if;
   raise notice 'retry function ready';
 end $$;
+
+notify pgrst, 'reload schema';
 
 commit;
