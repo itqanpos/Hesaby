@@ -15,6 +15,91 @@
 
 begin;
 
+-- ----------------------------------------------------------------------------
+-- 0) تحقق من الأعمدة قبل أي كتابة
+--    قاعدة ثابتة: أي سكربت اختبار بيبدأ بالبلوك ده. لو شكل الجدول اتغير،
+--    السكربت بيقف ويقول اسم العمود الناقص بدل ما يفشل بـinsert غامض.
+-- ----------------------------------------------------------------------------
+do $$
+declare
+  v_missing text[] := array[]::text[];
+  v_pair    record;
+begin
+  for v_pair in
+    select * from (values
+      ('cash_accounts', 'company_id'),
+      ('cash_accounts', 'id'),
+      ('cash_accounts', 'name'),
+      ('cash_accounts', 'type'),
+      ('cash_transactions', 'account_id'),
+      ('cash_transactions', 'amount'),
+      ('cash_transactions', 'company_id'),
+      ('cash_transactions', 'direction'),
+      ('cash_transactions', 'notes'),
+      ('cash_transactions', 'recorded_by'),
+      ('cash_transactions', 'reference'),
+      ('cash_transactions', 'source_id'),
+      ('cash_transactions', 'source_type'),
+      ('cash_transactions', 'transaction_date'),
+      ('cash_transactions', 'treasury_id'),
+      ('company_members', 'company_id'),
+      ('company_members', 'is_active'),
+      ('company_members', 'role'),
+      ('company_members', 'user_id'),
+      ('employee_advances', 'advance_date'),
+      ('employee_advances', 'amount'),
+      ('employee_advances', 'company_id'),
+      ('employee_advances', 'employee_id'),
+      ('employee_advances', 'reason'),
+      ('employee_advances', 'remaining_amount'),
+      ('employee_advances', 'status'),
+      ('employee_salaries', 'advances_deducted'),
+      ('employee_salaries', 'base_amount'),
+      ('employee_salaries', 'bonuses'),
+      ('employee_salaries', 'company_id'),
+      ('employee_salaries', 'deductions'),
+      ('employee_salaries', 'employee_id'),
+      ('employee_salaries', 'net_amount'),
+      ('employee_salaries', 'paid_at'),
+      ('employee_salaries', 'payment_method'),
+      ('employee_salaries', 'salary_month'),
+      ('employees', 'company_id'),
+      ('employees', 'id'),
+      ('gl_accounts', 'cash_account_id'),
+      ('gl_accounts', 'code'),
+      ('gl_accounts', 'company_id'),
+      ('gl_accounts', 'id'),
+      ('gl_journal_entries', 'company_id'),
+      ('gl_journal_entries', 'reversal_of'),
+      ('gl_journal_entries', 'source_id'),
+      ('gl_journal_entries', 'source_type'),
+      ('gl_journal_lines', 'account_id'),
+      ('gl_journal_lines', 'credit'),
+      ('gl_journal_lines', 'debit'),
+      ('gl_journal_lines', 'entry_id'),
+      ('treasuries', 'company_id'),
+      ('treasuries', 'id'),
+      ('treasuries', 'kind'),
+      ('treasuries', 'name')
+    ) as t(tbl, col)
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+       where table_schema = 'public'
+         and table_name = v_pair.tbl
+         and column_name = v_pair.col
+    ) then
+      v_missing := v_missing || (v_pair.tbl || '.' || v_pair.col);
+    end if;
+  end loop;
+
+  if (select count(*) from unnest(v_missing) m) > 0 then
+    raise exception 'سكربت الاختبار ده مبني على أعمدة مش موجودة: %',
+      array_to_string(v_missing, ', ') using errcode = '42703';
+  end if;
+end;
+$$;
+
 do $$
 declare
   v_company_id  uuid := 'c1e86976-6aa6-4878-bc82-5dbae0633848';
@@ -29,9 +114,9 @@ declare
   v_bal         numeric;
   v_acct_1203   uuid;
   v_acct_1299   uuid;
-  v_treasury    uuid;
   v_code_cash   text;
   v_code_bank   text;
+  v_treasury    uuid;
 begin
   if not exists (select 1 from public.gl_accounts where company_id = v_company_id) then
     raise exception 'الشركة % ملهاش شجرة حسابات', v_company_id;
@@ -58,34 +143,21 @@ begin
    where company_id = v_company_id and type <> 'cash'
    order by created_at nulls last, id limit 1;
   if v_bank is null then
-    -- cash_accounts: id, company_id, name, type, is_active, notes, created_at,
-    -- updated_at — مفيش opening_balance.
+    -- PATCHED by DevOps: cash_accounts مفيهاش opening_balance.
     insert into public.cash_accounts (company_id, name, type)
     values (v_company_id, 'بنك اختبار 127', 'bank')
     returning id into v_bank;
   end if;
 
-  -- profiles مفيهاش id ولا company_id: المفتاح user_id.
-  select p.user_id into v_actor from public.profiles p
-   where exists (
-     select 1 from public.employees e
-      where e.company_id = v_company_id and e.user_id = p.user_id)
-   limit 1;
-  if v_actor is null then
-    select p.user_id into v_actor from public.profiles p
-     where p.user_id is not null limit 1;
+  -- PATCHED by DevOps: profiles مفيهاش id ولا company_id.
+  select user_id into v_actor from public.company_members
+   where company_id = v_company_id and is_active order by (role='owner') desc limit 1;
+  -- PATCHED by DevOps: قيد custody_transfer بيطلب treasury_id غير فاضي.
+  select id into v_treasury from public.treasuries where company_id = v_company_id limit 1;
+  if v_treasury is null then
+    insert into public.treasuries (company_id, name, kind)
+    values (v_company_id, 'خزنة اختبار 127', 'main') returning id into v_treasury;
   end if;
-  if v_actor is null then
-    raise exception 'مفيش مستخدم حقيقي في profiles — السكربت محتاج recorded_by';
-  end if;
-
-  -- treasury_id لحركات العهدة (قيد cash_transactions_custody_requires_treasury
-  -- بيرفض أي custody_transfer من غيره). بناخده من حركة موجودة بدل ما نفترض
-  -- شكل جدول treasuries.
-  select ct.treasury_id into v_treasury
-    from public.cash_transactions ct
-   where ct.company_id = v_company_id and ct.treasury_id is not null
-   limit 1;
   v_code_cash := public.gl_cash_code_for_cash_account(v_company_id, v_cash);
   v_code_bank := public.gl_cash_code_for_cash_account(v_company_id, v_bank);
   if v_code_cash = v_code_bank then
@@ -93,10 +165,6 @@ begin
   end if;
 
   perform set_config('hesaby.cash_shift_guard', 'off', true);
-
-  if v_treasury is null then
-    raise exception 'مفيش treasury_id في أي حركة للشركة % — حركات العهدة محتاجاه', v_company_id;
-  end if;
 
   -- ------------------------------------------------------------------------
   -- 1) عهدة: خروج 300 ثم توريد 300

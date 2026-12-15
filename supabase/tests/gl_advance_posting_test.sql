@@ -18,6 +18,84 @@
 begin;
 
 -- ----------------------------------------------------------------------------
+-- 0) تحقق من الأعمدة قبل أي كتابة
+--    قاعدة ثابتة: أي سكربت اختبار بيبدأ بالبلوك ده. لو شكل الجدول اتغير،
+--    السكربت بيقف ويقول اسم العمود الناقص بدل ما يفشل بـinsert غامض.
+-- ----------------------------------------------------------------------------
+do $$
+declare
+  v_missing text[] := array[]::text[];
+  v_pair    record;
+begin
+  for v_pair in
+    select * from (values
+      ('cash_accounts', 'company_id'),
+      ('cash_accounts', 'id'),
+      ('cash_accounts', 'type'),
+      ('cash_transactions', 'account_id'),
+      ('cash_transactions', 'amount'),
+      ('cash_transactions', 'company_id'),
+      ('cash_transactions', 'direction'),
+      ('cash_transactions', 'notes'),
+      ('cash_transactions', 'recorded_by'),
+      ('cash_transactions', 'reference'),
+      ('cash_transactions', 'source_type'),
+      ('cash_transactions', 'transaction_date'),
+      ('company_members', 'company_id'),
+      ('company_members', 'is_active'),
+      ('company_members', 'role'),
+      ('company_members', 'user_id'),
+      ('employee_advances', 'advance_date'),
+      ('employee_advances', 'amount'),
+      ('employee_advances', 'company_id'),
+      ('employee_advances', 'employee_id'),
+      ('employee_advances', 'reason'),
+      ('employee_advances', 'remaining_amount'),
+      ('employee_advances', 'status'),
+      ('employee_salaries', 'advances_deducted'),
+      ('employee_salaries', 'base_amount'),
+      ('employee_salaries', 'bonuses'),
+      ('employee_salaries', 'company_id'),
+      ('employee_salaries', 'deductions'),
+      ('employee_salaries', 'employee_id'),
+      ('employee_salaries', 'net_amount'),
+      ('employee_salaries', 'paid_at'),
+      ('employee_salaries', 'payment_method'),
+      ('employee_salaries', 'salary_month'),
+      ('employees', 'company_id'),
+      ('employees', 'id'),
+      ('gl_accounts', 'cash_account_id'),
+      ('gl_accounts', 'code'),
+      ('gl_accounts', 'company_id'),
+      ('gl_accounts', 'id'),
+      ('gl_journal_entries', 'company_id'),
+      ('gl_journal_entries', 'reversal_of'),
+      ('gl_journal_entries', 'source_id'),
+      ('gl_journal_entries', 'source_type'),
+      ('gl_journal_lines', 'account_id'),
+      ('gl_journal_lines', 'credit'),
+      ('gl_journal_lines', 'debit'),
+      ('gl_journal_lines', 'entry_id')
+    ) as t(tbl, col)
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+       where table_schema = 'public'
+         and table_name = v_pair.tbl
+         and column_name = v_pair.col
+    ) then
+      v_missing := v_missing || (v_pair.tbl || '.' || v_pair.col);
+    end if;
+  end loop;
+
+  if (select count(*) from unnest(v_missing) m) > 0 then
+    raise exception 'سكربت الاختبار ده مبني على أعمدة مش موجودة: %',
+      array_to_string(v_missing, ', ') using errcode = '42703';
+  end if;
+end;
+$$;
+
+-- ----------------------------------------------------------------------------
 -- 0) المعطيات — غيّرها لو الشركة مختلفة
 -- ----------------------------------------------------------------------------
 do $$
@@ -52,20 +130,9 @@ begin
     raise exception 'مفيش حساب خزنة نقدي للشركة %', v_company_id;
   end if;
 
-  -- profiles مفيهاش company_id: صاحب الحركة هو أي مستخدم حقيقي، والأفضل
-  -- موظف في نفس الشركة.
-  select p.user_id into v_actor from public.profiles p
-   where exists (
-     select 1 from public.employees e
-      where e.company_id = v_company_id and e.user_id = p.user_id)
-   limit 1;
-  if v_actor is null then
-    select p.user_id into v_actor from public.profiles p
-     where p.user_id is not null limit 1;
-  end if;
-  if v_actor is null then
-    raise exception 'مفيش مستخدم حقيقي في profiles — السكربت محتاج recorded_by حقيقي';
-  end if;
+  -- PATCHED by DevOps: profiles مفيهاش company_id ولا id؛ الفاعل بيتاخد من أعضاء الشركة.
+  select user_id into v_actor from public.company_members
+   where company_id = v_company_id and is_active order by (role = 'owner') desc limit 1;
   select id into v_advance_acct from public.gl_accounts
    where company_id = v_company_id and code = '1202';
   v_cash_code := public.gl_cash_code_for_cash_account(v_company_id, v_cash_account);
@@ -151,22 +218,20 @@ begin
   if v_emp_id is null then
     raise notice 'مفيش موظفين في الشركة — اتخطّى فحص خصم الراتب';
   else
-    -- خصم السلفة من الراتب بيدور على سلفة مفتوحة للموظف؛ من غيرها التريجر
-    -- بيرفض الراتب كله. فبنفتح سلفة 200 الأول (وبترجع مع الـrollback).
+    -- PATCHED by DevOps: apply_advance_deduction() بيمشي على employee_advances FIFO،
+    -- فلازم سلفة مفتوحة للموظف قبل خصم 200.
     insert into public.employee_advances (
-      company_id, employee_id, amount, remaining_amount, advance_date,
-      reason, status, created_by
+      company_id, employee_id, amount, remaining_amount, advance_date, status, reason
     ) values (
-      v_company_id, v_emp_id, 200, 200, current_date,
-      'سلفة اختبار 126', 'open', v_actor
+      v_company_id, v_emp_id, 200, 200, current_date, 'open', 'سلفة اختبار 126'
     );
-
+    -- PATCHED by DevOps: employee_salaries فيها base_amount/bonuses/deductions/payment_method.
     insert into public.employee_salaries (
       company_id, employee_id, salary_month, base_amount, bonuses, deductions,
-      net_amount, advances_deducted, payment_method, paid_at
+      advances_deducted, net_amount, payment_method, paid_at
     ) values (
       v_company_id, v_emp_id, date_trunc('month', now())::date, 1000, 0, 0,
-      800, 200, 'cash', now()
+      200, 800, 'cash', now()
     ) returning id into v_salary_id;
 
     select id into v_offset_entry
