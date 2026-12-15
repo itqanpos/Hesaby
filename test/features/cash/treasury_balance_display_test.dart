@@ -45,7 +45,11 @@ void main() {
     decimalDigits: 2,
   );
 
-  Widget app({bool withExtraAccount = false}) => ProviderScope(
+  Widget app({
+    bool withExtraAccount = false,
+    bool withNamedCustodyOnly = false,
+  }) =>
+      ProviderScope(
         overrides: <Override>[
           supabaseClientProvider.overrideWithValue(null),
           networkStatusStreamProvider.overrideWith(
@@ -56,7 +60,16 @@ void main() {
           activeShiftProvider.overrideWith(() => _FakeShift()),
           treasuryBalancesProvider.overrideWith(
             (Ref ref) async => <TreasuryBalance>[
-              ...treasuries,
+              if (withNamedCustodyOnly)
+                const TreasuryBalance(
+                  treasuryId: 't2',
+                  name: 'عهد خالد إبراهيم',
+                  kind: 'rep_custody',
+                  cashAccountId: 'a2',
+                  balance: 2500,
+                )
+              else
+                ...treasuries,
               // حساب نقدي من غير خزنة: لازم يظهر بسطره، وإلا مجموعه يفضل
               // جوّه الرقم الكبير من غير ما يبان.
               if (withExtraAccount)
@@ -98,7 +111,7 @@ void main() {
 
     // المكوّنات: كل واحد سطره ورقمه، مش جوّه التاني.
     expect(find.text('رصيد الدرج الرئيسي'), findsOneWidget);
-    expect(find.text('عهد المندوبين'), findsOneWidget);
+    expect(find.text('عهد المندوبين'), findsWidgets);
     expect(find.text('مندوب واحد (خالد إبراهيم)'), findsOneWidget);
     expect(find.text(money.format(44689.95)), findsWidgets);
     expect(find.text(money.format(2500)), findsWidgets);
@@ -119,9 +132,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     // 44,689.95 + 2,500 + 812.40 = 48,002.35
-    expect(find.text('حساب بطاقة المتجر'), findsOneWidget);
+    expect(find.text('حساب بطاقة المتجر'), findsWidgets);
     expect(find.text(money.format(812.40)), findsWidgets);
     expect(find.text(money.format(48002.35)), findsOneWidget);
+
+    // العنوان لازم يوصف نفس الصفوف: الرقم بيدخل فيه الحساب، فالسطر بيقول اسمه.
+    expect(
+      find.text('رصيد الدرج وعهد المندوبين وحساب بطاقة المتجر'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('الرصيد مش صافي حركة الفترة: صفر حركة والرصيد زي ما هو', (
@@ -138,6 +157,23 @@ void main() {
     // مفيش أي حركة في القايمة، وبرضه الرصيد 47,189.95 — يعني الرقم رصيد
     // متراكم مش صافي حركة.
     expect(find.text(money.format(47189.95)), findsWidgets);
+  });
+
+  testWidgets('عهد المندوبين بيسّمّي المندوب حتى لو salesRepName فاضي', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(app(withNamedCustodyOnly: true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // الخزنة اسمها «عهد خالد إبراهيم» ومفيش sales_rep_id — الاسم بيطلع من
+    // اسم الخزنة، مش «مندوب واحد» مجهول.
+    expect(find.text('عهد المندوبين'), findsWidgets);
+    expect(find.text('مندوب واحد (خالد إبراهيم)'), findsOneWidget);
   });
 }
 

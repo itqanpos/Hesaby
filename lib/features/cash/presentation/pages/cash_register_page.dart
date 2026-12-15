@@ -403,10 +403,11 @@ class _CashSummaryCard extends StatelessWidget {
                     ),
                     SizedBox(height: compact ? 2 : 6),
                     Text(
-                      'رصيد الدرج وعهد المندوبين',
+                      _caption(drawer, custody, otherAccounts),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: headlineColor.withValues(alpha: 0.85),
                       ),
+                      maxLines: 2,
                     ),
                   ],
                 ),
@@ -428,14 +429,46 @@ class _CashSummaryCard extends StatelessWidget {
     );
   }
 
+  /// عنوان الرقم الكبير لازم يوصف **نفس الصفوف** اللي داخلة فيه. لو الشركة
+  /// عندها حساب نقدي من غير خزنة (بطاقة/بنك)، الرقم بيدخل فيه، فالسطر بيتكتب
+  /// باسمه — ممنوع عنوان يوصف أقل من الرقم.
+  static String _caption(
+    List<TreasuryBalance> drawer,
+    List<TreasuryBalance> custody,
+    List<TreasuryBalance> otherAccounts,
+  ) {
+    final List<String> parts = <String>[
+      if (drawer.isNotEmpty) 'رصيد الدرج',
+      if (custody.isNotEmpty) 'عهد المندوبين',
+      for (final TreasuryBalance account in otherAccounts) account.name,
+    ];
+    if (parts.isEmpty) return 'لا توجد خزائن';
+    if (parts.length == 1) return parts.single;
+    return '${parts.sublist(0, parts.length - 1).join(' و')} و${parts.last}';
+  }
+
   static String _custodySubtitle(List<TreasuryBalance> custody) {
     if (custody.length == 1) {
-      final String? name = custody.single.salesRepName;
-      return name == null || name.isEmpty
-          ? 'مندوب واحد'
-          : 'مندوب واحد ($name)';
+      final String? name = _custodyRepName(custody.single);
+      return name == null ? 'مندوب واحد' : 'مندوب واحد ($name)';
     }
     return '${custody.length} مناديب';
+  }
+
+  /// اسم المندوب: من `salesRepName`، ولو الخزنة مش مربوطة بمندوب في الجدول
+  /// بناخده من اسم الخزنة نفسها («عهد خالد إبراهيم» → «خالد إبراهيم»).
+  /// QA شاف السطر بيقول «مندوب واحد» من غير اسم والاسم موجود في البيانات.
+  static String? _custodyRepName(TreasuryBalance treasury) {
+    final String? rep = treasury.salesRepName?.trim();
+    if (rep != null && rep.isNotEmpty) return rep;
+    String name = treasury.name.trim();
+    for (final String prefix in <String>['عهدة ', 'عهد ']) {
+      if (name.startsWith(prefix)) {
+        name = name.substring(prefix.length).trim();
+        break;
+      }
+    }
+    return name.isEmpty ? null : name;
   }
 }
 
