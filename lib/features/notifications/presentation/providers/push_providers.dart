@@ -106,9 +106,19 @@ class PushController extends Notifier<PushStatus> {
 
       PushPermission permission = await service.currentPermission();
       if (permission == PushPermission.notAsked) {
-        if (await _permissionAskedBefore()) return;
-        await _rememberPermissionAsked();
+        if (await _permissionAskedBefore()) {
+          // اتسأل قبل كده والنظام لسه بيقول «ما اتقررش». الحالة دي معناها
+          // إن الإذن محتاج يتقرا من جديد لما التطبيق يرجع من إعدادات
+          // الموبايل — وده شغل `refresh`. مفيش داعي نزن على المستخدم.
+          state = const PushStatus(PushState.idle);
+          return;
+        }
         permission = await service.requestPermission();
+        // العلم بيتكتب **بعد** ما النافذة ترد: لو التطبيق اتقفل والنافذة
+        // مفتوحة، مايتسجلش «سألنا» على سؤال ما حصلش.
+        if (permission != PushPermission.notAsked) {
+          await _rememberPermissionAsked();
+        }
       }
       if (permission != PushPermission.granted) {
         state = PushStatus(
@@ -119,11 +129,66 @@ class PushController extends Notifier<PushStatus> {
         return;
       }
 
-      final String? token = await service.token();
-      if (token == null || token.isEmpty) return;
+      await _registerGranted(service: service, app: app);
+    } finally {
+      _autoRegistering = false;
+    }
+  }
 
-      if (await service.registerToken(token: token, app: app)) {
-        state = const PushStatus(PushState.enabled);
+  /// بعد ما الإذن يبقى ممنوح: توكن + صف على السيرفر، وأي فشل بيقول سببه.
+  ///
+  /// كل مسارات الفشل هنا كانت بترجع من غير ما تغيّر الحالة، فالكارت يفضل
+  /// «فعّل الإشعارات» والمستخدم فاهم إنه هو اللي ما فعّلش.
+  Future<void> _registerGranted({
+    required PushService service,
+    required String app,
+  }) async {
+    final String? token = await service.token();
+    if (token == null || token.isEmpty) {
+      state = const PushStatus(
+        PushState.failed,
+        message: 'الإذن ممنوح، بس فايربيز ما رجّعتش توكن للجهاز ده.',
+      );
+      return;
+    }
+    if (await service.registerToken(token: token, app: app)) {
+      state = const PushStatus(PushState.enabled);
+      return;
+    }
+    state = const PushStatus(
+      PushState.failed,
+      message: 'الإذن ممنوح، بس التوكن ما اتسجّلش على السيرفر.',
+    );
+  }
+
+  /// يعيد قراءة إذن النظام من غير ما يسأل المستخدم.
+  ///
+  /// ده اللي بيخلّي الزر يختفي بعد ما المستخدم يفعّل الإشعارات من إعدادات
+  /// الموبايل ويرجع للتطبيق. قبل كده الحالة كانت بتتحسب مرة واحدة عند أول
+  /// بناء للـprovider، ومفيش أي حاجة بتعيد قراءتها — فالزر يفضل ظاهر لحد ما
+  /// التطبيق يتقفل ويتفتح من جديد (ولو كان فيه فشل اتسجّل، يفضل للأبد).
+  Future<void> refresh({String app = 'hesaby'}) async {
+    if (_autoRegistering || state.isBusy) return;
+    final PushService service = ref.read(pushServiceProvider);
+    // من غير مستخدم مسجّل مفيش صف يتكتب، ومنعملش حالة فشل على الفاضي.
+    if (!service.hasSignedInUser) return;
+
+    _autoRegistering = true;
+    try {
+      final PushSupport support = await service.support();
+      if (support != PushSupport.supported) {
+        state = PushStatus(_stateFor(support));
+        return;
+      }
+
+      final PushPermission permission = await service.currentPermission();
+      switch (permission) {
+        case PushPermission.granted:
+          await _registerGranted(service: service, app: app);
+        case PushPermission.denied:
+          state = const PushStatus(PushState.denied);
+        case PushPermission.notAsked:
+          state = const PushStatus(PushState.idle);
       }
     } finally {
       _autoRegistering = false;
@@ -180,25 +245,7 @@ class PushController extends Notifier<PushStatus> {
       return;
     }
 
-    final String? token = await service.token();
-    if (token == null || token.isEmpty) {
-      state = const PushStatus(
-        PushState.failed,
-        message: 'الإذن اتقبل بس مفيش توكن — جرّب تاني.',
-      );
-      return;
-    }
-
-    final bool saved = await service.registerToken(token: token, app: app);
-    if (!saved) {
-      state = const PushStatus(
-        PushState.failed,
-        message: 'الإذن اتقبل بس مقدرناش نسجّل الجهاز على السيرفر.',
-      );
-      return;
-    }
-
-    state = const PushStatus(PushState.enabled);
+    await _registerGranted(service: service, app: app);
   }
 }
 

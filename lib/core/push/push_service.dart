@@ -145,7 +145,16 @@ class PushService {
   /// Firebase messaging script, and asking before that script is loaded
   /// reports "unsupported" on every browser, iOS included.
   Future<PushSupport> support() async {
-    if (!kIsWeb) return PushSupport.supported;
+    if (!kIsWeb) {
+      // أندرويد بياخد إعداده من `google-services.json` وقت البناء. لو
+      // فايربيز ما قامتش، مفيش إذن يتقري ومفيش توكن يتولد — فالحالة الصح
+      // «الإعداد ناقص»، مش «جاهز للتفعيل». قبل كده كانت بترجّع `supported`
+      // من غير ما تجرّب، و`currentPermission` كانت بتحوّل فشل الإقلاع لـ
+      // «لسه ما سألناش» — فالزر يفضل ظاهر للأبد وإحنا بنقول للمستخدم دوس.
+      return await ensureInitialised()
+          ? PushSupport.supported
+          : PushSupport.notConfigured;
+    }
     if (!PushConfig.hasWebConfig) return PushSupport.notConfigured;
     if (!await ensureInitialised()) return PushSupport.notConfigured;
 
@@ -248,6 +257,10 @@ class PushService {
       return null;
     }
   }
+
+  /// هل فيه مستخدم مسجّل؟ التوكن بيتكتب لصاحب الجلسة، فمن غير مستخدم مفيش
+  /// صف يتكتب — والحالة ما تتغيّرش بدل ما تتسجل «فشل» على الفاضي.
+  bool get hasSignedInUser => _client?.auth.currentUser != null;
 
   /// Stores the token for the signed-in user so the server knows where to
   /// send. Returns false when the row could not be written.
