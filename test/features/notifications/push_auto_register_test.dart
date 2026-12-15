@@ -31,6 +31,12 @@ class _FakePushService extends PushService {
   int tokenCount = 0;
   final List<({String token, String app})> saved = <({String token, String app})>[];
 
+  /// `false` يعني فايربيز ما قامتش على الجهاز (بناء من غير إعداد).
+  bool firebaseReady = true;
+
+  @override
+  bool get hasSignedInUser => true;
+
   @override
   PushAvailability get availability => PushAvailability.ready;
 
@@ -38,7 +44,8 @@ class _FakePushService extends PushService {
   Future<bool> ensureInitialised() async => true;
 
   @override
-  Future<PushSupport> support() async => PushSupport.supported;
+  Future<PushSupport> support() async =>
+      firebaseReady ? PushSupport.supported : PushSupport.notConfigured;
 
   @override
   Future<PushPermission> currentPermission() async => permission;
@@ -188,13 +195,79 @@ void main() {
     expect(container.read(pushStatusProvider).state, PushState.denied);
   });
 
-  test('فشل حفظ التوكن ما بيخليش الحالة enabled', () async {
+  test('فشل حفظ التوكن ما بيخليش الحالة enabled — وبيقول السبب', () async {
     final _FakePushService service = _FakePushService(saveSucceeds: false);
     final ProviderContainer container =
         await _container(service, _MemoryStorage());
 
     await container.read(pushStatusProvider.notifier).autoRegister();
 
-    expect(container.read(pushStatusProvider).isEnabled, isFalse);
+    final PushStatus status = container.read(pushStatusProvider);
+    expect(status.isEnabled, isFalse);
+    // قبل كده كانت تفضل idle والكارت يقول «فعّل» وكأن المستخدم هو السبب.
+    expect(status.state, PushState.failed);
+    expect(status.message, isNotNull);
+  });
+
+  test('مفيش توكن من فايربيز: الحالة failed مش idle', () async {
+    final _FakePushService service = _FakePushService(tokenValue: null);
+    final ProviderContainer container =
+        await _container(service, _MemoryStorage());
+
+    await container.read(pushStatusProvider.notifier).autoRegister();
+
+    final PushStatus status = container.read(pushStatusProvider);
+    expect(status.state, PushState.failed);
+    expect(status.message, isNotNull);
+  });
+
+  test('فايربيز ما قامتش: الحالة notConfigured مش زر تفعيل', () async {
+    final _FakePushService service = _FakePushService()..firebaseReady = false;
+    final ProviderContainer container =
+        await _container(service, _MemoryStorage());
+
+    await container.read(pushStatusProvider.notifier).autoRegister();
+
+    expect(container.read(pushStatusProvider).state, PushState.notConfigured);
+    expect(service.tokenCount, 0);
+    expect(service.saved, isEmpty);
+  });
+
+  // محمد: فعّل الإشعارات من إعدادات الموبايل والزر لسه ظاهر. الإصلاح إن
+  // الحالة بتتعاد قراءتها، مش إنها بتتحسب مرة واحدة.
+  test('الإذن اتفتح من إعدادات الموبايل: refresh بيخفي الزر', () async {
+    final _FakePushService service = _FakePushService(
+      permission: PushPermission.notAsked,
+      permissionAfterAsking: PushPermission.denied,
+    );
+    final _MemoryStorage storage = _MemoryStorage();
+    final ProviderContainer container = await _container(service, storage);
+
+    await container.read(pushStatusProvider.notifier).autoRegister();
+    expect(container.read(pushStatusProvider).state, PushState.denied);
+    expect(service.saved, isEmpty);
+
+    // المستخدم راح لإعدادات الموبايل وفعّل الإشعارات، ورجع للتطبيق.
+    service.permission = PushPermission.granted;
+
+    await container.read(pushStatusProvider.notifier).refresh();
+
+    final PushStatus status = container.read(pushStatusProvider);
+    expect(status.isEnabled, isTrue, reason: 'الإذن ممنوح دلوقتي');
+    expect(service.saved.single.token, 'tok-1');
+    expect(service.askCount, 1, reason: 'refresh مابيسألش تاني');
+  });
+
+  test('refresh على إذن لسه مش ممنوح ما بيسجّلش توكن', () async {
+    final _FakePushService service =
+        _FakePushService(permission: PushPermission.denied);
+    final ProviderContainer container =
+        await _container(service, _MemoryStorage());
+
+    await container.read(pushStatusProvider.notifier).refresh();
+
+    expect(container.read(pushStatusProvider).state, PushState.denied);
+    expect(service.tokenCount, 0);
+    expect(service.saved, isEmpty);
   });
 }

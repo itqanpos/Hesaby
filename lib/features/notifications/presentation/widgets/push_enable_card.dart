@@ -10,14 +10,53 @@ import '../providers/push_providers.dart';
 /// It shows nothing once the device is registered, and nothing when the build
 /// has no push configuration, so a phone or browser that cannot receive push
 /// never sees a dead button.
-class PushEnableCard extends ConsumerWidget {
+class PushEnableCard extends ConsumerStatefulWidget {
   const PushEnableCard({super.key, required this.app});
 
   /// Which app the token belongs to: `hesaby` or `rep`.
   final String app;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PushEnableCard> createState() => _PushEnableCardState();
+}
+
+class _PushEnableCardState extends ConsumerState<PushEnableCard>
+    with WidgetsBindingObserver {
+  /// الكارت بيعيد قراءة إذن النظام كل مرة يظهر وكل مرة التطبيق يرجع من
+  /// الخلفية.
+  ///
+  /// السيناريو اللي كان بيوجع: المستخدم يفعّل الإشعارات من إعدادات الموبايل،
+  /// يرجع للتطبيق، ويلاقي «تفعيل» لسه موجود — لأن الحالة كانت بتتحسب مرة
+  /// واحدة عند أول بناء ومفيش حاجة بتعيد قراءتها.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  void _refresh() {
+    // بعد أول إطار: `refresh` بيغيّر حالة provider، وتغييرها أثناء البناء
+    // بيرمي.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(pushStatusProvider.notifier).refresh(app: widget.app);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final PushStatus status = ref.watch(pushStatusProvider);
 
     switch (status.state) {
@@ -139,7 +178,7 @@ class PushEnableCard extends ConsumerWidget {
                             ? null
                             : () => ref
                                 .read(pushStatusProvider.notifier)
-                                .enable(app: app),
+                                .enable(app: widget.app),
                         icon: busy
                             ? const SizedBox(
                                 width: 16,
