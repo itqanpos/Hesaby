@@ -346,6 +346,15 @@ abstract final class MemberPermission {
   }
 }
 
+/// الأكواد اللي بتظهر فعلاً في شاشة الصلاحيات.
+///
+/// `company_members.denied_permissions` ممكن يكون فيه أكواد قديمة اتشالت من
+/// الكتالوج، أو أكواد مش بتخص الشاشة. العدّاد لازم يعد اللي الشاشة بتعرضه،
+/// وإلا بيقول «12 مُلغاة» والشاشة كل مفاتيحها مفعّلة.
+final Set<String> kCatalogPermissionCodes = <String>{
+  for (final PermissionGroup group in kPermissionGroups) ...group.permissions,
+};
+
 @immutable
 class PermissionGroup extends Equatable {
   const PermissionGroup({

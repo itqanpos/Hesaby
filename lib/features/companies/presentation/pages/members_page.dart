@@ -430,15 +430,26 @@ class _MemberCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                TextButton.icon(
-                  onPressed: onToggleActive,
-                  icon: Icon(
-                    member.isActive ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                    size: 18,
-                  ),
-                  label: Text(member.isActive ? 'تعطيل' : 'تفعيل'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: member.isActive ? scheme.error : const Color(0xFF0F7B6C),
+                // المالك مايتعطّلش: تريجر في القاعدة بيمنعه، فالزرار كان
+                // بيوعد بحاجة السيرفر بيرفضها.
+                Tooltip(
+                  message: member.isProtectedRole
+                      ? 'مالك الحساب مايتعطّلش'
+                      : (member.isActive ? 'تعطيل العضو' : 'تفعيل العضو'),
+                  child: TextButton.icon(
+                    onPressed: member.isProtectedRole ? null : onToggleActive,
+                    icon: Icon(
+                      member.isActive
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 18,
+                    ),
+                    label: Text(member.isActive ? 'تعطيل' : 'تفعيل'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: member.isActive
+                          ? scheme.error
+                          : const Color(0xFF0F7B6C),
+                    ),
                   ),
                 ),
               ],
