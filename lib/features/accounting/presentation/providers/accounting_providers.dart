@@ -71,6 +71,19 @@ final FutureProvider<List<PostingError>> postingErrorsProvider =
   return ref.watch(accountingRepositoryProvider).getPostingErrors(companyId);
 });
 
+/// رصيد «حركات خزنة غير مصنفة» (1299). المفروض صفر: أي رصيد معناه حركات
+/// خزنة يدوية لسه محتاجة تصنيف من المحاسب.
+final FutureProvider<double> unclassifiedCashBalanceProvider =
+    FutureProvider<double>((ref) async {
+  final String? companyId = _companyId(ref);
+  if (companyId == null) {
+    return 0;
+  }
+  return ref
+      .watch(accountingRepositoryProvider)
+      .getUnclassifiedCashBalance(companyId);
+});
+
 /// The month the fiscal year starts in, 1 = January.
 final FutureProvider<int> fiscalYearStartProvider = FutureProvider<int>((ref) async {
   final String? companyId = _companyId(ref);

@@ -52,7 +52,20 @@ begin
     raise exception 'مفيش حساب خزنة نقدي للشركة %', v_company_id;
   end if;
 
-  select id into v_actor from public.profiles where company_id = v_company_id limit 1;
+  -- profiles مفيهاش company_id: صاحب الحركة هو أي مستخدم حقيقي، والأفضل
+  -- موظف في نفس الشركة.
+  select p.user_id into v_actor from public.profiles p
+   where exists (
+     select 1 from public.employees e
+      where e.company_id = v_company_id and e.user_id = p.user_id)
+   limit 1;
+  if v_actor is null then
+    select p.user_id into v_actor from public.profiles p
+     where p.user_id is not null limit 1;
+  end if;
+  if v_actor is null then
+    raise exception 'مفيش مستخدم حقيقي في profiles — السكربت محتاج recorded_by حقيقي';
+  end if;
   select id into v_advance_acct from public.gl_accounts
    where company_id = v_company_id and code = '1202';
   v_cash_code := public.gl_cash_code_for_cash_account(v_company_id, v_cash_account);
@@ -138,12 +151,22 @@ begin
   if v_emp_id is null then
     raise notice 'مفيش موظفين في الشركة — اتخطّى فحص خصم الراتب';
   else
-    insert into public.employee_salaries (
-      company_id, employee_id, salary_month, base_salary, net_amount,
-      advances_deducted, paid_at
+    -- خصم السلفة من الراتب بيدور على سلفة مفتوحة للموظف؛ من غيرها التريجر
+    -- بيرفض الراتب كله. فبنفتح سلفة 200 الأول (وبترجع مع الـrollback).
+    insert into public.employee_advances (
+      company_id, employee_id, amount, remaining_amount, advance_date,
+      reason, status, created_by
     ) values (
-      v_company_id, v_emp_id, date_trunc('month', now())::date, 1000, 800,
-      200, now()
+      v_company_id, v_emp_id, 200, 200, current_date,
+      'سلفة اختبار 126', 'open', v_actor
+    );
+
+    insert into public.employee_salaries (
+      company_id, employee_id, salary_month, base_amount, bonuses, deductions,
+      net_amount, advances_deducted, payment_method, paid_at
+    ) values (
+      v_company_id, v_emp_id, date_trunc('month', now())::date, 1000, 0, 0,
+      800, 200, 'cash', now()
     ) returning id into v_salary_id;
 
     select id into v_offset_entry

@@ -1,6 +1,7 @@
 // lib/features/accounting/data/repositories/accounting_repository_impl.dart
 
 import '../../../../core/money/money.dart';
+import '../../../../core/utils/logger.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
@@ -209,4 +210,18 @@ class AccountingRepositoryImpl implements AccountingRepository {
         lines: lines.map((JournalLine l) => l.toJson()).toList(),
         asOf: asOf,
       );
+
+  @override
+  Future<double> getUnclassifiedCashBalance(String companyId) async {
+    try {
+      return await _remote.unclassifiedCashBalance(companyId);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        'تعذّر تحميل رصيد الحركات غير المصنفة',
+        error,
+        stackTrace,
+      );
+      rethrow;
+    }
+  }
 }
