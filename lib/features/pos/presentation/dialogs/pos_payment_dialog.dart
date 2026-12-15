@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/money/pasted_number.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/network/network_status_provider.dart';
@@ -225,7 +226,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   }
 
   void _updateAmount(int index, String raw) {
-    final double parsed = double.tryParse(raw.trim()) ?? 0;
+    // الأرقام العربية بتتحوّل لاتيني، والفاصل الغامض بيفضل في الخانة (صفر هنا
+    // بيمنع الإرسال، وده أأمن من إننا نخمّن الرقم).
+    final double parsed =
+        double.tryParse(readPastedNumber(raw).normalized.trim()) ?? 0;
     setState(() {
       _touchedPayment = true;
       _payments[index].amount = parsed < 0 ? 0 : parsed;

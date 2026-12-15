@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/money/number_input_formatter.dart';
 import '../../../../shared/widgets/customer_balance_chip.dart';
 import 'pos_payment_entry.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -109,7 +110,7 @@ class PosPaymentEntryCard extends StatelessWidget {
                   decimal: true,
                 ),
                 inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  PasteSafeNumberInputFormatter(),
                 ],
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,

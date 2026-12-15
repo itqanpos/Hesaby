@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../state/pos_providers.dart';
+import '../../../../core/money/number_input_formatter.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -192,7 +193,7 @@ class _DiscountRowState extends State<_DiscountRow> {
             textAlignVertical: TextAlignVertical.center,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: <TextInputFormatter>[
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              PasteSafeNumberInputFormatter(),
             ],
             style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
             decoration: InputDecoration(

@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/money/pasted_number.dart';
 
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../core/money/number_input_formatter.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/entities/customer_payment.dart';
 import '../../domain/entities/sale_entities.dart';
@@ -120,7 +122,10 @@ class _CustomerPaymentSheetState
   // ---------------------------------------------------------------------------
 
   double get _inputAmount =>
-      double.tryParse(_amountController.text.trim()) ?? 0;
+      double.tryParse(
+            readPastedNumber(_amountController.text).normalized.trim(),
+          ) ??
+          0;
 
   double get _remainingBalance {
     final double remaining = widget.currentBalance - _inputAmount;
@@ -549,7 +554,7 @@ class _AmountField extends StatelessWidget {
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+        PasteSafeNumberInputFormatter(),
       ],
       decoration: InputDecoration(
         hintText: '0',
