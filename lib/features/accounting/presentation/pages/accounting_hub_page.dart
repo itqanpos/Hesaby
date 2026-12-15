@@ -131,6 +131,13 @@ class AccountingHubPage extends ConsumerWidget {
             routeName: AppRouter.accountingErrorsName,
           ),
           _Tile(
+            icon: Icons.flag_outlined,
+            color: const Color(0xFF8D6E63),
+            title: 'الأرصدة الافتتاحية',
+            subtitle: 'قيد واحد متوازن في بداية السنة',
+            routeName: AppRouter.accountingOpeningName,
+          ),
+          _Tile(
             icon: Icons.balance_outlined,
             color: const Color(0xFF0288D1),
             title: 'ميزان المراجعة',
