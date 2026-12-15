@@ -318,6 +318,28 @@ abstract final class AppRouter {
   static const String notificationsPath = '/notifications';
   static const String notificationsName = 'notifications';
 
+  /// روابط قديمة أو مخمّنة من اسم الشاشة → المسار الحقيقي.
+  ///
+  /// المصدر: جولة على كل شاشة في القايمة. كل مفتاح هنا مسار **مش** موجود في
+  /// الراوتر، وكل قيمة مسار حقيقي. الراوتر بيرفض التشغيل عند البناء لو
+  /// اتضاف مسار حقيقي بنفس الاسم، فالتعارض بيظهر فورًا.
+  static const Map<String, String> _routeAliases = <String, String>{
+    '/home': '/',
+    '/settings/team': '/employees',
+    '/members': '/settings/members',
+    '/treasury': '/cash',
+    '/shift': '/cash',
+    '/shift/close': '/cash',
+    '/cash-report': '/cash/reports',
+    '/journal': '/accounting/journal',
+    '/trial-balance': '/accounting/trial-balance',
+    '/balance-sheet': '/accounting/balance-sheet',
+    '/opening-balances': '/accounting/opening',
+    '/stock': '/inventory',
+    '/stock-count': '/inventory/stock-count',
+    '/low-stock': '/reports/low-stock',
+  };
+
   static String? _featureFlagForPath(String path) {
     if (path.startsWith(posPath)) return 'pos';
     if (path.startsWith(inventoryPath)) return 'inventory';
@@ -484,9 +506,10 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
-      // أسماء ودّية: الشاشة اسمها «الفريق» في القايمة ومسارها /employees،
-      // و«لوحة التحكم» مسارها /. الرابطين دول كانوا بيرجعوا «الصفحة غير
-      // موجودة» لأي حد بيخمّن المسار من الاسم أو بيعمل bookmark.
+      // مسارات ودّية: اسم الشاشة في القايمة مش دايمًا هو مسارها، وأي حد
+      // بيخمّن الرابط من الاسم أو بيعمل bookmark كان بيطلع له «الصفحة غير
+      // موجودة». كل واحد بيحوّل للمسار الحقيقي.
+      // الرابطين دول دخلوا في #338 كمسارات صريحة، وبيفضلوا زي ما هم.
       GoRoute(
         path: '/team',
         redirect: (BuildContext context, GoRouterState state) =>
@@ -497,6 +520,11 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         redirect: (BuildContext context, GoRouterState state) =>
             AppRouter.homePath,
       ),
+      for (final MapEntry<String, String> alias in AppRouter._routeAliases.entries)
+        GoRoute(
+          path: alias.key,
+          redirect: (BuildContext context, GoRouterState state) => alias.value,
+        ),
       GoRoute(
         path: AppRouter.employeesPath,
         name: AppRouter.employeesName,
