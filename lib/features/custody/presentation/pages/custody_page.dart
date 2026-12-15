@@ -162,8 +162,11 @@ class _MainTreasuryCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    // الرقم ده خزنة الفرع الرئيسي لوحدها، مش إجمالي النقد:
+                    // الخزنة فيها كمان خزنة المندوب، وتقرير الخزنة بيجمع
+                    // الحساب كله. الاسم لازم يقول كده عشان الرقم ما يضلّلش.
                     Text(
-                      'الخزينة الرئيسية',
+                      'خزنة الفرع الرئيسي',
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey.shade700,
