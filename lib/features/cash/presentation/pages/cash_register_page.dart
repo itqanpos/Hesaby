@@ -749,9 +749,11 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                                   label: 'النوع',
                                   flex: 2,
                                 ),
+                                // الرصيد محتاج عرض أكبر: «44,689.95 ج.م» كان
+                                // بيتقص في عمود ضيّق.
                                 DesktopTableColumn(
                                   label: 'الرصيد',
-                                  flex: 2,
+                                  flex: 3,
                                   align: TextAlign.end,
                                 ),
                               ],
