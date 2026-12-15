@@ -200,6 +200,94 @@ class CashRepositoryImpl implements CashRepository {
   }
 
   @override
+  Future<List<TreasuryBalance>> getTreasuryBalances(String companyId) async {
+    try {
+      final List<Map<String, dynamic>> treasuryRows =
+          await _remote.fetchTreasuries(companyId);
+      final List<Map<String, dynamic>> repRows =
+          await _remote.fetchSalesReps(companyId);
+      final List<Map<String, dynamic>> txRows =
+          await _remote.fetchAllTransactionsForBalance(companyId);
+
+      // اسم المندوب: الجدول مش في ميجريشنز الريبو، فبناخد أول عمود اسم موجود.
+      final Map<String, String> repNames = <String, String>{};
+      for (final Map<String, dynamic> rep in repRows) {
+        final Object? id = rep['id'];
+        if (id is! String) continue;
+        final Object? name =
+            rep['full_name'] ?? rep['name'] ?? rep['rep_name'] ?? rep['code'];
+        if (name is String && name.trim().isNotEmpty) {
+          repNames[id] = name.trim();
+        }
+      }
+
+      // رصيدين: واحد بالحساب (الطريق العادي) وواحد بالخزنة. خزنة العهدة
+      // ممكن تكون من غير `cash_account_id` (عهدة خالد إبراهيم 2,500 في
+      // شركة الأمانة)، فلو حسبنا بالحساب بس تظهر 0.00 والفلوس تختفي من
+      // التفصيل — ده اللي QA شافه: الإجمالي صح والتفصيل ناقص.
+      final Map<String, double> balances = <String, double>{};
+      final Map<String, double> treasuryBalances = <String, double>{};
+      for (final Map<String, dynamic> row in txRows) {
+        final double amount = _parseNum(row['amount']);
+        final bool isIn = (row['direction'] as String?) == 'in';
+        final double delta = isIn ? amount : -amount;
+        final Object? accId = row['account_id'];
+        if (accId is String) {
+          balances[accId] = (balances[accId] ?? 0) + delta;
+        }
+        final Object? treasuryId = row['treasury_id'];
+        if (treasuryId is String) {
+          treasuryBalances[treasuryId] =
+              (treasuryBalances[treasuryId] ?? 0) + delta;
+        }
+      }
+
+      final List<TreasuryBalance> result = <TreasuryBalance>[];
+      final Set<String> coveredAccounts = <String>{};
+
+      for (final Map<String, dynamic> row in treasuryRows) {
+        final Object? id = row['id'];
+        final Object? cashAccountId = row['cash_account_id'];
+        if (cashAccountId is String) coveredAccounts.add(cashAccountId);
+        final Object? repId = row['sales_rep_id'];
+        result.add(
+          TreasuryBalance(
+            treasuryId: id is String ? id : null,
+            name: (row['name'] as String?)?.trim().isNotEmpty == true
+                ? (row['name'] as String).trim()
+                : 'خزنة',
+            kind: (row['kind'] as String?) ?? 'main',
+            cashAccountId: cashAccountId is String ? cashAccountId : null,
+            balance: cashAccountId is String
+                ? (balances[cashAccountId] ?? 0)
+                : (id is String ? (treasuryBalances[id] ?? 0) : 0),
+            salesRepName: repId is String ? repNames[repId] : null,
+          ),
+        );
+      }
+
+      // حساب نقدي من غير خزنة: الفلوس موجودة، فما ينفعش تختفي من الإجمالي.
+      final List<CashAccount> accounts = await listAccounts(companyId);
+      for (final CashAccount account in accounts) {
+        if (coveredAccounts.contains(account.id)) continue;
+        result.add(
+          TreasuryBalance(
+            treasuryId: null,
+            name: account.name,
+            kind: 'account',
+            cashAccountId: account.id,
+            balance: balances[account.id] ?? 0,
+          ),
+        );
+      }
+
+      return result;
+    } catch (e, s) {
+      throw _unknown(e, s, 'getTreasuryBalances');
+    }
+  }
+
+  @override
   Future<List<CashCategory>> listCategories(String companyId) async {
     try {
       return (await _remote.fetchCategories(companyId)).map(_mapCategory).toList();
