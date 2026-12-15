@@ -11,6 +11,7 @@ import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/repositories/supplier_payment_repository_impl.dart';
 import '../../domain/entities/supplier_payment.dart';
 import '../../domain/repositories/supplier_payment_repository.dart';
+import 'purchase_providers.dart';
 
 /// Provides the singleton [SupplierPaymentRepository].
 final Provider<SupplierPaymentRepository> supplierPaymentRepositoryProvider =
@@ -67,6 +68,8 @@ class SupplierPaymentsNotifier
     // The money left an account: الخزنة must not keep showing the old balance.
     ref.invalidate(cashOverviewProvider);
     ref.invalidate(cashTransactionsProvider);
+    // الدفعة بتغيّر «المدفوع» و«المتبقي» على الفاتورة وشاشة المشتريات.
+    ref.invalidate(purchaseMoneyMapsProvider);
 
     return created;
   }
@@ -79,6 +82,7 @@ class SupplierPaymentsNotifier
     ref.invalidateSelf();
     ref.invalidate(cashOverviewProvider);
     ref.invalidate(cashTransactionsProvider);
+    ref.invalidate(purchaseMoneyMapsProvider);
   }
 
   String _requireCurrentCompanyId() {

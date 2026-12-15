@@ -337,6 +337,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
             final String? companyId = contextState.currentCompany?.id;
             return SalesDesktopView(
               sales: filtered,
+              moneyMaps: ref.watch(salesMoneyMapsProvider).value ??
+                  SalesMoneyMaps.empty,
               customerNames: customerNames,
               sellerNames: sellerNames,
               currentUserId: currentUserId,

@@ -43,6 +43,16 @@ class _FakePurchaseRepository implements PurchaseRepository {
       const <String, double>{};
 
   @override
+  Future<Map<String, double>> paidTotalsByPurchase(String companyId) async =>
+      const <String, double>{};
+
+  @override
+  Future<Map<String, double>> confirmedReturnsByPurchase(
+    String companyId,
+  ) async =>
+      const <String, double>{};
+
+  @override
   Future<PurchaseReturn> createPurchaseReturn({
     required String companyId,
     required String branchId,

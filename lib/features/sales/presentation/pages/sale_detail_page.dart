@@ -17,6 +17,7 @@ import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/sale_paid_totals.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
@@ -662,7 +663,21 @@ class InvoiceTotalsCard extends StatelessWidget {
 
                   const Divider(height: 20),
 
-                  _row(scheme, L10n.current.paid, AppFormatters.money(sale.paidAmount)),
+                  // نفس تعريف شاشة الفواتير: الأعلى بين paid_amount ومجموع
+                  // الدفعات، عشان الشاشتين ما يطلعوش رقمين مختلفين.
+                  _row(
+                    scheme,
+                    L10n.current.paid,
+                    AppFormatters.money(
+                      paidTotalForSale(
+                        paidAmount: sale.paidAmount,
+                        payments: payments.fold<double>(
+                          0,
+                          (double sum, SalePayment p) => sum + p.amount,
+                        ),
+                      ),
+                    ),
+                  ),
 
                   if (accountOwner != null && hasSnapshot) ...[
                     const Divider(height: 20),

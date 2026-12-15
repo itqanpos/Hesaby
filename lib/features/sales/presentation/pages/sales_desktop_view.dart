@@ -43,6 +43,7 @@ class SalesDesktopView extends StatelessWidget {
     required this.dayTotals,
     required this.uncollected,
     required this.onRetryUncollected,
+    this.moneyMaps = SalesMoneyMaps.empty,
   });
 
   final List<Sale> sales;
@@ -69,6 +70,11 @@ class SalesDesktopView extends StatelessWidget {
   final SalesDayMonthTotals? dayTotals;
   final SalesUncollectedTotals? uncollected;
   final VoidCallback onRetryUncollected;
+
+  /// المدفوع والمرتجعات المؤكدة لكل فاتورة، بتعريف واحد مشترك مع شاشة
+  /// تفاصيل الفاتورة. فاضية معناها إن الأرقام لسه بتتحمّل، فبنرجع للمبلغ
+  /// المسجل على الفاتورة نفسها بدل ما نعرض صفر.
+  final SalesMoneyMaps moneyMaps;
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +114,7 @@ class SalesDesktopView extends StatelessWidget {
                   subtitle: '${DeskFormat.count(sales.length)} فاتورة',
                   child: _SalesTable(
                     sales: sales,
+                    moneyMaps: moneyMaps,
                     customerNames: customerNames,
                     sellerNames: sellerNames,
                     currentUserId: currentUserId,
@@ -374,6 +381,7 @@ class _KpiRow extends StatelessWidget {
 class _SalesTable extends StatelessWidget {
   const _SalesTable({
     required this.sales,
+    required this.moneyMaps,
     required this.customerNames,
     required this.sellerNames,
     required this.currentUserId,
@@ -389,6 +397,7 @@ class _SalesTable extends StatelessWidget {
   });
 
   final List<Sale> sales;
+  final SalesMoneyMaps moneyMaps;
   final Map<String, String> customerNames;
   final Map<String, String> sellerNames;
   final String? currentUserId;
@@ -444,7 +453,7 @@ class _SalesTable extends StatelessWidget {
                                 currentUserId: currentUserId,
                               )
                             : null;
-                    final double remaining = (sale.total - sale.paidAmount).clamp(0, double.infinity);
+                    final double remaining = moneyMaps.remainingFor(sale);
                     return DesktopTableRow(
                       selected: sale.id == selectedSaleId,
                       onTap: () => onSelect(sale.id),

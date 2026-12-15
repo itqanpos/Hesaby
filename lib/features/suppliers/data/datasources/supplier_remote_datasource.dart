@@ -2,6 +2,7 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../purchases/domain/purchase_paid_totals.dart';
 import '../../domain/entities/supplier_stats.dart';
 import '../../domain/repositories/supplier_repository.dart';
 import '../models/supplier_model.dart';
@@ -214,7 +215,9 @@ class SupplierRemoteDataSource {
     final List<Map<String, dynamic>> purchases = await _pageAll(
       (int from, int to) => client
           .from('purchases')
-          .select('supplier_id, total')
+          // paid_amount هو المدفوع وقت إنشاء الفاتورة. من غيره الشاشة كانت
+          // بتتجاهل أي دفعة اتسجلت مع الفاتورة وتقول إن كل المبلغ مستحق.
+          .select('supplier_id, total, paid_amount')
           .eq('company_id', companyId)
           .eq('status', 'confirmed')
           .order('id')
@@ -224,7 +227,9 @@ class SupplierRemoteDataSource {
     final List<Map<String, dynamic>> payments = await _pageAll(
       (int from, int to) => client
           .from('supplier_payments')
-          .select('supplier_id, amount')
+          // notes محتاجينها عشان نستثني الصف اللي بينسخ `paid_amount`،
+          // وإلا الدفعة الأولى بتتحسب مرتين.
+          .select('supplier_id, amount, notes')
           .eq('company_id', companyId)
           .order('id')
           .range(from, to),
@@ -236,6 +241,28 @@ class SupplierRemoteDataSource {
       if (id is! String) continue;
       purchased[id] = (purchased[id] ?? 0) + _parseAmount(row['total']);
     }
+
+    // نفس تعريف شاشة المشتريات بالظبط: paid_amount + الدفعات المسجلة بعد
+    // الإنشاء. الدالة مشتركة في الـdomain، فالشاشتين مستحيل يختلفوا.
+    final Map<String, double> paidTotals = paidTotalsBySupplier(
+      purchases: <({String supplierId, double paidAmount})>[
+        for (final Map<String, dynamic> row in purchases)
+          if (row['supplier_id'] is String)
+            (
+              supplierId: row['supplier_id'] as String,
+              paidAmount: _parseAmount(row['paid_amount']),
+            ),
+      ],
+      payments: <({String supplierId, double amount, String? notes})>[
+        for (final Map<String, dynamic> row in payments)
+          if (row['supplier_id'] is String)
+            (
+              supplierId: row['supplier_id'] as String,
+              amount: _parseAmount(row['amount']),
+              notes: row['notes'] as String?,
+            ),
+      ],
+    );
 
     // Confirmed purchase returns lower the debt too. Without them the
     // supplier looks owed every pound of goods ever sent back.
@@ -265,7 +292,7 @@ class SupplierRemoteDataSource {
 
     final Set<String> ids = <String>{
       ...purchased.keys,
-      ...paid.keys,
+      ...paidTotals.keys,
       ...returned.keys,
     };
 
@@ -273,7 +300,7 @@ class SupplierRemoteDataSource {
       for (final String id in ids)
         id: SupplierTotals(
           purchased: purchased[id] ?? 0,
-          paid: paid[id] ?? 0,
+          paid: paidTotals[id] ?? 0,
           returned: returned[id] ?? 0,
         ),
     };

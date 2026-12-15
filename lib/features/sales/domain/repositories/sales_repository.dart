@@ -211,6 +211,15 @@ abstract interface class SalesRepository {
 
   Future<List<SalePayment>> listSalePayments(String saleId);
 
+  /// المدفوع لكل فاتورة في الشركة، مفتاحه `sale_id`.
+  ///
+  /// تعريف واحد (`paid_amount` + `sale_payments`) بتستخدمه شاشة الفواتير
+  /// وشاشة تفاصيل الفاتورة، عشان ما يطلعوش رقمين مختلفين.
+  Future<Map<String, double>> paidTotalsBySale(String companyId);
+
+  /// مرتجعات البيع المؤكدة لكل فاتورة، مفتاحه `sale_id`.
+  Future<Map<String, double>> confirmedReturnsBySale(String companyId);
+
   Future<Sale> createSale({
     required String companyId,
     required String branchId,

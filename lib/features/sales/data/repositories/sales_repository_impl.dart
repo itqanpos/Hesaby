@@ -153,6 +153,48 @@ class SalesRepositoryImpl implements SalesRepository {
   }
 
   @override
+  Future<Map<String, double>> paidTotalsBySale(String companyId) async {
+    try {
+      return await _remoteDataSource.loadPaidTotalsBySale(companyId);
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapSalePostgrest(error, stackTrace, operation: 'paidTotalsBySale');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapSaleAuth(error, stackTrace, operation: 'paidTotalsBySale');
+    } on SaleException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapSaleUnknown(error, stackTrace, operation: 'paidTotalsBySale');
+    }
+  }
+
+  @override
+  Future<Map<String, double>> confirmedReturnsBySale(String companyId) async {
+    try {
+      return await _remoteDataSource.loadConfirmedReturnsBySale(companyId);
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapSalePostgrest(
+        error,
+        stackTrace,
+        operation: 'confirmedReturnsBySale',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapSaleAuth(
+        error,
+        stackTrace,
+        operation: 'confirmedReturnsBySale',
+      );
+    } on SaleException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapSaleUnknown(
+        error,
+        stackTrace,
+        operation: 'confirmedReturnsBySale',
+      );
+    }
+  }
+
+  @override
   Future<Sale> createSale({
     required String companyId,
     required String branchId,

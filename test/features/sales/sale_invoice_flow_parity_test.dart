@@ -167,6 +167,14 @@ class _FakeSalesRepository implements SalesRepository {
       <SalePayment>[const SalePayment(amount: 100, method: 'cash')];
 
   @override
+  Future<Map<String, double>> paidTotalsBySale(String companyId) async =>
+      const <String, double>{};
+
+  @override
+  Future<Map<String, double>> confirmedReturnsBySale(String companyId) async =>
+      const <String, double>{};
+
+  @override
   Future<Sale> cancelSale(String saleId) async => _sale(confirmed: false);
 
   @override

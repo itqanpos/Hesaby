@@ -285,6 +285,50 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
   }
 
   @override
+  Future<Map<String, double>> paidTotalsByPurchase(String companyId) async {
+    try {
+      return await _remoteDataSource.loadPaidTotalsByPurchase(companyId);
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(error, stackTrace, operation: 'paidTotalsByPurchase');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'paidTotalsByPurchase');
+    } on PurchaseException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'paidTotalsByPurchase');
+    }
+  }
+
+  @override
+  Future<Map<String, double>> confirmedReturnsByPurchase(
+    String companyId,
+  ) async {
+    try {
+      return await _remoteDataSource.loadConfirmedReturnsByPurchase(companyId);
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(
+        error,
+        stackTrace,
+        operation: 'confirmedReturnsByPurchase',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(
+        error,
+        stackTrace,
+        operation: 'confirmedReturnsByPurchase',
+      );
+    } on PurchaseException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(
+        error,
+        stackTrace,
+        operation: 'confirmedReturnsByPurchase',
+      );
+    }
+  }
+
+  @override
   Future<PurchaseReturn> createPurchaseReturn({
     required String companyId,
     required String branchId,

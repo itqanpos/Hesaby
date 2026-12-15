@@ -23,6 +23,7 @@ import '../../domain/entities/customer_adjustment.dart';
 import '../../domain/entities/customer_payment.dart';
 import '../../domain/entities/customer_statement.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/sale_paid_totals.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
@@ -117,6 +118,7 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
 
   Future<void> refresh() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 
@@ -242,6 +244,7 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
 
   Future<void> _reload() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 }
@@ -261,6 +264,7 @@ class CustomerPaymentsNotifier
 
   Future<void> refresh() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 }
@@ -297,6 +301,7 @@ class CustomerStatementNotifier
 
   Future<void> refresh() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 }
@@ -449,6 +454,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     // The database write has succeeded. Don't turn a later list refresh into a
     // failed create, which can make callers queue or retry the same sale.
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     return created;
   }
 
@@ -486,6 +492,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
 
   Future<void> refresh() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 
@@ -542,6 +549,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
 
   Future<void> _reload() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 }
@@ -558,6 +566,7 @@ class SaleItemsNotifier extends FamilyAsyncNotifier<List<SaleItem>, String> {
 
   Future<void> refresh() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 }
@@ -672,6 +681,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
 
   Future<void> _reload() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 }
@@ -690,6 +700,7 @@ class ReturnItemsNotifier
 
   Future<void> refresh() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 }
@@ -707,6 +718,7 @@ class SaleReturnsNotifier
 
   Future<void> refresh() async {
     ref.invalidateSelf();
+    ref.invalidate(salesMoneyMapsProvider);
     await future;
   }
 }
@@ -925,3 +937,57 @@ final AutoDisposeFutureProviderFamily<SalesUncollectedTotals?,
     }
   },
 );
+
+/// المدفوع والمرتجعات المؤكدة لكل فاتورة، مفتاحه `sale_id`.
+///
+/// شاشة الفواتير كانت بتحسب «المدفوع» من `sales.paid_amount` بس، وشاشة
+/// تفاصيل الفاتورة من `sale_payments` بس. الاتنين بقوا بيقروا نفس الخريطة
+/// اللي بتتحسب بالتعريف المشترك في `domain/sale_paid_totals.dart`.
+@immutable
+class SalesMoneyMaps {
+  const SalesMoneyMaps({required this.paid, required this.returns});
+
+  /// المدفوع على كل فاتورة (التعريف الموحّد: `paid_amount` + `sale_payments`).
+  final Map<String, double> paid;
+
+  /// مرتجعات البيع المؤكدة على كل فاتورة.
+  final Map<String, double> returns;
+
+  static const SalesMoneyMaps empty = SalesMoneyMaps(
+    paid: <String, double>{},
+    returns: <String, double>{},
+  );
+
+  /// لو الخريطة لسه ما وصلتش بنرجع للمبلغ المسجل على الفاتورة نفسها،
+  /// مش صفر، عشان ما نعرضش «متبقي = الإجمالي» قبل ما الأرقام توصل.
+  double paidFor(Sale sale) => paid[sale.id] ?? sale.paidAmount;
+
+  double returnsFor(String saleId) => returns[saleId] ?? 0;
+
+  /// المتبقي على الفاتورة = الإجمالي − المدفوع − المرتجعات المؤكدة.
+  double remainingFor(Sale sale) => remainingForSale(
+        total: sale.total,
+        paidAmount: paidFor(sale),
+        payments: 0,
+        returns: returnsFor(sale.id),
+      );
+}
+
+final FutureProvider<SalesMoneyMaps> salesMoneyMapsProvider =
+    FutureProvider<SalesMoneyMaps>((Ref ref) async {
+  final String? companyId = ref.watch(
+    companyContextProvider.select(
+      (CompanyContextState state) => state.currentCompany?.id,
+    ),
+  );
+  if (companyId == null) return SalesMoneyMaps.empty;
+
+  final SalesRepository repository = ref.watch(salesRepositoryProvider);
+  final List<Map<String, double>> results =
+      await Future.wait(<Future<Map<String, double>>>[
+    repository.paidTotalsBySale(companyId),
+    repository.confirmedReturnsBySale(companyId),
+  ]);
+
+  return SalesMoneyMaps(paid: results[0], returns: results[1]);
+});

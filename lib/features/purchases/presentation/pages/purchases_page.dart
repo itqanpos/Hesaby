@@ -68,6 +68,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         ref.watch(purchasesProvider);
     final AsyncValue<List<Supplier>> suppliersAsync =
         ref.watch(suppliersProvider);
+    // المدفوع والمرتجعات لكل فاتورة — نفس التعريف اللي شاشة الموردين بتستخدمه.
+    final AsyncValue<PurchaseMoneyMaps> moneyMapsAsync =
+        ref.watch(purchaseMoneyMapsProvider);
 
     final bool anyLoading =
         purchasesAsync.isLoading || suppliersAsync.isLoading;
@@ -98,6 +101,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
               purchasesAsync: purchasesAsync,
               suppliersAsync: suppliersAsync,
               branchId: branchId,
+              moneyMaps: moneyMapsAsync.value ?? PurchaseMoneyMaps.empty,
             )
           : Builder(
         builder: (BuildContext context) {
@@ -348,6 +352,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     required AsyncValue<List<Purchase>> purchasesAsync,
     required AsyncValue<List<Supplier>> suppliersAsync,
     required String? branchId,
+    required PurchaseMoneyMaps moneyMaps,
   }) {
     if (purchasesAsync.isLoading || suppliersAsync.isLoading) {
       return const DeskLoading();
@@ -384,6 +389,8 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     return PurchasesDesktopLayout(
       branchName: ref.watch(companyContextProvider).currentBranch?.name ?? '—',
       purchases: purchasesAsync.value ?? const <Purchase>[],
+      paidByPurchase: moneyMaps.paid,
+      returnsByPurchase: moneyMaps.returns,
       supplierNames: <String, String>{
         for (final Supplier supplier in suppliers)
           supplier.id: supplier.name,
@@ -391,6 +398,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       onRefresh: () async {
         ref.invalidate(purchasesProvider);
         ref.invalidate(suppliersProvider);
+        ref.invalidate(purchaseMoneyMapsProvider);
         await ref.read(purchasesProvider.future);
       },
       onNew: () => context.pushNamed(AppRouter.purchaseNewName),
