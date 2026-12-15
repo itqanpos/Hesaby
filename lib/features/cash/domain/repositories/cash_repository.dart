@@ -51,11 +51,6 @@ abstract interface class CashRepository {
     DateTime? toDate,
   });
 
-  Future<void> recordSalePayments({
-    required String companyId,
-    required String saleId,
-    required List<SalePaymentDraft> payments,
-  });
   Future<CashTransaction> recordManualTransaction({
     required String companyId,
     required String accountId,

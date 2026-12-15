@@ -126,13 +126,6 @@ class CashRemoteDataSource {
     }).select().single();
   }
 
-  Future<void> insertSalePayments({required String companyId, required String saleId, required List<Map<String, dynamic>> rows}) async {
-    final client = _requireClient();
-    if (rows.isEmpty) return;
-    final payload = [for (final row in rows) {'company_id': companyId, 'sale_id': saleId, 'amount': row['amount'], 'payment_method': row['payment_method']}];
-    await client.from('sale_payments').insert(payload);
-  }
-
   Future<List<Map<String, dynamic>>> fetchAllTransactionsForBalance(String companyId) async {
     final client = _requireClient();
     // PostgREST بيرجّع 1000 صف كحد أقصى للطلب الواحد، فكان رصيد الخزنة بيتقفل
