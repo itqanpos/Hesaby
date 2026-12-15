@@ -27,6 +27,8 @@ class DesktopReportView extends ConsumerStatefulWidget {
     required this.document,
     this.onRefresh,
     this.extraFilters = const <Widget>[],
+    this.extraActions = const <Widget>[],
+    this.onTableRowTap,
     this.emptyMessage = 'لا توجد بيانات في هذه الفترة.',
     this.hints = const <(String, String)>[],
     this.isLoading = false,
@@ -46,6 +48,10 @@ class DesktopReportView extends ConsumerStatefulWidget {
   /// Page-specific controls (a 30/60/90 day choice, a warehouse selector…)
   /// shown in the same bar as the period.
   final List<Widget> extraFilters;
+  final List<Widget> extraActions;
+
+  /// Indexes refer to the original document, not the sorted/filtered display.
+  final void Function(int sectionIndex, int rowIndex)? onTableRowTap;
 
   final String emptyMessage;
 
@@ -187,6 +193,10 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
                 onChanged: _setQuery,
               ),
               actions: <Widget>[
+                for (final Widget action in widget.extraActions) ...<Widget>[
+                  action,
+                  const SizedBox(width: 6),
+                ],
                 if (widget.onRefresh != null)
                   DesktopBarButton(
                     icon: Icons.refresh,
@@ -219,7 +229,11 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
                               message: widget.emptyMessage,
                               onRefresh: widget.onRefresh,
                             )
-                          : _DocumentBody(document: doc, query: _query),
+                          : _DocumentBody(
+                              document: doc,
+                              query: _query,
+                              onTableRowTap: widget.onTableRowTap,
+                            ),
             ),
             DesktopShortcutBar(
               hints: <(String, String)>[
@@ -245,10 +259,15 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
 }
 
 class _DocumentBody extends StatelessWidget {
-  const _DocumentBody({required this.document, required this.query});
+  const _DocumentBody({
+    required this.document,
+    required this.query,
+    this.onTableRowTap,
+  });
 
   final ReportDocument document;
   final String query;
+  final void Function(int sectionIndex, int rowIndex)? onTableRowTap;
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +276,9 @@ class _DocumentBody extends StatelessWidget {
 
     final List<Widget> children = <Widget>[];
 
-    for (final ReportSection section in document.sections) {
+    for (int i = 0; i < document.sections.length; i++) {
+      final int sectionIndex = i;
+      final ReportSection section = document.sections[sectionIndex];
       // The KPIs are already in the strip above the table.
       final ReportTable? table = section.table;
       final List<ReportLine> lines = section.lines ?? const <ReportLine>[];
@@ -312,6 +333,9 @@ class _DocumentBody extends StatelessWidget {
             ],
             rows: table.rows,
             searchQuery: query,
+            onRowTap: onTableRowTap == null
+                ? null
+                : (int index) => onTableRowTap!(sectionIndex, index),
           ),
         );
       } else {

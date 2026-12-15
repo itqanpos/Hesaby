@@ -31,6 +31,8 @@ class ReportPageScaffold extends StatelessWidget {
     this.trailing,
     this.desktopDocument,
     this.desktopFilters = const <Widget>[],
+    this.desktopActions = const <Widget>[],
+    this.onDesktopTableRowTap,
     this.desktopHints = const <(String, String)>[],
     this.emptyMessage = 'لا توجد بيانات في هذه الفترة.',
     this.showPeriod = true,
@@ -61,6 +63,12 @@ class ReportPageScaffold extends StatelessWidget {
   /// Extra controls for the desktop filter bar (a 30/60/90 day choice, a
   /// warehouse selector…).
   final List<Widget> desktopFilters;
+
+  /// Page actions shown in the desktop report bar, separate from mobile.
+  final List<Widget> desktopActions;
+
+  /// Opens a row using its original section and table index.
+  final void Function(int sectionIndex, int rowIndex)? onDesktopTableRowTap;
 
   /// Extra keyboard hints for the desktop bottom bar.
   final List<(String, String)> desktopHints;
@@ -121,6 +129,8 @@ class ReportPageScaffold extends StatelessWidget {
         errorMessage: errorMessage,
         onRefresh: onRetry,
         extraFilters: desktopFilters,
+        extraActions: desktopActions,
+        onTableRowTap: onDesktopTableRowTap,
         emptyMessage: emptyMessage,
         hints: desktopHints,
         showPeriod: showPeriod,
