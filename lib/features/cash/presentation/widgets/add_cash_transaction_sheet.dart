@@ -156,6 +156,59 @@ class _AddCashTransactionSheetState
     return t.isEmpty ? null : t;
   }
 
+  /// الحساب الافتراضي، بالترتيب: خزنة الوردية المفتوحة ← الخزنة الرئيسية
+  /// للشركة ← أكبر رصيد. وكلهم لازم يكونوا حسابات نقدية موجودة فعلًا.
+  String? _defaultAccountId(List<CashAccount> accounts) {
+    final Set<String> ids = <String>{for (final CashAccount a in accounts) a.id};
+    final List<TreasuryBalance> treasuries =
+        ref.watch(treasuryBalancesProvider).valueOrNull ??
+            const <TreasuryBalance>[];
+    final Shift? shift = ref.watch(activeShiftProvider).valueOrNull;
+
+    String? fromTreasuries(Iterable<TreasuryBalance> rows) {
+      for (final TreasuryBalance t in rows) {
+        final String? id = t.cashAccountId;
+        if (id != null && ids.contains(id)) return id;
+      }
+      return null;
+    }
+
+    if (shift?.branchId != null) {
+      final String? branch = fromTreasuries(
+        treasuries.where(
+          (TreasuryBalance t) => t.kind == 'main' && t.branchId == shift!.branchId,
+        ),
+      );
+      if (branch != null) return branch;
+    }
+
+    final String? main = fromTreasuries(
+      treasuries.where((TreasuryBalance t) => t.kind == 'main'),
+    );
+    if (main != null) return main;
+
+    final CashOverview? overview = ref.watch(cashOverviewProvider).valueOrNull;
+    if (overview != null && overview.balances.isNotEmpty) {
+      final List<CashAccountBalance> sorted = <CashAccountBalance>[
+        ...overview.balances,
+      ]..sort(
+          (CashAccountBalance a, CashAccountBalance b) =>
+              b.balance.compareTo(a.balance),
+        );
+      if (ids.contains(sorted.first.account.id)) return sorted.first.account.id;
+    }
+    return null;
+  }
+
+  double _balanceOf(String accountId) {
+    final CashOverview? overview = ref.watch(cashOverviewProvider).valueOrNull;
+    if (overview == null) return 0;
+    for (final CashAccountBalance b in overview.balances) {
+      if (b.account.id == accountId) return b.balance;
+    }
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -168,7 +221,10 @@ class _AddCashTransactionSheetState
     final List<CashAccount> accounts = accountsAsync.valueOrNull ?? const <CashAccount>[];
 
     if (_accountId == null && accounts.isNotEmpty) {
-      _accountId = accounts.first.id;
+      // كان `accounts.first.id` — أول حساب في القايمة، بترتيب مالوش علاقة
+      // بالخزنة ولا بالوردية ولا بالرصيد. النتيجة إن الكاشير يسجّل حركة على
+      // حساب تاني («الخزنة النقدية» 539.75 بدل درج الفرع 44,462.75).
+      _accountId = _defaultAccountId(accounts) ?? accounts.first.id;
     }
 
     final List<CashCategory> categories =
@@ -264,11 +320,18 @@ class _AddCashTransactionSheetState
                           ? 'الرصيد المتاح: ${AppFormatters.money(currentBalance)}'
                           : null,
                     ),
+                    isExpanded: true,
                     items: <DropdownMenuItem<String>>[
                       for (final CashAccount a in accounts)
                         DropdownMenuItem<String>(
                           value: a.id,
-                          child: Text('${a.name} · ${a.type.label}'),
+                          // رصيد كل حساب جنبه: لو الاختيار غلط، الرقم الغلط
+                          // بيبان في نفس اللحظة بدل ما يتسجّل بصمت.
+                          child: Text(
+                            '${a.name} · ${AppFormatters.moneyPlain(_balanceOf(a.id))}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                     ],
                     onChanged: _isSubmitting

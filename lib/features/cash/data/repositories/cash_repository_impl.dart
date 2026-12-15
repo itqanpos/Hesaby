@@ -262,6 +262,7 @@ class CashRepositoryImpl implements CashRepository {
                 ? (balances[cashAccountId] ?? 0)
                 : (id is String ? (treasuryBalances[id] ?? 0) : 0),
             salesRepName: repId is String ? repNames[repId] : null,
+            branchId: row['branch_id'] as String?,
           ),
         );
       }

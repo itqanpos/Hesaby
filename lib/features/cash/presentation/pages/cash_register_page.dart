@@ -17,6 +17,7 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../domain/entities/cash_entities.dart';
+import '../../domain/entities/cash_report_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
 import '../widgets/add_cash_transaction_sheet.dart';
@@ -135,6 +136,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
             return _DesktopCashRegister(
               overview: overview,
               treasuries: treasuries,
+              dayTotals: ref.watch(cashDayTotalsProvider).valueOrNull,
               transactions: tx,
               shift: activeShift,
               money: _money,
@@ -692,6 +694,7 @@ class _DesktopCashRegister extends StatefulWidget {
   const _DesktopCashRegister({
     required this.overview,
     required this.treasuries,
+    required this.dayTotals,
     required this.transactions,
     required this.shift,
     required this.money,
@@ -706,6 +709,10 @@ class _DesktopCashRegister extends StatefulWidget {
 
   /// أرصدة الخزائن (خزنة الفرع + عهد المندوبين).
   final List<TreasuryBalance> treasuries;
+
+  /// وارد/صادر اليوم من الداتابيز — `null` يعني لسه بيحمّل أو فشل، وبنعرض
+  /// «—» بدل رقم من قايمة ناقصة.
+  final CashFlowSummary? dayTotals;
 
   final List<CashTransaction> transactions;
   final Shift? shift;
@@ -732,6 +739,10 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
     super.dispose();
   }
 
+  /// «—» لحد ما الأرقام توصل من الداتابيز. الرقم الناقص بيبان، الغلط لأ.
+  String _today(double? value) =>
+      value == null ? '—' : widget.money.format(value);
+
   void _focusSearch() {
     _searchFocus.requestFocus();
     _search.selection = TextSelection(
@@ -746,21 +757,6 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
     final ColorScheme scheme = theme.colorScheme;
     final Shift? shift = widget.shift;
     final bool shiftOpen = shift != null && shift.isOpen;
-
-    final DateTime now = DateTime.now();
-    double inToday = 0;
-    double outToday = 0;
-    for (final CashTransaction tx in widget.transactions) {
-      final DateTime at = tx.transactionDate.toLocal();
-      if (at.year != now.year || at.month != now.month || at.day != now.day) {
-        continue;
-      }
-      if (tx.direction == CashDirection.inFlow) {
-        inToday += tx.amount;
-      } else {
-        outToday += tx.amount;
-      }
-    }
 
     final List<List<String>> rows = <List<String>>[
       for (final CashTransaction tx in widget.transactions)
@@ -859,22 +855,25 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
               DesktopKpiStrip(
                 items: <DesktopKpi>[
                   DesktopKpi(
+                    // خزائن فعلية — الحساب النقدي من غير خزنة مش خزنة.
                     'خزائن',
-                    '${widget.treasuries.length}',
+                    '${widget.treasuries.where((TreasuryBalance t) => t.kind != 'account').length}',
                   ),
                   DesktopKpi(
                     'وارد اليوم',
-                    widget.money.format(inToday),
+                    _today(widget.dayTotals?.totalIn),
                     tone: DesktopKpiTone.success,
                   ),
                   DesktopKpi(
                     'صادر اليوم',
-                    widget.money.format(outToday),
+                    _today(widget.dayTotals?.totalOut),
                     tone: DesktopKpiTone.danger,
                   ),
                   DesktopKpi(
                     'صافي اليوم',
-                    widget.money.format(inToday - outToday),
+                    widget.dayTotals == null
+                        ? _today(null)
+                        : _today(widget.dayTotals!.totalIn - widget.dayTotals!.totalOut),
                   ),
                   DesktopKpi(
                     'رصيد الافتتاح',
