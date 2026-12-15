@@ -20,6 +20,7 @@ import 'package:hesabi/app/theme/app_theme.dart';
 import 'package:hesabi/core/network/network_status_provider.dart';
 import 'package:hesabi/core/network/supabase_client_provider.dart';
 import 'package:hesabi/features/cash/domain/entities/cash_entities.dart';
+import 'package:hesabi/features/cash/domain/entities/cash_report_entities.dart';
 import 'package:hesabi/features/cash/presentation/pages/cash_register_page.dart';
 import 'package:hesabi/features/cash/presentation/providers/cash_providers.dart';
 
@@ -100,6 +101,15 @@ Widget _app() => ProviderScope(
         cashTransactionsProvider.overrideWith(() => _FakeTransactions()),
         activeShiftProvider.overrideWith(() => _FakeShift()),
         treasuryBalancesProvider.overrideWith((Ref ref) async => _treasuries),
+        // وارد/صادر اليوم بقت من الداتابيز — أرقام QA نفسها.
+        cashDayTotalsProvider.overrideWith(
+          (Ref ref) async => const CashFlowSummary(
+            openingBalance: 0,
+            totalIn: 168182.95,
+            totalOut: 120875.00,
+            transactionCount: 412,
+          ),
+        ),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,

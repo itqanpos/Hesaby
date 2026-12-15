@@ -13,6 +13,7 @@ import '../../../companies/presentation/providers/members_providers.dart';
 import '../../data/datasources/cash_remote_datasource.dart';
 import '../../data/repositories/cash_repository_impl.dart';
 import '../../domain/entities/cash_entities.dart';
+import '../../domain/entities/cash_report_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 
 final Provider<CashRepository> cashRepositoryProvider = Provider<CashRepository>((ref) {
@@ -41,6 +42,25 @@ class CashOverviewNotifier extends AsyncNotifier<CashOverview> {
   }
 }
 final cashOverviewProvider = AsyncNotifierProvider<CashOverviewNotifier, CashOverview>(CashOverviewNotifier.new);
+
+/// وارد/صادر اليوم من الداتابيز.
+///
+/// كان بيتحسب من `cashTransactionsProvider` اللي بيحمّل **آخر 200 حركة** بس،
+/// فأي شركة عندها أكتر من كده كانت بتقرأ «وارد اليوم / صادر اليوم / صافي
+/// اليوم» ناقصة من غير ما حد ياخد باله. الرصيد نفسه بيتحسب من كل الحركات،
+/// فالكارت والمؤشرات كانوا بيتكلموا عن مجموعتين مختلفتين.
+final cashDayTotalsProvider = FutureProvider<CashFlowSummary>((Ref ref) async {
+  final String? companyId = ref.watch(
+    companyContextProvider.select((s) => s.currentCompany?.id),
+  );
+  if (companyId == null) return const CashFlowSummary.empty();
+  final DateTime now = DateTime.now();
+  return ref.read(cashRepositoryProvider).cashReportTotals(
+        companyId: companyId,
+        fromDate: DateTime(now.year, now.month, now.day),
+        toDate: DateTime(now.year, now.month, now.day, 23, 59, 59, 999),
+      );
+});
 
 class CashTransactionsNotifier extends AsyncNotifier<List<CashTransaction>> {
   @override

@@ -148,6 +148,7 @@ class TreasuryBalance extends Equatable {
     required this.cashAccountId,
     required this.balance,
     this.salesRepName,
+    this.branchId,
   });
 
   final String? treasuryId;
@@ -165,11 +166,21 @@ class TreasuryBalance extends Equatable {
   /// اسم المندوب لو الخزنة عهدة مندوب.
   final String? salesRepName;
 
+  /// فرع الخزنة — بيتحدد منه حساب الوردية الافتراضي في شاشة الحركة.
+  final String? branchId;
+
   bool get isRepCustody => kind == 'rep_custody';
 
   @override
-  List<Object?> get props =>
-      <Object?>[treasuryId, name, kind, cashAccountId, balance, salesRepName];
+  List<Object?> get props => <Object?>[
+        treasuryId,
+        name,
+        kind,
+        cashAccountId,
+        balance,
+        salesRepName,
+        branchId,
+      ];
 }
 
 @immutable
