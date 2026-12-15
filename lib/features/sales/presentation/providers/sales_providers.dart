@@ -362,7 +362,8 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
       double taxAmount = 0,
       double paidAmount = 0,
       String? notes,
-      List<SalePayment> payments = const <SalePayment>[]}) async {
+      List<SalePayment> payments = const <SalePayment>[],
+      String? clientUuid}) async {
     final String companyId = _requireCurrentCompanyId();
     final Sale created = await ref.read(salesRepositoryProvider).createSale(
           companyId: companyId,
@@ -376,6 +377,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
           paidAmount: paidAmount,
           notes: notes,
           payments: payments,
+          clientUuid: clientUuid,
         );
     // The database write has succeeded. Don't turn a later list refresh into a
     // failed create, which can make callers queue or retry the same sale.

@@ -132,6 +132,7 @@ class SalesRepositoryImpl implements SalesRepository {
     double paidAmount = 0,
     String? notes,
     List<SalePayment> payments = const <SalePayment>[],
+    String? clientUuid,
   }) async {
     // المدفوع ما يعديش إجمالي الفاتورة، ومجموع الدفعات ما يعديش المدفوع:
     // أي زيادة على الاتنين دول فلوس مالهاش مكان، فبنرفضها هنا بدل ما تتبعت
@@ -165,6 +166,7 @@ class SalesRepositoryImpl implements SalesRepository {
         paidAmount: paidAmount,
         notes: notes,
         payments: payments,
+        clientUuid: clientUuid,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {
@@ -182,6 +184,17 @@ class SalesRepositoryImpl implements SalesRepository {
     } on Object catch (error, stackTrace) {
       throw _mapSaleUnknown(error, stackTrace, operation: 'createSale');
     }
+  }
+
+  @override
+  Future<String?> findIdByClientUuid({
+    required String companyId,
+    required String clientUuid,
+  }) {
+    return _remoteDataSource.findIdByClientUuid(
+      companyId: companyId,
+      clientUuid: clientUuid,
+    );
   }
 
   @override

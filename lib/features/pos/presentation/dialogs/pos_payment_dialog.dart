@@ -105,6 +105,14 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   bool _refreshFailure = false;
   bool _isRefreshingAfterSale = false;
 
+  /// مفتاح تكرار السلة: بيتولّد مرة واحدة لكل محاولة دفع وبيتبعت مع كل إعادة
+  /// إرسال. لو القاعدة حفظت الفاتورة وضاع الرد، المحاولة التانية بترجّع نفس
+  /// الفاتورة بدل ما تعمل نسخة تانية.
+  String? _clientUuid;
+
+  /// سألنا السيرفر مرة واحدة بالفعل عن الفاتورة دي قبل ما نحطها في الطابور.
+  bool _serverLookupDone = false;
+
   /// الباقي اللي بيرجع للعميل كاش في البيعة اللي بتتم دلوقتي.
   double _changeDue = 0;
 
@@ -311,6 +319,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       _serverFailure = null;
     });
 
+    // مفتاح واحد للسلة طول محاولات الدفع. بيتشال بعد ما البيعة تنجح.
+    _clientUuid ??= OfflineWriter.newClientUuid();
+
     final bool isOnline = ref.read(isOnlineProvider);
     if (!isOnline) {
       await _submitOffline(contextState: contextState, branchId: branchId);
@@ -387,11 +398,15 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         taxAmount: _totals.taxAmount,
         paidAmount: appliedToSale,
         payments: salePayments,
+        clientUuid: _clientUuid,
       );
       createdSale = sale;
 
       final Sale confirmed = await notifier.confirmSale(sale.id);
       _confirmedSale = confirmed;
+      // البيعة قفلت: مفتاحها خلص، والسلة اللي بعدها بتاخد مفتاح جديد.
+      _clientUuid = null;
+      _serverLookupDone = false;
       DataInvalidation.afterSale(ref);
       ref.invalidate(activeShiftProvider);
       ref.invalidate(cashOverviewProvider);
@@ -485,6 +500,28 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     }
   }
 
+  /// يسأل السيرفر إن كانت البيعة اتسجلت فعلًا بمفتاح التكرار.
+  ///
+  /// أي فشل في السؤال معناه «مش عارفين»، وبنرجّع false عشان البيعة تتحفظ في
+  /// الطابور بدل ما تضيع. الرد له مهلة قصيرة: السؤال ده على مسار الدفع،
+  /// والكاشير واقف مستني.
+  Future<bool> _serverHasThisSale(
+    CompanyContextState contextState,
+    String clientUuid,
+  ) async {
+    final String? companyId = contextState.currentCompany?.id;
+    if (companyId == null) return false;
+    try {
+      final String? saleId = await ref
+          .read(salesRepositoryProvider)
+          .findIdByClientUuid(companyId: companyId, clientUuid: clientUuid)
+          .timeout(const Duration(seconds: 5));
+      return saleId != null;
+    } on Object {
+      return false;
+    }
+  }
+
   Future<void> _refreshAfterConfirmedSale() async {
     if (_isRefreshingAfterSale || !mounted) return;
     setState(() => _isRefreshingAfterSale = true);
@@ -528,6 +565,19 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     required CompanyContextState contextState,
     required String branchId,
   }) async {
+    // لو القاعدة كانت حفظت الفاتورة (الرد ضاع أو القراءة بعد الحفظ فشلت)
+    // تسجيلها في الطابور بيعمل نسخة تانية لما الطابور يتنفّذ. بنسأل السيرفر
+    // مرة واحدة بالمفتاح؛ لو لقيناها بنكمل المسار الأونلاين اللي هيرجّع نفس
+    // الفاتورة ويكمّل تأكيدها.
+    if (!_serverLookupDone && _clientUuid != null) {
+      _serverLookupDone = true;
+      final bool saved = await _serverHasThisSale(contextState, _clientUuid!);
+      if (saved && mounted) {
+        await _submitOnline(contextState: contextState, branchId: branchId);
+        return;
+      }
+    }
+
     final List<Map<String, Object?>> items = <Map<String, Object?>>[
       for (final PosCartLine line in _cart.lines)
         <String, Object?>{
@@ -575,6 +625,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       paymentMethod: paymentMethod,
       notes: null,
       payments: offlineLegs,
+      clientUuid: _clientUuid,
     );
 
     if (saleUuid == null) {
@@ -585,6 +636,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       });
       return;
     }
+
+    // البيعة بقت في الطابور بمفتاحها، فأي محاولة جديدة للسلة دي هتلاقي نفسها.
+    _serverLookupDone = false;
 
     if (appliedToBalance > 0 && _cart.customerId != null) {
       await OfflineWriter.enqueueCustomerPayment(
