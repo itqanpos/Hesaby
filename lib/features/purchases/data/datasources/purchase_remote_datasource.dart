@@ -2,7 +2,10 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/network/paged_fetch.dart';
+
 import '../../domain/entities/purchase_return.dart';
+import '../../domain/purchase_paid_totals.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../models/purchase_item_model.dart';
 import '../models/purchase_model.dart';
@@ -442,6 +445,85 @@ class PurchaseRemoteDataSource {
 
     return PurchaseModel.fromMap(row);
   }
+
+  /// المدفوع لكل فاتورة في الشركة، مفتاحه `purchase_id`.
+  ///
+  /// نفس تعريف شاشة الموردين (وشاشة المشتريات): `paid_amount` + الدفعات
+  /// المسجلة على الفاتورة، والصفوف اللي بتنسخ `paid_amount` بتتخطى.
+  /// PostgREST بيرجّع 1000 صف كحد أقصى، فبنقرا كل الصفحات.
+  Future<Map<String, double>> loadPaidTotalsByPurchase(
+    String companyId,
+  ) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> purchases = await pageAll(
+      (int from, int to) => client
+          .from('purchases')
+          .select('id, paid_amount')
+          .eq('company_id', companyId)
+          .order('id')
+          .range(from, to),
+    );
+
+    final List<Map<String, dynamic>> payments = await pageAll(
+      (int from, int to) => client
+          .from('supplier_payments')
+          .select('purchase_id, amount, notes')
+          .eq('company_id', companyId)
+          .not('purchase_id', 'is', null)
+          .order('id')
+          .range(from, to),
+    );
+
+    return paidTotalsByPurchase(
+      purchases: <({String purchaseId, double paidAmount})>[
+        for (final Map<String, dynamic> row in purchases)
+          if (row['id'] is String)
+            (
+              purchaseId: row['id'] as String,
+              paidAmount: _amount(row['paid_amount']),
+            ),
+      ],
+      payments: <({String? purchaseId, double amount, String? notes})>[
+        for (final Map<String, dynamic> row in payments)
+          (
+            purchaseId: row['purchase_id'] as String?,
+            amount: _amount(row['amount']),
+            notes: row['notes'] as String?,
+          ),
+      ],
+    );
+  }
+
+  /// مرتجعات الشراء المؤكدة لكل فاتورة، مفتاحه `purchase_id`.
+  ///
+  /// المرتجع الملغي مش بيتحسب: بضاعته رجعت للمورد من جديد.
+  Future<Map<String, double>> loadConfirmedReturnsByPurchase(
+    String companyId,
+  ) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> rows = await pageAll(
+      (int from, int to) => client
+          .from('purchase_returns')
+          .select('purchase_id, total')
+          .eq('company_id', companyId)
+          .eq('status', 'confirmed')
+          .order('id')
+          .range(from, to),
+    );
+
+    final Map<String, double> returns = <String, double>{};
+    for (final Map<String, dynamic> row in rows) {
+      final Object? id = row['purchase_id'];
+      if (id is! String || id.isEmpty) continue;
+      returns[id] = (returns[id] ?? 0) + _amount(row['total']);
+    }
+    return returns;
+  }
+
+  static double _amount(Object? raw) =>
+      raw is num ? raw.toDouble() : double.tryParse('${raw ?? ''}') ?? 0;
 
   // ---------------------------------------------------------------------------
   // Purchase returns (مرتجع شراء)

@@ -121,6 +121,15 @@ abstract interface class PurchaseRepository {
   /// الكمية المرتجعة فعليًا لكل بند فاتورة، مفتاحها `purchase_item_id`.
   Future<Map<String, double>> returnedQuantities(String purchaseId);
 
+  /// المدفوع لكل فاتورة في الشركة، مفتاحه `purchase_id`.
+  ///
+  /// نفس تعريف شاشة الموردين بالظبط (`paid_amount` + الدفعات المسجلة)،
+  /// عشان الشاشتين ما يختلفوش على نفس البيانات.
+  Future<Map<String, double>> paidTotalsByPurchase(String companyId);
+
+  /// مرتجعات الشراء المؤكدة لكل فاتورة، مفتاحه `purchase_id`.
+  Future<Map<String, double>> confirmedReturnsByPurchase(String companyId);
+
   /// يسجّل مرتجع شراء كامل عبر `create_purchase_return` ويرجّع الهيدر.
   ///
   /// الدالة في قاعدة البيانات بتعمل الهيدر والبنود وحركة المخزون السالبة،

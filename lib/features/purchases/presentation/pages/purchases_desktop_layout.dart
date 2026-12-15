@@ -6,6 +6,7 @@ import '../../../../shared/desktop/desktop_kit.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/purchase.dart';
+import '../../domain/purchase_paid_totals.dart';
 
 /// فواتير الشراء على الديسكتوب: شريط فلتر واحد + أرقام مضغوطة + جدول
 /// كثيف ولوحة تفاصيل فيها إجراءات الفاتورة.
@@ -15,6 +16,8 @@ class PurchasesDesktopLayout extends StatefulWidget {
     required this.branchName,
     required this.purchases,
     required this.supplierNames,
+    this.paidByPurchase = const <String, double>{},
+    this.returnsByPurchase = const <String, double>{},
     required this.onRefresh,
     required this.onOpen,
     required this.onEdit,
@@ -26,6 +29,14 @@ class PurchasesDesktopLayout extends StatefulWidget {
   final String branchName;
   final List<Purchase> purchases;
   final Map<String, String> supplierNames;
+
+  /// المدفوع على كل فاتورة (`paid_amount` + الدفعات المسجلة)، مفتاحه رقم
+  /// الفاتورة. جاي من نفس الدالة اللي شاشة الموردين بتستخدمها.
+  final Map<String, double> paidByPurchase;
+
+  /// مرتجعات الشراء المؤكدة على كل فاتورة، مفتاحه رقم الفاتورة.
+  final Map<String, double> returnsByPurchase;
+
   final Future<void> Function() onRefresh;
   final ValueChanged<Purchase> onOpen;
   final ValueChanged<Purchase> onEdit;
@@ -75,8 +86,20 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
           ),
       };
 
-  double _remaining(Purchase purchase) =>
-      purchase.total - purchase.paidAmount;
+  /// المدفوع على الفاتورة من الخريطة المجمّعة.
+  ///
+  /// لو الخريطة لسه ما وصلتش بنرجع للمبلغ المسجل على الفاتورة نفسها، مش صفر،
+  /// عشان ما نعرضش «متبقي = الإجمالي» لدقيقة قبل ما الأرقام توصل.
+  double _paid(Purchase purchase) =>
+      widget.paidByPurchase[purchase.id] ?? purchase.paidAmount;
+
+  /// المتبقي = الإجمالي − المدفوع − مرتجعات الفاتورة المؤكدة.
+  double _remaining(Purchase purchase) => remainingForPurchase(
+        total: purchase.total,
+        paidAmount: _paid(purchase),
+        payments: 0,
+        returns: widget.returnsByPurchase[purchase.id] ?? 0,
+      );
 
   List<Purchase> get _visible {
     final String query = _query.trim().toLowerCase();
@@ -162,10 +185,16 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
           sortValue: (Purchase p) => _remaining(p),
           cell: (BuildContext context, Purchase p) {
             final double remaining = _remaining(p);
+            // الرقم بيظهر دايمًا، حتى لو صفر: الشرطة كانت بتخلّي المستخدم
+            // مش عارف إذا كان المتبقي صفر ولا الشاشة مش عارفة تحسبه.
             return Text(
-              remaining <= 0 ? '—' : AppFormatters.money(remaining),
+              AppFormatters.money(remaining),
               style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true).copyWith(
-                color: remaining > 0 ? DeskColors.warning : DeskColors.neutral,
+                color: remaining > 0
+                    ? DeskColors.warning
+                    : remaining < 0
+                        ? DeskColors.danger
+                        : DeskColors.neutral,
               ),
             );
           },
@@ -182,13 +211,18 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
     final List<Purchase> rows = _visible;
     double total = 0;
     double paid = 0;
+    double returns = 0;
     int drafts = 0;
     for (final Purchase purchase in widget.purchases) {
       if (purchase.isCancelled) continue;
       total += purchase.total;
-      paid += purchase.paidAmount;
+      paid += _paid(purchase);
+      returns += widget.returnsByPurchase[purchase.id] ?? 0;
       if (purchase.isDraft) drafts++;
     }
+    // المتبقي على مستوى الشاشة = الإجمالي − المدفوع − المرتجعات المؤكدة،
+    // نفس معادلة الصف بالظبط.
+    final double remainingTotal = total - paid - returns;
 
     return DeskShortcuts(
       onSearch: _searchFocus.requestFocus,
@@ -293,7 +327,7 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                   color: DeskColors.success,
                   icon: Icons.check_circle_outline,
                 ),
-                DeskKpi('متبقي', AppFormatters.money(total - paid),
+                DeskKpi('متبقي', AppFormatters.money(remainingTotal),
                   color: DeskColors.warning,
                   icon: Icons.schedule,
                 ),
@@ -418,7 +452,7 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
         ),
         DeskDetailRow(
           label: 'المدفوع',
-          value: AppFormatters.money(purchase.paidAmount),
+          value: AppFormatters.money(_paid(purchase)),
           color: DeskColors.success,
           divider: true,
         ),

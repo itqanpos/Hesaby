@@ -8,6 +8,7 @@ import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/utils/logger.dart';
 
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/sale_paid_totals.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
@@ -837,6 +838,84 @@ class SalesRemoteDataSource {
 
     return SaleModel.fromMap(row);
   }
+
+  // ===========================================================================
+  // PAID / REMAINING AGGREGATES
+  // ===========================================================================
+
+  /// المدفوع لكل فاتورة بيع في الشركة، مفتاحه `sale_id`.
+  ///
+  /// بيقرا `paid_amount` و`sale_payments` مع بعض ويطبّق تعريف واحد
+  /// ([paidTotalsBySale])، عشان شاشة الفواتير وشاشة تفاصيل الفاتورة
+  /// ما يختلفوش على نفس الفاتورة.
+  Future<Map<String, double>> loadPaidTotalsBySale(String companyId) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> sales = await pageAll(
+      (int from, int to) => client
+          .from('sales')
+          .select('id, paid_amount')
+          .eq('company_id', companyId)
+          .order('id')
+          .range(from, to),
+    );
+
+    final List<Map<String, dynamic>> payments = await pageAll(
+      (int from, int to) => client
+          .from('sale_payments')
+          .select('sale_id, amount')
+          .eq('company_id', companyId)
+          .order('id')
+          .range(from, to),
+    );
+
+    return paidTotalsBySale(
+      sales: <({String saleId, double paidAmount})>[
+        for (final Map<String, dynamic> row in sales)
+          if (row['id'] is String)
+            (
+              saleId: row['id'] as String,
+              paidAmount: _money(row['paid_amount']),
+            ),
+      ],
+      payments: <({String saleId, double amount})>[
+        for (final Map<String, dynamic> row in payments)
+          if (row['sale_id'] is String)
+            (
+              saleId: row['sale_id'] as String,
+              amount: _money(row['amount']),
+            ),
+      ],
+    );
+  }
+
+  /// مرتجعات البيع المؤكدة لكل فاتورة، مفتاحه `sale_id`.
+  Future<Map<String, double>> loadConfirmedReturnsBySale(
+    String companyId,
+  ) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> rows = await pageAll(
+      (int from, int to) => client
+          .from('sale_returns')
+          .select('sale_id, total')
+          .eq('company_id', companyId)
+          .eq('status', 'confirmed')
+          .order('id')
+          .range(from, to),
+    );
+
+    final Map<String, double> returns = <String, double>{};
+    for (final Map<String, dynamic> row in rows) {
+      final Object? id = row['sale_id'];
+      if (id is! String || id.isEmpty) continue;
+      returns[id] = (returns[id] ?? 0) + _money(row['total']);
+    }
+    return returns;
+  }
+
+  static double _money(Object? raw) =>
+      raw is num ? raw.toDouble() : double.tryParse('${raw ?? ''}') ?? 0;
 
   // ===========================================================================
   // RETURNS

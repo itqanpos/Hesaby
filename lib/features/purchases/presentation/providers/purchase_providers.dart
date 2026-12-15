@@ -1,5 +1,6 @@
 // lib/features/purchases/presentation/providers/purchase_providers.dart
 
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
@@ -180,6 +181,8 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
 
   Future<void> _reload() async {
     ref.invalidateSelf();
+    // الأرقام المجمّعة (المدفوع/المرتجعات) بتتغير مع أي تعديل على فاتورة.
+    ref.invalidate(purchaseMoneyMapsProvider);
     await future;
   }
 }
@@ -244,3 +247,48 @@ final FutureProviderFamily<Map<String, double>, String>
         .returnedQuantities(purchaseId);
   },
 );
+
+/// المدفوع والمرتجعات المؤكدة لكل فاتورة، مفتاحه `purchase_id`.
+///
+/// شاشة المشتريات كانت بتحسب «المدفوع» من `paid_amount` بس، وشاشة الموردين
+/// من `supplier_payments` بس، فطلعت رقمين مختلفين لنفس الفواتير. الاتنين
+/// بقوا بيقروا نفس الخريطة اللي بتتحسب بالدالة المشتركة في
+/// `domain/purchase_paid_totals.dart`.
+@immutable
+class PurchaseMoneyMaps {
+  const PurchaseMoneyMaps({required this.paid, required this.returns});
+
+  /// المدفوع على كل فاتورة = `paid_amount` + الدفعات المسجلة.
+  final Map<String, double> paid;
+
+  /// مرتجعات الشراء المؤكدة على كل فاتورة.
+  final Map<String, double> returns;
+
+  static const PurchaseMoneyMaps empty = PurchaseMoneyMaps(
+    paid: <String, double>{},
+    returns: <String, double>{},
+  );
+
+  double paidFor(String purchaseId) => paid[purchaseId] ?? 0;
+
+  double returnsFor(String purchaseId) => returns[purchaseId] ?? 0;
+}
+
+final FutureProvider<PurchaseMoneyMaps> purchaseMoneyMapsProvider =
+    FutureProvider<PurchaseMoneyMaps>((Ref ref) async {
+  final String? companyId = ref.watch(
+    companyContextProvider.select(
+      (CompanyContextState state) => state.currentCompany?.id,
+    ),
+  );
+  if (companyId == null) return PurchaseMoneyMaps.empty;
+
+  final PurchaseRepository repository = ref.watch(purchaseRepositoryProvider);
+  final List<Map<String, double>> results =
+      await Future.wait(<Future<Map<String, double>>>[
+    repository.paidTotalsByPurchase(companyId),
+    repository.confirmedReturnsByPurchase(companyId),
+  ]);
+
+  return PurchaseMoneyMaps(paid: results[0], returns: results[1]);
+});
