@@ -306,50 +306,117 @@ final customerStatementProvider = AsyncNotifierProvider.family<
     CustomerStatement,
     CustomerStatementArgs>(CustomerStatementNotifier.new);
 
-/// عدد الفواتير المطلوب تحميلها في كل مرة.
+/// عدد الفواتير في الصفحة الواحدة من قايمة الفواتير.
 ///
-/// القايمة بتبدأ بـ 100 وتزيد 100 كل ما المستخدم يدوس «تحميل المزيد»، عشان
-/// ما توقفش عند سقف مخفي من غير ما حد يعرف إن فيه فواتير أقدم.
-final StateProvider<int> salesListLimitProvider =
-    StateProvider<int>((ref) => 100);
-
-/// كل مرة بنزوّد فيها 100 فاتورة.
+/// القايمة بتتقري صفحة صفحة بـ`range`، مش بـ`limit` متزايد: السيرفر بيرجع
+/// 1000 صف كحد أقصى للطلب الواحد، فالطريقة القديمة كانت بتوقف عند 1000
+/// فاتورة و«تحميل المزيد» يرجع نفس الصفحة كل مرة.
 const int salesListPageSize = 100;
 
+/// القايمة بعد ما نضيف عليها صفحة، وهل فيه صفحة تانية على السيرفر.
+class SalesPageAppend {
+  const SalesPageAppend({required this.items, required this.hasMore});
+
+  final List<Sale> items;
+  final bool hasMore;
+}
+
+/// بتضيف [page] على [current] وبتقول هل فيه صفحة تانية.
+///
+/// صفحة أقصر من [pageSize] معناها إنها الأخيرة. الإضافة بتحافظ على ترتيب
+/// السيرفر وبتمنع تكرار فاتورة محمّلة بالفعل، عشان إعادة المحاولة بعد فشل
+/// جزئي ما تكررش نفس الصفوف في القايمة.
+SalesPageAppend appendSalesPage({
+  required List<Sale> current,
+  required List<Sale> page,
+  required int pageSize,
+}) {
+  final Set<String> seen = <String>{for (final Sale s in current) s.id};
+  final List<Sale> merged = <Sale>[
+    ...current,
+    for (final Sale s in page)
+      if (seen.add(s.id)) s,
+  ];
+  return SalesPageAppend(
+    items: merged,
+    hasMore: page.length >= pageSize,
+  );
+}
+
 class SalesNotifier extends AsyncNotifier<List<Sale>> {
+  /// هل فيه صفحة تانية على السيرفر؟
+  ///
+  /// آخر صفحة بترجع أقل من [salesListPageSize]، وساعتها الزر بيختفي بدل ما
+  /// يفضل يعيد تحميل نفس الصفحة.
+  bool _hasMore = false;
+
+  bool get hasMore => _hasMore;
+
   @override
   Future<List<Sale>> build() async {
     final String? companyId = ref.watch(companyContextProvider
         .select((CompanyContextState state) => state.currentCompany?.id));
-    if (companyId == null) return const <Sale>[];
-    final int limit = ref.watch(salesListLimitProvider);
+    if (companyId == null) {
+      _hasMore = false;
+      return const <Sale>[];
+    }
     final SalesCacheService? cache =
         await ref.watch(salesCacheServiceProvider.future);
     try {
       final List<Sale> sales = await ref
           .read(salesRepositoryProvider)
-          .listSales(companyId, limit: limit);
+          .listSalesPage(
+            companyId: companyId,
+            offset: 0,
+            pageSize: salesListPageSize,
+          );
+      _hasMore = sales.length >= salesListPageSize;
       if (cache != null) await cache.save(companyId, sales);
       ref.read(salesServedFromCacheProvider.notifier).state = false;
       return sales;
     } on SaleException catch (error) {
       if (error.type == SalesFailureType.network) {
         final List<Sale>? cached = await cache?.load(companyId);
+        _hasMore = false;
         if (cached != null) {
           ref.read(salesServedFromCacheProvider.notifier).state = true;
           return cached;
         }
         return const <Sale>[];
       }
+      _hasMore = false;
       rethrow;
     }
   }
 
-  /// توسيع نافذة الفواتير المحمّلة بجولة إضافية.
+  /// توسيع القايمة بالصفحة اللي بعدها.
+  ///
+  /// بتضيف الصفحة الجديدة على المحمّل؛ مش بتنزّل القايمة كلها تاني.
   Future<void> loadMore() async {
-    ref.read(salesListLimitProvider.notifier).state =
-        ref.read(salesListLimitProvider) + salesListPageSize;
-    await future;
+    if (!_hasMore || state.isLoading) return;
+    final String? companyId = ref.read(companyContextProvider
+        .select((CompanyContextState state) => state.currentCompany?.id));
+    if (companyId == null) return;
+    final List<Sale> current = state.valueOrNull ?? const <Sale>[];
+    try {
+      final List<Sale> next = await ref
+          .read(salesRepositoryProvider)
+          .listSalesPage(
+            companyId: companyId,
+            offset: current.length,
+            pageSize: salesListPageSize,
+          );
+      final SalesPageAppend appended = appendSalesPage(
+        current: current,
+        page: next,
+        pageSize: salesListPageSize,
+      );
+      _hasMore = appended.hasMore;
+      state = AsyncData<List<Sale>>(appended.items);
+    } on SaleException {
+      _hasMore = false;
+      rethrow;
+    }
   }
 
   Future<Sale> createSale(
