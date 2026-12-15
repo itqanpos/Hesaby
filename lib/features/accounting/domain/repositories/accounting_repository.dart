@@ -93,6 +93,9 @@ abstract interface class AccountingRepository {
   /// Documents that saved but whose entry could not be posted.
   Future<List<PostingError>> getPostingErrors(String companyId);
 
+  /// رصيد «حركات خزنة غير مصنفة» (1299). المفروض صفر دايمًا.
+  Future<double> getUnclassifiedCashBalance(String companyId);
+
   /// Tries to post the document again and clears its error when it works.
   Future<void> retryPosting({
     required String companyId,

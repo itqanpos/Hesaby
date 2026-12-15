@@ -18,6 +18,10 @@ class PostingErrorsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<PostingError>> errorsAsync =
         ref.watch(postingErrorsProvider);
+    // حركات الخزنة اليدوية بتترحّل على حساب «غير مصنفة» (1299) عشان الدفتر
+    // يتوازن. الرصيد المفروض يفضل صفر؛ لو مش صفر بيبان هنا لحد ما يتصنّف.
+    final double unclassified =
+        ref.watch(unclassifiedCashBalanceProvider).valueOrNull ?? 0;
 
     return AppShell(
       appBar: AppBar(
@@ -30,55 +34,64 @@ class PostingErrorsPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: errorsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (Object error, StackTrace _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('$error', textAlign: TextAlign.center),
-          ),
-        ),
-        data: (List<PostingError> errors) {
-          if (errors.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'مفيش مستندات من غير قيد. كل حاجة مرحّلة.',
-                  textAlign: TextAlign.center,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (unclassified.abs() >= 0.005)
+            _UnclassifiedBanner(amount: unclassified),
+          Expanded(
+            child: errorsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (Object error, StackTrace _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text('$error', textAlign: TextAlign.center),
                 ),
               ),
-            );
-          }
-          final DateFormat dateFormat = DateFormat('yyyy-MM-dd HH:mm');
-          return ListView.separated(
-            padding: const EdgeInsets.only(bottom: 24),
-            itemCount: errors.length,
-            separatorBuilder: (BuildContext context, int index) =>
-                const Divider(height: 1),
-            itemBuilder: (BuildContext context, int index) {
-              final PostingError error = errors[index];
-              return ListTile(
-                leading: Icon(
-                  Icons.error_outline,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                title: Text(glSourceLabel(error.sourceType)),
-                subtitle: Text(
-                  '${error.message}\n${dateFormat.format(error.createdAt)}',
-                ),
-                isThreeLine: true,
-                trailing: error.sourceId == null
-                    ? null
-                    : IconButton(
-                        tooltip: 'إعادة المحاولة',
-                        icon: const Icon(Icons.refresh),
-                        onPressed: () => _retry(context, ref, error),
+              data: (List<PostingError> errors) {
+                if (errors.isEmpty) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'مفيش مستندات من غير قيد. كل حاجة مرحّلة.',
+                        textAlign: TextAlign.center,
                       ),
-              );
-            },
-          );
-        },
+                    ),
+                  );
+                }
+                final DateFormat dateFormat = DateFormat('yyyy-MM-dd HH:mm');
+                return ListView.separated(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  itemCount: errors.length,
+                  separatorBuilder: (BuildContext context, int index) =>
+                      const Divider(height: 1),
+                  itemBuilder: (BuildContext context, int index) {
+                    final PostingError error = errors[index];
+                    return ListTile(
+                      leading: Icon(
+                        Icons.error_outline,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      title: Text(glSourceLabel(error.sourceType)),
+                      subtitle: Text(
+                        '${error.message}\n${dateFormat.format(error.createdAt)}',
+                      ),
+                      isThreeLine: true,
+                      trailing: error.sourceId == null
+                          ? null
+                          : IconButton(
+                              tooltip: 'إعادة المحاولة',
+                              icon: const Icon(Icons.refresh),
+                              onPressed: () => _retry(context, ref, error),
+                            ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -100,10 +113,44 @@ class PostingErrorsPage extends ConsumerWidget {
         sourceId: error.sourceId!,
       );
       messenger.showSnackBar(
-        const SnackBar(content: Text('المستند مش محتاج ترحيل — القيد موجود بالفعل، والسطر اتشال.')),
+        const SnackBar(
+            content: Text(
+                'المستند مش محتاج ترحيل — القيد موجود بالفعل، والسطر اتشال.')),
       );
     } catch (message) {
       messenger.showSnackBar(SnackBar(content: Text('$message')));
     }
+  }
+}
+
+/// تنبيه رصيد «حركات خزنة غير مصنفة». بيختفي لوحده لما الرصيد يرجع صفر.
+class _UnclassifiedBanner extends StatelessWidget {
+  const _UnclassifiedBanner({required this.amount});
+
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      color: scheme.tertiaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.report_problem_outlined,
+              color: scheme.onTertiaryContainer),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'حركات خزنة غير مصنفة: '
+              '${NumberFormat('#,##0.00', 'en_US').format(amount)} — '
+              'اترحّلت على حساب 1299 لحد ما تتصنّف.',
+              style: TextStyle(color: scheme.onTertiaryContainer),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

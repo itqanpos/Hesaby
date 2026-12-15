@@ -294,6 +294,23 @@ class AccountingRemoteDataSource {
     }
   }
 
+  /// رصيد حساب «حركات خزنة غير مصنفة» (1299).
+  ///
+  /// أي حركة خزنة يدوية بتترحّل على الحساب ده عشان الدفتر يتوازن. الرصيد
+  /// المفروض يفضل صفر؛ لو مش صفر يبقى فيه حركات محتاجة تصنيف من المحاسب.
+  Future<double> unclassifiedCashBalance(String companyId) async {
+    try {
+      final dynamic value = await _requireClient.rpc(
+        'gl_unclassified_cash_balance',
+        params: <String, dynamic>{'p_company_id': companyId},
+      );
+      if (value is num) return value.toDouble();
+      return double.tryParse('${value ?? ''}') ?? 0;
+    } catch (error) {
+      _fail(error, 'تعذّر تحميل رصيد الحركات غير المصنفة.');
+    }
+  }
+
   Future<void> retryPosting({
     required String companyId,
     required String sourceType,
