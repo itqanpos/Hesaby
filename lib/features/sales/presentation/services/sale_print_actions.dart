@@ -209,14 +209,12 @@ Receipt buildReceiptFromSale({
   final CompanyContextState contextState = ref.read(companyContextProvider);
   final CompanySettings? settings = ref.read(companySettingsProvider).valueOrNull;
 
-  // Both figures are handed in by the caller from the invoice's own snapshot,
-  // so the printed receipt and the invoice screen cannot disagree and a reprint
-  // never drifts. The arithmetic below is only a fallback for a receipt built
-  // without a snapshot.
-  final double? resolvedNewBalance = newBalance ??
-      (previousBalance == null
-          ? null
-          : previousBalance + sale.total - sale.paidAmount);
+  // Both figures come from the invoice's own snapshot; the receipt never
+  // derives one. A derived figure prints a number the customer cannot check
+  // anywhere else: the invoice screen, the statement and a reprint all read
+  // the snapshot the database froze. When there is no snapshot the receipt
+  // prints the invoice's own totals and no balance at all.
+  final double? resolvedNewBalance = newBalance;
 
   return Receipt(
     saleId: sale.id,
