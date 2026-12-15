@@ -530,15 +530,25 @@ class _PurchaseReturnFormPageState
             const SizedBox(width: 12),
             SizedBox(
               width: 110,
-              child: AppTextField(
-                controller: _controllerFor(item.id),
-                label: 'المرتجع',
-                hint: '0',
-                enabled: !_isSubmitting && !fullyReturned,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onChanged: (String _) => setState(() {}),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4, right: 4),
+                    child: Text('المرتجع', style: theme.textTheme.bodySmall),
+                  ),
+                  AppTextField(
+                    controller: _controllerFor(item.id),
+                    // «0» ظاهر في الخانة الفاضية بدل مربع مبيّنش فيه حاجة.
+                    hint: '0',
+                    enabled: !_isSubmitting && !fullyReturned,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (String _) => setState(() {}),
+                  ),
+                ],
               ),
             ),
           ],

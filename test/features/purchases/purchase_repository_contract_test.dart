@@ -124,6 +124,13 @@ void main() {
         PurchaseFailureType.shiftRequired,
         PurchaseFailureType.paidAmountLocked,
         PurchaseFailureType.paidAmountMismatch,
+        // مرتجع الشراء: أسباب رفض الـRPC الستة.
+        PurchaseFailureType.returnExceedsPurchased,
+        PurchaseFailureType.returnWithoutItems,
+        PurchaseFailureType.invalidRefundMethod,
+        PurchaseFailureType.noMainWarehouse,
+        PurchaseFailureType.noCashAccount,
+        PurchaseFailureType.purchaseItemNotFound,
         PurchaseFailureType.invalidResponse,
         PurchaseFailureType.unknown,
       ];
