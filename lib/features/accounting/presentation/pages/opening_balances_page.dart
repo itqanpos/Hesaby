@@ -6,11 +6,13 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../../domain/entities/opening_balances.dart';
 import '../providers/accounting_providers.dart';
+import 'opening_balances_desktop_layout.dart';
 
 /// الأرصدة الافتتاحية: قيد واحد متوازن في بداية السنة المالية.
 ///
@@ -137,6 +139,65 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
         ref.watch(openingBalancesProvider);
     final int fiscalMonth = ref.watch(fiscalYearStartProvider).valueOrNull ?? 1;
     final DateTime date = _asOf ?? _defaultDate(fiscalMonth);
+
+    // الويندوز: جدول حسابات بأعمدة مدين ودائن، والإجمالي ثابت تحت.
+    if (isDeskLayout(context)) {
+      return AppShell(
+        hideAppBar: true,
+        constrainContentWidth: false,
+        applyHorizontalPadding: false,
+        body: openingAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (Object error, StackTrace _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('$error', textAlign: TextAlign.center),
+            ),
+          ),
+          data: (OpeningBalances? opening) {
+            if (opening != null) {
+              return _PostedView(opening: opening);
+            }
+            final List<GlAccount> accounts = (accountsAsync.valueOrNull ??
+                    const <GlAccount>[])
+                .where((GlAccount a) => a.isPostable && a.isActive)
+                .toList(growable: false);
+            if (accounts.isEmpty) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('مفيش دليل حسابات للشركة دي لسه.',
+                      textAlign: TextAlign.center),
+                ),
+              );
+            }
+            return OpeningBalancesDesktopLayout(
+              accounts: accounts,
+              debitFor: (String code) => _controller(_debit, code),
+              creditFor: (String code) => _controller(_credit, code),
+              debitTotal: _total(_debit),
+              creditTotal: _total(_credit),
+              dateLabel: DateFormat('yyyy-MM-dd').format(date),
+              onPickDate: () async {
+                final DateTime? picked = await showDatePicker(
+                  context: context,
+                  initialDate: date,
+                  firstDate: DateTime(2015),
+                  lastDate: DateTime.now().add(const Duration(days: 1)),
+                );
+                if (picked != null) {
+                  setState(() => _asOf = picked);
+                }
+              },
+              onChanged: () => setState(() {}),
+              onSave: _save,
+              saving: _saving,
+              error: _error,
+            );
+          },
+        ),
+      );
+    }
 
     return AppShell(
       appBar: AppBar(title: const Text('الأرصدة الافتتاحية')),

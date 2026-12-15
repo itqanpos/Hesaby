@@ -7,10 +7,12 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../providers/accounting_providers.dart';
+import 'manual_entry_desktop_layout.dart';
 
 /// قيد يدوي: تاريخ وبيان وسطور مدينة ودائنة، وميتحفظش غير لو متوازن.
 class ManualEntryPage extends ConsumerStatefulWidget {
@@ -131,6 +133,52 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
             const <GlAccount>[])
         .where((GlAccount a) => a.isPostable && a.isActive)
         .toList(growable: false);
+
+    // الويندوز: السطور في جدول بأعمدة، والإجمالي والزرار فوق.
+    if (isDeskLayout(context)) {
+      return AppShell(
+        hideAppBar: true,
+        constrainContentWidth: false,
+        applyHorizontalPadding: false,
+        body: ManualEntryDesktopLayout(
+          accounts: accounts,
+          memoController: _memo,
+          lines: <ManualEntryLineView>[
+            for (final _DraftLine line in _lines)
+              ManualEntryLineView(
+                amount: line.amount,
+                accountCode: line.accountCode,
+                isDebit: line.isDebit,
+              ),
+          ],
+          dateLabel: DateFormat('yyyy-MM-dd').format(_date),
+          onPickDate: () async {
+            final DateTime? picked = await showDatePicker(
+              context: context,
+              initialDate: _date,
+              firstDate: DateTime(2020),
+              lastDate: DateTime.now().add(const Duration(days: 1)),
+            );
+            if (picked != null) {
+              setState(() => _date = picked);
+            }
+          },
+          onChanged: () => setState(() {}),
+          onAddLine: () => setState(() => _lines.add(_DraftLine())),
+          onRemoveLine: (int index) => setState(() => _lines.removeAt(index)),
+          onToggleSide: (int index) =>
+              setState(() => _lines[index].isDebit = !_lines[index].isDebit),
+          onSelectAccount: (int index, String? code) =>
+              setState(() => _lines[index].accountCode = code),
+          debitTotal: _debitTotal,
+          creditTotal: _creditTotal,
+          balanced: _balanced,
+          onSave: _save,
+          saving: _saving,
+          error: _error,
+        ),
+      );
+    }
 
     return AppShell(
       appBar: AppBar(title: const Text('قيد يدوي')),

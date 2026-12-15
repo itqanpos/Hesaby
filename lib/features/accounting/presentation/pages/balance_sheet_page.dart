@@ -6,9 +6,11 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../providers/accounting_providers.dart';
+import 'balance_sheet_desktop_layout.dart';
 
 /// الميزانية في تاريخ: الأصول في مواجهة الخصوم وحقوق الملكية.
 class BalanceSheetPage extends ConsumerStatefulWidget {
@@ -37,6 +39,30 @@ class _BalanceSheetPageState extends ConsumerState<BalanceSheetPage> {
   Widget build(BuildContext context) {
     final AsyncValue<BalanceSheet> sheetAsync =
         ref.watch(balanceSheetProvider(_asOf));
+
+    // الويندوز: الأصول والخصوم في عمودين، والإجماليات فوق.
+    if (isDeskLayout(context)) {
+      return AppShell(
+        hideAppBar: true,
+        constrainContentWidth: false,
+        applyHorizontalPadding: false,
+        body: sheetAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (Object error, StackTrace _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('$error', textAlign: TextAlign.center),
+            ),
+          ),
+          data: (BalanceSheet sheet) => BalanceSheetDesktopLayout(
+            sheet: sheet,
+            asOfLabel: DateFormat('yyyy-MM-dd').format(_asOf),
+            onPickDate: _pickDate,
+            onRefresh: () async => ref.invalidate(balanceSheetProvider(_asOf)),
+          ),
+        ),
+      );
+    }
 
     return AppShell(
       appBar: AppBar(

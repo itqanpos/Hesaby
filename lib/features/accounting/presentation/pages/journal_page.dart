@@ -6,12 +6,16 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/router.dart';
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/role_gate.dart';
+import '../../../companies/domain/entities/company_member.dart';
+import '../../../companies/domain/entities/member_permission.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
-import '../../../companies/domain/entities/member_permission.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/entry_detail_sheet.dart';
@@ -26,14 +30,15 @@ class JournalPage extends ConsumerStatefulWidget {
 
 class _JournalPageState extends ConsumerState<JournalPage> {
   ReportPeriod _period = ReportPeriod.thisMonth();
+  static const int _entriesSectionIndex = 1;
 
   /// القيود كجدول: نفس السطور اللي في الشاشة، للويندوز وللطباعة.
   ReportDocument? _buildDocument(List<JournalEntryRow> entries) {
     if (entries.isEmpty) return null;
     final DateFormat dateFormat = DateFormat('yyyy-MM-dd');
-    double total = 0;
+    Money total = Money.zero;
     for (final JournalEntryRow entry in entries) {
-      total += entry.debitTotal.toDouble();
+      total += entry.debitTotal;
     }
 
     return ReportDocument(
@@ -50,7 +55,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
             ),
             ReportKpi(
               label: 'إجمالي المدين',
-              value: AppFormatters.money(total),
+              value: AppFormatters.money(total.toDouble()),
               emphasized: true,
             ),
             ReportKpi(
@@ -82,7 +87,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
                   glSourceLabel(entry.sourceType),
                   entry.memo ?? glSourceLabel(entry.sourceType),
                   AppFormatters.money(entry.debitTotal.toDouble()),
-                  AppFormatters.money(entry.debitTotal.toDouble()),
+                  AppFormatters.money(entry.creditTotal.toDouble()),
                   entry.status == 'reversed' ? 'معكوس' : 'مرحّل',
                 ],
             ],
@@ -97,6 +102,15 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     final AsyncValue<List<JournalEntryRow>> entriesAsync =
         ref.watch(journalProvider(_period));
 
+    final List<JournalEntryRow>? desktopEntries = entriesAsync.maybeWhen(
+      data: (List<JournalEntryRow> entries) => entries,
+      orElse: () => null,
+    );
+    final CompanyMember? knownMember =
+        ref.watch(currentMemberProvider).asData?.value;
+    void openManualEntry() =>
+        context.pushNamed(AppRouter.accountingManualEntryName);
+
     return ReportPageScaffold(
       title: 'دفتر اليومية',
       period: _period,
@@ -104,20 +118,37 @@ class _JournalPageState extends ConsumerState<JournalPage> {
       isLoading: entriesAsync.isLoading,
       errorMessage: entriesAsync.hasError ? '${entriesAsync.error}' : null,
       onRetry: () => ref.invalidate(journalProvider(_period)),
-      desktopDocument: entriesAsync.maybeWhen(
-        data: (List<JournalEntryRow> entries) => _buildDocument(entries),
-        orElse: () => null,
-      ),
+      desktopDocument:
+          desktopEntries == null ? null : _buildDocument(desktopEntries),
+      desktopActions: <Widget>[
+        // Keep the same permission, but wait for membership before showing
+        // a write action on desktop.
+        if (knownMember != null &&
+            PermissionGate.allows(
+                knownMember, MemberPermission.accountingManage))
+          DesktopBarButton(
+            label: 'قيد يدوي',
+            icon: Icons.add,
+            primary: true,
+            onPressed: openManualEntry,
+          ),
+      ],
+      onDesktopTableRowTap: desktopEntries == null
+          ? null
+          : (int sectionIndex, int rowIndex) {
+              if (sectionIndex != _entriesSectionIndex) return;
+              showEntryDetailSheet(context, desktopEntries[rowIndex]);
+            },
       // القيد اليدوي كتابة في اليومية: بيظهر لصاحب accounting.manage بس.
       trailing: memberCan(ref, MemberPermission.accountingManage)
           ? IconButton(
               tooltip: 'قيد يدوي',
-              onPressed: () =>
-                  context.pushNamed(AppRouter.accountingManualEntryName),
+              onPressed: openManualEntry,
               icon: const Icon(Icons.add),
             )
           : null,
-      body: _JournalList(entries: entriesAsync.valueOrNull ?? const <JournalEntryRow>[]),
+      body: _JournalList(
+          entries: entriesAsync.valueOrNull ?? const <JournalEntryRow>[]),
     );
   }
 }

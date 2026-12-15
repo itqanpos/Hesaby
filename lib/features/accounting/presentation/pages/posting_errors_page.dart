@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../../domain/entities/posting_error.dart';
 import '../providers/accounting_providers.dart';
+import 'posting_errors_desktop_layout.dart';
 
 /// مستندات اتحفظت من غير قيد. البيع أو المرتجع بيكمل عادي (من 073)، والسطر
 /// هنا هو الإشارة الوحيدة إن الحسابات ناقصاها.
@@ -22,6 +24,29 @@ class PostingErrorsPage extends ConsumerWidget {
     // يتوازن. الرصيد المفروض يفضل صفر؛ لو مش صفر بيبان هنا لحد ما يتصنّف.
     final double unclassified =
         ref.watch(unclassifiedCashBalanceProvider).valueOrNull ?? 0;
+
+    // الويندوز: جدول كثيف ولوحة تفاصيل — نفس بيانات الشاشة.
+    if (isDeskLayout(context)) {
+      return AppShell(
+        hideAppBar: true,
+        constrainContentWidth: false,
+        applyHorizontalPadding: false,
+        body: errorsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (Object error, StackTrace _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('$error', textAlign: TextAlign.center),
+            ),
+          ),
+          data: (List<PostingError> errors) => PostingErrorsDesktopLayout(
+            errors: errors,
+            onRetry: (PostingError error) => _retry(context, ref, error),
+            onRefresh: () async => ref.invalidate(postingErrorsProvider),
+          ),
+        ),
+      );
+    }
 
     return AppShell(
       appBar: AppBar(

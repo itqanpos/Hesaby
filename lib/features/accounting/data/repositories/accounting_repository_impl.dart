@@ -48,10 +48,13 @@ class AccountingRepositoryImpl implements AccountingRepository {
     return entries.map((JournalEntryRow entry) {
       final List<JournalEntryLine> entryLines =
           lines[entry.id] ?? const <JournalEntryLine>[];
-      return entry.withTotal(entryLines.fold(
-        Money.zero,
-        (Money sum, JournalEntryLine line) => sum + line.debit,
-      ));
+      Money debit = Money.zero;
+      Money credit = Money.zero;
+      for (final JournalEntryLine line in entryLines) {
+        debit += line.debit;
+        credit += line.credit;
+      }
+      return entry.withTotals(debit: debit, credit: credit);
     }).toList(growable: false);
   }
 
