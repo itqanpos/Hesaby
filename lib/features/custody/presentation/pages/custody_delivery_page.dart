@@ -17,6 +17,9 @@ abstract final class _D {
   static const Color primary = Color(0xFF0B6B5C);
   static const Color bg = Color(0xFFF6F7F9);
   static const Color border = Color(0xFFE3E6EC);
+
+  /// خلفية السطر المحدد في جدول التسليم.
+  static const Color pickedBg = Color(0xFFF1F7F4);
   static const Color text = Color(0xFF1A1D23);
   static const Color textSecondary = Color(0xFF6B7280);
 }
@@ -55,6 +58,9 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
 
   String _query = '';
   bool _submitting = false;
+
+  /// فلتر الجدول: كل الأصناف، أو اللي اتحدد بس.
+  bool _onlyPicked = false;
 
   bool get _isAssign => widget.direction == 'assign';
 
@@ -122,9 +128,15 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
   }
 
   List<WarehouseStockItem> _visible(List<WarehouseStockItem> all) {
+    final List<WarehouseStockItem> scoped = _onlyPicked
+        ? all
+            .where((WarehouseStockItem item) =>
+                (_quantities[item.productId] ?? 0) > 0)
+            .toList()
+        : all;
     final String q = _query.trim().toLowerCase();
-    if (q.isEmpty) return all;
-    return all.where((WarehouseStockItem item) {
+    if (q.isEmpty) return scoped;
+    return scoped.where((WarehouseStockItem item) {
       return item.productName.toLowerCase().contains(q) ||
           (item.sku ?? '').toLowerCase().contains(q);
     }).toList();
@@ -253,7 +265,80 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
+        // فلتر سريع + رأس أعمدة: الشاشة بقت جدول مش فورم.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: <Widget>[
+              _DeliveryFilterChip(
+                label: 'كل الأصناف',
+                selected: !_onlyPicked,
+                onTap: () => setState(() => _onlyPicked = false),
+              ),
+              const SizedBox(width: 8),
+              _DeliveryFilterChip(
+                label: _lines == 0 ? 'المحددة' : 'المحددة $_lines',
+                selected: _onlyPicked,
+                onTap: () => setState(() => _onlyPicked = true),
+              ),
+            ],
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(14, 10, 14, 6),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'الصنف',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: _D.textSecondary,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 64,
+                child: Text(
+                  'الوحدة',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: _D.textSecondary,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 64,
+                child: Text(
+                  'المتاح',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: _D.textSecondary,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 96,
+                child: Text(
+                  'كمية التسليم',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: _D.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 2),
         Expanded(
           child: visible.isEmpty
               ? const Center(
@@ -263,9 +348,10 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                   ),
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+                  padding: EdgeInsets.zero,
                   itemCount: visible.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) =>
+                      const Divider(height: 1, color: _D.border),
                   itemBuilder: (BuildContext _, int i) => _DeliveryRow(
                     item: visible[i],
                     quantity: _quantities[visible[i].productId] ?? 0,
@@ -315,8 +401,13 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                           style: const TextStyle(fontSize: 12.5),
                         ),
                       ),
+                      // الكمية بالوحدة جنبها: «2 قطعة» أوضح من رقم لوحده
+                      // قبل تأكيد التسليم.
                       Text(
-                        _fmt(_quantities[item.productId] ?? 0),
+                        <String>[
+                          _fmt(_quantities[item.productId] ?? 0),
+                          if ((item.unitName ?? '').isNotEmpty) item.unitName!,
+                        ].join(' '),
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
@@ -382,6 +473,43 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
   }
 }
 
+/// فلتر صغير فوق جدول التسليم (كل الأصناف / المحددة).
+class _DeliveryFilterChip extends StatelessWidget {
+  const _DeliveryFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? _D.primary.withAlpha(18) : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: selected ? _D.primary : _D.border),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: selected ? _D.primary : _D.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DeliveryRow extends StatelessWidget {
   const _DeliveryRow({
     required this.item,
@@ -397,22 +525,14 @@ class _DeliveryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool picked = quantity > 0;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: picked ? _D.primary : _D.border,
-          width: picked ? 1.4 : 1,
-        ),
-      ),
+      color: picked ? _D.pickedBg : Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
         children: <Widget>[
-          SizedBox(
-            width: 108,
+          Expanded(
             child: Text(
               item.productName,
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 13,
@@ -421,21 +541,29 @@ class _DeliveryRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
+          SizedBox(
+            width: 64,
             child: Text(
               item.unitName ?? '—',
               style: const TextStyle(fontSize: 11.5, color: _D.textSecondary),
             ),
           ),
-          Text(
-            'المتاح ${_fmt(item.quantityOnHand)}',
-            style: const TextStyle(fontSize: 11.5, color: _D.textSecondary),
+          SizedBox(
+            width: 64,
+            child: Text(
+              _fmt(item.quantityOnHand),
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontSize: 11.5, color: _D.textSecondary),
+            ),
           ),
-          const SizedBox(width: 10),
-          QuantityField(
-            value: quantity,
-            onChanged: onQuantityChanged,
+          SizedBox(
+            width: 96,
+            child: Center(
+              child: QuantityField(
+                value: quantity,
+                onChanged: onQuantityChanged,
+              ),
+            ),
           ),
         ],
       ),
