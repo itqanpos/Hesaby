@@ -85,6 +85,19 @@ class CashAccountsNotifier extends AsyncNotifier<List<CashAccount>> {
     return created;
   }
 }
+/// أرصدة الخزائن (`treasuries`) — خزنة الفرع وعهد المندوبين.
+///
+/// الشاشة كانت بتعرض «حسابات» نقدية بدل الخزائن، فعهدة المندوب مكانت
+/// موجودة أصلًا. الرصيد هنا محسوب من حركات حساب كل خزنة (وارد − منصرف).
+final FutureProvider<List<TreasuryBalance>> treasuryBalancesProvider =
+    FutureProvider<List<TreasuryBalance>>((Ref ref) async {
+  final String? companyId = ref.watch(
+    companyContextProvider.select((s) => s.currentCompany?.id),
+  );
+  if (companyId == null) return const <TreasuryBalance>[];
+  return ref.read(cashRepositoryProvider).getTreasuryBalances(companyId);
+});
+
 final cashAccountsProvider = AsyncNotifierProvider<CashAccountsNotifier, List<CashAccount>>(CashAccountsNotifier.new);
 
 class CashCategoriesNotifier extends AsyncNotifier<List<CashCategory>> {

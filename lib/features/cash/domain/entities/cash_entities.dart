@@ -134,6 +134,44 @@ class CashOverview extends Equatable {
   List<Object?> get props => <Object?>[balances, totalBalance];
 }
 
+/// خزنة الشركة كما هي في جدول `treasuries`.
+///
+/// «حسابات الخزنة» في الشاشة كانت بتعرض `cash_accounts` (حسابات نقدية/بنك)،
+/// والشركة عندها خزائن فعليًا: خزنة الفرع + عهدة المندوب. العهدة كانت مش
+/// ظاهرة خالص لأنها مش cash account بحت في القايمة.
+@immutable
+class TreasuryBalance extends Equatable {
+  const TreasuryBalance({
+    required this.treasuryId,
+    required this.name,
+    required this.kind,
+    required this.cashAccountId,
+    required this.balance,
+    this.salesRepName,
+  });
+
+  final String? treasuryId;
+  final String name;
+
+  /// `main` أو `rep_custody`. لو الخزنة مش موجودة (حساب نقدي من غير خزنة)
+  /// بنحط `account` عشان الرقم ما يختفيش من الإجمالي.
+  final String kind;
+  final String? cashAccountId;
+
+  /// الرصيد = مجموع الحركات (وارد − منصرف) لكل حركة على حساب الخزنة،
+  /// والرصيد الافتتاحي داخل فيها لأنه حركة `source_type='opening'`.
+  final double balance;
+
+  /// اسم المندوب لو الخزنة عهدة مندوب.
+  final String? salesRepName;
+
+  bool get isRepCustody => kind == 'rep_custody';
+
+  @override
+  List<Object?> get props =>
+      <Object?>[treasuryId, name, kind, cashAccountId, balance, salesRepName];
+}
+
 @immutable
 class SalePaymentDraft extends Equatable {
   const SalePaymentDraft({required this.amount, required this.method});

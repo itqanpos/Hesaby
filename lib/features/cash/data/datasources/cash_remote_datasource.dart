@@ -93,6 +93,42 @@ class CashRemoteDataSource {
     return const <Map<String, dynamic>>[];
   }
 
+  /// خزائن الشركة (`treasuries`): خزنة رئيسية أو عهدة مندوب.
+  ///
+  /// `select('*')` مقصود: الجدول مش في ميجريشنز الريبو، فبنقرا اللي موجود
+  /// فعلاً بدل ما نفترض أسماء أعمدة.
+  Future<List<Map<String, dynamic>>> fetchTreasuries(String companyId) async {
+    final client = _requireClient();
+    final dynamic rows = await client
+        .from('treasuries')
+        .select('*')
+        .eq('company_id', companyId)
+        .order('name');
+    if (rows is List) {
+      return rows
+          .whereType<Map<Object?, Object?>>()
+          .map((Map<Object?, Object?> m) => Map<String, dynamic>.from(m))
+          .toList(growable: false);
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
+  /// أسماء مندوبي الشركة، عشان خزنة العهدة تبان باسم صاحبها.
+  Future<List<Map<String, dynamic>>> fetchSalesReps(String companyId) async {
+    final client = _requireClient();
+    final dynamic rows = await client
+        .from('sales_reps')
+        .select('*')
+        .eq('company_id', companyId);
+    if (rows is List) {
+      return rows
+          .whereType<Map<Object?, Object?>>()
+          .map((Map<Object?, Object?> m) => Map<String, dynamic>.from(m))
+          .toList(growable: false);
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
   Future<Map<String, dynamic>> insertTransaction({
     required String companyId,
     required String accountId,
