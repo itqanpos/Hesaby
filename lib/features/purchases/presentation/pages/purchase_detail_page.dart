@@ -218,6 +218,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                 supplierName: supplierName,
                 remaining: remaining,
               ),
+              onReturn: () => _openReturn(context, purchase),
             );
           }
 

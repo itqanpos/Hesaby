@@ -406,6 +406,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       onEdit: (Purchase purchase) => _openEdit(context, purchase),
       onConfirm: (Purchase purchase) => _confirmPurchase(context, purchase),
       onCancel: (Purchase purchase) => _confirmCancel(context, purchase),
+      onReturn: (Purchase purchase) => _openReturn(context, purchase),
     );
   }
 

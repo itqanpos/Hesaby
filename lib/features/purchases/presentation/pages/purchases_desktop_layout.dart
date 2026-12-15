@@ -23,6 +23,7 @@ class PurchasesDesktopLayout extends StatefulWidget {
     required this.onEdit,
     required this.onConfirm,
     required this.onCancel,
+    required this.onReturn,
     required this.onNew,
   });
 
@@ -42,6 +43,10 @@ class PurchasesDesktopLayout extends StatefulWidget {
   final ValueChanged<Purchase> onEdit;
   final ValueChanged<Purchase> onConfirm;
   final ValueChanged<Purchase> onCancel;
+
+  /// تسجيل مرتجع شراء على الفاتورة المؤكدة.
+  final ValueChanged<Purchase> onReturn;
+
   final VoidCallback onNew;
 
   @override
@@ -203,8 +208,9 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
         ),
         DesktopDataColumn<Purchase>(
           label: 'الحالة',
-          // 74 كانت بتقصّ شارة «معتمدة» بفرق بكسلين مع خط Cairo.
-          width: 82,
+          // 74 كانت بتقصّ شارة «معتمدة» بفرق بكسلين، فكان بيظهر شريط
+          // overflow أصفر على صف الفاتورة.
+          width: 90,
           cell: (BuildContext context, Purchase p) => _statusBadge(p.status),
         ),
       ];
@@ -432,6 +438,12 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
             icon: Icons.check_circle_outline,
             tooltip: 'اعتماد الفاتورة',
             onPressed: () => widget.onConfirm(purchase),
+          ),
+        if (purchase.isConfirmed)
+          DeskIconAction(
+            icon: Icons.keyboard_return_outlined,
+            tooltip: 'تسجيل مرتجع شراء',
+            onPressed: () => widget.onReturn(purchase),
           ),
         if (purchase.canTransition)
           DeskIconAction(

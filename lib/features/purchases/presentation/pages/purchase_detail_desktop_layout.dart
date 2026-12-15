@@ -31,6 +31,7 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
     required this.onConfirm,
     required this.onCancel,
     required this.onAddPayment,
+    this.onReturn,
   });
 
   final Purchase purchase;
@@ -48,6 +49,10 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
   final VoidCallback onAddPayment;
+
+  /// تسجيل مرتجع شراء على الفاتورة. بيظهر للفواتير المؤكدة بس — والودجت
+  /// كان موجود في الشاشة الموبايل ومش موصول بالديسكتوب خالص.
+  final VoidCallback? onReturn;
 
   static DeskBadge _statusBadge(String status) => switch (status) {
         PurchaseStatus.draft => const DeskBadge(
@@ -107,6 +112,13 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
                   tooltip: 'تعديل',
                   label: 'تعديل',
                   onPressed: isBusy ? null : onEdit,
+                ),
+              if (purchase.isConfirmed && onReturn != null)
+                DeskIconAction(
+                  icon: Icons.keyboard_return_outlined,
+                  tooltip: 'تسجيل مرتجع شراء',
+                  label: 'مرتجع شراء',
+                  onPressed: isBusy ? null : onReturn,
                 ),
               if (purchase.canTransition)
                 DeskIconAction(
