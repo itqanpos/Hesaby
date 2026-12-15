@@ -23,7 +23,7 @@ class PurchasesDesktopLayout extends StatefulWidget {
     required this.onEdit,
     required this.onConfirm,
     required this.onCancel,
-    required this.onReturn,
+    this.onReturn,
     required this.onNew,
   });
 
@@ -45,7 +45,10 @@ class PurchasesDesktopLayout extends StatefulWidget {
   final ValueChanged<Purchase> onCancel;
 
   /// تسجيل مرتجع شراء على الفاتورة المؤكدة.
-  final ValueChanged<Purchase> onReturn;
+  ///
+  /// اختياري: الإجراء بيظهر بس لما الشاشة اللي بتبني الجدول توصلها. كده أي
+  /// استخدام للجدول من غير مرتجع (اختبار، ريندر، شاشة تانية) ما بيكسرش.
+  final ValueChanged<Purchase>? onReturn;
 
   final VoidCallback onNew;
 
@@ -439,11 +442,11 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
             tooltip: 'اعتماد الفاتورة',
             onPressed: () => widget.onConfirm(purchase),
           ),
-        if (purchase.isConfirmed)
+        if (purchase.isConfirmed && widget.onReturn != null)
           DeskIconAction(
             icon: Icons.keyboard_return_outlined,
             tooltip: 'تسجيل مرتجع شراء',
-            onPressed: () => widget.onReturn(purchase),
+            onPressed: () => widget.onReturn!(purchase),
           ),
         if (purchase.canTransition)
           DeskIconAction(
