@@ -25,6 +25,12 @@ abstract interface class CashRepository {
   Future<List<CashAccount>> listAccounts(String companyId);
   Future<List<CashCategory>> listCategories(String companyId);
   Future<CashOverview> getOverview(String companyId);
+
+  /// أرصدة الخزائن (`treasuries`) بما فيها عهد المندوبين.
+  ///
+  /// الرصيد = مجموع حركات حساب الخزنة (وارد − منصرف) من أول يوم، والرصيد
+  /// الافتتاحي داخل فيه لأنه حركة `source_type='opening'`.
+  Future<List<TreasuryBalance>> getTreasuryBalances(String companyId);
   Future<List<CashTransaction>> listTransactions({
     required String companyId,
     String? accountId,

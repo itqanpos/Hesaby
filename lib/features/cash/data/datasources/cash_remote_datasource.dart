@@ -93,6 +93,42 @@ class CashRemoteDataSource {
     return const <Map<String, dynamic>>[];
   }
 
+  /// خزائن الشركة (`treasuries`): خزنة رئيسية أو عهدة مندوب.
+  ///
+  /// `select('*')` مقصود: الجدول مش في ميجريشنز الريبو، فبنقرا اللي موجود
+  /// فعلاً بدل ما نفترض أسماء أعمدة.
+  Future<List<Map<String, dynamic>>> fetchTreasuries(String companyId) async {
+    final client = _requireClient();
+    final dynamic rows = await client
+        .from('treasuries')
+        .select('*')
+        .eq('company_id', companyId)
+        .order('name');
+    if (rows is List) {
+      return rows
+          .whereType<Map<Object?, Object?>>()
+          .map((Map<Object?, Object?> m) => Map<String, dynamic>.from(m))
+          .toList(growable: false);
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
+  /// أسماء مندوبي الشركة، عشان خزنة العهدة تبان باسم صاحبها.
+  Future<List<Map<String, dynamic>>> fetchSalesReps(String companyId) async {
+    final client = _requireClient();
+    final dynamic rows = await client
+        .from('sales_reps')
+        .select('*')
+        .eq('company_id', companyId);
+    if (rows is List) {
+      return rows
+          .whereType<Map<Object?, Object?>>()
+          .map((Map<Object?, Object?> m) => Map<String, dynamic>.from(m))
+          .toList(growable: false);
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
   Future<Map<String, dynamic>> insertTransaction({
     required String companyId,
     required String accountId,
@@ -136,7 +172,10 @@ class CashRemoteDataSource {
     while (true) {
       final List<Map<String, dynamic>> page = await client
           .from('cash_transactions')
-          .select('account_id, direction, amount')
+          // `treasury_id` مقصود: عهد المندوبين بتتحرك على خزنة من غير
+          // `cash_account_id`، فلو ما قريناش العمود ده رصيد العهدة يفضل صفر
+          // وهي ظاهرة في القايمة كسطر فاضي.
+          .select('account_id, treasury_id, direction, amount')
           .eq('company_id', companyId)
           .order('id')
           .range(offset, offset + pageSize - 1);

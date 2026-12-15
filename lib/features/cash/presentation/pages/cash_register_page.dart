@@ -127,10 +127,14 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
           final overview = overviewAsync.valueOrNull ?? const CashOverview.empty();
           final tx = txAsync.valueOrNull ?? const <CashTransaction>[];
           final activeShift = shiftAsync.valueOrNull;
+          final treasuries =
+              ref.watch(treasuryBalancesProvider).valueOrNull ??
+                  const <TreasuryBalance>[];
 
           if (context.isDesktopOrWider) {
             return _DesktopCashRegister(
               overview: overview,
+              treasuries: treasuries,
               transactions: tx,
               shift: activeShift,
               money: _money,
@@ -153,12 +157,18 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
                 else
                   _ActiveShiftCard(shift: activeShift, onClose: () => _closeShift(activeShift)),
                 const SizedBox(height: 12),
-                _TotalBalanceCard(total: overview.totalBalance, money: _money),
+                _TotalBalanceCard(
+                  total: treasuries.fold<double>(
+                    0,
+                    (double sum, TreasuryBalance t) => sum + t.balance,
+                  ),
+                  money: _money,
+                ),
                 const SizedBox(height: 12),
-                if (overview.balances.isEmpty)
-                  const AppEmptyView(icon: Icons.account_balance_wallet_outlined, title: 'لا توجد حسابات', message: 'لم يتم إعداد حسابات الخزنة بعد.')
+                if (treasuries.isEmpty)
+                  const AppEmptyView(icon: Icons.account_balance_wallet_outlined, title: 'لا توجد خزائن', message: 'لم يتم إعداد خزائن بعد.')
                 else
-                  _AccountsGrid(balances: overview.balances, money: _money),
+                  _TreasuriesGrid(treasuries: treasuries, money: _money),
                 const SizedBox(height: 20),
                 _QuickActions(
                   enabled: ref.watch(activeShiftProvider).valueOrNull != null,
@@ -276,57 +286,74 @@ class _TotalBalanceCard extends StatelessWidget {
   }
 }
 
-class _AccountsGrid extends StatelessWidget {
-  const _AccountsGrid({required this.balances, required this.money});
-  final List<CashAccountBalance> balances;
+class _TreasuriesGrid extends StatelessWidget {
+  const _TreasuriesGrid({required this.treasuries, required this.money});
+  final List<TreasuryBalance> treasuries;
   final NumberFormat money;
-  @override
-  Widget build(BuildContext context) {
-    return Row(children: [
-      for (int i = 0; i < balances.length; i++) ...[
-        Expanded(child: _AccountCard(balance: balances[i], money: money)),
-        if (i < balances.length - 1) const SizedBox(width: 8),
-      ]
-    ]);
-  }
-}
 
-class _AccountCard extends StatelessWidget {
-  const _AccountCard({required this.balance, required this.money});
-  final CashAccountBalance balance;
-  final NumberFormat money;
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final icon = switch (balance.account.type) {
-      CashAccountType.cash => Icons.payments_outlined,
-      CashAccountType.card => Icons.credit_card,
-      CashAccountType.bank => Icons.account_balance_outlined,
-      CashAccountType.instapay => Icons.phone_iphone,
-      CashAccountType.other => Icons.account_balance_wallet_outlined,
-    };
-    final accent = switch (balance.account.type) {
-      CashAccountType.cash => const Color(0xFF0F7B6C),
-      CashAccountType.card => const Color(0xFF0288D1),
-      CashAccountType.bank => const Color(0xFF6A1B9A),
-      CashAccountType.instapay => const Color(0xFFEF6C00),
-      CashAccountType.other => scheme.primary,
-    };
-    return DecoratedBox(
-      decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: scheme.outlineVariant)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Container(width: 32, height: 32, decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)), child: Icon(icon, size: 18, color: accent)),
-            const SizedBox(width: 8),
-            Expanded(child: Text(balance.account.name, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
-          ]),
-          const SizedBox(height: 10),
-          Text(money.format(balance.balance), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: balance.balance < 0 ? scheme.error : accent), maxLines: 1, overflow: TextOverflow.ellipsis),
-        ]),
-      ),
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Column(
+      children: <Widget>[
+        for (final TreasuryBalance treasury in treasuries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      treasury.isRepCustody
+                          ? Icons.badge_outlined
+                          : Icons.account_balance_wallet_outlined,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            treasury.name,
+                            style: theme.textTheme.labelLarge
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (treasury.isRepCustody)
+                            Text(
+                              treasury.salesRepName ?? 'عهدة مندوب',
+                              style: theme.textTheme.labelSmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      money.format(treasury.balance),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: treasury.balance < 0 ? scheme.error : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -447,6 +474,7 @@ class _TransactionTile extends StatelessWidget {
 class _DesktopCashRegister extends StatefulWidget {
   const _DesktopCashRegister({
     required this.overview,
+    required this.treasuries,
     required this.transactions,
     required this.shift,
     required this.money,
@@ -458,6 +486,10 @@ class _DesktopCashRegister extends StatefulWidget {
   });
 
   final CashOverview overview;
+
+  /// أرصدة الخزائن (خزنة الفرع + عهد المندوبين).
+  final List<TreasuryBalance> treasuries;
+
   final List<CashTransaction> transactions;
   final Shift? shift;
   final NumberFormat money;
@@ -501,6 +533,10 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
     final DateTime now = DateTime.now();
     double inToday = 0;
     double outToday = 0;
+    double treasuryTotal = 0;
+    for (final TreasuryBalance treasury in widget.treasuries) {
+      treasuryTotal += treasury.balance;
+    }
     for (final CashTransaction tx in widget.transactions) {
       final DateTime at = tx.transactionDate.toLocal();
       if (at.year != now.year || at.month != now.month || at.day != now.day) {
@@ -599,15 +635,17 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
               ),
               DesktopKpiStrip(
                 items: <DesktopKpi>[
+                  // «رصيد الخزنة» = مجموع أرصدة الخزائن (افتتاحي + وارد −
+                  // منصرف لكل خزنة على حدة)، مش صافي حركة الفترة.
                   DesktopKpi(
-                    'إجمالي الخزنة',
-                    widget.money.format(widget.overview.totalBalance),
+                    'رصيد الخزنة',
+                    widget.money.format(treasuryTotal),
                     tone: DesktopKpiTone.primary,
                     emphasized: true,
                   ),
                   DesktopKpi(
-                    'حسابات',
-                    '${widget.overview.balances.length}',
+                    'خزائن',
+                    '${widget.treasuries.length}',
                   ),
                   DesktopKpi(
                     'وارد اليوم',
@@ -698,7 +736,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             Text(
-                              'حسابات الخزنة',
+                              'الخزائن',
                               style: theme.textTheme.labelMedium?.copyWith(
                                 fontWeight: FontWeight.w800,
                               ),
@@ -706,23 +744,34 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                             const SizedBox(height: 6),
                             DesktopTable(
                               columns: const <DesktopTableColumn>[
-                                DesktopTableColumn(label: 'الحساب', flex: 3),
+                                DesktopTableColumn(label: 'الخزنة', flex: 3),
+                                DesktopTableColumn(
+                                  label: 'النوع',
+                                  flex: 2,
+                                ),
+                                // الرصيد محتاج عرض أكبر: «44,689.95 ج.م» كان
+                                // بيتقص في عمود ضيّق.
                                 DesktopTableColumn(
                                   label: 'الرصيد',
-                                  flex: 2,
+                                  flex: 3,
                                   align: TextAlign.end,
                                 ),
                               ],
                               rows: <List<String>>[
-                                for (final CashAccountBalance balance
-                                    in widget.overview.balances)
+                                for (final TreasuryBalance treasury
+                                    in widget.treasuries)
                                   <String>[
-                                    balance.account.name,
-                                    widget.money.format(balance.balance),
+                                    treasury.name,
+                                    treasury.isRepCustody
+                                        ? (treasury.salesRepName ?? 'عهدة مندوب')
+                                        : treasury.kind == 'account'
+                                            ? 'حساب'
+                                            : 'خزنة رئيسية',
+                                    widget.money.format(treasury.balance),
                                   ],
                               ],
                               rowHeight: 28,
-                              emptyMessage: 'لم يتم إعداد حسابات الخزنة بعد.',
+                              emptyMessage: 'لم يتم إعداد خزائن بعد.',
                             ),
                             const SizedBox(height: 14),
                             Text(
