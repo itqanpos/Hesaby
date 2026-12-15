@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -26,19 +27,46 @@ class NotificationsPage extends ConsumerWidget {
     final AsyncValue<List<CompanyNotification>> notificationsAsync =
         ref.watch(notificationsProvider);
 
+    final bool desk = isDeskLayout(context);
     return AppShell(
-      appBar: AppBar(
-        title: const Text('الإشعارات'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تعليم الكل كمقروء',
-            icon: const Icon(Icons.done_all),
-            onPressed: () => _markAllRead(context, ref),
-          ),
-        ],
-      ),
+      appBar: desk
+          ? null
+          : AppBar(
+              title: const Text('الإشعارات'),
+              actions: <Widget>[
+                IconButton(
+                  tooltip: 'تعليم الكل كمقروء',
+                  icon: const Icon(Icons.done_all),
+                  onPressed: () => _markAllRead(context, ref),
+                ),
+              ],
+            ),
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
       body: Column(
         children: <Widget>[
+          if (desk)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              child: Row(
+                children: <Widget>[
+                  Text(
+                    'الإشعارات',
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () => _markAllRead(context, ref),
+                    icon: const Icon(Icons.done_all, size: 18),
+                    label: const Text('تعليم الكل كمقروء'),
+                  ),
+                ],
+              ),
+            ),
           const PushEnableCard(app: 'hesaby'),
           Expanded(
             child: PullToRefresh(
@@ -62,7 +90,7 @@ class NotificationsPage extends ConsumerWidget {
                           'وقرب انتهاء الاشتراك.',
                     );
                   }
-                  return ListView.separated(
+                  final Widget list = ListView.separated(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     itemCount: notifications.length,
                     separatorBuilder: (BuildContext _, int __) =>
@@ -75,6 +103,15 @@ class NotificationsPage extends ConsumerWidget {
                           ? () => _downloadUpdate(
                                 context, ref, notifications[index])
                           : null,
+                    ),
+                  );
+                  // الويندوز: عمود واحد بعرض مقروء في وسط الشاشة بدل ما
+                  // السطور تتمدد على 1400 بكسل.
+                  if (!desk) return list;
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 980),
+                      child: list,
                     ),
                   );
                 },
