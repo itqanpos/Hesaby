@@ -2,6 +2,7 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../domain/entities/purchase_return.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../models/purchase_item_model.dart';
 import '../models/purchase_model.dart';
@@ -440,6 +441,102 @@ class PurchaseRemoteDataSource {
         .single();
 
     return PurchaseModel.fromMap(row);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Purchase returns (مرتجع شراء)
+  // ---------------------------------------------------------------------------
+
+  /// مرتجعات الشراء المسجّلة على فاتورة معيّنة، أو كل مرتجعات الشركة.
+  Future<List<Map<String, dynamic>>> listPurchaseReturns(
+    String companyId, {
+    String? purchaseId,
+  }) async {
+    final SupabaseClient client = _requireClient();
+
+    var query =
+        client.from('purchase_returns').select().eq('company_id', companyId);
+
+    if (purchaseId != null && purchaseId.isNotEmpty) {
+      query = query.eq('purchase_id', purchaseId);
+    }
+
+    final List<Map<String, dynamic>> rows = await query
+        .order('return_date', ascending: false)
+        .order('created_at', ascending: false);
+
+    return rows;
+  }
+
+  /// الكمية المرتجعة فعليًا لكل بند فاتورة، مفتاحها `purchase_item_id`.
+  ///
+  /// المرتجعات الملغية مش بتتحسب: كميتها رجعت للمخزن والمورد من جديد.
+  Future<Map<String, double>> returnedQuantities(String purchaseId) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> rows = await client
+        .from('purchase_return_items')
+        .select(
+          'purchase_item_id, quantity, '
+          'purchase_returns!inner(purchase_id, status)',
+        )
+        .eq('purchase_returns.purchase_id', purchaseId)
+        .eq('purchase_returns.status', 'confirmed');
+
+    final Map<String, double> quantities = <String, double>{};
+    for (final Map<String, dynamic> row in rows) {
+      final Object? id = row['purchase_item_id'];
+      if (id is! String || id.isEmpty) {
+        continue;
+      }
+      final Object? raw = row['quantity'];
+      final double quantity =
+          raw is num ? raw.toDouble() : double.tryParse('$raw') ?? 0;
+      quantities[id] = (quantities[id] ?? 0) + quantity;
+    }
+    return quantities;
+  }
+
+  /// يسجّل مرتجع شراء كامل عبر `create_purchase_return` ويرجّع رقمه.
+  ///
+  /// الدالة نفسها بتعمل الهيدر والبنود وحركة المخزون السالبة، وحركة الكاش
+  /// لو الاسترداد نقدي/بطاقة. أي رفض منها بيوصل كـ`PurchaseException`.
+  Future<String> createPurchaseReturn({
+    required String companyId,
+    required String branchId,
+    required String supplierId,
+    required String purchaseId,
+    required DateTime returnDate,
+    required List<PurchaseReturnDraft> items,
+    required String refundMethod,
+    String? notes,
+  }) async {
+    final SupabaseClient client = _requireClient();
+
+    final dynamic id = await client.rpc(
+      'create_purchase_return',
+      params: <String, dynamic>{
+        'p_company_id': companyId,
+        'p_branch_id': branchId,
+        'p_supplier_id': supplierId,
+        'p_purchase_id': purchaseId,
+        'p_return_date': _formatDate(returnDate),
+        'p_items': <Map<String, dynamic>>[
+          for (final PurchaseReturnDraft item in items) item.toJson(),
+        ],
+        'p_refund_method': refundMethod,
+        if (notes != null && notes.trim().isNotEmpty) 'p_notes': notes.trim(),
+      },
+    );
+
+    final String? returnId = id is String ? id : null;
+    if (returnId == null || returnId.isEmpty) {
+      throw const PurchaseException(
+        type: PurchaseFailureType.invalidResponse,
+        cause: 'create_purchase_return returned no id.',
+      );
+    }
+    return returnId;
   }
 
   static Future<String> _resolveInvoiceNumber(

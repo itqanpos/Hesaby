@@ -96,6 +96,18 @@ String purchaseFailureMessage(PurchaseFailureType type) => switch (type) {
         'المبلغ المدفوع مقفول بعد تأكيد الفاتورة. سجّل دفعة مورد بدل ما تعدّل المبلغ.',
       PurchaseFailureType.paidAmountMismatch =>
         'الفاتورة عليها دفعة مورد مسجلة، والمبلغ المدفوع لازم يطابقها قبل التأكيد.',
+      PurchaseFailureType.returnExceedsPurchased =>
+        'الكمية المطلوب ترجيعها أكبر من المتبقي من الفاتورة بعد المرتجعات السابقة.',
+      PurchaseFailureType.returnWithoutItems =>
+        'حدّد كمية في بند واحد على الأقل قبل تسجيل المرتجع.',
+      PurchaseFailureType.invalidRefundMethod =>
+        'طريقة الاسترداد غير معروفة. اختر «خصم من مستحق المورد» أو استرداد نقدي/بطاقة.',
+      PurchaseFailureType.noMainWarehouse =>
+        'الفرع مالوش مخزن رئيسي، فمش ممكن ترجيع الكميات. راجع إعدادات المخازن.',
+      PurchaseFailureType.noCashAccount =>
+        'مفيش حساب كاش أو بطاقة افتراضي للشركة، فمش ممكن تسجيل الاسترداد. اضبط الحساب من الخزنة.',
+      PurchaseFailureType.purchaseItemNotFound =>
+        'بند الفاتورة المطلوب ترجيعه مش موجود. أعد تحميل الفاتورة وحاول تاني.',
       PurchaseFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفاتورة. يرجى المحاولة لاحقًا.',
       PurchaseFailureType.unknown =>

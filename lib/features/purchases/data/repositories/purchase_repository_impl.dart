@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
+import '../../domain/entities/purchase_return.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../datasources/purchase_remote_datasource.dart';
 import '../models/purchase_item_model.dart';
@@ -231,6 +232,153 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
   }
 
   // ---------------------------------------------------------------------------
+  // Purchase returns (مرتجع شراء)
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<PurchaseReturn>> listPurchaseReturns({
+    required String companyId,
+    String? purchaseId,
+  }) async {
+    try {
+      final List<Map<String, dynamic>> rows = await _remoteDataSource
+          .listPurchaseReturns(companyId, purchaseId: purchaseId);
+      return rows.map(_returnFromMap).toList(growable: false);
+    } on FormatException catch (error, stackTrace) {
+      throw _mapInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'listPurchaseReturns',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(
+        error,
+        stackTrace,
+        operation: 'listPurchaseReturns',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'listPurchaseReturns');
+    } on PurchaseException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'listPurchaseReturns');
+    }
+  }
+
+  @override
+  Future<Map<String, double>> returnedQuantities(String purchaseId) async {
+    try {
+      return await _remoteDataSource.returnedQuantities(purchaseId);
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(
+        error,
+        stackTrace,
+        operation: 'returnedQuantities',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'returnedQuantities');
+    } on PurchaseException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'returnedQuantities');
+    }
+  }
+
+  @override
+  Future<PurchaseReturn> createPurchaseReturn({
+    required String companyId,
+    required String branchId,
+    required String supplierId,
+    required String purchaseId,
+    required DateTime returnDate,
+    required List<PurchaseReturnDraft> items,
+    required String refundMethod,
+    String? notes,
+  }) async {
+    try {
+      final String returnId =
+          await _remoteDataSource.createPurchaseReturn(
+        companyId: companyId,
+        branchId: branchId,
+        supplierId: supplierId,
+        purchaseId: purchaseId,
+        returnDate: returnDate,
+        items: items,
+        refundMethod: refundMethod,
+        notes: notes,
+      );
+
+      // نقرأ الهيدر بعد الإنشاء عشان الشاشة تعرض الرقم الحقيقي
+      // (`PRET-2026-0001`) والإجمالي اللي حسبته الدالة.
+      final List<Map<String, dynamic>> rows = await _remoteDataSource
+          .listPurchaseReturns(companyId, purchaseId: purchaseId);
+      for (final Map<String, dynamic> row in rows) {
+        if ('${row['id']}' == returnId) {
+          return _returnFromMap(row);
+        }
+      }
+
+      throw const PurchaseException(
+        type: PurchaseFailureType.invalidResponse,
+        cause: 'create_purchase_return row could not be read back.',
+      );
+    } on FormatException catch (error, stackTrace) {
+      throw _mapInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'createPurchaseReturn',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(
+        error,
+        stackTrace,
+        operation: 'createPurchaseReturn',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'createPurchaseReturn');
+    } on PurchaseException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'createPurchaseReturn');
+    }
+  }
+
+  /// يقرأ صف `purchase_returns` من الـAPI. القراءة متسامحة مع أي عمود ناقص
+  /// بدل ما ترمي استثناء يقفل الشاشة.
+  static PurchaseReturn _returnFromMap(Map<String, dynamic> row) {
+    return PurchaseReturn(
+      id: '${row['id']}',
+      companyId: '${row['company_id']}',
+      branchId: '${row['branch_id']}',
+      supplierId: '${row['supplier_id']}',
+      purchaseId: row['purchase_id'] as String?,
+      returnNumber: '${row['return_number'] ?? ''}',
+      returnDate: _parseDate(row['return_date']) ?? DateTime.now(),
+      refundMethod:
+          '${row['refund_method'] ?? PurchaseRefundMethod.credit}',
+      subtotal: _toDouble(row['subtotal']),
+      total: _toDouble(row['total']),
+      status: '${row['status'] ?? 'confirmed'}',
+      notes: row['notes'] as String?,
+      createdAt: _parseDate(row['created_at']) ?? DateTime.now(),
+    );
+  }
+
+  static DateTime? _parseDate(Object? raw) {
+    if (raw == null) {
+      return null;
+    }
+    return DateTime.tryParse('$raw');
+  }
+
+  static double _toDouble(Object? raw) {
+    if (raw is num) {
+      return raw.toDouble();
+    }
+    return double.tryParse('${raw ?? ''}') ?? 0;
+  }
+
+  // ---------------------------------------------------------------------------
   // Error mapping
   // ---------------------------------------------------------------------------
 
@@ -376,6 +524,30 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
       }
       if (message.contains('paid_amount_mismatch')) {
         return PurchaseFailureType.paidAmountMismatch;
+      }
+      if (message.contains('return_exceeds_purchased')) {
+        return PurchaseFailureType.returnExceedsPurchased;
+      }
+      if (message.contains('return_without_items')) {
+        return PurchaseFailureType.returnWithoutItems;
+      }
+      if (message.contains('invalid_refund_method')) {
+        return PurchaseFailureType.invalidRefundMethod;
+      }
+      if (message.contains('no_main_warehouse')) {
+        return PurchaseFailureType.noMainWarehouse;
+      }
+      if (message.contains('no_cash_account')) {
+        return PurchaseFailureType.noCashAccount;
+      }
+      if (message.contains('purchase_item_not_found')) {
+        return PurchaseFailureType.purchaseItemNotFound;
+      }
+      if (message.contains('permission_denied')) {
+        return PurchaseFailureType.unauthorized;
+      }
+      if (message.contains('invalid_return_quantity')) {
+        return PurchaseFailureType.invalidResponse;
       }
     }
 
