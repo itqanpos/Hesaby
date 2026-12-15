@@ -52,20 +52,9 @@ begin
     raise exception 'مفيش حساب خزنة نقدي للشركة %', v_company_id;
   end if;
 
-  -- profiles مفيهاش company_id: صاحب الحركة هو أي مستخدم حقيقي، والأفضل
-  -- موظف في نفس الشركة.
-  select p.user_id into v_actor from public.profiles p
-   where exists (
-     select 1 from public.employees e
-      where e.company_id = v_company_id and e.user_id = p.user_id)
-   limit 1;
-  if v_actor is null then
-    select p.user_id into v_actor from public.profiles p
-     where p.user_id is not null limit 1;
-  end if;
-  if v_actor is null then
-    raise exception 'مفيش مستخدم حقيقي في profiles — السكربت محتاج recorded_by حقيقي';
-  end if;
+  -- PATCHED by DevOps: profiles مفيهاش company_id ولا id؛ الفاعل بيتاخد من أعضاء الشركة.
+  select user_id into v_actor from public.company_members
+   where company_id = v_company_id and is_active order by (role = 'owner') desc limit 1;
   select id into v_advance_acct from public.gl_accounts
    where company_id = v_company_id and code = '1202';
   v_cash_code := public.gl_cash_code_for_cash_account(v_company_id, v_cash_account);
@@ -151,22 +140,20 @@ begin
   if v_emp_id is null then
     raise notice 'مفيش موظفين في الشركة — اتخطّى فحص خصم الراتب';
   else
-    -- خصم السلفة من الراتب بيدور على سلفة مفتوحة للموظف؛ من غيرها التريجر
-    -- بيرفض الراتب كله. فبنفتح سلفة 200 الأول (وبترجع مع الـrollback).
+    -- PATCHED by DevOps: apply_advance_deduction() بيمشي على employee_advances FIFO،
+    -- فلازم سلفة مفتوحة للموظف قبل خصم 200.
     insert into public.employee_advances (
-      company_id, employee_id, amount, remaining_amount, advance_date,
-      reason, status, created_by
+      company_id, employee_id, amount, remaining_amount, advance_date, status, reason
     ) values (
-      v_company_id, v_emp_id, 200, 200, current_date,
-      'سلفة اختبار 126', 'open', v_actor
+      v_company_id, v_emp_id, 200, 200, current_date, 'open', 'سلفة اختبار 126'
     );
-
+    -- PATCHED by DevOps: employee_salaries فيها base_amount/bonuses/deductions/payment_method.
     insert into public.employee_salaries (
       company_id, employee_id, salary_month, base_amount, bonuses, deductions,
-      net_amount, advances_deducted, payment_method, paid_at
+      advances_deducted, net_amount, payment_method, paid_at
     ) values (
       v_company_id, v_emp_id, date_trunc('month', now())::date, 1000, 0, 0,
-      800, 200, 'cash', now()
+      200, 800, 'cash', now()
     ) returning id into v_salary_id;
 
     select id into v_offset_entry

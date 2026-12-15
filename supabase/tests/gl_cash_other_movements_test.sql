@@ -31,6 +31,7 @@ declare
   v_acct_1299   uuid;
   v_code_cash   text;
   v_code_bank   text;
+  v_treasury    uuid;
 begin
   if not exists (select 1 from public.gl_accounts where company_id = v_company_id) then
     raise exception 'الشركة % ملهاش شجرة حسابات', v_company_id;
@@ -57,12 +58,21 @@ begin
    where company_id = v_company_id and type <> 'cash'
    order by created_at nulls last, id limit 1;
   if v_bank is null then
-    insert into public.cash_accounts (company_id, name, type, opening_balance)
-    values (v_company_id, 'بنك اختبار 127', 'bank', 0)
+    -- PATCHED by DevOps: cash_accounts مفيهاش opening_balance.
+    insert into public.cash_accounts (company_id, name, type)
+    values (v_company_id, 'بنك اختبار 127', 'bank')
     returning id into v_bank;
   end if;
 
-  select id into v_actor from public.profiles where company_id = v_company_id limit 1;
+  -- PATCHED by DevOps: profiles مفيهاش id ولا company_id.
+  select user_id into v_actor from public.company_members
+   where company_id = v_company_id and is_active order by (role='owner') desc limit 1;
+  -- PATCHED by DevOps: قيد custody_transfer بيطلب treasury_id غير فاضي.
+  select id into v_treasury from public.treasuries where company_id = v_company_id limit 1;
+  if v_treasury is null then
+    insert into public.treasuries (company_id, name, kind)
+    values (v_company_id, 'خزنة اختبار 127', 'main') returning id into v_treasury;
+  end if;
   v_code_cash := public.gl_cash_code_for_cash_account(v_company_id, v_cash);
   v_code_bank := public.gl_cash_code_for_cash_account(v_company_id, v_bank);
   if v_code_cash = v_code_bank then
@@ -76,10 +86,10 @@ begin
   -- ------------------------------------------------------------------------
   insert into public.cash_transactions (
     company_id, account_id, direction, amount, source_type, reference, notes,
-    recorded_by, transaction_date
+    recorded_by, transaction_date, treasury_id
   ) values (
     v_company_id, v_cash, 'out', 300, 'custody_transfer_out', 'TEST-CUST-300',
-    'خروج عهدة اختبار', v_actor, now()
+    'خروج عهدة اختبار', v_actor, now(), v_treasury
   ) returning id into v_ct;
 
   select id into v_entry from public.gl_journal_entries
@@ -102,10 +112,10 @@ begin
 
   insert into public.cash_transactions (
     company_id, account_id, direction, amount, source_type, reference, notes,
-    recorded_by, transaction_date
+    recorded_by, transaction_date, treasury_id
   ) values (
     v_company_id, v_cash, 'in', 300, 'custody_transfer_in', 'TEST-CUST-IN-300',
-    'توريد عهدة اختبار', v_actor, now()
+    'توريد عهدة اختبار', v_actor, now(), v_treasury
   ) returning id into v_ct;
 
   select id into v_entry from public.gl_journal_entries
