@@ -1,7 +1,7 @@
 name: Manual desktop renders
 
-# Render-only workflow on a throwaway branch: produces 1366x768 PNGs of the real
-# SaleReturnFormPage and CustodyPage through their test/manual harnesses.
+# Render-only workflow on a throwaway branch: produces 1366x768 PNGs of five real
+# desktop screens through their test/manual harnesses.
 # Nothing is deployed, merged or published from here.
 
 on:
@@ -39,18 +39,28 @@ jobs:
 
       - name: Render sale return form
         continue-on-error: true
-        run: |
-          flutter test test/manual/sale_return_form_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/sale-return.log"
+        run: flutter test test/manual/sale_return_form_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/sale-return.log"
 
       - name: Render custody page
         continue-on-error: true
-        run: |
-          flutter test test/manual/custody_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/custody.log"
+        run: flutter test test/manual/custody_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/custody.log"
+
+      - name: Render custody requests
+        continue-on-error: true
+        run: flutter test test/manual/custody_requests_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/custody-requests.log"
+
+      - name: Render my custody
+        continue-on-error: true
+        run: flutter test test/manual/my_custody_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/my-custody.log"
+
+      - name: Render notifications
+        continue-on-error: true
+        run: flutter test test/manual/notifications_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/notifications.log"
 
       - name: Report logs
         if: always()
         run: |
-          for f in sale-return custody; do
+          for f in sale-return custody custody-requests my-custody notifications; do
             echo "--- $f.log ---"
             cat "$RUNNER_TEMP/$f.log" || true
             echo "--- overflow in $f ---"
@@ -68,4 +78,7 @@ jobs:
           path: |
             /downloads/sale-return-form-desktop-real.png
             /downloads/custody-desktop-real.png
+            /downloads/custody-requests-desktop-real.png
+            /downloads/my-custody-desktop-real.png
+            /downloads/notifications-desktop-real.png
           if-no-files-found: warn
