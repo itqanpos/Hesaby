@@ -238,8 +238,7 @@ class _PurchaseReturnFormPageState
         ref.watch(purchaseItemsProvider(widget.purchaseId));
     final AsyncValue<Map<String, double>> returnedAsync =
         ref.watch(purchaseReturnedQuantitiesProvider(widget.purchaseId));
-    final AsyncValue<List<Product>> productsAsync =
-        ref.watch(productsProvider);
+    final AsyncValue<List<Product>> productsAsync = ref.watch(productsProvider);
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
     final AsyncValue<List<Supplier>> suppliersAsync =
         ref.watch(suppliersProvider);
@@ -329,107 +328,138 @@ class _PurchaseReturnFormPageState
       total += Money.fromDouble(item.unitCost).times(quantity).toDouble();
     }
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _headerCard(purchase, suppliers, scheme),
-        const SizedBox(height: 16),
-        Text(
-          'البنود',
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        if (items.isEmpty)
-          const AppEmptyView(
-            icon: Icons.inventory_2_outlined,
-            title: 'الفاتورة بدون بنود',
-            message: 'مفيش بنود في الفاتورة، فمفيش حاجة تترجع.',
-          )
-        else
-          for (final PurchaseItem item in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _itemCard(
-                item: item,
-                alreadyReturned: returned[item.id] ?? 0,
-                productName: _productName(products, item.productId),
-                unitName: _unitName(units, item.unitId),
-              ),
-            ),
-        const SizedBox(height: 16),
-        Text(
-          'طريقة الاسترداد',
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final String method in PurchaseRefundMethod.values)
-              ChoiceChip(
-                label: Text(PurchaseRefundMethod.label(method)),
-                selected: _refundMethod == method,
-                onSelected: _isSubmitting
-                    ? null
-                    : (bool selected) {
-                        if (!selected) {
-                          return;
-                        }
-                        setState(() => _refundMethod = method);
-                      },
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        AppTextField(
-          controller: _notesController,
-          label: 'ملاحظات (اختياري)',
-          maxLines: 2,
-          enabled: !_isSubmitting,
-        ),
-        const SizedBox(height: 16),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Padding(
+        // الجسم بيتمرر، وشريط الحفظ ثابت تحت: الزر ما يقعدش بره الشاشة على
+        // 1600×813 ولا يحتاج المستخدم يلاقي مكان يتمرر فيه عشان يسجّل.
+        Expanded(
+          child: ListView(
             padding: const EdgeInsets.all(16),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    'قيمة المرتجع',
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: <Widget>[
+              _headerCard(purchase, suppliers, scheme),
+              const SizedBox(height: 16),
+              Text(
+                'البنود',
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              if (items.isEmpty)
+                const AppEmptyView(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'الفاتورة بدون بنود',
+                  message: 'مفيش بنود في الفاتورة، فمفيش حاجة تترجع.',
+                )
+              else
+                for (final PurchaseItem item in items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _itemCard(
+                      item: item,
+                      alreadyReturned: returned[item.id] ?? 0,
+                      productName: _productName(products, item.productId),
+                      unitName: _unitName(units, item.unitId),
+                    ),
                   ),
-                ),
-                Text(
-                  AppFormatters.money(total),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    color: scheme.primary,
-                  ),
-                ),
-              ],
-            ),
+              const SizedBox(height: 16),
+              Text(
+                'طريقة الاسترداد',
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final String method in PurchaseRefundMethod.values)
+                    ChoiceChip(
+                      label: Text(PurchaseRefundMethod.label(method)),
+                      selected: _refundMethod == method,
+                      onSelected: _isSubmitting
+                          ? null
+                          : (bool selected) {
+                              if (!selected) {
+                                return;
+                              }
+                              setState(() => _refundMethod = method);
+                            },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                controller: _notesController,
+                label: 'ملاحظات (اختياري)',
+                maxLines: 2,
+                enabled: !_isSubmitting,
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
         ),
-        const SizedBox(height: 20),
-        AppButton(
-          label: 'تسجيل المرتجع',
-          icon: Icons.keyboard_return_outlined,
-          expanded: true,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting
-              ? null
-              : () => _submit(purchase, items, returned),
+        _submitBar(
+          total: total,
+          scheme: scheme,
+          theme: theme,
+          onSubmit: () => _submit(purchase, items, returned),
         ),
-        const SizedBox(height: 24),
       ],
+    );
+  }
+
+  /// شريط ثابت أسفل الشاشة: قيمة المرتجع وزر التسجيل، مش جزء من المحتوى
+  /// اللي بيتمرر.
+  Widget _submitBar({
+    required double total,
+    required ColorScheme scheme,
+    required ThemeData theme,
+    required VoidCallback onSubmit,
+  }) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Row(
+            children: <Widget>[
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'قيمة المرتجع',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  Text(
+                    AppFormatters.money(total),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: AppButton(
+                  label: 'تسجيل المرتجع',
+                  icon: Icons.keyboard_return_outlined,
+                  expanded: true,
+                  isLoading: _isSubmitting,
+                  onPressed: _isSubmitting ? null : onSubmit,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

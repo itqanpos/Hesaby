@@ -492,9 +492,16 @@ class DeskBadge extends StatelessWidget {
             ),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: deskText(size: 11, weight: FontWeight.w700, color: foreground),
+          // الشارة بتقعد جوه خانة ضيقة في الجداول: من غير maxLines/ellipsis
+          // أي بادئة نصية أطول من الخانة بترسم شريط overflow بدل ما تتقص.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  deskText(size: 11, weight: FontWeight.w700, color: foreground),
+            ),
           ),
         ],
       ),

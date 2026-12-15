@@ -30,6 +30,8 @@ import 'package:hesabi/features/products/presentation/providers/product_provider
 import 'package:hesabi/features/products/presentation/providers/unit_providers.dart';
 import 'package:hesabi/features/purchases/domain/entities/purchase.dart';
 import 'package:hesabi/features/purchases/domain/entities/purchase_item.dart';
+import 'package:hesabi/features/purchases/domain/entities/supplier_payment.dart';
+import 'package:hesabi/features/purchases/presentation/pages/purchase_detail_desktop_layout.dart';
 import 'package:hesabi/features/purchases/presentation/pages/purchase_return_form_page.dart';
 import 'package:hesabi/features/purchases/presentation/pages/purchases_page.dart';
 import 'package:hesabi/features/purchases/presentation/providers/purchase_providers.dart';
@@ -390,6 +392,50 @@ void main() {
       'purchases_list_menu_open_390x844',
       page: const PurchasesPage(),
       openCardMenu: true,
+    );
+  });
+
+  testWidgets('مرتجع شراء — شريط الحفظ الثابت على 1600×813', (
+    WidgetTester tester,
+  ) async {
+    await _render(
+      tester,
+      const Size(1600, 813),
+      'purchase_return_1600x813',
+    );
+  });
+
+  testWidgets('فاتورة شراء مؤكدة — زرار مرتجع الشراء في شريط الإجراءات', (
+    WidgetTester tester,
+  ) async {
+    await _render(
+      tester,
+      const Size(1600, 813),
+      'purchase_detail_return_action_1600x813',
+      page: Scaffold(
+        body: PurchaseDetailDesktopLayout(
+        purchase: _purchase,
+        supplierName: 'شركة النيل للتجارة',
+        items: _items,
+        productNames: <String, String>{
+          for (final Product p in _products) p.id: p.name,
+        },
+        unitNames: <String, String>{
+          for (final Unit u in _units) u.id: u.name,
+        },
+        manualPayments: const <SupplierPayment>[],
+        totalPaid: 2000,
+        remaining: 2800,
+        isBusy: false,
+        onBack: () {},
+        onPrint: () {},
+        onEdit: () {},
+        onConfirm: () {},
+        onCancel: () {},
+        onAddPayment: () {},
+        onReturn: () {},
+        ),
+      ),
     );
   });
 }
