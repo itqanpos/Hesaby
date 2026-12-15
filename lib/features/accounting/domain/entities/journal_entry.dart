@@ -150,6 +150,7 @@ class JournalEntryRow extends Equatable {
     this.memo,
     this.isReversal = false,
     this.debitTotal = Money.zero,
+    this.creditTotal = Money.zero,
   });
 
   factory JournalEntryRow.fromJson(Map<String, dynamic> json) {
@@ -177,8 +178,10 @@ class JournalEntryRow extends Equatable {
 
   /// Filled in by the journal once the entry's lines are read.
   final Money debitTotal;
+  final Money creditTotal;
 
-  JournalEntryRow withTotal(Money total) => JournalEntryRow(
+  JournalEntryRow withTotals({required Money debit, required Money credit}) =>
+      JournalEntryRow(
         id: id,
         entryNo: entryNo,
         entryDate: entryDate,
@@ -186,12 +189,15 @@ class JournalEntryRow extends Equatable {
         status: status,
         memo: memo,
         isReversal: isReversal,
-        debitTotal: total,
+        debitTotal: debit,
+        creditTotal: credit,
       );
 
   @override
-  List<Object?> get props =>
-      <Object?>[id, entryNo, entryDate, sourceType, status, memo, isReversal];
+  List<Object?> get props => <Object?>[
+        id, entryNo, entryDate, sourceType, status, memo, isReversal,
+        debitTotal, creditTotal,
+      ];
 }
 
 /// One posted line (`gl_journal_lines` joined to its account).

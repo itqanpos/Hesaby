@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/router.dart';
+import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/role_gate.dart';
@@ -35,9 +36,9 @@ class _JournalPageState extends ConsumerState<JournalPage> {
   ReportDocument? _buildDocument(List<JournalEntryRow> entries) {
     if (entries.isEmpty) return null;
     final DateFormat dateFormat = DateFormat('yyyy-MM-dd');
-    double total = 0;
+    Money total = Money.zero;
     for (final JournalEntryRow entry in entries) {
-      total += entry.debitTotal.toDouble();
+      total += entry.debitTotal;
     }
 
     return ReportDocument(
@@ -54,7 +55,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
             ),
             ReportKpi(
               label: 'إجمالي المدين',
-              value: AppFormatters.money(total),
+              value: AppFormatters.money(total.toDouble()),
               emphasized: true,
             ),
             ReportKpi(
@@ -86,7 +87,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
                   glSourceLabel(entry.sourceType),
                   entry.memo ?? glSourceLabel(entry.sourceType),
                   AppFormatters.money(entry.debitTotal.toDouble()),
-                  AppFormatters.money(entry.debitTotal.toDouble()),
+                  AppFormatters.money(entry.creditTotal.toDouble()),
                   entry.status == 'reversed' ? 'معكوس' : 'مرحّل',
                 ],
             ],
