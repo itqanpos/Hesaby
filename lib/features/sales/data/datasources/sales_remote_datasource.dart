@@ -479,31 +479,6 @@ class SalesRemoteDataSource {
     return rows.map(SalePaymentModel.fromMap).toList(growable: false);
   }
 
-  /// Writes the payment legs of a sale as their own request.
-  ///
-  /// Only used when the database does not have the RPC that takes the legs with
-  /// the invoice (see [isMissingRpcCapability]).
-  Future<void> insertSalePayments({
-    required String companyId,
-    required String saleId,
-    required List<SalePayment> payments,
-  }) async {
-    final SupabaseClient client = _requireClient();
-    final List<Map<String, dynamic>> legs = buildSalePaymentsPayload(payments);
-    if (legs.isEmpty) return;
-
-    await client.from('sale_payments').insert(<Map<String, dynamic>>[
-      for (final Map<String, dynamic> leg in legs)
-        <String, dynamic>{
-          'company_id': companyId,
-          'sale_id': saleId,
-          'amount': leg['amount'],
-          'payment_method': leg['payment_method'],
-          if (leg['shift_id'] != null) 'shift_id': leg['shift_id'],
-        },
-    ]);
-  }
-
   Future<SaleModel> createSale({
     required String companyId,
     required String branchId,

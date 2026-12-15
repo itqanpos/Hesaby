@@ -240,14 +240,6 @@ class CashRepositoryImpl implements CashRepository {
   }
 
   @override
-  Future<void> recordSalePayments({required String companyId, required String saleId, required List<SalePaymentDraft> payments}) async {
-    if (payments.isEmpty) return;
-    try {
-      await _remote.insertSalePayments(companyId: companyId, saleId: saleId, rows: [for (var p in payments) {'amount': p.amount, 'payment_method': p.method}]);
-    } catch (e, s) { throw _unknown(e, s, 'recordSalePayments'); }
-  }
-
-  @override
   Future<CashTransaction> recordManualTransaction({required String companyId, required String accountId, String? branchId, String? categoryId, required CashDirection direction, required double amount, String? reference, String? notes, DateTime? transactionDate}) async {
     if (amount <= 0) throw const CashException(type: CashFailureType.invalidInput, cause: 'Amount must be positive.');
     try {
