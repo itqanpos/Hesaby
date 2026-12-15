@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../companies/domain/entities/member_permission.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/role_gate.dart';
 import '../providers/accounting_providers.dart';
+import 'accounting_hub_desktop_layout.dart';
 
 /// مدخل المحاسبة: أربع شاشات، وإعداد السنة المالية للشركة.
 class AccountingHubPage extends ConsumerWidget {
@@ -79,6 +81,76 @@ class AccountingHubPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<int> fiscalAsync = ref.watch(fiscalYearStartProvider);
+    final bool canEditFiscal =
+        memberCan(ref, MemberPermission.settingsCompany);
+
+    // الويندوز: كروت الشاشات في شبكة بدل القايمة الطويلة.
+    if (isDeskLayout(context)) {
+      return AppShell(
+        hideAppBar: true,
+        constrainContentWidth: false,
+        applyHorizontalPadding: false,
+        body: AccountingHubDesktopLayout(
+          fiscalYearLabel: fiscalAsync.when(
+            data: (int month) => 'تبدأ في ١ ${_months[month - 1]}',
+            loading: () => '...',
+            error: (Object error, StackTrace _) => 'تعذّر القراءة',
+          ),
+          canEditFiscalYear: canEditFiscal,
+          onPickFiscalMonth: () => _pickFiscalMonth(
+            context,
+            ref,
+            fiscalAsync.valueOrNull ?? 1,
+          ),
+          entries: <AccountingHubEntry>[
+            AccountingHubEntry(
+              icon: Icons.account_tree_outlined,
+              color: const Color(0xFF0F7B6C),
+              title: 'دليل الحسابات',
+              subtitle: 'الأصول والخصوم والإيرادات والمصروفات',
+              onTap: () => context.pushNamed(AppRouter.accountingChartName),
+            ),
+            AccountingHubEntry(
+              icon: Icons.menu_book_outlined,
+              color: const Color(0xFF6A1B9A),
+              title: 'دفتر اليومية',
+              subtitle: 'كل قيد بطرفيه، وقيد يدوي',
+              onTap: () => context.pushNamed(AppRouter.accountingJournalName),
+            ),
+            AccountingHubEntry(
+              icon: Icons.report_problem_outlined,
+              color: const Color(0xFFC62828),
+              title: 'أخطاء الترحيل',
+              subtitle: 'مستندات اتحفظت من غير قيد',
+              onTap: () => context.pushNamed(AppRouter.accountingErrorsName),
+            ),
+            AccountingHubEntry(
+              icon: Icons.flag_outlined,
+              color: const Color(0xFF8D6E63),
+              title: 'الأرصدة الافتتاحية',
+              subtitle: 'قيد واحد متوازن في بداية السنة',
+              onTap: () => context.pushNamed(AppRouter.accountingOpeningName),
+            ),
+            AccountingHubEntry(
+              icon: Icons.balance_outlined,
+              color: const Color(0xFF0288D1),
+              title: 'ميزان المراجعة',
+              subtitle: 'أرصدة افتتاحية وحركة وأرصدة ختامية',
+              onTap: () =>
+                  context.pushNamed(AppRouter.accountingTrialBalanceName),
+            ),
+            AccountingHubEntry(
+              icon: Icons.account_balance_outlined,
+              color: const Color(0xFFB71C1C),
+              title: 'الميزانية',
+              subtitle: 'الأصول في مواجهة الخصوم وحقوق الملكية',
+              onTap: () =>
+                  context.pushNamed(AppRouter.accountingBalanceSheetName),
+            ),
+          ],
+        ),
+      );
+    }
 
     return AppShell(
       appBar: AppBar(title: const Text('المحاسبة')),
