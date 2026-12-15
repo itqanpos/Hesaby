@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/accounting/presentation/providers/accounting_providers.dart';
 import '../../features/cash/presentation/providers/cash_providers.dart';
 import '../../features/cash/presentation/providers/cash_report_providers.dart';
 import '../../features/inventory/presentation/providers/inventory_providers.dart';
@@ -28,6 +29,41 @@ import '../../features/suppliers/presentation/providers/supplier_stats_providers
 /// Riverpod 2.x clears every instance, which is exactly what we want after
 /// a write (all period variations are now stale).
 abstract final class DataInvalidation {
+  // ---------------------------------------------------------------------------
+  // Accounting (اليومية والتقارير)
+  // ---------------------------------------------------------------------------
+
+  /// كل شاشة بتقرا القيود أو بتجمّع منها.
+  ///
+  /// إلغاء فاتورة أو تأكيد مرتجع بيولّد قيد عكسي في القاعدة، لكن الشاشة كانت
+  /// بتفضل على «54 قيد / قيود معكوسة 0» لحد ما المستخدم يعمل refresh بإيده،
+  /// لأن مفيش أي حاجة بتقول للشاشة إن القيود اتغيرت. القايمة دي هي اللي
+  /// بتقولها.
+  static final List<ProviderOrFamily> _accountingProviders =
+      <ProviderOrFamily>[
+    journalProvider,
+    entryLinesProvider,
+    trialBalanceProvider,
+    balanceSheetProvider,
+    incomeStatementProvider,
+    glAccountsProvider,
+    openingBalancesProvider,
+    // القيود اللي فشلت في الترحيل بتتحرك مع نفس الحركات.
+    postingErrorsProvider,
+  ];
+
+  static void _afterAccountingChange(WidgetRef ref) {
+    for (final ProviderOrFamily provider in _accountingProviders) {
+      ref.invalidate(provider);
+    }
+  }
+
+  static void _afterAccountingChangeFromNotifier(Ref ref) {
+    for (final ProviderOrFamily provider in _accountingProviders) {
+      ref.invalidate(provider);
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Sale
   // ---------------------------------------------------------------------------
@@ -80,6 +116,7 @@ abstract final class DataInvalidation {
   ];
 
   static void afterSale(WidgetRef ref) {
+    _afterAccountingChange(ref);
     // ---- Sales feature ----
     ref.invalidate(salesProvider);
     ref.invalidate(customersProvider);
@@ -119,6 +156,7 @@ abstract final class DataInvalidation {
   /// stock balance and the drawer kept their pre-cancellation numbers until a
   /// full reload or the next shift close.
   static void afterSaleFromNotifier(Ref ref) {
+    _afterAccountingChangeFromNotifier(ref);
     for (final ProviderOrFamily provider in _saleProviders) {
       // The notifier that calls this *is* `salesProvider`. Invalidating it from
       // inside itself is what Riverpod forbids ("a provider cannot depend on
@@ -193,6 +231,7 @@ abstract final class DataInvalidation {
   /// After a purchase is created, updated, deleted, or a supplier payment
   /// is recorded.
   static void afterPurchase(WidgetRef ref) {
+    _afterAccountingChange(ref);
     for (final ProviderOrFamily provider in _purchaseProviders) {
       ref.invalidate(provider);
     }
@@ -202,6 +241,7 @@ abstract final class DataInvalidation {
   /// Same as [afterPurchase] but for a notifier, which holds a `Ref` rather
   /// than a `WidgetRef`. Both invalidate the same list.
   static void afterPurchaseFromNotifier(Ref ref) {
+    _afterAccountingChangeFromNotifier(ref);
     for (final ProviderOrFamily provider in _purchaseProviders) {
       ref.invalidate(provider);
     }
@@ -233,6 +273,7 @@ abstract final class DataInvalidation {
   ];
 
   static void _afterCashMovement(WidgetRef ref) {
+    _afterAccountingChange(ref);
     for (final ProviderOrFamily provider in _cashProviders) {
       ref.invalidate(provider);
     }
@@ -245,6 +286,7 @@ abstract final class DataInvalidation {
   /// الشاشة تتقفل وتتفتح. الاختبار الحي هو اللي كشفها: الخزنة 742→747
   /// والتقرير واقف على 742.
   static void afterCashMovementFromNotifier(Ref ref) {
+    _afterAccountingChangeFromNotifier(ref);
     for (final ProviderOrFamily provider in _cashProviders) {
       ref.invalidate(provider);
     }
@@ -259,6 +301,7 @@ abstract final class DataInvalidation {
   /// المصروف بيدخل في «المصروفات التشغيلية» جوه الأرباح والخسائر، وبيحرّك
   /// الخزنة. قبل كده كان بيحدّث الخزنة بس، فالتقرير يفضل بأرقام قديمة.
   static void afterExpenseFromNotifier(Ref ref) {
+    _afterAccountingChangeFromNotifier(ref);
     for (final ProviderOrFamily provider in <ProviderOrFamily>[
       profitLossProvider,
       productProfitProvider,
@@ -275,6 +318,7 @@ abstract final class DataInvalidation {
   /// الرواتب بتحرّك «الرواتب (استحقاق)» في الأرباح والخسائر، والسلفة بتحرّك
   /// الخزنة.
   static void afterPayrollFromNotifier(Ref ref) {
+    _afterAccountingChangeFromNotifier(ref);
     for (final ProviderOrFamily provider in <ProviderOrFamily>[
       profitLossProvider,
       productProfitProvider,
