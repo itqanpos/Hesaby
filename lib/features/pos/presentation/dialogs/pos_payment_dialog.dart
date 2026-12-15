@@ -465,10 +465,13 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       // بقى للـoffline الحقيقي بس (`isOnline == false`)، وأي فشل هنا بيظهر
       // للمستخدم بدل ما يتخزن بصمت.
       if (!mounted) return;
+      // الفاتورة اتكتبت مسودة والتأكيد هو اللي رفض: السبب الحقيقي هو اللي
+      // لازم يظهر (مخزون مش كفاية، وردية، صلاحية). التحويل لـ`unknown` كان
+      // بيحوّل كل فشل بعد المسودة لـ«تعذّر إتمام البيع» ويخفي السبب تمامًا —
+      // ده اللي خلّى فشل مخزون العهدة يبان كأنه خطأ مجهول.
       setState(() {
         _isSubmitting = false;
-        _serverFailure =
-            createdSale == null ? error.type : SalesFailureType.unknown;
+        _serverFailure = error.type;
       });
     } on CustomerException catch (error) {
       if (!mounted) return;
