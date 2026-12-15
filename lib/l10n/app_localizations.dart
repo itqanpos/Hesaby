@@ -92,6 +92,8 @@ abstract class AppLocalizations {
   String get aPartialPaymentNeedsASavedCustomer;
   String get aSaleNeedsAtLeastOneLine;
   String get aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou;
+  String get thisInvoiceHasNoPaymentsRecordedEnterThePaymentsFirst;
+  String get enterPayments;
   String get actions;
   String get addAPaymentMethod;
   String get addAtLeastOnePaymentMethod;

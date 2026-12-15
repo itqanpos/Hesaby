@@ -1252,6 +1252,8 @@ String posFailureMessageFor(SalesFailureType type) => switch (type) {
         L10n.current.thatPaymentIsNotValidCheckTheAmountAndTheMethod,
       SalesFailureType.shiftRequired =>
         L10n.current.cashCannotBeRecordedWithoutAnOpenShiftOpenAShift,
+      SalesFailureType.paymentLegsMissing =>
+        L10n.current.thisInvoiceHasNoPaymentsRecordedEnterThePaymentsFirst,
       SalesFailureType.shiftPreviousDayOpen =>
         L10n.current.aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou,
       SalesFailureType.refreshFailed =>

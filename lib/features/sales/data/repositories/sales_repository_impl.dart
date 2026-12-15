@@ -414,6 +414,13 @@ SalesFailureType _classifySalePostgrest(
     return SalesFailureType.shiftRequired;
   }
 
+  // الفاتورة عليها مبلغ مدفوع ومفيهاش sale_payments: القاعدة بترفض تأكيدها
+  // بدل ما تتسجل كاش بالكامل.
+  if (message.contains('sale_payment_legs_missing') ||
+      full.contains('sale_payment_legs_missing')) {
+    return SalesFailureType.paymentLegsMissing;
+  }
+
   if (code == '23505') {
     if (full.contains('uniq_sales_company_invoice_number') ||
         message.contains('invoice_number')) {
