@@ -151,6 +151,9 @@ enum SalesFailureType {
   unitNotFound,
   insufficientStock,
   invalidPayment,
+
+  /// الفاتورة معاها مبلغ مدفوع بس مفيهاش أرجل دفع، والقاعدة بترفض تأكيدها.
+  paymentLegsMissing,
   shiftRequired,
   shiftPreviousDayOpen,
   refreshFailed,

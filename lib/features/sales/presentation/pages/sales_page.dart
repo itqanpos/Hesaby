@@ -1140,6 +1140,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
       SalesFailureType.refreshFailed =>
         'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.',
+      SalesFailureType.paymentLegsMissing =>
+        'الفاتورة دي مفيهاش دفعات مسجلة — أدخل الدفعات الأول.',
       SalesFailureType.invalidResponse =>
         'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.',
       SalesFailureType.serverOutOfDate =>

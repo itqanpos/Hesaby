@@ -86,6 +86,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou => 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
   @override
+  String get thisInvoiceHasNoPaymentsRecordedEnterThePaymentsFirst =>
+      'الفاتورة دي مفيهاش دفعات مسجلة — أدخل الدفعات الأول.';
+  @override
+  String get enterPayments => 'إدخال الدفعات';
+  @override
   String get actions => 'الإجراءات';
   @override
   String get addAPaymentMethod => 'إضافة طريقة دفع';

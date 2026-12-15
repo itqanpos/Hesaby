@@ -1219,6 +1219,8 @@ String _failureMessage(SalesFailureType type) => switch (type) {
         'المبلغ المدفوع أكبر من إجمالي الفاتورة.',
       SalesFailureType.shiftRequired =>
           'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.',
+      SalesFailureType.paymentLegsMissing =>
+          'الفاتورة دي مفيهاش دفعات مسجلة — أدخل الدفعات الأول.',
       SalesFailureType.shiftPreviousDayOpen =>
           'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).',
       SalesFailureType.refreshFailed =>

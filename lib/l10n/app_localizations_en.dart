@@ -87,6 +87,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou => 'A shift from an earlier day is still open. Close it first (count and difference).';
   @override
+  String get thisInvoiceHasNoPaymentsRecordedEnterThePaymentsFirst =>
+      'This invoice has no recorded payments. Enter the payments first.';
+  @override
+  String get enterPayments => 'Enter payments';
+  @override
   String get actions => 'Actions';
   @override
   String get addAPaymentMethod => 'Add a payment method';
