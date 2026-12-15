@@ -14,8 +14,12 @@ import 'package:hesabi/features/cash/presentation/pages/cash_register_page.dart'
 import 'package:hesabi/features/cash/presentation/providers/cash_providers.dart';
 
 /// الشاشة كانت بتعرض «إجمالي الخزنة» = صافي حركة الحسابات النقدية، وبقايمة
-/// «حسابات» بدل الخزائن، فعهدة المندوب مكانت موجودة أصلًا. الاختبار ده بيثبت
-/// إن الرقم بقى مجموع أرصدة الخزائن وإن العهدة ظاهرة.
+/// «حسابات» بدل الخزائن، فعهدة المندوب مكانت موجودة أصلًا.
+///
+/// وبعد اختيار محمد للشكل «ب»: الرقم الكبير بقى **إجمالي النقدية**، والدرج
+/// والعهد بقوا **صفّين منفصلين تحته** — عشان فلوس العهدة ماتبانش كأنها جوّه
+/// الدرج. الاختبار بيثبت الاتنين: الرقم لسه مجموع أرصدة الخزائن، والمكوّنات
+/// ظاهرة كل واحد بسطر ورقمه.
 void main() {
   const List<TreasuryBalance> treasuries = <TreasuryBalance>[
     TreasuryBalance(
@@ -41,7 +45,7 @@ void main() {
     decimalDigits: 2,
   );
 
-  Widget app() => ProviderScope(
+  Widget app({bool withExtraAccount = false}) => ProviderScope(
         overrides: <Override>[
           supabaseClientProvider.overrideWithValue(null),
           networkStatusStreamProvider.overrideWith(
@@ -50,8 +54,21 @@ void main() {
           cashOverviewProvider.overrideWith(() => _FakeOverview()),
           cashTransactionsProvider.overrideWith(() => _FakeTransactions()),
           activeShiftProvider.overrideWith(() => _FakeShift()),
-          treasuryBalancesProvider
-              .overrideWith((Ref ref) async => treasuries),
+          treasuryBalancesProvider.overrideWith(
+            (Ref ref) async => <TreasuryBalance>[
+              ...treasuries,
+              // حساب نقدي من غير خزنة: لازم يظهر بسطره، وإلا مجموعه يفضل
+              // جوّه الرقم الكبير من غير ما يبان.
+              if (withExtraAccount)
+                const TreasuryBalance(
+                  treasuryId: null,
+                  name: 'حساب بطاقة المتجر',
+                  kind: 'account',
+                  cashAccountId: 'a3',
+                  balance: 812.40,
+                ),
+            ],
+          ),
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -64,7 +81,7 @@ void main() {
         ),
       );
 
-  testWidgets('رصيد الخزنة = مجموع أرصدة الخزائن وعهدة المندوب ظاهرة', (
+  testWidgets('الإجمالي = مجموع أرصدة الخزائن، والدرج والعهد صفّين تحته', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(1600, 900);
@@ -75,16 +92,36 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('رصيد الخزنة'), findsOneWidget);
+    // الرقم الكبير: إجمالي النقدية = مجموع أرصدة الخزائن (مش صافي حركة).
+    expect(find.text('إجمالي النقدية'), findsOneWidget);
     expect(find.text(money.format(47189.95)), findsWidgets);
-    expect(find.text('خزائن'), findsOneWidget);
-    expect(find.text('2'), findsWidgets);
 
-    // القايمة الجانبية: خزنة الفرع + عهدة المندوب باسم صاحبها.
-    expect(find.text('خزنة الفرع الرئيسي'), findsWidgets);
-    expect(find.text('عهدة خالد إبراهيم'), findsWidgets);
+    // المكوّنات: كل واحد سطره ورقمه، مش جوّه التاني.
+    expect(find.text('رصيد الدرج الرئيسي'), findsOneWidget);
+    expect(find.text('عهد المندوبين'), findsOneWidget);
+    expect(find.text('مندوب واحد (خالد إبراهيم)'), findsOneWidget);
     expect(find.text(money.format(44689.95)), findsWidgets);
     expect(find.text(money.format(2500)), findsWidgets);
+
+    // مفيش تكرار: الرقم الكبير مش هو رصيد الدرج.
+    expect(find.text(money.format(47189.95)), findsOneWidget);
+  });
+
+  testWidgets('حساب نقدي من غير خزنة بياخد سطره — الفلوس ماتختفيش', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(app(withExtraAccount: true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // 44,689.95 + 2,500 + 812.40 = 48,002.35
+    expect(find.text('حساب بطاقة المتجر'), findsOneWidget);
+    expect(find.text(money.format(812.40)), findsWidgets);
+    expect(find.text(money.format(48002.35)), findsOneWidget);
   });
 
   testWidgets('الرصيد مش صافي حركة الفترة: صفر حركة والرصيد زي ما هو', (

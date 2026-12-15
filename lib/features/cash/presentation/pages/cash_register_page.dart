@@ -157,18 +157,10 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
                 else
                   _ActiveShiftCard(shift: activeShift, onClose: () => _closeShift(activeShift)),
                 const SizedBox(height: 12),
-                _TotalBalanceCard(
-                  total: treasuries.fold<double>(
-                    0,
-                    (double sum, TreasuryBalance t) => sum + t.balance,
-                  ),
-                  money: _money,
-                ),
+                _CashSummaryCard(treasuries: treasuries, money: _money),
                 const SizedBox(height: 12),
                 if (treasuries.isEmpty)
-                  const AppEmptyView(icon: Icons.account_balance_wallet_outlined, title: 'لا توجد خزائن', message: 'لم يتم إعداد خزائن بعد.')
-                else
-                  _TreasuriesGrid(treasuries: treasuries, money: _money),
+                  const AppEmptyView(icon: Icons.account_balance_wallet_outlined, title: 'لا توجد خزائن', message: 'لم يتم إعداد خزائن بعد.'),
                 const SizedBox(height: 20),
                 _QuickActions(
                   enabled: ref.watch(activeShiftProvider).valueOrNull != null,
@@ -259,101 +251,293 @@ class _ActiveShiftCard extends StatelessWidget {
   }
 }
 
-class _TotalBalanceCard extends StatelessWidget {
-  const _TotalBalanceCard({required this.total, required this.money});
-  final double total;
-  final NumberFormat money;
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final positive = total >= 0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(colors: positive ? [scheme.primary, scheme.tertiary] : [scheme.error, scheme.errorContainer], begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
-        boxShadow: [BoxShadow(color: (positive ? scheme.primary : scheme.error).withValues(alpha: 0.25), blurRadius: 20, offset: const Offset(0, 6))],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('الرصيد الإجمالي', style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onPrimary.withValues(alpha: 0.85))),
-          const SizedBox(height: 8),
-          Text(money.format(total), style: theme.textTheme.displaySmall?.copyWith(color: scheme.onPrimary, fontWeight: FontWeight.w800, height: 1.1)),
-        ]),
-      ),
-    );
-  }
-}
+/// شكل «ب»: **الإجمالي هو العنوان**، والدرج والعهد صفّين تحته كأصلين منفصلين.
+///
+/// الفرق الجوهري عن الشكل القديم إن فلوس العهدة مابقتش تبان كأنها جوّه الدرج:
+/// الرقم الكبير = إجمالي النقدية، وتحته سطر «رصيد الدرج الرئيسي» وسطر «عهد
+/// المندوبين» كل واحد برقمه. الحسابات النقدية اللي مالهاش خزنة بتظهر بسطر
+/// لوحدها كمان، عشان مجموع الصفوف يفضل مساوي للرقم الكبير — مفيش فلوس تختفي.
+///
+/// **الحساب زي ما هو:** الإجمالي = مجموع أرصدة كل الخزائن، زي
+/// `_TotalBalanceCard` القديمة بالحرف. ده تغيير عرض مش محاسبة.
+class _CashSummaryCard extends StatelessWidget {
+  const _CashSummaryCard({
+    required this.treasuries,
+    required this.money,
+    this.compact = false,
+  });
 
-class _TreasuriesGrid extends StatelessWidget {
-  const _TreasuriesGrid({required this.treasuries, required this.money});
   final List<TreasuryBalance> treasuries;
   final NumberFormat money;
+
+  /// على الديسكتوب الكارت بياخد عرض الشاشة، فالحشو بيقل شوية.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    return Column(
-      children: <Widget>[
-        for (final TreasuryBalance treasury in treasuries)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: DecoratedBox(
+
+    final double total = treasuries.fold<double>(
+      0,
+      (double sum, TreasuryBalance t) => sum + t.balance,
+    );
+    final List<TreasuryBalance> drawer = treasuries
+        .where((TreasuryBalance t) => t.kind == 'main')
+        .toList(growable: false);
+    final List<TreasuryBalance> custody = treasuries
+        .where((TreasuryBalance t) => t.isRepCustody)
+        .toList(growable: false);
+    final List<TreasuryBalance> otherAccounts = treasuries
+        .where(
+          (TreasuryBalance t) => t.kind != 'main' && !t.isRepCustody,
+        )
+        .toList(growable: false);
+
+    final double drawerTotal = drawer.fold<double>(
+      0,
+      (double sum, TreasuryBalance t) => sum + t.balance,
+    );
+    final double custodyTotal = custody.fold<double>(
+      0,
+      (double sum, TreasuryBalance t) => sum + t.balance,
+    );
+
+    final bool positive = total >= 0;
+    final Color headlineColor = scheme.onPrimary;
+
+    final List<Widget> rows = <Widget>[
+      if (drawer.isNotEmpty)
+        _SummaryRow(
+          icon: Icons.account_balance_wallet_outlined,
+          label: drawer.length == 1
+              ? 'رصيد الدرج الرئيسي'
+              : 'رصيد الدرج (${drawer.length} خزائن)',
+          amount: money.format(drawerTotal),
+          money: money,
+          negative: drawerTotal < 0,
+        ),
+      if (custody.isNotEmpty)
+        _SummaryRow(
+          icon: Icons.groups_outlined,
+          label: 'عهد المندوبين',
+          subtitle: _custodySubtitle(custody),
+          amount: money.format(custodyTotal),
+          money: money,
+          negative: custodyTotal < 0,
+        ),
+      for (final TreasuryBalance account in otherAccounts)
+        _SummaryRow(
+          icon: Icons.credit_card_outlined,
+          label: account.name,
+          subtitle: 'حساب نقدي',
+          amount: money.format(account.balance),
+          money: money,
+          negative: account.balance < 0,
+        ),
+    ];
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: (positive ? scheme.primary : scheme.error)
+                .withValues(alpha: 0.18),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            // العنوان: الإجمالي هو الرقم الكبير.
+            DecoratedBox(
               decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: scheme.outlineVariant),
+                gradient: LinearGradient(
+                  colors: positive
+                      ? <Color>[scheme.primary, scheme.tertiary]
+                      : <Color>[scheme.error, scheme.errorContainer],
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                ),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
+                padding: EdgeInsets.fromLTRB(
+                  compact ? 16 : 20,
+                  compact ? 12 : 18,
+                  compact ? 16 : 20,
+                  compact ? 12 : 18,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Icon(
-                      treasury.isRepCustody
-                          ? Icons.badge_outlined
-                          : Icons.account_balance_wallet_outlined,
-                      size: 18,
-                      color: scheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            treasury.name,
-                            style: theme.textTheme.labelLarge
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: <Widget>[
+                        Text(
+                          'إجمالي النقدية',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: headlineColor.withValues(alpha: 0.85),
+                            fontWeight: FontWeight.w700,
                           ),
-                          if (treasury.isRepCustody)
-                            Text(
-                              treasury.salesRepName ?? 'عهدة مندوب',
-                              style: theme.textTheme.labelSmall
-                                  ?.copyWith(color: scheme.onSurfaceVariant),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
+                        ),
+                        const SizedBox(width: 2),
+                        _CopyAmountButton(amount: money.format(total)),
+                      ],
+                    ),
+                    SizedBox(height: compact ? 2 : 6),
+                    Text(
+                      money.format(total),
+                      style: (compact
+                              ? theme.textTheme.headlineMedium
+                              : theme.textTheme.displaySmall)
+                          ?.copyWith(
+                        color: headlineColor,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(height: compact ? 2 : 6),
                     Text(
-                      money.format(treasury.balance),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: treasury.balance < 0 ? scheme.error : null,
+                      'رصيد الدرج وعهد المندوبين',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: headlineColor.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
+            // المكوّنات: كل واحد سطره ورقمه.
+            for (int i = 0; i < rows.length; i++) ...<Widget>[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: scheme.outlineVariant,
+                ),
+              rows[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _custodySubtitle(List<TreasuryBalance> custody) {
+    if (custody.length == 1) {
+      final String? name = custody.single.salesRepName;
+      return name == null || name.isEmpty
+          ? 'مندوب واحد'
+          : 'مندوب واحد ($name)';
+    }
+    return '${custody.length} مناديب';
+  }
+}
+
+/// سطر مكوّن تحت الإجمالي: أيقونة + اسم + (سطر توضيحي) + الرقم.
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({
+    required this.icon,
+    required this.label,
+    required this.amount,
+    required this.money,
+    this.subtitle,
+    this.negative = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  final String amount;
+  final NumberFormat money;
+  final bool negative;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: scheme.primary),
           ),
-      ],
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            amount,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: negative ? scheme.error : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// نسخ الإجمالي — الأيقونة اللي في الموك أب.
+class _CopyAmountButton extends StatelessWidget {
+  const _CopyAmountButton({required this.amount});
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: 'نسخ الإجمالي',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      icon: Icon(
+        Icons.copy_all_outlined,
+        size: 18,
+        color: scheme.onPrimary.withValues(alpha: 0.9),
+      ),
+      onPressed: () async {
+        await Clipboard.setData(ClipboardData(text: amount));
+        if (!context.mounted) return;
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('تم نسخ الإجمالي')),
+        );
+      },
     );
   }
 }
@@ -533,10 +717,6 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
     final DateTime now = DateTime.now();
     double inToday = 0;
     double outToday = 0;
-    double treasuryTotal = 0;
-    for (final TreasuryBalance treasury in widget.treasuries) {
-      treasuryTotal += treasury.balance;
-    }
     for (final CashTransaction tx in widget.transactions) {
       final DateTime at = tx.transactionDate.toLocal();
       if (at.year != now.year || at.month != now.month || at.day != now.day) {
@@ -633,16 +813,18 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                   ),
                 ],
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                // نفس كارت «شكل ب» بتاع الموبايل — الرقم الكبير إجمالي
+                // النقدية، والدرج والعهد صفّين تحته.
+                child: _CashSummaryCard(
+                  treasuries: widget.treasuries,
+                  money: widget.money,
+                  compact: true,
+                ),
+              ),
               DesktopKpiStrip(
                 items: <DesktopKpi>[
-                  // «رصيد الخزنة» = مجموع أرصدة الخزائن (افتتاحي + وارد −
-                  // منصرف لكل خزنة على حدة)، مش صافي حركة الفترة.
-                  DesktopKpi(
-                    'رصيد الخزنة',
-                    widget.money.format(treasuryTotal),
-                    tone: DesktopKpiTone.primary,
-                    emphasized: true,
-                  ),
                   DesktopKpi(
                     'خزائن',
                     '${widget.treasuries.length}',
@@ -735,45 +917,6 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            Text(
-                              'الخزائن',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            DesktopTable(
-                              columns: const <DesktopTableColumn>[
-                                DesktopTableColumn(label: 'الخزنة', flex: 3),
-                                DesktopTableColumn(
-                                  label: 'النوع',
-                                  flex: 2,
-                                ),
-                                // الرصيد محتاج عرض أكبر: «44,689.95 ج.م» كان
-                                // بيتقص في عمود ضيّق.
-                                DesktopTableColumn(
-                                  label: 'الرصيد',
-                                  flex: 3,
-                                  align: TextAlign.end,
-                                ),
-                              ],
-                              rows: <List<String>>[
-                                for (final TreasuryBalance treasury
-                                    in widget.treasuries)
-                                  <String>[
-                                    treasury.name,
-                                    treasury.isRepCustody
-                                        ? (treasury.salesRepName ?? 'عهدة مندوب')
-                                        : treasury.kind == 'account'
-                                            ? 'حساب'
-                                            : 'خزنة رئيسية',
-                                    widget.money.format(treasury.balance),
-                                  ],
-                              ],
-                              rowHeight: 28,
-                              emptyMessage: 'لم يتم إعداد خزائن بعد.',
-                            ),
-                            const SizedBox(height: 14),
                             Text(
                               'حركة سريعة',
                               style: theme.textTheme.labelMedium?.copyWith(

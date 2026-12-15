@@ -9,7 +9,6 @@
 // الـPNG بينزل في test/manual/goldens/.
 
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,30 +23,23 @@ import 'package:hesabi/features/cash/domain/entities/cash_entities.dart';
 import 'package:hesabi/features/cash/presentation/pages/cash_register_page.dart';
 import 'package:hesabi/features/cash/presentation/providers/cash_providers.dart';
 
+// بيانات الديمو زي الموك أب المعتمد (شكل ب):
+//   الدرج 44,462.75 + عهد المندوبين 2,554.00 = 47,016.75
 const List<TreasuryBalance> _treasuries = <TreasuryBalance>[
   TreasuryBalance(
-    treasuryId: 't1',
+    treasuryId: 't-main',
     name: 'خزنة الفرع الرئيسي',
     kind: 'main',
-    cashAccountId: 'a1',
-    balance: 44689.95,
+    cashAccountId: 'a-main',
+    balance: 44462.75,
   ),
   TreasuryBalance(
-    treasuryId: 't2',
+    treasuryId: 't-custody',
     name: 'عهدة خالد إبراهيم',
     kind: 'rep_custody',
-    // زي الداتا الحقيقية: العهدة مش مربوطة بحساب نقدي، رصيدها من treasury_id.
-    cashAccountId: null,
-    balance: 2500,
+    cashAccountId: 'a-custody',
+    balance: 2554.00,
     salesRepName: 'خالد إبراهيم',
-  ),
-  // حساب نقدي من غير خزنة: لازم يظهر عشان فلوسه ما تختفيش من الإجمالي.
-  TreasuryBalance(
-    treasuryId: null,
-    name: 'حساب بطاقة المتجر',
-    kind: 'account',
-    cashAccountId: 'a3',
-    balance: 812.40,
   ),
 ];
 
@@ -115,10 +107,8 @@ Widget _app() => ProviderScope(
 void main() {
   setUpAll(_loadFonts);
 
-  testWidgets('الخزنة — رصيد الخزائن وعهد المندوبين', (
-    WidgetTester tester,
-  ) async {
-    tester.view.physicalSize = const Size(1600, 900);
+  testWidgets('الخزنة — شكل ب موبايل 390x844', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -128,7 +118,22 @@ void main() {
 
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('goldens/cash_treasury_balance_1600x900.png'),
+      matchesGoldenFile('goldens/cash_treasury_shape_b_390x844.png'),
+    );
+  });
+
+  testWidgets('الخزنة — شكل ب ديسكتوب 1366x768', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/cash_treasury_shape_b_1366x768.png'),
     );
   });
 }
@@ -137,16 +142,44 @@ class _FakeOverview extends CashOverviewNotifier {
   @override
   Future<CashOverview> build() async => const CashOverview(
         balances: <CashAccountBalance>[],
-        totalBalance: 47189.95,
+        totalBalance: 47016.75,
       );
 }
 
 class _FakeTransactions extends CashTransactionsNotifier {
   @override
-  Future<List<CashTransaction>> build() async => const <CashTransaction>[];
+  Future<List<CashTransaction>> build() async {
+    final DateTime base = DateTime(2026, 12, 15, 10, 48);
+    CashTransaction tx(int i, String label, double amount, CashDirection dir) =>
+        CashTransaction(
+          id: 'tx$i',
+          companyId: 'c-demo',
+          accountId: 'a-main',
+          accountName: 'الدرج الرئيسي',
+          accountType: CashAccountType.cash,
+          direction: dir,
+          amount: amount,
+          sourceType: 'manual',
+          transactionDate: base.subtract(Duration(minutes: i * 7)),
+        );
+    return <CashTransaction>[
+      tx(0, 'تحصيل نقدي', 185, CashDirection.inFlow),
+      tx(1, 'مصروف وردية', 32, CashDirection.outFlow),
+      tx(2, 'فاتورة بيع نقدي', 260, CashDirection.inFlow),
+      tx(3, 'فاتورة بيع نقدي', 145, CashDirection.inFlow),
+    ];
+  }
 }
 
 class _FakeShift extends ActiveShiftNotifier {
   @override
-  Future<Shift?> build() async => null;
+  Future<Shift?> build() async => Shift(
+        id: 's1',
+        companyId: 'c-demo',
+        cashierId: 'u1',
+        openedAt: DateTime(2026, 12, 15, 9, 15),
+        openingBalance: 1000,
+        status: 'open',
+        businessDate: DateTime(2026, 12, 15),
+      );
 }
