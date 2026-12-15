@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
@@ -25,9 +26,14 @@ class CustodyRequestsPage extends ConsumerWidget {
     // الصفحة دي للموافقة على طلبات المندوبين بس. إنشاء طلب من حسابي اتشال:
     // المدير بيسلّم البضاعة من «تسليم عهدة» في شاشة العهد.
     return AppShell(
-      appBar: AppBar(
-        title: const Text('طلبات توريد البضاعة'),
-      ),
+      appBar: isDeskLayout(context)
+          ? null
+          : AppBar(
+              title: const Text('طلبات توريد البضاعة'),
+            ),
+      hideAppBar: isDeskLayout(context),
+      constrainContentWidth: !isDeskLayout(context),
+      applyHorizontalPadding: !isDeskLayout(context),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(translateCustodyError(e))),
@@ -40,6 +46,52 @@ class CustodyRequestsPage extends ConsumerWidget {
                   'وتقدر توافق عليه أو ترفضه.',
             );
           }
+          if (isDeskLayout(context)) {
+            return RefreshIndicator(
+              onRefresh: () async => ref.invalidate(allStockRequestsProvider),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Text(
+                        'طلبات توريد البضاعة',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 10),
+                      DeskChip(
+                        label: '${reqs.length} طلب',
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints c) {
+                      // 900 مش 1080: عرض المحتوى على 1366 بعد السايد بار
+                      // والحواف أقل من 1080، فالشبكة كانت بتقع لعمود واحد.
+                      final int columns = c.maxWidth >= 900 ? 2 : 1;
+                      const double gap = 10;
+                      final double width =
+                          (c.maxWidth - gap * (columns - 1)) / columns;
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: <Widget>[
+                          for (final StockRequest req in reqs)
+                            SizedBox(width: width, child: _RequestCard(req: req)),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            );
+          }
+
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(allStockRequestsProvider),
             child: ListView.builder(
