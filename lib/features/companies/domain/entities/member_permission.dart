@@ -65,6 +65,10 @@ abstract final class MemberPermission {
   // Customers
   // ---------------------------------------------------------------------------
   static const String customersView = 'customers.view';
+
+  /// إضافة عميل جديد. منفصلة عن [customersManage] عن قصد: الكاشير بيضيف
+  /// عميل وقت البيع، لكن مش بيعدّل بيانات عميل موجود ولا حد الائتمان بتاعه.
+  static const String customersCreate = 'customers.create';
   static const String customersManage = 'customers.manage';
   static const String customersRecordPayment = 'customers.record_payment';
 
@@ -188,6 +192,7 @@ abstract final class MemberPermission {
     suppliersManage,
     // Customers
     customersView,
+    customersCreate,
     customersManage,
     customersRecordPayment,
     // Cash register
@@ -279,8 +284,10 @@ abstract final class MemberPermission {
         return 'إضافة وتعديل الموردين';
       case customersView:
         return 'عرض العملاء';
+      case customersCreate:
+        return 'إضافة عميل جديد';
       case customersManage:
-        return 'إضافة وتعديل العملاء';
+        return 'تعديل وحذف العملاء';
       case customersRecordPayment:
         return 'تحصيل دفعة من العميل';
       case cashView:
@@ -421,6 +428,7 @@ const List<PermissionGroup> kPermissionGroups = <PermissionGroup>[
       MemberPermission.suppliersView,
       MemberPermission.suppliersManage,
       MemberPermission.customersView,
+      MemberPermission.customersCreate,
       MemberPermission.customersManage,
       MemberPermission.customersRecordPayment,
     ],
