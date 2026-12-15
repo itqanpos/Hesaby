@@ -52,6 +52,39 @@ class SalesRepositoryImpl implements SalesRepository {
   }
 
   @override
+  Future<List<Sale>> listSalesPage({
+    required String companyId,
+    required int offset,
+    required int pageSize,
+    String? branchId,
+    String? status,
+  }) async {
+    try {
+      final List<SaleModel> models = await _remoteDataSource.listSalesPage(
+        companyId,
+        offset: offset,
+        pageSize: pageSize,
+        branchId: branchId,
+        status: status,
+      );
+      return models
+          .map((SaleModel model) => model.toEntity())
+          .toList(growable: false);
+    } on FormatException catch (error, stackTrace) {
+      throw _mapSaleInvalidResponse(error, stackTrace,
+          operation: 'listSalesPage');
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapSalePostgrest(error, stackTrace, operation: 'listSalesPage');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapSaleAuth(error, stackTrace, operation: 'listSalesPage');
+    } on SaleException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapSaleUnknown(error, stackTrace, operation: 'listSalesPage');
+    }
+  }
+
+  @override
   Future<Sale> getSale(String saleId) async {
     try {
       final SaleModel model = await _remoteDataSource.getSale(saleId);

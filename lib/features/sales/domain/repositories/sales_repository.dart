@@ -189,6 +189,19 @@ abstract interface class SalesRepository {
     int? limit,
   });
 
+  /// One page of the invoices list, newest first.
+  ///
+  /// [offset] is the number of invoices already loaded. Pagination is by
+  /// window rather than by `limit` because PostgREST caps a single response:
+  /// with a growing `limit` everything past the cap is unreachable.
+  Future<List<Sale>> listSalesPage({
+    required String companyId,
+    required int offset,
+    required int pageSize,
+    String? branchId,
+    String? status,
+  });
+
   Future<Sale> getSale(String saleId);
 
   Future<List<SaleItem>> listSaleItems(String saleId);

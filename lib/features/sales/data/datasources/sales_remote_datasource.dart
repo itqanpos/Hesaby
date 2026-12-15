@@ -332,6 +332,54 @@ class SalesRemoteDataSource {
     return rows.map(SaleModel.fromMap).toList(growable: false);
   }
 
+  /// One page of the invoices list, newest first.
+  ///
+  /// The list used to be read with an ever-growing `limit` and every
+  /// "load more" re-downloaded the whole list. PostgREST answers at most 1000
+  /// rows per request, so past 1000 invoices the button kept returning the
+  /// same page and the older invoices were unreachable. A fixed window read by
+  /// `range` makes every page reachable and each tap costs one request.
+  ///
+  /// Ordered by `sale_date` then `created_at` then `id`: without the last one
+  /// two invoices sharing a timestamp can swap places between pages and one of
+  /// them is skipped or repeated.
+  Future<List<SaleModel>> listSalesPage(
+    String companyId, {
+    required int offset,
+    required int pageSize,
+    String? branchId,
+    String? status,
+  }) async {
+    final SupabaseClient client = _requireClient();
+
+    final int safeOffset = offset < 0 ? 0 : offset;
+    final int safePageSize = pageSize <= 0 ? defaultLimit : pageSize;
+
+    var query = client.from('sales').select().eq('company_id', companyId);
+
+    if (branchId != null) {
+      query = query.eq('branch_id', branchId);
+    }
+    if (status != null) {
+      query = query.eq('status', status);
+    }
+
+    final Stopwatch watch = Stopwatch()..start();
+    final List<Map<String, dynamic>> rows = await query
+        .order('sale_date', ascending: false)
+        .order('created_at', ascending: false)
+        .order('id')
+        .range(safeOffset, safeOffset + safePageSize - 1);
+    watch.stop();
+    Telemetry.reportPerf('query_sales_list_page', watch.elapsed,
+        meta: <String, Object?>{
+          'rows': rows.length,
+          'offset': safeOffset,
+        });
+
+    return rows.map(SaleModel.fromMap).toList(growable: false);
+  }
+
   Future<List<SaleModel>> listCustomerSales(
     String customerId, {
     DateTime? fromDate,

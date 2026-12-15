@@ -150,6 +150,16 @@ class _FakeSalesRepository implements SalesRepository {
       <Sale>[_sale(confirmed: true)];
 
   @override
+  Future<List<Sale>> listSalesPage({
+    required String companyId,
+    required int offset,
+    required int pageSize,
+    String? branchId,
+    String? status,
+  }) async =>
+      offset == 0 ? <Sale>[_sale(confirmed: true)] : const <Sale>[];
+
+  @override
   Future<List<SaleItem>> listSaleItems(String saleId) async => <SaleItem>[_item()];
 
   @override

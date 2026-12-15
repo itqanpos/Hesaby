@@ -354,7 +354,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               onShare: (Sale sale) => _handleShare(sale, customerNames),
               printingIds: _printingIds,
               sharingIds: _sharingIds,
-              hasMore: realSales.length >= ref.watch(salesListLimitProvider),
+              hasMore: ref.watch(salesProvider).hasValue &&
+                  ref.read(salesProvider.notifier).hasMore,
               loadingMore: salesAsync.isLoading,
               onLoadMore: () => ref.read(salesProvider.notifier).loadMore(),
               selectedSaleId: _selectedSaleId,
@@ -524,8 +525,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       // القايمة بتيجي على دفعات من السيرفر، فلو وصلنا لآخر
                       // الدفعة بنقول للمستخدم إن فيه أقدم منها ونخليه يطلبها،
                       // بدل ما الفواتير القديمة تختفي من غير ما حد يعرف.
-                      final int pageLimit = ref.watch(salesListLimitProvider);
-                      final bool hasMore = realSales.length >= pageLimit;
+                      final bool hasMore =
+                          ref.read(salesProvider.notifier).hasMore;
                       return ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 24),
