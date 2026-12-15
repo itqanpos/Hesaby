@@ -23,8 +23,10 @@ import 'package:hesabi/features/cash/domain/entities/cash_entities.dart';
 import 'package:hesabi/features/cash/presentation/pages/cash_register_page.dart';
 import 'package:hesabi/features/cash/presentation/providers/cash_providers.dart';
 
-// بيانات الديمو زي الموك أب المعتمد (شكل ب):
-//   الدرج 44,462.75 + عهد المندوبين 2,554.00 = 47,016.75
+// بيانات الديمو اللي QA شافها على build 543:
+//   الدرج 44,462.75 + عهد المندوبين 2,554.00 + حساب البطاقة 291.20 = 47,307.95
+// والعهد من غير `salesRepName` (زي الداتا الحقيقية) — الاسم موجود في اسم
+// الخزنة نفسها «عهد خالد إبراهيم»، والسطر لازم يقوله.
 const List<TreasuryBalance> _treasuries = <TreasuryBalance>[
   TreasuryBalance(
     treasuryId: 't-main',
@@ -35,11 +37,17 @@ const List<TreasuryBalance> _treasuries = <TreasuryBalance>[
   ),
   TreasuryBalance(
     treasuryId: 't-custody',
-    name: 'عهدة خالد إبراهيم',
+    name: 'عهد خالد إبراهيم',
     kind: 'rep_custody',
     cashAccountId: 'a-custody',
     balance: 2554.00,
-    salesRepName: 'خالد إبراهيم',
+  ),
+  TreasuryBalance(
+    treasuryId: null,
+    name: 'حساب بطاقة المتجر',
+    kind: 'account',
+    cashAccountId: 'a-card',
+    balance: 291.20,
   ),
 ];
 
@@ -142,7 +150,7 @@ class _FakeOverview extends CashOverviewNotifier {
   @override
   Future<CashOverview> build() async => const CashOverview(
         balances: <CashAccountBalance>[],
-        totalBalance: 47016.75,
+        totalBalance: 47307.95,
       );
 }
 
