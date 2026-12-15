@@ -180,7 +180,9 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
         ),
         DesktopDataColumn<Purchase>(
           label: 'المتبقي',
-          width: 88,
+          // 88 كانت بتكفي الشرطة «—»، لكن الرقم الكامل (مثال 1,000.00)
+          // محتاج عرض أكبر شوية عشان ما يتقصّش.
+          width: 104,
           align: TextAlign.end,
           sortValue: (Purchase p) => _remaining(p),
           cell: (BuildContext context, Purchase p) {
@@ -201,7 +203,8 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
         ),
         DesktopDataColumn<Purchase>(
           label: 'الحالة',
-          width: 74,
+          // 74 كانت بتقصّ شارة «معتمدة» بفرق بكسلين مع خط Cairo.
+          width: 82,
           cell: (BuildContext context, Purchase p) => _statusBadge(p.status),
         ),
       ];
