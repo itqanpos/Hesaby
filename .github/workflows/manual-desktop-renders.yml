@@ -1,0 +1,68 @@
+name: Manual desktop renders
+
+# Render-only workflow on a throwaway branch: 1366x768 PNGs of the fixed custody
+# page and the rebased notifications page. Nothing is deployed or merged.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [render/fixes-2]
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render desktop screens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Prepare output directory
+        run: |
+          sudo mkdir -p /downloads
+          sudo chown "$(id -u):$(id -g)" /downloads
+
+      - name: Render custody page
+        continue-on-error: true
+        run: flutter test test/manual/custody_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/custody.log"
+
+      - name: Render notifications
+        continue-on-error: true
+        run: flutter test test/manual/notifications_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/notifications.log"
+
+      - name: Report logs
+        if: always()
+        run: |
+          for f in custody notifications; do
+            echo "--- $f.log ---"
+            cat "$RUNNER_TEMP/$f.log" || true
+            echo "--- overflow in $f ---"
+            grep -i 'overflow' "$RUNNER_TEMP/$f.log" || echo 'no overflow lines'
+            echo "--- exception in $f ---"
+            grep -i 'EXCEPTION' "$RUNNER_TEMP/$f.log" || echo 'no exception line'
+          done
+          ls -la /downloads || true
+
+      - name: Upload the PNGs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-renders-fixes
+          path: |
+            /downloads/custody-desktop-real.png
+            /downloads/notifications-desktop-real.png
+          if-no-files-found: warn
