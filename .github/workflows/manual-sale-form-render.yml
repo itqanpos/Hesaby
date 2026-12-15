@@ -6,6 +6,8 @@ name: Manual sale-form render
 
 on:
   workflow_dispatch:
+  push:
+    branches: [render/sale-form-preview]
 
 permissions:
   contents: read
