@@ -1,0 +1,60 @@
+name: Manual sale-form render
+
+# Render-only workflow on a throwaway branch: produces one PNG of the real
+# SaleFormPage at 1366x768 through test/manual/sale_form_desktop_preview_manual.dart.
+# Nothing is deployed, merged or published from here.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render sale form
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Prepare output directory
+        run: |
+          sudo mkdir -p /downloads
+          sudo chown "$(id -u):$(id -g)" /downloads
+
+      - name: Render the screen
+        run: |
+          set -o pipefail
+          flutter test test/manual/sale_form_desktop_preview_manual.dart 2>&1 | tee "$RUNNER_TEMP/render.log"
+
+      - name: Show render log
+        if: always()
+        run: |
+          echo '--- render.log ---'
+          cat "$RUNNER_TEMP/render.log" || true
+          echo '--- overflow lines ---'
+          grep -i 'overflow' "$RUNNER_TEMP/render.log" || echo 'no overflow lines'
+          ls -la /downloads || true
+
+      - name: Upload the PNG
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sale-form-desktop-real
+          path: |
+            /downloads/sale-form-desktop-real.png
+            /tmp/render.log
+          if-no-files-found: warn
