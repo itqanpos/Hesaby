@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -52,26 +53,59 @@ class CustodyPage extends ConsumerWidget {
 
         return RefreshIndicator(
           onRefresh: () => ref.read(custodyRepsProvider.notifier).refresh(),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-            children: <Widget>[
-              const _MainTreasuryCard(),
-              const SizedBox(height: 12),
-              const _PendingRequestsBanner(),
-              const SizedBox(height: 12),
-              _KpiRow(
-                total: reps.length,
-                withCash: withCash,
-                totalCash: totalCash,
-              ),
-              const SizedBox(height: 12),
-              for (final CustodyRepSummary r in reps) ...<Widget>[
-                _RepCard(rep: r),
-                const SizedBox(height: 8),
-              ],
-            ],
-          ),
+          child: isDeskLayout(context)
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+                  children: <Widget>[
+                    const _MainTreasuryCard(),
+                    const SizedBox(height: 10),
+                    const _PendingRequestsBanner(),
+                    const SizedBox(height: 10),
+                    _KpiRow(
+                      total: reps.length,
+                      withCash: withCash,
+                      totalCash: totalCash,
+                    ),
+                    const SizedBox(height: 10),
+                    LayoutBuilder(
+                      builder: (BuildContext context, BoxConstraints c) {
+                        final int columns = c.maxWidth >= 1080 ? 2 : 1;
+                        const double gap = 10;
+                        final double width =
+                            (c.maxWidth - gap * (columns - 1)) / columns;
+                        return Wrap(
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: <Widget>[
+                            for (final CustodyRepSummary r in reps)
+                              SizedBox(width: width, child: _RepCard(rep: r)),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                )
+              : ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+                  children: <Widget>[
+                    const _MainTreasuryCard(),
+                    const SizedBox(height: 12),
+                    const _PendingRequestsBanner(),
+                    const SizedBox(height: 12),
+                    _KpiRow(
+                      total: reps.length,
+                      withCash: withCash,
+                      totalCash: totalCash,
+                    ),
+                    const SizedBox(height: 12),
+                    for (final CustodyRepSummary r in reps) ...<Widget>[
+                      _RepCard(rep: r),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
+                ),
         );
       },
     );
