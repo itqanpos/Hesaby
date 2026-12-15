@@ -61,6 +61,13 @@ class PushService {
   bool _initialised = false;
   bool _initialising = false;
 
+  /// مستمع `onTokenRefresh` بيتسجل مرة واحدة لكل عمر التطبيق.
+  bool _tokenRefreshListening = false;
+
+  /// آخر تطبيق سجّل توكن على الجهاز ده. فايربيز واحدة بتخدم حسابي والمندوب،
+  /// والسيرفر محتاج يعرف التوكن لمين، فالتجديد بيروح لنفس التطبيق.
+  String _lastApp = 'hesaby';
+
   /// Where the app stores tokens. Created by
   /// `supabase/migrations/202612090003_device_tokens.sql`.
   static const String tableName = 'device_tokens';
@@ -103,6 +110,7 @@ class PushService {
       // Android drops a push that names a channel the app never created,
       // so the channel exists before the first token is even registered.
       await ensureNotificationChannel();
+      _listenForTokenRefresh();
       _initialised = true;
       AppLogger.info('Firebase initialised for push notifications.');
       return true;
@@ -111,6 +119,23 @@ class PushService {
       return false;
     } finally {
       _initialising = false;
+    }
+  }
+
+  /// يتابع تجديد فايربيز للتوكن.
+  ///
+  /// من غير المستمع ده، الصف في `device_tokens` بيفضل شايل توكن قديم بعد ما
+  /// فايربيز تبدّله، والسيرفر يبعت على توكن ميت. الفشل هنا بيتسجل ومش بيرمي.
+  void _listenForTokenRefresh() {
+    if (_tokenRefreshListening) return;
+    _tokenRefreshListening = true;
+    try {
+      FirebaseMessaging.instance.onTokenRefresh.listen((String token) async {
+        if (token.isEmpty) return;
+        await registerToken(token: token, app: _lastApp);
+      });
+    } on Object catch (error) {
+      AppLogger.warning('Push token refresh could not be watched: $error');
     }
   }
 
@@ -238,6 +263,8 @@ class PushService {
       AppLogger.warning('No signed-in user; push token not registered.');
       return false;
     }
+
+    _lastApp = app;
 
     try {
       await client.from(tableName).upsert(

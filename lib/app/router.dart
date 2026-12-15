@@ -1,5 +1,7 @@
 // lib/app/router.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../core/app_config/app_config_provider.dart';
 import '../core/telemetry/telemetry.dart';
 import '../features/auth/presentation/pages/create_company_page.dart';
+import '../features/notifications/presentation/providers/push_providers.dart';
 import '../features/auth/presentation/pages/demo_entry_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/signup_page.dart';
@@ -925,6 +928,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
   ref.listen<AuthState>(authProvider, (AuthState? previous, AuthState next) {
     if (previous?.status != next.status) {
       router.refresh();
+    }
+    // بعد الدخول: تسجيل توكن الإشعارات بيبدأ من هنا، مش من دوسة على الكارت.
+    // الأندرويد بيطلب الإذن أول مرة بنفسه جوه autoRegister.
+    if (next.status == AuthStatus.authenticated &&
+        previous?.status != AuthStatus.authenticated) {
+      unawaited(ref.read(pushStatusProvider.notifier).autoRegister());
     }
   });
 
