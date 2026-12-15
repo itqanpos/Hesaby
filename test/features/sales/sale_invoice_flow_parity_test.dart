@@ -96,6 +96,8 @@ class _FakeSalesRepository implements SalesRepository {
   _FakeSalesRepository();
 
   int createCalls = 0;
+
+  String? lastClientUuid;
   int confirmCalls = 0;
   double? lastPaidAmount;
   List<SalePayment> lastPayments = const <SalePayment>[];
@@ -113,12 +115,21 @@ class _FakeSalesRepository implements SalesRepository {
     double paidAmount = 0,
     String? notes,
     List<SalePayment> payments = const <SalePayment>[],
+    String? clientUuid,
   }) async {
     createCalls++;
     lastPaidAmount = paidAmount;
     lastPayments = payments;
+    lastClientUuid = clientUuid;
     return _sale(confirmed: false);
   }
+
+  @override
+  Future<String?> findIdByClientUuid({
+    required String companyId,
+    required String clientUuid,
+  }) async =>
+      null;
 
   @override
   Future<Sale> confirmSale(String saleId) async {

@@ -452,6 +452,7 @@ class SalesRemoteDataSource {
     required double paidAmount,
     String? notes,
     List<SalePayment> payments = const <SalePayment>[],
+    String? clientUuid,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -475,6 +476,7 @@ class SalesRemoteDataSource {
           taxAmount: taxAmount,
           paidAmount: paid,
           notes: notes,
+          clientUuid: clientUuid,
           legs: legs,
         );
         return await _readSale(client, saleId);
@@ -511,6 +513,7 @@ class SalesRemoteDataSource {
       taxAmount: taxAmount,
       paidAmount: paid,
       notes: notes,
+      clientUuid: clientUuid,
       legs: const <Map<String, dynamic>>[],
     );
 
@@ -529,13 +532,20 @@ class SalesRemoteDataSource {
     required double taxAmount,
     required double paidAmount,
     String? notes,
+    String? clientUuid,
     required List<Map<String, dynamic>> legs,
   }) async {
+    // مفتاح التكرار: نفس الـuuid بيروح مع كل محاولة لنفس السلة، و
+    // `create_sale_draft` في القاعدة بتبحث بيه وترجّع الفاتورة الموجودة بدل
+    // ما تعمل نسخة تانية. القاعدة عندها القدرة دي من غير ما حد يبعتلها
+    // المفتاح: الشيت ما كانش بيولّد uuid خالص، فالعمود كان فاضي على طول.
+    final bool withKey = clientUuid != null && clientUuid.isNotEmpty;
     Object? rawId;
     try {
       rawId = await client.rpc(
       'create_sale_draft',
       params: <String, dynamic>{
+        if (withKey) 'p_client_uuid': clientUuid,
         'p_company_id': companyId,
         'p_branch_id': branchId,
         'p_customer_id': customerId,
@@ -562,9 +572,35 @@ class SalesRemoteDataSource {
       },
       );
     } on PostgrestException catch (error, stackTrace) {
+      final bool missing =
+          isMissingRpcCapability(code: error.code, message: error.message);
+      if (withKey && missing) {
+        // نسخة القاعدة اللي شغالة ما بتاخدش `p_client_uuid` (توقيع أقدم):
+        // بنكمل من غير المفتاح بدل ما نقفل الكاشير، والتكرار بيرجع في الحالة
+        // دي بس. ده بيخلي نشر التطبيق آمن على قاعدة قديمة.
+        AppLogger.warning(
+          'create_sale_draft does not take p_client_uuid; creating the sale '
+          'without an idempotency key.',
+        );
+        return _createSaleDraft(
+          client: client,
+          companyId: companyId,
+          branchId: branchId,
+          customerId: customerId,
+          saleDate: saleDate,
+          items: items,
+          invoiceNumber: invoiceNumber,
+          discount: discount,
+          taxAmount: taxAmount,
+          paidAmount: paidAmount,
+          notes: notes,
+          clientUuid: null,
+          legs: legs,
+        );
+      }
       // رفض من القاعدة: بنسجّل SQLSTATE واسم العملية عشان نعرف القيد اللي
       // وقف البيعة من غير ما نفتح لوج Postgres. مفيش بيانات عميل.
-      if (!isMissingRpcCapability(code: error.code, message: error.message)) {
+      if (!missing) {
         Telemetry.reportSaleFailure(
           error,
           stackTrace,
@@ -582,13 +618,51 @@ class SalesRemoteDataSource {
     return rawId;
   }
 
+  /// Reads the sale row after a write, retrying briefly.
+  ///
+  /// The write and this read are separate HTTP requests, and the read has been
+  /// seen to lose that race on the web build. `.single()` then fails with
+  /// PGRST116 ("0 rows"), the repository maps it to `notFound`, and the cashier
+  /// is told the invoice does not exist while the database already has it — so
+  /// they submit again and the shop gets two invoices. `maybeSingle()` plus a
+  /// few short retries keeps a lost race from turning into a second sale.
   Future<SaleModel> _readSale(SupabaseClient client, String saleId) async {
-    final Map<String, dynamic> row = await client
+    Map<String, dynamic>? row;
+    for (int attempt = 0; attempt < 4; attempt++) {
+      if (attempt > 0) {
+        await Future<void>.delayed(Duration(milliseconds: 150 * attempt));
+      }
+      row = await client
+          .from('sales')
+          .select()
+          .eq('id', saleId)
+          .maybeSingle();
+      if (row != null) return SaleModel.fromMap(row);
+    }
+    throw const SaleException(
+      type: SalesFailureType.invalidResponse,
+      cause: 'sales row could not be read back after a write.',
+    );
+  }
+
+  /// Finds the sale a POS submission already created, by the idempotency key
+  /// the payment sheet generated for that cart. Returns null when the database
+  /// has none. Errors are left to the caller: "not there" and "cannot ask" are
+  /// different answers, and only one of them means the sale still has to be
+  /// queued offline.
+  Future<String?> findIdByClientUuid({
+    required String companyId,
+    required String clientUuid,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    final List<Map<String, dynamic>> rows = await client
         .from('sales')
-        .select()
-        .eq('id', saleId)
-        .single();
-    return SaleModel.fromMap(row);
+        .select('id')
+        .eq('company_id', companyId)
+        .eq('client_uuid', clientUuid)
+        .limit(1);
+    if (rows.isEmpty) return null;
+    return rows.first['id'] as String?;
   }
 
   Future<SaleModel> updateDraft({

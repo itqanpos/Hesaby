@@ -207,6 +207,15 @@ abstract interface class SalesRepository {
     double paidAmount,
     String? notes,
     List<SalePayment> payments = const <SalePayment>[],
+    /// مفتاح تكرار للسلة الواحدة: إعادة الإرسال بنفس المفتاح بترجّع نفس
+    /// الفاتورة بدل ما تعمل نسخة تانية.
+    String? clientUuid,
+  });
+
+  /// الفاتورة اللي اتسجلت بالمفتاح ده، أو null لو مفيش.
+  Future<String?> findIdByClientUuid({
+    required String companyId,
+    required String clientUuid,
   });
 
   Future<Sale> updateDraft({
