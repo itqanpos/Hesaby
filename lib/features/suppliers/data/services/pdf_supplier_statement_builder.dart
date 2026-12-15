@@ -495,6 +495,8 @@ abstract final class PdfSupplierStatementBuilder {
     switch (type) {
       case SupplierStatementEntryType.purchase:
         return 'فاتورة مشتريات';
+      case SupplierStatementEntryType.purchaseReturn:
+        return 'مرتجع شراء';
       case SupplierStatementEntryType.payment:
         return 'دفعة للمورد';
       default:

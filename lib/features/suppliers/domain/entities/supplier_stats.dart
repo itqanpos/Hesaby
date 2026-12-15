@@ -25,23 +25,37 @@ class SupplierCountSummary extends Equatable {
   List<Object?> get props => <Object?>[total, active, inactive];
 }
 
-/// Confirmed-purchase and payment totals for one supplier.
+/// Confirmed-purchase, payment and purchase-return totals for one supplier.
 ///
 /// [purchased] sums confirmed purchases only; drafts and cancelled rows do
-/// not affect a supplier's running balance.
+/// not affect a supplier's running balance. [returned] sums confirmed
+/// purchase returns, which lower the debt the same way a payment does: the
+/// goods are back with the supplier whether the refund was cash or a credit.
 @immutable
 class SupplierTotals extends Equatable {
-  const SupplierTotals({required this.purchased, required this.paid});
+  const SupplierTotals({
+    required this.purchased,
+    required this.paid,
+    this.returned = 0,
+  });
 
   const SupplierTotals.zero()
       : purchased = 0,
-        paid = 0;
+        paid = 0,
+        returned = 0;
 
   final double purchased;
   final double paid;
 
-  double get balance => purchased - paid;
+  /// Confirmed purchase returns for this supplier.
+  final double returned;
+
+  /// `purchased - paid - returned`.
+  ///
+  /// `suppliers` has no balance column: this arithmetic is the balance, so a
+  /// missing term shows up as a supplier we appear to owe more than we do.
+  double get balance => purchased - paid - returned;
 
   @override
-  List<Object?> get props => <Object?>[purchased, paid];
+  List<Object?> get props => <Object?>[purchased, paid, returned];
 }

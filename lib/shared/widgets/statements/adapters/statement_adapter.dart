@@ -123,6 +123,8 @@ class SupplierStatementAdapter {
     switch (type) {
       case SupplierStatementEntryType.purchase:
         return StatementEntryKind.purchase;
+      case SupplierStatementEntryType.purchaseReturn:
+        return StatementEntryKind.purchaseReturn;
       case SupplierStatementEntryType.payment:
         return StatementEntryKind.payment;
       default:

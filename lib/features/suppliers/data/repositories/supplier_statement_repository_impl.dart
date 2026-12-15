@@ -15,6 +15,7 @@ import '../models/supplier_model.dart';
 /// * Fetch the supplier row.
 /// * Fetch every **confirmed** purchase of the supplier (draft and
 ///   cancelled rows do not affect the running balance).
+/// * Fetch every **confirmed** purchase return of the supplier.
 /// * Fetch every payment made to the supplier.
 /// * Build entries, split them by the requested window, and let
 ///   [SupplierStatement.build] compute the running balance.
@@ -64,6 +65,18 @@ class SupplierStatementRepositoryImpl
           .eq('supplier_id', supplierId)
           .order('payment_date', ascending: true);
 
+      // ---- Purchase returns (confirmed only) -----------------------------
+      //
+      // Goods we sent back. They settle part of what we owe exactly like a
+      // payment does, so leaving them out overstates the closing balance by
+      // the value of every return on record.
+      final List<Map<String, dynamic>> returnRows = await client
+          .from('purchase_returns')
+          .select('id, return_date, return_number, total, notes')
+          .eq('supplier_id', supplierId)
+          .eq('status', 'confirmed')
+          .order('return_date', ascending: true);
+
       // ---- Combine into entries -----------------------------------------
       final List<SupplierStatementEntry> allEntries =
           <SupplierStatementEntry>[];
@@ -78,6 +91,21 @@ class SupplierStatementRepositoryImpl
             credit: 0,
             reference: _asNullableString(row['invoice_number']),
             description: 'فاتورة مشتريات',
+            notes: _asNullableString(row['notes']),
+          ),
+        );
+      }
+
+      for (final Map<String, dynamic> row in returnRows) {
+        allEntries.add(
+          SupplierStatementEntry(
+            id: _asString(row['id']),
+            type: SupplierStatementEntryType.purchaseReturn,
+            date: _asDate(row['return_date']),
+            debit: 0,
+            credit: _asDouble(row['total']),
+            reference: _asNullableString(row['return_number']),
+            description: 'مرتجع شراء',
             notes: _asNullableString(row['notes']),
           ),
         );
