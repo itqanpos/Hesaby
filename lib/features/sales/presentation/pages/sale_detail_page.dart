@@ -187,6 +187,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
       actions: <Widget>[
           if (sale.isConfirmed)
             IconButton(
+              visualDensity: VisualDensity.compact,
               tooltip: L10n.current.createAReturn,
               icon: const Icon(Icons.assignment_return_outlined),
               onPressed: _isBusy || items.isEmpty
@@ -200,6 +201,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
                       ),
             ),
           IconButton(
+            visualDensity: VisualDensity.compact,
             tooltip: L10n.current.print,
             icon: _isPrinting
                 ? const SizedBox(
@@ -219,6 +221,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
                     ),
           ),
           IconButton(
+            visualDensity: VisualDensity.compact,
             tooltip: L10n.current.share,
             icon: _isSharing
                 ? const SizedBox(
@@ -237,6 +240,27 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
                       unitNames,
                     ),
           ),
+          // «إلغاء» ظاهر في شريط الأدوات زي فاتورة الشراء: أيقونة صغيرة في
+          // كارت الإجراءات لوحدها مش كفاية، وممكن تتقصّ في بانل الديسكتوب.
+          if (sale.canTransition)
+            if (widget.embedded)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 6),
+                child: _CancelInvoiceAction(
+                  key: const Key('sale-detail-cancel-action'),
+                  enabled: !_isBusy,
+                  onPressed: () => _cancelSale(sale),
+                ),
+              )
+            else
+              IconButton(
+                key: const Key('sale-detail-cancel-action'),
+                visualDensity: VisualDensity.compact,
+                tooltip: L10n.current.cancelInvoice,
+                color: Theme.of(context).colorScheme.error,
+                icon: const Icon(Icons.cancel_outlined),
+                onPressed: _isBusy ? null : () => _cancelSale(sale),
+              ),
       ],
       body: PullToRefresh(
         onRefresh: () async {
@@ -320,11 +344,17 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
             ),
             child: Row(
               children: <Widget>[
-                Text(
-                  title ?? L10n.current.invoiceDetails,
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                // العنوان بياخد المساحة الفاضية وبينتهي بـ«…»: لو خد المساحة
+                // كلها، أزرار الشريط بتطلع بره حدود البانل (382px) وبتتقصّ
+                // فمش بتتضغط خالص.
+                Expanded(
+                  child: Text(
+                    title ?? L10n.current.invoiceDetails,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ),
-                const Spacer(),
                 ...actions,
               ],
             ),
@@ -954,6 +984,7 @@ class _ActionsCard extends StatelessWidget {
         Tooltip(
           message: L10n.current.cancelInvoice,
           child: IconButton(
+            key: const Key('sale-cancel-action'),
             onPressed: isActing ? null : onCancel,
             icon: isActing
                 ? const SizedBox(
@@ -975,6 +1006,56 @@ class _ActionsCard extends StatelessWidget {
     }
 
     return Row(children: spaced);
+  }
+}
+
+/// زرار «إلغاء» مضغوط (28px) بلون الخطر، بيدخل في شريط الأدوات المدمج في
+/// بانل الديسكتوب وفي الـAppBar على الموبايل.
+class _CancelInvoiceAction extends StatelessWidget {
+  const _CancelInvoiceAction({
+    super.key,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color fg = enabled ? scheme.error : scheme.onSurfaceVariant.withValues(alpha: 0.4);
+    return Tooltip(
+      message: L10n.current.cancelInvoice,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: enabled ? onPressed : null,
+        child: Container(
+          height: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: fg.withValues(alpha: 0.4)),
+            color: enabled ? scheme.error.withValues(alpha: 0.06) : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(Icons.cancel_outlined, size: 15, color: fg),
+              const SizedBox(width: 6),
+              Text(
+                L10n.current.cancel,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
