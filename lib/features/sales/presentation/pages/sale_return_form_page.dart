@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -342,15 +343,27 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
 
     return AppShell(
       resizeToAvoidBottomInset: false,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'رجوع',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-        ),
-        title: const Text('مرتجع جديد'),
-      ),
-      body: Column(
+      appBar: isDeskLayout(context)
+          ? null
+          : AppBar(
+              leading: IconButton(
+                tooltip: 'رجوع',
+                icon: const Icon(Icons.arrow_back),
+                onPressed:
+                    _isSubmitting ? null : () => Navigator.of(context).pop(),
+              ),
+              title: const Text('مرتجع جديد'),
+            ),
+      hideAppBar: isDeskLayout(context),
+      constrainContentWidth: !isDeskLayout(context),
+      applyHorizontalPadding: !isDeskLayout(context),
+      body: isDeskLayout(context)
+          ? _buildDesktopBody(
+              customers: customers,
+              unitNames: unitNames,
+              suggestions: suggestions,
+            )
+          : Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
@@ -556,6 +569,294 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                   ),
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// الويندوز: السلة على الشمال، والعميل وطريقة الاسترداد والإجمالي والزرار
+  /// على اليمين. نفس الحالة ونفس `_submit` ونفس `_addProduct` — واجهة بس.
+  Widget _buildDesktopBody({
+    required List<Customer> customers,
+    required Map<String, String> unitNames,
+    required List<Product> suggestions,
+  }) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(
+                'مرتجع جديد',
+                style: theme.textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(width: 16),
+              SizedBox(
+                width: 420,
+                child: AppTextField(
+                  controller: _searchController,
+                  hint: 'ابحث عن صنف بالاسم أو الباركود',
+                  prefixIcon: Icons.search,
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'مسح',
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        ),
+                  onChanged: (String v) => setState(() => _searchQuery = v),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'إجمالي المرتجع',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                AppFormatters.money(_totalAmount),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w900,
+                  fontFeatures:
+                      const <FontFeature>[FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      border: Border.all(color: scheme.outlineVariant),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        if (suggestions.isNotEmpty)
+                          Container(
+                            constraints: const BoxConstraints(maxHeight: 180),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                bottom:
+                                    BorderSide(color: scheme.outlineVariant),
+                              ),
+                            ),
+                            child: ListView.builder(
+                              shrinkWrap: true,
+                              itemCount: suggestions.length,
+                              itemBuilder: (BuildContext context, int index) {
+                                final Product p = suggestions[index];
+                                return ListTile(
+                                  dense: true,
+                                  leading: const Icon(
+                                    Icons.inventory_2_outlined,
+                                    size: 18,
+                                  ),
+                                  title: Text(
+                                    p.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(
+                                    '${AppFormatters.money(p.sellingPrice)} · '
+                                    '${unitNames[p.defaultUnitId] ?? 'وحدة'}',
+                                  ),
+                                  onTap: () => unawaited(_addProduct(p)),
+                                );
+                              },
+                            ),
+                          ),
+                        Expanded(
+                          child: _cart.isEmpty
+                              ? const AppEmptyView(
+                                  icon: Icons.assignment_return_outlined,
+                                  title: 'سلة المرتجع فارغة',
+                                  message:
+                                      'ابحث عن صنف في الأعلى لإضافته إلى المرتجع.',
+                                )
+                              : ListView.separated(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                                  itemCount: _cart.length,
+                                  separatorBuilder: (_, __) =>
+                                      const Divider(height: 1),
+                                  itemBuilder:
+                                      (BuildContext context, int index) {
+                                    final _ReturnCartLine line = _cart[index];
+                                    return _ReturnLineTile(
+                                      line: line,
+                                      unitName: unitNames[line.unit.id] ??
+                                          line.unit.name,
+                                      available:
+                                          _returnable[line.product.id],
+                                      onQuantityChanged: (double q) =>
+                                          _updateQuantity(index, q),
+                                      onPriceChanged: (double p) =>
+                                          _updatePrice(index, p),
+                                      onRemove: () => _removeLine(index),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 360,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      border: Border.all(color: scheme.outlineVariant),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          DropdownButtonFormField<String?>(
+                            initialValue: _selectedCustomerId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              labelText: 'العميل (اختياري)',
+                              prefixIcon:
+                                  Icon(Icons.person_outline, size: 18),
+                              border: OutlineInputBorder(),
+                            ),
+                            items: <DropdownMenuItem<String?>>[
+                              const DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text('بدون عميل'),
+                              ),
+                              for (final Customer c in customers)
+                                DropdownMenuItem<String?>(
+                                  value: c.id,
+                                  child: Text(c.name),
+                                ),
+                            ],
+                            onChanged: _isSubmitting
+                                ? null
+                                : (String? v) =>
+                                    setState(() => _selectedCustomerId = v),
+                          ),
+                          const SizedBox(height: 8),
+                          const StandaloneReturnHint(),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String>(
+                            initialValue: _refundMethod,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              labelText: 'طريقة الاسترداد',
+                              prefixIcon:
+                                  Icon(Icons.payments_outlined, size: 18),
+                              border: OutlineInputBorder(),
+                            ),
+                            items: const <DropdownMenuItem<String>>[
+                              DropdownMenuItem<String>(
+                                value: RefundMethod.creditNote,
+                                child: Text('رصيد (خصم من حساب العميل)'),
+                              ),
+                            ],
+                            onChanged: _isSubmitting
+                                ? null
+                                : (String? v) {
+                                    if (v != null) {
+                                      setState(() => _refundMethod = v);
+                                    }
+                                  },
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'المرتجع بدون فاتورة يُضاف رصيدًا فقط: مفيش كاش ومفيش بطاقة.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF5B6770),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _notesController,
+                            enabled: !_isSubmitting,
+                            maxLines: 1,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              labelText: 'ملاحظات (اختياري)',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: <Widget>[
+                              Text(
+                                'إجمالي المرتجع',
+                                style: theme.textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const Spacer(),
+                              Text(
+                                AppFormatters.money(_totalAmount),
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: scheme.primary,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: AppButton(
+                                  label: 'حفظ كمسودة',
+                                  icon: Icons.save_outlined,
+                                  variant: AppButtonVariant.secondary,
+                                  onPressed: _isSubmitting || _cart.isEmpty
+                                      ? null
+                                      : () => _submit(andConfirm: false),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: AppButton(
+                                  label: 'حفظ وتأكيد',
+                                  icon: Icons.check_circle_outline,
+                                  isLoading: _isSubmitting,
+                                  onPressed: _isSubmitting || _cart.isEmpty
+                                      ? null
+                                      : () => _submit(andConfirm: true),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
