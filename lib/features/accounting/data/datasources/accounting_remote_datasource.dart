@@ -313,6 +313,38 @@ class AccountingRemoteDataSource {
     }
   }
 
+  Future<List<Map<String, dynamic>>> openingBalances(String companyId) async {
+    try {
+      final dynamic result = await _requireClient.rpc(
+        'gl_opening_balances',
+        params: <String, dynamic>{'p_company_id': companyId},
+      );
+      return _rows(result);
+    } catch (error) {
+      _fail(error, 'تعذّر قراءة الأرصدة الافتتاحية.');
+    }
+  }
+
+  Future<String> postOpeningBalances({
+    required String companyId,
+    required List<Map<String, Object?>> lines,
+    DateTime? asOf,
+  }) async {
+    try {
+      final dynamic result = await _requireClient.rpc(
+        'gl_post_opening_balances',
+        params: <String, dynamic>{
+          'p_company_id': companyId,
+          'p_lines': lines,
+          'p_as_of': asOf == null ? null : _date(asOf),
+        },
+      );
+      return result is String ? result : '$result';
+    } catch (error) {
+      _fail(error, 'تعذّر ترحيل الأرصدة الافتتاحية. راجع التوازن.');
+    }
+  }
+
   static List<Map<String, dynamic>> _rows(dynamic result) {
     if (result is! List) {
       return const <Map<String, dynamic>>[];

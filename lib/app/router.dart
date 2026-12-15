@@ -20,6 +20,7 @@ import '../features/accounting/presentation/pages/chart_of_accounts_page.dart';
 import '../features/accounting/presentation/pages/journal_page.dart';
 import '../features/accounting/presentation/pages/manual_entry_page.dart';
 import '../features/accounting/presentation/pages/posting_errors_page.dart';
+import '../features/accounting/presentation/pages/opening_balances_page.dart';
 import '../features/accounting/presentation/pages/trial_balance_page.dart';
 import '../features/cash/presentation/pages/cash_reports_page.dart';
 import '../features/cash/presentation/pages/shift_report_page.dart';
@@ -254,6 +255,8 @@ abstract final class AppRouter {
 
   static const String accountingErrorsPath = '/accounting/errors';
   static const String accountingErrorsName = 'accounting-errors';
+  static const String accountingOpeningPath = '/accounting/opening';
+  static const String accountingOpeningName = 'accounting-opening';
 
   static const String accountingTrialBalancePath = '/accounting/trial-balance';
   static const String accountingTrialBalanceName = 'accounting-trial-balance';
@@ -814,6 +817,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.accountingErrorsName,
         builder: (BuildContext context, GoRouterState state) =>
             const PostingErrorsPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingOpeningPath,
+        name: AppRouter.accountingOpeningName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const OpeningBalancesPage(),
       ),
       GoRoute(
         path: AppRouter.accountingTrialBalancePath,

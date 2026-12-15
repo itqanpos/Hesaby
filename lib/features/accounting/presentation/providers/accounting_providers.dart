@@ -13,6 +13,7 @@ import '../../domain/entities/accounting_reports.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../../domain/entities/posting_error.dart';
+import '../../domain/entities/opening_balances.dart';
 import '../../domain/repositories/accounting_repository.dart';
 
 final Provider<AccountingRepository> accountingRepositoryProvider =
@@ -48,6 +49,16 @@ final FutureProvider<List<GlAccount>> glAccountsProvider =
     return const <GlAccount>[];
   }
   return ref.watch(accountingRepositoryProvider).getAccounts(companyId);
+});
+
+/// The opening entry of the company, or null when none is posted.
+final FutureProvider<OpeningBalances?> openingBalancesProvider =
+    FutureProvider<OpeningBalances?>((ref) async {
+  final String? companyId = _companyId(ref);
+  if (companyId == null) {
+    return null;
+  }
+  return ref.watch(accountingRepositoryProvider).getOpeningBalances(companyId);
 });
 
 /// Documents whose journal entry could not be posted.
@@ -144,6 +155,7 @@ final FutureProviderFamily<IncomeStatement, ReportPeriod> incomeStatementProvide
 void refreshAccounting(WidgetRef ref) {
   ref.invalidate(glAccountsProvider);
   ref.invalidate(postingErrorsProvider);
+  ref.invalidate(openingBalancesProvider);
   ref.invalidate(journalProvider);
   ref.invalidate(trialBalanceProvider);
   ref.invalidate(balanceSheetProvider);
@@ -210,6 +222,7 @@ class AccountingActions {
 
   Future<void> reverseEntry(String entryId) async {
     await _repository.reverseEntry(entryId);
+    _ref.invalidate(openingBalancesProvider);
     refreshAccounting(_ref);
   }
 
@@ -225,5 +238,20 @@ class AccountingActions {
     );
     _ref.invalidate(postingErrorsProvider);
     refreshAccounting(_ref);
+  }
+
+  Future<String> postOpeningBalances({
+    required String companyId,
+    required List<JournalLine> lines,
+    DateTime? asOf,
+  }) async {
+    final String id = await _repository.postOpeningBalances(
+      companyId: companyId,
+      lines: lines,
+      asOf: asOf,
+    );
+    _ref.invalidate(openingBalancesProvider);
+    refreshAccounting(_ref);
+    return id;
   }
 }

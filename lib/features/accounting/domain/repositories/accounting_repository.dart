@@ -2,6 +2,7 @@
 
 import '../entities/accounting_reports.dart';
 import '../entities/posting_error.dart';
+import '../entities/opening_balances.dart';
 import '../entities/gl_account.dart';
 import '../entities/journal_entry.dart';
 
@@ -97,5 +98,16 @@ abstract interface class AccountingRepository {
     required String companyId,
     required String sourceType,
     required String sourceId,
+  });
+
+  /// The opening entry of the company, or null when there is none yet.
+  Future<OpeningBalances?> getOpeningBalances(String companyId);
+
+  /// Posts the opening entry. [asOf] defaults to the fiscal year start.
+  /// Returns the entry id; a second call returns the same entry.
+  Future<String> postOpeningBalances({
+    required String companyId,
+    required List<JournalLine> lines,
+    DateTime? asOf,
   });
 }
