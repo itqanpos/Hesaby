@@ -74,24 +74,33 @@ class DesktopKpiStrip extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 child: Row(
                   children: <Widget>[
+                    // الرقم بيتصغّر عشان يبان كامل، واللي بيتقصّ هو النص:
+                    // «47,189.95» مش ممكن يظهر «47,189.00» ولا «…168,» —
+                    // رقم مالي ناقص أسوأ من رقم صغير.
                     Flexible(
-                      child: Text(
-                        items[i].value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: _toneColor(context, items[i].tone),
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
-                          fontSize: items[i].emphasized ? 15 : 13.5,
-                          fontFeatures: const <FontFeature>[
-                            FontFeature.tabularFigures(),
-                          ],
+                      flex: 3,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          items[i].value,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: _toneColor(context, items[i].tone),
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                            fontSize: items[i].emphasized ? 15 : 13.5,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Flexible(
+                      flex: 2,
                       child: Text(
                         items[i].label,
                         maxLines: 1,
