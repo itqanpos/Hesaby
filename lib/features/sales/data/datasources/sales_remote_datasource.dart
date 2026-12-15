@@ -3,6 +3,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart'
     show PostgrestException, SupabaseClient;
 
+import '../../../../core/network/paged_fetch.dart';
 import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/utils/logger.dart';
 
@@ -220,20 +221,27 @@ class SalesRemoteDataSource {
   }) async {
     final SupabaseClient client = _requireClient();
 
-    var query = client
-        .from('customer_balance_adjustments')
-        .select()
-        .eq('customer_id', customerId);
-
-    if (fromDate != null) {
-      query = query.gte('created_at', _formatTimestamp(fromDate));
-    }
-    if (toDate != null) {
-      query = query.lte('created_at', _formatTimestamp(toDate));
-    }
-
-    final List<Map<String, dynamic>> rows =
-        await query.order('created_at', ascending: false);
+    // كشف الحساب بيجمع كل الصفوف: الطلب الواحد بيرجّع 1000 صف كحد أقصى،
+    // فالعميل النشِط كان رصيده بيطلع ناقص. بنقرا صفحة صفحة، والترتيب فيه
+    // `id` ككسر تعادل عشان ما يتكررش صف على صفحتين.
+    final List<Map<String, dynamic>> rows = await pageAll(
+      (int from, int to) {
+        var paged = client
+            .from('customer_balance_adjustments')
+            .select()
+            .eq('customer_id', customerId);
+        if (fromDate != null) {
+          paged = paged.gte('created_at', _formatTimestamp(fromDate));
+        }
+        if (toDate != null) {
+          paged = paged.lte('created_at', _formatTimestamp(toDate));
+        }
+        return paged
+            .order('created_at', ascending: false)
+            .order('id', ascending: false)
+            .range(from, to);
+      },
+    );
 
     return rows
         .map(CustomerAdjustmentModel.fromMap)
@@ -279,18 +287,22 @@ class SalesRemoteDataSource {
   }) async {
     final SupabaseClient client = _requireClient();
 
-    var query = client
-        .from('sale_returns')
-        .select()
-        .eq('customer_id', customerId)
-        .neq('status', 'draft');
-
-    if (fromDate != null) {
-      query = query.gte('return_date', _formatTimestamp(fromDate));
-    }
-
-    final List<Map<String, dynamic>> rows =
-        await query.order('return_date', ascending: true);
+    final List<Map<String, dynamic>> rows = await pageAll(
+      (int from, int to) {
+        var paged = client
+            .from('sale_returns')
+            .select()
+            .eq('customer_id', customerId)
+            .neq('status', 'draft');
+        if (fromDate != null) {
+          paged = paged.gte('return_date', _formatTimestamp(fromDate));
+        }
+        return paged
+            .order('return_date', ascending: true)
+            .order('id', ascending: true)
+            .range(from, to);
+      },
+    );
 
     return rows.map(SaleReturnModel.fromMap).toList(growable: false);
   }
@@ -386,18 +398,22 @@ class SalesRemoteDataSource {
   }) async {
     final SupabaseClient client = _requireClient();
 
-    var query = client
-        .from('sales')
-        .select()
-        .eq('customer_id', customerId)
-        .neq('status', 'draft');
-
-    if (fromDate != null) {
-      query = query.gte('sale_date', _formatTimestamp(fromDate));
-    }
-
-    final List<Map<String, dynamic>> rows =
-        await query.order('sale_date', ascending: true);
+    final List<Map<String, dynamic>> rows = await pageAll(
+      (int from, int to) {
+        var paged = client
+            .from('sales')
+            .select()
+            .eq('customer_id', customerId)
+            .neq('status', 'draft');
+        if (fromDate != null) {
+          paged = paged.gte('sale_date', _formatTimestamp(fromDate));
+        }
+        return paged
+            .order('sale_date', ascending: true)
+            .order('id', ascending: true)
+            .range(from, to);
+      },
+    );
 
     return rows.map(SaleModel.fromMap).toList(growable: false);
   }
