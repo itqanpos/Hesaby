@@ -74,9 +74,18 @@ class PushService {
 
   PushAvailability get availability {
     if (!kIsWeb) {
-      // Android reads its configuration from google-services.json, so the
-      // build either has it or the app cannot start Firebase at all.
-      return PushAvailability.ready;
+      // Firebase Messaging is wired for Android and iOS only. A Windows,
+      // Linux or macOS build has no push channel at all, so it must not
+      // promise one: the «فعّل الإشعارات» card would be a dead button there.
+      switch (defaultTargetPlatform) {
+        case TargetPlatform.android:
+        case TargetPlatform.iOS:
+          // Android reads its configuration from google-services.json, so
+          // the build either has it or the app cannot start Firebase at all.
+          return PushAvailability.ready;
+        default:
+          return PushAvailability.unsupported;
+      }
     }
     return PushConfig.hasWebConfig
         ? PushAvailability.ready
