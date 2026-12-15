@@ -9,10 +9,13 @@ import 'supplier.dart';
 /// Canonical types of a single line in a supplier statement.
 ///
 /// Accounting convention (from OUR perspective as the buyer):
-/// * [purchase] — a confirmed purchase (increases what we owe).
-/// * [payment]  — a payment made to the supplier (decreases what we owe).
+/// * [purchase]       — a confirmed purchase (increases what we owe).
+/// * [purchaseReturn] — a confirmed purchase return (decreases what we owe:
+///   the goods went back, whether the refund was cash or a credit).
+/// * [payment]        — a payment made to the supplier (decreases what we owe).
 abstract final class SupplierStatementEntryType {
   static const String purchase = 'purchase';
+  static const String purchaseReturn = 'purchase_return';
   static const String payment = 'payment';
 }
 
@@ -54,6 +57,8 @@ class SupplierStatementEntry extends Equatable {
   final double? balanceAfter;
 
   bool get isPurchase => type == SupplierStatementEntryType.purchase;
+  bool get isPurchaseReturn =>
+      type == SupplierStatementEntryType.purchaseReturn;
   bool get isPayment => type == SupplierStatementEntryType.payment;
 
   bool get hasReference =>
@@ -204,15 +209,17 @@ class SupplierStatement extends Equatable {
       'closingBalance: $closingBalance)';
 }
 
-/// Order of movements that share one timestamp: the document first, the
-/// payment that settles it second.
+/// Order of movements that share one timestamp: the document first, then
+/// the return that sends goods back, then the payment that settles it.
 int _sameInstantRank(String type) {
   switch (type) {
     case SupplierStatementEntryType.purchase:
       return 0;
-    case SupplierStatementEntryType.payment:
+    case SupplierStatementEntryType.purchaseReturn:
       return 1;
-    default:
+    case SupplierStatementEntryType.payment:
       return 2;
+    default:
+      return 3;
   }
 }

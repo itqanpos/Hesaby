@@ -140,6 +140,8 @@ class _TypeBadge extends StatelessWidget {
         return 'فاتورة';
       case StatementEntryKind.purchase:
         return 'مشتريات';
+      case StatementEntryKind.purchaseReturn:
+        return 'مرتجع شراء';
       case StatementEntryKind.saleReversal:
         return 'مرتجع';
       case StatementEntryKind.payment:
@@ -157,6 +159,7 @@ class _TypeBadge extends StatelessWidget {
       case StatementEntryKind.purchase:
         return kStatementDebitColor;
       case StatementEntryKind.saleReversal:
+      case StatementEntryKind.purchaseReturn:
         return const Color(0xFFB26A00);
       case StatementEntryKind.payment:
         return kStatementCreditColor;

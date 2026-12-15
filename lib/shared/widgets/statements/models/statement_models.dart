@@ -43,6 +43,7 @@ enum StatementEntryKind {
   sale,
   saleReversal,
   purchase,
+  purchaseReturn,
   payment,
   adjustment,
   unknown;
@@ -56,6 +57,8 @@ enum StatementEntryKind {
         return 'إلغاء فاتورة';
       case StatementEntryKind.purchase:
         return 'فاتورة مشتريات';
+      case StatementEntryKind.purchaseReturn:
+        return 'مرتجع شراء';
       case StatementEntryKind.payment:
         return 'دفعة';
       case StatementEntryKind.adjustment:
