@@ -1,7 +1,10 @@
 // lib/features/purchases/presentation/dialogs/supplier_payment_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/money/number_input_formatter.dart';
+import '../../../../core/money/pasted_number.dart';
 
 import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
@@ -126,7 +129,7 @@ class _SupplierPaymentSheetState
     if (!valid) return;
 
     final double? amount =
-        double.tryParse(_amountController.text.trim());
+        double.tryParse(readPastedNumber(_amountController.text).normalized.trim());
     if (amount == null || amount <= 0) {
       setState(() =>
           _failure = SupplierPaymentFailureType.invalidAmount);
@@ -235,7 +238,7 @@ class _SupplierPaymentSheetState
   String? _validateAmount(String? value) {
     final String trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) return 'الرجاء إدخال المبلغ';
-    final double? parsed = double.tryParse(trimmed);
+    final double? parsed = double.tryParse(readPastedNumber(trimmed).normalized.trim());
     if (parsed == null) return 'الرجاء إدخال رقم صحيح';
     if (parsed <= 0) return 'المبلغ يجب أن يكون أكبر من صفر';
     return null;
@@ -346,6 +349,11 @@ class _SupplierPaymentSheetState
                       ),
                       textInputAction: TextInputAction.next,
                       validator: _validateAmount,
+                      // الأرقام العربية بتتحوّل، والفاصل الغامض بيظهر زي ما
+                      // اتلزق بدل ما يتشال في صمت.
+                      inputFormatters: const <TextInputFormatter>[
+                        PasteSafeNumberInputFormatter(),
+                      ],
                     ),
 
                     const SizedBox(height: 16),

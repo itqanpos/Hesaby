@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../core/money/number_input_formatter.dart';
 import '../../../companies/presentation/widgets/subscription_guard.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../domain/entities/pos_cart.dart';
@@ -407,7 +408,7 @@ class _DiscountFieldState extends State<_DiscountField> {
         textAlignVertical: TextAlignVertical.center,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: <TextInputFormatter>[
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+          PasteSafeNumberInputFormatter(),
         ],
         style: theme.textTheme.bodyMedium?.copyWith(
           fontWeight: FontWeight.w600,

@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/money/pasted_number.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/money/number_input_formatter.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
@@ -32,7 +34,9 @@ class _CloseShiftDialogState extends ConsumerState<_CloseShiftDialog> {
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final actual = double.tryParse(_actualController.text.trim()) ?? 0;
+    final actual =
+        double.tryParse(readPastedNumber(_actualController.text).normalized.trim()) ??
+            0;
     setState(() { _isSubmitting = true; _error = null; });
     try {
       final closed = await ref.read(activeShiftProvider.notifier).closeShift(countedCash: actual, notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim());
@@ -73,11 +77,12 @@ class _CloseShiftDialogState extends ConsumerState<_CloseShiftDialog> {
             controller: _actualController,
             enabled: !_isSubmitting,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+            inputFormatters: [PasteSafeNumberInputFormatter()],
             textAlign: TextAlign.center,
             decoration: InputDecoration(labelText: 'النقدية الفعلية', hintText: '0.00', border: OutlineInputBorder(), suffixText: '${AppFormatters.currencySymbol}'),
             validator: (v) {
-              final d = double.tryParse((v ?? '').trim());
+              final d = double.tryParse(
+                  readPastedNumber(v ?? '').normalized.trim());
               if (d == null || d < 0) return 'أدخل مبلغاً صحيحاً';
               return null;
             },
