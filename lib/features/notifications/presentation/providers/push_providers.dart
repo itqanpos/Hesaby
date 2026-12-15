@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/push/push_service.dart';
+import '../../../../core/storage/preferences_storage.dart';
 
 /// The push service, wired to the same Supabase client as the rest of the app.
 final Provider<PushService> pushServiceProvider = Provider<PushService>((ref) {
@@ -69,31 +70,83 @@ class PushController extends Notifier<PushStatus> {
       case PushAvailability.notConfigured:
         return const PushStatus(PushState.notConfigured);
       case PushAvailability.ready:
-        // The permission may already be granted from a previous visit; check
-        // without prompting so the card does not come back after a reload.
-        Future<void>.microtask(_restoreRegistration);
+        // التسجيل بيبدأ لوحده بعد الدخول: الإذن لو ممنوح من قبل بيتسجل التوكن
+        // على طول، ولو لسه ما اتسألش بنسأل مرة واحدة.
+        Future<void>.microtask(autoRegister);
         return const PushStatus(PushState.idle);
     }
   }
 
-  /// Re-registers the device when the browser already allows notifications.
+  /// مفتاح «سألنا المستخدم قبل كده» في التخزين المحلي.
+  static const String _askedKey = 'push.permission_asked';
+
+  /// منع التسجيل من إنه يبدأ مرتين في نفس اللحظة: `build` بيكلّف بالتسجيل،
+  /// والراوتر بينادي عليه بعد الدخول، والاتنين بيوصلوا لنافذة الإذن في نفس
+  /// اللحظة قبل ما علم «سألنا» يتكتب — فالمستخدم يشوف طلبين ورا بعض.
+  bool _autoRegistering = false;
+
+  /// يسجّل الجهاز من غير ما يستنى المستخدم يدوس على الكارت.
   ///
-  /// Silent by design: no prompt, and a failure leaves the card in place for
-  /// the user to press.
-  Future<void> _restoreRegistration() async {
-    final PushService service = ref.read(pushServiceProvider);
-    final PushSupport support = await service.support();
-    if (support != PushSupport.supported) {
-      state = PushStatus(_stateFor(support));
-      return;
+  /// أندرويد 13+ مش بيعرض أي إشعار قبل ما التطبيق يطلب POST_NOTIFICATIONS،
+  /// فبنطلبها أول دخول مرة واحدة وبعدها بنسجّل التوكن على طول. الرفض بيتحفظ
+  /// فما بنزنّش على المستخدم كل مرة، والكارت بيفضل كطريق يدوي.
+  ///
+  /// [app] هو التطبيق اللي التوكن بتاعه: `hesaby` هنا و`rep` في تطبيق
+  /// المندوب. فايربيز واحدة بتخدم الاتنين، فالسيرفر محتاج يعرف مصدر التوكن.
+  Future<void> autoRegister({String app = 'hesaby'}) async {
+    if (state.isBusy || _autoRegistering) return;
+    _autoRegistering = true;
+    try {
+      final PushService service = ref.read(pushServiceProvider);
+      final PushSupport support = await service.support();
+      if (support != PushSupport.supported) {
+        state = PushStatus(_stateFor(support));
+        return;
+      }
+
+      PushPermission permission = await service.currentPermission();
+      if (permission == PushPermission.notAsked) {
+        if (await _permissionAskedBefore()) return;
+        await _rememberPermissionAsked();
+        permission = await service.requestPermission();
+      }
+      if (permission != PushPermission.granted) {
+        state = PushStatus(
+          permission == PushPermission.denied
+              ? PushState.denied
+              : PushState.idle,
+        );
+        return;
+      }
+
+      final String? token = await service.token();
+      if (token == null || token.isEmpty) return;
+
+      if (await service.registerToken(token: token, app: app)) {
+        state = const PushStatus(PushState.enabled);
+      }
+    } finally {
+      _autoRegistering = false;
     }
-    if (await service.currentPermission() != PushPermission.granted) return;
+  }
 
-    final String? token = await service.token();
-    if (token == null || token.isEmpty) return;
+  Future<bool> _permissionAskedBefore() async {
+    try {
+      final PreferencesStorage storage =
+          await ref.read(preferencesStorageProvider.future);
+      return (await storage.readBool(key: _askedKey)) ?? false;
+    } on Object {
+      return false;
+    }
+  }
 
-    if (await service.registerToken(token: token, app: 'hesaby')) {
-      state = const PushStatus(PushState.enabled);
+  Future<void> _rememberPermissionAsked() async {
+    try {
+      final PreferencesStorage storage =
+          await ref.read(preferencesStorageProvider.future);
+      await storage.writeBool(key: _askedKey, value: true);
+    } on Object {
+      // مفيش تخزين: بنكمل. أسوأ حاجة إننا نسأل تاني في التشغيل الجاي.
     }
   }
 
