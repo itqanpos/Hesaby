@@ -3,6 +3,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../../core/version/app_version_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -681,8 +683,10 @@ class _MobileDrawerFooter extends ConsumerWidget {
             ),
           ),
           const Spacer(),
-          const Text(
-            'v1.1.0',
+          // نفس مصدر صفحة الدخول: نسخة البناء الفعلية من المنصة، مش رقم
+          // مكتوب بالإيد بيفضل قديم بعد كل إصدار.
+          const AppVersionText(
+            prefix: 'v',
             style: TextStyle(color: Color(0x8CFFFFFF), fontSize: 10.5),
           ),
         ],
@@ -1020,8 +1024,8 @@ class _Footer extends StatelessWidget {
           const SizedBox(width: 8),
           Text('حسابي', style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
           const Spacer(),
-          Text(
-            'v1.1.0',
+          AppVersionText(
+            prefix: 'v',
             style: theme.textTheme.labelSmall?.copyWith(
               color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
             ),
