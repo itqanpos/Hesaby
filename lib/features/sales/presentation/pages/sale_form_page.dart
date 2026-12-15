@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/money/money.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -454,9 +455,14 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         customersAsync.error ?? productsAsync.error ?? unitsAsync.error;
 
     return AppShell(
-      appBar: AppBar(
-        title: Text(_isEditMode ? 'تعديل فاتورة' : 'فاتورة بيع جديدة'),
-      ),
+      appBar: isDeskLayout(context)
+          ? null
+          : AppBar(
+              title: Text(_isEditMode ? 'تعديل فاتورة' : 'فاتورة بيع جديدة'),
+            ),
+      hideAppBar: isDeskLayout(context),
+      constrainContentWidth: !isDeskLayout(context),
+      applyHorizontalPadding: !isDeskLayout(context),
       body: Builder(
         builder: (BuildContext context) {
           if (anyLoading) {
@@ -480,6 +486,72 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
           final List<Product> products =
               productsAsync.value ?? const <Product>[];
           final List<Unit> units = unitsAsync.value ?? const <Unit>[];
+
+          // الويندوز: البنود على الشمال، والإجماليات والزرار على اليمين.
+          if (isDeskLayout(context)) {
+            return Form(
+              key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      _isEditMode ? 'تعديل فاتورة' : 'فاتورة بيع جديدة',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildHeaderSection(customers: customers),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              _buildItemsSection(
+                                products: products,
+                                units: units,
+                              ),
+                              const SizedBox(height: 12),
+                              _buildNotesSection(),
+                              if (_failureType != null) ...<Widget>[
+                                const SizedBox(height: 12),
+                                if (_failureType ==
+                                    SalesFailureType.shiftRequired)
+                                  const CashShiftRequiredBanner()
+                                else
+                                  _FailureBanner(
+                                    message: _failureMessage(_failureType!),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        SizedBox(
+                          width: 360,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              _buildTotalsSection(),
+                              const SizedBox(height: 12),
+                              _buildActions(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
 
           return Form(
             key: _formKey,
