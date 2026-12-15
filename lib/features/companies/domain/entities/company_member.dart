@@ -3,6 +3,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import 'member_permission.dart';
+
 /// Foundational role identifiers used by `company_members.role`.
 ///
 /// The role still drives the coarse Row Level Security policies on the
@@ -120,8 +122,12 @@ class CompanyMember extends Equatable {
   /// the toggle state.
   bool isDenied(String code) => deniedPermissions.contains(code);
 
-  /// Number of revoked permissions. Zero means "full access".
-  int get deniedCount => deniedPermissions.length;
+  /// Number of revoked permissions that the permissions screen actually shows.
+  ///
+  /// Codes no longer in the catalog are not counted: they cannot be seen or
+  /// changed on the screen, so counting them made the badge disagree with it.
+  int get deniedCount =>
+      deniedPermissions.where(kCatalogPermissionCodes.contains).length;
 
   // ---------------------------------------------------------------------------
   // Copy helpers (used by optimistic updates)

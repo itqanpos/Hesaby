@@ -480,6 +480,19 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+      // أسماء ودّية: الشاشة اسمها «الفريق» في القايمة ومسارها /employees،
+      // و«لوحة التحكم» مسارها /. الرابطين دول كانوا بيرجعوا «الصفحة غير
+      // موجودة» لأي حد بيخمّن المسار من الاسم أو بيعمل bookmark.
+      GoRoute(
+        path: '/team',
+        redirect: (BuildContext context, GoRouterState state) =>
+            AppRouter.employeesPath,
+      ),
+      GoRoute(
+        path: '/dashboard',
+        redirect: (BuildContext context, GoRouterState state) =>
+            AppRouter.homePath,
+      ),
       GoRoute(
         path: AppRouter.employeesPath,
         name: AppRouter.employeesName,
