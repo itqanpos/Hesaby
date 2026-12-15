@@ -51,7 +51,9 @@ void main() {
 
     expect(find.textContaining('تسليم عهدة — أحمد مصطفي'), findsOneWidget);
     expect(find.text('أرز مصري'), findsOneWidget);
-    expect(find.text('المتاح 12'), findsOneWidget);
+    // الجدول بقى أعمدة: المتاح رقم في عموده، ورأس العمود اسمه «المتاح».
+    expect(find.text('المتاح'), findsOneWidget);
+    expect(find.text('12'), findsWidgets);
     expect(find.text('0 صنف · 0 وحدة'), findsOneWidget);
     expect(find.text('تسليم 0 صنف للمندوب'), findsOneWidget);
   });
