@@ -665,18 +665,22 @@ class InvoiceTotalsCard extends StatelessWidget {
 
                   // نفس تعريف شاشة الفواتير: الأعلى بين paid_amount ومجموع
                   // الدفعات، عشان الشاشتين ما يطلعوش رقمين مختلفين.
+                  // فاتورة ملغاة: الرقم تاريخيًا صح لكنه مربك جنب «ملغاة»،
+                  // فبنعرض «—» بدل رقم مدفوع على مستند ملغي.
                   _row(
                     scheme,
                     L10n.current.paid,
-                    AppFormatters.money(
-                      paidTotalForSale(
-                        paidAmount: sale.paidAmount,
-                        payments: payments.fold<double>(
-                          0,
-                          (double sum, SalePayment p) => sum + p.amount,
-                        ),
-                      ),
-                    ),
+                    sale.isCancelled
+                        ? '—'
+                        : AppFormatters.money(
+                            paidTotalForSale(
+                              paidAmount: sale.paidAmount,
+                              payments: payments.fold<double>(
+                                0,
+                                (double sum, SalePayment p) => sum + p.amount,
+                              ),
+                            ),
+                          ),
                   ),
 
                   if (accountOwner != null && hasSnapshot) ...[

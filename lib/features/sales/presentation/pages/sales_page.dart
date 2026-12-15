@@ -369,14 +369,15 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                         SalesDayMonthArgs(companyId: companyId, branchId: branchId),
                       ))
                       .valueOrNull,
+              // «غير محصل» رقم إجمالي مش مربوط بفلتر الفترة: كارت «مبيعات
+              // اليوم» و«متوسط فاتورة اليوم» ثابتين على اليوم، فكان غريب إن
+              // «غير محصل» يتغير مع فلتر الأسبوع/الشهر جنبهم. الأصح محاسبيًا
+              // إنه يبقى «إجمالي غير المحصل» على كل الفترات.
               uncollected: ref
                   .watch(salesUncollectedTotalsProvider(
                     SalesUncollectedArgs(
                       companyId: companyId ?? '',
                       branchId: branchId,
-                      from: _filter.fromDate,
-                      to: _filter.toDate,
-                      search: _searchQuery,
                     ),
                   ))
                   .valueOrNull,
@@ -385,9 +386,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   SalesUncollectedArgs(
                     companyId: companyId ?? '',
                     branchId: branchId,
-                    from: _filter.fromDate,
-                    to: _filter.toDate,
-                    search: _searchQuery,
                   ),
                 ),
               ),
@@ -950,7 +948,12 @@ class _SaleCard extends StatelessWidget {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            if (sale.isUnpaid)
+                            // الملغاة مستند منتهي: شارة «مدفوع جزئيًا (x متبقي)»
+                            // أو «غير مدفوعة» جنبها بتقرأ كأن لسه فيه فلوس
+                            // مطلوبة. بتظهر للفواتير السارية بس.
+                            if (sale.isCancelled)
+                              const SizedBox.shrink()
+                            else if (sale.isUnpaid)
                               _PaymentBadge(
                                 label: 'غير مدفوعة',
                                 background: scheme.errorContainer,
