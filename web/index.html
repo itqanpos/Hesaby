@@ -89,8 +89,13 @@
 
     The version is pinned to keep builds reproducible; bump it only after
     verifying that `mobile_scanner` still works with the new release.
+
+    `defer` مقصود: السكربت ده ~4.8 ثانية على الـmain thread في القياس، ومش
+    محتاجينه غير لما حد يفتح الماسح. من غيره كان بيوقف الـparser قبل ما
+    Flutter يبدأ. `defer` بيخلي التنفيذ بعد الـparsing وقبل DOMContentLoaded،
+    فأول ما الماسح يفتح يكون `ZXing` موجود.
   -->
-  <script src="vendor/zxing/index.min.js"></script>
+  <script src="vendor/zxing/index.min.js" defer></script>
 
   <footer class="legal-footer">
     <a href="privacy.html">سياسة الخصوصية</a>
