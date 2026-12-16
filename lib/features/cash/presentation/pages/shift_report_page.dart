@@ -16,10 +16,14 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart' show ReceiptPaperSize;
 import '../../../reports/data/services/pdf_report_builder.dart';
+import '../../data/services/pdf_shift_report_thermal_builder.dart';
 import '../../../reports/domain/entities/report_document.dart';
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
+import '../../../pos/data/services/thermal_pdf_printer.dart';
+import '../../../pos/presentation/providers/printer_providers.dart';
+import '../../../../core/printing/print_messages.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/shift_totals.dart';
 import '../providers/cash_providers.dart';
@@ -148,20 +152,67 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
     );
 
     try {
-      final bytes = await PdfReportBuilder.build(
-        document: doc,
-        style: style,
-        size: selectedSize,
-      );
+      // الورق الحراري له مستند خاص بيه: `PdfReportBuilder` في الفرع الحراري
+      // بيرسم الـKPIs بس، فتقرير الوردية كان بيطلع ملخص من غير حركات.
+      final bytes = selectedSize == ReceiptPaperSize.a4
+          ? await PdfReportBuilder.build(
+              document: doc,
+              style: style,
+              size: selectedSize,
+            )
+          : await PdfShiftReportThermalBuilder.build(
+              shift: shift,
+              transactions: transactions,
+              cashierName: cashierName,
+              expected: expected,
+              actual: actual,
+              diff: diff,
+              cashIn: cashIn,
+              cardIn: cardIn,
+              returnsOut: returnsOut,
+              netCash: netCash,
+              size: selectedSize,
+              style: style,
+              companyName: contextState.currentCompany?.name,
+              branchName: contextState.currentBranch?.name,
+            );
       // A name a printer and a filesystem both like: latin, digits and a date.
       final String fileName =
           'shift-${FileNames.date(shift.openedAt)}.pdf';
-      await handOffPdf(
-        bytes: bytes,
-        filename: fileName,
-        context: context,
-        kind: PdfHandoffKind.shiftReport,
-      );
+      // «اطبع» بتطبع على طابعة التطبيق؛ لو مفيش طابعة بنقول السبب
+      // وبنعرض «مشاركة» كاختيار صريح بدل ما نفتح الشيت في السر.
+      final bool printed = selectedSize != ReceiptPaperSize.a4 &&
+          await ThermalPdfPrinter(
+            savedPrinter: () => ref.read(savedPrinterProvider.future),
+            printerService: ref.read(printerServiceProvider),
+          ).printPdf(
+            pdfBytes: bytes,
+            paperWidthDots: selectedSize == ReceiptPaperSize.mm58 ? 384 : 576,
+          );
+
+      if (!context.mounted) return;
+      if (printed) return;
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              selectedSize == ReceiptPaperSize.a4
+                  ? kA4NotThermalMessage
+                  : kPrinterNotConnectedMessage,
+            ),
+            action: SnackBarAction(
+              label: 'مشاركة',
+              onPressed: () => handOffPdf(
+                bytes: bytes,
+                filename: fileName,
+                context: context,
+                kind: PdfHandoffKind.shiftReport,
+              ),
+            ),
+          ),
+        );
     } on Object {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت طباعة التقرير.')));

@@ -624,10 +624,7 @@ abstract final class PdfStatementBuilder {
                 alignLeft: false,
                 ltr: true,
               ),
-              _thermCell(
-                entryLabel(entry),
-                base - 0.5,
-              ),
+              _thermMovementCell(entry, base - 0.5),
               _thermCell(
                 _signed(entry),
                 base - 0.5,
@@ -638,6 +635,46 @@ abstract final class PdfStatementBuilder {
             ],
           ),
       ],
+    );
+  }
+
+  /// خلية «الحركة» على الورق الحراري: الوصف في سطر، والمرجع في سطر تحته
+  /// بخط أصغر. قبل كده كانوا ملزوقين في سطر واحد («فاتورة بيعINV-2026-0003»)
+  /// لأن عمود 80 مم مابيشيلش الاتنين جنب بعض.
+  static pw.Widget _thermMovementCell(
+    CustomerStatementEntry entry,
+    double fontSize,
+  ) {
+    final String description = entry.hasDescription
+        ? entry.description!.trim()
+        : _typeLabel(entry.type);
+    final String? reference = entry.reference?.trim();
+    final bool showReference = reference != null &&
+        reference.isNotEmpty &&
+        !description.contains(reference);
+
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 2.5, horizontal: 3),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        mainAxisSize: pw.MainAxisSize.min,
+        children: <pw.Widget>[
+          pw.Text(
+            PdfSharedFormat.norm(description),
+            textAlign: pw.TextAlign.right,
+            style: pw.TextStyle(fontSize: fontSize),
+          ),
+          if (showReference)
+            pw.Text(
+              PdfSharedFormat.norm(reference),
+              textAlign: pw.TextAlign.right,
+              style: pw.TextStyle(
+                fontSize: fontSize - 1,
+                color: _muted,
+              ),
+            ),
+        ],
+      ),
     );
   }
 

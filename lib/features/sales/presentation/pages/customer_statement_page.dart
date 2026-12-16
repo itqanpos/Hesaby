@@ -20,13 +20,15 @@ import '../../../../shared/widgets/statements/adapters/statement_adapter.dart';
 import '../../../../shared/widgets/statements/models/statement_models.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
-import '../../../pos/data/services/direct_print_service.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/data/services/company_logo_loader.dart';
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
+import '../../../pos/data/services/thermal_pdf_printer.dart';
+import '../../../pos/presentation/providers/printer_providers.dart';
+import '../../../../core/printing/print_messages.dart';
 import '../../data/services/pdf_statement_builder.dart';
 import '../../domain/entities/customer_statement.dart';
 import '../../domain/entities/sale_entities.dart';
@@ -198,8 +200,6 @@ Future<void> _print(
   if (selectedSize == null || !context.mounted) return;
 
   try {
-    final CompanySettings? settings =
-        ref.read(companySettingsProvider).valueOrNull;
     final CompanyContextState companyCtx =
         ref.read(companyContextProvider);
     final Uint8List? logo = await _loadLogoBytes(ref);
@@ -224,32 +224,48 @@ Future<void> _print(
     final String fileName =
         'statement-${_statementFileSuffix(statement)}.pdf';
 
-    // 3. محاولة الطباعة المباشرة (إذا كانت مفعلة ومقاس حراري)
-    final bool direct = settings?.printDirectEnabled ?? false;
+    // 3. الطباعة على طابعة التطبيق المحفوظة (راستر الـPDF → ESC/POS).
+    // «اطبع» مش بتفتح شيت مشاركة: لو مفيش طابعة بنقول السبب وبنعرض
+    // «مشاركة» كاختيار صريح.
+    final bool printed = selectedSize != ReceiptPaperSize.a4 &&
+        await ThermalPdfPrinter(
+          savedPrinter: () => ref.read(savedPrinterProvider.future),
+          printerService: ref.read(printerServiceProvider),
+        ).printPdf(
+          pdfBytes: bytes,
+          paperWidthDots: selectedSize == ReceiptPaperSize.mm58 ? 384 : 576,
+        );
 
-    if (direct && selectedSize != ReceiptPaperSize.a4) {
-      final bool ok = await DirectPrintService.tryPdfBytes(
-        bytes: bytes,
-        name: fileName,
-      );
-      if (ok) {
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('تم إرسال الكشف للطابعة.')),
-          );
-        return;
-      }
+    if (!context.mounted) return;
+    if (printed) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('تم إرسال الكشف للطابعة.')),
+        );
+      return;
     }
 
-    // 4. شيت المشاركة (بدلاً من layoutPdf)
-    await handOffPdf(
-      context: context,
-      bytes: bytes,
-      filename: fileName,
-      kind: PdfHandoffKind.statement,
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            selectedSize == ReceiptPaperSize.a4
+                ? kA4NotThermalMessage
+                : kPrinterNotConnectedMessage,
+          ),
+          action: SnackBarAction(
+            label: 'مشاركة',
+            onPressed: () => handOffPdf(
+              context: context,
+              bytes: bytes,
+              filename: fileName,
+              kind: PdfHandoffKind.statement,
+            ),
+          ),
+        ),
+      );
   } on Object catch (e) {
     AppLogger.warning('Statement print failed: $e');
     if (!context.mounted) return;

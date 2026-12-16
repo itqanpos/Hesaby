@@ -43,16 +43,21 @@ abstract final class PdfSupplierStatementBuilder {
 
     if (size != ReceiptPaperSize.a4) {
       // 🔴 طباعة حرارية: ملخص فقط
+      // الورق الحراري مالهوش طول ثابت: بنحسب الطول من عدد الحركات عشان
+      // جدول الحركات مايتقطعش. قبل كده كانت صفحة ثابتة 160 مم بتعرض الملخص
+      // بس، فالكشف كان بيطلع من غير ولا سطر حركة.
+      final double heightMm =
+          (170 + statement.entries.length * 14.0).clamp(200.0, 900.0).toDouble();
       document.addPage(
-        pw.Page(
+        pw.MultiPage(
           pageFormat: PdfPageFormat(
             80 * PdfPageFormat.mm,
-            160 * PdfPageFormat.mm,
+            heightMm * PdfPageFormat.mm,
             marginAll: 0,
           ),
-          margin: const pw.EdgeInsets.all(6),
+          margin: const pw.EdgeInsets.fromLTRB(6, 8, 6, 10),
           textDirection: pw.TextDirection.rtl,
-          build: (pw.Context ctx) => _buildThermalContent(
+          build: (pw.Context ctx) => <pw.Widget>[_buildThermalContent(
             statement: statement,
             style: style,
             logoBytes: logoBytes,
@@ -63,7 +68,7 @@ abstract final class PdfSupplierStatementBuilder {
             taxNumber: taxNumber,
             commercialRegister: commercialRegister,
             context: ctx,
-          ),
+          )],
         ),
       );
     } else {
@@ -435,6 +440,10 @@ abstract final class PdfSupplierStatementBuilder {
             PdfSharedFormat.money(statement.totalCredit), style),
         _thermRow('عدد الحركات', statement.entryCount.toString(), style),
         pw.Divider(thickness: 0.5),
+        pw.SizedBox(height: 4),
+        _thermalEntriesTable(statement, style),
+        pw.SizedBox(height: 4),
+        pw.Divider(thickness: 0.5),
         pw.SizedBox(height: 8),
         pw.Container(
           padding: const pw.EdgeInsets.all(6),
@@ -464,6 +473,122 @@ abstract final class PdfSupplierStatementBuilder {
         PdfSharedFooter.build(context, style, showPageNumber: false),
       ],
     );
+  }
+
+  /// جدول الحركات على الورق الحراري — ٣ أعمدة بس.
+  ///
+  /// ٦ أعمدة (تاريخ/نوع/مرجع/مدين/دائن/رصيد) مستحيلة على 80 مم: التاريخ
+  /// والمرجع بيتكسروا سطرين والمبالغ بتتداخل. فالأعمدة: التاريخ، والحركة
+  /// (النوع وتحته المرجع)، والمبلغ بإشارة — مدين بالموجب ودائن بالسالب،
+  /// زي كشف العميل. الإجماليات لسه فوق في الملخص، فمفيش معلومة ضايعة.
+  static pw.Widget _thermalEntriesTable(
+    SupplierStatement statement,
+    PrintStyleSettings style,
+  ) {
+    final double base = 6.5;
+    // `left` بيحرّك المحاذاة بس. `ltr` للاتجاه — ولازم يبقى للأرقام لوحدها:
+    // نص عربي جوّه paragraph اتجاهه LTR بيتقطع حروف منفصلة، وده اللي كان
+    // بيطلع «المبلغ» و«الحركة» فوق بعض في هيدر الجدول.
+    pw.Widget cell(
+      String text, {
+      bool bold = false,
+      bool left = false,
+      bool ltr = false,
+    }) =>
+        pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+          child: pw.Text(
+            PdfSharedFormat.norm(text),
+            textAlign: left ? pw.TextAlign.left : pw.TextAlign.right,
+            textDirection: ltr ? pw.TextDirection.ltr : null,
+            style: pw.TextStyle(
+              fontSize: base,
+              fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+            ),
+          ),
+        );
+
+    return pw.Table(
+      columnWidths: const <int, pw.TableColumnWidth>{
+        0: pw.FlexColumnWidth(1.4),
+        1: pw.FlexColumnWidth(3.6),
+        2: pw.FlexColumnWidth(2.4),
+      },
+      children: <pw.TableRow>[
+        pw.TableRow(
+          repeat: true,
+          decoration: const pw.BoxDecoration(
+            border: pw.Border(
+              bottom: pw.BorderSide(color: PdfColors.black, width: 0.6),
+            ),
+          ),
+          children: <pw.Widget>[
+            cell('التاريخ', bold: true),
+            cell('الحركة', bold: true),
+            cell('المبلغ', bold: true, left: true),
+          ],
+        ),
+        for (final SupplierStatementEntry entry in statement.entries)
+          pw.TableRow(
+            children: <pw.Widget>[
+              cell(_thermalDate(entry.date)),
+              pw.Padding(
+                padding:
+                    const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  mainAxisSize: pw.MainAxisSize.min,
+                  children: <pw.Widget>[
+                    pw.Text(
+                      PdfSharedFormat.norm(_thermalTypeLabel(entry.type)),
+                      textAlign: pw.TextAlign.right,
+                      style: pw.TextStyle(fontSize: base),
+                    ),
+                    if (entry.reference?.trim().isNotEmpty == true)
+                      pw.Text(
+                        PdfSharedFormat.norm(entry.reference!.trim()),
+                        textAlign: pw.TextAlign.right,
+                        style: pw.TextStyle(
+                          fontSize: base - 1,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              cell(_thermalSignedAmount(entry),
+                  bold: true, left: true, ltr: true),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// dd/MM — السنة في هيدر الكشف، والسنة كاملة في عمود ضيق بتتكسر سطرين.
+  static String _thermalDate(DateTime at) =>
+      '${at.day.toString().padLeft(2, '0')}/${at.month.toString().padLeft(2, '0')}';
+
+  static String _thermalSignedAmount(SupplierStatementEntry entry) {
+    if (entry.debit > 0) {
+      return '+${PdfSharedFormat.money(entry.debit)}';
+    }
+    if (entry.credit > 0) {
+      return '-${PdfSharedFormat.money(entry.credit)}';
+    }
+    return '';
+  }
+
+  static String _thermalTypeLabel(String type) {
+    switch (type) {
+      case SupplierStatementEntryType.purchase:
+        return 'مشتريات';
+      case SupplierStatementEntryType.purchaseReturn:
+        return 'مرتجع';
+      case SupplierStatementEntryType.payment:
+        return 'دفعة';
+      default:
+        return 'حركة';
+    }
   }
 
   static pw.Widget _thermRow(
