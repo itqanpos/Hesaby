@@ -201,8 +201,22 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Analyze and test are left to flutter_ci.yml, which already runs them on
-      # every pull request; the preview only has to produce the build.
+      # بوابة: الـpreview ما ينشرش لو التحليل أو التستات فشلت.
+      #
+      # قبل كده كان مكتوب هنا إن التحليل والتست بيتعملوا في flutter_ci.yml —
+      # وده صحيح، بس مفيش أي ربط بين الـworkflowين: `needs:` ما بيشتغلش عبر
+      # الـworkflows، فالـpreview كان بيبني وينشر حتى لو Flutter CI أحمر.
+      # النتيجة إن فرع فاشل اختباراته كان بياخد URL منشور.
+      - name: Verify Dart formatting (informational)
+        continue-on-error: true
+        run: dart format --output=none lib test
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
