@@ -17,7 +17,7 @@ abstract final class AppColors {
   static const Color danger = Color(0xFFC0392B);
   static const Color info = Color(0xFF0288D1);
 
-  static const Color lightBackground = Color(0xFFE9EDF9);
+  static const Color lightBackground = Color(0xFFFFFFFF);
   static const Color lightSurface = Color(0xFFFFFFFF);
 
   static const Color darkBackground = Color(0xFF0F1413);
@@ -35,7 +35,7 @@ abstract final class AppColors {
   static const Color navySub = Color(0xFFA9B8DE);
 
   /// خلفية كل الشاشات (لافندر).
-  static const Color page = Color(0xFFE9EDF9);
+  static const Color page = Color(0xFFFFFFFF);
 
   /// الكروت · خانة البحث · القائمة المنسدلة.
   static const Color surface = Color(0xFFFFFFFF);
@@ -81,6 +81,9 @@ abstract final class AppColors {
   /// مربع الـ⋮ ومربع الـ+ داخل الكارت.
   static const Color softBtn = Color(0xFFF1F3FF);
   static const Color border = Color(0xFFDDE2F0);
+
+  /// حد السطح على خلفية بيضا — الكروت بيضا برضه فلازم خط يفصلها.
+  static const Color cardBorder = Color(0xFFE6E9F2);
   static const Color line = Color(0xFFEDEFF6);
 
   /// التوكنز الرقمية (نصف القطر · المقاسات · المسافات · الخطوط) — نفس المصدر.
