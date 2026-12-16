@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_colors.dart';
 import 'page_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,7 +32,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     this.pageActions = const <PageAction>[],
     this.bottom,
     this.centerTitle = false,
-    this.toolbarHeight = 56,
+    this.toolbarHeight = AppColors.sizeHeader,
     this.showMenuButton = true,
     this.foregroundColor,
   });
@@ -56,10 +57,10 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
   final Color? foregroundColor;
 
-  static const double _barHeight = 56;
-  static const Color _ink = Color(0xFF31423F);
-  static const Color _muted = Color(0xFF8A9A97);
-  static const Color _line = Color(0xFFE2E8E7);
+  static const double _barHeight = AppColors.sizeHeader;
+  static const Color _ink = AppColors.ink;
+  static const Color _muted = AppColors.meta;
+  static const Color _line = AppColors.line;
 
   @override
   Size get preferredSize =>
@@ -114,16 +115,25 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
     return AppBar(
       toolbarHeight: toolbarHeight,
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      foregroundColor: foregroundColor ?? _ink,
-      elevation: 0,
+      // نظام التصميم v2: هيدر كحلي مدوّر من تحت، بظله، بدون خط سفلي.
+      backgroundColor: AppColors.navy,
+      surfaceTintColor: AppColors.navy,
+      foregroundColor: foregroundColor ?? Colors.white,
+      elevation: 3,
+      shadowColor: const Color(0x2E172B66),
       scrolledUnderElevation: 0,
-      // الخط السفلي بتاع الموك أب.
-      shape: const Border(bottom: BorderSide(color: _line, width: 1)),
-      titleSpacing: showMenuButton || leading != null ? 0 : 12,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(AppColors.radiusHeader),
+        ),
+      ),
+      titleSpacing: showMenuButton || leading != null
+          ? 0
+          : AppColors.spacePagePadding,
       centerTitle: centerTitle,
-      leadingWidth: leading != null ? 56 : (showMenuButton ? 46 : 0),
+      leadingWidth: leading != null
+          ? AppColors.sizeNavButton + 8
+          : (showMenuButton ? AppColors.sizeNavButton + 4 : 0),
       leading: leading ?? (showMenuButton ? const _DrawerMenuButton() : null),
       automaticallyImplyLeading: false,
       title: _BarTitle(
@@ -134,7 +144,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
         ...actions,
         if (pageActions.isNotEmpty) PageActionsMenu(actions: pageActions),
         const _BarAvatar(),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppColors.spacePagePadding),
       ],
       bottom: bottom,
     );
@@ -159,9 +169,9 @@ class _BarTitle extends ConsumerWidget {
     final String sub = parts.join(' · ');
 
     final TextStyle titleStyle = const TextStyle(
-      fontSize: 16,
+      fontSize: AppColors.typeHeaderTitle, // 21
       fontWeight: FontWeight.w800,
-      color: AppTopBar._ink,
+      color: Colors.white,
       height: 1.15,
     );
 
@@ -171,7 +181,7 @@ class _BarTitle extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: titleStyle.copyWith(
-              color: (title as Text).style?.color ?? AppTopBar._ink,
+              color: (title as Text).style?.color ?? Colors.white,
             ),
           )
         : title;
@@ -196,8 +206,9 @@ class _BarTitle extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 10,
-              color: AppTopBar._muted,
+              fontSize: AppColors.typeHeaderSub, // 12
+              fontWeight: FontWeight.w600,
+              color: AppColors.navySub,
               height: 1.4,
             ),
             ),
@@ -219,16 +230,21 @@ class _DrawerMenuButton extends StatelessWidget {
         button: true,
         label: 'القائمة',
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppColors.radiusActionButton),
           onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
-          child: const SizedBox(
-            width: 34,
-            height: 34,
-            child: Center(
+          child: Container(
+            width: AppColors.sizeNavButton,
+            height: AppColors.sizeNavButton,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.13),
+              borderRadius:
+                  BorderRadius.circular(AppColors.radiusActionButton),
+            ),
+            child: const Center(
               child: NavGlyph(
                 shape: navGlyphMenu,
-                color: AppTopBar._ink,
-                size: 20,
+                color: Colors.white,
+                size: 22,
                 strokeWidth: 1.8,
               ),
             ),
@@ -280,22 +296,21 @@ class _BarAvatar extends ConsumerWidget {
       padding: const EdgeInsetsDirectional.only(start: 4),
       child: Center(
         child: Container(
-          width: 30,
-          height: 30,
+          width: AppColors.sizeAvatar,
+          height: AppColors.sizeAvatar,
           decoration: BoxDecoration(
-            color: const Color(0xFFE8F3F1),
+            color: Colors.white.withValues(alpha: 0.16),
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFD3E8E4)),
           ),
           child: Center(
             child: initial == null
-                ? const Icon(Icons.person_outline, size: 17, color: Color(0xFF0B5D52))
+                ? const Icon(Icons.person_outline, size: 19, color: Colors.white)
                 : Text(
                     initial,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0B5D52),
+                      color: Colors.white,
                       height: 1.0,
                     ),
                   ),

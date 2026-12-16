@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:hesabi/app/theme/app_colors.dart';
 import 'package:hesabi/app/theme/app_theme.dart';
 import 'package:hesabi/features/companies/presentation/providers/company_context_provider.dart';
 import 'package:hesabi/shared/layouts/app_top_bar.dart';
@@ -109,8 +110,67 @@ Widget _app({required bool after}) {
   );
 }
 
+Widget _primaryApp() => ProviderScope(
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        locale: const Locale('ar'),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            backgroundColor: AppColors.page,
+            appBar: AppTopBar(
+              title: const Text('العملاء'),
+              showMenuButton: true,
+              pageActions: <PageAction>[
+                PageAction(
+                  icon: Icons.person_add_alt,
+                  label: 'عميل جديد',
+                  isPrimary: true,
+                  onSelected: () {},
+                ),
+                PageAction(
+                  icon: Icons.file_download_outlined,
+                  label: 'تصدير',
+                  onSelected: () {},
+                ),
+                PageAction(
+                  icon: Icons.delete_outline,
+                  label: 'حذف عميل',
+                  isDestructive: true,
+                  onSelected: () {},
+                ),
+              ],
+            ),
+            body: const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+
 void main() {
   setUpAll(_loadFonts);
+
+  testWidgets('header — primary action stays visible', (WidgetTester tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+      const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+      MockStreamHandler.inline(
+          onListen: (Object? args, MockStreamHandlerEventSink sink) {}),
+    );
+    tester.view.physicalSize = const Size(390, 200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_primaryApp());
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/header_primary_${_tag}.png'),
+    );
+  });
 
   testWidgets('header — actions closed', (WidgetTester tester) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
