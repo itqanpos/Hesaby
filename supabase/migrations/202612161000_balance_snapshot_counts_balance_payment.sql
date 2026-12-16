@@ -239,13 +239,16 @@ do $$
 declare
   r record;
 begin
+  -- أول سطر مقصود: لو التنفيذ وقف على أي رسالة تحت، دي الحماية شغالة مش عطل.
+  raise notice 'الفحص الذاتي شغال — لو التنفيذ وقف هنا، ده معناه إن الحماية شغالة مش إن فيه خطأ. صوّر الرسالة دي وابعتها.';
+
   -- (أ) التطبيق القديم: رجل واحدة 413.50 (فاتورة 334.52 + رصيد 78.98) + دفعة رصيد 78.98
   select * into r from public.sale_snapshot_figures(78.98, 334.52, 413.50, 78.98);
   if r.previous_balance <> 78.98
      or r.total_required <> 413.50
      or r.paid_at_sale <> 413.50
      or r.new_balance <> 0.00 then
-    raise exception 'case A (uncapped legs) wrong: %', row_to_json(r);
+    raise exception 'الحالة (أ) «تطبيق قديم — أرجل غير مسقوفة» ما طلعتش صح. المتوقع: رصيد سابق 78.98 · مطلوب 413.50 · مدفوع 413.50 · رصيد جديد 0.00. اللي طلع: %', row_to_json(r);
   end if;
 
   -- (ب) التطبيق الجديد: أرجل مسقوفة 334.52 + دفعة رصيد 78.98
@@ -254,41 +257,42 @@ begin
      or r.total_required <> 413.50
      or r.paid_at_sale <> 413.50
      or r.new_balance <> 0.00 then
-    raise exception 'case B (capped legs) wrong: %', row_to_json(r);
+    raise exception 'الحالة (ب) «تطبيق جديد — أرجل مسقوفة» ما طلعتش صح. المتوقع: رصيد سابق 78.98 · مطلوب 413.50 · مدفوع 413.50 · رصيد جديد 0.00. اللي طلع: %', row_to_json(r);
   end if;
 
   -- (ج) بيعة آجلة: ولا أرجل ولا دفعة رصيد → الرصيد الجديد = إجمالي الفاتورة
   select * into r from public.sale_snapshot_figures(0, 100, 0, 0);
   if r.paid_at_sale <> 0 or r.new_balance <> 100 then
-    raise exception 'case C (credit sale) wrong: %', row_to_json(r);
+    raise exception 'الحالة (ج) «بيع آجل» ما طلعتش صح. المتوقع: مدفوع 0.00 · رصيد جديد 100.00. اللي طلع: %', row_to_json(r);
   end if;
 
   -- (د) بيعة نقدية من غير رصيد قديم
   select * into r from public.sale_snapshot_figures(0, 100, 100, 0);
   if r.total_required <> 100 or r.paid_at_sale <> 100 or r.new_balance <> 0 then
-    raise exception 'case D (cash sale) wrong: %', row_to_json(r);
+    raise exception 'الحالة (د) «بيع نقدي» ما طلعتش صح. المتوقع: مطلوب 100.00 · مدفوع 100.00 · رصيد جديد 0.00. اللي طلع: %', row_to_json(r);
   end if;
 
   -- (هـ) دفع جزئي: 40 من 100
   select * into r from public.sale_snapshot_figures(0, 100, 40, 0);
   if r.paid_at_sale <> 40 or r.new_balance <> 60 then
-    raise exception 'case E (partial payment) wrong: %', row_to_json(r);
+    raise exception 'الحالة (هـ) «دفع جزئي» ما طلعتش صح. المتوقع: مدفوع 40.00 · رصيد جديد 60.00. اللي طلع: %', row_to_json(r);
   end if;
 
-  -- (و) سداد زيادة عن المطلوب: 150 على 100 → رصيد دائن 50
+  -- (و) سداد زيادة عن المطلوب: 150 على 100 → الـsnapshot بيسقف عند 100،
+  -- والزيادة (50) بتتسجل كدفعة رصيد مستقلة مش جوه الفاتورة.
   select * into r from public.sale_snapshot_figures(0, 100, 150, 0);
   if r.paid_at_sale <> 100 or r.new_balance <> 0 then
-    raise exception 'case F (overpay) wrong: %', row_to_json(r);
+    raise exception 'الحالة (و) «دفع زيادة» ما طلعتش صح. المتوقع: مدفوع 100.00 · رصيد جديد 0.00 (الزيادة بتتسجل كدفعة رصيد مستقلة). اللي طلع: %', row_to_json(r);
   end if;
 
   -- التريجرات والدوال مركّبة
   if position('recompute_sale_balance_snapshot' in
        pg_get_functiondef('public.write_sale_balance_snapshot()'::regprocedure)) = 0 then
-    raise exception 'write_sale_balance_snapshot does not call the recompute function';
+    raise exception 'تريجر write_sale_balance_snapshot مش بينادي دالة الحساب recompute_sale_balance_snapshot — يعني الحساب مش من مصدر واحد. المتوقع: التريجر ينادي الدالة.';
   end if;
   if position('raise warning' in
        pg_get_functiondef('public.write_sale_balance_snapshot()'::regprocedure)) = 0 then
-    raise exception 'write_sale_balance_snapshot is silent again';
+    raise exception 'تريجر write_sale_balance_snapshot رجع صامت. المتوقع: raise warning موجود جوه بلوك الـexception عشان أي فشل يتسجل.';
   end if;
   if not exists (
     select 1 from pg_trigger
@@ -296,10 +300,10 @@ begin
        and tgname = 'trg_customer_payments_refresh_snapshot'
        and not tgisinternal
   ) then
-    raise exception 'the balance-payment refresh trigger is missing';
+    raise exception 'تريجر تحديث snapshot بعد دفعة الرصيد (trg_customer_payments_refresh_snapshot) مش مركّب على customer_payments. المتوقع: التريجر موجود ومفعّل.';
   end if;
 
-  raise notice 'balance snapshot: legs capped at the invoice total, balance payment counted';
+  raise notice 'كل الحالات عدّت: الأرجل مسقوفة عند إجمالي الفاتورة، ودفعة الرصيد بتتحسب، والتريجرات مركّبة. لو التنفيذ وقف قبل الرسالة دي، صوّر الرسالة اللي وقف عندها وابعتها.';
 end $$;
 
 commit;
