@@ -223,6 +223,12 @@ jobs:
       - name: Generate native splash
         run: dart run flutter_native_splash:create
 
+      # الـpreview بيتبني من غير service worker (`--pwa-strategy=none`).
+      #
+      # الـSW بيخزّن الباندل ويسيرف النسخة القديمة بعد أي نشر، فمراجع بيشوف
+      # بريفيو جديد بيشوف كود قديم ويحكم على الشغل غلط — حصل فعلًا مع ds24.
+      # من غير SW أي reload بياخد آخر كود. الـproduction **مش** بياخد الفلاج
+      # ده: هناك الـoffline cache مطلوب.
       - name: Build Flutter Web
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -230,6 +236,7 @@ jobs:
         run: |
           flutter build web --release \
             --no-web-resources-cdn \
+            --pwa-strategy=none \
             --base-href="/" \
             --build-name=1.0 \
             --build-number=${{ github.run_number }} \
