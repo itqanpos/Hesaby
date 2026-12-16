@@ -70,74 +70,97 @@ class DashboardRepository {
   }) async {
     final SupabaseClient client = _requireClient();
 
-    final List<Map<String, dynamic>> current = await _salesIn(
-      client,
-      companyId: companyId,
-      branchId: branchId,
-      cashierUserId: cashierUserId,
-      from: period.from,
-      to: period.to,
-    );
-    final List<Map<String, dynamic>> previous = await _salesIn(
-      client,
-      companyId: companyId,
-      branchId: branchId,
-      cashierUserId: cashierUserId,
-      from: period.previousFrom,
-      to: period.previousTo,
-    );
-
     // مخطط آخر ٧ أيام مستقل عن نافذة الفلترة: بيفضل بيجاوب على نفس السؤال.
     final DateTime today = DateTime.now();
     final DateTime trendFrom =
         DateTime(today.year, today.month, today.day).subtract(const Duration(days: 6));
-    final List<Map<String, dynamic>> trend = await _salesIn(
-      client,
-      companyId: companyId,
-      branchId: branchId,
-      cashierUserId: cashierUserId,
-      from: trendFrom,
-      to: today,
-    );
 
-    // الأسبوع اللي قبل آخر 7 أيام — أساس مقارنة «مقابل الأسبوع الماضي».
-    final List<Map<String, dynamic>> previousTrend = await _salesIn(
-      client,
-      companyId: companyId,
-      branchId: branchId,
-      cashierUserId: cashierUserId,
-      from: trendFrom.subtract(const Duration(days: 7)),
-      to: trendFrom.subtract(const Duration(milliseconds: 1)),
-    );
+    // الستة دول **مستقلين عن بعض**: كل واحد عنده مداه وحده، ومحدش بياخد ناتج
+    // التاني. كانوا متسلسلين بـ`await` واحد ورا التاني = ٦ رحلات شبكة في
+    // سلسلة (≈2.4 ثانية على 400 مللي للطلب)، وهي أطول سلسلة في الشاشة.
+    // الأرقام ما بتتغيّرش: نفس الاستعلامات ونفس المدى، بس بالتوازي.
+    final List<Object?> first = await Future.wait(<Future<Object?>>[
+      _salesIn(
+        client,
+        companyId: companyId,
+        branchId: branchId,
+        cashierUserId: cashierUserId,
+        from: period.from,
+        to: period.to,
+      ),
+      _salesIn(
+        client,
+        companyId: companyId,
+        branchId: branchId,
+        cashierUserId: cashierUserId,
+        from: period.previousFrom,
+        to: period.previousTo,
+      ),
+      _salesIn(
+        client,
+        companyId: companyId,
+        branchId: branchId,
+        cashierUserId: cashierUserId,
+        from: trendFrom,
+        to: today,
+      ),
+      // الأسبوع اللي قبل آخر 7 أيام — أساس مقارنة «مقابل الأسبوع الماضي».
+      _salesIn(
+        client,
+        companyId: companyId,
+        branchId: branchId,
+        cashierUserId: cashierUserId,
+        from: trendFrom.subtract(const Duration(days: 7)),
+        to: trendFrom.subtract(const Duration(milliseconds: 1)),
+      ),
+      // Server-side totals for the numbers a company sees as money: the row
+      // based sums below are capped by PostgREST's row limit, so a company past
+      // the cap would see a smaller total with nothing to say it was cut off.
+      // Only used when no cashier filter is active — the function has no
+      // per-cashier parameter, so its numbers would ignore that filter.
+      if (cashierUserId == null)
+        _dashboardTotals(
+          client,
+          companyId: companyId,
+          branchId: branchId,
+          from: period.from,
+          to: period.to,
+        )
+      else
+        Future<Map<String, dynamic>?>.value(null),
+      // كارت الدرج مستقل عن كل اللي فوق.
+      _drawer(
+        companyId: companyId,
+        cashierUserId: cashierUserId ?? currentUserId,
+        cashierName: cashierName ?? currentUserName ?? 'الكاشير',
+      ),
+    ]);
 
-    // Server-side totals for the numbers a company sees as money: the row
-    // based sums below are capped by PostgREST's row limit, so a company past
-    // the cap would see a smaller total with nothing to say it was cut off.
-    // Only used when no cashier filter is active — the function has no
-    // per-cashier parameter, so its numbers would ignore that filter.
-    final Map<String, dynamic>? totals = cashierUserId == null
-        ? await _dashboardTotals(
-            client,
-            companyId: companyId,
-            branchId: branchId,
-            from: period.from,
-            to: period.to,
-          )
-        : null;
+    final List<Map<String, dynamic>> current =
+        first[0]! as List<Map<String, dynamic>>;
+    final List<Map<String, dynamic>> previous =
+        first[1]! as List<Map<String, dynamic>>;
+    final List<Map<String, dynamic>> trend =
+        first[2]! as List<Map<String, dynamic>>;
+    final List<Map<String, dynamic>> previousTrend =
+        first[3]! as List<Map<String, dynamic>>;
+    final Map<String, dynamic>? totals = first[4] as Map<String, dynamic>?;
+    final DrawerSummary? drawer = first[5] as DrawerSummary?;
 
+    // الدفعات والبنود محتاجة `saleIds` من الفواتير اللي فوق — فبيجوا بعدها،
+    // لكن **مع بعض** مش واحد ورا التاني.
     final List<String> saleIds = current
         .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
         .map((Map<String, dynamic> row) => '${row['id']}')
         .toList(growable: false);
+    final List<Object?> second = await Future.wait(<Future<Object?>>[
+      _paymentsFor(client, saleIds),
+      _itemsFor(client, saleIds),
+    ]);
     final List<Map<String, dynamic>> payments =
-        await _paymentsFor(client, saleIds);
-    final List<Map<String, dynamic>> items = await _itemsFor(client, saleIds);
-
-    final DrawerSummary? drawer = await _drawer(
-      companyId: companyId,
-      cashierUserId: cashierUserId ?? currentUserId,
-      cashierName: cashierName ?? currentUserName ?? 'الكاشير',
-    );
+        second[0]! as List<Map<String, dynamic>>;
+    final List<Map<String, dynamic>> items =
+        second[1]! as List<Map<String, dynamic>>;
 
     return DashboardRawData(
       current: current,
