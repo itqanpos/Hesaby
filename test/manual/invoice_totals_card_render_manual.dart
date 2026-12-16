@@ -164,6 +164,31 @@ final SaleReturn _creditReturn = SaleReturn(
   returnNumber: 'RET-2026-0003',
 );
 
+/// INV-2026-0065 على الديمو (حسابي): صنف 2 × 32 = 64، خصم 5، الصافي 59،
+/// مدفوع 59. نفس شكل اللي الـQA قفشه على شاشة التفاصيل.
+final Sale _sale0065 = Sale(
+  id: 'sale-0065',
+  companyId: 'company-1',
+  branchId: '',
+  saleDate: DateTime(2026, 12, 16, 13, 5),
+  status: 'confirmed',
+  subtotal: 64,
+  discount: 5,
+  taxAmount: 0,
+  total: 59,
+  paidAmount: 59,
+  paymentStatus: 'paid',
+  createdAt: DateTime(2026, 12, 16, 13, 5),
+  updatedAt: DateTime(2026, 12, 16, 13, 5),
+  customerId: 'cust-2',
+  invoiceNumber: 'INV-2026-0065',
+  previousBalance: 0,
+  totalRequired: 59,
+  paidAtSale: 59,
+  newBalance: 0,
+  balanceSnapshotAt: DateTime(2026, 12, 16, 13, 5),
+);
+
 class _FakeReturns extends SaleReturnsNotifier {
   @override
   Future<List<SaleReturn>> build(String saleId) async =>
@@ -226,6 +251,33 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/invoice_totals_${_tag}.png'),
+    );
+  });
+
+  testWidgets('invoice totals card — INV-2026-0065', (WidgetTester tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+      const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+      MockStreamHandler.inline(
+          onListen: (Object? args, MockStreamHandlerEventSink sink) {}),
+    );
+    tester.view.physicalSize = const Size(900, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _app(
+        sale: _sale0065,
+        customer: _paidCustomer,
+        payments: const <SalePayment>[SalePayment(amount: 59, method: 'cash')],
+      ),
+    );
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/invoice_totals_0065_${_tag}.png'),
     );
   });
 
