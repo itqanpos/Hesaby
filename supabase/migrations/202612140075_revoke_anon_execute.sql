@@ -1,6 +1,11 @@
 -- ============================================================================
 -- 202612140075_revoke_anon_execute.sql
 --
+-- تعديل 2026-12-16: الـwhitelist بقى 7 بدل 9. الدالتين `get_my_tenant_id`
+-- و`get_my_tenant` اتشالوا لأنهم بيقروا `profiles.tenant_id` و`profiles.deleted_at`
+-- والعمودين مش موجودين على الإنتاج (بيتشالوا من القاعدة في 202612160004).
+-- النسخة اللي اتنفذت فعليًا 2026-12-14 كانت بـ9؛ الفرق في الـwhitelist بس، مش
+-- في منطق السحب. `log_login_failure` بقى له تعريف في 202612130071، فالسلسلة مكتملة.
 -- اتنفذت على الإنتاج 2026-12-14 (بعد مراجعة تقنية للنسخة الأولى).
 --
 -- المشكلة (مقاسة على الإنتاج 2026-12-14): 133 دالة في public الـanon عنده
@@ -39,9 +44,8 @@ declare
   v_name  text;
   v_count int := 0;
   v_keep  text[] := array[
+    -- log_login_failure — تعريفها في 202612130071 (مصدّرة من اللايف 16 ديسمبر).
     'log_login_failure',
-    'get_my_tenant_id',
-    'get_my_tenant',
     'has_company_role',
     'is_company_member',
     'is_company_manager',
@@ -75,9 +79,8 @@ declare
   v_bad   text;
   v_lost  text;
   v_keep  text[] := array[
+    -- log_login_failure — تعريفها في 202612130071 (مصدّرة من اللايف 16 ديسمبر).
     'log_login_failure',
-    'get_my_tenant_id',
-    'get_my_tenant',
     'has_company_role',
     'is_company_member',
     'is_company_manager',
