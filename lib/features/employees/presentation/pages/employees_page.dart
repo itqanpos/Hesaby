@@ -13,6 +13,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -317,17 +318,6 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
             MaterialPageRoute<void>(builder: (_) => const AttendancePage()),
           ),
         ),
-        if (tabIndex == 0)
-          PageAction(
-            icon: ref.watch(employeesIncludeInactiveProvider)
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
-            label: ref.watch(employeesIncludeInactiveProvider)
-                ? 'إخفاء غير النشطين'
-                : 'إظهار غير النشطين',
-            onSelected: () =>
-                ref.read(employeesIncludeInactiveProvider.notifier).toggle(),
-          ),
       ],
       body: desktop ? _buildDesktopBody(context, tabIndex) : TabBarView(
         controller: _tabController,
@@ -976,21 +966,29 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                 employees: all,
               ),
             ),
-            AppTextField(
+            AppSearchField(
               controller: _searchController,
               hint: 'ابحث بالاسم أو المسمى أو الهاتف أو الكود',
-              prefixIcon: Icons.search,
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'مسح',
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _query = '');
-                      },
-                    ),
               onChanged: (String v) => setState(() => _query = v),
+              onClear: () {
+                _searchController.clear();
+                setState(() => _query = '');
+              },
+              filter: Consumer(
+                builder: (BuildContext context, WidgetRef ref, _) {
+                  final bool includeInactive =
+                      ref.watch(employeesIncludeInactiveProvider);
+                  return AppFilterButton(
+                    isActive: includeInactive,
+                    tooltip: includeInactive
+                        ? 'إخفاء غير النشطين'
+                        : 'إظهار غير النشطين',
+                    onPressed: () => ref
+                        .read(employeesIncludeInactiveProvider.notifier)
+                        .toggle(),
+                  );
+                },
+              ),
             ),
             const SizedBox(height: 8),
             Expanded(

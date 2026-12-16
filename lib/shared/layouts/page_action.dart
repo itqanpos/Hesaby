@@ -63,7 +63,7 @@ class PageActionsMenu extends StatelessWidget {
   static const double buttonRadius = AppColors.radiusActionButton; // 14
   static const double iconSize = 16;
   static const double buttonTextSize = 12.5;
-  static const double menuIconSize = 16;
+  static const double menuIconSize = 20;
   static const double menuRadius = 18;
   static const double menuWidth = AppColors.sizeActionMenuWidth; // 210
   static const double menuRowHeight = AppColors.sizeActionMenuRow; // 38
@@ -166,27 +166,27 @@ class _ActionsMenuButton extends StatelessWidget {
 
   final List<PageAction> actions;
 
+  /// زرار أيقونة بس (⋮) من غير كلمة «إجراءات» — قرار محمد.
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: PageActionsMenu.buttonHeight,
-      child: TextButton.icon(
-        onPressed: () => _showMenu(context),
-        icon: const Icon(Icons.more_horiz, size: PageActionsMenu.menuIconSize, color: Colors.white),
-        label: const Text(
-          'إجراءات',
-          style: TextStyle(
-            fontSize: PageActionsMenu.buttonTextSize,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
-        style: TextButton.styleFrom(
-          backgroundColor: Colors.white.withValues(alpha: 0.13),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(PageActionsMenu.buttonRadius),
+    return Tooltip(
+      message: 'إجراءات',
+      child: SizedBox(
+        width: PageActionsMenu.buttonHeight,
+        height: PageActionsMenu.buttonHeight,
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.13),
+          borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
+          child: InkWell(
+            onTap: () => _showMenu(context),
+            borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
+            child: const Center(
+              child: Icon(
+                Icons.more_horiz,
+                size: PageActionsMenu.menuIconSize,
+                color: Colors.white,
+              ),
+            ),
           ),
         ),
       ),

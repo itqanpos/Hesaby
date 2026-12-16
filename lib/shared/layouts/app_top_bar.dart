@@ -129,8 +129,8 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
           : AppColors.spacePagePadding,
       centerTitle: centerTitle,
       leadingWidth: leading != null
-          ? AppColors.sizeNavButton + 8
-          : (showMenuButton ? AppColors.sizeNavButton + 4 : 0),
+          ? AppColors.sizeActionButton + 8
+          : (showMenuButton ? AppColors.sizeActionButton + 4 : 0),
       leading: leading ?? (showMenuButton ? const _DrawerMenuButton() : null),
       automaticallyImplyLeading: false,
       title: _BarTitle(
@@ -216,7 +216,8 @@ class _BarTitle extends ConsumerWidget {
   }
 }
 
-/// زرار القايمة: 34×34، radius 10، أيقونة 20 بخط 1.8.
+/// زرار القايمة: نفس مقاس زرار الإجراءات (40×40 · radius 14) — قرار محمد
+/// إن الاتنين يبقوا واحد، والمواصفة كانت بتقول 44×44.
 class _DrawerMenuButton extends StatelessWidget {
   const _DrawerMenuButton();
 
@@ -230,8 +231,8 @@ class _DrawerMenuButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppColors.radiusActionButton),
           onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
           child: Container(
-            width: AppColors.sizeNavButton,
-            height: AppColors.sizeNavButton,
+            width: AppColors.sizeActionButton,
+            height: AppColors.sizeActionButton,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.13),
               borderRadius:

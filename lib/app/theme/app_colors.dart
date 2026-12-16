@@ -91,6 +91,7 @@ abstract final class AppColors {
   static const double radiusActionButton = 14;
   static const double radiusIconBox = 11;
   static const double radiusChip = 16;
+  static const double radiusFilterButton = 15;
 
   static const double sizeHeader = 74;
   static const double sizeSummaryCard = 66;

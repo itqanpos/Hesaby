@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -461,37 +462,31 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 child: Row(
                   children: <Widget>[
                     Expanded(
-                      child: AppTextField(
+                      child: AppSearchField(
                         controller: _searchController,
                         hint: 'ابحث برقم الفاتورة أو اسم العميل',
-                        prefixIcon: Icons.search,
-                        suffixIcon: _searchQuery.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'مسح البحث',
-                                icon: const Icon(Icons.close),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              ),
                         onChanged: (String v) =>
                             setState(() => _searchQuery = v),
+                        onClear: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                        filter: AppFilterButton(
+                          isActive: _filter.activeCount > 0,
+                          onPressed: _openFilterSheet,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    FilterChip(
-                      label: const Text('إخفاء المسودات'),
-                      selected: _hideDrafts,
-                      onSelected: (bool value) =>
-                          setState(() => _hideDrafts = value),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterButton(
-                      activeCount: _filter.activeCount,
-                      onPressed: _openFilterSheet,
-                    ),
                   ],
+                ),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilterChip(
+                  label: const Text('إخفاء المسودات'),
+                  selected: _hideDrafts,
+                  onSelected: (bool value) =>
+                      setState(() => _hideDrafts = value),
                 ),
               ),
               if (_filter.isNotEmpty)

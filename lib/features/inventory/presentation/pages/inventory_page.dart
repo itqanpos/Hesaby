@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
@@ -13,6 +14,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'inventory_desktop_layout.dart';
@@ -69,6 +71,59 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     ref.invalidate(inventoryBalancesProvider(branchId));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تم التحويل واتحدّثت الأرصدة')),
+    );
+  }
+
+  /// فلتر المخزون بقى جوّه زرار الفلتر اللي جنب البحث، مش سطر شرائح تحته.
+  Future<void> _openInventoryFilter(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppColors.radiusSummary),
+        ),
+      ),
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Text(
+                'فلتر المخزون',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final (String value, String label) in <(String, String)>[
+                    ('all', 'الكل'),
+                    ('low', 'نواقص (1–10)'),
+                    ('out', 'نفد المخزون'),
+                  ])
+                    _FilterChip(
+                      label: label,
+                      value: value,
+                      currentValue: _filterType,
+                      onSelected: (String v) {
+                        setState(() => _filterType = v);
+                        Navigator.of(sheetContext).pop();
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -212,58 +267,26 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                 child: _SummaryRow(balances: balances),
               ),
 
-              // ---- Search ----
+              // ---- Search + filter in one row (مواصفات v2، قسم ٦) ----
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: AppTextField(
+                child: AppSearchField(
                   controller: _searchController,
                   hint: 'ابحث بالاسم أو SKU أو الباركود',
-                  prefixIcon: Icons.search,
-                  suffixIcon: _searchQuery.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'مسح البحث',
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                        ),
                   onChanged: (String value) {
                     setState(() => _searchQuery = value);
                   },
+                  onClear: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                  filter: AppFilterButton(
+                    isActive: _filterType != 'all',
+                    onPressed: () => _openInventoryFilter(context),
+                  ),
                 ),
               ),
-
-              // ---- Filters ----
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Row(
-                  children: [
-                    _FilterChip(
-                      label: 'الكل',
-                      value: 'all',
-                      currentValue: _filterType,
-                      onSelected: (v) => setState(() => _filterType = v),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterChip(
-                      label: 'نواقص (1–10)',
-                      value: 'low',
-                      currentValue: _filterType,
-                      onSelected: (v) => setState(() => _filterType = v),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterChip(
-                      label: 'نفد المخزون',
-                      value: 'out',
-                      currentValue: _filterType,
-                      onSelected: (v) => setState(() => _filterType = v),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(height: 8),
 
               Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
 
