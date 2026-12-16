@@ -1,0 +1,325 @@
+// lib/features/companies/presentation/pages/company_devices_page.dart
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/entities/company_device.dart';
+import '../providers/company_devices_providers.dart';
+import '../widgets/plan_limit_dialog.dart';
+
+/// شاشة إدارة أجهزة الشركة.
+///
+/// بتقرا من `company_devices` (RLS: أعضاء الشركة) وبتشيل بـ
+/// `revoke_company_device` — الفحص كله في القاعدة، مفيش منطق حدود هنا.
+class CompanyDevicesPage extends ConsumerWidget {
+  const CompanyDevicesPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<List<CompanyDevice>> devicesAsync =
+        ref.watch(companyDevicesProvider);
+    final AsyncValue<CompanyLimitsSnapshot> limitsAsync =
+        ref.watch(companyLimitsSnapshotProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('الأجهزة'),
+        actions: <Widget>[
+          IconButton(
+            tooltip: 'تحديث',
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              ref.read(companyDevicesProvider.notifier).refresh();
+            },
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.read(companyDevicesProvider.notifier).refresh(),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          children: <Widget>[
+            _LimitCard(limits: limitsAsync.valueOrNull),
+            const SizedBox(height: 14),
+            Text(
+              'الأجهزة المسجّلة',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            ..._buildBody(context, ref, devicesAsync),
+            const SizedBox(height: 14),
+            const _FooterNote(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildBody(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<List<CompanyDevice>> devicesAsync,
+  ) {
+    return devicesAsync.when(
+      loading: () => const <Widget>[
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 24),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ],
+      error: (Object error, StackTrace _) => <Widget>[
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text('تعذّر تحميل الأجهزة.\n$error'),
+          ),
+        ),
+      ],
+      data: (List<CompanyDevice> devices) {
+        final List<CompanyDevice> active = devices
+            .where((CompanyDevice d) => d.isActive)
+            .toList(growable: false);
+
+        if (active.isEmpty) {
+          return const <Widget>[
+            Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('لا توجد أجهزة مسجّلة بعد. '
+                    'أول ما تدخل من جهاز، بيتسجل هنا تلقائيًا.'),
+              ),
+            ),
+          ];
+        }
+
+        return active
+            .map((CompanyDevice device) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _DeviceCard(
+                    device: device,
+                    onRevoke: () async {
+                      final bool ok = await PlanLimitDialog.confirmRevoke(
+                        context,
+                        deviceName: device.displayName,
+                      );
+                      if (!ok) {
+                        return;
+                      }
+                      try {
+                        await ref
+                            .read(companyDevicesProvider.notifier)
+                            .revoke(device.id);
+                      } on Object catch (error) {
+                        if (context.mounted) {
+                          PlanLimitDialog.showRejection(
+                            context,
+                            title: 'تعذّر حذف الجهاز',
+                            message: '$error',
+                          );
+                        }
+                      }
+                    },
+                  ),
+                ))
+            .toList(growable: false);
+      },
+    );
+  }
+}
+
+class _LimitCard extends StatelessWidget {
+  const _LimitCard({required this.limits});
+
+  final CompanyLimitsSnapshot? limits;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final PlanLimitItem? devices = limits?.devices;
+    final String planLabel = limits?.plan ?? 'باقتك';
+
+    final String counter;
+    if (devices == null) {
+      counter = '—';
+    } else if (devices.isUnlimited) {
+      counter = '${devices.usage} / بلا حد';
+    } else {
+      counter = '${devices.usage} / ${devices.limit}';
+    }
+
+    final bool atLimit = devices?.isAtLimit ?? false;
+    final double progress = (devices == null || devices.isUnlimited || devices.limit == 0)
+        ? 0
+        : (devices.usage / devices.limit!).clamp(0, 1).toDouble();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('باقة $planLabel',
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(
+                        devices == null || devices.isUnlimited
+                            ? 'أجهزة بلا حد في الباقة'
+                            : '${devices.limit} أجهزة مسموحة في الباقة',
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  counter,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: atLimit ? scheme.error : scheme.primary,
+                  ),
+                ),
+              ],
+            ),
+            if (devices != null && !devices.isUnlimited) ...<Widget>[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 8,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    atLimit ? scheme.error : scheme.primary,
+                  ),
+                ),
+              ),
+              if (atLimit) ...<Widget>[
+                const SizedBox(height: 8),
+                Text(
+                  'وصلت إلى الحد. احذف جهازًا للدخول من جهاز جديد.',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DeviceCard extends StatelessWidget {
+  const _DeviceCard({required this.device, required this.onRevoke});
+
+  final CompanyDevice device;
+  final Future<void> Function() onRevoke;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: scheme.primaryContainer,
+          child: Icon(_iconFor(device.platform), color: scheme.onPrimaryContainer),
+        ),
+        title: Text(device.displayName),
+        subtitle: Text(
+          '${_platformLabel(device.platform)} · آخر ظهور: ${_when(device.lastSeenAt)}',
+        ),
+        trailing: IconButton(
+          tooltip: 'حذف الجهاز',
+          icon: Icon(Icons.delete_outline, color: scheme.error),
+          onPressed: () => onRevoke(),
+        ),
+      ),
+    );
+  }
+
+  static IconData _iconFor(String platform) {
+    switch (platform) {
+      case 'web':
+        return Icons.laptop_mac_outlined;
+      case 'windows':
+        return Icons.desktop_windows_outlined;
+      case 'android':
+      case 'ios':
+        return Icons.smartphone_outlined;
+      default:
+        return Icons.devices_other_outlined;
+    }
+  }
+
+  static String _platformLabel(String platform) {
+    switch (platform) {
+      case 'android':
+        return 'أندرويد';
+      case 'ios':
+        return 'آيفون';
+      case 'web':
+        return 'متصفح';
+      case 'windows':
+        return 'ويندوز';
+      default:
+        return 'جهاز';
+    }
+  }
+
+  static String _when(DateTime? at) {
+    if (at == null) {
+      return '—';
+    }
+    final DateTime now = DateTime.now();
+    final Duration diff = now.difference(at);
+    if (diff.inMinutes < 2) {
+      return 'الآن';
+    }
+    if (diff.inHours < 1) {
+      return 'منذ ${diff.inMinutes} دقيقة';
+    }
+    if (now.year == at.year && now.month == at.month && now.day == at.day) {
+      return 'النهاردة ${_two(at.hour)}:${_two(at.minute)}';
+    }
+    if (diff.inDays < 7) {
+      return 'منذ ${diff.inDays} يوم';
+    }
+    return '${at.day}/${at.month}/${at.year}';
+  }
+
+  static String _two(int value) => value.toString().padLeft(2, '0');
+}
+
+class _FooterNote extends StatelessWidget {
+  const _FooterNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        'حذف جهاز يوفّر مكانه فورًا، ويمكن للجهاز نفسه الدخول مرة أخرى '
+        'إذا توفّر مكان. لا توجد قائمة منع.',
+        style: theme.textTheme.bodySmall
+            ?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.7),
+      ),
+    );
+  }
+}

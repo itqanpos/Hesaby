@@ -29,6 +29,7 @@ import '../features/cash/presentation/pages/cash_reports_page.dart';
 import '../features/cash/presentation/pages/shift_report_page.dart';
 import '../features/companies/presentation/pages/branch_form_page.dart';
 import '../features/companies/presentation/pages/branches_page.dart';
+import '../features/companies/presentation/pages/company_devices_page.dart';
 import '../features/companies/presentation/pages/company_profile_page.dart';
 import '../features/companies/presentation/pages/member_permissions_page.dart';
 import '../features/companies/presentation/pages/members_page.dart';
@@ -184,6 +185,9 @@ abstract final class AppRouter {
 
   static const String branchesPath = '/settings/branches';
   static const String branchesName = 'branches';
+
+  static const String companyDevicesPath = '/settings/devices';
+  static const String companyDevicesName = 'company-devices';
 
   static const String branchNewPath = '/settings/branches/new';
   static const String branchNewName = 'branch-new';
@@ -807,6 +811,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
                 },
               ),
             ],
+          ),
+          GoRoute(
+            path: 'devices',
+            name: AppRouter.companyDevicesName,
+            builder: (BuildContext context, GoRouterState state) =>
+                const CompanyDevicesPage(),
           ),
           GoRoute(
             path: 'members',

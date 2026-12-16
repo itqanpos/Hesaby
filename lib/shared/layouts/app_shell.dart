@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/operation_trigger.dart';
 import '../../core/responsive/responsive_helper.dart';
 import '../../core/app_config/app_config_provider.dart';
+import '../../features/companies/domain/entities/company_device.dart';
+import '../../features/companies/presentation/providers/company_devices_providers.dart';
+import '../../features/companies/presentation/widgets/plan_limit_dialog.dart';
 import '../../features/notifications/presentation/providers/notifications_live_provider.dart';
 import '../../features/sales/presentation/providers/customers_live_provider.dart';
 import '../widgets/company_status_banner.dart';
@@ -13,6 +16,9 @@ import '../widgets/sync_status_indicator.dart';
 import 'app_navigation.dart';
 import 'app_top_bar.dart';
 import 'nav_glyph.dart';
+
+/// رسالة رفض الجهاز بتتعرض مرة واحدة في الجلسة — مش مع كل شاشة.
+bool _deviceRejectionShown = false;
 
 class AppShell extends ConsumerWidget {
   const AppShell({
@@ -52,6 +58,26 @@ class AppShell extends ConsumerWidget {
     // ونفس الشيء لأرصدة العملاء: أي حركة على الرصيد (فاتورة، مرتجع، دفعة،
     // تسوية) بتوصل للشاشات المفتوحة على طول بدل ما تحتاج إعادة تحميل.
     ref.watch(customersLiveProvider);
+
+    // تسجيل الجهاز بعد الدخول: السيرفر هو اللي بيقرر لو فيه مكان.
+    // الرفض بيتعرض مرة واحدة في الجلسة برسالة السيرفر نفسها.
+    ref.listen<AsyncValue<DeviceRegistrationResult?>>(
+      deviceRegistrationProvider,
+      (AsyncValue<DeviceRegistrationResult?>? previous,
+          AsyncValue<DeviceRegistrationResult?> next) {
+        final DeviceRegistrationResult? result = next.valueOrNull;
+        if (result == null || result.allowed || _deviceRejectionShown) {
+          return;
+        }
+        _deviceRejectionShown = true;
+        final String message = result.message ?? 'وصلت إلى الحد الأقصى للأجهزة.';
+        PlanLimitDialog.showRejection(
+          context,
+          title: 'مش هينفع تدخل من الجهاز ده',
+          message: message,
+        );
+      },
+    );
 
     final DeviceType deviceType = context.deviceType;
     final double horizontalPadding = applyHorizontalPadding
