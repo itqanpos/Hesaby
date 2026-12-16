@@ -427,7 +427,7 @@ class _SalesTable extends StatelessWidget {
             DesktopColumn('التاريخ', width: 92),
             DesktopColumn('الدفع', width: 84),
             DesktopColumn('الإجمالي', width: 80, align: TextAlign.end),
-            DesktopColumn('صافي المستحق', width: 92, align: TextAlign.end),
+            DesktopColumn('صافي المستحق', width: 108, align: TextAlign.end),
             DesktopColumn('الحالة', width: 104),
           ],
         ),
@@ -525,9 +525,9 @@ class _SalesTable extends StatelessWidget {
                                       : DeskColors.warning),
                             ),
                           ),
-                          // نفس عرض عنوان العمود (92) — 62 كان بيقطع
-                          // «دائن 32.00» على سطرين.
-                          width: 92,
+                          // نفس عرض عنوان العمود (108) — 62 كان بيقطع
+                          // «دائن 32.00» على سطرين، و92 كان بيقصّ العنوان.
+                          width: 108,
                           align: TextAlign.end,
                         ),
                         // الملغاة بتبان معاها مين لغاها، جنب الشارة نفسها.

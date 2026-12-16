@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/row_actions.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/network/presentation/pending_operations_badge.dart';
@@ -16,7 +19,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
-import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -461,37 +464,31 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 child: Row(
                   children: <Widget>[
                     Expanded(
-                      child: AppTextField(
+                      child: AppSearchField(
                         controller: _searchController,
                         hint: 'ابحث برقم الفاتورة أو اسم العميل',
-                        prefixIcon: Icons.search,
-                        suffixIcon: _searchQuery.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'مسح البحث',
-                                icon: const Icon(Icons.close),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              ),
                         onChanged: (String v) =>
                             setState(() => _searchQuery = v),
+                        onClear: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                        filter: AppFilterButton(
+                          count: _filter.activeCount,
+                          onPressed: _openFilterSheet,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    FilterChip(
-                      label: const Text('إخفاء المسودات'),
-                      selected: _hideDrafts,
-                      onSelected: (bool value) =>
-                          setState(() => _hideDrafts = value),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterButton(
-                      activeCount: _filter.activeCount,
-                      onPressed: _openFilterSheet,
-                    ),
                   ],
+                ),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilterChip(
+                  label: const Text('إخفاء المسودات'),
+                  selected: _hideDrafts,
+                  onSelected: (bool value) =>
+                      setState(() => _hideDrafts = value),
                 ),
               ),
               if (_filter.isNotEmpty)
@@ -639,72 +636,6 @@ class _RefreshableMessage extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Filter button
-// -----------------------------------------------------------------------------
-
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({required this.activeCount, required this.onPressed});
-
-  final int activeCount;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool isActive = activeCount > 0;
-
-    return Material(
-      color: isActive ? scheme.primary : scheme.surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isActive ? scheme.primary : scheme.outlineVariant,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.tune,
-                size: 20,
-                color: isActive ? scheme.onPrimary : scheme.onSurface,
-              ),
-              if (isActive) ...<Widget>[
-                const SizedBox(width: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.onPrimary,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    AppFormatters.integer(activeCount),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -869,7 +800,10 @@ class _SaleCard extends StatelessWidget {
 
     return Material(
       color: scheme.surface,
-      borderRadius: BorderRadius.circular(16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.cardBorder),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -1011,68 +945,35 @@ class _SaleCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: <Widget>[
-                  _QuickAction(
-                    icon: Icons.print_outlined,
-                    label: 'طباعة',
-                    isLoading: isPrinting,
-                    onPressed: _actionsBusy ? null : onPrint,
-                  ),
-                  const SizedBox(width: 6),
-                  _QuickAction(
-                    icon: Icons.ios_share,
-                    label: 'مشاركة',
-                    isLoading: isSharing,
-                    onPressed: _actionsBusy ? null : onShare,
+                  if (isPrinting || isSharing)
+                    const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  const Spacer(),
+                  // إجراءات الصف كلها في ⋮ واحد بدل زرارين جنب بعض.
+                  RowActionsButton(
+                    actions: <PageAction>[
+                      PageAction(
+                        icon: Icons.print_outlined,
+                        label: 'طباعة',
+                        isEnabled: !_actionsBusy,
+                        onSelected: onPrint,
+                      ),
+                      PageAction(
+                        icon: Icons.ios_share,
+                        label: 'مشاركة',
+                        isEnabled: !_actionsBusy,
+                        onSelected: onShare,
+                      ),
+                    ],
                   ),
                 ],
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.isLoading,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool isLoading;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool enabled = onPressed != null;
-
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: isLoading
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(icon, size: 18),
-      label: Text(label),
-      style: OutlinedButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        foregroundColor: enabled ? scheme.primary : scheme.onSurfaceVariant,
-        side: BorderSide(
-          color: enabled
-              ? scheme.primary.withValues(alpha: 0.5)
-              : scheme.outlineVariant,
-        ),
-        textStyle: theme.textTheme.labelMedium,
       ),
     );
   }

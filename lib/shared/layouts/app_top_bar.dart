@@ -1,6 +1,9 @@
 // lib/shared/layouts/app_top_bar.dart
 
 import 'package:flutter/material.dart';
+
+import '../../app/theme/app_colors.dart';
+import 'page_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
@@ -26,9 +29,10 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     this.subtitle,
     this.leading,
     this.actions = const <Widget>[],
+    this.pageActions = const <PageAction>[],
     this.bottom,
     this.centerTitle = false,
-    this.toolbarHeight = 56,
+    this.toolbarHeight = AppColors.sizeHeader,
     this.showMenuButton = true,
     this.foregroundColor,
   });
@@ -41,6 +45,9 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
   final Widget? leading;
   final List<Widget> actions;
+
+  /// إجراءات الصفحة كداتا. بتتحوّل لزرار واحد أو قايمة «إجراءات».
+  final List<PageAction> pageActions;
   final PreferredSizeWidget? bottom;
   final bool centerTitle;
   final double toolbarHeight;
@@ -50,10 +57,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
   final Color? foregroundColor;
 
-  static const double _barHeight = 56;
-  static const Color _ink = Color(0xFF31423F);
-  static const Color _muted = Color(0xFF8A9A97);
-  static const Color _line = Color(0xFFE2E8E7);
+  static const double _barHeight = AppColors.sizeHeader;
 
   @override
   Size get preferredSize =>
@@ -67,8 +71,13 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     bool showMenuButton = true,
     Widget? leading,
     List<Widget> extraActions = const <Widget>[],
+    List<PageAction> pageActions = const <PageAction>[],
   }) {
-    if (bar.bottom != null || bar.flexibleSpace != null) return bar;
+    // شريط فيه بحث/فلاتر مخصص (bottom) بيفضل زي ما هو — إلا لو الشاشة بعتت
+    // إجراءات كداتا، ساعتها بنبنيه من المكوّن المشترك مع الحفاظ على الـbottom،
+    // وإلا الإجراءات كانت هتضيع على شاشات التابات.
+    if (bar.flexibleSpace != null) return bar;
+    if (bar.bottom != null && pageActions.isEmpty) return bar;
 
     final Widget title = bar.title ?? const SizedBox.shrink();
     final String? subtitleForBar = subtitle;
@@ -92,6 +101,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       toolbarHeight: 56,
       showMenuButton: showMenuButton,
       foregroundColor: bar.foregroundColor,
+      pageActions: pageActions,
     );
   }
 
@@ -102,16 +112,25 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
     return AppBar(
       toolbarHeight: toolbarHeight,
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      foregroundColor: foregroundColor ?? _ink,
-      elevation: 0,
+      // نظام التصميم v2: هيدر كحلي مدوّر من تحت، بظله، بدون خط سفلي.
+      backgroundColor: AppColors.navy,
+      surfaceTintColor: AppColors.navy,
+      foregroundColor: foregroundColor ?? Colors.white,
+      elevation: 3,
+      shadowColor: const Color(0x2E172B66),
       scrolledUnderElevation: 0,
-      // الخط السفلي بتاع الموك أب.
-      shape: const Border(bottom: BorderSide(color: _line, width: 1)),
-      titleSpacing: showMenuButton || leading != null ? 0 : 12,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(AppColors.radiusHeader),
+        ),
+      ),
+      titleSpacing: showMenuButton || leading != null
+          ? 0
+          : AppColors.spacePagePadding,
       centerTitle: centerTitle,
-      leadingWidth: leading != null ? 56 : (showMenuButton ? 46 : 0),
+      leadingWidth: leading != null
+          ? AppColors.sizeActionButton + 8
+          : (showMenuButton ? AppColors.sizeActionButton + 4 : 0),
       leading: leading ?? (showMenuButton ? const _DrawerMenuButton() : null),
       automaticallyImplyLeading: false,
       title: _BarTitle(
@@ -120,8 +139,9 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: <Widget>[
         ...actions,
+        if (pageActions.isNotEmpty) PageActionsMenu(actions: pageActions),
         const _BarAvatar(),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppColors.spacePagePadding),
       ],
       bottom: bottom,
     );
@@ -146,9 +166,9 @@ class _BarTitle extends ConsumerWidget {
     final String sub = parts.join(' · ');
 
     final TextStyle titleStyle = const TextStyle(
-      fontSize: 16,
+      fontSize: AppColors.typeHeaderTitle, // 21
       fontWeight: FontWeight.w800,
-      color: AppTopBar._ink,
+      color: Colors.white,
       height: 1.15,
     );
 
@@ -158,7 +178,7 @@ class _BarTitle extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: titleStyle.copyWith(
-              color: (title as Text).style?.color ?? AppTopBar._ink,
+              color: (title as Text).style?.color ?? Colors.white,
             ),
           )
         : title;
@@ -183,8 +203,9 @@ class _BarTitle extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 10,
-              color: AppTopBar._muted,
+              fontSize: AppColors.typeHeaderSub, // 12
+              fontWeight: FontWeight.w600,
+              color: AppColors.navySub,
               height: 1.4,
             ),
             ),
@@ -195,7 +216,8 @@ class _BarTitle extends ConsumerWidget {
   }
 }
 
-/// زرار القايمة: 34×34، radius 10، أيقونة 20 بخط 1.8.
+/// زرار القايمة: نفس مقاس زرار الإجراءات (40×40 · radius 14) — قرار محمد
+/// إن الاتنين يبقوا واحد، والمواصفة كانت بتقول 44×44.
 class _DrawerMenuButton extends StatelessWidget {
   const _DrawerMenuButton();
 
@@ -206,16 +228,21 @@ class _DrawerMenuButton extends StatelessWidget {
         button: true,
         label: 'القائمة',
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppColors.radiusActionButton),
           onTap: () => Scaffold.maybeOf(context)?.openDrawer(),
-          child: const SizedBox(
-            width: 34,
-            height: 34,
-            child: Center(
+          child: Container(
+            width: AppColors.sizeActionButton,
+            height: AppColors.sizeActionButton,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.13),
+              borderRadius:
+                  BorderRadius.circular(AppColors.radiusActionButton),
+            ),
+            child: const Center(
               child: NavGlyph(
                 shape: navGlyphMenu,
-                color: AppTopBar._ink,
-                size: 20,
+                color: Colors.white,
+                size: 22,
                 strokeWidth: 1.8,
               ),
             ),
@@ -267,22 +294,21 @@ class _BarAvatar extends ConsumerWidget {
       padding: const EdgeInsetsDirectional.only(start: 4),
       child: Center(
         child: Container(
-          width: 30,
-          height: 30,
+          width: AppColors.sizeAvatar,
+          height: AppColors.sizeAvatar,
           decoration: BoxDecoration(
-            color: const Color(0xFFE8F3F1),
+            color: Colors.white.withValues(alpha: 0.16),
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFD3E8E4)),
           ),
           child: Center(
             child: initial == null
-                ? const Icon(Icons.person_outline, size: 17, color: Color(0xFF0B5D52))
+                ? const Icon(Icons.person_outline, size: 19, color: Colors.white)
                 : Text(
                     initial,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0B5D52),
+                      color: Colors.white,
                       height: 1.0,
                     ),
                   ),

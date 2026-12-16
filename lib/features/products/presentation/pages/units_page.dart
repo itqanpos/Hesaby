@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -38,14 +39,15 @@ class UnitsPage extends ConsumerWidget {
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('الوحدات'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'إضافة وحدة',
-            onPressed: () => _openUnitForm(context, ref),
-            icon: const Icon(Icons.add),
-          ),
-        ],
       ),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'إضافة وحدة',
+          onSelected: () => _openUnitForm(context, ref),
+          isPrimary: true,
+        ),
+      ],
       body: desktop
           ? unitsAsync.when(
               loading: () => const DeskLoading(),

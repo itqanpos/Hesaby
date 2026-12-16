@@ -4,22 +4,171 @@ import 'package:flutter/material.dart';
 /// Brand and semantic colour tokens for HESABI.
 abstract final class AppColors {
   /// Primary brand colour of the HESABI identity.
-  static const Color brandPrimary = Color(0xFF0F7B6C);
+  static const Color brandPrimary = Color(0xFF172B66);
 
   /// خلفية السايد بار على الموبايل (من الموك أب المعتمد).
-  static const Color drawerBackground = Color(0xFF0B4A42);
+  static const Color drawerBackground = Color(0xFF172B66);
 
   /// خلفية الـpill بتاع العنصر المفعّل في السايد بار.
   static const Color drawerActivePill = Color(0xFFE8F3F1);
 
-  static const Color success = Color(0xFF2E7D32);
-  static const Color warning = Color(0xFFED6C02);
-  static const Color danger = Color(0xFFD32F2F);
+  static const Color success = Color(0xFF0E7440);
+  static const Color warning = Color(0xFF9C560A);
+  static const Color danger = Color(0xFFC0392B);
   static const Color info = Color(0xFF0288D1);
 
-  static const Color lightBackground = Color(0xFFF5F7F7);
+  static const Color lightBackground = Color(0xFFFFFFFF);
   static const Color lightSurface = Color(0xFFFFFFFF);
 
   static const Color darkBackground = Color(0xFF0F1413);
   static const Color darkSurface = Color(0xFF171D1C);
+
+  // ---------------------------------------------------------------------------
+  // نظام التصميم v2 — التوكنز زي ما هي في ملف المواصفات (بلوك JSON).
+  // مفيش لون هنا محسوب أو مُشتق: كل قيمة منقولة حرفيًا من `hesaby-design-system-v2`.
+  // ---------------------------------------------------------------------------
+
+  /// خلفية الهيدر · إطار البحث · أيقونات الإجراءات · الشريحة النشطة.
+  static const Color navy = Color(0xFF172B66);
+
+  /// السطر الفرعي في الهيدر.
+  static const Color navySub = Color(0xFFA9B8DE);
+
+  /// خلفية كل الشاشات (لافندر).
+  static const Color page = Color(0xFFFFFFFF);
+
+  /// الكروت · خانة البحث · القائمة المنسدلة.
+  static const Color surface = Color(0xFFFFFFFF);
+
+  /// كارت «متبقي» / «نواقص».
+  static const Color cream = Color(0xFFFDF5EA);
+
+  /// رقم «متبقي» و«نواقص».
+  static const Color orange = Color(0xFF9C560A);
+
+  /// رقم «مدفوع».
+  static const Color green = Color(0xFF0E7440);
+
+  /// أرقام الملخص (مبيعات، قيمة، منتجات).
+  static const Color blue = Color(0xFF1A2C86);
+
+  /// مبلغ/قيمة العنصر داخل الكارت.
+  static const Color amount = Color(0xFF2C3F86);
+
+  /// اسم العنصر والعناوين داخل الكروت.
+  static const Color ink = Color(0xFF1A1E2B);
+
+  /// سطر التفاصيل ونص البحث.
+  static const Color meta = Color(0xFF6B7280);
+
+  /// تسمية كارت الملخص.
+  static const Color label = Color(0xFF646B7A);
+
+  /// «هذا الشهر» والتفاصيل الصغيرة.
+  static const Color faint = Color(0xFF6E7482);
+
+  static const Color chipOkBg = Color(0xFFDBFEE6);
+  static const Color chipOkFg = Color(0xFF0B6B3A);
+  static const Color chipBadBg = Color(0xFFFFE2DE);
+  static const Color chipBadFg = Color(0xFFA3241C);
+  static const Color chipInfoBg = Color(0xFFE2E6FF);
+  static const Color chipInfoFg = Color(0xFF2C3477);
+
+  /// «إلغاء الفاتورة» ورقم «نفد».
+  static const Color dangerStrong = Color(0xFFC0392B);
+  static const Color dangerBg = Color(0xFFFDECEA);
+
+  /// مربع الـ⋮ ومربع الـ+ داخل الكارت.
+  static const Color softBtn = Color(0xFFF1F3FF);
+  static const Color border = Color(0xFFDDE2F0);
+
+  /// حد السطح على خلفية بيضا — الكروت بيضا برضه فلازم خط يفصلها.
+  static const Color cardBorder = Color(0xFFE6E9F2);
+  static const Color line = Color(0xFFEDEFF6);
+
+  /// التوكنز الرقمية (نصف القطر · المقاسات · المسافات · الخطوط) — نفس المصدر.
+  static const double radiusHeader = 26;
+  static const double radiusSummary = 18;
+  static const double radiusCard = 20;
+  static const double radiusSearch = 23;
+  static const double radiusActionButton = 14;
+  static const double radiusIconBox = 11;
+  static const double radiusChip = 16;
+  static const double radiusFilterButton = 15;
+
+  static const double sizeHeader = 74;
+  static const double sizeSummaryCard = 66;
+  static const double sizeSearchField = 46;
+  static const double sizeFilterButton = 46;
+  static const double sizeChip = 32;
+  static const double sizeItemCard = 90;
+  static const double sizeListRow = 56;
+  static const double sizeActionButton = 40;
+  static const double sizeNavButton = 44;
+  static const double sizeAvatar = 36;
+  static const double sizeActionMenuWidth = 210;
+  static const double sizeActionMenuRow = 38;
+
+  static const double spacePagePadding = 14;
+  static const double spaceSectionGap = 14;
+  static const double spaceHeaderToSummary = 15;
+  static const double spaceCardGap = 14;
+  static const double spaceSummaryGap = 9;
+  static const double spaceChipGap = 8;
+
+  static const double typeHeaderTitle = 21;
+  static const double typeHeaderSub = 12;
+  static const double typeSummaryLabel = 10.5;
+  static const double typeSummaryValue = 15;
+  static const double typeSummaryHint = 9.5;
+  static const double typeItemName = 14;
+  static const double typeItemAmount = 16.5;
+  static const double typeItemCurrency = 10.5;
+  static const double typeItemMeta = 11;
+  static const double typeChip = 10.5;
+  static const double typeSearchText = 12;
+  static const double typeFilterChip = 12;
+  static const double typeListRow = 13.5;
+  static const double typeMenuRow = 13;
+
+  /// ظل كارت العنصر.
+  static const List<BoxShadow> shadowItemCard = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x0F172B66), // rgba(23,43,102,.06)
+      offset: Offset(0, 2),
+      blurRadius: 9,
+    ),
+  ];
+
+  /// ظل كارت الملخص.
+  static const List<BoxShadow> shadowSummaryCard = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x0D172B66), // rgba(23,43,102,.05)
+      offset: Offset(0, 2),
+      blurRadius: 7,
+    ),
+  ];
+
+  /// ظل الهيدر.
+  static const List<BoxShadow> shadowHeader = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x2E172B66), // rgba(23,43,102,.18)
+      offset: Offset(0, 3),
+      blurRadius: 10,
+    ),
+  ];
+
+  /// ظل منيو الإجراءات.
+  static const List<BoxShadow> shadowActionMenu = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x33172B66), // rgba(23,43,102,.20)
+      offset: Offset(0, 10),
+      blurRadius: 26,
+    ),
+    BoxShadow(
+      color: Color(0x1A172B66), // rgba(23,43,102,.10)
+      offset: Offset(0, 2),
+      blurRadius: 6,
+    ),
+  ];
 }

@@ -1,7 +1,6 @@
 // lib/app/theme/app_theme.dart
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
@@ -36,7 +35,8 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: isLight
           ? AppColors.lightBackground
           : AppColors.darkBackground,
-      textTheme: GoogleFonts.cairoTextTheme(baseTextTheme),
+      // الخط من الأصول (family: Cairo في pubspec) مش من الشبكة.
+      textTheme: baseTextTheme.apply(fontFamily: 'Cairo'),
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,

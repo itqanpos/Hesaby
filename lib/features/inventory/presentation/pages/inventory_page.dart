@@ -5,13 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'inventory_desktop_layout.dart';
@@ -71,6 +74,59 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     );
   }
 
+  /// فلتر المخزون بقى جوّه زرار الفلتر اللي جنب البحث، مش سطر شرائح تحته.
+  Future<void> _openInventoryFilter(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppColors.radiusSummary),
+        ),
+      ),
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Text(
+                'فلتر المخزون',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final (String value, String label) in <(String, String)>[
+                    ('all', 'الكل'),
+                    ('low', 'نواقص (1–10)'),
+                    ('out', 'نفد المخزون'),
+                  ])
+                    _FilterChip(
+                      label: label,
+                      value: value,
+                      currentValue: _filterType,
+                      onSelected: (String v) {
+                        setState(() => _filterType = v);
+                        Navigator.of(sheetContext).pop();
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final CompanyContextState contextState = ref.watch(companyContextProvider);
@@ -110,44 +166,33 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
-      appBar: AppBar(
-        title: const Text('المخزون'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'عرض أسعار',
-            onPressed: () => context.pushNamed(AppRouter.inventoryQuoteName),
-            icon: const Icon(Icons.request_quote_outlined),
+      // إجراءات الصفحة كداتا: الشريط الموحّد بيحوّلها لزرار «إجراءات» واحد
+      // بدل أربع أزرار بتزحم العنوان على الموبايل.
+      appBar: AppBar(title: const Text('المخزون')),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.request_quote_outlined,
+          label: 'عرض أسعار',
+          onSelected: () => context.pushNamed(AppRouter.inventoryQuoteName),
+        ),
+        PageAction(
+          icon: Icons.fact_check_outlined,
+          label: 'جلسات الجرد',
+          onSelected: () => _openStockCount(context),
+        ),
+        PageAction(
+          icon: Icons.history,
+          label: 'سجل الحركات',
+          isEnabled: !(anyLoading || firstError != null),
+          onSelected: () => _openMovements(context, branchId: branchId),
+        ),
+        if (canAdjust)
+          PageAction(
+            icon: Icons.swap_horiz,
+            label: 'تحويل بين المخازن',
+            onSelected: () => _openTransfer(context, branchId),
           ),
-          IconButton(
-            tooltip: 'جلسات الجرد',
-            onPressed: () => _openStockCount(context),
-            icon: const Icon(Icons.fact_check_outlined),
-          ),
-          IconButton(
-            tooltip: 'سجل الحركات',
-            onPressed: anyLoading || firstError != null
-                ? null
-                : () => _openMovements(context, branchId: branchId),
-            icon: const Icon(Icons.history),
-          ),
-          if (canAdjust)
-            // A labelled button, not an icon: the swap icon sat next to the
-            // stock-count icon and got tapped by mistake.
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: TextButton.icon(
-                onPressed: () => _openTransfer(context, branchId),
-                icon: const Icon(Icons.swap_horiz, size: 20),
-                label: const Text('تحويل بين المخازن'),
-                style: TextButton.styleFrom(
-                  foregroundColor:
-                      Theme.of(context).appBarTheme.foregroundColor ??
-                          Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ),
-        ],
-      ),
+      ],
       body: desktop
           ? _buildDesktopBody(
               context,
@@ -222,58 +267,26 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                 child: _SummaryRow(balances: balances),
               ),
 
-              // ---- Search ----
+              // ---- Search + filter in one row (مواصفات v2، قسم ٦) ----
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: AppTextField(
+                child: AppSearchField(
                   controller: _searchController,
                   hint: 'ابحث بالاسم أو SKU أو الباركود',
-                  prefixIcon: Icons.search,
-                  suffixIcon: _searchQuery.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'مسح البحث',
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                        ),
                   onChanged: (String value) {
                     setState(() => _searchQuery = value);
                   },
+                  onClear: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                  filter: AppFilterButton(
+                    count: _filterType == 'all' ? 0 : 1,
+                    onPressed: () => _openInventoryFilter(context),
+                  ),
                 ),
               ),
-
-              // ---- Filters ----
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Row(
-                  children: [
-                    _FilterChip(
-                      label: 'الكل',
-                      value: 'all',
-                      currentValue: _filterType,
-                      onSelected: (v) => setState(() => _filterType = v),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterChip(
-                      label: 'نواقص (1–10)',
-                      value: 'low',
-                      currentValue: _filterType,
-                      onSelected: (v) => setState(() => _filterType = v),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterChip(
-                      label: 'نفد المخزون',
-                      value: 'out',
-                      currentValue: _filterType,
-                      onSelected: (v) => setState(() => _filterType = v),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(height: 8),
 
               Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
 

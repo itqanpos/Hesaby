@@ -8,10 +8,12 @@ import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -287,39 +289,6 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
             ),
           ],
         ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'الصلاحيات والأدوار',
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-            onPressed: () => context.pushNamed(AppRouter.membersName),
-          ),
-          IconButton(
-            tooltip: 'سجل الحضور',
-            icon: const Icon(Icons.calendar_month_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const AttendancePage(),
-                ),
-              );
-            },
-          ),
-          if (tabIndex == 0)
-            IconButton(
-              tooltip: ref.watch(employeesIncludeInactiveProvider)
-                  ? 'إخفاء غير النشطين'
-                  : 'إظهار غير النشطين',
-              icon: Icon(
-                ref.watch(employeesIncludeInactiveProvider)
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-              ),
-              onPressed: () => ref
-                  .read(employeesIncludeInactiveProvider.notifier)
-                  .toggle(),
-            ),
-
-        ],
       ),
       floatingActionButton: showFab
           ? FloatingActionButton.extended(
@@ -336,6 +305,20 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
               label: Text(tabIndex == 0 ? 'موظف جديد' : 'مندوب جديد'),
             )
           : null,
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.admin_panel_settings_outlined,
+          label: 'الصلاحيات والأدوار',
+          onSelected: () => context.pushNamed(AppRouter.membersName),
+        ),
+        PageAction(
+          icon: Icons.calendar_month_outlined,
+          label: 'سجل الحضور',
+          onSelected: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AttendancePage()),
+          ),
+        ),
+      ],
       body: desktop ? _buildDesktopBody(context, tabIndex) : TabBarView(
         controller: _tabController,
         children: <Widget>[
@@ -983,21 +966,29 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                 employees: all,
               ),
             ),
-            AppTextField(
+            AppSearchField(
               controller: _searchController,
               hint: 'ابحث بالاسم أو المسمى أو الهاتف أو الكود',
-              prefixIcon: Icons.search,
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'مسح',
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _query = '');
-                      },
-                    ),
               onChanged: (String v) => setState(() => _query = v),
+              onClear: () {
+                _searchController.clear();
+                setState(() => _query = '');
+              },
+              filter: Consumer(
+                builder: (BuildContext context, WidgetRef ref, _) {
+                  final bool includeInactive =
+                      ref.watch(employeesIncludeInactiveProvider);
+                  return AppFilterButton(
+                    count: includeInactive ? 1 : 0,
+                    tooltip: includeInactive
+                        ? 'إخفاء غير النشطين'
+                        : 'إظهار غير النشطين',
+                    onPressed: () => ref
+                        .read(employeesIncludeInactiveProvider.notifier)
+                        .toggle(),
+                  );
+                },
+              ),
             ),
             const SizedBox(height: 8),
             Expanded(
