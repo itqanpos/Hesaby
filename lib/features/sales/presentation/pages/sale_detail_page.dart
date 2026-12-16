@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -190,60 +192,57 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
           ? sale.invoiceNumber!
           : L10n.current.invoiceDetails,
       actions: <Widget>[
-          if (sale.isConfirmed)
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: L10n.current.createAReturn,
-              icon: const Icon(Icons.assignment_return_outlined),
-              onPressed: _isBusy || items.isEmpty
-                  ? null
-                  : () => _openReturnDialog(
-                        sale,
-                        items,
-                        customers,
-                        products,
-                        units,
-                      ),
+          // إجراءات الفاتورة كلها في زرار واحد (⋮) بدل ٣ أيقونات جنب بعض.
+          // «إلغاء» تفضل بره: خطر ومحتاجة تأكيد ومسارها مختلف.
+          if (_isPrinting || _isSharing)
+            const Padding(
+              padding: EdgeInsetsDirectional.only(end: 6),
+              child: SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
             ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: L10n.current.print,
-            icon: _isPrinting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.print_outlined),
-            onPressed: _isBusy || items.isEmpty
-                ? null
-                : () => _handlePrint(
-                      sale,
-                      items,
-                      customerName,
-                      productNames,
-                      unitNames,
-                    ),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: L10n.current.share,
-            icon: _isSharing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.ios_share),
-            onPressed: _isBusy || items.isEmpty
-                ? null
-                : () => _handleShare(
-                      sale,
-                      items,
-                      customerName,
-                      productNames,
-                      unitNames,
-                    ),
+          RowActionsButton(
+            actions: <PageAction>[
+              if (sale.isConfirmed)
+                PageAction(
+                  icon: Icons.assignment_return_outlined,
+                  label: L10n.current.createAReturn,
+                  isEnabled: !_isBusy && items.isNotEmpty,
+                  onSelected: () => _openReturnDialog(
+                    sale,
+                    items,
+                    customers,
+                    products,
+                    units,
+                  ),
+                ),
+              PageAction(
+                icon: Icons.print_outlined,
+                label: L10n.current.print,
+                isEnabled: !_isBusy && items.isNotEmpty,
+                onSelected: () => _handlePrint(
+                  sale,
+                  items,
+                  customerName,
+                  productNames,
+                  unitNames,
+                ),
+              ),
+              PageAction(
+                icon: Icons.ios_share,
+                label: L10n.current.share,
+                isEnabled: !_isBusy && items.isNotEmpty,
+                onSelected: () => _handleShare(
+                  sale,
+                  items,
+                  customerName,
+                  productNames,
+                  unitNames,
+                ),
+              ),
+            ],
           ),
           // «إلغاء» ظاهر في شريط الأدوات زي فاتورة الشراء: أيقونة صغيرة في
           // كارت الإجراءات لوحدها مش كفاية، وممكن تتقصّ في بانل الديسكتوب.
