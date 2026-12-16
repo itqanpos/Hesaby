@@ -657,6 +657,32 @@ class InvoiceTotalsCard extends ConsumerWidget {
               padding: const EdgeInsets.all(12),
               child: Column(
                 children: <Widget>[
+                  // أي حاجة بتغيّر الإجمالي لازم تبان، وإلا العميل بيشوف
+                  // «المجموع 64 والإجمالي 59» من غير تفسير. نفس منطق الإيصال:
+                  // المجموع الفرعي، وبعده الخصم/الضريبة لو موجودين، وبعده
+                  // الإجمالي — عشان الحساب يقفل على الشاشة.
+                  if (sale.discount > 0 || sale.taxAmount > 0) ...[
+                    _row(
+                      scheme,
+                      L10n.current.subtotal,
+                      AppFormatters.money(sale.subtotal),
+                    ),
+                    if (sale.discount > 0)
+                      _row(
+                        scheme,
+                        L10n.current.discount,
+                        AppFormatters.money(-sale.discount),
+                        color: const Color(0xFF1B7F3B),
+                      ),
+                    if (sale.taxAmount > 0)
+                      _row(
+                        scheme,
+                        L10n.current.tax,
+                        AppFormatters.money(sale.taxAmount),
+                      ),
+                    const Divider(height: 20),
+                  ],
+
                   _row(
                     scheme,
                     L10n.current.invoiceTotal,
