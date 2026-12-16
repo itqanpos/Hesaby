@@ -13,6 +13,7 @@ import '../../../companies/presentation/providers/members_providers.dart';
 import '../../data/datasources/cash_remote_datasource.dart';
 import '../../data/repositories/cash_repository_impl.dart';
 import '../../domain/entities/cash_entities.dart';
+import '../../domain/shift_totals.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 
@@ -207,6 +208,21 @@ final shiftTransactionsProvider = FutureProvider.family<List<CashTransaction>, S
   final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
   if (companyId == null) return const <CashTransaction>[];
   return ref.read(cashRepositoryProvider).listTransactions(companyId: companyId, shiftId: shiftId, limit: 10000);
+});
+
+/// «المتوقع» لوردية واحدة: الافتتاحي + صافي حركاتها، بنفس `computeShiftTotals`
+/// اللي تقرير الوردية بيستخدمه. مصدر واحد لكل الشاشات: جدول الورديات
+/// (صف + إجمالي)، كارت الخزنة، وديالوج الإغلاق.
+///
+/// بيرجع `null` طول ما الحركات ما وصلتش، عشان ما حدش يعرض الافتتاحي على إنه
+/// «متوقع» — ده كان بيخلي الكاشير يعدّ على 500 والفرق يطلع وهمي.
+typedef ShiftExpectedArgs = ({String shiftId, double openingBalance});
+
+final shiftExpectedProvider = FutureProvider.autoDispose
+    .family<double, ShiftExpectedArgs>((ref, ShiftExpectedArgs args) async {
+  final List<CashTransaction> txs =
+      await ref.watch(shiftTransactionsProvider(args.shiftId).future);
+  return computeShiftTotals(txs).expectedFrom(args.openingBalance);
 });
 
 /// النقد المتاح في درج الوردية المفتوحة: الافتتاحي + الوارد − الصادر، على

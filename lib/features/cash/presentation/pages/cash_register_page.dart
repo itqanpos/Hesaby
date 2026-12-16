@@ -17,7 +17,6 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../domain/entities/cash_entities.dart';
-import '../../domain/shift_totals.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
@@ -39,10 +38,12 @@ class CashRegisterPage extends ConsumerStatefulWidget {
 double? liveExpectedCash(WidgetRef ref, Shift? shift) {
   if (shift == null) return null;
   if (!shift.isOpen) return shift.expectedClosingBalance;
-  final List<CashTransaction>? live =
-      ref.watch(shiftTransactionsProvider(shift.id)).valueOrNull;
-  if (live == null) return null;
-  return computeShiftTotals(live).expectedFrom(shift.openingBalance);
+  return ref
+      .watch(shiftExpectedProvider((
+        shiftId: shift.id,
+        openingBalance: shift.openingBalance,
+      )))
+      .valueOrNull;
 }
 
 class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
