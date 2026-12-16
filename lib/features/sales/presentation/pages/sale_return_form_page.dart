@@ -280,8 +280,9 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
       ref.invalidate(returnsProvider);
 
       if (!mounted) return;
+      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(true);
-      ScaffoldMessenger.of(context)
+      messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(

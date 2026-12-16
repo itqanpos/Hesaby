@@ -963,7 +963,7 @@ class SalesRemoteDataSource {
     final List<Map<String, dynamic>> rows = await pageAll(
       (int from, int to) => client
           .from('sale_returns')
-          .select('sale_id, total')
+          .select('sale_id, credit_amount')
           .eq('company_id', companyId)
           .eq('status', 'confirmed')
           .order('id')
@@ -974,7 +974,9 @@ class SalesRemoteDataSource {
     for (final Map<String, dynamic> row in rows) {
       final Object? id = row['sale_id'];
       if (id is! String || id.isEmpty) continue;
-      returns[id] = (returns[id] ?? 0) + _money(row['total']);
+      // الجزء الدائن بس هو اللي بيقلل اللي على العميل. الجزء النقدي خرج من
+      // الخزنة فعلًا، فخصمه هنا كمان بيعمل رصيد دائن وهمي على الفاتورة.
+      returns[id] = (returns[id] ?? 0) + _money(row['credit_amount']);
     }
     return returns;
   }
