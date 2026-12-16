@@ -627,16 +627,6 @@ class InvoiceTotalsCard extends ConsumerWidget {
           .where((SaleReturn r) => r.isConfirmed)
           .fold<double>(0, (double sum, SaleReturn r) => sum + r.total),
     );
-    // مش من paid_amount: العمود ده المخصص للفاتورة، والجزء اللي سدّد رصيدًا
-    // قديمًا بيتسجل في customer_payments. الاشتقاق منه كان بيطلّع رصيدًا
-    // مخالفًا لقائمة العملاء (INV-2026-0063: 312 بدل 0.00).
-    final double newBalance = customerBalanceAfterInvoice(
-      snapshotNewBalance: sale.newBalance,
-      customerBalance: accountOwner?.balance,
-      requiredTotal: required,
-      paidAmount: sale.paidAmount,
-    );
-
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -805,33 +795,6 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       AppFormatters.money(-remaining),
                       emphasized: true,
                       color: const Color(0xFF1B7F3B),
-                    ),
-                  ],
-
-                  // ⬇️ **مش جزء من حساب الفاتورة.** ده رصيد العميل دلوقتي،
-                  // شامل أي فواتير تانية، فبينفصل بخط وعنوان صغير عشان محدش
-                  // يطرحه من «المطلوب» ويتوقع إنه يقفل.
-                  if (accountOwner != null) ...[
-                    const Divider(height: 24),
-                    _row(
-                      scheme,
-                      L10n.current.customerCurrentBalance,
-                      AppFormatters.money(newBalance.abs()),
-                      emphasized: true,
-                      color: newBalance > 0
-                          ? scheme.error
-                          : (newBalance < 0
-                              ? const Color(0xFF0F7B6C)
-                              : null),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2, bottom: 4),
-                      child: Text(
-                        L10n.current.includesAllInvoices,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
                     ),
                   ],
 
