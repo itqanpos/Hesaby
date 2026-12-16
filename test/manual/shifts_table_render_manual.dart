@@ -121,8 +121,11 @@ class _FakeActiveShift extends ActiveShiftNotifier {
 Widget _app() {
   return ProviderScope(
     overrides: <Override>[
-      todayShiftsProvider
-          .overrideWith((Ref ref) async => <Shift>[_openShift]),
+      // الوردية المقفولة اللي تحت المفتوحة — من غيرها الجدول بيطلع بصف واحد
+      // والهارنس مش بيرندر الحالة اللي اتكتب عنها في التعليق فوق.
+      todayShiftsProvider.overrideWith(
+        (Ref ref) async => <Shift>[_openShift, _closedShift],
+      ),
       activeShiftProvider.overrideWith(_FakeActiveShift.new),
       shiftTransactionsProvider
           .overrideWith((Ref ref, String id) async => id == 'sh-699510ce' ? _txs : <CashTransaction>[]),

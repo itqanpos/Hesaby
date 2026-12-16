@@ -20,7 +20,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:hesabi/app/theme/app_colors.dart';
 import 'package:hesabi/app/theme/app_theme.dart';
-import 'package:hesabi/features/companies/presentation/providers/company_context_provider.dart';
 import 'package:hesabi/shared/layouts/app_top_bar.dart';
 import 'package:hesabi/shared/layouts/page_action.dart';
 
