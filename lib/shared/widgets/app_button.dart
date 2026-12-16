@@ -94,7 +94,16 @@ class AppButton extends StatelessWidget {
       children: <Widget>[
         Icon(iconData, size: 18),
         const SizedBox(width: 8),
-        Text(label),
+        // النص بياخد اللي فضل من العرض بدل ما يدفع الـRow لحد الـoverflow.
+        // مقاسات الخطوط مش ثابتة (خط عربي محلي مقابل اللي google_fonts
+        // بيرسمه)، فزرار بعنوان طويل كان بيطلع 8.2px بره الحد.
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }
