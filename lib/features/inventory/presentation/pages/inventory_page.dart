@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -110,44 +111,33 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
-      appBar: AppBar(
-        title: const Text('المخزون'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'عرض أسعار',
-            onPressed: () => context.pushNamed(AppRouter.inventoryQuoteName),
-            icon: const Icon(Icons.request_quote_outlined),
+      // إجراءات الصفحة كداتا: الشريط الموحّد بيحوّلها لزرار «إجراءات» واحد
+      // بدل أربع أزرار بتزحم العنوان على الموبايل.
+      appBar: AppBar(title: const Text('المخزون')),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.request_quote_outlined,
+          label: 'عرض أسعار',
+          onSelected: () => context.pushNamed(AppRouter.inventoryQuoteName),
+        ),
+        PageAction(
+          icon: Icons.fact_check_outlined,
+          label: 'جلسات الجرد',
+          onSelected: () => _openStockCount(context),
+        ),
+        PageAction(
+          icon: Icons.history,
+          label: 'سجل الحركات',
+          isEnabled: !(anyLoading || firstError != null),
+          onSelected: () => _openMovements(context, branchId: branchId),
+        ),
+        if (canAdjust)
+          PageAction(
+            icon: Icons.swap_horiz,
+            label: 'تحويل بين المخازن',
+            onSelected: () => _openTransfer(context, branchId),
           ),
-          IconButton(
-            tooltip: 'جلسات الجرد',
-            onPressed: () => _openStockCount(context),
-            icon: const Icon(Icons.fact_check_outlined),
-          ),
-          IconButton(
-            tooltip: 'سجل الحركات',
-            onPressed: anyLoading || firstError != null
-                ? null
-                : () => _openMovements(context, branchId: branchId),
-            icon: const Icon(Icons.history),
-          ),
-          if (canAdjust)
-            // A labelled button, not an icon: the swap icon sat next to the
-            // stock-count icon and got tapped by mistake.
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: TextButton.icon(
-                onPressed: () => _openTransfer(context, branchId),
-                icon: const Icon(Icons.swap_horiz, size: 20),
-                label: const Text('تحويل بين المخازن'),
-                style: TextButton.styleFrom(
-                  foregroundColor:
-                      Theme.of(context).appBarTheme.foregroundColor ??
-                          Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ),
-        ],
-      ),
+      ],
       body: desktop
           ? _buildDesktopBody(
               context,

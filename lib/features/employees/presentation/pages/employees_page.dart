@@ -8,6 +8,7 @@ import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -287,39 +288,6 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
             ),
           ],
         ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'الصلاحيات والأدوار',
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-            onPressed: () => context.pushNamed(AppRouter.membersName),
-          ),
-          IconButton(
-            tooltip: 'سجل الحضور',
-            icon: const Icon(Icons.calendar_month_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const AttendancePage(),
-                ),
-              );
-            },
-          ),
-          if (tabIndex == 0)
-            IconButton(
-              tooltip: ref.watch(employeesIncludeInactiveProvider)
-                  ? 'إخفاء غير النشطين'
-                  : 'إظهار غير النشطين',
-              icon: Icon(
-                ref.watch(employeesIncludeInactiveProvider)
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-              ),
-              onPressed: () => ref
-                  .read(employeesIncludeInactiveProvider.notifier)
-                  .toggle(),
-            ),
-
-        ],
       ),
       floatingActionButton: showFab
           ? FloatingActionButton.extended(
@@ -336,6 +304,31 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
               label: Text(tabIndex == 0 ? 'موظف جديد' : 'مندوب جديد'),
             )
           : null,
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.admin_panel_settings_outlined,
+          label: 'الصلاحيات والأدوار',
+          onSelected: () => context.pushNamed(AppRouter.membersName),
+        ),
+        PageAction(
+          icon: Icons.calendar_month_outlined,
+          label: 'سجل الحضور',
+          onSelected: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AttendancePage()),
+          ),
+        ),
+        if (tabIndex == 0)
+          PageAction(
+            icon: ref.watch(employeesIncludeInactiveProvider)
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
+            label: ref.watch(employeesIncludeInactiveProvider)
+                ? 'إخفاء غير النشطين'
+                : 'إظهار غير النشطين',
+            onSelected: () =>
+                ref.read(employeesIncludeInactiveProvider.notifier).toggle(),
+          ),
+      ],
       body: desktop ? _buildDesktopBody(context, tabIndex) : TabBarView(
         controller: _tabController,
         children: <Widget>[

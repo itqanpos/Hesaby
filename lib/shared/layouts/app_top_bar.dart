@@ -1,6 +1,8 @@
 // lib/shared/layouts/app_top_bar.dart
 
 import 'package:flutter/material.dart';
+
+import 'page_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
@@ -26,6 +28,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     this.subtitle,
     this.leading,
     this.actions = const <Widget>[],
+    this.pageActions = const <PageAction>[],
     this.bottom,
     this.centerTitle = false,
     this.toolbarHeight = 56,
@@ -41,6 +44,9 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
   final Widget? leading;
   final List<Widget> actions;
+
+  /// إجراءات الصفحة كداتا. بتتحوّل لزرار واحد أو قايمة «إجراءات».
+  final List<PageAction> pageActions;
   final PreferredSizeWidget? bottom;
   final bool centerTitle;
   final double toolbarHeight;
@@ -67,8 +73,13 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     bool showMenuButton = true,
     Widget? leading,
     List<Widget> extraActions = const <Widget>[],
+    List<PageAction> pageActions = const <PageAction>[],
   }) {
-    if (bar.bottom != null || bar.flexibleSpace != null) return bar;
+    // شريط فيه بحث/فلاتر مخصص (bottom) بيفضل زي ما هو — إلا لو الشاشة بعتت
+    // إجراءات كداتا، ساعتها بنبنيه من المكوّن المشترك مع الحفاظ على الـbottom،
+    // وإلا الإجراءات كانت هتضيع على شاشات التابات.
+    if (bar.flexibleSpace != null) return bar;
+    if (bar.bottom != null && pageActions.isEmpty) return bar;
 
     final Widget title = bar.title ?? const SizedBox.shrink();
     final String? subtitleForBar = subtitle;
@@ -92,6 +103,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       toolbarHeight: 56,
       showMenuButton: showMenuButton,
       foregroundColor: bar.foregroundColor,
+      pageActions: pageActions,
     );
   }
 
@@ -120,6 +132,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: <Widget>[
         ...actions,
+        if (pageActions.isNotEmpty) PageActionsMenu(actions: pageActions),
         const _BarAvatar(),
         const SizedBox(width: 12),
       ],

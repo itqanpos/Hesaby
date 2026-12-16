@@ -15,6 +15,7 @@ import '../widgets/company_status_banner.dart';
 import '../widgets/sync_status_indicator.dart';
 import 'app_navigation.dart';
 import 'app_top_bar.dart';
+import 'page_action.dart';
 import 'nav_glyph.dart';
 
 /// رسالة رفض الجهاز بتتعرض مرة واحدة في الجلسة — مش مع كل شاشة.
@@ -33,6 +34,7 @@ class AppShell extends ConsumerWidget {
     this.resizeToAvoidBottomInset = true,
     this.includeNavigation = true,
     this.hideAppBar = false,
+    this.pageActions = const <PageAction>[],
   });
 
   final Widget body;
@@ -44,6 +46,14 @@ class AppShell extends ConsumerWidget {
   final bool constrainContentWidth;
   final bool resizeToAvoidBottomInset;
   final bool includeNavigation;
+
+  /// إجراءات الصفحة في الهيدر. بتوصل للشريط الموحّد [AppTopBar] اللي بيحوّلها
+  /// لزرار واحد أو قايمة «إجراءات» — الشاشة مش بتحط أيقونات بنفسها.
+  ///
+  /// الشاشة اللي بتستخدم `AppShell` بتاخد الشريط الموحّد على الموبايل دايمًا،
+  /// وبتاخده على الديسكتوب كمان لما تبعت `pageActions` — عشان الإجراءات
+  /// تتحوّل لنفس الزرار على كل المقاسات.
+  final List<PageAction> pageActions;
 
   /// يخفي شريط التطبيق ويسيب التنقّل الجانبي شغّال — بتستخدمه شاشة اللوحة
   /// على الويندوز عشان تكسب ارتفاع.
@@ -99,7 +109,7 @@ class AppShell extends ConsumerWidget {
     PreferredSizeWidget? effectiveAppBar = appBar;
     // على الموبايل كل الشاشات بتاخد الشريط الموحّد [AppTopBar]. الشاشات اللي
     // عندها شريط مخصص (بحث/فلاتر) بترجع زي ما هي من غير تغيير.
-    if (showDrawer && appBar is AppBar) {
+    if (appBar is AppBar && (showDrawer || pageActions.isNotEmpty)) {
       final AppBar bar = appBar! as AppBar;
       // صفحة متدفّعة: زرار رجوع في الأول، والقايمة تتنقل لأيقونة في الآخر —
       // نفس السلوك القديم.
@@ -112,6 +122,7 @@ class AppShell extends ConsumerWidget {
         showMenuButton: !showBack,
         extraActions:
             showBack ? const <Widget>[_DrawerMenuAction()] : const <Widget>[],
+        pageActions: pageActions,
       );
     }
 
