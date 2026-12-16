@@ -20,8 +20,8 @@ class CompanyTicketRepositoryImpl implements CompanyTicketRepository {
   @override
   Future<List<CompanyTicket>> listTickets(String companyId) async {
     try {
-      final List<CompanyTicketModel> models =
-          await _remoteDataSource.listTickets(companyId);
+      final List<CompanyTicketModel> models = await _remoteDataSource
+          .listTickets(companyId);
       return models
           .map((CompanyTicketModel model) => model.toEntity())
           .toList(growable: false);
@@ -33,8 +33,8 @@ class CompanyTicketRepositoryImpl implements CompanyTicketRepository {
   @override
   Future<List<CompanyTicketReply>> listReplies(String ticketId) async {
     try {
-      final List<CompanyTicketReplyModel> models =
-          await _remoteDataSource.listReplies(ticketId);
+      final List<CompanyTicketReplyModel> models = await _remoteDataSource
+          .listReplies(ticketId);
       return models
           .map((CompanyTicketReplyModel model) => model.toEntity())
           .toList(growable: false);
@@ -49,6 +49,8 @@ class CompanyTicketRepositoryImpl implements CompanyTicketRepository {
     required String subject,
     required String description,
     required String priority,
+    String? planId,
+    Map<String, dynamic>? planSnapshot,
   }) async {
     try {
       await _remoteDataSource.createTicket(
@@ -56,6 +58,8 @@ class CompanyTicketRepositoryImpl implements CompanyTicketRepository {
         subject: subject,
         description: description,
         priority: priority,
+        planId: planId,
+        planSnapshot: planSnapshot,
       );
     } on Object catch (error, stackTrace) {
       throw _map(error, stackTrace, operation: 'createTicket');
@@ -126,7 +130,8 @@ class CompanyTicketRepositoryImpl implements CompanyTicketRepository {
     }
 
     final String description = error.toString().toLowerCase();
-    final bool looksLikeNetwork = description.contains('socket') ||
+    final bool looksLikeNetwork =
+        description.contains('socket') ||
         description.contains('network') ||
         description.contains('connection') ||
         description.contains('timeout') ||
