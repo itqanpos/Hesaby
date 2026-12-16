@@ -57,6 +57,13 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
   static const double _barHeight = AppColors.sizeHeader;
 
+  /// نسخة للمقارنة: هيدر فاتح بدل الكحلي.
+  ///
+  /// `true` = خلفية سطح فاتح، نص وأيقونات `onSurface`، وخط فاصل رفيع تحت
+  /// الهيدر. `false` = الهيدر الكحلي المعتمد. العلم ده هو المكان الوحيد اللي
+  /// بيتحكم في النسختين، فإرجاع الكحلي = قيمة واحدة.
+  static const bool lightHeader = true;
+
   @override
   Size get preferredSize =>
       Size.fromHeight(toolbarHeight + (bottom?.preferredSize.height ?? 0));
@@ -108,19 +115,29 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     final CompanyContextState ctx = ref.watch(companyContextProvider);
     final String? branch = ctx.currentBranch?.name;
 
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color barBackground =
+        lightHeader ? scheme.surface : AppColors.navy;
+    final Color barForeground =
+        foregroundColor ?? (lightHeader ? scheme.onSurface : Colors.white);
+
     return AppBar(
       toolbarHeight: toolbarHeight,
-      // نظام التصميم v2: هيدر كحلي مدوّر من تحت، بظله، بدون خط سفلي.
-      backgroundColor: AppColors.navy,
-      surfaceTintColor: AppColors.navy,
-      foregroundColor: foregroundColor ?? Colors.white,
-      elevation: 3,
+      // الهيدر الفاتح: سطح الصفحة نفسه، بلا ظل، وبخط فاصل رفيع واحد تحته.
+      // الكحلي: زي ما هو (خلفية navy وظل خفيف).
+      backgroundColor: barBackground,
+      surfaceTintColor: barBackground,
+      foregroundColor: barForeground,
+      elevation: lightHeader ? 0 : 3,
       shadowColor: const Color(0x2E172B66),
       scrolledUnderElevation: 0,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(AppColors.radiusHeader),
         ),
+        side: lightHeader
+            ? BorderSide(color: scheme.outlineVariant)
+            : BorderSide.none,
       ),
       titleSpacing: showMenuButton || leading != null
           ? 0
@@ -129,15 +146,18 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       leadingWidth: leading != null
           ? AppColors.sizeActionButton + 8
           : (showMenuButton ? AppColors.sizeActionButton + 4 : 0),
-      leading: leading ?? (showMenuButton ? const _DrawerMenuButton() : null),
+      leading: leading ??
+          (showMenuButton ? _DrawerMenuButton(light: lightHeader) : null),
       automaticallyImplyLeading: false,
       title: _BarTitle(
         title: title,
         subtitle: subtitle ?? branch,
+        light: lightHeader,
       ),
       actions: <Widget>[
         ...actions,
-        if (pageActions.isNotEmpty) PageActionsMenu(actions: pageActions),
+        if (pageActions.isNotEmpty)
+          PageActionsMenu(actions: pageActions, onDark: !lightHeader),
         const SizedBox(width: AppColors.spacePagePadding),
       ],
       bottom: bottom,
@@ -147,10 +167,15 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
 /// السطرين: العنوان + الفرع/الوردية.
 class _BarTitle extends ConsumerWidget {
-  const _BarTitle({required this.title, required this.subtitle});
+  const _BarTitle({
+    required this.title,
+    required this.subtitle,
+    this.light = false,
+  });
 
   final Widget title;
   final String? subtitle;
+  final bool light;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -162,10 +187,12 @@ class _BarTitle extends ConsumerWidget {
     ];
     final String sub = parts.join(' · ');
 
-    final TextStyle titleStyle = const TextStyle(
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color titleColor = light ? scheme.onSurface : Colors.white;
+    final TextStyle titleStyle = TextStyle(
       fontSize: AppColors.typeHeaderTitle, // 21
       fontWeight: FontWeight.w800,
-      color: Colors.white,
+      color: titleColor,
       height: 1.15,
     );
 
@@ -175,7 +202,7 @@ class _BarTitle extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: titleStyle.copyWith(
-              color: (title as Text).style?.color ?? Colors.white,
+              color: (title as Text).style?.color ?? titleColor,
             ),
           )
         : title;
@@ -199,10 +226,10 @@ class _BarTitle extends ConsumerWidget {
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppColors.typeHeaderSub, // 12
               fontWeight: FontWeight.w600,
-              color: AppColors.navySub,
+              color: light ? scheme.onSurfaceVariant : AppColors.navySub,
               height: 1.4,
             ),
             ),
@@ -216,10 +243,15 @@ class _BarTitle extends ConsumerWidget {
 /// زرار القايمة: نفس مقاس زرار الإجراءات (40×40 · radius 14) — قرار محمد
 /// إن الاتنين يبقوا واحد، والمواصفة كانت بتقول 44×44.
 class _DrawerMenuButton extends StatelessWidget {
-  const _DrawerMenuButton();
+  const _DrawerMenuButton({this.light = false});
+
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color glyphColor = light ? scheme.onSurface : Colors.white;
+
     return Center(
       child: Semantics(
         button: true,
@@ -231,14 +263,16 @@ class _DrawerMenuButton extends StatelessWidget {
             width: AppColors.sizeActionButton,
             height: AppColors.sizeActionButton,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.13),
+              color: light
+                  ? scheme.primary.withValues(alpha: 0.08)
+                  : Colors.white.withValues(alpha: 0.13),
               borderRadius:
                   BorderRadius.circular(AppColors.radiusActionButton),
             ),
-            child: const Center(
+            child: Center(
               child: NavGlyph(
                 shape: navGlyphMenu,
-                color: Colors.white,
+                color: glyphColor,
                 size: 22,
                 strokeWidth: 1.8,
               ),
