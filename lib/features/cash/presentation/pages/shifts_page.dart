@@ -177,17 +177,19 @@ class _ShiftTile extends ConsumerWidget {
     // وبيتحدّث مع أي حركة أو ريفريش. قبل كده كان بيرجع للافتتاحي، فالكاشير
     // يدخّل المعدود على رقم غلط والفرق يطلع وهمي وقت الإقفال.
     // وردية مقفولة: الرقم المخزّن وقت الإقفال هو الحقيقة اللي اتطبع واتعتمد.
-    double expected = shift.expectedClosingBalance ?? shift.float;
+    double? expected = shift.expectedClosingBalance;
     if (shift.isOpen) {
       final List<CashTransaction>? live =
           ref.watch(shiftTransactionsProvider(shift.id)).valueOrNull;
-      if (live != null) {
-        expected = computeShiftTotals(live).expectedFrom(shift.openingBalance);
-      }
+      // الحركات لسه بتتحمّل أو فشلت: مفيش رقم. الافتتاحي **مش** «متوقع»،
+      // وده اللي كان بيخلي الكاشير يعدّ على 500 والفرق يطلع وهمي.
+      expected = live == null
+          ? null
+          : computeShiftTotals(live).expectedFrom(shift.openingBalance);
     }
     final double? counted = shift.countedCash ?? shift.actualClosingBalance;
     final double? variance = shift.variance ??
-        (counted == null ? null : counted - expected);
+        (counted == null || expected == null ? null : counted - expected);
 
     // الضغط على الصف بيفتح تقرير الوردية (الحركات + المتوقع + المعدود +
     // الفرق). قبل كده الصف كان Card من غير onTap، فالضغط على أي جزء منه
@@ -234,7 +236,10 @@ class _ShiftTile extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             _Row(label: 'الافتتاحي', value: AppFormatters.money(shift.float)),
-            _Row(label: 'المتوقع', value: AppFormatters.money(expected)),
+            _Row(
+              label: 'المتوقع',
+              value: expected == null ? '—' : AppFormatters.money(expected),
+            ),
             if (counted != null) _Row(label: 'المعدود', value: AppFormatters.money(counted)),
             if (variance != null)
               _Row(

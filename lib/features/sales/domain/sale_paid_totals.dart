@@ -17,6 +17,28 @@ double paidTotalForSale({
 }) =>
     payments > paidAmount ? payments : paidAmount;
 
+/// رصيد العميل بعد الفاتورة، زي ما بيتعرض على شاشة تفاصيل الفاتورة.
+///
+/// الترتيب مقصود:
+/// 1. **snapshot الفاتورة** لو موجود — الرقم اللي اتجمّد وقت التأكيد.
+/// 2. **رصيد العميل الحالي** — نفس الرقم اللي قائمة العملاء وكشف الحساب
+///    بيقروا منه، فالشاشتين ما يتناقضوش.
+/// 3. آخر حل: الاشتقاق من `paid_amount`.
+///
+/// الاشتقاق كان بيشتغل دايمًا، وده اللي كان بيطلّع «الرصيد 312» لعميل رصيده
+/// صفر: `paid_amount` هو المخصص للفاتورة، مش اللي العميل دفعه. الجزء اللي
+/// سدّد رصيدًا قديمًا بيتسجل في `customer_payments` ومش بيظهر في العمود ده.
+double customerBalanceAfterInvoice({
+  required double? snapshotNewBalance,
+  required double? customerBalance,
+  required double requiredTotal,
+  required double paidAmount,
+}) {
+  if (snapshotNewBalance != null) return snapshotNewBalance;
+  if (customerBalance != null) return customerBalance;
+  return requiredTotal - paidAmount;
+}
+
 /// المتبقي على الفاتورة = الإجمالي − المدفوع − مرتجعات البيع المؤكدة.
 ///
 /// سالب مسموح زي المشتريات: الشاشة بتعرض الرقم بدل ما تخبّيه.
