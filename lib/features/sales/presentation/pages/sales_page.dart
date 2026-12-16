@@ -17,7 +17,6 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_search_field.dart';
-import '../../../../shared/widgets/app_text_field.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -634,72 +633,6 @@ class _RefreshableMessage extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Filter button
-// -----------------------------------------------------------------------------
-
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({required this.activeCount, required this.onPressed});
-
-  final int activeCount;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool isActive = activeCount > 0;
-
-    return Material(
-      color: isActive ? scheme.primary : scheme.surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isActive ? scheme.primary : scheme.outlineVariant,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.tune,
-                size: 20,
-                color: isActive ? scheme.onPrimary : scheme.onSurface,
-              ),
-              if (isActive) ...<Widget>[
-                const SizedBox(width: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.onPrimary,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    AppFormatters.integer(activeCount),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
