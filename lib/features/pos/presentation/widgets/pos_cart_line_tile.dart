@@ -509,16 +509,24 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
               const SizedBox(width: 6),
 
               SizedBox(
-                width: 62,
-                child: Text(
-                  _money.format(line.lineTotal),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w800,
+                // 88 = عرض «99,999.00 ج.م» بخط Cairo 14/800 مقيس بـTextPainter
+                // (85.7) + هامش. 62 كانت أقل من «330.00 ج.م» نفسها (66.6) فكان
+                // بيقطعها بـ«...». الـFittedBox شبكة أمان لأي رقم أكبر.
+                width: 88,
+                // العمود عرضه ثابت عشان الأرقام تفضل متحاذية، والـFittedBox
+                // بيصغّر النص بدل ما يقطعه بـ«...» لما المبلغ يطول.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    _money.format(line.lineTotal),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
                   ),
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
 
