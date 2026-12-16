@@ -201,9 +201,26 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
     if (cart.paidAmount > 0) {
       final Shift? shift =
           await ref.read(activeShiftProvider.future).catchError((_) => null);
+      if (!mounted) return;
       if (shift == null) {
-        if (!mounted) return;
         _snack('الدفع محتاج وردية مفتوحة. افتح وردية من شاشة الخزنة ثم أعد المحاولة.');
+        return;
+      }
+      // وردية مفتوحة من يوم سابق: القاعدة بترفض أي حركة نقدية مش على وردية
+      // النهاردة (عشان الدرج مايتقفلش على اليوم الغلط). قبل كده الرفض كان
+      // بييجي بعد المحاولة وبرسالة بتقول «اتحفظت مسودة» وهي مش محفوظة.
+      final DateTime openedLocal = shift.openedAt.toLocal();
+      final DateTime now = DateTime.now();
+      final bool openedEarlierDay = DateTime(
+        openedLocal.year,
+        openedLocal.month,
+        openedLocal.day,
+      ).isBefore(DateTime(now.year, now.month, now.day));
+      if (openedEarlierDay) {
+        _snack(
+          'فيه وردية مفتوحة من ${AppFormatters.date(openedLocal)}. '
+          'اقفلها بالمعدود والفرق وبعدين أعد المحاولة — مفيش حاجة اتحفظت.',
+        );
         return;
       }
     }
@@ -403,7 +420,10 @@ String _failureMessage(PurchaseFailureType type) => switch (type) {
       PurchaseFailureType.insufficientStock =>
         'لا يمكن عكس الفاتورة؛ بعض الكميات استُهلكت بالفعل.',
       PurchaseFailureType.shiftRequired =>
-        'الدفع محتاج وردية مفتوحة. افتح وردية من شاشة الخزنة وأعد المحاولة — الفاتورة اتحفظت مسودة.',
+        'الدفع محتاج وردية مفتوحة. افتح وردية من شاشة الخزنة وأعد المحاولة — مفيش حاجة اتحفظت.',
+      PurchaseFailureType.shiftPreviousDayOpen =>
+        'فيه وردية مفتوحة من يوم سابق، والدفع لازم يتسجل على وردية النهاردة. '
+            'اقفل الوردية القديمة بالمعدود والفرق وبعدين أعد المحاولة — مفيش حاجة اتحفظت.',
       PurchaseFailureType.paidAmountLocked =>
         'المبلغ المدفوع مقفول بعد تأكيد الفاتورة. سجّل دفعة مورد بدل ما تعدّل المبلغ.',
       PurchaseFailureType.paidAmountMismatch =>

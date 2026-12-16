@@ -1207,7 +1207,10 @@ String _failureMessage(PurchaseFailureType type) => switch (type) {
       PurchaseFailureType.insufficientStock =>
         'لا يمكن عكس الفاتورة؛ بعض الكميات استُهلكت بالفعل.',
       PurchaseFailureType.shiftRequired =>
-        'الدفع محتاج وردية مفتوحة. افتح وردية من شاشة الخزنة وأعد المحاولة — الفاتورة اتحفظت مسودة.',
+        'الدفع محتاج وردية مفتوحة. افتح وردية من شاشة الخزنة وأعد المحاولة — مفيش حاجة اتحفظت.',
+      PurchaseFailureType.shiftPreviousDayOpen =>
+        'فيه وردية مفتوحة من يوم سابق، والدفع لازم يتسجل على وردية النهاردة. '
+            'اقفل الوردية القديمة بالمعدود والفرق وبعدين أعد المحاولة — مفيش حاجة اتحفظت.',
       PurchaseFailureType.paidAmountLocked =>
         'المبلغ المدفوع مقفول بعد تأكيد الفاتورة. سجّل دفعة مورد بدل ما تعدّل المبلغ.',
       PurchaseFailureType.paidAmountMismatch =>

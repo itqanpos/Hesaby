@@ -205,8 +205,9 @@ class PurchaseRemoteDataSource {
         // every retry the shop makes. The guard's own message is kept so the
         // screen can say "open a shift" instead of a generic failure.
         final String raw = error.toString().toLowerCase();
-        final PurchaseFailureType type =
-            raw.contains('shift_required') || raw.contains('shift_previous_day_open')
+        final PurchaseFailureType type = raw.contains('shift_previous_day_open')
+            ? PurchaseFailureType.shiftPreviousDayOpen
+            : raw.contains('shift_required')
                 ? PurchaseFailureType.shiftRequired
                 : PurchaseFailureType.updateNotApplied;
         Error.throwWithStackTrace(

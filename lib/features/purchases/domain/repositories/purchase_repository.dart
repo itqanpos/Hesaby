@@ -52,8 +52,12 @@ enum PurchaseFailureType {
   unitNotFound,
   insufficientStock,
   /// The cash movement behind a paid purchase was refused because the person
-  /// has no open shift. Nothing was saved as paid.
+  /// has no open shift at all. Nothing was saved.
   shiftRequired,
+  /// The person **has** an open shift, but it belongs to an earlier day. The
+  /// database refuses a cash movement that cannot join a shift of today, so
+  /// the drawer would be closed on the wrong day. Nothing was saved.
+  shiftPreviousDayOpen,
   /// The paid amount of a confirmed purchase was changed. The database keeps
   /// it frozen after confirmation, because the cash movement already happened.
   paidAmountLocked,
