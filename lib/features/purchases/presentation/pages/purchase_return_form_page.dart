@@ -13,6 +13,9 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../../cash/domain/entities/cash_entities.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
@@ -22,7 +25,9 @@ import '../../../suppliers/presentation/providers/supplier_providers.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
 import '../../domain/entities/purchase_return.dart';
+import '../../domain/entities/purchase_return_receipt.dart';
 import '../../domain/repositories/purchase_repository.dart';
+import '../dialogs/purchase_return_print_dialog.dart';
 import '../providers/purchase_providers.dart';
 import '../widgets/purchase_support.dart';
 
@@ -210,6 +215,13 @@ class _PurchaseReturnFormPageState
           ),
         );
 
+      // مسار الطباعة: المستند بيتبني من صفوف القاعدة اللي لسه اتكتبت
+      // (`purchase_return_items`)، مش من الكميات اللي على الشاشة.
+      await _printReturn(created, purchase);
+
+      if (!mounted) {
+        return;
+      }
       Navigator.of(context).pop(true);
     } on PurchaseException catch (error) {
       if (!mounted) {
@@ -224,6 +236,75 @@ class _PurchaseReturnFormPageState
       setState(() => _isSubmitting = false);
       _snack('تعذّر تسجيل المرتجع. حاول مرة أخرى.');
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Print
+  // ---------------------------------------------------------------------------
+
+  /// يقرأ بنود المرتجع من القاعدة ويعرض الطباعة.
+  ///
+  /// لو القراءة فشلت بنكمل ونقفل الشاشة عادي: المرتجع اتسجل خلاص، وفشل
+  /// الطباعة مش سبب يخلي المستخدم يشك إن العملية راحت.
+  Future<void> _printReturn(
+    PurchaseReturn created,
+    Purchase purchase,
+  ) async {
+    PurchaseReturnReceipt receipt;
+    try {
+      final List<PurchaseReturnItemRow> rows =
+          await ref.read(purchaseRepositoryProvider).listPurchaseReturnItems(
+                created.id,
+              );
+      final List<Unit> units =
+          ref.read(unitsProvider).value ?? const <Unit>[];
+      final Map<String, String> unitNames = <String, String>{
+        for (final Unit u in units) u.id: u.name,
+      };
+      final List<Supplier> suppliers =
+          ref.read(suppliersProvider).value ?? const <Supplier>[];
+      String supplierName = 'مورد محذوف';
+      for (final Supplier s in suppliers) {
+        if (s.id == created.supplierId) {
+          supplierName = s.name;
+          break;
+        }
+      }
+      final CompanyContextState contextState =
+          ref.read(companyContextProvider);
+
+      receipt = PurchaseReturnReceipt(
+        returnId: created.id,
+        returnNumber: created.returnNumber,
+        returnDate: created.returnDate,
+        companyName: contextState.currentCompany?.name ?? '—',
+        branchName: contextState.currentBranch?.name ?? '—',
+        supplierName: supplierName,
+        refundMethod: created.refundMethod,
+        purchaseInvoiceNumber: purchase.invoiceNumber,
+        lines: <PurchaseReturnReceiptLine>[
+          for (final PurchaseReturnItemRow row in rows)
+            PurchaseReturnReceiptLine(
+              productName: row.productName,
+              unitName: unitNames[row.unitId] ?? '—',
+              quantity: row.quantity,
+              unitCost: row.unitCost,
+              lineTotal: row.lineTotal,
+            ),
+        ],
+        total: created.total,
+        status: created.status,
+        notes: created.notes,
+        footer: ref.read(receiptFooterProvider),
+      );
+    } on Object {
+      return;
+    }
+
+    if (!mounted) {
+      return;
+    }
+    await showPurchaseReturnPrintDialog(context: context, receipt: receipt);
   }
 
   // ---------------------------------------------------------------------------
