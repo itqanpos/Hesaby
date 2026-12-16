@@ -85,6 +85,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
   String _refundMethod = RefundMethod.creditNote;
   bool _isLoadingReturns = true;
   bool _isSubmitting = false;
+  String? _createdReturnId;
   Object? _loadError;
   ReturnFailureType? _serverFailure;
 
@@ -319,6 +320,9 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
   // ---------------------------------------------------------------------------
 
   Future<void> _submit({required bool andConfirm}) async {
+    if (_isSubmitting) {
+      return;
+    }
     FocusScope.of(context).unfocus();
 
     if (_validationError() != null) {
@@ -333,18 +337,23 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
       return;
     }
 
-    // A confirmed cash refund takes money out of the drawer.
-    if (andConfirm && _refundMethod == RefundMethod.cash) {
-      final bool ready = await ensureShiftReadyForCash(context, ref);
-      if (!ready || !mounted) {
-        return;
-      }
-    }
-
+    // القفل بيتقفل قبل أي انتظار: دوسة تانية خلال انتظار الوردية كانت بتعمل
+    // مرتجعين على نفس الفاتورة.
     setState(() {
       _isSubmitting = true;
       _serverFailure = null;
     });
+
+    // A confirmed cash refund takes money out of the drawer.
+    if (andConfirm && _refundMethod == RefundMethod.cash) {
+      final bool ready = await ensureShiftReadyForCash(context, ref);
+      if (!ready || !mounted) {
+        if (mounted) {
+          setState(() => _isSubmitting = false);
+        }
+        return;
+      }
+    }
 
     final List<SaleReturnItemDraft> drafts = <SaleReturnItemDraft>[];
     for (final SaleItem item in widget.saleItems) {
@@ -369,19 +378,26 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
       final ReturnsNotifier notifier =
           ref.read(returnsProvider.notifier);
 
-      final SaleReturn created = await notifier.createReturn(
-        branchId: branchId,
-        saleId: widget.sale.id,
-        customerId: widget.sale.customerId,
-        returnDate: DateTime.now(),
-        items: drafts,
-        refundMethod: _refundMethod,
-        notes: notes.isEmpty ? null : notes,
-      );
+      // المرتجع بيتعمل مرة واحدة. لو التأكيد فشل الديالوج بيفضل مفتوح،
+      // وإعادة المحاولة بتأكد نفس المسودة بدل ما تعمل مرتجع تاني عليها.
+      String returnId = _createdReturnId ?? '';
+      if (returnId.isEmpty) {
+        final SaleReturn created = await notifier.createReturn(
+          branchId: branchId,
+          saleId: widget.sale.id,
+          customerId: widget.sale.customerId,
+          returnDate: DateTime.now(),
+          items: drafts,
+          refundMethod: _refundMethod,
+          notes: notes.isEmpty ? null : notes,
+        );
+        returnId = created.id;
+        _createdReturnId = returnId;
+      }
 
       if (andConfirm) {
         await notifier.confirmReturn(
-          returnId: created.id,
+          returnId: returnId,
           saleId: widget.sale.id,
         );
       }
@@ -780,6 +796,17 @@ class _ReturnItemRow extends StatelessWidget {
                     ),
                     inputFormatters: <TextInputFormatter>[
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      // «02» و«.» و«1.2.3» كلهم كانوا بيعدّوا ويترفضوا بعدين.
+                      TextInputFormatter.withFunction(
+                        (TextEditingValue oldValue, TextEditingValue newValue) {
+                          if (newValue.text.isEmpty ||
+                              RegExp(r'^\d*\.?\d*$')
+                                  .hasMatch(newValue.text)) {
+                            return newValue;
+                          }
+                          return oldValue;
+                        },
+                      ),
                     ],
                     onChanged: (_) => onChanged(),
                     decoration: InputDecoration(
