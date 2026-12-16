@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/features/purchases/domain/entities/purchase.dart';
 import 'package:hesabi/features/purchases/domain/entities/purchase_item.dart';
 import 'package:hesabi/features/purchases/domain/entities/purchase_return.dart';
+import 'package:hesabi/features/purchases/domain/entities/purchase_return_receipt.dart';
 import 'package:hesabi/features/purchases/domain/repositories/purchase_repository.dart';
 
 /// A minimal in-memory implementation of [PurchaseRepository].
@@ -37,6 +38,12 @@ class _FakePurchaseRepository implements PurchaseRepository {
     String? purchaseId,
   }) async =>
       const <PurchaseReturn>[];
+
+  @override
+  Future<List<PurchaseReturnItemRow>> listPurchaseReturnItems(
+    String returnId,
+  ) async =>
+      const <PurchaseReturnItemRow>[];
 
   @override
   Future<Map<String, double>> returnedQuantities(String purchaseId) async =>

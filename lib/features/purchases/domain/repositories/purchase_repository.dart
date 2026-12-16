@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../entities/purchase.dart';
 import '../entities/purchase_item.dart';
 import '../entities/purchase_return.dart';
+import '../entities/purchase_return_receipt.dart';
 
 @immutable
 class PurchaseItemDraft extends Equatable {
@@ -121,6 +122,11 @@ abstract interface class PurchaseRepository {
     required String companyId,
     String? purchaseId,
   });
+
+  /// بنود مرتجع واحد، جاهزة لبناء مستند الطباعة.
+  Future<List<PurchaseReturnItemRow>> listPurchaseReturnItems(
+    String returnId,
+  );
 
   /// الكمية المرتجعة فعليًا لكل بند فاتورة، مفتاحها `purchase_item_id`.
   Future<Map<String, double>> returnedQuantities(String purchaseId);

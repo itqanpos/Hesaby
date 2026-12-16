@@ -551,6 +551,22 @@ class PurchaseRemoteDataSource {
     return rows;
   }
 
+  /// بنود مرتجع واحد زي ما القاعدة كتبتها.
+  ///
+  /// `product_name` مخزّن في البند نفسه (تريجر `fill_item_product_name`)،
+  /// فالمستند بيطبع الاسم وقت التسجيل مش اسم المنتج الحالي.
+  Future<List<Map<String, dynamic>>> listPurchaseReturnItems(
+    String returnId,
+  ) async {
+    final SupabaseClient client = _requireClient();
+
+    return client
+        .from('purchase_return_items')
+        .select()
+        .eq('return_id', returnId)
+        .order('created_at');
+  }
+
   /// الكمية المرتجعة فعليًا لكل بند فاتورة، مفتاحها `purchase_item_id`.
   ///
   /// المرتجعات الملغية مش بتتحسب: كميتها رجعت للمخزن والمورد من جديد.

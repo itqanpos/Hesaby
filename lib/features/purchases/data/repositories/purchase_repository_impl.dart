@@ -6,6 +6,7 @@ import '../../../../core/utils/logger.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
 import '../../domain/entities/purchase_return.dart';
+import '../../domain/entities/purchase_return_receipt.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../datasources/purchase_remote_datasource.dart';
 import '../models/purchase_item_model.dart';
@@ -263,6 +264,56 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     } on Object catch (error, stackTrace) {
       throw _mapUnknown(error, stackTrace, operation: 'listPurchaseReturns');
     }
+  }
+
+  @override
+  Future<List<PurchaseReturnItemRow>> listPurchaseReturnItems(
+    String returnId,
+  ) async {
+    try {
+      final List<Map<String, dynamic>> rows =
+          await _remoteDataSource.listPurchaseReturnItems(returnId);
+      return rows.map(_returnItemFromMap).toList(growable: false);
+    } on FormatException catch (error, stackTrace) {
+      throw _mapInvalidResponse(
+        error,
+        stackTrace,
+        operation: 'listPurchaseReturnItems',
+      );
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(
+        error,
+        stackTrace,
+        operation: 'listPurchaseReturnItems',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'listPurchaseReturnItems');
+    } on PurchaseException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(
+        error,
+        stackTrace,
+        operation: 'listPurchaseReturnItems',
+      );
+    }
+  }
+
+  /// صف `purchase_return_items` → [PurchaseReturnItemRow].
+  ///
+  /// متسامح مع أي عمود ناقص زي باقي القراءات: المستند يطبع اللي موجود.
+  PurchaseReturnItemRow _returnItemFromMap(Map<String, dynamic> row) {
+    final Object? name = row['product_name'];
+    final Object? unit = row['unit_id'];
+    return PurchaseReturnItemRow(
+      productName: name is String && name.trim().isNotEmpty
+          ? name.trim()
+          : '—',
+      unitId: unit is String ? unit : '',
+      quantity: _toDouble(row['quantity']),
+      unitCost: _toDouble(row['unit_cost']),
+      lineTotal: _toDouble(row['line_total']),
+    );
   }
 
   @override
