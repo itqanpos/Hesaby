@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -160,15 +161,15 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       constrainContentWidth: !isDesktopLayout,
       appBar: AppBar(
         title: const Text('المرتجعات'),
-        actions: <Widget>[
-          // ✅ المدخل الجديد: زر إنشاء مرتجع
-          IconButton(
-            tooltip: 'مرتجع جديد',
-            icon: const Icon(Icons.add),
-            onPressed: _openNewReturn,
-          ),
-        ],
       ),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'مرتجع جديد',
+          onSelected: _openNewReturn,
+          isPrimary: true,
+        ),
+      ],
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(returnsProvider);

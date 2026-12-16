@@ -58,9 +58,6 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
   final Color? foregroundColor;
 
   static const double _barHeight = AppColors.sizeHeader;
-  static const Color _ink = AppColors.ink;
-  static const Color _muted = AppColors.meta;
-  static const Color _line = AppColors.line;
 
   @override
   Size get preferredSize =>

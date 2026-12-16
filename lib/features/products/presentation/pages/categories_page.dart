@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -39,14 +40,15 @@ class CategoriesPage extends ConsumerWidget {
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('التصنيفات'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'إضافة تصنيف',
-            onPressed: () => _openCategoryForm(context, ref),
-            icon: const Icon(Icons.add),
-          ),
-        ],
       ),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'إضافة تصنيف',
+          onSelected: () => _openCategoryForm(context, ref),
+          isPrimary: true,
+        ),
+      ],
       body: desktop
           ? categoriesAsync.when(
               loading: () => const DeskLoading(),

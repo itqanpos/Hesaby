@@ -8,6 +8,7 @@ import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -84,17 +85,16 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('فواتير الشراء'),
-        actions: <Widget>[
-          // ✅ تم إزالة زر التحديث من هنا (الاعتماد على السحب للتحديث)
-          IconButton(
-            tooltip: 'إضافة فاتورة',
-            onPressed: anyLoading || firstError != null || branchId == null
-                ? null
-                : () => context.pushNamed(AppRouter.purchaseNewName),
-            icon: const Icon(Icons.add),
-          ),
-        ],
       ),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'إضافة فاتورة',
+          isEnabled: !(anyLoading || firstError != null || branchId == null),
+          onSelected: () => context.pushNamed(AppRouter.purchaseNewName),
+          isPrimary: true,
+        ),
+      ],
       body: desktop
           ? _buildDesktopBody(
               context,

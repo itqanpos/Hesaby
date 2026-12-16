@@ -148,8 +148,76 @@ Widget _primaryApp() => ProviderScope(
       ),
     );
 
+Widget _singleAction({required String title, required String label, required bool after}) {
+  return ProviderScope(
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      locale: const Locale('ar'),
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: AppColors.page,
+          appBar: after
+              ? AppTopBar(
+                  title: Text(title),
+                  showMenuButton: true,
+                  pageActions: <PageAction>[
+                    PageAction(
+                      icon: Icons.add,
+                      label: label,
+                      isPrimary: true,
+                      onSelected: () {},
+                    ),
+                  ],
+                )
+              : AppBar(
+                  title: Text(title),
+                  actions: <Widget>[
+                    IconButton(
+                      tooltip: label,
+                      onPressed: () {},
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
+                ),
+          body: const SizedBox.shrink(),
+        ),
+      ),
+    ),
+  );
+}
+
 void main() {
   setUpAll(_loadFonts);
+
+  for (final (String name, String title, String label) in <(String, String, String)>[
+    ('products', 'المنتجات', 'إضافة منتج'),
+    ('customers', 'العملاء', 'إضافة عميل'),
+  ]) {
+    testWidgets('header — $name', (WidgetTester tester) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockStreamHandler(
+        const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+        MockStreamHandler.inline(
+            onListen: (Object? args, MockStreamHandlerEventSink sink) {}),
+      );
+      tester.view.physicalSize = const Size(390, 120);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _singleAction(title: title, label: label, after: _tag == 'after'),
+      );
+      await tester.pumpAndSettle();
+      while (tester.takeException() != null) {}
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/header_${name}_${_tag}.png'),
+      );
+    });
+  }
 
   testWidgets('header — primary action stays visible', (WidgetTester tester) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

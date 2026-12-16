@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -144,17 +145,16 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('المنتجات'),
-        actions: <Widget>[
-          // ✅ تم إزالة زر التحديث من هنا
-          IconButton(
-            tooltip: 'إضافة منتج',
-            onPressed: anyLoading || firstError != null
-                ? null
-                : () => _openProductForm(context),
-            icon: const Icon(Icons.add),
-          ),
-        ],
       ),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'إضافة منتج',
+          isEnabled: !(anyLoading || firstError != null),
+          onSelected: () => _openProductForm(context),
+          isPrimary: true,
+        ),
+      ],
       body: desktop
           ? _buildDesktopBody(
               context,

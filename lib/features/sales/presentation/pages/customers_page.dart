@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -50,14 +51,15 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('العملاء'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'إضافة عميل',
-            onPressed: () => _openCustomerForm(context),
-            icon: const Icon(Icons.add),
-          ),
-        ],
       ),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'إضافة عميل',
+          onSelected: () => _openCustomerForm(context),
+          isPrimary: true,
+        ),
+      ],
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(customersProvider);
