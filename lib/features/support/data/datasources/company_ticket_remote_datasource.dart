@@ -45,6 +45,8 @@ class CompanyTicketRemoteDataSource {
     required String subject,
     required String description,
     required String priority,
+    String? planId,
+    Map<String, dynamic>? planSnapshot,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -55,6 +57,8 @@ class CompanyTicketRemoteDataSource {
       'description': description,
       'status': 'new',
       'priority': priority,
+      if (planId != null) 'plan_id': planId,
+      if (planSnapshot != null) 'plan_snapshot': planSnapshot,
     });
   }
 

@@ -46,11 +46,16 @@ abstract interface class CompanyTicketRepository {
   Future<List<CompanyTicketReply>> listReplies(String ticketId);
 
   /// Opens a ticket on behalf of the signed-in user.
+  ///
+  /// [planId] و[planSnapshot] بيتبعتوا مع تذاكر التجديد عشان المنصة تعرف
+  /// الباقة المطلوبة والسعر اللي العميل شافه وقت الطلب.
   Future<void> createTicket({
     required String companyId,
     required String subject,
     required String description,
     required String priority,
+    String? planId,
+    Map<String, dynamic>? planSnapshot,
   });
 
   /// Adds the signed-in user's reply to [ticketId].
