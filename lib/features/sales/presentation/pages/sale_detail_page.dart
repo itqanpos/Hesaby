@@ -292,6 +292,14 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
                 unitNames,
               ),
             ),
+            // «تعديل» إجراء ثانوي، مكانه في القائمة مش في كارت لوحده.
+            if (sale.canEdit)
+              PageAction(
+                icon: Icons.edit_outlined,
+                label: L10n.current.edit,
+                isEnabled: !_isBusy,
+                onSelected: () => _editSale(sale),
+              ),
             // «إلغاء الفاتورة» آخر عنصر في نفس القائمة، بالأحمر، وبيعِد على
             // نفس تأكيد الإلغاء (مش دوسة واحدة).
             if (sale.canTransition)
@@ -1057,28 +1065,14 @@ class _ActionsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool showEdit = sale.canEdit;
     final bool showConfirm = sale.isDraft;
-    final bool showCancel = sale.canTransition;
 
-    if (!showEdit && !showConfirm && !showCancel) {
+    if (!showConfirm) {
       return const SizedBox.shrink();
     }
 
     final List<Widget> buttons = <Widget>[];
 
-    if (showEdit) {
-      buttons.add(
-        Expanded(
-          child: AppButton(
-            label: L10n.current.edit,
-            icon: Icons.edit_outlined,
-            variant: AppButtonVariant.secondary,
-            onPressed: isActing ? null : onEdit,
-          ),
-        ),
-      );
-    }
     if (showConfirm) {
       buttons.add(
         Expanded(
