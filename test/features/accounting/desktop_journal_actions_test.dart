@@ -232,7 +232,10 @@ void main() {
     expect(find.text('1100 حساب اختبار a'), findsOneWidget);
     Navigator.of(tester.element(find.text('1100 حساب اختبار a'))).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('قيد يدوي'));
+    // على الموبايل «قيد يدوي» بقى بند جوه قائمة ⋮ زي أي إجراء صفحة.
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('قيد يدوي'));
     await tester.pumpAndSettle();
     expect(find.text(_manualForm), findsOneWidget);
   });

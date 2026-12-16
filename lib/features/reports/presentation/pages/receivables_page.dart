@@ -88,7 +88,7 @@ class _ReceivablesPageState extends ConsumerState<ReceivablesPage> {
         data: (ReceivablesReport report) => _buildDocument(report),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final ReceivablesReport? report = reportAsync.valueOrNull;
           if (report == null) return null;

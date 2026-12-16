@@ -166,7 +166,7 @@ class _SalesSummaryPageState extends ConsumerState<SalesSummaryPage> {
         data: (SalesSummary summary) => _buildDocument(period, summary),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final SalesSummary? summary = summaryAsync.valueOrNull;
           if (summary == null) return null;

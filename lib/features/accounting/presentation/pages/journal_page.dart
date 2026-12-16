@@ -16,6 +16,7 @@ import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/entry_detail_sheet.dart';
@@ -141,13 +142,15 @@ class _JournalPageState extends ConsumerState<JournalPage> {
               showEntryDetailSheet(context, desktopEntries[rowIndex]);
             },
       // القيد اليدوي كتابة في اليومية: بيظهر لصاحب accounting.manage بس.
-      trailing: memberCan(ref, MemberPermission.accountingManage)
-          ? IconButton(
-              tooltip: 'قيد يدوي',
-              onPressed: openManualEntry,
-              icon: const Icon(Icons.add),
-            )
-          : null,
+      extraActions: memberCan(ref, MemberPermission.accountingManage)
+          ? <PageAction>[
+              PageAction(
+                icon: Icons.add,
+                label: 'قيد يدوي',
+                onSelected: openManualEntry,
+              ),
+            ]
+          : const <PageAction>[],
       body: _JournalList(
           entries: entriesAsync.valueOrNull ?? const <JournalEntryRow>[]),
     );

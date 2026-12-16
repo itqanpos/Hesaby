@@ -141,7 +141,7 @@ class _ProfitByProductPageState
         data: (ProductProfitReport report) => _buildDocument(period, report),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final ProductProfitReport? report = reportAsync.valueOrNull;
           if (report == null) return null;

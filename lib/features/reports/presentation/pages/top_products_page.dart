@@ -99,7 +99,7 @@ class _TopProductsPageState extends ConsumerState<TopProductsPage> {
         data: (List<TopProduct> products) => _buildDocument(period, products),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final List<TopProduct>? list = productsAsync.valueOrNull;
           if (list == null) return null;

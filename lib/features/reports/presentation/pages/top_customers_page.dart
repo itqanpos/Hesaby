@@ -110,7 +110,7 @@ class _TopCustomersPageState extends ConsumerState<TopCustomersPage> {
         data: (List<TopCustomer> customers) => _buildDocument(period, customers),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final List<TopCustomer>? list = customersAsync.valueOrNull;
           if (list == null) return null;

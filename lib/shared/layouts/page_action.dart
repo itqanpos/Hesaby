@@ -214,14 +214,19 @@ class _ActionsMenuButton extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  actions[i].label,
-                  style: TextStyle(
-                    fontSize: PageActionsMenu.menuTextSize,
-                    fontWeight: FontWeight.w700,
-                    color: actions[i].isDestructive
-                        ? AppColors.dangerStrong
-                        : AppColors.ink,
+                // Flexible + ellipsis: بند طويل ما يفيضش على عرض القائمة.
+                Flexible(
+                  child: Text(
+                    actions[i].label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: PageActionsMenu.menuTextSize,
+                      fontWeight: FontWeight.w700,
+                      color: actions[i].isDestructive
+                          ? AppColors.dangerStrong
+                          : AppColors.ink,
+                    ),
                   ),
                 ),
               ],

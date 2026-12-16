@@ -117,22 +117,18 @@ class _DeadStockPageState extends ConsumerState<DeadStockPage> {
               ref.read(deadStockWindowProvider.notifier).setWindow(w),
         ),
       ],
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          ReportPrintAction(
-            documentBuilder: () {
-              final List<DeadStockItem>? list = itemsAsync.valueOrNull;
-              if (list == null) return null;
-              return _buildDocument(window, list);
-            },
-          ),
-          _WindowSelector(
-            window: window,
-            onChanged: (DeadStockWindow w) =>
-                ref.read(deadStockWindowProvider.notifier).setWindow(w),
-          ),
-        ],
+      printAction: ReportPrintAction(
+        documentBuilder: () {
+          final List<DeadStockItem>? list = itemsAsync.valueOrNull;
+          if (list == null) return null;
+          return _buildDocument(window, list);
+        },
+      ),
+      // اختيار المدة فلتر مش إجراء: بيفضل ظاهر في الهيدر.
+      trailing: _WindowSelector(
+        window: window,
+        onChanged: (DeadStockWindow w) =>
+            ref.read(deadStockWindowProvider.notifier).setWindow(w),
       ),
       body: itemsAsync.when(
         loading: () => const SizedBox.shrink(),

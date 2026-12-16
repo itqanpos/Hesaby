@@ -118,7 +118,7 @@ class CustomerAgingPage extends ConsumerWidget {
       errorMessage:
           reportAsync.hasError ? _errorMessage(reportAsync.error!) : null,
       onRetry: () => ref.invalidate(customerAgingProvider),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final AgingReport? report = reportAsync.valueOrNull;
           if (report == null) return null;

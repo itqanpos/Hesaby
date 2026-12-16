@@ -206,6 +206,14 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
                   ),
                 const SizedBox(width: 6),
                 DesktopBarButton(
+                  icon: Icons.receipt_long_outlined,
+                  label: 'إيصال',
+                  onPressed: doc == null
+                      ? null
+                      : () => printReportToReceipt(context, ref, doc),
+                ),
+                const SizedBox(width: 6),
+                DesktopBarButton(
                   icon: Icons.ios_share,
                   label: 'طباعة',
                   shortcut: 'F7',

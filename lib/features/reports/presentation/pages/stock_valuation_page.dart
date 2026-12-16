@@ -91,7 +91,7 @@ class _StockValuationPageState extends ConsumerState<StockValuationPage> {
         data: (StockValuationReport report) => _buildDocument(report),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final StockValuationReport? report = reportAsync.valueOrNull;
           if (report == null) return null;

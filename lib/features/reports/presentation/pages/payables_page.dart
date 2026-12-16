@@ -108,7 +108,7 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
         data: (PayablesReport report) => _buildDocument(period, report),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final PayablesReport? report = reportAsync.valueOrNull;
           if (report == null) return null;

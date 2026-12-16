@@ -124,7 +124,7 @@ class _CashierReportPageState extends ConsumerState<CashierReportPage> {
         data: (List<CashierSales> rows) => _buildDocument(period, rows),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final List<CashierSales>? rows = rowsAsync.valueOrNull;
           if (rows == null) return null;

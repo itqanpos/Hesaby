@@ -9,12 +9,14 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../providers/cash_report_providers.dart';
+import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/presentation/widgets/report_print_action.dart';
 import '../services/cash_report_document.dart';
 
@@ -62,21 +64,28 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
       );
     }
 
+    // إجراءات الطباعة جوه قائمة ⋮ — مفيش أيقونة إجراء ظاهرة في الهيدر.
+    ReportDocument? document() => async.valueOrNull == null
+        ? null
+        : CashReportDocument.build(async.valueOrNull!);
+
     return AppShell(
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.receipt_long_outlined,
+          label: 'طباعة على الإيصال',
+          isEnabled: async.valueOrNull != null,
+          onSelected: () => printReportToReceipt(context, ref, document()),
+        ),
+        PageAction(
+          icon: Icons.ios_share,
+          label: 'طباعة / مشاركة',
+          isEnabled: async.valueOrNull != null,
+          onSelected: () => printReportDocument(context, ref, document()),
+        ),
+      ],
       appBar: AppBar(
         title: const Text('تقارير الخزنة'),
-        actions: <Widget>[
-          if (async.valueOrNull != null)
-            IconButton(
-              tooltip: 'طباعة / تصدير',
-              icon: const Icon(Icons.ios_share),
-              onPressed: () => printReportDocument(
-                context,
-                ref,
-                CashReportDocument.build(async.valueOrNull!),
-              ),
-            ),
-        ],
       ),
       body: PullToRefresh(
         onRefresh: () async {
@@ -809,6 +818,18 @@ class _DesktopCashReports extends ConsumerWidget {
                     label: 'تحديث',
                     shortcut: 'F5',
                     onPressed: () => onRefresh(),
+                  ),
+                  const SizedBox(width: 6),
+                  DesktopBarButton(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'إيصال',
+                    onPressed: bundle == null
+                        ? null
+                        : () => printReportToReceipt(
+                              context,
+                              ref,
+                              CashReportDocument.build(bundle),
+                            ),
                   ),
                   const SizedBox(width: 6),
                   DesktopBarButton(

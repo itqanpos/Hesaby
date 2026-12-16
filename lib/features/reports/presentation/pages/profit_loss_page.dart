@@ -154,7 +154,7 @@ class _ProfitLossPageState extends ConsumerState<ProfitLossPage> {
         data: (ProfitLossSummary report) => _buildDocument(period, report),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final ProfitLossSummary? report = reportAsync.valueOrNull;
           if (report == null) return null;

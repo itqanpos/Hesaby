@@ -91,7 +91,7 @@ class _LowStockPageState extends ConsumerState<LowStockPage> {
         data: (List<LowStockItem> items) => _buildDocument(items),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final List<LowStockItem>? list = itemsAsync.valueOrNull;
           if (list == null) return null;
