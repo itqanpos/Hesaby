@@ -166,7 +166,7 @@ Widget _inventory({required bool after}) {
       AppSearchField(
         controller: c,
         hint: 'ابحث بالاسم أو SKU أو الباركود',
-        filter: AppFilterButton(isActive: true, onPressed: () {}),
+        filter: AppFilterButton(count: 1, onPressed: () {}),
       ),
       46,
     );
@@ -206,7 +206,7 @@ Widget _invoices({required bool after}) {
           AppSearchField(
             controller: c,
             hint: 'ابحث برقم الفاتورة أو اسم العميل',
-            filter: AppFilterButton(isActive: true, onPressed: () {}),
+            filter: AppFilterButton(count: 3, onPressed: () {}),
           ),
           const SizedBox(height: 8),
           Align(
@@ -253,7 +253,7 @@ Widget _team({required bool after}) {
       AppSearchField(
         controller: c,
         hint: 'ابحث بالاسم أو المسمى أو الهاتف أو الكود',
-        filter: AppFilterButton(isActive: true, onPressed: () {}),
+        filter: AppFilterButton(count: 0, onPressed: () {}),
       ),
       46,
     );

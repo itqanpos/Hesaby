@@ -979,7 +979,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                   final bool includeInactive =
                       ref.watch(employeesIncludeInactiveProvider);
                   return AppFilterButton(
-                    isActive: includeInactive,
+                    count: includeInactive ? 1 : 0,
                     tooltip: includeInactive
                         ? 'إخفاء غير النشطين'
                         : 'إظهار غير النشطين',

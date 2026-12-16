@@ -471,7 +471,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                           setState(() => _searchQuery = '');
                         },
                         filter: AppFilterButton(
-                          isActive: _filter.activeCount > 0,
+                          count: _filter.activeCount,
                           onPressed: _openFilterSheet,
                         ),
                       ),

@@ -100,12 +100,16 @@ class AppFilterButton extends StatelessWidget {
   const AppFilterButton({
     super.key,
     required this.onPressed,
-    this.isActive = false,
+    this.count = 0,
     this.tooltip = 'فلتر',
   });
 
   final VoidCallback onPressed;
-  final bool isActive;
+
+  /// عدد الفلاتر الشغّالة. بيظهر كبادج صغير على الزرار لما يبقى أكبر من صفر —
+  /// «٣» بتقول للمستخدم كام فلتر شغّال، النقطة ما كانتش بتقول.
+  final int count;
+
   final String tooltip;
 
   @override
@@ -113,44 +117,65 @@ class AppFilterButton extends StatelessWidget {
     return SizedBox(
       width: AppColors.sizeFilterButton,
       height: AppColors.sizeFilterButton,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppColors.radiusFilterButton),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(AppColors.radiusFilterButton),
-          child: Tooltip(
-            message: tooltip,
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppColors.radiusFilterButton),
-                border: Border.all(color: AppColors.navy, width: 1.8),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: <Widget>[
-                  const Icon(
-                    Icons.filter_alt_outlined,
-                    size: 21,
-                    color: AppColors.navy,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: <Widget>[
+          Material(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppColors.radiusFilterButton),
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius:
+                  BorderRadius.circular(AppColors.radiusFilterButton),
+              child: Tooltip(
+                message: tooltip,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius:
+                        BorderRadius.circular(AppColors.radiusFilterButton),
+                    border: Border.all(color: AppColors.navy, width: 1.8),
                   ),
-                  if (isActive)
-                    Positioned(
-                      bottom: 7,
-                      child: Container(
-                        width: 5,
-                        height: 5,
-                        decoration: const BoxDecoration(
-                          color: AppColors.navy,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+                  // الأيقونة في نص الزرار بالظبط — البادج ما بيزحلهاش.
+                  child: const Center(
+                    child: Icon(
+                      Icons.filter_alt_outlined,
+                      size: 21,
+                      color: AppColors.navy,
                     ),
-                ],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+          // البادج على الكورنر الخارجي (شمال في RTL): نصّه جوّه ونصّه برّه،
+          // وبحلقة بيضا تفصله عن حدود الزرار.
+          if (count > 0)
+            PositionedDirectional(
+              top: -7,
+              start: -7,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 17),
+                height: 17,
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.navy,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.surface, width: 1.5),
+                ),
+                child: Text(
+                  '$count',
+                  style: const TextStyle(
+                    fontSize: 9,
+                    height: 1.1,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

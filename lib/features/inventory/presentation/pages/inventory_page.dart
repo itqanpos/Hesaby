@@ -281,7 +281,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                     setState(() => _searchQuery = '');
                   },
                   filter: AppFilterButton(
-                    isActive: _filterType != 'all',
+                    count: _filterType == 'all' ? 0 : 1,
                     onPressed: () => _openInventoryFilter(context),
                   ),
                 ),
