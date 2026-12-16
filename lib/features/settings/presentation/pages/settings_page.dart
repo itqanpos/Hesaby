@@ -508,6 +508,15 @@ class SettingsPage extends ConsumerWidget {
                                 onTap: () =>
                                     context.pushNamed(AppRouter.branchesName),
                               ),
+                            if (can(MemberPermission.settingsCompany))
+                              _SettingsDeskTile(
+                                icon: Icons.devices_outlined,
+                                title: 'الأجهزة',
+                                subtitle:
+                                    'الأجهزة المسجّلة على الشركة وإدارة أماكنها',
+                                onTap: () => context
+                                    .pushNamed(AppRouter.companyDevicesName),
+                              ),
                             if (can(MemberPermission.payrollView))
                               _SettingsDeskTile(
                                 icon: Icons.payments_outlined,
