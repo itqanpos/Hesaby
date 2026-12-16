@@ -56,7 +56,6 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         SalesKpiRow(
-          periodLabel: 'كل الفترات',
           serverDayMonth: AsyncData<SalesDayMonthTotals?>(
             _totals(
               monthTotal: monthTotal,
@@ -117,6 +116,27 @@ void main() {
     // مش «1.2 مليون» ولا «1,234,567» من غير قروش
     expect(texts.where((String t) => t.contains('مليون')), isEmpty);
     expect(texts.where((String t) => t.contains('ألف')), isEmpty);
+  });
+
+  testWidgets('الوصف معلومة واحدة قصيرة — من غير «•» ولا قص',
+      (WidgetTester tester) async {
+    await pumpAt360(
+      tester,
+      monthTotal: 11125,
+      monthPaid: 10214,
+      uncollected: 99999,
+    );
+
+    // «مبيعات» و«متبقي»: عدد الفواتير بس. «مدفوع»: الشهر.
+    expect(find.text('19 فاتورة'), findsNWidgets(2));
+    expect(find.text('الشهر'), findsOneWidget);
+    expect(find.textContaining('•'), findsNothing);
+    expect(find.textContaining('كل الفترات'), findsNothing);
+    expect(
+      _renderedTexts(tester).where((String s) => s.contains('…')),
+      isEmpty,
+      reason: 'مفيش نص في الكروت بيتقصّ',
+    );
   });
 
   testWidgets('الوحدة أصغر من الرقم وملزوقة بيه في نفس السطر',

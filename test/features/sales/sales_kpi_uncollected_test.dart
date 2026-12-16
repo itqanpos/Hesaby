@@ -60,7 +60,6 @@ void main() {
       _wrap(
         SalesKpiRow(
           serverUncollected: const AsyncData<SalesUncollectedTotals?>(serverTotal),
-          periodLabel: '01/12/2026 - 12/12/2026',
         ),
       ),
     );
@@ -125,9 +124,12 @@ void main() {
 
     // تلات كروت: مبيعات · مدفوع · متبقي — كلهم فجوة صريحة.
     expect(find.text('—', findRichText: true), findsNWidgets(3));
-    expect(find.textContaining('تعذّر تحميل الإجمالي'), findsOneWidget);
+    // «مبيعات» و«متبقي» فجوة تحميل، و«مدفوع» فجوة حقل مش موجود — كلهم نص
+    // قصير من غير «…» عشان مفيش قص في وصف الكارت.
+    expect(find.text('تعذّر التحميل'), findsNWidgets(2));
+    expect(find.text('غير متاح'), findsOneWidget);
 
-    await tester.tap(find.textContaining('تعذّر تحميل الإجمالي').first);
+    await tester.tap(find.text('تعذّر التحميل').last);
     await tester.pump();
     expect(retries, 1);
   });

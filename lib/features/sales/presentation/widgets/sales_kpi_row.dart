@@ -31,7 +31,6 @@ class SalesKpiRow extends StatelessWidget {
     this.onRetryUncollected,
     this.serverDayMonth,
     this.onRetryDayMonth,
-    this.periodLabel,
   });
 
   /// Server-side «غير محصل» aggregate. Null value means the RPC has not
@@ -50,11 +49,6 @@ class SalesKpiRow extends StatelessWidget {
   /// Invalidate the «اليوم»/«هذا الشهر» RPC, used by the cards' retry.
   final VoidCallback? onRetryDayMonth;
 
-  /// The period the «غير محصل» card covers, e.g. «كل الفترات» or
-  /// «01/12/2026 - 12/12/2026». Shown on the card so the number is never read
-  /// as covering a different period than the list under it.
-  final String? periodLabel;
-
   @override
   Widget build(BuildContext context) {
     final SalesDayMonthTotals? dayMonth = serverDayMonth?.valueOrNull;
@@ -66,12 +60,11 @@ class SalesKpiRow extends StatelessWidget {
     const String moneyUnit = 'ج.م';
     if (dayMonthFailed) {
       monthValue = '—';
-      monthSubtitle = 'تعذّر التحميل — اضغط للتحديث';
+      monthSubtitle = 'تعذّر التحميل';
     } else if (dayMonth == null) {
       final bool loading = serverDayMonth?.isLoading ?? false;
       monthValue = '—';
-      monthSubtitle =
-          loading ? 'جارٍ التحميل…' : 'تعذّر التحميل — اضغط للتحديث';
+      monthSubtitle = loading ? 'جارٍ التحميل…' : 'تعذّر التحميل';
     } else {
       monthValue = AppFormatters.moneyPlain(dayMonth.monthTotal);
       monthSubtitle = '${AppFormatters.integer(dayMonth.monthCount)} فاتورة';
@@ -82,7 +75,7 @@ class SalesKpiRow extends StatelessWidget {
     final String uncollectedSubtitle;
     if (uncollectedFailed) {
       uncollectedValue = '—';
-      uncollectedSubtitle = 'تعذّر تحميل الإجمالي — اضغط للتحديث';
+      uncollectedSubtitle = 'تعذّر التحميل';
     } else if (uncollected == null) {
       uncollectedValue = '—';
       // Loading and "answered with nothing" are different states. Treating
@@ -90,12 +83,12 @@ class SalesKpiRow extends StatelessWidget {
       // came back empty.
       uncollectedSubtitle = (serverUncollected?.isLoading ?? false)
           ? 'جارٍ التحميل…'
-          : 'تعذّر تحميل الإجمالي — اضغط للتحديث';
+          : 'تعذّر التحميل';
     } else {
       uncollectedValue = AppFormatters.moneyPlain(uncollected.total);
-      uncollectedSubtitle = periodLabel == null
-          ? '${AppFormatters.integer(uncollected.count)} فاتورة'
-          : '${AppFormatters.integer(uncollected.count)} فاتورة • $periodLabel';
+      // معلومة واحدة قصيرة: عدد الفواتير. الفترة نفسها ظاهرة في فلتر
+      // القايمة فوق، ومكانها مش سطر الكارت.
+      uncollectedSubtitle = '${AppFormatters.integer(uncollected.count)} فاتورة';
     }
 
     // ٣ كروت صغيرة فوق البحث: مبيعات · مدفوع · متبقي.
@@ -104,7 +97,7 @@ class SalesKpiRow extends StatelessWidget {
         ? '—'
         : AppFormatters.moneyPlain(dayMonth!.monthPaid!);
     final String paidSubtitle =
-        dayMonth?.monthPaid == null ? 'غير متاح من السيرفر' : 'الشهر';
+        dayMonth?.monthPaid == null ? 'غير متاح' : 'الشهر';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

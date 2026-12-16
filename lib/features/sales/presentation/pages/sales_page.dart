@@ -127,18 +127,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     await context.pushNamed(AppRouter.posName);
   }
 
-  /// The period the «غير محصل» card and the list cover, in words.
-  String _periodLabel() {
-    final DateTime? from = _filter.fromDate;
-    final DateTime? to = _filter.toDate;
-    if (from == null && to == null) {
-      return 'كل الفترات';
-    }
-    final String fromText = from == null ? 'البداية' : AppFormatters.date(from);
-    final String toText = to == null ? 'النهاردة' : AppFormatters.date(to);
-    return '$fromText - $toText';
-  }
-
   bool _matches(Sale sale, Map<String, String> customerNames) {
     // المسودات مش بتتشال هنا: البوابة الوحيدة هي شيب «إخفاء المسودات».
     // الاستبعاد المزدوج (هنا + في القايمة) هو اللي خلّى «حفظ كمسودة» يبان
@@ -420,7 +408,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 8),
                 child: SalesKpiRow(
-                  periodLabel: _periodLabel(),
                   serverDayMonth: ref.watch(
                     salesDayMonthTotalsProvider(
                       SalesDayMonthArgs(
