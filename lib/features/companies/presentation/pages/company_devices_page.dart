@@ -141,19 +141,18 @@ class _LimitCard extends StatelessWidget {
     final PlanLimitItem? devices = limits?.devices;
     final String planLabel = limits?.plan ?? 'باقتك';
 
-    final String counter;
-    if (devices == null) {
-      counter = '—';
-    } else if (devices.isUnlimited) {
-      counter = '${devices.usage} / بلا حد';
-    } else {
-      counter = '${devices.usage} / ${devices.limit}';
-    }
-
+    // المستخدم الأول، الحد التاني — والاتنين بيتعرضوا في اتجاه LTR
+    // عشان RTL ميعكسش ترتيبهم على الشاشة.
+    final int used = devices?.usage ?? 0;
+    final int? limit = devices?.limit;
     final bool atLimit = devices?.isAtLimit ?? false;
-    final double progress = (devices == null || devices.isUnlimited || devices.limit == 0)
+
+    final String counter = limit == null ? '$used' : '$used / $limit';
+
+    // النسبة = المستخدم ÷ الحد. مش العكس.
+    final double progress = (limit == null || limit <= 0)
         ? 0
-        : (devices.usage / devices.limit!).clamp(0, 1).toDouble();
+        : (used / limit).clamp(0.0, 1.0).toDouble();
 
     return Card(
       child: Padding(
@@ -172,20 +171,24 @@ class _LimitCard extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
                       Text(
-                        devices == null || devices.isUnlimited
-                            ? 'أجهزة بلا حد في الباقة'
-                            : '${devices.limit} أجهزة مسموحة في الباقة',
+                        limit == null
+                            ? 'أجهزة مسجّلة · الباقة بلا حد'
+                            : '$limit أجهزة مسموحة في الباقة',
                         style: theme.textTheme.bodySmall
                             ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ],
                   ),
                 ),
-                Text(
-                  counter,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: atLimit ? scheme.error : scheme.primary,
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    counter,
+                    textDirection: TextDirection.ltr,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: atLimit ? scheme.error : scheme.primary,
+                    ),
                   ),
                 ),
               ],
