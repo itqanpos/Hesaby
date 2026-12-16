@@ -362,6 +362,10 @@ class SalesRemoteDataSource {
     required int pageSize,
     String? branchId,
     String? status,
+    String? paymentStatus,
+    String? search,
+    DateTime? fromDate,
+    DateTime? toDate,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -375,6 +379,44 @@ class SalesRemoteDataSource {
     }
     if (status != null) {
       query = query.eq('status', status);
+    }
+
+    if (paymentStatus != null) {
+      query = query.eq('payment_status', paymentStatus);
+    }
+    if (fromDate != null) {
+      query = query.gte('sale_date', fromDate.toUtc().toIso8601String());
+    }
+    if (toDate != null) {
+      // آخر يوم في الفلتر شامل: بنقرأ لحد أول لحظة من اليوم اللي بعده.
+      final DateTime exclusive = DateTime(toDate.year, toDate.month, toDate.day)
+          .add(const Duration(days: 1));
+      query = query.lt('sale_date', exclusive.toUtc().toIso8601String());
+    }
+
+    // البحث على السيرفر، مش على الصفحة المحمّلة: رقم الفاتورة أو اسم العميل.
+    // أسماء العملاء بتتحوّل لمعرّفات الأول عشان الاستعلام يفضل واحد. الفاصلة
+    // والأقواس و`*` بتتشال من النص لأنها بتكسر صيغة `or`.
+    final String? term = search?.trim();
+    if (term != null && term.isNotEmpty) {
+      final String safe = term.replaceAll(RegExp(r'[,()*]'), ' ').trim();
+      final String pattern = '%$safe%';
+      final dynamic customerRows = await client
+          .from('customers')
+          .select('id')
+          .eq('company_id', companyId)
+          .ilike('name', pattern)
+          .limit(50);
+      final List<String> customerIds = <String>[
+        for (final dynamic row in (customerRows as List<dynamic>))
+          (row as Map<String, dynamic>)['id'] as String,
+      ];
+      query = customerIds.isEmpty
+          ? query.ilike('invoice_number', pattern)
+          : query.or(
+              'invoice_number.ilike.$pattern,'
+              'customer_id.in.(${customerIds.join(',')})',
+            );
     }
 
     final Stopwatch watch = Stopwatch()..start();

@@ -348,6 +348,63 @@ SalesPageAppend appendSalesPage({
   );
 }
 
+/// الفلاتر اللي القايمة بتتقرا بيها **من السيرفر**.
+///
+/// قبل كده البحث والفلترة كانوا بيتنفذوا في الدارت على الصفحة المحمّلة، ومع
+/// الترقيم (100 صف في الصفحة) ده معناه إن فاتورة برقمها مش في أول صفحة
+/// «مش موجودة» — والمستخدم يفتكرها اتمسحت. دلوقتي نفس الشروط بتروح للاستعلام.
+@immutable
+class SalesListQuery extends Equatable {
+  const SalesListQuery({
+    this.search = '',
+    this.status,
+    this.paymentStatus,
+    this.fromDate,
+    this.toDate,
+  });
+
+  final String search;
+  final String? status;
+  final String? paymentStatus;
+  final DateTime? fromDate;
+  final DateTime? toDate;
+
+  bool get isEmpty =>
+      search.trim().isEmpty &&
+      status == null &&
+      paymentStatus == null &&
+      fromDate == null &&
+      toDate == null;
+
+  SalesListQuery copyWith({
+    String? search,
+    String? status,
+    String? paymentStatus,
+    DateTime? fromDate,
+    DateTime? toDate,
+    bool clearStatus = false,
+    bool clearPaymentStatus = false,
+    bool clearDates = false,
+  }) {
+    return SalesListQuery(
+      search: search ?? this.search,
+      status: clearStatus ? null : (status ?? this.status),
+      paymentStatus:
+          clearPaymentStatus ? null : (paymentStatus ?? this.paymentStatus),
+      fromDate: clearDates ? null : (fromDate ?? this.fromDate),
+      toDate: clearDates ? null : (toDate ?? this.toDate),
+    );
+  }
+
+  @override
+  List<Object?> get props =>
+      <Object?>[search, status, paymentStatus, fromDate, toDate];
+}
+
+/// الفلتر الحالي للقايمة. أي تغيير فيه بيعيد بناء القايمة من الصفحة الأولى.
+final StateProvider<SalesListQuery> salesListQueryProvider =
+    StateProvider<SalesListQuery>((Ref ref) => const SalesListQuery());
+
 class SalesNotifier extends AsyncNotifier<List<Sale>> {
   /// هل فيه صفحة تانية على السيرفر؟
   ///
@@ -361,6 +418,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
   Future<List<Sale>> build() async {
     final String? companyId = ref.watch(companyContextProvider
         .select((CompanyContextState state) => state.currentCompany?.id));
+    final SalesListQuery query = ref.watch(salesListQueryProvider);
     if (companyId == null) {
       _hasMore = false;
       return const <Sale>[];
@@ -374,9 +432,18 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
             companyId: companyId,
             offset: 0,
             pageSize: salesListPageSize,
+            status: query.status,
+            paymentStatus: query.paymentStatus,
+            search: query.search.trim().isEmpty ? null : query.search.trim(),
+            fromDate: query.fromDate,
+            toDate: query.toDate,
           );
       _hasMore = sales.length >= salesListPageSize;
-      if (cache != null) await cache.save(companyId, sales);
+      // الكاش للنظرة الأولى بس (بلا فلاتر)، عشان مايتخزّنش نتيجة بحث
+      // ويبان مكان القايمة الكاملة.
+      if (cache != null && query.isEmpty) {
+        await cache.save(companyId, sales);
+      }
       ref.read(salesServedFromCacheProvider.notifier).state = false;
       return sales;
     } on SaleException catch (error) {
@@ -402,6 +469,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     final String? companyId = ref.read(companyContextProvider
         .select((CompanyContextState state) => state.currentCompany?.id));
     if (companyId == null) return;
+    final SalesListQuery query = ref.read(salesListQueryProvider);
     final List<Sale> current = state.valueOrNull ?? const <Sale>[];
     try {
       final List<Sale> next = await ref
@@ -410,6 +478,11 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
             companyId: companyId,
             offset: current.length,
             pageSize: salesListPageSize,
+            status: query.status,
+            paymentStatus: query.paymentStatus,
+            search: query.search.trim().isEmpty ? null : query.search.trim(),
+            fromDate: query.fromDate,
+            toDate: query.toDate,
           );
       final SalesPageAppend appended = appendSalesPage(
         current: current,

@@ -1,5 +1,7 @@
 // lib/features/sales/presentation/pages/sales_page.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -57,12 +59,36 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   bool get _hasActiveFilters =>
       _filter.isNotEmpty || _searchQuery.trim().isNotEmpty;
+
+  /// البحث والفلترة بيحصلوا على السيرفر، والكتابة بتستنى 400ms قبل ما
+  /// تتبعت — طلب لكل حرف كان بيحرق الحصة ويقلب القايمة وهي بتتكتب.
+  Timer? _searchDebounce;
+
+  /// بيبلّغ القايمة بالفلتر الحالي، فأي تغيير بيعيد قراءة الصفحة الأولى.
+  void _pushQuery() {
+    ref.read(salesListQueryProvider.notifier).state = SalesListQuery(
+      search: _searchQuery,
+      status: _filter.status,
+      paymentStatus: _filter.payment,
+      fromDate: _filter.fromDate,
+      toDate: _filter.toDate,
+    );
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) _pushQuery();
+    });
+  }
 
   Future<void> _openFilterSheet() async {
     final SalesFilter? result = await showSalesFilterSheet(
@@ -73,14 +99,18 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       return;
     }
     setState(() => _filter = result);
+    _searchDebounce?.cancel();
+    _pushQuery();
   }
 
   void _clearAllFilters() {
     _searchController.clear();
+    _searchDebounce?.cancel();
     setState(() {
       _searchQuery = '';
       _filter = const SalesFilter();
     });
+    _pushQuery();
   }
 
   Future<void> _refresh() async {
@@ -128,25 +158,10 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       return false;
     }
 
-    final String trimmed = _searchQuery.trim().toLowerCase();
-    if (trimmed.isEmpty) {
-      return true;
-    }
-
-    final String invoice = (sale.invoiceNumber ?? '').toLowerCase();
-    if (invoice.contains(trimmed)) {
-      return true;
-    }
-
-    final String? customerId = sale.customerId;
-    if (customerId != null) {
-      final String name = customerNames[customerId] ?? '';
-      if (name.toLowerCase().contains(trimmed)) {
-        return true;
-      }
-    }
-
-    return false;
+    // البحث نفسه اتنقل للسيرفر (SalesListQuery.search): الصفوف اللي وصلت
+    // مطابقة خلاص، وإعادة الفلترة هنا كانت هتخفي صف مطابق بالاسم لو خريطة
+    // الأسماء المحلية لسه ما اتحمّلتش.
+    return true;
   }
 
   // ---------------------------------------------------------------------------
@@ -344,10 +359,12 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               currentUserId: currentUserId,
               filter: _filter,
               searchController: _searchController,
-              onSearchChanged: (String value) =>
-                  setState(() => _searchQuery = value),
-              onFilterChanged: (SalesFilter value) =>
-                  setState(() => _filter = value),
+              onSearchChanged: _onSearchChanged,
+              onFilterChanged: (SalesFilter value) {
+                setState(() => _filter = value);
+                _searchDebounce?.cancel();
+                _pushQuery();
+              },
               onOpenFilterSheet: _openFilterSheet,
               onClearAllFilters: _clearAllFilters,
               onRefresh: _refresh,

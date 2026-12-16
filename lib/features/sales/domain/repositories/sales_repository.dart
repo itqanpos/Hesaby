@@ -203,6 +203,10 @@ abstract interface class SalesRepository {
     required int pageSize,
     String? branchId,
     String? status,
+    String? paymentStatus,
+    String? search,
+    DateTime? fromDate,
+    DateTime? toDate,
   });
 
   Future<Sale> getSale(String saleId);

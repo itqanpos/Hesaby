@@ -156,6 +156,10 @@ class _FakeSalesRepository implements SalesRepository {
     required int pageSize,
     String? branchId,
     String? status,
+    String? paymentStatus,
+    String? search,
+    DateTime? fromDate,
+    DateTime? toDate,
   }) async =>
       offset == 0 ? <Sale>[_sale(confirmed: true)] : const <Sale>[];
 
