@@ -425,7 +425,10 @@ class _SalesTable extends StatelessWidget {
             DesktopColumn('العميل', flex: 3),
             DesktopColumn('البائع', width: 72),
             DesktopColumn('التاريخ', width: 92),
-            DesktopColumn('الدفع', width: 84),
+            // 100 مش 84: «غير مدفوعة» أوسع شارة في العمود، وقِستها بخط Cairo
+            // 11/700 = 80.0 مع الحشو والنقطة، والـ84 كانت بتسيب 68 بس
+            // فالشارة كانت بتطلع «غير مد...».
+            DesktopColumn('الدفع', width: 100),
             DesktopColumn('الإجمالي', width: 80, align: TextAlign.end),
             DesktopColumn('صافي المستحق', width: 108, align: TextAlign.end),
             DesktopColumn('الحالة', width: 104),
@@ -495,7 +498,7 @@ class _SalesTable extends StatelessWidget {
                           ),
                           width: 92,
                         ),
-                        DeskCell(_paymentBadge(sale), width: 84),
+                        DeskCell(_paymentBadge(sale), width: 100),
                         DeskCell(
                           Text(
                             DeskFormat.amount(sale.total),
