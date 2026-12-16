@@ -427,7 +427,7 @@ class _SalesTable extends StatelessWidget {
             DesktopColumn('التاريخ', width: 92),
             DesktopColumn('الدفع', width: 84),
             DesktopColumn('الإجمالي', width: 80, align: TextAlign.end),
-            DesktopColumn('المتبقي', width: 62, align: TextAlign.end),
+            DesktopColumn('صافي المستحق', width: 92, align: TextAlign.end),
             DesktopColumn('الحالة', width: 104),
           ],
         ),
@@ -506,11 +506,21 @@ class _SalesTable extends StatelessWidget {
                         ),
                         DeskCell(
                           Text(
-                            remaining <= 0 ? '—' : DeskFormat.amount(remaining),
+                            // الرصيد الدائن مش «صفر»: العميل ليه فلوس عندنا،
+                            // فلازم يبان بدل ما يتخفي ورا «—».
+                            remaining < 0
+                                ? 'دائن ${DeskFormat.amount(-remaining)}'
+                                : (remaining == 0
+                                    ? '—'
+                                    : DeskFormat.amount(remaining)),
                             style: deskText(
                               weight: FontWeight.w600,
                               tabular: true,
-                              color: remaining <= 0 ? scheme.onSurfaceVariant : DeskColors.warning,
+                              color: remaining < 0
+                                  ? DeskColors.success
+                                  : (remaining == 0
+                                      ? scheme.onSurfaceVariant
+                                      : DeskColors.warning),
                             ),
                           ),
                           width: 62,

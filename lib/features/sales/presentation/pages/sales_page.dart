@@ -558,8 +558,12 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                             );
                           }
                           final Sale sale = filtered[index];
+                          final SalesMoneyMaps maps =
+                              ref.watch(salesMoneyMapsProvider).value ??
+                                  SalesMoneyMaps.empty;
                           return _SaleCard(
                             sale: sale,
+                            credit: maps.creditFor(sale),
                             customerName: _resolveCardCustomerName(
                               customerNames,
                               sale.customerId,
@@ -817,6 +821,7 @@ class _ActiveFilterChips extends StatelessWidget {
 class _SaleCard extends StatelessWidget {
   const _SaleCard({
     required this.sale,
+    required this.credit,
     required this.customerName,
     required this.sellerLabel,
     this.cancellerLabel,
@@ -829,6 +834,9 @@ class _SaleCard extends StatelessWidget {
 
   final Sale sale;
   final String customerName;
+
+  /// رصيد دائن للعميل على الفاتورة (إشعار دائن أكبر من المدفوع). صفر لو مفيش.
+  final double credit;
 
   /// Who sold the invoice, already resolved to a readable name.
   final String sellerLabel;
@@ -975,6 +983,13 @@ class _SaleCard extends StatelessWidget {
                                 label: 'غير مدفوعة',
                                 background: scheme.errorContainer,
                                 foreground: scheme.onErrorContainer,
+                              )
+                            else if (credit > 0)
+                              _PaymentBadge(
+                                label: 'دائن للعميل '
+                                    '${AppFormatters.money(credit)}',
+                                background: const Color(0xFFE3F4EC),
+                                foreground: const Color(0xFF1B7F3B),
                               )
                             else if (sale.isPartiallyPaid)
                               _PaymentBadge(
