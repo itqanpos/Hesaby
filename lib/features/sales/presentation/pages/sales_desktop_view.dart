@@ -508,8 +508,10 @@ class _SalesTable extends StatelessWidget {
                           Text(
                             // الرصيد الدائن مش «صفر»: العميل ليه فلوس عندنا،
                             // فلازم يبان بدل ما يتخفي ورا «—».
+                            // مسافة غير قابلة للكسر: «دائن» والرقم سطر واحد،
+                            // وإلا الصف بيطول عن باقي الجدول.
                             remaining < 0
-                                ? 'دائن ${DeskFormat.amount(-remaining)}'
+                                ? 'دائن\u00A0${DeskFormat.amount(-remaining)}'
                                 : (remaining == 0
                                     ? '—'
                                     : DeskFormat.amount(remaining)),
@@ -523,7 +525,9 @@ class _SalesTable extends StatelessWidget {
                                       : DeskColors.warning),
                             ),
                           ),
-                          width: 62,
+                          // نفس عرض عنوان العمود (92) — 62 كان بيقطع
+                          // «دائن 32.00» على سطرين.
+                          width: 92,
                           align: TextAlign.end,
                         ),
                         // الملغاة بتبان معاها مين لغاها، جنب الشارة نفسها.
