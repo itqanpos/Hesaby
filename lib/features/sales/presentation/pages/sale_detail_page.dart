@@ -769,7 +769,10 @@ class InvoiceTotalsCard extends ConsumerWidget {
                   // ده الرقم اللي بيقفل بلوك حساب الفاتورة، واللي العميل بيسأل
                   // عنه. المرتجعات من نفس مزوّد كارت المرتجعات تحت، فمفيش طلب
                   // زيادة على الشاشة.
-                  if (!sale.isCancelled)
+                  // المتبقي على الفاتورة صافي بعد المرتجعات والإشعارات
+                  // الدائنة. لو المرتجع عدّى المدفوع، العميل **ليه** فلوس
+                  // عندنا — وده بيتقال صريح بدل ما يطلع رقم سالب.
+                  if (!sale.isCancelled && remaining >= 0)
                     _row(
                       scheme,
                       L10n.current.remainingOnInvoice,
@@ -777,6 +780,20 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       emphasized: true,
                       color: remaining > 0 ? scheme.error : null,
                     ),
+                  if (!sale.isCancelled && remaining < 0) ...[
+                    _row(
+                      scheme,
+                      L10n.current.netDue,
+                      AppFormatters.money(0),
+                    ),
+                    _row(
+                      scheme,
+                      L10n.current.customerCreditBalance,
+                      AppFormatters.money(-remaining),
+                      emphasized: true,
+                      color: const Color(0xFF1B7F3B),
+                    ),
+                  ],
 
                   // ⬇️ **مش جزء من حساب الفاتورة.** ده رصيد العميل دلوقتي،
                   // شامل أي فواتير تانية، فبينفصل بخط وعنوان صغير عشان محدش

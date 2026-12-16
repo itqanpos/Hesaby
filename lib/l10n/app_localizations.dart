@@ -237,6 +237,12 @@ abstract class AppLocalizations {
 
   /// المتبقي على الفاتورة نفسها (إجمالي − مدفوع − مرتجعات).
   String get remainingOnInvoice;
+
+  /// المستحق على العميل بعد خصم الإشعارات الدائنة.
+  String get netDue;
+
+  /// رصيد دائن للعميل على الفاتورة (مرتجع/إشعار أكبر من المدفوع).
+  String get customerCreditBalance;
   String get newInvoice;
   String noBalanceDueFor(Object p1);
   String get noBranch;

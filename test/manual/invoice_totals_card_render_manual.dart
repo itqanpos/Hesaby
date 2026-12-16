@@ -122,9 +122,52 @@ final Customer _paidCustomer = Customer(
   updatedAt: DateTime(2025, 1, 1),
 );
 
+/// INV-2026-0057 على الديمو: فاتورة 32.00 مدفوعة بالكامل، وعليها مرتجع
+/// RET-2026-0003 بـ32.00 مؤكد بإشعار دائن. يعني العميل ليه 32.00 عندنا.
+final Sale _saleWithCredit = Sale(
+  id: 'sale-0057',
+  companyId: 'company-1',
+  branchId: '',
+  saleDate: DateTime(2026, 12, 16, 9, 10),
+  status: 'confirmed',
+  subtotal: 32,
+  discount: 0,
+  taxAmount: 0,
+  total: 32,
+  paidAmount: 32,
+  paymentStatus: 'paid',
+  createdAt: DateTime(2026, 12, 16, 9, 10),
+  updatedAt: DateTime(2026, 12, 16, 9, 10),
+  customerId: 'cust-2',
+  invoiceNumber: 'INV-2026-0057',
+  previousBalance: 0,
+  totalRequired: 32,
+  paidAtSale: 32,
+  newBalance: 0,
+  balanceSnapshotAt: DateTime(2026, 12, 16, 9, 10),
+);
+
+final SaleReturn _creditReturn = SaleReturn(
+  id: 'ret-3',
+  companyId: 'company-1',
+  branchId: '',
+  saleId: 'sale-0057',
+  returnDate: DateTime(2026, 12, 16, 10, 0),
+  status: ReturnStatus.confirmed,
+  subtotal: 32,
+  discount: 0,
+  taxAmount: 0,
+  total: 32,
+  refundMethod: RefundMethod.creditNote,
+  createdAt: DateTime(2026, 12, 16, 10, 0),
+  updatedAt: DateTime(2026, 12, 16, 10, 0),
+  returnNumber: 'RET-2026-0003',
+);
+
 class _FakeReturns extends SaleReturnsNotifier {
   @override
-  Future<List<SaleReturn>> build(String saleId) async => const <SaleReturn>[];
+  Future<List<SaleReturn>> build(String saleId) async =>
+      saleId == 'sale-0057' ? <SaleReturn>[_creditReturn] : const <SaleReturn>[];
 }
 
 Widget _app({Sale? sale, Customer? customer, List<SalePayment>? payments}) {
@@ -183,6 +226,33 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/invoice_totals_${_tag}.png'),
+    );
+  });
+
+  testWidgets('invoice totals card — with credit note', (WidgetTester tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+      const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+      MockStreamHandler.inline(
+          onListen: (Object? args, MockStreamHandlerEventSink sink) {}),
+    );
+    tester.view.physicalSize = const Size(900, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _app(
+        sale: _saleWithCredit,
+        customer: _paidCustomer,
+        payments: const <SalePayment>[SalePayment(amount: 32, method: 'cash')],
+      ),
+    );
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/invoice_totals_credit_${_tag}.png'),
     );
   });
 

@@ -1053,6 +1053,13 @@ class SalesMoneyMaps {
 
   double returnsFor(String saleId) => returns[saleId] ?? 0;
 
+  /// الرصيد الدائن للعميل على الفاتورة: المرتجعات المؤكدة اللي عدّت المدفوع.
+  /// بيظهر لما الإشعار الدائن أكبر من المتبقي — يعني إحنا اللي علينا فلوس.
+  double creditFor(Sale sale) {
+    final double remaining = remainingFor(sale);
+    return remaining < 0 ? -remaining : 0;
+  }
+
   /// المتبقي على الفاتورة = الإجمالي − المدفوع − المرتجعات المؤكدة.
   double remainingFor(Sale sale) => remainingForSale(
         total: sale.total,
