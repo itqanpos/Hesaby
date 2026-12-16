@@ -15,9 +15,9 @@ import 'package:hesabi/features/dashboard/domain/entities/dashboard_models.dart'
 /// بتشتغل في نفس اللحظة. قبل الإصلاح كانت كلها متسلسلة (maxInFlight = 1)،
 /// وبعده لازم تشوف ٥ طلبات طايرة مع بعض على الأقل.
 class _RecordingClient extends http.BaseClient {
-  _RecordingClient({this.delay = const Duration(milliseconds: 60)});
+  _RecordingClient();
 
-  final Duration delay;
+  final Duration delay = const Duration(milliseconds: 60);
   int requests = 0;
   int inFlight = 0;
   int maxInFlight = 0;
