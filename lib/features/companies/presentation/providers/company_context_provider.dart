@@ -382,19 +382,48 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
 
     try {
       // ⬇️ استخدام الدوال الآمنة للقراءة من التخزين المحلي
-      final String? savedCompanyId = await _safeRead(_currentCompanyIdKey);
-      final String? savedBranchId = await _safeRead(_currentBranchIdKey);
+      // القراءتين من التخزين المحلي بيمشوا مع بعض بدل ما يمشوا ورا بعض.
+      final List<String?> saved = await Future.wait(<Future<String?>>[
+        _safeRead(_currentCompanyIdKey),
+        _safeRead(_currentBranchIdKey),
+      ]);
+      final String? savedCompanyId = saved[0];
+      final String? savedBranchId = saved[1];
 
       if (_isDisposed) {
         return;
       }
 
+      final CompanyRepository repository = ref.read(
+        companyRepositoryProvider,
+      );
+
+      // الفروع بتيجي مع الشركات مش بعدها: الشركة المحفوظة معروفة من التخزين
+      // المحلي قبل أي شبكة، فطلب الفروع مش محتاج يستنى رد `getMyCompanies`.
+      // ده بيوفر رحلة شبكة كاملة على كل إقلاع. فشل الفروع هنا مش فشل: بنسيبها
+      // null وبنرجع نطلبها بالطريقة القديمة بعد ما الشركة تتحدد.
+      Future<List<Branch>?> preloadBranches() async {
+        if (savedCompanyId == null) {
+          return null;
+        }
+        try {
+          return await repository
+              .getCompanyBranches(savedCompanyId)
+              .timeout(const Duration(seconds: 15));
+        } on Object {
+          return null;
+        }
+      }
+
       final List<Company> companies;
+      final List<Branch>? preloadedBranches;
       try {
-        companies = await ref
-            .read(companyRepositoryProvider)
-            .getMyCompanies()
-            .timeout(const Duration(seconds: 15));
+        final List<Object?> results = await Future.wait(<Future<Object?>>[
+          repository.getMyCompanies().timeout(const Duration(seconds: 15)),
+          preloadBranches(),
+        ]);
+        companies = results[0]! as List<Company>;
+        preloadedBranches = results[1] as List<Branch>?;
       } on TimeoutException {
         if (_isDisposed) return;
         state = state.copyWith(
@@ -461,7 +490,15 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
         isLoadingBranches: true,
       );
 
-      await _loadBranchesFor(selectedCompany, savedBranchId: savedBranchId);
+      await _loadBranchesFor(
+        selectedCompany,
+        savedBranchId: savedBranchId,
+        // الفروع اللي اتطلبتب مع الشركات بتتستخدم بس لو هي فعلاً فروع نفس
+        // الشركة اللي اتاختارت. غير كده بنطلبها من جديد.
+        preloaded: selectedCompany.id == savedCompanyId
+            ? preloadedBranches
+            : null,
+      );
     } on Object catch (error, stackTrace) {
       debugPrint('🔴 [ANDROID REAL ERROR] type=${error.runtimeType}');
       debugPrint('🔴 [ANDROID REAL ERROR] msg=$error');
@@ -479,34 +516,39 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
   Future<void> _loadBranchesFor(
     Company company, {
     String? savedBranchId,
+    List<Branch>? preloaded,
   }) async {
     try {
       final List<Branch> branches;
-      try {
-        branches = await ref
-            .read(companyRepositoryProvider)
-            .getCompanyBranches(company.id)
-            .timeout(const Duration(seconds: 15));
-      } on TimeoutException {
-        if (_isDisposed) return;
-        if (state.currentCompany?.id != company.id) return;
-        state = state.copyWith(
-          isLoadingBranches: false,
-          branchesFailure: CompanyFailureType.network,
-        );
-        return;
-      } on CompanyException catch (error) {
-        if (_isDisposed) {
+      if (preloaded != null) {
+        branches = preloaded;
+      } else {
+        try {
+          branches = await ref
+              .read(companyRepositoryProvider)
+              .getCompanyBranches(company.id)
+              .timeout(const Duration(seconds: 15));
+        } on TimeoutException {
+          if (_isDisposed) return;
+          if (state.currentCompany?.id != company.id) return;
+          state = state.copyWith(
+            isLoadingBranches: false,
+            branchesFailure: CompanyFailureType.network,
+          );
+          return;
+        } on CompanyException catch (error) {
+          if (_isDisposed) {
+            return;
+          }
+          if (state.currentCompany?.id != company.id) {
+            return;
+          }
+          state = state.copyWith(
+            isLoadingBranches: false,
+            branchesFailure: error.type,
+          );
           return;
         }
-        if (state.currentCompany?.id != company.id) {
-          return;
-        }
-        state = state.copyWith(
-          isLoadingBranches: false,
-          branchesFailure: error.type,
-        );
-        return;
       }
 
       if (_isDisposed) {
