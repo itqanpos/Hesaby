@@ -604,6 +604,9 @@ class InvoiceTotalsCard extends ConsumerWidget {
     final double previous = sale.previousBalance ?? 0;
     final bool hasPrevious = accountOwner != null && hasSnapshot && previous != 0;
     final double required = sale.totalRequired ?? (sale.total + previous);
+    // الفرق اللي مش خصم فاتورة ولا ضريبة: خصم اتحسب على البنود.
+    final double lineItemsDiscount =
+        sale.subtotal - sale.discount + sale.taxAmount - sale.total;
     final double paidTotal = paidTotalForSale(
       paidAmount: sale.paidAmount,
       payments: payments.fold<double>(
@@ -661,7 +664,11 @@ class InvoiceTotalsCard extends ConsumerWidget {
                   // «المجموع 64 والإجمالي 59» من غير تفسير. نفس منطق الإيصال:
                   // المجموع الفرعي، وبعده الخصم/الضريبة لو موجودين، وبعده
                   // الإجمالي — عشان الحساب يقفل على الشاشة.
-                  if (sale.discount > 0 || sale.taxAmount > 0) ...[
+                  // أي فرق بين المجموع الفرعي والإجمالي لازم يتفسّر: خصم
+                  // فاتورة، ضريبة، أو خصم اتحسب على البنود نفسها.
+                  if (sale.discount > 0 ||
+                      sale.taxAmount > 0 ||
+                      (sale.subtotal - sale.total).abs() > 0.005) ...[
                     _row(
                       scheme,
                       L10n.current.subtotal,
@@ -679,6 +686,13 @@ class InvoiceTotalsCard extends ConsumerWidget {
                         scheme,
                         L10n.current.tax,
                         AppFormatters.money(sale.taxAmount),
+                      ),
+                    if (lineItemsDiscount > 0.005)
+                      _row(
+                        scheme,
+                        L10n.current.lineItemsDiscount,
+                        AppFormatters.money(-lineItemsDiscount),
+                        color: const Color(0xFF1B7F3B),
                       ),
                     const Divider(height: 20),
                   ],

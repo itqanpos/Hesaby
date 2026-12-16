@@ -370,6 +370,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get customerCreditBalance => 'Credit balance for the customer';
   @override
+  String get lineItemsDiscount => 'Discount on items';
+  @override
   String get newInvoice => 'New invoice';
   @override
   String noBalanceDueFor(Object p1) => 'No balance due for $p1';

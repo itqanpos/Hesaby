@@ -243,6 +243,9 @@ abstract class AppLocalizations {
 
   /// رصيد دائن للعميل على الفاتورة (مرتجع/إشعار أكبر من المدفوع).
   String get customerCreditBalance;
+
+  /// خصم اتحسب على البنود نفسها، مش على الفاتورة.
+  String get lineItemsDiscount;
   String get newInvoice;
   String noBalanceDueFor(Object p1);
   String get noBranch;

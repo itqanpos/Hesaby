@@ -369,6 +369,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get customerCreditBalance => 'أرصدة دائنة للعميل';
   @override
+  String get lineItemsDiscount => 'خصم على البنود';
+  @override
   String get newInvoice => 'فاتورة جديدة';
   @override
   String noBalanceDueFor(Object p1) => 'لا يوجد رصيد مستحق على $p1';
