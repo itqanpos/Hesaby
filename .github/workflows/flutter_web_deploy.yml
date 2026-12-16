@@ -62,6 +62,7 @@ jobs:
           REPO_NAME: ${{ github.event.repository.name }}
         run: |
           flutter build web --release \
+            --no-web-resources-cdn \
             --base-href="/$REPO_NAME/" \
             --build-name=1.0 \
             --build-number=${{ github.run_number }} \
