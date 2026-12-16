@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/pos_available_label.dart';
 import '../state/pos_input_issues.dart';
@@ -452,19 +453,24 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
             children: <Widget>[
               Expanded(
                 flex: 4,
+                // الاسم بياخد المساحة اللي فضلت من الأرقام، ولو طويل بيلف
+                // لحد ٣ سطور بدل «...». الكاشير بيقرا آخر الاسم (١ كجم ولا
+                // ٥ كجم)، فالقص خطر أكبر من ١٤ بكسل ارتفاع.
                 child: Text(
                   line.productName,
                   style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: 12,
+                    height: 1.15,
                     fontWeight: FontWeight.w700,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 3,
+                  overflow: TextOverflow.visible,
                 ),
               ),
               const SizedBox(width: 6),
 
               SizedBox(
-                width: 52,
+                width: 34,
                 child: _CompactField(
                   controller: _quantityController,
                   focusNode: _quantityFocus,
@@ -475,7 +481,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
               const SizedBox(width: 4),
 
               SizedBox(
-                width: 44,
+                width: 34,
                 child: Text(
                   line.unitName,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -489,7 +495,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
               const SizedBox(width: 4),
 
               SizedBox(
-                width: 68,
+                width: 52,
                 child: _CompactField(
                   controller: _priceController,
                   focusNode: _priceFocus,
@@ -503,7 +509,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
               const SizedBox(width: 6),
 
               SizedBox(
-                width: 72,
+                width: 62,
                 child: Text(
                   _money.format(line.lineTotal),
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -609,21 +615,28 @@ class _CompactFieldState extends State<_CompactField> {
           ),
           onSubmitted: (_) => widget.onSubmitted(),
           onTapOutside: (_) => FocusScope.of(context).unfocus(),
+          // من غير مربّع: السعر والكمية نص عادي، وخط تحت خفيف بس بيقول إنه
+          // بيتعدّل باللمس. المربّع كان بياكل مساحة اسم الصنف.
           decoration: InputDecoration(
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 6,
-              vertical: 10,
+              horizontal: 2,
+              vertical: 8,
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+            border: InputBorder.none,
+            enabledBorder: UnderlineInputBorder(
               borderSide: BorderSide(
                 color: hasError
                     ? theme.colorScheme.error
-                    : theme.colorScheme.outlineVariant,
+                    : AppColors.cardBorder,
+              ),
+            ),
+            focusedBorder: UnderlineInputBorder(
+              borderSide: BorderSide(
+                color: hasError
+                    ? theme.colorScheme.error
+                    : AppColors.navy,
+                width: 1.4,
               ),
             ),
           ),
