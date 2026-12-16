@@ -70,7 +70,12 @@ class RowActionsButton extends StatelessWidget {
         0,
       ),
       items: <PopupMenuEntry<int>>[
-        for (int i = 0; i < actions.length; i++)
+        for (int i = 0; i < actions.length; i++) ...<PopupMenuEntry<int>>[
+          // الإجراء الخطير (إلغاء/حذف) بيتفصل بخط وبلونه الأحمر، زي قايمة
+          // إجراءات الصفحة.
+          if (actions[i].isDestructive &&
+              !actions.take(i).any((PageAction a) => a.isDestructive))
+            const PopupMenuDivider(height: 8),
           PopupMenuItem<int>(
             value: i,
             enabled: actions[i].isEnabled,
@@ -88,21 +93,26 @@ class RowActionsButton extends StatelessWidget {
                   child: Icon(
                     actions[i].icon,
                     size: 15,
-                    color: AppColors.navy,
+                    color: actions[i].isDestructive
+                        ? AppColors.dangerStrong
+                        : AppColors.navy,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   actions[i].label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppColors.typeMenuRow,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
+                    color: actions[i].isDestructive
+                        ? AppColors.dangerStrong
+                        : AppColors.ink,
                   ),
                 ),
               ],
             ),
           ),
+        ],
       ],
     );
     if (index != null) actions[index].onSelected();

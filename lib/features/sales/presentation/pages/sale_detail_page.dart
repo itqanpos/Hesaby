@@ -292,29 +292,18 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
                 unitNames,
               ),
             ),
+            // «إلغاء الفاتورة» آخر عنصر في نفس القائمة، بالأحمر، وبيعِد على
+            // نفس تأكيد الإلغاء (مش دوسة واحدة).
+            if (sale.canTransition)
+              PageAction(
+                icon: Icons.cancel_outlined,
+                label: L10n.current.cancelInvoice,
+                isDestructive: true,
+                isEnabled: !_isBusy,
+                onSelected: () => _cancelSale(sale),
+              ),
           ],
         ),
-        // «إلغاء» ظاهر في شريط الأدوات زي فاتورة الشراء: أيقونة صغيرة في
-        // كارت الإجراءات لوحدها مش كفاية، وممكن تتقصّ في بانل الديسكتوب.
-        if (sale.canTransition)
-          if (widget.embedded)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 6),
-              child: _CancelInvoiceAction(
-                key: const Key('sale-detail-cancel-action'),
-                enabled: !_isBusy,
-                onPressed: () => _cancelSale(sale),
-              ),
-            )
-          else
-            IconButton(
-              key: const Key('sale-detail-cancel-action'),
-              visualDensity: VisualDensity.compact,
-              tooltip: L10n.current.cancelInvoice,
-              color: Theme.of(context).colorScheme.error,
-              icon: const Icon(Icons.cancel_outlined),
-              onPressed: _isBusy ? null : () => _cancelSale(sale),
-            ),
       ],
       body: PullToRefresh(
         onRefresh: () async {
@@ -1068,8 +1057,6 @@ class _ActionsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-
     final bool showEdit = sale.canEdit;
     final bool showConfirm = sale.isDraft;
     final bool showCancel = sale.canTransition;
@@ -1111,88 +1098,12 @@ class _ActionsCard extends StatelessWidget {
       spaced.add(buttons[i]);
     }
 
-    if (showCancel) {
-      if (spaced.isNotEmpty) spaced.add(const SizedBox(width: 8));
-      spaced.add(
-        Tooltip(
-          message: L10n.current.cancelInvoice,
-          child: IconButton(
-            key: const Key('sale-cancel-action'),
-            onPressed: isActing ? null : onCancel,
-            icon: isActing
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.cancel_outlined),
-            color: scheme.error,
-            style: IconButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              side: BorderSide(
-                color: scheme.error.withValues(alpha: 0.4),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     return Row(children: spaced);
   }
 }
 
 /// زرار «إلغاء» مضغوط (28px) بلون الخطر، بيدخل في شريط الأدوات المدمج في
 /// بانل الديسكتوب وفي الـAppBar على الموبايل.
-class _CancelInvoiceAction extends StatelessWidget {
-  const _CancelInvoiceAction({
-    super.key,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color fg =
-        enabled ? scheme.error : scheme.onSurfaceVariant.withValues(alpha: 0.4);
-    return Tooltip(
-      message: L10n.current.cancelInvoice,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: enabled ? onPressed : null,
-        child: Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: fg.withValues(alpha: 0.4)),
-            color: enabled ? scheme.error.withValues(alpha: 0.06) : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(Icons.cancel_outlined, size: 15, color: fg),
-              const SizedBox(width: 6),
-              Text(
-                L10n.current.cancel,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: fg,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ItemsCard extends StatelessWidget {
   const _ItemsCard({
     required this.items,
