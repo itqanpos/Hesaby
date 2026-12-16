@@ -16,7 +16,6 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../domain/entities/cash_entities.dart';
-import '../../domain/shift_totals.dart';
 import '../providers/cash_providers.dart';
 import '../widgets/close_shift_dialog.dart';
 import 'shift_display_labels.dart';
