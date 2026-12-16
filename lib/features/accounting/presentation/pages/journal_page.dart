@@ -19,6 +19,7 @@ import '../../../reports/presentation/widgets/report_page_scaffold.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/entry_detail_sheet.dart';
+import '../widgets/journal_column_labels.dart';
 
 /// دفتر اليومية: القيود اللي اتولدت من المستندات، وقيود يدوية.
 class JournalPage extends ConsumerStatefulWidget {
@@ -74,8 +75,8 @@ class _JournalPageState extends ConsumerState<JournalPage> {
               'التاريخ',
               'المصدر',
               'البيان',
-              'مدين',
-              'دائن',
+              kDebitColumnLabel,
+              kCreditColumnLabel,
               'الحالة',
             ],
             flex: <double>[0.6, 1, 1.4, 3, 1, 1, 0.9],

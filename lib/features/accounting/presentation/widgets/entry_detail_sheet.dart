@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/role_gate.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../providers/accounting_providers.dart';
+import 'journal_column_labels.dart';
 
 /// Shows the two sides of one entry. A posted entry can be reversed from here;
 /// nothing is ever deleted.
@@ -93,6 +94,11 @@ class _LinesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final TextStyle headerStyle = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w800,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     double debitTotal = 0;
     double creditTotal = 0;
     for (final JournalEntryLine line in lines) {
@@ -103,6 +109,33 @@ class _LinesView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // هيدر الأعمدة: من غيره العمودين أرقام بلا عنوان، وطارق قرأ قيود
+        // الشراء والدفع بالعكس وكتب تقرير كامل على الأساس الغلط. العمودين
+        // بنفس عرض خلايا الأرقام تحت (84) عشان العناوين تقعد فوقهم بالظبط.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            children: <Widget>[
+              const Expanded(child: Text('الحساب')),
+              SizedBox(
+                width: 84,
+                child: Text(
+                  kDebitColumnLabel,
+                  textAlign: TextAlign.end,
+                  style: headerStyle,
+                ),
+              ),
+              SizedBox(
+                width: 84,
+                child: Text(
+                  kCreditColumnLabel,
+                  textAlign: TextAlign.end,
+                  style: headerStyle,
+                ),
+              ),
+            ],
+          ),
+        ),
         for (final JournalEntryLine line in lines)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),

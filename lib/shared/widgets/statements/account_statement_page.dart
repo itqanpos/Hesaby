@@ -209,6 +209,7 @@ class _AccountStatementPageState<T>
           '-${FileNames.date(DateTime.now())}.csv';
 
       await handOffPdf(
+        context: context,
         bytes: bytes,
         filename: filename,
         kind: PdfHandoffKind.statement,
