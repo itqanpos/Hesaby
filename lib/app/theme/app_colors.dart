@@ -31,6 +31,10 @@ abstract final class AppColors {
   /// خلفية الهيدر · إطار البحث · أيقونات الإجراءات · الشريحة النشطة.
   static const Color navy = Color(0xFF1E3A8A);
 
+  /// جراديانت شاشات الدخول: البراند ثم درجة أغمق منه بنفس العائلة.
+  static const Color brandGradientStart = Color(0xFF1E3A8A);
+  static const Color brandGradientEnd = Color(0xFF152C6B);
+
   /// لون الأكسنت: الأزرار الأساسية والروابط والأيقونات الملوّنة.
   /// أزرق ملكي أفتح من الهيدر عشان يبان فوق الأبيض ويعدّي AA (6.70 على الأبيض).
   static const Color accent = Color(0xFF1D4ED8);
