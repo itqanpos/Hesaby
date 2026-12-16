@@ -292,17 +292,20 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     // على الديسكتوب الجدول بيمتد على العرض كله.
     return AppShell(
       constrainContentWidth: !isDesktopLayout,
+      // «بيع جديد» هو إجراء الصفحة الوحيد، فمكانه جوه قائمة ⋮ زي باقي
+      // الشاشات — مش أيقونة «+» ظاهرة في الهيدر.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'بيع جديد',
+          isEnabled: !anyLoading && firstError == null && branchId != null,
+          onSelected: _openPos,
+        ),
+      ],
       appBar: AppBar(
         title: const Text('فواتير البيع'),
         actions: <Widget>[
           const PendingOperationsBadge(),
-          IconButton(
-            tooltip: 'بيع جديد (نقطة البيع)',
-            onPressed: anyLoading || firstError != null || branchId == null
-                ? null
-                : _openPos,
-            icon: const Icon(Icons.add),
-          ),
         ],
       ),
       body: Builder(

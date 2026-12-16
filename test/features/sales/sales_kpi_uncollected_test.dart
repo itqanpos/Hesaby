@@ -43,6 +43,9 @@ Sale _sale({
   );
 }
 
+/// المبلغ في الكارت بقى جزئين: الرقم وبعده الوحدة — الرقم نفسه من غير وحدة.
+String _kpiText(double value) => '${AppFormatters.moneyPlain(value)} ج.م';
+
 Widget _wrap(Widget child) => ProviderScope(
       child: MaterialApp(home: Scaffold(body: child)),
     );
@@ -62,10 +65,10 @@ void main() {
       ),
     );
 
-    expect(find.text(AppFormatters.money(265.0)), findsOneWidget);
+    expect(find.text(_kpiText(265.0), findRichText: true), findsOneWidget);
     expect(find.textContaining('12 فاتورة'), findsOneWidget);
     // The loaded rows add up to 2,400 — that number must not appear.
-    expect(find.text(AppFormatters.money(2400.0)), findsNothing);
+    expect(find.text(_kpiText(2400.0), findRichText: true), findsNothing);
   });
 
   testWidgets('loading more rows does not change the total',
@@ -88,9 +91,10 @@ void main() {
         ),
       );
       await tester.pump();
-      final Finder card = find.text(AppFormatters.money(265.0));
+      final Finder card = find.text(_kpiText(265.0), findRichText: true);
       expect(card, findsOneWidget);
-      return tester.widget<Text>(card).data!;
+      // المبلغ بقى RichText (رقم + وحدة بحجمين)، فبنقرا النص المفكوك.
+      return tester.widget<RichText>(card).text.toPlainText();
     }
 
     final String afterOnePage = await renderValue(onePage);
@@ -120,7 +124,7 @@ void main() {
     );
 
     // تلات كروت: مبيعات · مدفوع · متبقي — كلهم فجوة صريحة.
-    expect(find.text('—'), findsNWidgets(3));
+    expect(find.text('—', findRichText: true), findsNWidgets(3));
     expect(find.textContaining('تعذّر تحميل الإجمالي'), findsOneWidget);
 
     await tester.tap(find.textContaining('تعذّر تحميل الإجمالي').first);
@@ -147,9 +151,9 @@ void main() {
 
     // «مبيعات» = month.sales_total من السيرفر. إجمالي اليوم مش معروض في
     // الكروت التلاتة، والرقم المحسوب من الصفوف المحمّلة ممنوع يظهر.
-    expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
-    expect(find.text(AppFormatters.money(265.0)), findsNothing);
-    expect(find.text(AppFormatters.money(4219.25)), findsNothing);
+    expect(find.text(_kpiText(1035.0), findRichText: true), findsOneWidget);
+    expect(find.text(_kpiText(265.0), findRichText: true), findsNothing);
+    expect(find.text(_kpiText(4219.25), findRichText: true), findsNothing);
   });
 
   testWidgets('with no server answer the cards say so instead of guessing',
@@ -162,8 +166,8 @@ void main() {
     );
 
     // مبيعات + مدفوع + متبقي = تلات فجوات، ومفيش رقم مخترع.
-    expect(find.text('—'), findsNWidgets(3));
-    expect(find.text(AppFormatters.money(4219.25)), findsNothing);
+    expect(find.text('—', findRichText: true), findsNWidgets(3));
+    expect(find.text(_kpiText(4219.25), findRichText: true), findsNothing);
   });
 
   testWidgets('«مدفوع» بيقرا month.paid_total من السيرفر',
@@ -186,8 +190,8 @@ void main() {
       ),
     );
 
-    expect(find.text(AppFormatters.money(400.0)), findsOneWidget);
-    expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
+    expect(find.text(_kpiText(400.0), findRichText: true), findsOneWidget);
+    expect(find.text(_kpiText(1035.0), findRichText: true), findsOneWidget);
   });
 
   testWidgets('«مدفوع» بيفضل فجوة لو الحقل مش موجود في الـRPC',
@@ -210,10 +214,10 @@ void main() {
     );
 
     // مبيعات 1035 و«متبقي» 265 معروضين، و«مدفوع» فجوة واحدة — مفيش طرح.
-    expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
-    expect(find.text(AppFormatters.money(265.0)), findsOneWidget);
-    expect(find.text('—'), findsOneWidget);
-    expect(find.text(AppFormatters.money(1035.0 - 265.0)), findsNothing);
+    expect(find.text(_kpiText(1035.0), findRichText: true), findsOneWidget);
+    expect(find.text(_kpiText(265.0), findRichText: true), findsOneWidget);
+    expect(find.text('—', findRichText: true), findsOneWidget);
+    expect(find.text(_kpiText(1035.0 - 265.0), findRichText: true), findsNothing);
   });
 
   testWidgets('the card says what credit notes it deducted',
@@ -234,7 +238,7 @@ void main() {
     );
 
     // 354,708.50 − 105.00 = 354,603.50، والسطر بيقول الـ105 جاية منين.
-    expect(find.text(AppFormatters.money(354603.50)), findsOneWidget);
+    expect(find.text(_kpiText(354603.50), findRichText: true), findsOneWidget);
     expect(find.textContaining('منها إشعارات دائنة'), findsOneWidget);
     expect(
       find.textContaining(AppFormatters.money(105.0)),

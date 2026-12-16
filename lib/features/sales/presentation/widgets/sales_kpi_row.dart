@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../providers/sales_providers.dart';
 
@@ -60,6 +61,9 @@ class SalesKpiRow extends StatelessWidget {
     final bool dayMonthFailed = serverDayMonth?.hasError ?? false;
     final String monthValue;
     final String monthSubtitle;
+    // المبلغ بيتعرض من غير «ج.م» جوه نفس النص: الوحدة عنصر تاني أصغر جنبه،
+    // فالكارت بيقدر يعرض رقم أكبر بدل ما يقصّه بـ«…».
+    const String moneyUnit = 'ج.م';
     if (dayMonthFailed) {
       monthValue = '—';
       monthSubtitle = 'تعذّر التحميل — اضغط للتحديث';
@@ -69,7 +73,7 @@ class SalesKpiRow extends StatelessWidget {
       monthSubtitle =
           loading ? 'جارٍ التحميل…' : 'تعذّر التحميل — اضغط للتحديث';
     } else {
-      monthValue = AppFormatters.money(dayMonth.monthTotal);
+      monthValue = AppFormatters.moneyPlain(dayMonth.monthTotal);
       monthSubtitle = '${AppFormatters.integer(dayMonth.monthCount)} فاتورة';
     }
     final SalesUncollectedTotals? uncollected = serverUncollected?.valueOrNull;
@@ -88,7 +92,7 @@ class SalesKpiRow extends StatelessWidget {
           ? 'جارٍ التحميل…'
           : 'تعذّر تحميل الإجمالي — اضغط للتحديث';
     } else {
-      uncollectedValue = AppFormatters.money(uncollected.total);
+      uncollectedValue = AppFormatters.moneyPlain(uncollected.total);
       uncollectedSubtitle = periodLabel == null
           ? '${AppFormatters.integer(uncollected.count)} فاتورة'
           : '${AppFormatters.integer(uncollected.count)} فاتورة • $periodLabel';
@@ -98,7 +102,7 @@ class SalesKpiRow extends StatelessWidget {
     // الأرقام من الـRPCs نفسها بنفس فلترة الشهر — مفيش أي رقم محسوب هنا.
     final String paidValue = dayMonth?.monthPaid == null
         ? '—'
-        : AppFormatters.money(dayMonth!.monthPaid!);
+        : AppFormatters.moneyPlain(dayMonth!.monthPaid!);
     final String paidSubtitle =
         dayMonth?.monthPaid == null ? 'غير متاح من السيرفر' : 'الشهر';
 
@@ -115,6 +119,7 @@ class SalesKpiRow extends StatelessWidget {
                   iconColor: const Color(0xFF1D4ED8),
                   label: 'مبيعات',
                   value: monthValue,
+                  unit: monthValue == '—' ? '' : moneyUnit,
                   subtitle: monthSubtitle,
                   emphasize: (dayMonth?.monthTotal ?? 0) > 0,
                 ),
@@ -129,6 +134,7 @@ class SalesKpiRow extends StatelessWidget {
                   iconColor: const Color(0xFF0E7440),
                   label: 'مدفوع',
                   value: paidValue,
+                  unit: paidValue == '—' ? '' : moneyUnit,
                   subtitle: paidSubtitle,
                   emphasize: (dayMonth?.monthPaid ?? 0) > 0,
                 ),
@@ -143,6 +149,7 @@ class SalesKpiRow extends StatelessWidget {
                   iconColor: const Color(0xFF9C560A),
                   label: 'متبقي',
                   value: uncollectedValue,
+                  unit: uncollectedValue == '—' ? '' : moneyUnit,
                   subtitle: uncollectedSubtitle,
                   emphasize: (uncollected?.total ?? 0) > 0,
                 ),
@@ -187,13 +194,19 @@ class _KpiCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.subtitle,
+    this.unit = '',
     this.emphasize = false,
   });
 
   final IconData icon;
   final Color iconColor;
   final String label;
+  /// الرقم لوحده من غير وحدة العملة — بيتقصّش أبدًا.
   final String value;
+
+  /// وحدة العملة («ج.م»)، بتتعرض أصغر جنب الرقم. فاضية لما الرقم يبقى «—».
+  final String unit;
+
   final String subtitle;
   final bool emphasize;
 
@@ -243,19 +256,44 @@ class _KpiCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              value,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: emphasize ? iconColor : scheme.onSurface,
+            // الرقم مالوش ellipsis خالص: لو ضاق المكان بيتصغّر بشويش
+            // (scaleDown) بدل ما يتقص. الوحدة جوه نفس النص عشان تتصغّر معاه
+            // وتحافظ على السطر الأساسي.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text.rich(
+                TextSpan(
+                  children: <InlineSpan>[
+                    TextSpan(
+                      text: value,
+                      style: TextStyle(
+                        fontSize: AppColors.typeSummaryValue,
+                        fontWeight: FontWeight.w800,
+                        color: emphasize ? iconColor : scheme.onSurface,
+                      ),
+                    ),
+                    if (unit.isNotEmpty)
+                      TextSpan(
+                        text: ' $unit',
+                        style: TextStyle(
+                          fontSize: AppColors.typeSummaryHint,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+                maxLines: 1,
+                softWrap: false,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
+            // الوصف هو الوحيد المسموح له بـellipsis.
             Text(
               subtitle,
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: TextStyle(
+                fontSize: AppColors.typeItemMeta,
                 color: scheme.onSurfaceVariant,
               ),
               maxLines: 1,
