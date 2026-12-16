@@ -826,7 +826,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
     final double totalPaid = _isCredit ? 0 : _totalPaid;
     // الباقي اللي بيرجع كاش مبيقلّلش من اللي اتحصّل من العميل.
-    final double settledAmount = totalPaid - _changeDue;
+    final double settledAmount =
+        settledPaidAmount(tendered: totalPaid, changeDue: _changeDue);
     // نفس الأرقام اللي شاشة الفاتورة وإعادة الطباعة بيقروا: snapshot الفاتورة
     // لو موجود، وإلا حساب السلة (بيعة أوفلاين ملهاش صف على السيرفر).
     final ReceiptBalance balance = receiptBalanceFor(
@@ -868,7 +869,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       discount: _cart.discount,
       taxAmount: _totals.taxAmount,
       total: _saleTotal,
-      paidAmount: totalPaid,
+      paidAmount: settledAmount,
       changeDue: _changeDue,
       payments: _isCredit
           ? const <ReceiptPayment>[]
