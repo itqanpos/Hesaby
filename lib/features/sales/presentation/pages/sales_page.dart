@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/row_actions.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/network/presentation/pending_operations_badge.dart';
@@ -797,7 +800,10 @@ class _SaleCard extends StatelessWidget {
 
     return Material(
       color: scheme.surface,
-      borderRadius: BorderRadius.circular(16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.cardBorder),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -939,68 +945,35 @@ class _SaleCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: <Widget>[
-                  _QuickAction(
-                    icon: Icons.print_outlined,
-                    label: 'طباعة',
-                    isLoading: isPrinting,
-                    onPressed: _actionsBusy ? null : onPrint,
-                  ),
-                  const SizedBox(width: 6),
-                  _QuickAction(
-                    icon: Icons.ios_share,
-                    label: 'مشاركة',
-                    isLoading: isSharing,
-                    onPressed: _actionsBusy ? null : onShare,
+                  if (isPrinting || isSharing)
+                    const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  const Spacer(),
+                  // إجراءات الصف كلها في ⋮ واحد بدل زرارين جنب بعض.
+                  RowActionsButton(
+                    actions: <PageAction>[
+                      PageAction(
+                        icon: Icons.print_outlined,
+                        label: 'طباعة',
+                        isEnabled: !_actionsBusy,
+                        onSelected: onPrint,
+                      ),
+                      PageAction(
+                        icon: Icons.ios_share,
+                        label: 'مشاركة',
+                        isEnabled: !_actionsBusy,
+                        onSelected: onShare,
+                      ),
+                    ],
                   ),
                 ],
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.isLoading,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool isLoading;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool enabled = onPressed != null;
-
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: isLoading
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(icon, size: 18),
-      label: Text(label),
-      style: OutlinedButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        foregroundColor: enabled ? scheme.primary : scheme.onSurfaceVariant,
-        side: BorderSide(
-          color: enabled
-              ? scheme.primary.withValues(alpha: 0.5)
-              : scheme.outlineVariant,
-        ),
-        textStyle: theme.textTheme.labelMedium,
       ),
     );
   }
