@@ -87,12 +87,51 @@ final Customer _customer = Customer(
   updatedAt: DateTime(2025, 1, 1),
 );
 
+/// INV-2026-5357 (من تطبيق المندوب، أرقام الـQA): أرز × 2 = 64.00، خصم 5.00،
+/// الصافي 59.00، مدفوع 59.00. عميل بدون رصيد سابق.
+final Sale _saleWithDiscount = Sale(
+  id: 'sale-5357',
+  companyId: 'company-1',
+  branchId: '',
+  saleDate: DateTime(2026, 12, 16, 12, 40),
+  status: 'confirmed',
+  subtotal: 64,
+  discount: 5,
+  taxAmount: 0,
+  total: 59,
+  paidAmount: 59,
+  paymentStatus: 'paid',
+  createdAt: DateTime(2026, 12, 16, 12, 40),
+  updatedAt: DateTime(2026, 12, 16, 12, 40),
+  customerId: 'cust-2',
+  invoiceNumber: 'INV-2026-5357',
+  previousBalance: 0,
+  totalRequired: 59,
+  paidAtSale: 59,
+  newBalance: 0,
+  balanceSnapshotAt: DateTime(2026, 12, 16, 12, 40),
+);
+
+final Customer _paidCustomer = Customer(
+  id: 'cust-2',
+  companyId: 'company-1',
+  name: 'عميل نقدي',
+  balance: 0,
+  isActive: true,
+  createdAt: DateTime(2025, 1, 1),
+  updatedAt: DateTime(2025, 1, 1),
+);
+
 class _FakeReturns extends SaleReturnsNotifier {
   @override
   Future<List<SaleReturn>> build(String saleId) async => const <SaleReturn>[];
 }
 
-Widget _app() {
+Widget _app({Sale? sale, Customer? customer, List<SalePayment>? payments}) {
+  final Sale s = sale ?? _sale;
+  final Customer c = customer ?? _customer;
+  final List<SalePayment> pays =
+      payments ?? const <SalePayment>[SalePayment(amount: 152, method: 'cash')];
   return ProviderScope(
     overrides: <Override>[
       saleReturnsProvider.overrideWith(_FakeReturns.new),
@@ -109,15 +148,11 @@ Widget _app() {
             child: SizedBox(
               width: 420,
               child: InvoiceTotalsCard(
-                sale: _sale,
-                payments: const <SalePayment>[
-                  SalePayment(amount: 152, method: 'cash'),
-                ],
-                paymentsAsync: const AsyncValue<List<SalePayment>>.data(
-                  <SalePayment>[SalePayment(amount: 152, method: 'cash')],
-                ),
+                sale: s,
+                payments: pays,
+                paymentsAsync: AsyncValue<List<SalePayment>>.data(pays),
                 servedFromCache: false,
-                customer: _customer,
+                customer: c,
               ),
             ),
           ),
@@ -148,6 +183,33 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/invoice_totals_${_tag}.png'),
+    );
+  });
+
+  testWidgets('invoice totals card — with discount', (WidgetTester tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+      const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+      MockStreamHandler.inline(
+          onListen: (Object? args, MockStreamHandlerEventSink sink) {}),
+    );
+    tester.view.physicalSize = const Size(900, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _app(
+        sale: _saleWithDiscount,
+        customer: _paidCustomer,
+        payments: const <SalePayment>[SalePayment(amount: 59, method: 'cash')],
+      ),
+    );
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/invoice_totals_discount_${_tag}.png'),
     );
   });
 }
