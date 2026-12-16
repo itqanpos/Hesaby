@@ -427,7 +427,7 @@ class _SalesTable extends StatelessWidget {
             DesktopColumn('التاريخ', width: 92),
             DesktopColumn('الدفع', width: 84),
             DesktopColumn('الإجمالي', width: 80, align: TextAlign.end),
-            DesktopColumn('صافي المستحق', width: 92, align: TextAlign.end),
+            DesktopColumn('صافي المستحق', width: 108, align: TextAlign.end),
             DesktopColumn('الحالة', width: 104),
           ],
         ),
