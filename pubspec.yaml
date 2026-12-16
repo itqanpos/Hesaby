@@ -59,3 +59,12 @@ flutter:
   assets:
     - assets/images/
     - assets/fonts/
+  fonts:
+    # خط Cairo محلي. قبل كده كان بيتجاب من gstatic وقت التشغيل عبر
+    # google_fonts، وده طلب شبكة على مسار أول فريم، وبيبان أوفلاين.
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
