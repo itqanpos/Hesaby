@@ -572,7 +572,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
 // Totals Card
 // ============================================================================
 
-class InvoiceTotalsCard extends StatelessWidget {
+class InvoiceTotalsCard extends ConsumerWidget {
   const InvoiceTotalsCard({
     super.key,
     required this.sale,
@@ -591,7 +591,7 @@ class InvoiceTotalsCard extends StatelessWidget {
   final Customer? customer;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
@@ -604,6 +604,27 @@ class InvoiceTotalsCard extends StatelessWidget {
     final double previous = sale.previousBalance ?? 0;
     final bool hasPrevious = accountOwner != null && hasSnapshot && previous != 0;
     final double required = sale.totalRequired ?? (sale.total + previous);
+    final double paidTotal = paidTotalForSale(
+      paidAmount: sale.paidAmount,
+      payments: payments.fold<double>(
+        0,
+        (double sum, SalePayment p) => sum + p.amount,
+      ),
+    );
+    final List<SaleReturn> confirmedReturns =
+        ref.watch(saleReturnsProvider(sale.id)).valueOrNull ??
+            const <SaleReturn>[];
+    final double remaining = remainingForSale(
+      total: sale.total,
+      paidAmount: sale.paidAmount,
+      payments: payments.fold<double>(
+        0,
+        (double sum, SalePayment p) => sum + p.amount,
+      ),
+      returns: confirmedReturns
+          .where((SaleReturn r) => r.isConfirmed)
+          .fold<double>(0, (double sum, SaleReturn r) => sum + r.total),
+    );
     // مش من paid_amount: العمود ده المخصص للفاتورة، والجزء اللي سدّد رصيدًا
     // قديمًا بيتسجل في customer_payments. الاشتقاق منه كان بيطلّع رصيدًا
     // مخالفًا لقائمة العملاء (INV-2026-0063: 312 بدل 0.00).
@@ -715,26 +736,30 @@ class InvoiceTotalsCard extends StatelessWidget {
                     L10n.current.paid,
                     sale.isCancelled
                         ? '—'
-                        : AppFormatters.money(
-                            paidTotalForSale(
-                              paidAmount: sale.paidAmount,
-                              payments: payments.fold<double>(
-                                0,
-                                (double sum, SalePayment p) => sum + p.amount,
-                              ),
-                            ),
-                          ),
+                        : AppFormatters.money(paidTotal),
                   ),
 
-                  if (accountOwner != null && hasSnapshot) ...[
-                    const Divider(height: 20),
+                  // المتبقي على الفاتورة **نفسها**: إجمالي − مدفوع − مرتجعات.
+                  // ده الرقم اللي بيقفل بلوك حساب الفاتورة، واللي العميل بيسأل
+                  // عنه. المرتجعات من نفس مزوّد كارت المرتجعات تحت، فمفيش طلب
+                  // زيادة على الشاشة.
+                  if (!sale.isCancelled)
                     _row(
                       scheme,
-                      newBalance > 0
-                          ? L10n.current.newCustomerBalance
-                          : (newBalance < 0
-                              ? L10n.current.newBalanceInHisFavour
-                              : L10n.current.newBalance),
+                      L10n.current.remainingOnInvoice,
+                      AppFormatters.money(remaining),
+                      emphasized: true,
+                      color: remaining > 0 ? scheme.error : null,
+                    ),
+
+                  // ⬇️ **مش جزء من حساب الفاتورة.** ده رصيد العميل دلوقتي،
+                  // شامل أي فواتير تانية، فبينفصل بخط وعنوان صغير عشان محدش
+                  // يطرحه من «المطلوب» ويتوقع إنه يقفل.
+                  if (accountOwner != null) ...[
+                    const Divider(height: 24),
+                    _row(
+                      scheme,
+                      L10n.current.customerCurrentBalance,
                       AppFormatters.money(newBalance.abs()),
                       emphasized: true,
                       color: newBalance > 0
@@ -742,6 +767,15 @@ class InvoiceTotalsCard extends StatelessWidget {
                           : (newBalance < 0
                               ? const Color(0xFF0F7B6C)
                               : null),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, bottom: 4),
+                      child: Text(
+                        L10n.current.includesAllInvoices,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ],
 
