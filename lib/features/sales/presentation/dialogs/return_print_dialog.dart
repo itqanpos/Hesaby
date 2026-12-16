@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../../pos/data/services/direct_print_service.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/data/services/company_logo_loader.dart';
@@ -18,6 +17,10 @@ import '../../data/services/pdf_return_builder.dart';
 import '../../domain/entities/return_receipt.dart';
 import '../widgets/thermal_return_preview.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../core/printing/print_messages.dart';
+import '../../../pos/data/services/thermal_pdf_printer.dart';
+import '../../../pos/domain/entities/printer_device.dart';
+import '../../../pos/presentation/providers/printer_providers.dart';
 
 /// Opens the print dialog for a return receipt.
 ///
@@ -104,33 +107,31 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
         logoBytes: logo,
       );
 
-      // Direct-print path when enabled and not A4.
-      final bool direct =
-          ref.read(companySettingsProvider).valueOrNull?.printDirectEnabled ??
-              false;
-
-      if (direct && _selectedSize != ReceiptPaperSize.a4) {
-        final bool ok = await DirectPrintService.tryPdfBytes(
-          bytes: bytes,
-          name: _fileName(),
-        );
-        if (ok) {
-          if (!mounted) return;
-          Navigator.of(context).pop();
-          return;
-        }
-      }
-
-      // ✅ شيت المشاركة (بدلاً من layoutPdf)
-      await handOffPdf(
-        context: context,
-        bytes: bytes,
-        filename: _fileName(),
-        kind: PdfHandoffKind.returnReceipt,
-      );
+      // «اطبع» معناها اطبع على طابعة التطبيق — مش شيت مشاركة.
+      final SavedPrinter? saved =
+          await ref.read(savedPrinterProvider.future);
+      final bool ok = saved != null &&
+          _selectedSize != ReceiptPaperSize.a4 &&
+          await ThermalPdfPrinter(
+            savedPrinter: () => ref.read(savedPrinterProvider.future),
+            printerService: ref.read(printerServiceProvider),
+          ).printPdf(
+            pdfBytes: bytes,
+            paperWidthDots:
+                _selectedSize == ReceiptPaperSize.mm58 ? 384 : 576,
+          );
 
       if (!mounted) return;
-      Navigator.of(context).pop();
+      if (ok) {
+        Navigator.of(context).pop();
+        return;
+      }
+      _showFailure(
+        _selectedSize == ReceiptPaperSize.a4
+            ? kA4NotThermalMessage
+            : kPrinterNotConnectedMessage,
+        onShare: _share,
+      );
     } on Object catch (e) {
       AppLogger.warning('Return print failed: $e');
       if (!mounted) return;
@@ -169,10 +170,17 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
     }
   }
 
-  void _showFailure(String message) {
+  void _showFailure(String message, {VoidCallback? onShare}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: onShare == null
+              ? null
+              : SnackBarAction(label: 'مشاركة', onPressed: onShare),
+        ),
+      );
   }
 
   String _fileName() {

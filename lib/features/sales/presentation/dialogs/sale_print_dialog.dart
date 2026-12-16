@@ -14,6 +14,8 @@ import '../../../pos/domain/entities/receipt.dart';
 import '../../../settings/data/services/company_logo_loader.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
+import '../../../pos/presentation/providers/printer_providers.dart';
+import '../../../../core/printing/print_messages.dart';
 
 /// Opens the sale-print dialog for [receipt].
 ///
@@ -55,7 +57,12 @@ class _SalePrintDialog extends ConsumerStatefulWidget {
 }
 
 class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
-  static const ReceiptPrinter _printer = ReceiptPrinterImpl();
+  /// الطباعة المباشرة محتاجة الطابعة المحفوظة في التطبيق — بنبنيها بالـref
+  /// عشان `printReceipt` تقدر توصلها.
+  ReceiptPrinter get _printer => ReceiptPrinterImpl(
+        savedPrinter: () => ref.read(savedPrinterProvider.future),
+        printerService: ref.read(printerServiceProvider),
+      );
 
   ReceiptPaperSize _selectedSize = ReceiptPaperSize.mm80;
   bool _isPrinting = false;
@@ -95,7 +102,12 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
       Navigator.of(context).pop();
       return;
     }
-    _showFailure('تعذّرت الطباعة. يرجى المحاولة مرة أخرى.');
+    _showFailure(
+      _selectedSize == ReceiptPaperSize.a4
+          ? kA4NotThermalMessage
+          : kPrinterNotConnectedMessage,
+      onShare: _share,
+    );
   }
 
   Future<void> _share() async {
@@ -141,10 +153,17 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
     }
   }
 
-  void _showFailure(String message) {
+  void _showFailure(String message, {VoidCallback? onShare}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: onShare == null
+              ? null
+              : SnackBarAction(label: 'مشاركة', onPressed: onShare),
+        ),
+      );
   }
 
   void _onSizeSelected(Set<ReceiptPaperSize> selection) {
