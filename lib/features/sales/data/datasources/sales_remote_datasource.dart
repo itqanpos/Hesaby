@@ -858,27 +858,50 @@ class SalesRemoteDataSource {
   Future<SaleModel> confirmSale(String saleId) async {
     final SupabaseClient client = _requireClient();
 
-    final Map<String, dynamic> row = await client
+    // الـ`RETURNING` بيرجّع الصف **قبل** ما تريجرات `AFTER UPDATE` تشتغل.
+    // `trg_sales_balance_snapshot` AFTER، وبيعمل لقطة الرصيد بعد التحديث،
+    // فالصف اللي راجع من الـupdate دايمًا `balance_snapshot_at = null`.
+    // النتيجة كانت إن الشاشة تولّع «أرقام الرصيد مش محفوظة» والإيصال يطبع
+    // 0.00 بدل الرصيد السابق.
+    //
+    // الحل: نأكد إن التحديث لمس صف فعلًا (نتيجة فاضية = مش صفولنا أو RLS)،
+    // وبعدها نقرا الصف من جديد — القراءة دي بتشوف اللقطة لأن التريجر خلص
+    // والـtransaction اتـcommit قبل ما الطلب يرجع.
+    final List<Map<String, dynamic>> updated = await client
         .from('sales')
         .update(<String, dynamic>{'status': 'confirmed'})
         .eq('id', saleId)
-        .select()
-        .single();
+        .select('id');
 
-    return SaleModel.fromMap(row);
+    if (updated.isEmpty) {
+      throw const SaleException(
+        type: SalesFailureType.notFound,
+        cause: 'sales update matched no row (status -> confirmed).',
+      );
+    }
+
+    return _readSale(client, saleId);
   }
 
   Future<SaleModel> cancelSale(String saleId) async {
     final SupabaseClient client = _requireClient();
 
-    final Map<String, dynamic> row = await client
+    // نفس سبب `confirmSale`: الإلغاء بيكتب قيد عكسي وبيعدّل الرصيد في
+    // تريجرات AFTER، فالـRETURNING بيرجّع حالة قديمة. بنقرا الصف تاني.
+    final List<Map<String, dynamic>> updated = await client
         .from('sales')
         .update(<String, dynamic>{'status': 'cancelled'})
         .eq('id', saleId)
-        .select()
-        .single();
+        .select('id');
 
-    return SaleModel.fromMap(row);
+    if (updated.isEmpty) {
+      throw const SaleException(
+        type: SalesFailureType.notFound,
+        cause: 'sales update matched no row (status -> cancelled).',
+      );
+    }
+
+    return _readSale(client, saleId);
   }
 
   // ===========================================================================
