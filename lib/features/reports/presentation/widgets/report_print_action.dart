@@ -181,9 +181,14 @@ class _PrintDialogState extends ConsumerState<_PrintDialog> {
       }
 
       // ✅ شيت المشاركة (بدلاً من layoutPdf)
+      // `context` مش اختياري: من غيره على الويب بينزل الملف بعد `await`،
+      // والضغطة بتبقى فقدت الـuser gesture فالمتصفح بيمنع التنزيل (تاب فاضي
+      // ومفيش ملف). بالـcontext بتظهر نافذة «الملف جاهز» وزرار التنزيل
+      // بينفذ التنزيل **جوّه** الضغطة.
       await handOffPdf(
         bytes: bytes,
         filename: _fileName,
+        context: context,
         kind: PdfHandoffKind.report,
       );
       if (!mounted) return;
