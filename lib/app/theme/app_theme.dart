@@ -17,6 +17,10 @@ abstract final class AppTheme {
       seedColor: AppColors.brandPrimary,
       brightness: brightness,
     ).copyWith(
+      // البراند = الهيدر والسايد بار، والأكسنت = الأزرار والروابط. من غير
+      // السطر ده الـseed بيطلّع درجة مشتقة مش اللون المعتمد.
+      primary: AppColors.accent,
+      onPrimary: const Color(0xFFFFFFFF),
       error: AppColors.danger,
       surface: isLight ? AppColors.lightSurface : AppColors.darkSurface,
     );

@@ -74,7 +74,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'نقطة البيع',
         path: '/pos',
         icon: Icons.point_of_sale_outlined,
-        color: Color(0xFF0F7B6C),
+        color: AppColors.accent,
         requiredPermission: MemberPermission.posUse,
         featureFlagKey: 'pos',
       ),
@@ -89,7 +89,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'المنتجات',
         path: '/products',
         icon: Icons.inventory_2_outlined,
-        color: Color(0xFF0F7B6C),
+        color: AppColors.accent,
         requiredPermission: MemberPermission.productsView,
       ),
       _NavDestination(

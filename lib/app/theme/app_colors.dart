@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 /// Brand and semantic colour tokens for HESABI.
 abstract final class AppColors {
   /// Primary brand colour of the HESABI identity.
-  static const Color brandPrimary = Color(0xFF172B66);
+  static const Color brandPrimary = Color(0xFF1E3A8A);
 
   /// خلفية السايد بار على الموبايل (من الموك أب المعتمد).
-  static const Color drawerBackground = Color(0xFF172B66);
+  static const Color drawerBackground = Color(0xFF1E3A8A);
 
   /// خلفية الـpill بتاع العنصر المفعّل في السايد بار.
-  static const Color drawerActivePill = Color(0xFFE8F3F1);
+  static const Color drawerActivePill = Color(0xFFE8EBF3);
 
   static const Color success = Color(0xFF0E7440);
   static const Color warning = Color(0xFF9C560A);
@@ -29,7 +29,11 @@ abstract final class AppColors {
   // ---------------------------------------------------------------------------
 
   /// خلفية الهيدر · إطار البحث · أيقونات الإجراءات · الشريحة النشطة.
-  static const Color navy = Color(0xFF172B66);
+  static const Color navy = Color(0xFF1E3A8A);
+
+  /// لون الأكسنت: الأزرار الأساسية والروابط والأيقونات الملوّنة.
+  /// أزرق ملكي أفتح من الهيدر عشان يبان فوق الأبيض ويعدّي AA (6.70 على الأبيض).
+  static const Color accent = Color(0xFF1D4ED8);
 
   /// السطر الفرعي في الهيدر.
   static const Color navySub = Color(0xFFA9B8DE);
