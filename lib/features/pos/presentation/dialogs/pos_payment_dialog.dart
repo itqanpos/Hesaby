@@ -931,6 +931,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     );
   }
 
+  /// فاصل رفيع بين بلوك الإجماليات وبلوك طرق الدفع — نفس لون الحدود.
+  Widget _sectionDivider(ColorScheme scheme) =>
+      Divider(height: 1, thickness: 1, color: scheme.outlineVariant);
+
   Widget _modeSwitch() {
     return SegmentedButton<bool>(
       segments: <ButtonSegment<bool>>[
@@ -981,6 +985,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
             onMethodChanged: (String m) => _updateMethod(i, m),
             onAmountChanged: (String v) => _updateAmount(i, v),
             onRemove: () => _removePayment(i),
+            // الزرار قافل لحد ما الكاشير يكتب مبلغ — نقول له السبب تحت الخانة.
+            amountHelper: _totalPaid <= 0.01
+                ? L10n.current.enterTheAmountToCompleteTheSale
+                : null,
           ),
           const SizedBox(height: 8),
         ],
@@ -1123,7 +1131,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 balancesCard,
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
+                _sectionDivider(scheme),
+                const SizedBox(height: 14),
                 _modeSwitch(),
               ],
             );
@@ -1213,7 +1223,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                   PosCustomerRow(customerName: _cart.customerName),
                   const SizedBox(height: 12),
                   balancesCard,
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
+                  _sectionDivider(scheme),
+                  const SizedBox(height: 14),
                   _modeSwitch(),
                   const SizedBox(height: 16),
                   _paymentsSection(theme),

@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../shared/widgets/app_input_theme.dart';
 import 'app_colors.dart';
 
 /// Central Material 3 theme definition for HESABI.
@@ -41,6 +42,9 @@ abstract final class AppTheme {
           : AppColors.darkBackground,
       // الخط من الأصول (family: Cairo في pubspec) مش من الشبكة.
       textTheme: baseTextTheme.apply(fontFamily: 'Cairo'),
+      // ستايل واحد لكل أماكن الإدخال: نفس الارتفاع ونصف القطر والخلفية
+      // والحدود وحالة التركيز في كل التطبيق.
+      inputDecorationTheme: AppInputs.theme(colorScheme),
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,

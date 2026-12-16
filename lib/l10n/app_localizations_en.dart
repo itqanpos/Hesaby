@@ -303,6 +303,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidNumber => 'Invalid number';
   @override
   String get invoiceAmount => 'Invoice amount';
+
+  @override
+  String get paymentAmount => 'Amount';
+
+  @override
+  String get enterTheAmountToCompleteTheSale =>
+      'Enter the amount to complete the sale';
   @override
   String get invoiceCancelled => 'Invoice cancelled';
   @override

@@ -302,6 +302,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get invalidNumber => 'رقم غير صحيح';
   @override
   String get invoiceAmount => 'قيمة الفاتورة';
+
+  @override
+  String get paymentAmount => 'المبلغ';
+
+  @override
+  String get enterTheAmountToCompleteTheSale =>
+      'اكتب المبلغ عشان تكمّل البيع';
   @override
   String get invoiceCancelled => 'تم إلغاء الفاتورة';
   @override
