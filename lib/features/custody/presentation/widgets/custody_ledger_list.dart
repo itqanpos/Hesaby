@@ -77,7 +77,7 @@ class _LedgerTile extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       subtitle: Text(
-        DateFormat('yyyy/MM/dd HH:mm').format(entry.transactionDate),
+        DateFormat('yyyy/MM/dd HH:mm').format(entry.transactionDate.toLocal()),
         style: const TextStyle(fontSize: 11),
       ),
       trailing: Text(

@@ -368,7 +368,7 @@ class _PostedView extends ConsumerWidget {
                     style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 Text('قيد #${opening.entryNo} — '
-                    '${DateFormat('yyyy-MM-dd').format(opening.entryDate)}'),
+                    '${DateFormat('yyyy-MM-dd').format(opening.entryDate.toLocal())}'),
                 const SizedBox(height: 4),
                 Text('مدين ${AppFormatters.money(opening.debitTotal.toDouble())} · '
                     'دائن ${AppFormatters.money(opening.creditTotal.toDouble())}'),

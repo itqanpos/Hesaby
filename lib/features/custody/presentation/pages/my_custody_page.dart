@@ -294,7 +294,7 @@ class _OwnLedgerTile extends StatelessWidget {
         entry.isIncoming ? const Color(0xFF0F7B6C) : scheme.error;
     final String sign = entry.isIncoming ? '+' : '-';
     final String dateStr =
-        DateFormat('yyyy/MM/dd HH:mm').format(entry.transactionDate);
+        DateFormat('yyyy/MM/dd HH:mm').format(entry.transactionDate.toLocal());
 
     return ListTile(
       contentPadding:
