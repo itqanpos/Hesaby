@@ -44,6 +44,17 @@ class ReceiptBalance {
 ///   here instead of being lost.
 /// * With no snapshot (an offline sale, which has no server row yet) the cart
 ///   arithmetic is the only thing available.
+/// المبلغ اللي بيتكتب في «المدفوع» على الإيصال.
+///
+/// اللي اتحصّل فعلًا، مش اللي اتلقّاه الكاشير في إيده: الباقي اللي بيرجع
+/// للعميل مش مدفوع. INV-2026-0125: فاتورة 610، العميل سلّم 1,000 ورجع له
+/// 390 باقي — الإيصال كان بيطبع «مدفوع 1,000» والفاتورة مسجّلة 610.
+double settledPaidAmount({
+  required double tendered,
+  required double changeDue,
+}) =>
+    tendered - changeDue;
+
 ReceiptBalance receiptBalanceFor({
   required bool hasCustomer,
   required Sale? confirmedSale,
