@@ -599,7 +599,15 @@ class InvoiceTotalsCard extends StatelessWidget {
     final double previous = sale.previousBalance ?? 0;
     final bool hasPrevious = accountOwner != null && hasSnapshot && previous != 0;
     final double required = sale.totalRequired ?? (sale.total + previous);
-    final double newBalance = sale.newBalance ?? (required - sale.paidAmount);
+    // مش من paid_amount: العمود ده المخصص للفاتورة، والجزء اللي سدّد رصيدًا
+    // قديمًا بيتسجل في customer_payments. الاشتقاق منه كان بيطلّع رصيدًا
+    // مخالفًا لقائمة العملاء (INV-2026-0063: 312 بدل 0.00).
+    final double newBalance = customerBalanceAfterInvoice(
+      snapshotNewBalance: sale.newBalance,
+      customerBalance: accountOwner?.balance,
+      requiredTotal: required,
+      paidAmount: sale.paidAmount,
+    );
 
     return DecoratedBox(
       decoration: BoxDecoration(
