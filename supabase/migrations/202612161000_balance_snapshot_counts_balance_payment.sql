@@ -32,6 +32,12 @@
 --   ملاحظة: البلوك ده بيعيد كتابة write_sale_balance_snapshot كاملة، فهو بيشيل
 --   معاه التحذير اللي في 202612160930 (raise warning) — الاتنين نفس السلوك.
 --
+--   وحارس الفواتير: aa_sales_permission_guard (BEFORE INSERT OR UPDATE على
+--   sales) بيرفض أي تحديث من غير تغيير حالة بحساب مندوب من غير sales.edit، إلا
+--   لو app.sale_created_here = رقم الفاتورة. عشان كده إعادة الحساب بتضبط الإعداد
+--   ده حوالين الـupdate وترجّعه. من غير كده، تحديث الـsnapshot كان بيترفض
+--   بصمت في مسار دفعة الرصيد (معاملة تانية بعد التأكيد) ويفضل رقم قديم.
+--
 -- آمنة تتكرر.
 -- ============================================================================
 
@@ -83,6 +89,7 @@ declare
   v_legs         numeric;
   v_balance_paid numeric;
   v_fig          record;
+  v_created_here text;
 begin
   select * into v_sale from public.sales where id = p_sale_id;
   if v_sale.id is null
@@ -142,13 +149,32 @@ begin
   select * into v_fig
     from public.sale_snapshot_figures(v_prev, v_sale.total, v_legs, v_balance_paid);
 
-  update public.sales
-     set previous_balance   = v_fig.previous_balance,
-         total_required     = v_fig.total_required,
-         paid_at_sale       = v_fig.paid_at_sale,
-         new_balance        = v_fig.new_balance,
-         balance_snapshot_at = coalesce(balance_snapshot_at, now())
-   where id = p_sale_id;
+  -- aa_sales_permission_guard (BEFORE INSERT OR UPDATE على sales) بيعتبر أي
+  -- تحديث من غير تغيير حالة «تعديل فاتورة» وبيطلب sales.edit — إلا لو الإعداد
+  -- app.sale_created_here مضبوط على رقم نفس الفاتورة، وده اللي بيحصل جوه معاملة
+  -- إنشاء البيعة. تحديث الـsnapshot هنا جزء من حياة البيعة نفسها، وبيحصل كمان
+  -- في معاملة تانية (لما دفعة الرصيد تدخل بعد التأكيد بثانية)، فبنضبط الإعداد
+  -- بنفس الصيغة اللي المنصة بتستخدمها وبعدين بنرجّعه زي ما كان عشان ما يفضلش
+  -- مفتوح لباقي المعاملة.
+  --
+  -- الباب مقفول: الدالة SECURITY DEFINER ومسحوبة من authenticated/anon، فمفيش
+  -- عميل يقدر يناديها ويكتب الإعداد ده بنفسه.
+  v_created_here := coalesce(current_setting('app.sale_created_here', true), '');
+  begin
+    perform set_config('app.sale_created_here', p_sale_id::text, true);
+    update public.sales
+       set previous_balance   = v_fig.previous_balance,
+           total_required     = v_fig.total_required,
+           paid_at_sale       = v_fig.paid_at_sale,
+           new_balance        = v_fig.new_balance,
+           balance_snapshot_at = coalesce(balance_snapshot_at, now())
+     where id = p_sale_id;
+  exception
+    when others then
+      perform set_config('app.sale_created_here', v_created_here, true);
+      raise;
+  end;
+  perform set_config('app.sale_created_here', v_created_here, true);
 end;
 $function$;
 
@@ -237,7 +263,8 @@ revoke all on function public.refresh_sale_snapshot_after_balance_payment() from
 -- ---------------------------------------------------------------------------
 do $$
 declare
-  r record;
+  r     record;
+  v_def text;
 begin
   -- أول سطر مقصود: لو التنفيذ وقف على أي رسالة تحت، دي الحماية شغالة مش عطل.
   raise notice 'الفحص الذاتي شغال — لو التنفيذ وقف هنا، ده معناه إن الحماية شغالة مش إن فيه خطأ. صوّر الرسالة دي وابعتها.';
@@ -303,7 +330,34 @@ begin
     raise exception 'تريجر تحديث snapshot بعد دفعة الرصيد (trg_customer_payments_refresh_snapshot) مش مركّب على customer_payments. المتوقع: التريجر موجود ومفعّل.';
   end if;
 
-  raise notice 'كل الحالات عدّت: الأرجل مسقوفة عند إجمالي الفاتورة، ودفعة الرصيد بتتحسب، والتريجرات مركّبة. لو التنفيذ وقف قبل الرسالة دي، صوّر الرسالة اللي وقف عندها وابعتها.';
+  -- التحديث لازم يعدّي حارس aa_sales_permission_guard تحت هوية مندوب من غير
+  -- sales.edit: الإعداد بيتضبط جوه الدالة قبل الـupdate وبيترجع بعدها.
+  v_def := pg_get_functiondef('public.recompute_sale_balance_snapshot(uuid)'::regprocedure);
+  if position('set_config(''app.sale_created_here''' in v_def) = 0 then
+    raise exception 'دالة إعادة الحساب مش بتضبط app.sale_created_here. المتوقع: تضبطه قبل الـupdate، وإلا حارس الفواتير هيرفض التحديث من حساب مندوب من غير sales.edit ويرجع snapshot ناقص.';
+  end if;
+  if position('update public.sales' in v_def) = 0
+     or position('set_config(''app.sale_created_here''' in v_def)
+        > position('update public.sales' in v_def) then
+    raise exception 'الإعداد app.sale_created_here بيتضبط بعد الـupdate أو الـupdate مش موجود. المتوقع: الإعداد الأول وبعده التحديث.';
+  end if;
+
+  -- حارس الفواتير لسه بيعتمد على نفس الإعداد: لو العقد ده اتغيّر، الفحص اللي فوق
+  -- مالوش معنى.
+  if position('app.sale_created_here' in
+       pg_get_functiondef('public.guard_sale_permissions()'::regprocedure)) = 0 then
+    raise exception 'حارس الفواتير guard_sale_permissions مابقاش بيعتمد على app.sale_created_here. المتوقع: لسه بيعتمد عليه — لو اتغيّر، وقف وابلغ قبل التنفيذ.';
+  end if;
+
+  -- والباب لازم يفضل مقفول: مفيش عميل بينادي دالة إعادة الحساب.
+  if has_function_privilege('authenticated',
+       'public.recompute_sale_balance_snapshot(uuid)'::regprocedure, 'EXECUTE')
+     or has_function_privilege('anon',
+       'public.recompute_sale_balance_snapshot(uuid)'::regprocedure, 'EXECUTE') then
+    raise exception 'دالة إعادة الحساب مفتوحة لعميل. المتوقع: مسحوبة من authenticated وanon، لأنها بتضبط الإعداد اللي بيعدّي حارس الصلاحيات.';
+  end if;
+
+  raise notice 'كل الحالات عدّت: الأرجل مسقوفة عند إجمالي الفاتورة، ودفعة الرصيد بتتحسب، والتريجرات مركّبة، وتحديث الـsnapshot بيعدّي حارس الفواتير تحت هوية مندوب. لو التنفيذ وقف قبل الرسالة دي، صوّر الرسالة اللي وقف عندها وابعتها.';
 end $$;
 
 commit;
