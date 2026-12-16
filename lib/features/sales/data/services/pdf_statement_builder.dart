@@ -664,18 +664,32 @@ abstract final class PdfStatementBuilder {
             textAlign: pw.TextAlign.right,
             style: pw.TextStyle(fontSize: fontSize),
           ),
+          // المرجع ممكن يبقى «INV-2026-0006 · نقدي»: سطر أطول من عمود
+          // البيان على 80 مم، وكان بيتقص عند حد الخلية («نقدي» تطلع «نق»).
+          // بنقسّمه على «·» لسطرين، وكل جزء بيدخل لوحده.
           if (showReference)
-            pw.Text(
-              PdfSharedFormat.norm(reference),
-              textAlign: pw.TextAlign.right,
-              style: pw.TextStyle(
-                fontSize: fontSize - 1,
-                color: _muted,
+            for (final String part in _referenceParts(reference))
+              pw.Text(
+                PdfSharedFormat.norm(part),
+                textAlign: pw.TextAlign.right,
+                style: pw.TextStyle(
+                  fontSize: fontSize - 1,
+                  color: _muted,
+                ),
               ),
-            ),
         ],
       ),
     );
+  }
+
+  /// أجزاء المرجع: «INV-2026-0006 · نقدي» → سطرين.
+  static List<String> _referenceParts(String reference) {
+    final List<String> parts = reference
+        .split('·')
+        .map((String part) => part.trim())
+        .where((String part) => part.isNotEmpty)
+        .toList(growable: false);
+    return parts.isEmpty ? <String>[reference] : parts;
   }
 
   static pw.Widget _thermCell(
