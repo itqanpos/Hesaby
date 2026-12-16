@@ -17,6 +17,7 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../domain/entities/cash_entities.dart';
+import '../../domain/shift_totals.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
@@ -30,6 +31,18 @@ class CashRegisterPage extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<CashRegisterPage> createState() => _CashRegisterPageState();
+}
+
+/// «المتوقع» في درج وردية مفتوحة: الافتتاحي + صافي حركاتها، بنفس معادلة
+/// تقرير الوردية (`computeShiftTotals`). `null` لما الحركات لسه ما وصلتش —
+/// منعرضش الافتتاحي مكانه، لأن ده اللي بيخلي الكاشير يعدّ على رقم غلط.
+double? liveExpectedCash(WidgetRef ref, Shift? shift) {
+  if (shift == null) return null;
+  if (!shift.isOpen) return shift.expectedClosingBalance;
+  final List<CashTransaction>? live =
+      ref.watch(shiftTransactionsProvider(shift.id)).valueOrNull;
+  if (live == null) return null;
+  return computeShiftTotals(live).expectedFrom(shift.openingBalance);
 }
 
 class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
@@ -134,6 +147,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
 
           if (context.isDesktopOrWider) {
             return _DesktopCashRegister(
+              expectedCash: liveExpectedCash(ref, activeShift),
               overview: overview,
               treasuries: treasuries,
               dayTotals: ref.watch(cashDayTotalsProvider).valueOrNull,
@@ -697,6 +711,7 @@ class _DesktopCashRegister extends StatefulWidget {
     required this.dayTotals,
     required this.transactions,
     required this.shift,
+    required this.expectedCash,
     required this.money,
     required this.onOpenShift,
     required this.onCloseShift,
@@ -716,6 +731,9 @@ class _DesktopCashRegister extends StatefulWidget {
 
   final List<CashTransaction> transactions;
   final Shift? shift;
+
+  /// المتوقع في الدرج، محسوب بنفس معادلة التقرير. `null` = لسه بيتحسب.
+  final double? expectedCash;
   final NumberFormat money;
   final VoidCallback onOpenShift;
   final void Function(Shift shift) onCloseShift;
@@ -1009,13 +1027,14 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                                     'الافتتاحي',
                                     widget.money.format(shift.openingBalance),
                                   ],
-                                  if (shift.expectedClosingBalance != null)
-                                    <String>[
-                                      'المتوقع',
-                                      widget.money.format(
-                                        shift.expectedClosingBalance!,
-                                      ),
-                                    ],
+                                  <String>[
+                                    'المتوقع',
+                                    widget.expectedCash == null
+                                        ? '—'
+                                        : widget.money.format(
+                                            widget.expectedCash!,
+                                          ),
+                                  ],
                                   if (shift.actualClosingBalance != null)
                                     <String>[
                                       'المعدود',
