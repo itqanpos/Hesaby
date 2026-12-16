@@ -95,6 +95,13 @@ class SettingsPage extends ConsumerWidget {
               subtitle: 'إضافة وتعديل فروع الشركة',
               onTap: () => context.pushNamed(AppRouter.branchesName),
             ),
+          if (can(MemberPermission.settingsCompany))
+            _SettingsTile(
+              icon: Icons.devices_outlined,
+              title: 'الأجهزة',
+              subtitle: 'الأجهزة المسجّلة على الشركة وإدارة أماكنها',
+              onTap: () => context.pushNamed(AppRouter.companyDevicesName),
+            ),
           // الفريق مش هنا عن قصد: مدخله من السايد بار، ونفس الصفحة فيها تبويبات
           // الموظفين والمناديب والعهد والتارجتس. وجوده في الإعدادات كان بيفتحها
           // لأدوار مش مسموحة ليها من السايد بار.
@@ -500,6 +507,15 @@ class SettingsPage extends ConsumerWidget {
                                 subtitle: 'إضافة وتعديل فروع الشركة',
                                 onTap: () =>
                                     context.pushNamed(AppRouter.branchesName),
+                              ),
+                            if (can(MemberPermission.settingsCompany))
+                              _SettingsDeskTile(
+                                icon: Icons.devices_outlined,
+                                title: 'الأجهزة',
+                                subtitle:
+                                    'الأجهزة المسجّلة على الشركة وإدارة أماكنها',
+                                onTap: () => context
+                                    .pushNamed(AppRouter.companyDevicesName),
                               ),
                             if (can(MemberPermission.payrollView))
                               _SettingsDeskTile(
