@@ -119,7 +119,8 @@ void main() {
       ),
     );
 
-    expect(find.text('—'), findsNWidgets(4));
+    // تلات كروت: مبيعات · مدفوع · متبقي — كلهم فجوة صريحة.
+    expect(find.text('—'), findsNWidgets(3));
     expect(find.textContaining('تعذّر تحميل الإجمالي'), findsOneWidget);
 
     await tester.tap(find.textContaining('تعذّر تحميل الإجمالي').first);
@@ -144,8 +145,10 @@ void main() {
       ),
     );
 
-    expect(find.text(AppFormatters.money(265.0)), findsOneWidget);
+    // «مبيعات» = month.sales_total من السيرفر. إجمالي اليوم مش معروض في
+    // الكروت التلاتة، والرقم المحسوب من الصفوف المحمّلة ممنوع يظهر.
     expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
+    expect(find.text(AppFormatters.money(265.0)), findsNothing);
     expect(find.text(AppFormatters.money(4219.25)), findsNothing);
   });
 
@@ -158,12 +161,12 @@ void main() {
       ),
     );
 
-    // اليوم + هذا الشهر + غير محصل + ملغاة = four gaps, no invented number.
-    expect(find.text('—'), findsNWidgets(4));
+    // مبيعات + مدفوع + متبقي = تلات فجوات، ومفيش رقم مخترع.
+    expect(find.text('—'), findsNWidgets(3));
     expect(find.text(AppFormatters.money(4219.25)), findsNothing);
   });
 
-  testWidgets('the cancelled card reads month.cancelled from the server',
+  testWidgets('«مدفوع» بيقرا month.paid_total من السيرفر',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _wrap(
@@ -174,17 +177,20 @@ void main() {
               todayCount: 7,
               monthTotal: 1035.0,
               monthCount: 26,
-              cancelledThisMonthCount: 9,
+              monthPaid: 400.0,
             ),
           ),
+          serverUncollected:
+              const AsyncData<SalesUncollectedTotals?>(serverTotal),
         ),
       ),
     );
 
-    expect(find.text(AppFormatters.integer(9)), findsOneWidget);
+    expect(find.text(AppFormatters.money(400.0)), findsOneWidget);
+    expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
   });
 
-  testWidgets('a cancelled count missing from the RPC is a gap, not a guess',
+  testWidgets('«مدفوع» بيفضل فجوة لو الحقل مش موجود في الـRPC',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _wrap(
@@ -197,13 +203,17 @@ void main() {
               monthCount: 26,
             ),
           ),
+          serverUncollected:
+              const AsyncData<SalesUncollectedTotals?>(serverTotal),
         ),
       ),
     );
 
-    // اليوم/هذا الشهر have values; «غير محصل» and «ملغاة» show gaps.
+    // مبيعات 1035 و«متبقي» 265 معروضين، و«مدفوع» فجوة واحدة — مفيش طرح.
     expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(2));
+    expect(find.text(AppFormatters.money(265.0)), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text(AppFormatters.money(1035.0 - 265.0)), findsNothing);
   });
 
   testWidgets('the card says what credit notes it deducted',
