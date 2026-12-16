@@ -58,6 +58,10 @@ class SalesRepositoryImpl implements SalesRepository {
     required int pageSize,
     String? branchId,
     String? status,
+    String? paymentStatus,
+    String? search,
+    DateTime? fromDate,
+    DateTime? toDate,
   }) async {
     try {
       final List<SaleModel> models = await _remoteDataSource.listSalesPage(
@@ -66,6 +70,10 @@ class SalesRepositoryImpl implements SalesRepository {
         pageSize: pageSize,
         branchId: branchId,
         status: status,
+        paymentStatus: paymentStatus,
+        search: search,
+        fromDate: fromDate,
+        toDate: toDate,
       );
       return models
           .map((SaleModel model) => model.toEntity())
