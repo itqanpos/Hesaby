@@ -776,8 +776,14 @@ class _DesktopCashReports extends ConsumerWidget {
       body: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.f5): () => onRefresh(),
-          // F7 = طباعة، زي باقي التقارير.
+          // F7 = طباعة / مشاركة، زي باقي التقارير. F8 = طباعة على الإيصال.
           const SingleActivator(LogicalKeyboardKey.f7): () => printReportDocument(
+                context,
+                ref,
+                bundle == null ? null : CashReportDocument.build(bundle),
+              ),
+          const SingleActivator(LogicalKeyboardKey.f8): () =>
+              printReportToReceipt(
                 context,
                 ref,
                 bundle == null ? null : CashReportDocument.build(bundle),
@@ -812,37 +818,41 @@ class _DesktopCashReports extends ConsumerWidget {
                     onSelected: onViewChanged,
                   ),
                 ],
+                // كل إجراءات التقرير جوه ⋮ على الديسكتوب كمان.
                 actions: <Widget>[
-                  DesktopBarButton(
-                    icon: Icons.refresh,
-                    label: 'تحديث',
-                    shortcut: 'F5',
-                    onPressed: () => onRefresh(),
-                  ),
-                  const SizedBox(width: 6),
-                  DesktopBarButton(
-                    icon: Icons.receipt_long_outlined,
-                    label: 'إيصال',
-                    onPressed: bundle == null
-                        ? null
-                        : () => printReportToReceipt(
+                  PageActionsMenu(
+                    onDark: false,
+                    actions: <PageAction>[
+                      PageAction(
+                        icon: Icons.refresh,
+                        label: 'تحديث · F5',
+                        onSelected: () => onRefresh(),
+                      ),
+                      PageAction(
+                        icon: Icons.ios_share,
+                        label: 'طباعة / مشاركة · F7',
+                        isEnabled: bundle != null,
+                        onSelected: () => printReportDocument(
                               context,
                               ref,
-                              CashReportDocument.build(bundle),
+                              bundle == null
+                                  ? null
+                                  : CashReportDocument.build(bundle),
                             ),
-                  ),
-                  const SizedBox(width: 6),
-                  DesktopBarButton(
-                    icon: Icons.ios_share,
-                    label: 'طباعة',
-                    shortcut: 'F7',
-                    onPressed: bundle == null
-                        ? null
-                        : () => printReportDocument(
+                      ),
+                      PageAction(
+                        icon: Icons.receipt_long_outlined,
+                        label: 'طباعة على الإيصال · F8',
+                        isEnabled: bundle != null,
+                        onSelected: () => printReportToReceipt(
                               context,
                               ref,
-                              CashReportDocument.build(bundle),
+                              bundle == null
+                                  ? null
+                                  : CashReportDocument.build(bundle),
                             ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -924,7 +934,11 @@ class _DesktopCashReports extends ConsumerWidget {
                 ),
               ),
               const DesktopShortcutBar(
-                hints: <(String, String)>[('F5', 'تحديث')],
+                hints: <(String, String)>[
+                  ('F5', 'تحديث'),
+                  ('F7', 'طباعة'),
+                  ('F8', 'إيصال'),
+                ],
               ),
             ],
           ),

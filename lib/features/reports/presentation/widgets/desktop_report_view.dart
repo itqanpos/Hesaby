@@ -8,6 +8,7 @@ import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../domain/entities/report_document.dart';
 import '../../domain/entities/report_period.dart';
+import '../../../../shared/layouts/page_action.dart';
 import 'report_print_action.dart';
 
 /// The Windows/desktop face of a report.
@@ -154,6 +155,19 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
         const SingleActivator(LogicalKeyboardKey.f3): _focusSearch,
         if (widget.onRefresh != null)
           const SingleActivator(LogicalKeyboardKey.f5): widget.onRefresh!,
+        // F7 كان مكتوب كتلميح على زرار «طباعة» من غير أي ربط فعلي على
+        // صفحات التقارير (كان مربوط في تقارير الخزنة بس). بقى مربوط هنا
+        // بمعناه المكتوب: طباعة / مشاركة. F8 = طباعة على الإيصال.
+        const SingleActivator(LogicalKeyboardKey.f7): () {
+          if (doc != null) {
+            printReportDocument(context, ref, doc);
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.f8): () {
+          if (doc != null) {
+            printReportToReceipt(context, ref, doc);
+          }
+        },
         const SingleActivator(LogicalKeyboardKey.escape): () {
           _search.clear();
           _setQuery('');
@@ -192,34 +206,35 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
                 hint: 'بحث في الجدول…',
                 onChanged: _setQuery,
               ),
+              // كل إجراءات التقرير جوه ⋮ — على الديسكتوب كمان. الاختصارات
+              // مكتوبة جوه بند القائمة نفسه، ومربوطة فوق في CallbackShortcuts.
               actions: <Widget>[
                 for (final Widget action in widget.extraActions) ...<Widget>[
                   action,
                   const SizedBox(width: 6),
                 ],
-                if (widget.onRefresh != null)
-                  DesktopBarButton(
-                    icon: Icons.refresh,
-                    label: 'تحديث',
-                    shortcut: 'F5',
-                    onPressed: widget.onRefresh,
-                  ),
-                const SizedBox(width: 6),
-                DesktopBarButton(
-                  icon: Icons.receipt_long_outlined,
-                  label: 'إيصال',
-                  onPressed: doc == null
-                      ? null
-                      : () => printReportToReceipt(context, ref, doc),
-                ),
-                const SizedBox(width: 6),
-                DesktopBarButton(
-                  icon: Icons.ios_share,
-                  label: 'طباعة',
-                  shortcut: 'F7',
-                  onPressed: doc == null
-                      ? null
-                      : () => printReportDocument(context, ref, doc),
+                PageActionsMenu(
+                  onDark: false,
+                  actions: <PageAction>[
+                    if (widget.onRefresh != null)
+                      PageAction(
+                        icon: Icons.refresh,
+                        label: 'تحديث · F5',
+                        onSelected: widget.onRefresh!,
+                      ),
+                    PageAction(
+                      icon: Icons.ios_share,
+                      label: 'طباعة / مشاركة · F7',
+                      isEnabled: doc != null,
+                      onSelected: () => printReportDocument(context, ref, doc),
+                    ),
+                    PageAction(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'طباعة على الإيصال · F8',
+                      isEnabled: doc != null,
+                      onSelected: () => printReportToReceipt(context, ref, doc),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -248,6 +263,7 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
                 ('F2', 'بحث'),
                 if (widget.onRefresh != null) ('F5', 'تحديث'),
                 ('F7', 'طباعة'),
+                ('F8', 'إيصال'),
                 ('Esc', 'مسح البحث'),
                 ...widget.hints,
               ],
