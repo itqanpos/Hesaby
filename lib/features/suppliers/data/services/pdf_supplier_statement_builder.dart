@@ -344,9 +344,12 @@ abstract final class PdfSupplierStatementBuilder {
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: <pw.Widget>[
           _summaryRowA4('عدد الحركات', statement.entryCount.toString(), style),
-          _summaryRowA4('إجمالي المشتريات',
+          _summaryRowA4('إجمالي المدين',
               PdfSharedFormat.money(statement.totalDebit), style),
-          _summaryRowA4('إجمالي الدفعات',
+          // الجانب الدائن مش دفعات بس: بيتضمن مرتجعات الشراء كمان، فالتسمية
+          // بقت زي الشاشة (مدين/دائن) بدل «دفعات» اللي كانت بتسمّي المرتجع
+          // دفعة للمورد.
+          _summaryRowA4('إجمالي الدائن',
               PdfSharedFormat.money(statement.totalCredit), style),
           pw.Divider(height: 8, thickness: 0.4),
           _summaryRowA4(
@@ -434,9 +437,9 @@ abstract final class PdfSupplierStatementBuilder {
         pw.Divider(thickness: 0.5),
         _thermRow('رصيد افتتاحي',
             PdfSharedFormat.money(statement.openingBalance), style),
-        _thermRow('إجمالي مشتريات',
+        _thermRow('إجمالي المدين',
             PdfSharedFormat.money(statement.totalDebit), style),
-        _thermRow('إجمالي دفعات',
+        _thermRow('إجمالي الدائن',
             PdfSharedFormat.money(statement.totalCredit), style),
         _thermRow('عدد الحركات', statement.entryCount.toString(), style),
         pw.Divider(thickness: 0.5),
@@ -494,9 +497,17 @@ abstract final class PdfSupplierStatementBuilder {
       bool bold = false,
       bool left = false,
       bool ltr = false,
+      bool endBorder = false,
     }) =>
-        pw.Padding(
-          padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+        pw.Container(
+          decoration: endBorder
+              ? const pw.BoxDecoration(
+                  border: pw.Border(
+                    right: pw.BorderSide(color: PdfColors.grey500, width: 0.4),
+                  ),
+                )
+              : null,
+          padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 3),
           child: pw.Text(
             PdfSharedFormat.norm(text),
             textAlign: left ? pw.TextAlign.left : pw.TextAlign.right,
@@ -523,8 +534,8 @@ abstract final class PdfSupplierStatementBuilder {
             ),
           ),
           children: <pw.Widget>[
-            cell('التاريخ', bold: true),
-            cell('الحركة', bold: true),
+            cell('التاريخ', bold: true, endBorder: true),
+            cell('الحركة', bold: true, endBorder: true),
             cell('المبلغ', bold: true, left: true),
           ],
         ),
@@ -565,8 +576,14 @@ abstract final class PdfSupplierStatementBuilder {
   }
 
   /// dd/MM — السنة في هيدر الكشف، والسنة كاملة في عمود ضيق بتتكسر سطرين.
-  static String _thermalDate(DateTime at) =>
-      '${at.day.toString().padLeft(2, '0')}/${at.month.toString().padLeft(2, '0')}';
+  ///
+  /// `toLocal()` مش تفصيلة: تواريخ الحركات بتيجي من القاعدة بـUTC، وبدونها
+  /// كانت بتتطبع بيوم ورا الشاشة (21/11 على الشاشة و20/11 على الورق).
+  static String _thermalDate(DateTime at) {
+    final DateTime local = at.toLocal();
+    return '${local.day.toString().padLeft(2, '0')}/'
+        '${local.month.toString().padLeft(2, '0')}';
+  }
 
   static String _thermalSignedAmount(SupplierStatementEntry entry) {
     if (entry.debit > 0) {
@@ -602,6 +619,8 @@ abstract final class PdfSupplierStatementBuilder {
               style:
                   pw.TextStyle(fontSize: PdfSharedStyle.size(style, 9))),
           pw.Text(PdfSharedFormat.norm(value),
+              // من غير فرض LTR: الفاتورة المطبوعة (اللي محمد وافق عليها)
+              // بتطلع «م.ج 19,060.00»، والكشف لازم يطابقها بالحرف.
               style: pw.TextStyle(
                 fontSize: PdfSharedStyle.size(style, 9),
                 fontWeight:

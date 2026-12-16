@@ -75,6 +75,9 @@ CustomerStatement _customerStatement() => CustomerStatement.build(
             'INV-2026-0007', 'فاتورة بيع'),
         _e('e9', StatementEntryType.payment, DateTime(2026, 12, 7, 20, 51, 3),
             0, 30, 'INV-2026-0007', 'دفعة — نقدي'),
+        // نفس شكل المرجع الحقيقي اللي كان بيتقص («نق» بدل «نقدي»).
+        _e('e10', StatementEntryType.payment, DateTime(2026, 12, 7, 20, 52),
+            0, 24, 'INV-2026-0006 · نقدي', 'دفعة — سداد فاتورة'),
       ],
       openingBalance: 0,
       fromDate: DateTime(2026, 12, 1),
@@ -114,7 +117,9 @@ SupplierStatement _supplierStatement() => SupplierStatement.build(
         SupplierStatementEntry(
           id: 'p3',
           type: SupplierStatementEntryType.purchaseReturn,
-          date: DateTime(2026, 12, 7, 14, 20),
+          // UTC صريح: 22:00 UTC = 00:00 بتوقيت القاهرة يوم 8/12.
+          // لو المستند طبع 07/12 يبقى التاريخ بيتطبع بـUTC.
+          date: DateTime.utc(2026, 12, 7, 22, 0),
           debit: 0,
           credit: 20,
           reference: 'PRET-2026-0002',
