@@ -6,11 +6,9 @@ import '../../app/theme/app_colors.dart';
 import 'page_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/cash/presentation/providers/cash_providers.dart';
 import '../../features/companies/presentation/providers/company_context_provider.dart';
 import '../../features/companies/presentation/providers/company_context_state.dart';
-import '../../features/companies/presentation/providers/members_providers.dart';
 import '../../features/notifications/presentation/widgets/notifications_bell.dart';
 import 'nav_glyph.dart';
 
@@ -140,7 +138,6 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       actions: <Widget>[
         ...actions,
         if (pageActions.isNotEmpty) PageActionsMenu(actions: pageActions),
-        const _BarAvatar(),
         const SizedBox(width: AppColors.spacePagePadding),
       ],
       bottom: bottom,
@@ -257,64 +254,3 @@ class _DrawerMenuButton extends StatelessWidget {
 ///
 /// الحرف بيتطبّع (الهمزات والتشكيل بتتشال) عشان «أحمد» ما يطلعش شكل «i» على
 /// 12px — بيبقى «ا». لو مفيش اسم، أول حرف من الإيميل؛ ولو مفيش، أيقونة شخص.
-class _BarAvatar extends ConsumerWidget {
-  const _BarAvatar();
-
-  static const List<String> _diacritics = <String>[
-    '\u064B', '\u064C', '\u064D', '\u064E', '\u064F', '\u0650', '\u0651',
-    '\u0652', '\u0653', '\u0654', '\u0655', '\u0670', '\u0640',
-  ];
-
-  /// أول حرف مقروء من [source]: بيشيل التشكيل والتطويل، وبيوحّد الألف والياء.
-  static String? initialOf(String source) {
-    String cleaned = source.trim();
-    for (final String mark in _diacritics) {
-      cleaned = cleaned.replaceAll(mark, '');
-    }
-    cleaned = cleaned
-        .replaceAll('أ', 'ا')
-        .replaceAll('إ', 'ا')
-        .replaceAll('آ', 'ا')
-        .replaceAll('ٱ', 'ا')
-        .replaceAll('ى', 'ي')
-        .replaceAll('ة', 'ه');
-    if (cleaned.isEmpty) return null;
-    return cleaned.characters.first.toUpperCase();
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final String? name = ref.watch(currentMemberProvider).valueOrNull?.displayName;
-    final String? email = ref.watch(authProvider).session?.email;
-
-    final String? initial =
-        initialOf(name ?? '') ?? initialOf(email ?? '') ?? initialOf(email ?? '');
-
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 4),
-      child: Center(
-        child: Container(
-          width: AppColors.sizeAvatar,
-          height: AppColors.sizeAvatar,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.16),
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: initial == null
-                ? const Icon(Icons.person_outline, size: 19, color: Colors.white)
-                : Text(
-                    initial,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      height: 1.0,
-                    ),
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}

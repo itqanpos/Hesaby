@@ -42,7 +42,6 @@ class PageAction {
   /// بديل لنص الـtooltip لو الشاشة عايزة توضيح أطول.
   final String? tooltip;
 
-  String get _tooltip => tooltip ?? label;
 }
 
 /// زرار «إجراءات» الموحّد.
@@ -90,9 +89,9 @@ class PageActionsMenu extends StatelessWidget {
           const SizedBox(width: 6),
         ],
         if (menuActions.isNotEmpty)
-          menuActions.length == 1
-              ? _HeaderIconButton(action: menuActions.first)
-              : _ActionsMenuButton(actions: menuActions),
+          // إجراء واحد برضه جوه القائمة: مفيش زرار إجراء ظاهر في الهيدر
+          // غير زر ⋮.
+          _ActionsMenuButton(actions: menuActions),
       ],
     );
   }
@@ -133,32 +132,6 @@ class _PrimaryActionButton extends StatelessWidget {
 }
 
 /// زرار أيقونة واحد لما الصفحة عندها إجراء واحد بس غير أساسي.
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({required this.action});
-
-  final PageAction action;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: PageActionsMenu.buttonHeight,
-      width: PageActionsMenu.buttonHeight,
-      child: IconButton(
-        icon: Icon(action.icon, size: PageActionsMenu.iconSize),
-        tooltip: action._tooltip,
-        color: Colors.white,
-        style: IconButton.styleFrom(
-          backgroundColor: Colors.white.withValues(alpha: 0.13),
-          shape: RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(PageActionsMenu.buttonRadius),
-          ),
-        ),
-        onPressed: action.isEnabled ? action.onSelected : null,
-      ),
-    );
-  }
-}
 
 /// زرار «إجراءات» — ⋮ + نص، بيفتح كارت المنيو العايم.
 class _ActionsMenuButton extends StatelessWidget {
