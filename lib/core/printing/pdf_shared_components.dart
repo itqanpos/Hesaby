@@ -148,7 +148,7 @@ abstract final class PdfSharedFormat {
           out.writeCharCode(c);
       }
     }
-    return _keepSpaceBeforeDigits(_fixIsolatedYaa(out.toString()));
+    return _keepSpaceAfterArabic(_fixIsolatedYaa(out.toString()));
   }
 
   /// الياء المنفصلة بتختفي من المطبوع.
@@ -215,15 +215,22 @@ abstract final class PdfSharedFormat {
     return !_nonJoiningLetters.contains(c);
   }
 
-  /// مسافة واحدة بين نص عربي ورقم لاتيني بتتبلع في الـPDF.
+  /// المسافة اللي بعد أي حرف عربي بتتبلع في الـPDF.
   ///
-  /// الـshaper بيشيل المسافة اللي في آخر المقطع العربي قبل ما يبدأ مقطع
-  /// الأرقام، فـ«أرز مصري 1 كيلو» كانت بتطلع «أرز مصرى1 كيلو». الحل:
-  /// المسافة دي بتتحوّل لـNBSP + مسافة عادية، والاتنين بيتطبعوا. اتأكدت
-  /// بالعين على 400dpi مقابل 6 صيغ مختلفة.
-  static String _keepSpaceBeforeDigits(String input) {
-    return input.replaceAllMapped(
-      RegExp(r'([\u0600-\u06FF])\s(?=\d)'),
+  /// الـshaper بيشيل المسافة اللي في آخر المقطع العربي، فاللي بيطلع على الورق
+  /// «سكرأبيض» بدل «سكر أبيض» — وده بيبان في كل فاتورة وكشف، مش في مستند
+  /// واحد. الحل: المسافة بتتحوّل لـNBSP + مسافة عادية، والاتنين بيتطبعوا.
+  ///
+  /// اتأكدت بالعين على 300dpi مقابل أربع صيغ: المسافة العادية، NBSP لوحده،
+  /// thin space، وNBSP + مسافة. التلاتة الأولانيين بيسيبوا الكلمة ملزوقة،
+  /// والرابعة بس هي اللي بتطلع مسافة.
+  ///
+  /// الدالة idempotent: بترجّع أي NBSP لمسافة عادية الأول، فلو النص عدّى
+  /// عليها مرتين الحجم مايكبرش.
+  static String _keepSpaceAfterArabic(String input) {
+    final String cleaned = input.replaceAll('\u00A0 ', ' ');
+    return cleaned.replaceAllMapped(
+      RegExp(r'([\u0600-\u06FF]) (?=\S)'),
       (Match m) => '${m[1]}\u00A0 ',
     );
   }
