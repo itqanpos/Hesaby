@@ -228,6 +228,15 @@ abstract class AppLocalizations {
   String get newBalance;
   String get newBalanceInHisFavour;
   String get newCustomerBalance;
+
+  /// رصيد العميل دلوقتي، مش ناتج من الفاتورة اللي على الشاشة.
+  String get customerCurrentBalance;
+
+  /// تحت رصيد العميل: الرقم شامل كل فواتيره.
+  String get includesAllInvoices;
+
+  /// المتبقي على الفاتورة نفسها (إجمالي − مدفوع − مرتجعات).
+  String get remainingOnInvoice;
   String get newInvoice;
   String noBalanceDueFor(Object p1);
   String get noBranch;

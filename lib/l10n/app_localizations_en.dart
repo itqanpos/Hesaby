@@ -360,6 +360,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get newCustomerBalance => 'New customer balance';
   @override
+  String get customerCurrentBalance => 'Current customer balance';
+  @override
+  String get includesAllInvoices => 'Across all their invoices, not just this one';
+  @override
+  String get remainingOnInvoice => 'Remaining on this invoice';
+  @override
   String get newInvoice => 'New invoice';
   @override
   String noBalanceDueFor(Object p1) => 'No balance due for $p1';
