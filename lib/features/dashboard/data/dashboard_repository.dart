@@ -12,6 +12,29 @@ import '../domain/entities/dashboard_models.dart';
 /// كل استعلام مقيّد بالشركة (وبالفرع والكاشير لو الفلتر شغّال) وبالنافذة
 /// الزمنية، فالأرقام على الشاشة بتيجي من الداتا نفسها مش من حساب محلي على
 /// قايمة محمّلة جزئياً.
+/// الداتا الخام اللي بتيجي من الشبكة، قبل أي تجميع.
+class DashboardRawData {
+  const DashboardRawData({
+    required this.current,
+    required this.previous,
+    required this.trend,
+    required this.previousTrend,
+    required this.totals,
+    required this.payments,
+    required this.items,
+    required this.drawer,
+  });
+
+  final List<Map<String, dynamic>> current;
+  final List<Map<String, dynamic>> previous;
+  final List<Map<String, dynamic>> trend;
+  final List<Map<String, dynamic>> previousTrend;
+  final Map<String, dynamic>? totals;
+  final List<Map<String, dynamic>> payments;
+  final List<Map<String, dynamic>> items;
+  final DrawerSummary? drawer;
+}
+
 class DashboardRepository {
   DashboardRepository({required SupabaseClient? client, required CashRepository cash})
       : _client = client,
@@ -30,7 +53,13 @@ class DashboardRepository {
     return client;
   }
 
-  Future<DashboardSnapshot> load({
+  /// كل طلبات الشبكة بتاعة الداشبورد، مرة واحدة.
+  ///
+  /// مفصولة عن [compose] عشان الشاشة ما تعيدش السحب لما مزوّد أسماء أو أرقام
+  /// جانبية يخلص تحميله. قبل كده `load()` كانت بتتنفذ **سبع مرات** في أول
+  /// رسم (واحد لكل مزوّد بيتغيّر من «بيحمّل» لـ«داتا»)، وكل مرة بتضرب
+  /// ٤ طلبات على `sales` + `dashboard_totals` + `sale_payments` + `sale_items`.
+  Future<DashboardRawData> loadSales({
     required String companyId,
     required DashboardPeriod period,
     String? branchId,
@@ -38,13 +67,6 @@ class DashboardRepository {
     String? cashierName,
     String? currentUserId,
     String? currentUserName,
-    required Map<String, String> productNames,
-    required Map<String, String> customerNames,
-    required double receivables,
-    required int receivablesCustomers,
-    required int lowStockCount,
-    required int outOfStockCount,
-    required List<LowStockRow> lowStock,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -103,6 +125,53 @@ class DashboardRepository {
           )
         : null;
 
+    final List<String> saleIds = current
+        .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
+        .map((Map<String, dynamic> row) => '${row['id']}')
+        .toList(growable: false);
+    final List<Map<String, dynamic>> payments =
+        await _paymentsFor(client, saleIds);
+    final List<Map<String, dynamic>> items = await _itemsFor(client, saleIds);
+
+    final DrawerSummary? drawer = await _drawer(
+      companyId: companyId,
+      cashierUserId: cashierUserId ?? currentUserId,
+      cashierName: cashierName ?? currentUserName ?? 'الكاشير',
+    );
+
+    return DashboardRawData(
+      current: current,
+      previous: previous,
+      trend: trend,
+      previousTrend: previousTrend,
+      totals: totals,
+      payments: payments,
+      items: items,
+      drawer: drawer,
+    );
+  }
+
+  /// تجميع اللقطة من الداتا الخام + الأسماء والأرقام الجانبية.
+  ///
+  /// **مفيش شبكة هنا.** نفس كود التجميع اللي كان جوه `load()`، منقول بالحرف.
+  DashboardSnapshot compose({
+    required DashboardRawData raw,
+    required DashboardPeriod period,
+    required Map<String, String> productNames,
+    required Map<String, String> customerNames,
+    required double receivables,
+    required int receivablesCustomers,
+    required int lowStockCount,
+    required int outOfStockCount,
+    required List<LowStockRow> lowStock,
+  }) {
+    final List<Map<String, dynamic>> current = raw.current;
+    final List<Map<String, dynamic>> previous = raw.previous;
+    final List<Map<String, dynamic>> trend = raw.trend;
+    final List<Map<String, dynamic>> previousTrend = raw.previousTrend;
+    final Map<String, dynamic>? totals = raw.totals;
+    DrawerSummary? drawer = raw.drawer;
+
     final List<Map<String, dynamic>> confirmed = current
         .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
         .toList(growable: false);
@@ -110,11 +179,7 @@ class DashboardRepository {
         .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
         .toList(growable: false);
 
-    final List<String> saleIds = confirmed
-        .map((Map<String, dynamic> row) => '${row['id']}')
-        .toList(growable: false);
-
-    final List<Map<String, dynamic>> payments = await _paymentsFor(client, saleIds);
+    final List<Map<String, dynamic>> payments = raw.payments;
     final Map<String, String> methodBySale = <String, String>{};
     for (final Map<String, dynamic> row in payments) {
       final String saleId = '${row['sale_id']}';
@@ -128,7 +193,7 @@ class DashboardRepository {
       paymentsByMethod[key] = (paymentsByMethod[key] ?? 0) + _asDouble(row['amount']);
     }
 
-    final List<Map<String, dynamic>> items = await _itemsFor(client, saleIds);
+    final List<Map<String, dynamic>> items = raw.items;
     final Map<String, double> revenueByProduct = <String, double>{};
     final Map<String, double> qtyByProduct = <String, double>{};
     for (final Map<String, dynamic> row in items) {
@@ -171,11 +236,6 @@ class DashboardRepository {
     final List<DailySalesPoint> daily = _dailySeries(trend, days: 7);
     final List<int> dailyInvoiceCounts = _dailyCounts(trend, days: 7);
 
-    DrawerSummary? drawer = await _drawer(
-      companyId: companyId,
-      cashierUserId: cashierUserId ?? currentUserId,
-      cashierName: cashierName ?? currentUserName ?? 'الكاشير',
-    );
 
     // فواتير الوردية ومتوسطها: من نفس صفوف الفترة المحمّلة، مفلترة على وقت
     // فتح الوردية والكاشير صاحبها — بدون استعلام إضافي.
@@ -260,6 +320,7 @@ class DashboardRepository {
       dailyInvoiceCounts: serverDailyCounts ?? dailyInvoiceCounts,
     );
   }
+
 
   // ---------------------------------------------------------------------------
   // Server-side totals

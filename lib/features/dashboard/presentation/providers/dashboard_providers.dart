@@ -97,16 +97,60 @@ final Provider<DashboardRepository> dashboardRepositoryProvider =
   );
 });
 
-/// كل أرقام الشاشة في لقطة واحدة.
-final FutureProvider<DashboardSnapshot> dashboardDataProvider =
-    FutureProvider<DashboardSnapshot>((ref) async {
+/// شبكة الداشبورد وحدها: بتتابع الشركة والفلتر بس.
+///
+/// المزوّدات الجانبية (منتجات/عملاء/مخزون/مستحقات/أعضاء) بتُقرأ مرة واحدة وقت
+/// السحب بـ`read` مش `watch`. قبل كده كانت `watch` على **ستة** مزوّدات، وكل
+/// واحد فيهم بيعدي من «بيحمّل» لـ«داتا» فبيعيد تشغيل السحب — ٧ تنفيذات في
+/// أول رسم، وكل تنفيذ ٧ طلبات (٤ على `sales` + `dashboard_totals` +
+/// `sale_payments` + `sale_items`) = ٢٨ طلب على `sales` لوحدها.
+final FutureProvider<DashboardRawData?> dashboardSalesProvider =
+    FutureProvider<DashboardRawData?>((ref) async {
   final String? companyId = ref.watch(
     companyContextProvider.select(
       (CompanyContextState s) => s.currentCompany?.id,
     ),
   );
   final DashboardFilter filter = ref.watch(dashboardFilterProvider);
-  if (companyId == null) {
+  if (companyId == null) return null;
+
+  // العضو الحالي **مدخل** للسحب (منه بيتبني كارت الدرج)، فبنستناه بدل ما
+  // نقراه لحظة السحب: لو قاريناه قبل ما يوصل، كارت الدرج بيغيب للكاشير.
+  // الاستناه بيخلي السحب يتنفذ مرة واحدة بعد ما يوصل، مش مرة لكل مزوّد.
+  final CompanyMember? currentMember = await ref
+      .watch(currentMemberProvider.future)
+      .catchError((Object _) => null);
+  final List<CompanyMember> members =
+      ref.read(membersProvider).valueOrNull ?? const <CompanyMember>[];
+  String? cashierName;
+  for (final CompanyMember member in members) {
+    if (member.userId == filter.cashierUserId) {
+      cashierName = member.displayName ?? member.email;
+      break;
+    }
+  }
+
+  return ref.read(dashboardRepositoryProvider).loadSales(
+        companyId: companyId,
+        period: filter.period,
+        branchId: filter.branchId,
+        cashierUserId: filter.cashierUserId,
+        cashierName: cashierName,
+        currentUserId: currentMember?.userId,
+        currentUserName: currentMember?.displayName,
+      );
+});
+
+/// كل أرقام الشاشة في لقطة واحدة.
+///
+/// **مفيش شبكة هنا:** بياخد الداتا الخام من [dashboardSalesProvider] ويجمّعها
+/// مع الأسماء والأرقام الجانبية. لو مزوّد أسماء خلص تحميله بعد السحب، الشاشة
+/// بتعيد التجميع بس — مش السحب.
+final FutureProvider<DashboardSnapshot> dashboardDataProvider =
+    FutureProvider<DashboardSnapshot>((ref) async {
+  final DashboardFilter filter = ref.watch(dashboardFilterProvider);
+  final DashboardRawData? raw = await ref.watch(dashboardSalesProvider.future);
+  if (raw == null) {
     return DashboardSnapshot.empty(filter.period);
   }
 
@@ -118,36 +162,16 @@ final FutureProvider<DashboardSnapshot> dashboardDataProvider =
       ref.watch(lowStockProvider).valueOrNull ?? const <LowStockItem>[];
   final ReceivablesReport receivables =
       ref.watch(receivablesProvider).valueOrNull ?? ReceivablesReport.empty();
-  final List<CompanyMember> members =
-      ref.watch(membersProvider).valueOrNull ?? const <CompanyMember>[];
-  final CompanyMember? currentMember =
-      ref.watch(currentMemberProvider).valueOrNull;
 
-  final Map<String, String> productNames = <String, String>{
-    for (final Product p in products) p.id: p.name,
-  };
-  final Map<String, String> customerNames = <String, String>{
-    for (final Customer c in customers) c.id: c.name,
-  };
-
-  String? cashierName;
-  for (final CompanyMember member in members) {
-    if (member.userId == filter.cashierUserId) {
-      cashierName = member.displayName ?? member.email;
-      break;
-    }
-  }
-
-  return ref.read(dashboardRepositoryProvider).load(
-        companyId: companyId,
+  return ref.read(dashboardRepositoryProvider).compose(
+        raw: raw,
         period: filter.period,
-        branchId: filter.branchId,
-        cashierUserId: filter.cashierUserId,
-        cashierName: cashierName,
-        currentUserId: currentMember?.userId,
-        currentUserName: currentMember?.displayName,
-        productNames: productNames,
-        customerNames: customerNames,
+        productNames: <String, String>{
+          for (final Product p in products) p.id: p.name,
+        },
+        customerNames: <String, String>{
+          for (final Customer c in customers) c.id: c.name,
+        },
         receivables: receivables.totalBalance,
         receivablesCustomers: receivables.customerCount,
         lowStockCount: lowStock.length,
