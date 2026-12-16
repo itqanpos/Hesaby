@@ -179,10 +179,6 @@ class DashboardRepository {
         .where((Map<String, dynamic> row) => row['status'] == 'confirmed')
         .toList(growable: false);
 
-    final List<String> saleIds = confirmed
-        .map((Map<String, dynamic> row) => '${row['id']}')
-        .toList(growable: false);
-
     final List<Map<String, dynamic>> payments = raw.payments;
     final Map<String, String> methodBySale = <String, String>{};
     for (final Map<String, dynamic> row in payments) {
