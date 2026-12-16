@@ -132,6 +132,9 @@ void main() {
         PurchaseFailureType.unitNotFound,
         PurchaseFailureType.insufficientStock,
         PurchaseFailureType.shiftRequired,
+        // وردية مفتوحة من يوم سابق: رفض مختلف عن «مفيش وردية خالص»، لأن
+        // العلاج مختلف (اقفل القديمة) والرسالة لازم تقول كده.
+        PurchaseFailureType.shiftPreviousDayOpen,
         PurchaseFailureType.paidAmountLocked,
         PurchaseFailureType.paidAmountMismatch,
         // مرتجع الشراء: أسباب رفض الـRPC الستة.
