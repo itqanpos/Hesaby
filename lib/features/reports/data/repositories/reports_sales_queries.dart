@@ -53,6 +53,9 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
           case 'confirmed':
             confirmedCount++;
             final double total = reportAsDouble(row['total']);
+            // «المدفوع» هنا = المتخصص للفواتير (`paid_amount`)، مش إجمالي
+            // المحصل. تحصيل الأرصدة القديمة بيتسجل في `customer_payments`
+            // ومش مبيعات، فمش داخل في الرقم ده. ده تعريف مقصود مش باج.
             final double paid = reportAsDouble(row['paid_amount']);
             totalSales += total;
             totalPaid += paid;
@@ -239,6 +242,9 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
             row['created_by'] is String ? row['created_by'] as String : null;
         final String key = createdBy ?? '__unknown__';
         final double total = reportAsDouble(row['total']);
+        // «المدفوع» هنا = المتخصص للفواتير (`paid_amount`)، مش إجمالي
+        // المحصل. تحصيل الأرصدة القديمة بيتسجل في `customer_payments`
+        // ومش مبيعات، فمش داخل في الرقم ده. ده تعريف مقصود مش باج.
         final double paid = reportAsDouble(row['paid_amount']);
         byCashier.putIfAbsent(key, () => CashierAgg()).add(total, paid);
       }

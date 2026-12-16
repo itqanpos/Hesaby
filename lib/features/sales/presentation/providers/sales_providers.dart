@@ -254,6 +254,22 @@ final AsyncNotifierProvider<CustomersNotifier, List<Customer>>
     AsyncNotifierProvider<CustomersNotifier, List<Customer>>(
         CustomersNotifier.new);
 
+/// عميل واحد بالـid.
+///
+/// شاشة تفاصيل الفاتورة كانت بتدور على العميل في [customersProvider]، والقايمة
+/// دي صفحة مش كل العملاء؛ فلو العميل برّه الصفحة، الشاشة ما كانتش تلاقيه
+/// وترجع تحسب رصيده بالطرح من `paid_amount`. ده اللي كان بيطلّع «312» لعميل
+/// رصيده صفر.
+final customerByIdProvider =
+    FutureProvider.autoDispose.family<Customer?, String>((ref, String id) async {
+  if (id.isEmpty) return null;
+  try {
+    return await ref.watch(customerRepositoryProvider).getCustomer(id);
+  } on Object {
+    return null;
+  }
+});
+
 class CustomerPaymentsNotifier
     extends FamilyAsyncNotifier<List<CustomerPayment>, String> {
   @override

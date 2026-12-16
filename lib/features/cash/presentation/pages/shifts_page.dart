@@ -16,7 +16,6 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../domain/entities/cash_entities.dart';
-import '../../domain/shift_totals.dart';
 import '../providers/cash_providers.dart';
 import '../widgets/close_shift_dialog.dart';
 import 'shift_display_labels.dart';
@@ -177,16 +176,16 @@ class _ShiftTile extends ConsumerWidget {
     // وبيتحدّث مع أي حركة أو ريفريش. قبل كده كان بيرجع للافتتاحي، فالكاشير
     // يدخّل المعدود على رقم غلط والفرق يطلع وهمي وقت الإقفال.
     // وردية مقفولة: الرقم المخزّن وقت الإقفال هو الحقيقة اللي اتطبع واتعتمد.
-    double? expected = shift.expectedClosingBalance;
-    if (shift.isOpen) {
-      final List<CashTransaction>? live =
-          ref.watch(shiftTransactionsProvider(shift.id)).valueOrNull;
-      // الحركات لسه بتتحمّل أو فشلت: مفيش رقم. الافتتاحي **مش** «متوقع»،
-      // وده اللي كان بيخلي الكاشير يعدّ على 500 والفرق يطلع وهمي.
-      expected = live == null
-          ? null
-          : computeShiftTotals(live).expectedFrom(shift.openingBalance);
-    }
+    // مصدر واحد للمتوقع: نفس المزوّد اللي الجدول والديالوج بيستخدموه.
+    // الحركات لسه بتتحمّل أو فشلت: مفيش رقم. الافتتاحي **مش** «متوقع».
+    final double? expected = shift.isOpen
+        ? ref
+            .watch(shiftExpectedProvider((
+              shiftId: shift.id,
+              openingBalance: shift.openingBalance,
+            )))
+            .valueOrNull
+        : shift.expectedClosingBalance;
     final double? counted = shift.countedCash ?? shift.actualClosingBalance;
     final double? variance = shift.variance ??
         (counted == null || expected == null ? null : counted - expected);
@@ -327,16 +326,21 @@ class _DesktopShifts extends ConsumerWidget {
     final ColorScheme scheme = theme.colorScheme;
     final DateTime now = DateTime.now();
 
+    // المتوقع لكل وردية من حركاتها، من نفس المزوّد اللي الديالوج وكارت الخزنة
+    // بيستخدموه. الوردية المفتوحة اللي حركاتها لسه ما وصلتش = `null`، ومش
+    // بتتعد في الإجمالي بدل ما تتحسب بالافتتاحي.
     double expectedTotal = 0;
     double countedTotal = 0;
     double varianceTotal = 0;
     int openCount = 0;
+    final Map<String, double?> expectedById = <String, double?>{};
     for (final Shift shift in shifts) {
-      final double expected = shift.expectedClosingBalance ?? shift.float;
+      final double? expected = _expected(ref, shift);
+      expectedById[shift.id] = expected;
       final double? counted = shift.countedCash ?? shift.actualClosingBalance;
-      final double? variance =
-          shift.variance ?? (counted == null ? null : counted - expected);
-      expectedTotal += expected;
+      final double? variance = shift.variance ??
+          (counted == null || expected == null ? null : counted - expected);
+      if (expected != null) expectedTotal += expected;
       if (counted != null) countedTotal += counted;
       if (variance != null) varianceTotal += variance;
       if (shift.isOpen) openCount++;
@@ -460,7 +464,8 @@ class _DesktopShifts extends ConsumerWidget {
                             DesktopTableColumn(label: 'الحالة', flex: 2),
                           ],
                           rows: <List<String>>[
-                            for (final Shift shift in shifts) _row(shift),
+                            for (final Shift shift in shifts)
+                              _row(shift, expectedById[shift.id]),
                           ],
                           rowHeight: 30,
                           emptyMessage: 'لا توجد ورديات اليوم.',
@@ -493,11 +498,21 @@ class _DesktopShifts extends ConsumerWidget {
     );
   }
 
-  List<String> _row(Shift shift) {
-    final double expected = shift.expectedClosingBalance ?? shift.float;
+  /// المتوقع لوردية: المخزّن لو مقفولة، والحيّ من الحركات لو مفتوحة.
+  double? _expected(WidgetRef ref, Shift shift) {
+    if (!shift.isOpen) return shift.expectedClosingBalance;
+    return ref
+        .watch(shiftExpectedProvider((
+          shiftId: shift.id,
+          openingBalance: shift.openingBalance,
+        )))
+        .valueOrNull;
+  }
+
+  List<String> _row(Shift shift, double? expected) {
     final double? counted = shift.countedCash ?? shift.actualClosingBalance;
-    final double? variance =
-        shift.variance ?? (counted == null ? null : counted - expected);
+    final double? variance = shift.variance ??
+        (counted == null || expected == null ? null : counted - expected);
     final String label = labels[shift.id] ?? 'كاشير/مندوب';
     final bool isMine = mine?.id == shift.id;
     return <String>[
@@ -505,7 +520,7 @@ class _DesktopShifts extends ConsumerWidget {
       AppFormatters.dateTime(shift.openedAt),
       shift.closedAt == null ? '—' : AppFormatters.dateTime(shift.closedAt!),
       AppFormatters.money(shift.float),
-      AppFormatters.money(expected),
+      expected == null ? '—' : AppFormatters.money(expected),
       counted == null ? '—' : AppFormatters.money(counted),
       variance == null ? '—' : AppFormatters.money(variance),
       shift.isOpen ? 'مفتوحة' : 'مقفولة',

@@ -7,7 +7,6 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/money/number_input_formatter.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/cash_entities.dart';
-import '../../domain/shift_totals.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../providers/cash_providers.dart';
 
@@ -84,11 +83,12 @@ class _CloseShiftDialogState extends ConsumerState<_CloseShiftDialog> {
 
     // نفس مصدر التقرير وشاشة الورديات: الافتتاحي + صافي حركات الوردية.
     // مفيش معادلة تانية هنا، ومفيش رقم متوقع مخترع.
-    final liveAsync = ref.watch(shiftTransactionsProvider(widget.shift.id));
-    final List<CashTransaction>? live = liveAsync.valueOrNull;
-    final double? expected = live == null
-        ? widget.shift.expectedClosingBalance
-        : computeShiftTotals(live).expectedFrom(widget.shift.openingBalance);
+    final AsyncValue<double> expectedAsync = ref.watch(shiftExpectedProvider((
+      shiftId: widget.shift.id,
+      openingBalance: widget.shift.openingBalance,
+    )));
+    final double? expected = expectedAsync.valueOrNull ??
+        (widget.shift.isOpen ? null : widget.shift.expectedClosingBalance);
 
     final double? counted = double.tryParse(
       readPastedNumber(_actualController.text).normalized.trim(),
@@ -148,7 +148,7 @@ class _CloseShiftDialogState extends ConsumerState<_CloseShiftDialog> {
           ),
           const SizedBox(height: 12),
           TextFormField(controller: _notesController, enabled: !_isSubmitting, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)', border: OutlineInputBorder())),
-          if (liveAsync.hasError) ...[
+          if (expectedAsync.hasError) ...[
             const SizedBox(height: 12),
             DecoratedBox(
               decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(10)),

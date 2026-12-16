@@ -168,7 +168,12 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     final List<Unit> units = unitsAsync.value ?? const <Unit>[];
     final List<SalePayment> payments = paymentsAsync.value ?? const <SalePayment>[];
 
-    final Customer? customer = _findCustomer(customers, sale.customerId);
+    // القايمة صفحة مش كل العملاء؛ لو العميل مش فيها بنجيبه بالـid، عشان سطر
+    // رصيده ما يرجعش للطرح من `paid_amount`.
+    final Customer? customer = _findCustomer(customers, sale.customerId) ??
+        (sale.customerId == null || sale.customerId!.isEmpty
+            ? null
+            : ref.watch(customerByIdProvider(sale.customerId!)).valueOrNull);
     final String customerName = customer?.name ?? L10n.current.cashCustomer;
 
 

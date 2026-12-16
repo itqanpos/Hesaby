@@ -20,22 +20,29 @@ double paidTotalForSale({
 /// رصيد العميل بعد الفاتورة، زي ما بيتعرض على شاشة تفاصيل الفاتورة.
 ///
 /// الترتيب مقصود:
-/// 1. **snapshot الفاتورة** لو موجود — الرقم اللي اتجمّد وقت التأكيد.
-/// 2. **رصيد العميل الحالي** — نفس الرقم اللي قائمة العملاء وكشف الحساب
-///    بيقروا منه، فالشاشتين ما يتناقضوش.
+/// 1. **رصيد العميل الحالي** — نفس الرقم اللي قائمة العملاء وكشف الحساب
+///    بيقروا منه، فالشاشات ما تتناقضش.
+/// 2. **snapshot الفاتورة** لو العميل مش معروف.
 /// 3. آخر حل: الاشتقاق من `paid_amount`.
 ///
 /// الاشتقاق كان بيشتغل دايمًا، وده اللي كان بيطلّع «الرصيد 312» لعميل رصيده
 /// صفر: `paid_amount` هو المخصص للفاتورة، مش اللي العميل دفعه. الجزء اللي
 /// سدّد رصيدًا قديمًا بيتسجل في `customer_payments` ومش بيظهر في العمود ده.
+///
+/// **ليه الرصيد الحالي قبل الـsnapshot:** الـsnapshot بيتكتب وقت البيع من
+/// `total_required − paid_amount`، وده بيهمل تحصيل الرصيد القديم اللي راح في
+/// `customer_payments` — يعني الرقم المخزّن نفسه غلط في أي فاتورة سدّدت رصيدًا
+/// قديمًا (INV-2026-0063: مخزّن 312 والصح 0). المقابل: فاتورة قديمة بعدها
+/// حركات جديدة بتعرض رصيد العميل الحالي مش اللي كان وقت الفاتورة. اخترنا
+/// الرصيد الحالي عشان الشاشة ما تخالفش قائمة العملاء ولا كشف الحساب.
 double customerBalanceAfterInvoice({
   required double? snapshotNewBalance,
   required double? customerBalance,
   required double requiredTotal,
   required double paidAmount,
 }) {
-  if (snapshotNewBalance != null) return snapshotNewBalance;
   if (customerBalance != null) return customerBalance;
+  if (snapshotNewBalance != null) return snapshotNewBalance;
   return requiredTotal - paidAmount;
 }
 
