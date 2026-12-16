@@ -84,7 +84,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
               for (final JournalEntryRow entry in entries)
                 <String>[
                   '${entry.entryNo}',
-                  dateFormat.format(entry.entryDate),
+                  dateFormat.format(entry.entryDate.toLocal()),
                   glSourceLabel(entry.sourceType),
                   entry.memo ?? glSourceLabel(entry.sourceType),
                   AppFormatters.money(entry.debitTotal.toDouble()),
@@ -192,7 +192,7 @@ class _JournalList extends StatelessWidget {
             ),
           ),
           subtitle: Text(
-            '${dateFormat.format(entry.entryDate)} · '
+            '${dateFormat.format(entry.entryDate.toLocal())} · '
             '${glSourceLabel(entry.sourceType)}'
             '${entry.isReversal ? ' · عكس قيد' : ''}'
             '${reversed ? ' · معكوس' : ''}',

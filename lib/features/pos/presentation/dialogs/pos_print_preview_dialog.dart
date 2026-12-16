@@ -314,24 +314,27 @@ class _PosPrintPreviewDialogState
                     : () => _printBluetooth(savedPrinter),
               ),
             if (savedPrinter != null) const SizedBox(height: 8),
+            // «مشاركة» هي المسار اللي بيشتغل على كل الأجهزة، فبقت الأساسية
+            // والكبيرة. «طباعة» مسار إضافي بيعتمد على plugin الطباعة، ولو
+            // الجهاز مش داعمه بيظهر تحتها كزرار تانوي بدل ما يكون هو الأساسي.
             AppButton(
-              label: 'طباعة',
-              icon: Icons.print_outlined,
+              label: 'مشاركة',
+              icon: Icons.ios_share,
               expanded: true,
               size: savedPrinter != null
                   ? AppButtonSize.medium
                   : AppButtonSize.large,
-              isLoading: _isPrinting,
-              onPressed: _isBusy ? null : _print,
+              isLoading: _isSharing,
+              onPressed: _isBusy ? null : _share,
             ),
             const SizedBox(height: 8),
             AppButton(
-              label: 'مشاركة',
-              icon: Icons.ios_share,
+              label: 'طباعة',
+              icon: Icons.print_outlined,
               variant: AppButtonVariant.outline,
               expanded: true,
-              isLoading: _isSharing,
-              onPressed: _isBusy ? null : _share,
+              isLoading: _isPrinting,
+              onPressed: _isBusy ? null : _print,
             ),
           ],
         ),

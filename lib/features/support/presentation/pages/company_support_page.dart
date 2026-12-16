@@ -138,7 +138,7 @@ class _CompanyTicketCard extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: Text(
-                DateFormat('yyyy/MM/dd HH:mm').format(ticket.createdAt),
+                DateFormat('yyyy/MM/dd HH:mm').format(ticket.createdAt.toLocal()),
                 style: theme.textTheme.labelSmall?.copyWith(color: scheme.outline),
               ),
             ),
@@ -311,7 +311,7 @@ class _CompanyReplyBubble extends StatelessWidget {
             Text(reply.message, style: TextStyle(color: isAdmin ? scheme.onPrimaryContainer : scheme.onSurface)),
             const SizedBox(height: 4),
             Text(
-              DateFormat('HH:mm').format(reply.createdAt),
+              DateFormat('HH:mm').format(reply.createdAt.toLocal()),
               style: TextStyle(fontSize: 10, color: (isAdmin ? scheme.onPrimaryContainer : scheme.onSurface).withValues(alpha: 0.6)),
             )
           ],

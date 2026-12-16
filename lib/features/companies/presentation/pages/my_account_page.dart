@@ -318,7 +318,7 @@ class _TicketCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  DateFormat('yyyy/MM/dd').format(ticket.createdAt),
+                  DateFormat('yyyy/MM/dd').format(ticket.createdAt.toLocal()),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.outline,
                   ),

@@ -358,7 +358,7 @@ class _OperationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final String dateStr = DateFormat('yyyy/MM/dd HH:mm').format(operation.createdAt);
+    final String dateStr = DateFormat('yyyy/MM/dd HH:mm').format(operation.createdAt.toLocal());
 
     return Container(
       padding: const EdgeInsets.all(12),

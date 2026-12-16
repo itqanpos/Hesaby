@@ -895,6 +895,17 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                         : _today(widget.dayTotals!.totalIn - widget.dayTotals!.totalOut),
                   ),
                   DesktopKpi(
+                    // المتوقع في الدرج: الافتتاحي + صافي حركات الوردية، من نفس
+                    // مزوّد كل الشاشات. كان الشيبس جنبه «رصيد الافتتاح» بس،
+                    // والرقمين اتلخبطوا على الكاشير.
+                    'المتوقع',
+                    widget.expectedCash == null
+                        ? '—'
+                        : widget.money.format(widget.expectedCash!),
+                    tone: DesktopKpiTone.primary,
+                    emphasized: true,
+                  ),
+                  DesktopKpi(
                     'رصيد الافتتاح',
                     widget.money.format(shift?.openingBalance ?? 0),
                   ),

@@ -1,5 +1,6 @@
 // lib/features/reports/presentation/widgets/report_print_action.dart
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../../../core/utils/logger.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../pos/data/services/direct_print_service.dart';
+import '../../../pos/data/services/pos_preferences.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/data/services/company_logo_loader.dart';
@@ -144,8 +146,19 @@ class _PrintDialog extends ConsumerStatefulWidget {
 }
 
 class _PrintDialogState extends ConsumerState<_PrintDialog> {
-  ReceiptPaperSize _selectedSize = ReceiptPaperSize.a4;
+  /// المقاس الافتراضي = آخر مقاس استخدمه المستخدم (وإلا 80 مم).
+  ///
+  /// كان بيبدأ A4 دايمًا، فالكاشير اللي بيطبع على حرارية كان بيطلع ورق A4
+  /// من غير ما ياخد باله. الاختيار بقى بيتحفظ في نفس مزوّد مقاس نقاط البيع.
+  late ReceiptPaperSize _selectedSize;
   bool _isProcessing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedSize = ref.read(posPaperSizeProvider).valueOrNull ??
+        PosPreferences.defaultPaperSize;
+  }
 
   bool get _isBusy => _isProcessing;
 
@@ -210,7 +223,14 @@ class _PrintDialogState extends ConsumerState<_PrintDialog> {
 
   void _onSizeSelected(Set<ReceiptPaperSize> selection) {
     if (selection.isEmpty || _isBusy) return;
-    setState(() => _selectedSize = selection.first);
+    final ReceiptPaperSize chosen = selection.first;
+    setState(() => _selectedSize = chosen);
+    // نفتكر الاختيار للمرة الجاية — نفس مفتاح مقاس الإيصال الحراري.
+    unawaited(
+      ref.read(posPaperSizeProvider.notifier).setPaperSize(chosen).catchError(
+            (Object _) {},
+          ),
+    );
   }
 
   @override
