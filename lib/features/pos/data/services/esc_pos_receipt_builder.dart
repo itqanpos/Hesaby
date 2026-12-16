@@ -126,6 +126,11 @@ abstract final class EscPosReceiptBuilder {
     _boldFamily = bold.fontFamily ?? 'Cairo';
   }
 
+  /// بايتات ESC/POS raster لأي صورة — تستخدمها الطباعة الحرارية للمستندات
+  /// اللي مالهاش نموذج نصي (فاتورة مشتريات، كشوف، تقارير).
+  static Future<List<int>> encodeRasterImage(ui.Image image) =>
+      _encodeRaster(image);
+
   static Future<List<int>> _encodeRaster(ui.Image image) async {
     final ByteData? byteData = await image.toByteData(
       format: ui.ImageByteFormat.rawRgba,

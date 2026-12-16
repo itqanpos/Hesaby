@@ -2,12 +2,16 @@
 
 import 'dart:typed_data';
 
-
-import '../../../settings/domain/entities/print_style_settings.dart';
-import '../../domain/entities/receipt.dart';
-import 'pdf_receipt_builder.dart';
-import '../../../../core/printing/pdf_handoff.dart';
 import 'package:flutter/widgets.dart';
+
+import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../core/utils/logger.dart';
+import '../../../settings/domain/entities/print_style_settings.dart';
+import '../../domain/entities/printer_device.dart';
+import '../../domain/entities/receipt.dart';
+import 'esc_pos_receipt_builder.dart';
+import 'pdf_receipt_builder.dart';
+import 'printer_service.dart';
 
 /// Contract for printing or sharing a POS receipt via PDF.
 abstract interface class ReceiptPrinter {
@@ -42,8 +46,16 @@ abstract interface class ReceiptPrinter {
 /// * Replaced `Printing.layoutPdf` with `Printing.sharePdf` to avoid the
 ///   Android system print dialog.
 /// * Removed unused `package:pdf/pdf.dart` import.
+/// Looks up the printer the shop saved in the app (بلوتوث / USB).
+typedef SavedPrinterLookup = Future<SavedPrinter?> Function();
+
 class ReceiptPrinterImpl implements ReceiptPrinter {
-  const ReceiptPrinterImpl();
+  const ReceiptPrinterImpl({this.savedPrinter, this.printerService});
+
+  /// الطباعة المباشرة محتاجة الطابعة اللي المستخدم حفظها في التطبيق.
+  /// من غيرها `printReceipt` بترجع `false` بدل ما تفتح شيت المشاركة.
+  final SavedPrinterLookup? savedPrinter;
+  final PrinterService? printerService;
 
   @override
   bool get isSupported => true;
@@ -56,24 +68,50 @@ class ReceiptPrinterImpl implements ReceiptPrinter {
     Uint8List? logoBytes,
     BuildContext? context,
   }) async {
+    // «اطبع» معناها اطبع. مش تفتح شيت المشاركة.
+    //
+    // قبل كده `printReceipt` و`shareReceipt` كانوا نفس الجسم بالحرف: الاتنين
+    // بينادوا `handOffPdf`، واللي على الأندرويد بيفتح شيت المشاركة. فكل شاشة
+    // فيها زرار «طباعة» كانت بتشارك في السر.
+    //
+    // دلوقتي: ESC/POS على الطابعة المحفوظة في التطبيق (نفس الطابعة اللي
+    // نقطة البيع بتطبع عليها). مفيش طابعة أو فشل الإرسال → `false`، والشاشة
+    // اللي بتنادي تقول للمستخدم السبب وتعرض له «مشاركة» كاختيار صريح.
+    final SavedPrinterLookup? lookup = savedPrinter;
+    final PrinterService? service = printerService;
+    if (lookup == null || service == null) {
+      return false;
+    }
+
+    // الـA4 مش مقاس حراري: مفيش طابعة إيصالات تطبعه.
+    if (size == ReceiptPaperSize.a4) {
+      return false;
+    }
+
     try {
-      final Uint8List bytes = await PdfReceiptBuilder.build(
+      final SavedPrinter? saved = await lookup();
+      if (saved == null) {
+        return false;
+      }
+
+      if (!service.isConnected) {
+        final bool connected = await service.connect(saved.toDevice());
+        if (!connected) {
+          return false;
+        }
+      }
+
+      final List<int> bytes = await EscPosReceiptBuilder.build(
         receipt: receipt,
-        size: size,
-        style: style,
+        paperWidthDots: size == ReceiptPaperSize.mm58 ? 384 : 576,
         logoBytes: logoBytes,
+        fontScale: style.fontScale,
+        fontWeight: style.fontWeight,
       );
-
-      // ✅ تم استبدال layoutPdf بـ sharePdf لإخفاء حوار الطباعة
-      await handOffPdf(
-        bytes: bytes,
-        filename: _fileNameFor(receipt),
-        context: context,
-        kind: PdfHandoffKind.invoice,
-      );
-
+      await service.sendBytes(bytes);
       return true;
-    } on Object {
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('Thermal receipt print failed', error, stackTrace);
       return false;
     }
   }

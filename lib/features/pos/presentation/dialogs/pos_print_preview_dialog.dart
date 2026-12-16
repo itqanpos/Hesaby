@@ -20,6 +20,7 @@ import '../../domain/entities/printer_device.dart';
 import '../../domain/entities/receipt.dart';
 import '../providers/printer_providers.dart';
 import '../widgets/thermal_receipt_preview.dart';
+import '../../../../core/printing/print_messages.dart';
 
 /// Opens the print preview dialog for [receipt].
 Future<void> showPosPrintPreviewDialog({
@@ -46,7 +47,10 @@ class _PosPrintPreviewDialog extends ConsumerStatefulWidget {
 
 class _PosPrintPreviewDialogState
     extends ConsumerState<_PosPrintPreviewDialog> {
-  static const ReceiptPrinter _pdfPrinter = ReceiptPrinterImpl();
+  ReceiptPrinter get _pdfPrinter => ReceiptPrinterImpl(
+        savedPrinter: () => ref.read(savedPrinterProvider.future),
+        printerService: ref.read(printerServiceProvider),
+      );
 
   bool _isPrinting = false;
   bool _isSharing = false;
@@ -113,11 +117,21 @@ class _PosPrintPreviewDialogState
         Navigator.of(context).pop();
         return;
       }
-      _showFailure('تعذّرت الطباعة. يرجى المحاولة مرة أخرى.');
+      _showFailure(
+        size == ReceiptPaperSize.a4
+            ? kA4NotThermalMessage
+            : kPrinterNotConnectedMessage,
+        onShare: _share,
+      );
     } on Object {
       if (!mounted) return;
       setState(() => _isPrinting = false);
-      _showFailure('تعذّرت الطباعة. حاول مرة أخرى.');
+      _showFailure(
+        _currentPaperSize() == ReceiptPaperSize.a4
+            ? kA4NotThermalMessage
+            : kPrinterNotConnectedMessage,
+        onShare: _share,
+      );
     }
   }
 
@@ -230,10 +244,17 @@ class _PosPrintPreviewDialogState
     }
   }
 
-  void _showFailure(String message) {
+  void _showFailure(String message, {VoidCallback? onShare}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: onShare == null
+              ? null
+              : SnackBarAction(label: 'مشاركة', onPressed: onShare),
+        ),
+      );
   }
 
   ReceiptPaperSize _currentPaperSize() {

@@ -7,17 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../../pos/data/services/direct_print_service.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/data/services/company_logo_loader.dart';
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
-import '../../data/services/pdf_purchase_receipt_builder.dart';
 import '../../data/services/purchase_receipt_printer.dart';
 import '../../domain/entities/purchase_receipt.dart';
 import '../widgets/thermal_purchase_preview.dart';
+import '../../../pos/presentation/providers/printer_providers.dart';
+import '../../../../core/printing/print_messages.dart';
 
 /// Opens the print dialog for a purchase receipt.
 ///
@@ -52,8 +52,12 @@ class _PurchasePrintDialog extends ConsumerStatefulWidget {
 
 class _PurchasePrintDialogState
     extends ConsumerState<_PurchasePrintDialog> {
-  static const PurchaseReceiptPrinter _printer =
-      PurchaseReceiptPrinterImpl();
+  /// الطباعة المباشرة محتاجة الطابعة المحفوظة في التطبيق — بنبنيها بالـref
+  /// عشان `printReceipt` تقدر توصلها.
+  PurchaseReceiptPrinter get _printer => PurchaseReceiptPrinterImpl(
+        savedPrinter: () => ref.read(savedPrinterProvider.future),
+        printerService: ref.read(printerServiceProvider),
+      );
 
   ReceiptPaperSize _size = ReceiptPaperSize.mm80;
   bool _isPrinting = false;
@@ -100,27 +104,11 @@ class _PurchasePrintDialogState
   Future<void> _print() async {
     setState(() => _isPrinting = true);
     try {
-      final bool direct =
-          ref.read(companySettingsProvider).valueOrNull?.printDirectEnabled ??
-              false;
-
       final Uint8List? logo = await _loadLogoBytes();
 
-      // Direct-print path for non-A4 sizes.
-      if (direct && _size != ReceiptPaperSize.a4) {
-        final Uint8List bytes = await _buildPdf(logo);
-        final bool ok = await DirectPrintService.tryPdfBytes(
-          bytes: bytes,
-          name: _fileNameFor(widget.receipt),
-        );
-        if (ok) {
-          if (!mounted) return;
-          Navigator.of(context).pop();
-          return;
-        }
-      }
-
-      // Fallback: system dialog.
+      // الطباعة على طابعة التطبيق المحفوظة (ESC/POS عبر راستر الـPDF).
+      // مفيش مسار share هنا: لو مفيش طابعة، الدالة بترجع false والشاشة
+      // بتقول للمستخدم السبب وتعرض له «مشاركة» كاختيار صريح.
       final bool ok = await _printer.printReceipt(
         context: context,
         receipt: widget.receipt,
@@ -133,22 +121,23 @@ class _PurchasePrintDialogState
         Navigator.of(context).pop();
         return;
       }
-      _showFailure('تعذّرت الطباعة. يرجى المحاولة مرة أخرى.');
+      _showFailure(
+        _size == ReceiptPaperSize.a4
+            ? kA4NotThermalMessage
+            : kPrinterNotConnectedMessage,
+        onShare: _share,
+      );
     } on Object {
       if (!mounted) return;
-      _showFailure('تعذّرت الطباعة. حاول مرة أخرى.');
+      _showFailure(
+        _size == ReceiptPaperSize.a4
+            ? kA4NotThermalMessage
+            : kPrinterNotConnectedMessage,
+        onShare: _share,
+      );
     } finally {
       if (mounted) setState(() => _isPrinting = false);
     }
-  }
-
-  Future<Uint8List> _buildPdf(Uint8List? logo) {
-    return PdfPurchaseReceiptBuilder.build(
-      receipt: widget.receipt,
-      size: _size,
-      style: _readStyle(),
-      logoBytes: logo,
-    );
   }
 
   Future<void> _share() async {
@@ -175,22 +164,22 @@ class _PurchasePrintDialogState
     }
   }
 
-  void _showFailure(String message) {
+  void _showFailure(String message, {VoidCallback? onShare}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: onShare == null
+              ? null
+              : SnackBarAction(label: 'مشاركة', onPressed: onShare),
+        ),
+      );
   }
 
   void _onSizeSelected(Set<ReceiptPaperSize> selection) {
     if (selection.isEmpty || _isBusy) return;
     setState(() => _size = selection.first);
-  }
-
-  static String _fileNameFor(PurchaseReceipt r) {
-    final String suffix = r.invoiceNumber?.trim().isNotEmpty == true
-        ? r.invoiceNumber!.trim()
-        : r.purchaseId;
-    return 'purchase-$suffix.pdf';
   }
 
   // ---------------------------------------------------------------------------
