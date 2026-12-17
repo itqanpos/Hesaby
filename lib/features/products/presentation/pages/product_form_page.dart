@@ -16,6 +16,7 @@ import '../../domain/repositories/product_repository.dart';
 import '../providers/category_providers.dart';
 import '../providers/product_providers.dart';
 import '../providers/unit_providers.dart';
+import '../widgets/product_units_section.dart';
 
 /// Opens the product create / edit **page** (full-screen, not a dialog).
 Future<bool?> showProductFormDialog({
@@ -77,7 +78,19 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   bool _anySaved = false;
   ProductFailureType? _failureType;
 
-  bool get _isEditing => widget.existing != null;
+  /// وحدات إضافية اتضافت في الفورم ولسه في الذاكرة — بتتحفظ بعد المنتج.
+  final List<PendingProductUnit> _pendingUnits = <PendingProductUnit>[];
+
+  /// المنتج اللي اتعمل في الجلسة دي. لما حفظ الوحدات يفشل بنفضل على الشاشة
+  /// في وضع التعديل، فالفورم لازم يعرف إن المنتج بقى موجود فعلاً.
+  Product? _createdProduct;
+
+  /// حفظ الوحدات فشل بعد ما المنتج اتحفظ — الشريط بيظهر لحد ما ينجح.
+  bool _unitsSaveFailed = false;
+
+  Product? get _existing => widget.existing ?? _createdProduct;
+
+  bool get _isEditing => _existing != null;
 
   @override
   void initState() {
@@ -101,9 +114,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           : _formatNumber(existing!.minSellingPrice!),
     );
     _taxRateController = TextEditingController(
-      text: existing?.taxRate == null
-          ? ''
-          : _formatNumber(existing!.taxRate!),
+      text: existing?.taxRate == null ? '' : _formatNumber(existing!.taxRate!),
     );
     _descriptionController = TextEditingController(
       text: existing?.description ?? '',
@@ -274,7 +285,8 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
     try {
       final Product saved;
-      if (widget.existing == null) {
+      final Product? base = _existing;
+      if (base == null) {
         saved = await notifier.createProduct(
           name: name,
           defaultUnitId: unitId,
@@ -287,9 +299,10 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           minSellingPrice: minSellingPrice,
           taxRate: taxRate,
         );
+        _createdProduct = saved;
       } else {
         saved = await notifier.updateProduct(
-          productId: widget.existing!.id,
+          productId: base.id,
           name: name,
           defaultUnitId: unitId,
           categoryId: _categoryId,
@@ -313,6 +326,21 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       widget.onSaved?.call(saved);
       _anySaved = true;
 
+      // الوحدات بتتحفظ بعد المنتج. لو فشلت، المنتج بيفضل والشاشة بتفضل
+      // مفتوحة على وضع التعديل بالسطور + شريط وإعادة محاولة — البيانات
+      // ماتضيعش في صمت.
+      if (_pendingUnits.isNotEmpty) {
+        final bool unitsSaved = await _savePendingUnits(saved.id);
+        if (!unitsSaved) {
+          if (!mounted) return;
+          setState(() {
+            _isSubmitting = false;
+            _unitsSaveFailed = true;
+          });
+          return;
+        }
+      }
+
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ProductException catch (error) {
@@ -328,6 +356,60 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         _failureType = ProductFailureType.unknown;
       });
     }
+  }
+
+  /// بتحفظ السطور اللي في الذاكرة على المنتج اللي اتحفظ.
+  ///
+  /// بترجع `true` لو كل الوحدات اتحفظت. السطر اللي بيتحفظ بيتشال من القايمة،
+  /// فاللي فشل بيفضل ظاهر وإعادة المحاولة بتحاول عليه هو بس.
+  Future<bool> _savePendingUnits(String productId) async {
+    final ProductUnitsNotifier unitsNotifier =
+        ref.read(productUnitsProvider(productId).notifier);
+    bool allSaved = true;
+    int savedCount = 0;
+
+    for (final PendingProductUnit unit
+        in List<PendingProductUnit>.of(_pendingUnits)) {
+      try {
+        await unitsNotifier.addProductUnit(
+          unitId: unit.unitId,
+          conversionFactor: unit.conversionFactor,
+        );
+        _pendingUnits.remove(unit);
+        savedCount++;
+      } on Object {
+        allSaved = false;
+      }
+    }
+
+    if (savedCount > 0 && mounted) {
+      setState(() {});
+    }
+    return allSaved;
+  }
+
+  /// إعادة محاولة حفظ الوحدات بس — المنتج مش هيتعمل تاني.
+  Future<void> _retryUnits() async {
+    final Product? base = _existing;
+    if (base == null || _isSubmitting) return;
+
+    setState(() => _isSubmitting = true);
+    final bool unitsSaved = await _savePendingUnits(base.id);
+    if (!mounted) return;
+
+    if (!unitsSaved) {
+      setState(() {
+        _isSubmitting = false;
+        _unitsSaveFailed = true;
+      });
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = false;
+      _unitsSaveFailed = false;
+    });
+    Navigator.of(context).pop(true);
   }
 
   void _handleClose() {
@@ -374,183 +456,213 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 120),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            const _SectionHeader(
-              title: 'المعلومات الأساسية',
-              icon: Icons.info_outline,
-            ),
-            const SizedBox(height: 10),
-            AppTextField(
-              controller: _nameController,
-              label: 'اسم المنتج *',
-              hint: 'مثال: بيبسي 1 لتر',
-              enabled: !_isSubmitting,
-              autofocus: !_isEditing,
-              textInputAction: TextInputAction.next,
-              validator: (String? value) =>
-                  _validateRequired(value, 'اسم المنتج'),
-            ),
-            const SizedBox(height: 12),
-            _ResponsiveRow(
-              left: categoriesAsync.when(
-                data: _buildCategoryField,
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: LinearProgressIndicator(),
-                ),
-                error: (Object _, StackTrace __) =>
-                    _buildLookupError('الفئات'),
+            if (_unitsSaveFailed)
+              _UnitsSaveFailedBar(
+                isRetrying: _isSubmitting,
+                onRetry: _retryUnits,
               ),
-              right: unitsAsync.when(
-                data: _buildUnitField,
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: LinearProgressIndicator(),
-                ),
-                error: (Object _, StackTrace __) =>
-                    _buildLookupError('الوحدات'),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            const _SectionHeader(
-              title: 'الأسعار',
-              icon: Icons.attach_money_outlined,
-            ),
-            const SizedBox(height: 10),
-            _ResponsiveRow(
-              left: AppTextField(
-                controller: _costPriceController,
-                label: 'سعر التكلفة *',
-                hint: '0.00',
-                enabled: !_isSubmitting,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.next,
-                validator: _validatePrice,
-              ),
-              right: AppTextField(
-                controller: _sellingPriceController,
-                label: 'سعر البيع *',
-                hint: '0.00',
-                enabled: !_isSubmitting,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.next,
-                validator: _validatePrice,
-              ),
-            ),
-            const SizedBox(height: 10),
-            _MarginIndicator(margin: _computeMargin()),
-            const SizedBox(height: 12),
-            _ResponsiveRow(
-              left: AppTextField(
-                controller: _minSellingPriceController,
-                label: 'الحد الأدنى للبيع',
-                hint: 'اختياري — للتفاوض',
-                enabled: !_isSubmitting,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.next,
-                validator: _validateOptionalPrice,
-              ),
-              right: AppTextField(
-                controller: _taxRateController,
-                label: 'الضريبة %',
-                hint: '0-100',
-                enabled: !_isSubmitting,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.next,
-                validator: _validateTaxRate,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'الحد الأدنى: أقل سعر يمكن للكاشير إدخاله. '
-              'الضريبة: تُطبَّق على هذا المنتج تحديدًا.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            const _SectionHeader(
-              title: 'التعريف',
-              icon: Icons.qr_code_2_outlined,
-            ),
-            const SizedBox(height: 10),
-            _ResponsiveRow(
-              left: AppTextField(
-                controller: _skuController,
-                label: 'رمز المنتج (SKU)',
-                hint: 'اختياري',
-                enabled: !_isSubmitting,
-                textInputAction: TextInputAction.next,
-                validator: _validateSku,
-              ),
-              right: AppTextField(
-                controller: _barcodeController,
-                label: 'الباركود',
-                hint: 'اختياري — أو امسح ضوئيًا',
-                enabled: !_isSubmitting,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                validator: _validateBarcode,
-                suffixIcon: IconButton(
-                  tooltip: 'مسح الباركود بالكاميرا',
-                  icon: Icon(
-                    Icons.qr_code_scanner,
-                    color: scheme.primary,
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 120),
+                children: <Widget>[
+                  const _SectionHeader(
+                    title: 'المعلومات الأساسية',
+                    icon: Icons.info_outline,
                   ),
-                  onPressed: _isSubmitting ? null : _openBarcodeScanner,
-                ),
+                  const SizedBox(height: 10),
+                  AppTextField(
+                    controller: _nameController,
+                    label: 'اسم المنتج *',
+                    hint: 'مثال: بيبسي 1 لتر',
+                    enabled: !_isSubmitting,
+                    autofocus: !_isEditing,
+                    textInputAction: TextInputAction.next,
+                    validator: (String? value) =>
+                        _validateRequired(value, 'اسم المنتج'),
+                  ),
+                  const SizedBox(height: 12),
+                  _ResponsiveRow(
+                    left: categoriesAsync.when(
+                      data: _buildCategoryField,
+                      loading: () => const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: LinearProgressIndicator(),
+                      ),
+                      error: (Object _, StackTrace __) =>
+                          _buildLookupError('الفئات'),
+                    ),
+                    right: unitsAsync.when(
+                      data: _buildUnitField,
+                      loading: () => const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: LinearProgressIndicator(),
+                      ),
+                      error: (Object _, StackTrace __) =>
+                          _buildLookupError('الوحدات'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  const _SectionHeader(
+                    title: 'الأسعار',
+                    icon: Icons.attach_money_outlined,
+                  ),
+                  const SizedBox(height: 10),
+                  _ResponsiveRow(
+                    left: AppTextField(
+                      controller: _costPriceController,
+                      label: 'سعر التكلفة *',
+                      hint: '0.00',
+                      enabled: !_isSubmitting,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.next,
+                      validator: _validatePrice,
+                    ),
+                    right: AppTextField(
+                      controller: _sellingPriceController,
+                      label: 'سعر البيع *',
+                      hint: '0.00',
+                      enabled: !_isSubmitting,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.next,
+                      validator: _validatePrice,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _MarginIndicator(margin: _computeMargin()),
+                  const SizedBox(height: 12),
+                  _ResponsiveRow(
+                    left: AppTextField(
+                      controller: _minSellingPriceController,
+                      label: 'الحد الأدنى للبيع',
+                      hint: 'اختياري — للتفاوض',
+                      enabled: !_isSubmitting,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.next,
+                      validator: _validateOptionalPrice,
+                    ),
+                    right: AppTextField(
+                      controller: _taxRateController,
+                      label: 'الضريبة %',
+                      hint: '0-100',
+                      enabled: !_isSubmitting,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.next,
+                      validator: _validateTaxRate,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'الحد الأدنى: أقل سعر يمكن للكاشير إدخاله. '
+                    'الضريبة: تُطبَّق على هذا المنتج تحديدًا.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  const _SectionHeader(
+                    title: 'التعريف',
+                    icon: Icons.qr_code_2_outlined,
+                  ),
+                  const SizedBox(height: 10),
+                  _ResponsiveRow(
+                    left: AppTextField(
+                      controller: _skuController,
+                      label: 'رمز المنتج (SKU)',
+                      hint: 'اختياري',
+                      enabled: !_isSubmitting,
+                      textInputAction: TextInputAction.next,
+                      validator: _validateSku,
+                    ),
+                    right: AppTextField(
+                      controller: _barcodeController,
+                      label: 'الباركود',
+                      hint: 'اختياري — أو امسح ضوئيًا',
+                      enabled: !_isSubmitting,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.next,
+                      validator: _validateBarcode,
+                      suffixIcon: IconButton(
+                        tooltip: 'مسح الباركود بالكاميرا',
+                        icon: Icon(
+                          Icons.qr_code_scanner,
+                          color: scheme.primary,
+                        ),
+                        onPressed: _isSubmitting ? null : _openBarcodeScanner,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // قسم الوحدات: في وضع الإنشاء دايمًا، وفي وضع التعديل بس لو فيه
+                  // سطور لسه ما اتحفظتش (حالة فشل الحفظ) — الوحدات المحفوظة
+                  // بتتدار من قايمة المنتجات زي ما هي.
+                  if (!_isEditing || _pendingUnits.isNotEmpty) ...<Widget>[
+                    ProductUnitsSection(
+                      units: _pendingUnits,
+                      availableUnits: unitsAsync.valueOrNull ?? const <Unit>[],
+                      baseUnitId: _defaultUnitId,
+                      sellingPrice: _parseDouble(_sellingPriceController.text),
+                      enabled: !_isSubmitting,
+                      onAdd: (PendingProductUnit unit) =>
+                          setState(() => _pendingUnits.add(unit)),
+                      onRemove: (PendingProductUnit unit) =>
+                          setState(() => _pendingUnits.remove(unit)),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+
+                  _CollapsibleHeader(
+                    title: 'تفاصيل إضافية',
+                    icon: Icons.notes_outlined,
+                    isExpanded: _showOptional,
+                    onToggle: () =>
+                        setState(() => _showOptional = !_showOptional),
+                    badge: _descriptionController.text.isNotEmpty ? '•' : null,
+                  ),
+                  if (_showOptional) ...<Widget>[
+                    const SizedBox(height: 10),
+                    AppTextField(
+                      controller: _descriptionController,
+                      label: 'الوصف',
+                      hint: 'وصف تفصيلي (اختياري)',
+                      enabled: !_isSubmitting,
+                      maxLines: 3,
+                      textInputAction: TextInputAction.newline,
+                      validator: _validateDescription,
+                    ),
+                  ],
+
+                  const SizedBox(height: 20),
+
+                  _StatusSection(
+                    isActive: _isActive,
+                    enabled: !_isSubmitting,
+                    onToggle: _toggleActive,
+                  ),
+
+                  if (failure != null) ...<Widget>[
+                    const SizedBox(height: 16),
+                    _FailureBanner(message: _failureMessage(failure)),
+                  ],
+                ],
               ),
             ),
-
-            const SizedBox(height: 20),
-
-            _CollapsibleHeader(
-              title: 'تفاصيل إضافية',
-              icon: Icons.notes_outlined,
-              isExpanded: _showOptional,
-              onToggle: () =>
-                  setState(() => _showOptional = !_showOptional),
-              badge: _descriptionController.text.isNotEmpty ? '•' : null,
-            ),
-            if (_showOptional) ...<Widget>[
-              const SizedBox(height: 10),
-              AppTextField(
-                controller: _descriptionController,
-                label: 'الوصف',
-                hint: 'وصف تفصيلي (اختياري)',
-                enabled: !_isSubmitting,
-                maxLines: 3,
-                textInputAction: TextInputAction.newline,
-                validator: _validateDescription,
-              ),
-            ],
-
-            const SizedBox(height: 20),
-
-            _StatusSection(
-              isActive: _isActive,
-              enabled: !_isSubmitting,
-              onToggle: _toggleActive,
-            ),
-
-            if (failure != null) ...<Widget>[
-              const SizedBox(height: 16),
-              _FailureBanner(message: _failureMessage(failure)),
-            ],
           ],
         ),
       ),
@@ -914,8 +1026,7 @@ class _MarginIndicator extends StatelessWidget {
     final double? percent = margin!.marginPercent;
     final bool isProfit = profit >= 0;
 
-    final Color color =
-        isProfit ? const Color(0xFF0F7B6C) : scheme.error;
+    final Color color = isProfit ? const Color(0xFF0F7B6C) : scheme.error;
 
     final String sign = isProfit ? '+' : '';
     final String profitLabel =
@@ -1000,11 +1111,9 @@ class _StatusSection extends StatelessWidget {
         ? 'يظهر للكاشير في نقطة البيع والقوائم.'
         : 'لن يظهر للكاشير عند البيع حتى تفعّله مجددًا.';
 
-    final String actionLabel =
-        isActive ? 'تعطيل المنتج' : 'تفعيل المنتج';
-    final IconData actionIcon = isActive
-        ? Icons.visibility_off_outlined
-        : Icons.visibility_outlined;
+    final String actionLabel = isActive ? 'تعطيل المنتج' : 'تفعيل المنتج';
+    final IconData actionIcon =
+        isActive ? Icons.visibility_off_outlined : Icons.visibility_outlined;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1132,6 +1241,53 @@ String _failureMessage(ProductFailureType type) => switch (type) {
       ProductFailureType.unitNotFound => 'الرجاء اختيار الوحدة الأساسية.',
       ProductFailureType.inUse => 'لا يمكن إتمام العملية لوجود سجلات مرتبطة.',
       ProductFailureType.invalidResponse => 'الرجاء إدخال أسعار صحيحة.',
-      ProductFailureType.unknown =>
-        'تعذّر حفظ المنتج. يرجى المحاولة مرة أخرى.',
+      ProductFailureType.unknown => 'تعذّر حفظ المنتج. يرجى المحاولة مرة أخرى.',
     };
+
+/// الشريط اللي بيظهر لما المنتج يتحفظ والوحدات تفشل.
+///
+/// بيقول بالحرف إيه اللي حصل وإيه اللي لسه، وبيحط إعادة المحاولة جنبه —
+/// من غير ما يقفل الشاشة، فالسطور اللي في الذاكرة تفضل موجودة.
+class _UnitsSaveFailedBar extends StatelessWidget {
+  const _UnitsSaveFailedBar({
+    required this.isRetrying,
+    required this.onRetry,
+  });
+
+  final bool isRetrying;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 8, 8),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.warning_amber_rounded,
+                color: scheme.onErrorContainer, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'المنتج اتحفظ — الوحدات لسه. جرّب تاني',
+                style: TextStyle(
+                  color: scheme.onErrorContainer,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+            TextButton(
+              key: const Key('product-units-retry'),
+              onPressed: isRetrying ? null : onRetry,
+              child: const Text('إعادة المحاولة'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
