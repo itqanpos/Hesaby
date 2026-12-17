@@ -104,3 +104,38 @@ void showAppError(BuildContext context, String message) {
 void hideAppError(BuildContext context) {
   ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
 }
+
+/// مكان خطأ موحّد لأي شيت أو ديالوج.
+///
+/// البانر العلوي بتاع [showAppError] بيطلع في أعلى الصفحة، ولما يكون فيه شيت
+/// مفتوح بيبقى **ورا** حاجزه. الشيتات اللي بتطلع أخطاء (زي شيت الوحدات في
+/// نقطة البيع) بتستخدم الـmixin ده: بتحتفظ بآخر رسالة وبتعرضها فوق **جوّه**
+/// الشيت، فوق أي حقل إدخال، ولوحة المفاتيح مش بتوصلها.
+mixin SheetErrorHost<T extends StatefulWidget> on State<T> {
+  String? _sheetError;
+
+  /// آخر رسالة خطأ معروضة جوّه الشيت (null = مفيش).
+  String? get sheetError => _sheetError;
+
+  /// يعرض رسالة في أعلى الشيت — بيستبدل اللي قبلها.
+  void showSheetError(String message) {
+    if (!mounted) return;
+    setState(() => _sheetError = message);
+  }
+
+  /// يقفل رسالة الخطأ.
+  void clearSheetError() {
+    if (!mounted) return;
+    setState(() => _sheetError = null);
+  }
+
+  /// الشكل الجاهز: يتنادى في أول عمود الشيت.
+  Widget buildSheetError() {
+    final String? message = _sheetError;
+    if (message == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppErrorBanner(message: message, onDismiss: clearSheetError),
+    );
+  }
+}

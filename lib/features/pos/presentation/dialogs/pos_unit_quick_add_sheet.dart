@@ -32,15 +32,23 @@ Future<bool?> showPosUnitQuickAddSheet({
   );
 }
 
-class _PosUnitQuickAddSheet extends ConsumerWidget {
+class _PosUnitQuickAddSheet extends ConsumerStatefulWidget {
   const _PosUnitQuickAddSheet({required this.product});
 
   final Product product;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PosUnitQuickAddSheet> createState() =>
+      _PosUnitQuickAddSheetState();
+}
+
+class _PosUnitQuickAddSheetState extends ConsumerState<_PosUnitQuickAddSheet>
+    with SheetErrorHost {
+  @override
+  Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
+    final Product product = widget.product;
 
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
     final AsyncValue<List<ProductUnit>> extrasAsync =
@@ -89,6 +97,9 @@ class _PosUnitQuickAddSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
+            // رسالة الخطأ بتظهر هنا: أعلى الشيت، فوق أي حقل، ومش بتتغطى
+            // بلوحة المفاتيح.
+            buildSheetError(),
 
             if (isLoading)
               const Padding(
@@ -101,6 +112,7 @@ class _PosUnitQuickAddSheet extends ConsumerWidget {
                 units: unitsAsync.valueOrNull ?? const <Unit>[],
                 extras: extrasAsync.valueOrNull ?? const <ProductUnit>[],
                 onAdded: () => Navigator.of(context).pop(true),
+                onError: showSheetError,
               ),
           ],
         ),
@@ -115,7 +127,11 @@ class _UnitsList extends ConsumerWidget {
     required this.units,
     required this.extras,
     required this.onAdded,
+    required this.onError,
   });
+
+  /// بتوصل لرسالة الخطأ اللي بتتعرض في أعلى الشيت.
+  final ValueChanged<String> onError;
 
   final Product product;
   final List<Unit> units;
@@ -280,9 +296,9 @@ class _UnitsList extends ConsumerWidget {
 
   void _showError(BuildContext context, String message) {
     if (!context.mounted) return;
-    // فوق مش تحت: الرسالة كانت SnackBar تحت بتغطيها لوحة المفاتيح وتختفي
-    // بعد ٥ ثواني. بقت MaterialBanner في أعلى الشاشة وبيفضل لحد ما يتقفل.
-    showAppError(context, message);
+    // جوّه الشيت نفسه وفوق: كانت SnackBar تحت بتغطيها لوحة المفاتيح
+    // وتختفي بعد ٥ ثواني، وبعدها بقت بانر في أعلى الصفحة ورا حاجز الشيت.
+    onError(message);
   }
 
   static String _formatQty(double value) {
