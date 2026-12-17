@@ -29,6 +29,7 @@ import '../../domain/entities/sale_entities.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 enum DirectSalePrintResult { success, noPrinter, connectFailed, sendFailed }
 
@@ -70,7 +71,7 @@ Future<void> handleSalePrintFlow({
   if (!context.mounted) return;
   
   if (!ok) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت مشاركة الفاتورة.')));
+    showAppError(context, 'تعذّرت مشاركة الفاتورة.');
   }
 }
 

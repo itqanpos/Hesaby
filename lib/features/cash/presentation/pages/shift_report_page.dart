@@ -29,6 +29,7 @@ import '../../domain/shift_totals.dart';
 import '../providers/cash_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 class ShiftReportPage extends ConsumerStatefulWidget {
   const ShiftReportPage({super.key, required this.shiftId});
@@ -215,7 +216,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
         );
     } on Object {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت طباعة التقرير.')));
+      showAppError(context, 'تعذّرت طباعة التقرير.');
     }
   }
 

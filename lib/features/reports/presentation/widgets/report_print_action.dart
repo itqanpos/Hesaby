@@ -25,6 +25,7 @@ import '../../../pos/data/services/esc_pos_receipt_builder.dart';
 import '../../../pos/data/services/thermal_pdf_printer.dart';
 import '../../../pos/presentation/providers/printer_providers.dart';
 import '../../../../core/utils/file_names.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// A button that opens a print / share dialog for a [ReportDocument].
 ///
@@ -133,27 +134,26 @@ Future<void> printReportToReceipt(
     ).printPdf(pdfBytes: bytes, paperWidthDots: widthDots);
 
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            printed
-                ? 'تم إرسال ملخص التقرير للطابعة.'
-                : 'مفيش طابعة محفوظة أو الاتصال فشل — استخدم «طباعة / مشاركة».',
-          ),
-        ),
+    // النجاح SnackBar زي ما هو؛ الفشل بانر فوق.
+    if (printed) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('تم إرسال ملخص التقرير للطابعة.')),
+        );
+    } else {
+      showAppError(
+        context,
+        'مفيش طابعة محفوظة أو الاتصال فشل — استخدم «طباعة / مشاركة».',
       );
+    }
   } on Object catch (error, stackTrace) {
     AppLogger.error('Report receipt print failed', error, stackTrace);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('تعذّرت الطباعة على الإيصال — استخدم «طباعة / مشاركة».'),
-        ),
-      );
+    showAppError(
+      context,
+      'تعذّرت الطباعة على الإيصال — استخدم «طباعة / مشاركة».',
+    );
   }
 }
 

@@ -38,6 +38,7 @@ import '../../domain/repositories/supplier_statement_repository.dart';
 import '../providers/supplier_statement_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 class SupplierStatementPage extends ConsumerWidget {
   const SupplierStatementPage({
@@ -234,11 +235,7 @@ Future<void> _print(
   } on Object catch (e) {
     AppLogger.warning('Supplier statement print failed: $e');
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('تعذّرت الطباعة. حاول مرة أخرى.')),
-      );
+    showAppError(context, 'تعذّرت الطباعة. حاول مرة أخرى.');
   }
 }
 

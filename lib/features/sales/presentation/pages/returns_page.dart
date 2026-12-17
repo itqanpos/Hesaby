@@ -34,6 +34,7 @@ import '../seller_names.dart';
 import 'returns_desktop_view.dart';
 import '../../../../core/utils/formatters.dart';
 import '../widgets/cancelled_by_row.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Returns list page.
 class ReturnsPage extends ConsumerStatefulWidget {
@@ -429,13 +430,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       await showReturnPrintDialog(context: context, receipt: receipt);
     } on Object {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر تجهيز المرتجع للطباعة.'),
-          ),
-        );
+      showAppError(context, 'تعذّر تجهيز المرتجع للطباعة.');
     }
   }
 

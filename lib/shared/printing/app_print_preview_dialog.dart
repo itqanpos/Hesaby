@@ -14,6 +14,7 @@ import '../../features/settings/domain/entities/print_style_settings.dart';
 import '../../features/settings/presentation/providers/company_settings_providers.dart';
 import '../../features/pos/presentation/providers/printer_providers.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_feedback.dart';
 
 Future<void> showAppPrintPreviewDialog({
   required BuildContext context,
@@ -34,7 +35,8 @@ class _AppPrintPreviewDialog extends ConsumerStatefulWidget {
   ConsumerState<_AppPrintPreviewDialog> createState() => _AppPrintPreviewDialogState();
 }
 
-class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog> {
+class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
+    with SheetErrorHost<_AppPrintPreviewDialog> {
   bool _isPrintingThermal = false;
   bool _isPrintingA4 = false;
   bool _isSharingA4 = false;
@@ -81,7 +83,7 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog> 
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال الإيصال للطابعة الحرارية.')));
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت الطباعة. تأكد من اتصال الطابعة.')));
+      showSheetError('تعذّرت الطباعة. تأكد من اتصال الطابعة.');
     }
   }
 
@@ -120,15 +122,23 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog> 
     final hasPrinter = ref.watch(savedPrinterProvider).valueOrNull != null;
 
     return AlertDialog(
-      title: Row(
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.print_outlined, color: scheme.primary),
-          const SizedBox(width: 8),
-          Expanded(child: Text('معاينة ${widget.receipt.documentType.label}')),
-          IconButton(
-            onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.close),
+          Row(
+            children: [
+              Icon(Icons.print_outlined, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text('معاينة ${widget.receipt.documentType.label}')),
+              IconButton(
+                onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close),
+              ),
+            ],
           ),
+          // الخطأ بيظهر جوّه الديالوج: البانر العلوي بيطلع ورا الحاجز.
+          buildSheetError(),
         ],
       ),
       contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
