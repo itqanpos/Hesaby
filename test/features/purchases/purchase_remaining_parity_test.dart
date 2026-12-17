@@ -17,6 +17,7 @@ import 'package:hesabi/features/purchases/domain/entities/purchase.dart';
 import 'package:hesabi/features/purchases/domain/entities/purchase_item.dart';
 import 'package:hesabi/features/purchases/domain/entities/supplier_payment.dart';
 import 'package:hesabi/features/purchases/domain/purchase_paid_totals.dart';
+import 'package:hesabi/features/purchases/domain/purchase_status_labels.dart';
 import 'package:hesabi/features/purchases/presentation/pages/purchase_detail_page.dart';
 import 'package:hesabi/features/purchases/presentation/pages/purchases_page.dart';
 import 'package:hesabi/features/purchases/presentation/providers/purchase_providers.dart';
@@ -314,6 +315,46 @@ void main() {
       _drainKnownDesktopOverflow(tester);
 
       expect(find.text(AppFormatters.money(-_returns)), findsWidgets);
+    });
+  });
+
+  group('كلمة الحالة', () {
+    test('مصدر واحد: confirmed = «مؤكدة» ومفيش «معتمدة»', () {
+      expect(purchaseStatusLabel(PurchaseStatus.confirmed), 'مؤكدة');
+      final List<(String, String)> options = purchaseStatusFilterOptions();
+      expect(
+        options.map(((String, String) o) => o.$2).toList(),
+        isNot(contains('معتمدة')),
+        reason: 'الفلتر كان بيقول «معتمدة» والباقي «مؤكدة»',
+      );
+      expect(
+        options.firstWhere(((String, String) o) => o.$1 == PurchaseStatus.confirmed).$2,
+        purchaseStatusLabel(PurchaseStatus.confirmed),
+      );
+    });
+
+    testWidgets('فلتر الديسكتوب بيعرض نفس كلمة الشارة', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _overrides(),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const Directionality(
+              textDirection: TextDirection.rtl,
+              child: PurchasesPage(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _drainKnownDesktopOverflow(tester);
+
+      expect(find.text('مؤكدة'), findsWidgets);
+      expect(find.text('معتمدة'), findsNothing);
     });
   });
 }

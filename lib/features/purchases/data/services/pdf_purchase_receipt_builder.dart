@@ -10,6 +10,7 @@ import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/purchase_receipt.dart';
+import '../../domain/purchase_status_labels.dart';
 import '../../../../core/utils/formatters.dart';
 
 /// Builds a PDF document from a [PurchaseReceipt].
@@ -635,18 +636,9 @@ abstract final class PdfPurchaseReceiptBuilder {
   static String _money(double value) =>
       PdfSharedFormat.money(value, currency: _currency);
 
-  static String _statusLabel(String status) {
-    switch (status) {
-      case 'draft':
-        return 'مسودة';
-      case 'confirmed':
-        return 'مؤكدة';
-      case 'cancelled':
-        return 'ملغاة';
-      default:
-        return status;
-    }
-  }
+  /// نفس الكلمة اللي على الشاشة — من [purchaseStatusLabel].
+  static String _statusLabel(String status) => purchaseStatusLabel(status);
+
 }
 
 // ============================================================================
