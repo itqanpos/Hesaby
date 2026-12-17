@@ -57,24 +57,35 @@ class ReportTableView extends StatelessWidget {
   static const double _minColumnWidth = 60;
   static const double _maxColumnWidth = 180;
 
+  /// العمود النصي (الاسم/البيان) بيسيب له سطرين بدل ما يتوسّع وياخد مساحة
+  /// الأعمدة النقدية — النص بيلف والصف بيطول، والاسم بيبان كامل.
+  static const double _maxTextColumnWidth = 150;
+
+  /// حشو الخلية (٨) + هامش أمان بسيط، لأن حروف العربي بترسم أحيانًا أوسع من
+  /// عرض تقدّمها بحرف أو حرفين، وبالتالي تتقصّ عند حدود العمود.
+  static const double _cellSafety = 14;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final TextScaler scaler = MediaQuery.textScalerOf(context);
-    // القياس لازم بنفس خط الخلية (خط التطبيق، مش الخط الافتراضي) وإلا العرض
-    // المحسوب يطلع غلط والأعمدة تتشال من غير داعي.
-    final TextStyle baseStyle =
-        (Theme.of(context).textTheme.bodySmall ?? const TextStyle());
+    // القياس لازم بنفس الستايل اللي الخلية بتترسم بيه فعلًا (نفس الخط ونفس
+    // تباعد الحروف)، وإلا العرض المحسوب يطلع أقل من الحقيقي والنص يتقصّ.
+    final TextStyle baseStyle = DefaultTextStyle.of(context).style;
 
-    final List<double> natural = <double>[
-      for (int i = 0; i < headers.length; i++)
-        _naturalWidth(i, scaler, baseStyle),
-    ];
     final List<int> columnPriority = <int>[
       for (int i = 0; i < headers.length; i++)
         (priorities != null && i < priorities!.length)
             ? priorities![i]
             : _defaultPriority,
+    ];
+    final int topPriority = columnPriority.isEmpty
+        ? _defaultPriority
+        : columnPriority.reduce(math.max);
+    final List<double> natural = <double>[
+      for (int i = 0; i < headers.length; i++)
+        _naturalWidth(i, scaler, baseStyle,
+            isKeyColumn: columnPriority[i] >= topPriority),
     ];
 
     return LayoutBuilder(
@@ -194,7 +205,12 @@ class ReportTableView extends StatelessWidget {
       (flex != null && column < flex!.length) ? flex![column] : 1;
 
   /// أقل عرض يقدر يستوعب محتوى العمود في سطر واحد.
-  double _naturalWidth(int column, TextScaler scaler, TextStyle baseStyle) {
+  double _naturalWidth(
+    int column,
+    TextScaler scaler,
+    TextStyle baseStyle, {
+    required bool isKeyColumn,
+  }) {
     double widest =
         _measure(headers[column], bold: true, scaler: scaler, baseStyle: baseStyle);
     for (final List<String> row in rows) {
@@ -206,7 +222,8 @@ class ReportTableView extends StatelessWidget {
     final double floor = centeredColumns.contains(column)
         ? _minCenteredWidth
         : _minColumnWidth;
-    return (widest + 10).clamp(floor, _maxColumnWidth).toDouble();
+    final double cap = isKeyColumn ? _maxColumnWidth : _maxTextColumnWidth;
+    return (widest + _cellSafety).clamp(floor, cap).toDouble();
   }
 
   static double _measure(
