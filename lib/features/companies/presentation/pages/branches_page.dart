@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -68,7 +69,11 @@ class BranchesPage extends ConsumerWidget {
       );
     }
 
+    final bool desk = isDeskLayout(context);
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
       pageActions: <PageAction>[
         PageAction(
           icon: Icons.add,
@@ -77,7 +82,7 @@ class BranchesPage extends ConsumerWidget {
           onSelected: () => context.pushNamed(AppRouter.branchNewName),
         ),
       ],
-      appBar: AppBar(title: const Text('الفروع')),
+      appBar: desk ? null : AppBar(title: const Text('الفروع')),
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(companyAllBranchesProvider);
@@ -104,6 +109,85 @@ class BranchesPage extends ConsumerWidget {
                 onPressed: () =>
                     context.pushNamed(AppRouter.branchNewName),
               ),
+            );
+          }
+
+          // الويندوز: شريط فيه العنوان و«إضافة فرع»، وكروت الفروع في شبكة
+          // عمودين بدل قايمة.
+          if (desk) {
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Text(
+                      'الفروع',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: () =>
+                          context.pushNamed(AppRouter.branchNewName),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('إضافة فرع'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints c) {
+                    final int columns = c.maxWidth >= 900 ? 2 : 1;
+                    const double gap = 10;
+                    final double width =
+                        (c.maxWidth - gap * (columns - 1)) / columns;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: <Widget>[
+                        for (final Branch branch in branches)
+                          SizedBox(
+                            width: width,
+                            child: BranchCard(
+                              branch: branch,
+                              warehouses: AddWarehouseDialog.inBranch(
+                                warehouses,
+                                branch.id,
+                              ),
+                              canAddWarehouse: canAddWarehouse,
+                              onAddWarehouse: companyId == null
+                                  ? null
+                                  : () => _addWarehouse(
+                                        context,
+                                        ref,
+                                        companyId,
+                                        branch,
+                                        AddWarehouseDialog.inBranch(
+                                          warehouses,
+                                          branch.id,
+                                        ),
+                                      ),
+                              onEdit: () => context.pushNamed(
+                                AppRouter.branchEditName,
+                                pathParameters: <String, String>{
+                                  'id': branch.id,
+                                },
+                              ),
+                              onToggleActive: () => _toggleActive(
+                                context,
+                                ref,
+                                branches,
+                                branch,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
             );
           }
 
