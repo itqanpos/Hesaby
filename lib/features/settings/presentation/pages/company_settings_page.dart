@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/utils/logger.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -138,8 +140,12 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
   Widget build(BuildContext context) {
     final AsyncValue<CompanySettings> settingsAsync =
         ref.watch(companySettingsProvider);
+    final bool desk = isDeskLayout(context);
 
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('إعدادات الشركة'),
       ),
@@ -149,8 +155,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           title: 'تعذّر تحميل الإعدادات',
           message: _errorMessage(error),
           retryLabel: 'إعادة المحاولة',
-          onRetry: () =>
-              ref.read(companySettingsProvider.notifier).refresh(),
+          onRetry: () => ref.read(companySettingsProvider.notifier).refresh(),
         ),
         data: (CompanySettings settings) {
           _hydrate(settings);
@@ -158,129 +163,245 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           return Form(
             key: _formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: ListView(
-              padding: const EdgeInsets.only(top: 12, bottom: 24),
-              children: <Widget>[
-                // ---- Logo ----
-                const _SectionHeader(
-                  title: 'شعار الشركة',
-                  icon: Icons.image_outlined,
-                ),
-                const SizedBox(height: 10),
-                const _LogoSection(),
-                const SizedBox(height: 6),
-                const _HelperText(
-                  'يظهر الشعار أعلى كل الإيصالات الحرارية والتقارير A4. '
-                  'الحجم الأقصى 500 كيلوبايت (PNG أو JPG).',
-                ),
-
-                const SizedBox(height: 16),
-
-                // ---- Sales rules ----
-                const _SectionHeader(
-                  title: 'البيع والضرائب',
-                  icon: Icons.receipt_long_outlined,
-                ),
-                const SizedBox(height: 10),
-                _Card(
-                  children: <Widget>[
-                    AppTextField(
-                      controller: _taxRateController,
-                      label: 'نسبة الضريبة الافتراضية %',
-                      hint: 'مثال: 14',
-                      enabled: !_isSaving,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      validator: _validatePercent,
-                    ),
-                    const SizedBox(height: 6),
-                    const _HelperText(
-                      'تُطبَّق تلقائيًا على كل فاتورة بيع جديدة. اتركها 0 لتعطيل الضريبة.',
-                    ),
-                    const SizedBox(height: 14),
-                    AppTextField(
-                      controller: _maxDiscountController,
-                      label: 'الحد الأقصى للخصم %',
-                      hint: 'مثال: 20',
-                      enabled: !_isSaving,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      validator: _validatePercent,
-                    ),
-                    const SizedBox(height: 6),
-                    const _HelperText(
-                      'أعلى نسبة خصم يمكن للكاشير تطبيقها على فاتورة. 0 = لا خصومات مسموحة.',
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                // ---- Business rules ----
-                const _SectionHeader(
-                  title: 'قواعد البيع',
-                  icon: Icons.rule_outlined,
-                ),
-                const SizedBox(height: 10),
-                _Card(
-                  padding: EdgeInsets.zero,
-                  children: <Widget>[
-                    SwitchListTile(
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 16),
-                      title: const Text('السماح بالبيع بدون رصيد'),
-                      subtitle: const Text(
-                        'يتيح للكاشير بيع منتج حتى لو كان رصيده صفرًا أو أقل من الكمية المطلوبة.',
-                      ),
-                      value: _allowSaleWithoutStock,
-                      onChanged: _isSaving
-                          ? null
-                          : (bool value) {
-                              setState(
-                                  () => _allowSaleWithoutStock = value);
-                            },
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 16),
-                      title: const Text('السماح بالبيع الآجل'),
-                      subtitle: const Text(
-                        'يتيح إتمام البيع مع ترك المبلغ مستحقًا على رصيد العميل.',
-                      ),
-                      value: _allowCreditSale,
-                      onChanged: _isSaving
-                          ? null
-                          : (bool value) {
-                              setState(() => _allowCreditSale = value);
-                            },
-                    ),
-                  ],
-                ),
-
-                if (_saveFailure != null) ...<Widget>[
-                  const SizedBox(height: 16),
-                  _ErrorBanner(message: _saveFailureMessage(_saveFailure!)),
-                ],
-
-                const SizedBox(height: 24),
-
-                AppButton(
-                  label: 'حفظ التعديلات',
-                  icon: Icons.save_outlined,
-                  expanded: true,
-                  size: AppButtonSize.large,
-                  isLoading: _isSaving,
-                  onPressed: _isSaving ? null : _save,
-                ),
-              ],
-            ),
+            child: desk ? _buildDeskForm(context) : _buildPhoneForm(),
           );
         },
       ),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Phone layout (unchanged)
+  // ---------------------------------------------------------------------------
+
+  Widget _buildPhoneForm() {
+    return ListView(
+      padding: const EdgeInsets.only(top: 12, bottom: 24),
+      children: <Widget>[
+        ..._logoSection(),
+        ..._salesSection(),
+        ..._rulesSection(),
+        ..._failureBanner(),
+        const SizedBox(height: 24),
+        AppButton(
+          label: 'حفظ التعديلات',
+          icon: Icons.save_outlined,
+          expanded: true,
+          size: AppButtonSize.large,
+          isLoading: _isSaving,
+          onPressed: _isSaving ? null : _save,
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Desktop layout
+  // ---------------------------------------------------------------------------
+
+  /// الويندوز: العنوان و«حفظ التعديلات» في سطر واحد فوق، والقواعد في عمودين
+  /// (الشعار والضرائب في عمود، قواعد البيع في عمود) بدل قايمة طويلة في نص
+  /// شاشة عريضة.
+  Widget _buildDeskForm(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            IconButton(
+              onPressed: _isSaving
+                  ? null
+                  : () {
+                      if (context.mounted) {
+                        context.pop();
+                      }
+                    },
+              icon: const Icon(Icons.arrow_forward),
+              tooltip: 'رجوع',
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'إعدادات الشركة',
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'نسبة الضريبة وحدود الخصم وقواعد البيع الخاصة بالشركة.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            SizedBox(
+              width: 190,
+              child: AppButton(
+                label: 'حفظ التعديلات',
+                icon: Icons.save_outlined,
+                isLoading: _isSaving,
+                onPressed: _isSaving ? null : _save,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints c) {
+            final int columns = c.maxWidth >= 900 ? 2 : 1;
+            const double gap = 12;
+            final double width = (c.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: <Widget>[
+                SizedBox(
+                  width: width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ..._logoSection(),
+                      ..._salesSection(),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ..._rulesSection(),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        ..._failureBanner(),
+      ],
+    );
+  }
+
+  List<Widget> _failureBanner() {
+    if (_saveFailure == null) return const <Widget>[];
+    return <Widget>[
+      const SizedBox(height: 16),
+      _ErrorBanner(message: _saveFailureMessage(_saveFailure!)),
+    ];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sections (shared by the phone and the desktop layout)
+  // ---------------------------------------------------------------------------
+
+  List<Widget> _logoSection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'شعار الشركة',
+        icon: Icons.image_outlined,
+      ),
+      const SizedBox(height: 10),
+      const _LogoSection(),
+      const SizedBox(height: 6),
+      const _HelperText(
+        'يظهر الشعار أعلى كل الإيصالات الحرارية والتقارير A4. '
+        'الحجم الأقصى 500 كيلوبايت (PNG أو JPG).',
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  List<Widget> _salesSection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'البيع والضرائب',
+        icon: Icons.receipt_long_outlined,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        children: <Widget>[
+          AppTextField(
+            controller: _taxRateController,
+            label: 'نسبة الضريبة الافتراضية %',
+            hint: 'مثال: 14',
+            enabled: !_isSaving,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: _validatePercent,
+          ),
+          const SizedBox(height: 6),
+          const _HelperText(
+            'تُطبَّق تلقائيًا على كل فاتورة بيع جديدة. اتركها 0 لتعطيل الضريبة.',
+          ),
+          const SizedBox(height: 14),
+          AppTextField(
+            controller: _maxDiscountController,
+            label: 'الحد الأقصى للخصم %',
+            hint: 'مثال: 20',
+            enabled: !_isSaving,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: _validatePercent,
+          ),
+          const SizedBox(height: 6),
+          const _HelperText(
+            'أعلى نسبة خصم يمكن للكاشير تطبيقها على فاتورة. 0 = لا خصومات مسموحة.',
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  List<Widget> _rulesSection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'قواعد البيع',
+        icon: Icons.rule_outlined,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        padding: EdgeInsets.zero,
+        children: <Widget>[
+          // ListTile جوه DecoratedBox بيكسر assertion الخلفية/الـripple،
+          // فبنلفّه في Material شفاف: الشكل زي ما هو بالظبط.
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: const Text('السماح بالبيع بدون رصيد'),
+              subtitle: const Text(
+                'يتيح للكاشير بيع منتج حتى لو كان رصيده صفرًا أو أقل من الكمية المطلوبة.',
+              ),
+              value: _allowSaleWithoutStock,
+              onChanged: _isSaving
+                  ? null
+                  : (bool value) {
+                      setState(() => _allowSaleWithoutStock = value);
+                    },
+            ),
+          ),
+          const Divider(height: 1),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: const Text('السماح بالبيع الآجل'),
+              subtitle: const Text(
+                'يتيح إتمام البيع مع ترك المبلغ مستحقًا على رصيد العميل.',
+              ),
+              value: _allowCreditSale,
+              onChanged: _isSaving
+                  ? null
+                  : (bool value) {
+                      setState(() => _allowCreditSale = value);
+                    },
+            ),
+          ),
+        ],
+      ),
+    ];
   }
 
   // ---------------------------------------------------------------------------
