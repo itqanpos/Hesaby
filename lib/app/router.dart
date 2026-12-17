@@ -17,6 +17,7 @@ import '../features/auth/presentation/providers/auth_provider.dart';
 import '../features/auth/presentation/providers/profile_gate.dart';
 import '../features/settings/domain/entities/user_profile.dart';
 import '../features/cash/presentation/pages/cash_register_page.dart';
+import '../features/cash/presentation/pages/shifts_page.dart';
 import '../features/accounting/presentation/pages/accounting_hub_page.dart';
 import '../features/accounting/presentation/pages/balance_sheet_page.dart';
 import '../features/accounting/presentation/pages/chart_of_accounts_page.dart';
@@ -229,6 +230,8 @@ abstract final class AppRouter {
   static const String cashReportsName = 'cash-reports';
 
   // ✅ مسار تقرير الوردية
+  static const String shiftsPath = '/cash/shifts';
+  static const String shiftsName = 'shifts';
   static const String shiftReportPath = '/cash/shifts/:id';
   static const String shiftReportName = 'shift-report';
 
@@ -498,6 +501,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.cashReportsName,
         builder: (BuildContext context, GoRouterState state) =>
             const CashReportsPage(),
+      ),
+      GoRoute(
+        path: AppRouter.shiftsPath,
+        name: AppRouter.shiftsName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ShiftsPage(),
       ),
       GoRoute(
         path: AppRouter.shiftReportPath,
