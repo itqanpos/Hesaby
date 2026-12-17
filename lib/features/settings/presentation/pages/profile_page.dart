@@ -2,7 +2,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -152,9 +154,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final String email =
         ref.watch(authProvider).session?.email ?? '—';
 
+    final bool desk = isDeskLayout(context);
+
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       // «حفظ التعديلات» إجراء الصفحة الأساسي زي شاشة الصلاحيات: زرار ظاهر
-      // في الهيدر، وبيتعطّل لما مفيش تغييرات أو الحفظ شغّال.
+      // في الهيدر، وبيتعطّل لما مفيش تغييرات أو الحفظ شغّال. على الويندوز
+      // الشريط مخفي فبنحط نفس الزرار في سطر العنوان جوه الصفحة.
       pageActions: <PageAction>[
         PageAction(
           icon: Icons.save_outlined,
@@ -185,86 +193,213 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Widget _buildForm(String email) {
+    final bool desk = isDeskLayout(context);
     return Form(
       key: _formKey,
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      child: ListView(
-        padding: const EdgeInsets.only(top: 12, bottom: 24),
-        children: <Widget>[
-          const _SectionHeader(
-            title: 'المعلومات الشخصية',
-            icon: Icons.person_outline,
-          ),
-          const SizedBox(height: 10),
-          _Card(
-            children: <Widget>[
-              AppTextField(
-                controller: _fullNameController,
-                label: 'الاسم الكامل',
-                hint: 'الاسم الذي يظهر في التطبيق',
-                enabled: !_isSaving,
-                validator: _validateFullName,
+      child: desk ? _buildDeskForm(email) : _buildPhoneForm(email),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Phone layout (unchanged)
+  // ---------------------------------------------------------------------------
+
+  Widget _buildPhoneForm(String email) {
+    return ListView(
+      padding: const EdgeInsets.only(top: 12, bottom: 24),
+      children: <Widget>[
+        ..._personalSection(),
+        ..._failureBanner(),
+        const SizedBox(height: 24),
+        ..._emailSection(email),
+        const SizedBox(height: 24),
+        ..._securitySection(),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Desktop layout
+  // ---------------------------------------------------------------------------
+
+  /// الويندوز: العنوان و«حفظ التعديلات» في سطر واحد فوق، والمعلومات الشخصية
+  /// والأمان في عمود، والبريد وكلمة المرور في عمود، بدل قايمة طويلة في نص
+  /// شاشة عريضة.
+  Widget _buildDeskForm(String email) {
+    final ThemeData theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            IconButton(
+              onPressed: _isSaving
+                  ? null
+                  : () {
+                      if (context.mounted) {
+                        context.pop();
+                      }
+                    },
+              icon: const Icon(Icons.arrow_forward),
+              tooltip: 'رجوع',
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'الملف الشخصي',
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'بياناتك الشخصية وكلمة المرور.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: _phoneController,
-                label: 'رقم الهاتف',
-                hint: 'مثال: 01012345678',
-                enabled: !_isSaving,
-                keyboardType: TextInputType.phone,
-                validator: _validatePhone,
+            ),
+            SizedBox(
+              width: 190,
+              child: AppButton(
+                label: _isSaving ? 'جارٍ الحفظ' : 'حفظ التعديلات',
+                icon: Icons.save_outlined,
+                isLoading: _isSaving,
+                onPressed: _hasChanges && !_isSaving ? _saveProfile : null,
               ),
-            ],
-          ),
-          if (_saveFailure != null) ...<Widget>[
-            const SizedBox(height: 16),
-            _ErrorBanner(message: _profileFailureMessage(_saveFailure!)),
+            ),
           ],
-          const SizedBox(height: 24),
-          const _SectionHeader(
-            title: 'البريد الإلكتروني',
-            icon: Icons.mail_outline,
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints c) {
+            final int columns = c.maxWidth >= 900 ? 2 : 1;
+            const double gap = 12;
+            final double width = (c.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: <Widget>[
+                SizedBox(
+                  width: width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ..._personalSection(),
+                      ..._failureBanner(),
+                      const SizedBox(height: 16),
+                      ..._securitySection(),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ..._emailSection(email),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _failureBanner() {
+    if (_saveFailure == null) return const <Widget>[];
+    return <Widget>[
+      const SizedBox(height: 16),
+      _ErrorBanner(message: _profileFailureMessage(_saveFailure!)),
+    ];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sections (shared by the phone and the desktop layout)
+  // ---------------------------------------------------------------------------
+
+  List<Widget> _personalSection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'المعلومات الشخصية',
+        icon: Icons.person_outline,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        children: <Widget>[
+          AppTextField(
+            controller: _fullNameController,
+            label: 'الاسم الكامل',
+            hint: 'الاسم الذي يظهر في التطبيق',
+            enabled: !_isSaving,
+            validator: _validateFullName,
           ),
-          const SizedBox(height: 10),
-          _Card(
-            children: <Widget>[
-              _ReadOnlyRow(
-                icon: Icons.mail_outline,
-                label: 'البريد الإلكتروني',
-                value: email,
-              ),
-              const SizedBox(height: 8),
-              const _HelperText(
-                'لا يمكن تغيير البريد الإلكتروني من التطبيق حاليًا. '
-                'تواصل مع الدعم إن لزم الأمر.',
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          const _SectionHeader(
-            title: 'الأمان',
-            icon: Icons.lock_outline,
-          ),
-          const SizedBox(height: 10),
-          _Card(
-            children: <Widget>[
-              AppButton(
-                label: 'تغيير كلمة المرور',
-                icon: Icons.lock_reset_outlined,
-                variant: AppButtonVariant.secondary,
-                expanded: true,
-                onPressed: _openChangePasswordSheet,
-              ),
-              const SizedBox(height: 8),
-              const _HelperText(
-                'يُنصح باستخدام كلمة مرور لا تقل عن 8 أحرف، '
-                'تجمع بين حروف كبيرة وصغيرة وأرقام.',
-              ),
-            ],
+          const SizedBox(height: 14),
+          AppTextField(
+            controller: _phoneController,
+            label: 'رقم الهاتف',
+            hint: 'مثال: 01012345678',
+            enabled: !_isSaving,
+            keyboardType: TextInputType.phone,
+            validator: _validatePhone,
           ),
         ],
       ),
-    );
+    ];
+  }
+
+  List<Widget> _emailSection(String email) {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'البريد الإلكتروني',
+        icon: Icons.mail_outline,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        children: <Widget>[
+          _ReadOnlyRow(
+            icon: Icons.mail_outline,
+            label: 'البريد الإلكتروني',
+            value: email,
+          ),
+          const SizedBox(height: 8),
+          const _HelperText(
+            'لا يمكن تغيير البريد الإلكتروني من التطبيق حاليًا. '
+            'تواصل مع الدعم إن لزم الأمر.',
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _securitySection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'الأمان',
+        icon: Icons.lock_outline,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        children: <Widget>[
+          AppButton(
+            label: 'تغيير كلمة المرور',
+            icon: Icons.lock_reset_outlined,
+            variant: AppButtonVariant.secondary,
+            expanded: true,
+            onPressed: _openChangePasswordSheet,
+          ),
+          const SizedBox(height: 8),
+          const _HelperText(
+            'يُنصح باستخدام كلمة مرور لا تقل عن 8 أحرف، '
+            'تجمع بين حروف كبيرة وصغيرة وأرقام.',
+          ),
+        ],
+      ),
+    ];
   }
 
   static String _errorMessage(Object error) {
