@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../widgets/backup_export_panel.dart';
@@ -22,18 +23,16 @@ class BackupPage extends ConsumerWidget {
     final String? companyName = ctx.currentCompany?.name;
 
     return AppShell(
-      appBar: AppBar(
-        title: const Text('النسخ الاحتياطي'),
-        actions: <Widget>[
-          TextButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const RestorePage()),
-            ),
-            icon: const Icon(Icons.restore, size: 18),
-            label: const Text('استرجاع'),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.restore,
+          label: 'استرجاع نسخة',
+          onSelected: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const RestorePage()),
           ),
-        ],
-      ),
+        ),
+      ],
+      appBar: AppBar(title: const Text('النسخ الاحتياطي')),
       body: companyId == null || companyName == null
           ? const Center(child: Text('اختار شركة الأول'))
           : BackupExportPanel(

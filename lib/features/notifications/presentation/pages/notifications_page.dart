@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -28,16 +29,16 @@ class NotificationsPage extends ConsumerWidget {
         ref.watch(notificationsProvider);
 
     return AppShell(
-      appBar: AppBar(
-        title: const Text('الإشعارات'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تعليم الكل كمقروء',
-            icon: const Icon(Icons.done_all),
-            onPressed: () => _markAllRead(context, ref),
-          ),
-        ],
-      ),
+      // الإجراء في الهيدر الموحّد بدل أيقونة الشاشة — نفس الشكل على كل
+      // المقاسات، والقايمة هي اللي بتقرر زرار ولا أيقونة.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.done_all,
+          label: 'تعليم الكل كمقروء',
+          onSelected: () => _markAllRead(context, ref),
+        ),
+      ],
+      appBar: AppBar(title: const Text('الإشعارات')),
       body: Column(
         children: <Widget>[
           const PushEnableCard(app: 'hesaby'),

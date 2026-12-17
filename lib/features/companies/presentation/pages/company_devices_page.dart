@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/company_device.dart';
 import '../providers/company_devices_providers.dart';
 import '../widgets/plan_limit_dialog.dart';
+import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/row_actions.dart';
 
 /// شاشة إدارة أجهزة الشركة.
 ///
@@ -21,19 +24,15 @@ class CompanyDevicesPage extends ConsumerWidget {
     final AsyncValue<CompanyLimitsSnapshot> limitsAsync =
         ref.watch(companyLimitsSnapshotProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('الأجهزة'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref.read(companyDevicesProvider.notifier).refresh();
-            },
-          ),
-        ],
-      ),
+    return AppShell(
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.refresh,
+          label: 'تحديث',
+          onSelected: () => ref.read(companyDevicesProvider.notifier).refresh(),
+        ),
+      ],
+      appBar: AppBar(title: const Text('الأجهزة')),
       body: RefreshIndicator(
         onRefresh: () => ref.read(companyDevicesProvider.notifier).refresh(),
         child: ListView(
@@ -243,10 +242,15 @@ class _DeviceCard extends StatelessWidget {
         subtitle: Text(
           '${_platformLabel(device.platform)} · آخر ظهور: ${_when(device.lastSeenAt)}',
         ),
-        trailing: IconButton(
-          tooltip: 'حذف الجهاز',
-          icon: Icon(Icons.delete_outline, color: scheme.error),
-          onPressed: () => onRevoke(),
+        trailing: RowActionsButton(
+          actions: <PageAction>[
+            PageAction(
+              icon: Icons.delete_outline,
+              label: 'حذف الجهاز',
+              isDestructive: true,
+              onSelected: onRevoke,
+            ),
+          ],
         ),
       ),
     );

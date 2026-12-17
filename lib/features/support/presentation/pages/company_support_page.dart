@@ -17,6 +17,7 @@ import '../../domain/entities/company_ticket.dart';
 import '../../domain/repositories/company_ticket_repository.dart';
 import '../providers/company_ticket_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 // ============================================================================
 // UI
@@ -39,12 +40,15 @@ class CompanySupportPage extends ConsumerWidget {
     final asyncTickets = ref.watch(companyTicketsProvider);
 
     return AppShell(
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'تذكرة جديدة',
+          isPrimary: true,
+          onSelected: () => _showNewTicketDialog(context, ref),
+        ),
+      ],
       appBar: AppBar(title: const Text('الدعم الفني')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showNewTicketDialog(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('تذكرة جديدة'),
-      ),
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(companyTicketsProvider);

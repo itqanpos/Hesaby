@@ -22,6 +22,8 @@ import '../../domain/repositories/company_repository.dart';
 import '../providers/company_context_provider.dart';
 import '../providers/company_context_state.dart';
 import '../providers/members_providers.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/row_actions.dart';
 
 /// Branches management page.
 ///
@@ -67,12 +69,15 @@ class BranchesPage extends ConsumerWidget {
     }
 
     return AppShell(
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'إضافة فرع',
+          isPrimary: true,
+          onSelected: () => context.pushNamed(AppRouter.branchNewName),
+        ),
+      ],
       appBar: AppBar(title: const Text('الفروع')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.pushNamed(AppRouter.branchNewName),
-        icon: const Icon(Icons.add),
-        label: const Text('إضافة فرع'),
-      ),
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(companyAllBranchesProvider);
@@ -376,70 +381,27 @@ class BranchCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              if (canAddWarehouse)
-                TextButton.icon(
-                  onPressed: onAddWarehouse,
-                  icon: const Icon(Icons.add_business_outlined, size: 18),
-                  label: const Text('إضافة مخزن'),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+              RowActionsButton(
+                actions: <PageAction>[
+                  PageAction(
+                    icon: Icons.edit_outlined,
+                    label: 'تعديل',
+                    onSelected: onEdit,
                   ),
-                ),
-              PopupMenuButton<_BranchAction>(
-                tooltip: 'خيارات',
-                icon: const Icon(Icons.more_vert),
-                onSelected: (_BranchAction action) {
-                  switch (action) {
-                    case _BranchAction.edit:
-                      onEdit();
-                    case _BranchAction.addWarehouse:
-                      onAddWarehouse?.call();
-                    case _BranchAction.activate:
-                    case _BranchAction.deactivate:
-                      onToggleActive();
-                  }
-                },
-                itemBuilder: (BuildContext _) => <PopupMenuEntry<_BranchAction>>[
-                  const PopupMenuItem<_BranchAction>(
-                    value: _BranchAction.edit,
-                    child: ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.edit_outlined),
-                      title: Text('تعديل'),
+                  if (canAddWarehouse && onAddWarehouse != null)
+                    PageAction(
+                      icon: Icons.add_business_outlined,
+                      label: 'إضافة مخزن',
+                      onSelected: onAddWarehouse!,
                     ),
+                  PageAction(
+                    icon: isActive
+                        ? Icons.block_outlined
+                        : Icons.check_circle_outline,
+                    label: isActive ? 'تعطيل الفرع' : 'تفعيل الفرع',
+                    isDestructive: isActive,
+                    onSelected: onToggleActive,
                   ),
-                  if (canAddWarehouse)
-                    const PopupMenuItem<_BranchAction>(
-                      value: _BranchAction.addWarehouse,
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(Icons.add_business_outlined),
-                        title: Text('إضافة مخزن'),
-                      ),
-                    ),
-                  if (isActive)
-                    const PopupMenuItem<_BranchAction>(
-                      value: _BranchAction.deactivate,
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(Icons.block_outlined),
-                        title: Text('تعطيل'),
-                      ),
-                    )
-                  else
-                    const PopupMenuItem<_BranchAction>(
-                      value: _BranchAction.activate,
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(Icons.check_circle_outline),
-                        title: Text('تفعيل'),
-                      ),
-                    ),
                 ],
               ),
             ],
@@ -467,7 +429,6 @@ class BranchCard extends StatelessWidget {
   }
 }
 
-enum _BranchAction { edit, addWarehouse, activate, deactivate }
 
 class _InactiveBadge extends StatelessWidget {
   const _InactiveBadge({required this.scheme});
