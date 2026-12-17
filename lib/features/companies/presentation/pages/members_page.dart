@@ -14,6 +14,7 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/company_member.dart';
 import '../../domain/repositories/company_members_repository.dart';
 import '../providers/members_providers.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Members management page.
 class MembersPage extends ConsumerStatefulWidget {
@@ -58,9 +59,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
       );
     } on MemberException catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذّر تغيير الحالة: ${e.type.name}')),
-      );
+      showAppError(context, 'تعذّر تغيير الحالة: ${e.type.name}');
     }
   }
 

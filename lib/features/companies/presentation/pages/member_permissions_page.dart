@@ -13,6 +13,7 @@ import '../../domain/entities/member_permission.dart';
 import '../../domain/repositories/company_members_repository.dart';
 import '../providers/members_providers.dart';
 import '../widgets/permission_group_card.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Permissions editor for a single member.
 ///
@@ -107,19 +108,11 @@ class _MemberPermissionsPageState
     } on MemberException catch (error) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(_errorMessage(error))),
-        );
+      showAppError(context, _errorMessage(error));
     } on Object {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تعذّر الحفظ. حاول مرة أخرى.')),
-        );
+      showAppError(context, 'تعذّر الحفظ. حاول مرة أخرى.');
     }
   }
 

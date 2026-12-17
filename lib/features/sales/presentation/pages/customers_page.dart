@@ -19,6 +19,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../providers/sales_providers.dart';
 import 'customer_statement_page.dart';
 import 'customers_desktop_view.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Customer management page.
 class CustomersPage extends ConsumerStatefulWidget {
@@ -814,9 +815,7 @@ class _FailureBanner extends StatelessWidget {
 // -----------------------------------------------------------------------------
 
 void _showError(BuildContext context, CustomerException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
+  showAppError(context, _failureMessage(error.type));
 }
 
 String _errorMessage(Object error) {

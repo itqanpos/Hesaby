@@ -16,6 +16,7 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../domain/entities/company_ticket.dart';
 import '../../domain/repositories/company_ticket_repository.dart';
 import '../providers/company_ticket_providers.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 // ============================================================================
 // UI
@@ -211,8 +212,7 @@ class _CompanyTicketDetailPageState extends ConsumerState<_CompanyTicketDetailPa
     } on CompanyTicketException catch (error, stackTrace) {
       AppLogger.error('Failed to send a ticket reply', error, stackTrace);
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('خطأ: $error')));
+        showAppError(context, 'خطأ: $error');
       }
     } finally {
       if (mounted) setState(() => _isSending = false);

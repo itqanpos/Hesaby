@@ -20,6 +20,7 @@ import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Opens the POS unit selector sheet for [product].
 ///
@@ -58,8 +59,8 @@ class _PosUnitSelectorSheet extends ConsumerStatefulWidget {
       _PosUnitSelectorSheetState();
 }
 
-class _PosUnitSelectorSheetState
-    extends ConsumerState<_PosUnitSelectorSheet> {
+class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
+    with SheetErrorHost<_PosUnitSelectorSheet> {
   late final TextEditingController _quantityController;
   late final TextEditingController _priceController;
   late final FocusNode _quantityFocus;
@@ -272,15 +273,11 @@ class _PosUnitSelectorSheetState
       final double neededBase =
           (_quantity + (existing?.quantity ?? 0)) * conversionFactor;
       if (neededBase > available) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              available <= 0
-                  ? 'مفيش رصيد من «${widget.product.name}» في الفرع ده.'
-                  : 'المتاح من «${widget.product.name}» '
-                      '${availableLabel(available: available, conversionFactor: conversionFactor, unitName: selectedUnit.name)} بس.',
-            ),
-          ),
+        showSheetError(
+          available <= 0
+              ? 'مفيش رصيد من «${widget.product.name}» في الفرع ده.'
+              : 'المتاح من «${widget.product.name}» '
+                  '${availableLabel(available: available, conversionFactor: conversionFactor, unitName: selectedUnit.name)} بس.',
         );
         return;
       }
@@ -392,6 +389,11 @@ class _PosUnitSelectorSheetState
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
+                  ),
+
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: buildSheetError(),
                   ),
 
                   // ---- header ----

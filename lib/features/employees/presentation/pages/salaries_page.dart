@@ -18,6 +18,7 @@ import '../../domain/repositories/employee_salary_repository.dart';
 import '../providers/employee_providers.dart';
 import '../providers/payroll_providers.dart';
 import '../widgets/salary_form_sheet.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Salaries management page.
 class SalariesPage extends ConsumerWidget {
@@ -128,18 +129,23 @@ class SalariesPage extends ConsumerWidget {
     }
 
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            failed == 0
-                ? 'تم توليد ${AppFormatters.integer(created)} مسودة.'
-                : 'تم توليد ${AppFormatters.integer(created)} مسودة. '
-                    'فشل ${AppFormatters.integer(failed)}.',
+    if (failed == 0) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'تم توليد ${AppFormatters.integer(created)} مسودة.',
+            ),
           ),
-        ),
+        );
+    } else {
+      showAppError(
+        context,
+        'تم توليد ${AppFormatters.integer(created)} مسودة. '
+        'فشل ${AppFormatters.integer(failed)}.',
       );
+    }
   }
 
   // ---------------------------------------------------------------------------

@@ -34,6 +34,7 @@ import '../widgets/sales_rep_card.dart';
 import '../widgets/sales_rep_form_sheet.dart';
 import '../../../targets/presentation/widgets/rep_target_sheet.dart';
 import 'attendance_page.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 class EmployeesPage extends ConsumerStatefulWidget {
   const EmployeesPage({super.key});
@@ -214,9 +215,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
         await ref.read(repCandidatesProvider.future);
       } on Object {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّر تحميل قائمة المرشحين')),
-        );
+        showAppError(context, 'تعذّر تحميل قائمة المرشحين');
         return;
       }
     }

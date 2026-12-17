@@ -17,6 +17,7 @@ import '../../domain/entities/unit.dart';
 import '../../domain/repositories/unit_repository.dart';
 import '../providers/unit_providers.dart';
 import '../widgets/desktop_catalog_layout.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Unit management page.
 ///
@@ -615,9 +616,7 @@ String _errorMessage(Object error) {
 }
 
 void _showError(BuildContext context, UnitException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
+  showAppError(context, _failureMessage(error.type));
 }
 
 String _failureMessage(UnitFailureType type) => switch (type) {

@@ -26,6 +26,7 @@ import '../providers/unit_providers.dart';
 import 'product_form_dialog.dart';
 import 'product_units_dialog.dart';
 import 'products_desktop_layout.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Product management page.
 ///
@@ -1228,9 +1229,7 @@ String _errorMessage(Object error) {
 }
 
 void _showError(BuildContext context, ProductException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
+  showAppError(context, _failureMessage(error.type));
 }
 
 String _failureMessage(ProductFailureType type) => switch (type) {

@@ -23,6 +23,7 @@ import '../../domain/entities/purchase.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../providers/purchase_providers.dart';
 import 'purchases_desktop_layout.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Purchases list page.
 ///
@@ -1169,9 +1170,7 @@ String _statusLabel(String status) {
 }
 
 void _showError(BuildContext context, PurchaseException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
+  showAppError(context, _failureMessage(error.type));
 }
 
 String _errorMessage(Object error) {

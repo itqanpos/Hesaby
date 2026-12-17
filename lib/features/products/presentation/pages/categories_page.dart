@@ -17,6 +17,7 @@ import '../../domain/entities/category.dart';
 import '../../domain/repositories/category_repository.dart';
 import '../providers/category_providers.dart';
 import '../widgets/desktop_catalog_layout.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Category management page.
 ///
@@ -673,9 +674,7 @@ String _errorMessage(Object error) {
 }
 
 void _showError(BuildContext context, CategoryException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
+  showAppError(context, _failureMessage(error.type));
 }
 
 String _failureMessage(CategoryFailureType type) => switch (type) {

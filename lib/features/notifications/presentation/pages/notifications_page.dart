@@ -89,6 +89,7 @@ class NotificationsPage extends ConsumerWidget {
 
   Future<void> _markAllRead(BuildContext context, WidgetRef ref) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     try {
       final int marked =
           await ref.read(notificationsProvider.notifier).markAllRead();
@@ -104,11 +105,7 @@ class NotificationsPage extends ConsumerWidget {
           ),
         );
     } on Object {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تعذّر تعليم الإشعارات كمقروءة.')),
-        );
+      showAppErrorWith(messenger, scheme, 'تعذّر تعليم الإشعارات كمقروءة.');
     }
   }
 

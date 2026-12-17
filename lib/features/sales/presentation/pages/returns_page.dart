@@ -1205,9 +1205,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
       );
     } on Object {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر تأكيد المرتجع.')),
-      );
+      showAppError(context, 'تعذّر تأكيد المرتجع.');
     }
   }
 }
