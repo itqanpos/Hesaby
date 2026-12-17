@@ -169,8 +169,11 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                   present: records
                       .where((r) => r.status == AttendanceStatus.present)
                       .length,
-                  absent: records
-                      .where((r) => r.status == AttendanceStatus.absent)
+                  late: records
+                      .where((r) => r.status == AttendanceStatus.late)
+                      .length,
+                  leave: records
+                      .where((r) => r.status == AttendanceStatus.leave)
                       .length,
                 ),
               ),
@@ -267,42 +270,80 @@ class _KpiRow extends StatelessWidget {
   const _KpiRow({
     required this.total,
     required this.present,
-    required this.absent,
+    required this.late,
+    required this.leave,
   });
 
   final int total;
   final int present;
-  final int absent;
+  final int late;
+  final int leave;
+
+  /// «غائب» هنا = كل اللي مش حاضر ولا متأخر ولا إجازة — **بما فيهم الموظف
+  /// اللي مالوش سجل خالص في اليوم**. قبل كده كان بيعدّ `status == absent`
+  /// بس، فالموظف من غير سجل مكانش بيتحسب في أي خانة والشريط ماكانش بيجمع
+  /// للعدد الكلي (4 موظفين · حاضر 1 · غائب 0).
+  int get absent {
+    final int rest = total - present - late - leave;
+    return rest < 0 ? 0 : rest;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          child: _KpiCard(
-            icon: Icons.people_outline,
-            label: 'الموظفون',
-            value: total.toString(),
-            color: const Color(0xFF0288D1),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 2, bottom: 6),
+          child: Text(
+            'الموظفون: $total',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _KpiCard(
-            icon: Icons.check_circle_outline,
-            label: 'حاضر',
-            value: present.toString(),
-            color: const Color(0xFF2E7D32),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _KpiCard(
-            icon: Icons.cancel_outlined,
-            label: 'غائب',
-            value: absent.toString(),
-            color: const Color(0xFFC62828),
-          ),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _KpiCard(
+                icon: Icons.check_circle_outline,
+                label: 'حاضر',
+                value: present.toString(),
+                color: const Color(0xFF2E7D32),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _KpiCard(
+                icon: Icons.schedule_outlined,
+                label: 'متأخر',
+                value: late.toString(),
+                color: const Color(0xFFE65100),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _KpiCard(
+                icon: Icons.beach_access_outlined,
+                label: 'إجازة',
+                value: leave.toString(),
+                color: const Color(0xFF0288D1),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _KpiCard(
+                icon: Icons.cancel_outlined,
+                label: 'غائب',
+                value: absent.toString(),
+                color: const Color(0xFFC62828),
+              ),
+            ),
+          ],
         ),
       ],
     );
