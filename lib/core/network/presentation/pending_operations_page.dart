@@ -14,6 +14,7 @@ import '../operation_processor_providers.dart';
 import '../operation_queue_providers.dart';
 import '../pending_operation.dart';
 import '../../utils/formatters.dart';
+import '../../../shared/widgets/app_feedback.dart';
 
 /// Full-page view of every queued offline operation for the current
 /// company.
@@ -342,17 +343,18 @@ class _OperationTile extends ConsumerWidget {
 
   Future<void> _retry(BuildContext context, WidgetRef ref) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool ok = await retryPendingOperation(
       ref,
       clientUuid: operation.clientUuid,
     );
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          ok ? 'تم إرسال العملية.' : 'تعذّر إرسال العملية. حاول مرة أخرى.',
-        ),
-      ),
-    );
+    if (ok) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تم إرسال العملية.')),
+      );
+    } else {
+      showAppErrorWith(messenger, scheme, 'تعذّر إرسال العملية. حاول مرة أخرى.');
+    }
   }
 
   Future<void> _discard(BuildContext context, WidgetRef ref) async {

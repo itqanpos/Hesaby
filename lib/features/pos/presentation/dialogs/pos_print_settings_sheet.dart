@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/logger.dart';
 import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Opens the POS print-settings bottom sheet.
 ///
@@ -27,11 +28,18 @@ Future<void> showPosPrintSettingsSheet({required BuildContext context}) {
 // Sheet
 // ============================================================================
 
-class _PosPrintSettingsSheet extends ConsumerWidget {
+class _PosPrintSettingsSheet extends ConsumerStatefulWidget {
   const _PosPrintSettingsSheet();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PosPrintSettingsSheet> createState() =>
+      _PosPrintSettingsSheetState();
+}
+
+class _PosPrintSettingsSheetState extends ConsumerState<_PosPrintSettingsSheet>
+    with SheetErrorHost<_PosPrintSettingsSheet> {
+  @override
+  Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final AsyncValue<ReceiptPaperSize> asyncSize =
@@ -47,6 +55,7 @@ class _PosPrintSettingsSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            buildSheetError(),
             Row(
               children: <Widget>[
                 Icon(Icons.print_outlined, color: scheme.primary),
@@ -82,8 +91,7 @@ class _PosPrintSettingsSheet extends ConsumerWidget {
             _PaperSizeSelector(
               current: current,
               isBusy: asyncSize.isLoading,
-              onSelected: (ReceiptPaperSize size) =>
-                  _persist(context, ref, size),
+              onSelected: _persist,
             ),
             const SizedBox(height: 12),
             DecoratedBox(
@@ -127,26 +135,16 @@ class _PosPrintSettingsSheet extends ConsumerWidget {
   // Persistence
   // ---------------------------------------------------------------------------
 
-  Future<void> _persist(
-    BuildContext context,
-    WidgetRef ref,
-    ReceiptPaperSize size,
-  ) async {
+  Future<void> _persist(ReceiptPaperSize size) async {
     try {
       await ref.read(posPaperSizeProvider.notifier).setPaperSize(size);
     } catch (error, stackTrace) {
       AppLogger.error('Failed to persist paper size', error, stackTrace);
 
-      if (!context.mounted) {
+      if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر حفظ الإعداد. حاول مرة أخرى.'),
-          ),
-        );
+      showSheetError('تعذّر حفظ الإعداد. حاول مرة أخرى.');
     }
   }
 
@@ -154,7 +152,7 @@ class _PosPrintSettingsSheet extends ConsumerWidget {
   // Helpers
   // ---------------------------------------------------------------------------
 
-  static String _labelOf(ReceiptPaperSize size) {
+  String _labelOf(ReceiptPaperSize size) {
     switch (size) {
       // 58 mm is retired in Hesaby; a stored value is normalised to 80 mm by
       // PosPreferences.parsePaperSize, so this only guards the switch.

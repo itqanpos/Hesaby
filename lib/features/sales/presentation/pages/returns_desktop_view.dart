@@ -17,6 +17,7 @@ import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/sale_return.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 class ReturnsDesktopView extends StatelessWidget {
   const ReturnsDesktopView({
@@ -631,6 +632,7 @@ class _ReturnPanel extends ConsumerWidget {
   Future<void> _confirmDraft(BuildContext context, WidgetRef ref) async {
     final String? saleId = saleReturn.saleId;
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     if (saleId == null) {
       messenger.showSnackBar(const SnackBar(content: Text('المرتجع المستقل لا يحتاج تأكيدًا.')));
       return;
@@ -644,7 +646,7 @@ class _ReturnPanel extends ConsumerWidget {
       DataInvalidation.afterSale(ref);
       messenger.showSnackBar(const SnackBar(content: Text('تم تأكيد المرتجع.')));
     } on Object {
-      messenger.showSnackBar(const SnackBar(content: Text('تعذّر تأكيد المرتجع.')));
+      showAppErrorWith(messenger, scheme, 'تعذّر تأكيد المرتجع.');
     }
   }
 

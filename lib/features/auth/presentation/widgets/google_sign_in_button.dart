@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/repositories/auth_repository.dart';
 import '../providers/auth_provider.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// "Sign in with Google" button.
 ///
@@ -39,11 +40,7 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
     setState(() => _isLoading = false);
 
     if (failure != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(_failureMessage(failure))),
-        );
+      showAppError(context, _failureMessage(failure));
     }
   }
 

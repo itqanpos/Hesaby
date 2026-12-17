@@ -16,6 +16,7 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../data/models/company_notification.dart';
 import '../providers/notifications_providers.dart';
 import '../widgets/push_enable_card.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// The notification inbox of the current company.
 class NotificationsPage extends ConsumerWidget {
@@ -138,11 +139,10 @@ class NotificationsPage extends ConsumerWidget {
     CompanyNotification notification,
   ) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final String? releaseId = notification.entityId;
     if (releaseId == null) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('تعذّر العثور على رابط التحديث.')),
-      );
+      showAppErrorWith(messenger, scheme, 'تعذّر العثور على رابط التحديث.');
       return;
     }
 
@@ -158,10 +158,10 @@ class NotificationsPage extends ConsumerWidget {
 
     final Uri? uri = url == null ? null : Uri.tryParse(url);
     if (uri == null || !uri.hasScheme) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('هذا الإصدار بلا رابط تحميل صالح. تواصل مع الدعم.'),
-        ),
+      showAppErrorWith(
+        messenger,
+        scheme,
+        'هذا الإصدار بلا رابط تحميل صالح. تواصل مع الدعم.',
       );
       return;
     }
@@ -172,14 +172,10 @@ class NotificationsPage extends ConsumerWidget {
         mode: LaunchMode.externalApplication,
       );
       if (!launched) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('تعذّر فتح رابط التحميل.')),
-        );
+        showAppErrorWith(messenger, scheme, 'تعذّر فتح رابط التحميل.');
       }
     } on Object {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('تعذّر فتح رابط التحميل.')),
-      );
+      showAppErrorWith(messenger, scheme, 'تعذّر فتح رابط التحميل.');
     }
   }
 

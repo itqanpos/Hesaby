@@ -74,9 +74,22 @@ class AppErrorBanner extends StatelessWidget {
 /// `MaterialBanner` مش عائم: بياخد مكانه في أعلى جسم الصفحة فبيدفع المحتوى
 /// تحته، فمستحيل يغطي حقل إدخال. وبيفضل معروض لحد ما المستخدم يدوس «إغلاق».
 void showAppError(BuildContext context, String message) {
-  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-  final ColorScheme scheme = Theme.of(context).colorScheme;
+  showAppErrorWith(
+    ScaffoldMessenger.of(context),
+    Theme.of(context).colorScheme,
+    message,
+  );
+}
 
+/// نفس [showAppError] بس لما الـmessenger والألوان يكونوا متمسكين **قبل** await.
+///
+/// الشاشات اللي بتاخد `ScaffoldMessengerState` في الأول (لأن الـcontext ممكن
+/// يبقى مش مضمون بعد الـawait) بتستخدم دي.
+void showAppErrorWith(
+  ScaffoldMessengerState messenger,
+  ColorScheme scheme,
+  String message,
+) {
   messenger
     ..hideCurrentMaterialBanner()
     ..showMaterialBanner(

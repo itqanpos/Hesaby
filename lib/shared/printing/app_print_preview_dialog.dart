@@ -98,7 +98,11 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
 
     if (!mounted) return;
     setState(() => _isPrintingA4 = false);
-    if (success) Navigator.of(context).pop();
+    if (success) {
+      Navigator.of(context).pop();
+    } else {
+      showSheetError('تعذّرت الطباعة. تأكد من اتصال الطابعة.');
+    }
   }
 
   Future<void> _handleA4Share() async {
@@ -112,7 +116,11 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
 
     if (!mounted) return;
     setState(() => _isSharingA4 = false);
-    if (success) Navigator.of(context).pop();
+    if (success) {
+      Navigator.of(context).pop();
+    } else {
+      showSheetError('تعذّرت مشاركة الفاتورة.');
+    }
   }
 
   @override

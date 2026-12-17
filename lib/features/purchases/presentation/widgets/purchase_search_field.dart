@@ -15,6 +15,7 @@ import '../../../products/presentation/providers/unit_providers.dart';
 import '../state/purchase_focus_providers.dart';
 import '../state/purchase_providers.dart';
 import '../state/purchase_search_notifier.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Search field for the purchase form.
 ///
@@ -192,11 +193,7 @@ class _PurchaseSearchFieldState
       _focusNode.requestFocus();
     } on Object {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تعذّر إضافة المنتج.')),
-        );
+      showAppError(context, 'تعذّر إضافة المنتج.');
     }
   }
 

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/validators.dart';
 import '../../domain/repositories/supplier_repository.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 // ============================================================================
 // Enums
@@ -26,9 +27,7 @@ enum SupplierSortOption {
 // ============================================================================
 
 void showSupplierError(BuildContext context, SupplierException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(supplierFailureMessage(error.type))),
-  );
+  showAppError(context, supplierFailureMessage(error.type));
 }
 
 String supplierErrorMessage(Object error) {
