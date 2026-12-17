@@ -130,14 +130,22 @@ void main() {
       _tx('t3', 42, direction: CashDirection.outFlow, sourceType: 'supplier_payment', at: _day),
       _tx('t4', 57.50, direction: CashDirection.outFlow, sourceType: 'expense', at: _day),
     ];
+    final ShiftTotals totals = computeShiftTotals(txs);
+    // نفس قاعدة A4: المعدود هو الرقم الوحيد المكتوب بالإيد، والباقي محسوب.
+    const double opening = 500;
+    const double counted = 2260;
+    final double expected = totals.expectedFrom(opening);
+    final double diff = counted - expected;
+    expect(expected, 500 + 2000 - 120 - 42 - 57.50);
+    expect(diff, counted - expected);
     final Uint8List pdf = await PdfShiftReportThermalBuilder.build(
       shift: _shift(),
       transactions: txs,
       cashierName: 'أحمد سيد',
-      expected: 500 + computeShiftTotals(txs).netCash,
-      actual: 2320,
-      diff: -60.50,
-      totals: computeShiftTotals(txs),
+      expected: expected,
+      actual: counted,
+      diff: diff,
+      totals: totals,
       size: ReceiptPaperSize.mm80,
       companyName: 'شركة الديمو',
       branchName: 'الفرع الرئيسي',

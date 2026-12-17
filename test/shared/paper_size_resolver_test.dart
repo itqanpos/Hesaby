@@ -12,10 +12,11 @@ import 'package:hesabi/shared/printing/paper_size_resolver.dart';
 /// محمد: «حجم الورق مش بيتبع الاعدادات زي نقطه البيع». المقاس بقى من مصدر
 /// واحد، والشاشات اللي كانت بتفتح على 80 مم مكتوبة بالإيد بقت بتقرا منه.
 void main() {
-  test('58 مم مسحوب: القيمة القديمة بترجع 80', () {
-    expect(PosPreferences.parsePaperSize('mm58'), ReceiptPaperSize.mm80);
-    expect(PosPreferences.parsePaperSize(null), ReceiptPaperSize.mm80);
+  test('التلات مقاسات متاحة، والافتراضي 80', () {
+    expect(PosPreferences.parsePaperSize('mm58'), ReceiptPaperSize.mm58);
+    expect(PosPreferences.parsePaperSize('mm80'), ReceiptPaperSize.mm80);
     expect(PosPreferences.parsePaperSize('a4'), ReceiptPaperSize.a4);
+    expect(PosPreferences.parsePaperSize(null), ReceiptPaperSize.mm80);
   });
 
   test('الخيارات بتبدأ بالمقاس اللي في الإعدادات', () {
