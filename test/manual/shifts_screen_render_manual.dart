@@ -370,6 +370,21 @@ void main() {
     );
   });
 
+  testWidgets('shifts 390 close sheet zero', (WidgetTester tester) async {
+    _mockConnectivity();
+    await _pump(tester, const Size(390, 844));
+    await tester.tap(find.text('اقفل').first);
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    await tester.enterText(find.byType(TextFormField).first, '0');
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/shifts_390_close_zero_$_tag.png'),
+    );
+  });
+
   testWidgets('shifts 390 close sheet', (WidgetTester tester) async {
     _mockConnectivity();
     await _pump(tester, const Size(390, 844));

@@ -319,9 +319,13 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
                   label: 'تأكيد القفل',
                   icon: Icons.lock_outline,
                   isLoading: _isSubmitting,
-                  // مفيش قفل قبل ما المتوقع يبان: الكاشير بيدخّل الرقم على
-                  // أساسه، والقفل بيسجّل الفرق من نفس الرقم.
-                  onPressed: _isSubmitting || expected == null
+                  // مفيش قفل قبل ما المتوقع يبان، ومفيش قفل قبل ما الكاشير
+                  // يكتب المعدود. الحقل الفاضي مش صفر: الصفر قيمة صحيحة
+                  // (درج فاضي) وبتتحسب عجزًا كاملًا، أما الفاضي معناه «لسه
+                  // ما عدّش» — فالتأكيد مقفول لحد ما يدخل رقم.
+                  onPressed: _isSubmitting ||
+                          expected == null ||
+                          counted == null
                       ? null
                       : () => _submit(expected),
                 ),

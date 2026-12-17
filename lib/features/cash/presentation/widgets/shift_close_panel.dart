@@ -308,7 +308,9 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
             icon: Icons.lock_outline,
             expanded: true,
             isLoading: _submitting,
-            onPressed: _submitting || expected == null
+            // نفس قاعدة الشيت: الحقل الفاضي مش صفر، فالتأكيد مقفول لحد ما
+            // الكاشير يكتب المعدود.
+            onPressed: _submitting || expected == null || counted == null
                 ? null
                 : () => _submit(shift, expected),
           ),
