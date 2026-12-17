@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -338,8 +339,14 @@ class _PurchaseReturnFormPageState
         unitsAsync.error ??
         suppliersAsync.error;
 
+    final bool desk = isDeskLayout(context);
+
     return AppShell(
-      appBar: AppBar(title: const Text('مرتجع شراء')),
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
+      appBar: desk ? null : AppBar(title: const Text('مرتجع شراء')),
       body: Builder(
         builder: (BuildContext context) {
           if (anyLoading) {
@@ -376,13 +383,34 @@ class _PurchaseReturnFormPageState
             );
           }
 
+          final List<PurchaseItem> items =
+              itemsAsync.valueOrNull ?? const <PurchaseItem>[];
+          final Map<String, double> returned =
+              returnedAsync.valueOrNull ?? const <String, double>{};
+          final List<Product> products =
+              productsAsync.valueOrNull ?? const <Product>[];
+          final List<Unit> units = unitsAsync.valueOrNull ?? const <Unit>[];
+          final List<Supplier> suppliers =
+              suppliersAsync.valueOrNull ?? const <Supplier>[];
+
+          if (desk) {
+            return _buildDesktopBody(
+              purchase: purchase,
+              items: items,
+              returned: returned,
+              products: products,
+              units: units,
+              suppliers: suppliers,
+            );
+          }
+
           return _buildBody(
             purchase: purchase,
-            items: itemsAsync.valueOrNull ?? const <PurchaseItem>[],
-            returned: returnedAsync.valueOrNull ?? const <String, double>{},
-            products: productsAsync.valueOrNull ?? const <Product>[],
-            units: unitsAsync.valueOrNull ?? const <Unit>[],
-            suppliers: suppliersAsync.valueOrNull ?? const <Supplier>[],
+            items: items,
+            returned: returned,
+            products: products,
+            units: units,
+            suppliers: suppliers,
           );
         },
       ),
@@ -486,6 +514,163 @@ class _PurchaseReturnFormPageState
           scheme: scheme,
           theme: theme,
           onSubmit: () => _submit(purchase, items, returned),
+        ),
+      ],
+    );
+  }
+
+
+  /// الويندوز: البنود في العمود الواسع، وفاتورة الشراء وطريقة الاسترداد
+  /// وقيمة المرتجع وزر التسجيل في عمود جانبي ثابت — نفس الحالة ونفس
+  /// `_submit` بالظبط، الشكل بس.
+  Widget _buildDesktopBody({
+    required Purchase purchase,
+    required List<PurchaseItem> items,
+    required Map<String, double> returned,
+    required List<Product> products,
+    required List<Unit> units,
+    required List<Supplier> suppliers,
+  }) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    double total = 0;
+    for (final PurchaseItem item in items) {
+      final double quantity = _quantityOf(item.id);
+      if (quantity <= 0) {
+        continue;
+      }
+      total += Money.fromDouble(item.unitCost).times(quantity).toDouble();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          child: Row(
+            children: <Widget>[
+              IconButton(
+                onPressed: _isSubmitting
+                    ? null
+                    : () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.arrow_forward),
+                tooltip: 'رجوع',
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'مرتجع شراء',
+                style: theme.textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'حدّد الكميات المرتجعة وطريقة الاسترداد، وبعدها سجّل المرتجع.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+                  children: <Widget>[
+                    Text(
+                      'البنود',
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                            if (items.isEmpty)
+          const AppEmptyView(
+            icon: Icons.inventory_2_outlined,
+            title: 'الفاتورة بدون بنود',
+            message: 'مفيش بنود في الفاتورة، فمفيش حاجة تترجع.',
+          )
+        else
+          for (final PurchaseItem item in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _itemCard(
+                item: item,
+                alreadyReturned: returned[item.id] ?? 0,
+                productName: _productName(products, item.productId),
+                unitName: _unitName(units, item.unitId),
+              ),
+            ),
+        const SizedBox(height: 16),
+                    const SizedBox(height: 16),
+                    AppTextField(
+                      controller: _notesController,
+                      label: 'ملاحظات (اختياري)',
+                      maxLines: 2,
+                      enabled: !_isSubmitting,
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 380,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.only(top: 12),
+                        children: <Widget>[
+                          _headerCard(purchase, suppliers, scheme),
+                          const SizedBox(height: 16),
+                          Text(
+                            'طريقة الاسترداد',
+                            style: theme.textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 8),
+                                  Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final String method in PurchaseRefundMethod.values)
+              ChoiceChip(
+                label: Text(PurchaseRefundMethod.label(method)),
+                selected: _refundMethod == method,
+                onSelected: _isSubmitting
+                    ? null
+                    : (bool selected) {
+                        if (!selected) {
+                          return;
+                        }
+                        setState(() => _refundMethod = method);
+                      },
+              ),
+          ],
+        ),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
+                    ),
+                    _submitBar(
+                      total: total,
+                      scheme: scheme,
+                      theme: theme,
+                      onSubmit: () => _submit(purchase, items, returned),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
