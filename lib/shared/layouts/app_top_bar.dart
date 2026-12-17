@@ -88,9 +88,10 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     final String? subtitleForBar = subtitle;
     final bool hasBell =
         bar.actions?.any((Widget a) => a is NotificationsBell) ?? false;
-    // جرس افتراضي بس للشاشات البسيطة: شاشة عندها أكشنين أو أكتر مش ناقصة
-    // جرس كمان، والأكشنز هتزحم العنوان على 360.
-    final bool addBell = !hasBell && (bar.actions?.isEmpty ?? true);
+    // الجرس في كل الشاشات، حتى اللي عندها زرار في الهيدر (حفظ/تعديل):
+    // قاعدة محمد «رجوع + إشعارات + إجراءات» مالهاش استثناء، والحفظ ملوش
+    // علاقة بغياب الإشعارات.
+    final bool addBell = !hasBell;
 
     return AppTopBar(
       title: title,

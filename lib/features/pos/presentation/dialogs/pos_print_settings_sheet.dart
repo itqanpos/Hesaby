@@ -154,10 +154,8 @@ class _PosPrintSettingsSheetState extends ConsumerState<_PosPrintSettingsSheet>
 
   String _labelOf(ReceiptPaperSize size) {
     switch (size) {
-      // 58 mm is retired in Hesaby; a stored value is normalised to 80 mm by
-      // PosPreferences.parsePaperSize, so this only guards the switch.
       case ReceiptPaperSize.mm58:
-        return '80 مم';
+        return '58 مم';
       case ReceiptPaperSize.mm80:
         return '80 مم';
       case ReceiptPaperSize.a4:
@@ -172,7 +170,7 @@ class _PosPrintSettingsSheetState extends ConsumerState<_PosPrintSettingsSheet>
 
 /// Segmented selector for the receipt paper sizes supported by the printer.
 ///
-/// 58 mm is retired: receipts print on 80 mm (or A4 for full-page output).
+/// 80 مم · 58 مم للطابعات الصغيرة · A4 للورق الكامل.
 ///
 /// Follows the project convention of using [SegmentedButton] instead of the
 /// deprecated [RadioListTile] family.
@@ -194,6 +192,10 @@ class _PaperSizeSelector extends StatelessWidget {
         ButtonSegment<ReceiptPaperSize>(
           value: ReceiptPaperSize.mm80,
           label: Text('80 مم'),
+        ),
+        ButtonSegment<ReceiptPaperSize>(
+          value: ReceiptPaperSize.mm58,
+          label: Text('58 مم'),
         ),
         ButtonSegment<ReceiptPaperSize>(
           value: ReceiptPaperSize.a4,

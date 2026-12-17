@@ -21,6 +21,7 @@ import '../../../../core/printing/print_messages.dart';
 import '../../../pos/data/services/thermal_pdf_printer.dart';
 import '../../../pos/domain/entities/printer_device.dart';
 import '../../../pos/presentation/providers/printer_providers.dart';
+import '../../../../shared/printing/paper_size_resolver.dart';
 
 /// Opens the print dialog for a return receipt.
 ///
@@ -53,9 +54,16 @@ class _ReturnPrintDialog extends ConsumerStatefulWidget {
 }
 
 class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
-  ReceiptPaperSize _selectedSize = ReceiptPaperSize.mm80;
+  late ReceiptPaperSize _selectedSize;
   bool _isPrinting = false;
   bool _isSharing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // المقاس اللي المستخدم ضابطه في الإعدادات، مش 80 مم مكتوبة هنا.
+    _selectedSize = ref.read(resolvedPaperSizeProvider);
+  }
 
   bool get _isBusy => _isPrinting || _isSharing;
 

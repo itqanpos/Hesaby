@@ -16,6 +16,7 @@ import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../pos/presentation/providers/printer_providers.dart';
 import '../../../../core/printing/print_messages.dart';
+import '../../../../shared/printing/paper_size_resolver.dart';
 
 /// Opens the sale-print dialog for [receipt].
 ///
@@ -64,9 +65,16 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
         printerService: ref.read(printerServiceProvider),
       );
 
-  ReceiptPaperSize _selectedSize = ReceiptPaperSize.mm80;
+  late ReceiptPaperSize _selectedSize;
   bool _isPrinting = false;
   bool _isSharing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // المقاس اللي المستخدم ضابطه في الإعدادات، مش 80 مم مكتوبة هنا.
+    _selectedSize = ref.read(resolvedPaperSizeProvider);
+  }
 
   bool get _isBusy => _isPrinting || _isSharing;
 

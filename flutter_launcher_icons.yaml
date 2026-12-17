@@ -20,8 +20,14 @@ flutter_launcher_icons:
   adaptive_icon_foreground: "assets/icons/ic_launcher_foreground.png"
 
   # Web favicons (32, 192, 512) and apple-touch-icon (180).
+  #
+  # Note: web/icons/Icon-maskable-*.png are NOT produced by this tool with a
+  # safe zone — re-running it would overwrite the hand-padded versions with
+  # full-bleed copies of logo.png and Android would crop the mark. After
+  # re-running, re-apply the padding (content at 78% of the width, centred on
+  # the master's edge colour).
   web:
     generate: true
     image_path: "assets/images/logo.png"
     background_color: "#FFFFFF"
-    theme_color: "#0A4F8C"
+    theme_color: "#1D4ED8"

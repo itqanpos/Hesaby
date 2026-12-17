@@ -39,7 +39,7 @@ class RowActionsButton extends StatelessWidget {
             message: tooltip,
             child: Center(
               child: Icon(
-                Icons.more_horiz,
+                Icons.more_vert,
                 size: iconSize,
                 color: AppColors.navy,
               ),

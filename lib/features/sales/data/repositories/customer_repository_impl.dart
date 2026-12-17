@@ -661,10 +661,11 @@ List<CustomerStatementEntry> _buildReturnEntries(
   final List<CustomerStatementEntry> entries = <CustomerStatementEntry>[];
 
   for (final SaleReturnModel r in returns) {
-    if (r.refundMethod != RefundMethod.creditNote) {
-      continue;
-    }
-    if (r.total <= 0) {
+    // الجزء الدائن هو اللي بيلمس رصيد العميل: كامل المبلغ في «خصم من الرصيد»،
+    // والزيادة عن المدفوع في مرتجع الكاش. الجزء النقدي خرج من الخزنة فعلًا
+    // فمش بيقلّل اللي على العميل. ده نفس اللي التريجر بيكتبه في الرصيد.
+    final double credited = r.creditAmount;
+    if (credited <= 0) {
       continue;
     }
 
@@ -675,7 +676,7 @@ List<CustomerStatementEntry> _buildReturnEntries(
           type: StatementEntryType.saleReversal,
           date: _returnInstant(r),
           debit: 0,
-          credit: r.total,
+          credit: credited,
           reference: r.returnNumber,
           description: 'مرتجع مبيعات — رصيد',
         ),
@@ -687,7 +688,7 @@ List<CustomerStatementEntry> _buildReturnEntries(
           type: StatementEntryType.saleReversal,
           date: _returnInstant(r),
           debit: 0,
-          credit: r.total,
+          credit: credited,
           reference: r.returnNumber,
           description: 'مرتجع مبيعات — رصيد',
         ),
@@ -697,7 +698,7 @@ List<CustomerStatementEntry> _buildReturnEntries(
           id: '${r.id}::cancel',
           type: StatementEntryType.sale,
           date: r.cancelledAt ?? _returnInstant(r),
-          debit: r.total,
+          debit: credited,
           credit: 0,
           reference: r.returnNumber,
           description: 'إلغاء مرتجع مبيعات',

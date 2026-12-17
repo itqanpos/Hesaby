@@ -99,10 +99,10 @@ void main() {
     );
 
     // زرار واحد ظاهر (⋮) — مفيش أيقونة طباعة عائمة في الهيدر.
-    expect(find.byIcon(Icons.more_horiz), findsOneWidget);
+    expect(find.byIcon(Icons.more_vert), findsOneWidget);
     expect(find.byIcon(Icons.receipt_long_outlined), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
 
     expect(find.text('طباعة على الإيصال'), findsOneWidget);

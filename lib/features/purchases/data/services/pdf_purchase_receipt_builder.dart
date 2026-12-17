@@ -232,19 +232,41 @@ abstract final class PdfPurchaseReceiptBuilder {
     _Sizes s,
     PrintStyleSettings style,
   ) {
-    final Map<int, pw.TableColumnWidth> columnWidths =
-        <int, pw.TableColumnWidth>{
-      0: pw.FlexColumnWidth(1.4),
-      1: pw.FlexColumnWidth(1.2),
-      2: pw.FlexColumnWidth(1.3),
-      3: pw.FlexColumnWidth(3.0),
-      4: pw.FixedColumnWidth(s.rowNumWidth),
-    };
+    final Map<int, pw.TableColumnWidth> columnWidths = s.compact
+        ? <int, pw.TableColumnWidth>{
+            0: pw.FlexColumnWidth(1.5),
+            1: pw.FlexColumnWidth(1.6),
+            2: pw.FlexColumnWidth(2.6),
+          }
+        : <int, pw.TableColumnWidth>{
+            0: pw.FlexColumnWidth(1.4),
+            1: pw.FlexColumnWidth(1.2),
+            2: pw.FlexColumnWidth(1.3),
+            3: pw.FlexColumnWidth(3.0),
+            4: pw.FixedColumnWidth(s.rowNumWidth),
+          };
 
-    final List<pw.TableRow> rows = <pw.TableRow>[
-      pw.TableRow(
-        decoration: PdfSharedTable.headerDecoration,
-        children: <pw.Widget>[
+    final List<pw.Widget> headerCells = s.compact
+        ? <pw.Widget>[
+            _cell('الإجمالي ج.م',
+                fontSize: s.tableHeader,
+                emphasized: true,
+                center: true,
+                s: s,
+                style: style),
+            _cell('الكمية × التكلفة',
+                fontSize: s.tableHeader,
+                emphasized: true,
+                center: true,
+                s: s,
+                style: style),
+            _cell('الصنف',
+                fontSize: s.tableHeader,
+                emphasized: true,
+                s: s,
+                style: style),
+          ]
+        : <pw.Widget>[
           _cell(s.thermal ? 'الإجمالي (ج.م)' : 'الإجمالي',
               fontSize: s.tableHeader,
               emphasized: true,
@@ -274,67 +296,114 @@ abstract final class PdfPurchaseReceiptBuilder {
               center: true,
               s: s,
               style: style),
-        ],
+        ];
+
+    final List<pw.TableRow> rows = <pw.TableRow>[
+      pw.TableRow(
+        decoration: PdfSharedTable.headerDecoration,
+        children: headerCells,
       ),
     ];
 
     for (int i = 0; i < receipt.lines.length; i++) {
       final PurchaseReceiptLine line = receipt.lines[i];
+      final List<pw.Widget> cells = s.compact
+          ? <pw.Widget>[
+              _cell(_cellMoney(line.lineTotal, s),
+                  fontSize: s.tableRow,
+                  emphasized: true,
+                  center: true,
+                  s: s,
+                  style: style,
+                  wrap: false),
+              _cell(
+                  '${PdfSharedFormat.quantity(line.quantity)} ${line.unitName} × ${_cellMoney(line.unitCost, s)}',
+                  fontSize: s.tableRow,
+                  center: true,
+                  s: s,
+                  style: style,
+                  wrap: false),
+              _cell(line.productName, fontSize: s.tableRow, s: s, style: style),
+            ]
+          : <pw.Widget>[
+              _cell(_cellMoney(line.lineTotal, s),
+                  fontSize: s.tableRow,
+                  emphasized: true,
+                  center: true,
+                  s: s,
+                  style: style),
+              _cell(_cellMoney(line.unitCost, s),
+                  fontSize: s.tableRow,
+                  center: true,
+                  s: s,
+                  style: style),
+              _cell('${PdfSharedFormat.quantity(line.quantity)} ${line.unitName}',
+                  fontSize: s.tableRow,
+                  center: true,
+                  s: s,
+                  style: style),
+              _cell(line.productName, fontSize: s.tableRow, s: s, style: style),
+              _cell('${i + 1}',
+                  fontSize: s.tableRow,
+                  center: true,
+                  s: s,
+                  style: style),
+            ];
       rows.add(
         pw.TableRow(
           decoration: PdfSharedTable.zebraDecoration(i.isOdd),
-          children: <pw.Widget>[
-            _cell(_cellMoney(line.lineTotal, s),
+          children: cells,
+        ),
+      );
+    }
+
+    final List<pw.Widget> subtotalCells = s.compact
+        ? <pw.Widget>[
+            _cell(_cellMoney(receipt.subtotal, s),
+                fontSize: s.tableRow,
+                emphasized: true,
+                center: true,
+                s: s,
+                style: style,
+                wrap: false),
+            // الخانة تحت عمود «الكمية × التكلفة»، فتقول عدد الأصناف بالنص
+            // مش رقم مجرد يتقري كأنه مجموع كميات.
+            _cell('${receipt.lines.length} صنف',
+                fontSize: s.tableRow,
+                center: true,
+                s: s,
+                style: style,
+                wrap: false),
+            _cell('المجموع الفرعي',
+                fontSize: s.tableRow,
+                emphasized: true,
+                s: s,
+                style: style),
+          ]
+        : <pw.Widget>[
+            _cell(_cellMoney(receipt.subtotal, s),
                 fontSize: s.tableRow,
                 emphasized: true,
                 center: true,
                 s: s,
                 style: style),
-            _cell(_cellMoney(line.unitCost, s),
+            _cell('', fontSize: s.tableRow, s: s, style: style),
+            _cell('${receipt.lines.length}',
                 fontSize: s.tableRow,
                 center: true,
                 s: s,
                 style: style),
-            _cell('${PdfSharedFormat.quantity(line.quantity)} ${line.unitName}',
+            _cell('المجموع الفرعي',
                 fontSize: s.tableRow,
-                center: true,
+                emphasized: true,
                 s: s,
                 style: style),
-            _cell(line.productName,
-                fontSize: s.tableRow, s: s, style: style),
-            _cell('${i + 1}',
-                fontSize: s.tableRow,
-                center: true,
-                s: s,
-                style: style),
-          ],
-        ),
-      );
-    }
-
+            _cell('', fontSize: s.tableRow, s: s, style: style),
+          ];
     rows.add(
       pw.TableRow(
         decoration: PdfSharedTable.totalsDecoration,
-        children: <pw.Widget>[
-          _cell(_cellMoney(receipt.subtotal, s),
-              fontSize: s.tableRow,
-              emphasized: true,
-              center: true,
-              s: s,
-              style: style),
-          _cell('', fontSize: s.tableRow, s: s, style: style),
-          _cell('${receipt.lines.length}',
-              fontSize: s.tableRow,
-              center: true,
-              s: s,
-              style: style),
-          _cell('المجموع الفرعي',
-              fontSize: s.tableRow,
-              emphasized: true,
-              s: s,
-              style: style),
-          _cell('', fontSize: s.tableRow, s: s, style: style),
-        ],
+        children: subtotalCells,
       ),
     );
 
@@ -353,6 +422,7 @@ abstract final class PdfPurchaseReceiptBuilder {
     required PrintStyleSettings style,
     bool emphasized = false,
     bool center = false,
+    bool wrap = true,
   }) {
     return pw.Padding(
       padding: pw.EdgeInsets.symmetric(
@@ -367,7 +437,7 @@ abstract final class PdfPurchaseReceiptBuilder {
               emphasized: emphasized),
         ),
         textAlign: center ? pw.TextAlign.center : pw.TextAlign.right,
-        softWrap: true,
+        softWrap: wrap,
       ),
     );
   }
@@ -665,6 +735,7 @@ class _Sizes {
     required this.sectionGap,
     required this.logoWidth,
     required this.thermal,
+    this.compact = false,
   });
 
   factory _Sizes.forSize(
@@ -693,6 +764,7 @@ class _Sizes {
           sectionGap: 5 * s,
           logoWidth: 70,
           thermal: true,
+          compact: true,
         );
       case ReceiptPaperSize.mm80:
         return _Sizes(
@@ -760,4 +832,7 @@ class _Sizes {
   /// ورق حراري (58/80 مم): العمود ضيق، فالعملة بتتنقل لرأس العمود بدل ما
   /// تنزل سطر لوحدها تحت كل رقم.
   final bool thermal;
+
+  /// 58 مم: عمودين أقل، وأرقام مابتتكسرش على سطرين.
+  final bool compact;
 }

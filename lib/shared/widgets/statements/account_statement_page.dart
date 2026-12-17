@@ -260,25 +260,11 @@ class _AccountStatementPageState<T>
       constrainContentWidth: !desktop,
       backgroundColor:
           desktop ? Theme.of(context).scaffoldBackgroundColor : null,
+      // هيدر الموبايل زي ما محمد قرر: رجوع + إشعارات + ⋮. كل أزرار الشاشة
+      // جوه «إجراءات» — مفيش أيقونة زيادة في الهيدر.
       appBar: desktop ? null : AppBar(
         title: Text(config.title),
-        actions: <Widget>[
-          if (config.extraAction != null)
-            IconButton(
-              tooltip: config.extraAction!.tooltip,
-              icon: Icon(config.extraAction!.icon),
-              onPressed: view == null ? null : () => _runExtraAction(view),
-            ),
-          if (config.enableCsvExport) _buildCsvButton(view),
-          if (config.print != null)
-            IconButton(
-              tooltip: 'طباعة',
-              icon: const Icon(Icons.print_outlined),
-              onPressed: (_isPrinting || raw == null)
-                  ? null
-                  : () => _print(raw),
-            ),
-        ],
+        actions: <Widget>[_buildActionsMenu(view, raw)],
       ),
       body: async.when(
         loading: () => const AppLoader(),
@@ -293,21 +279,61 @@ class _AccountStatementPageState<T>
     );
   }
 
-  Widget _buildCsvButton(StatementView? view) {
-    if (view == null) {
-      return const IconButton(
-        tooltip: 'تصدير CSV',
-        icon: Icon(Icons.file_download_outlined),
-        onPressed: null,
-      );
-    }
-    return IconButton(
-      tooltip: 'تصدير CSV',
-      icon: const Icon(Icons.file_download_outlined),
-      onPressed:
-          (_isExporting || _isPrinting) ? null : () => _exportCsv(view),
+  /// قائمة «إجراءات»: كل أزرار الشاشة في مكان واحد.
+  Widget _buildActionsMenu(StatementView? view, T? raw) {
+    final StatementPageConfig<T> config = widget.config;
+    final bool busy = _isExporting || _isPrinting;
+    final bool canPrint = !busy && raw != null && config.print != null;
+    final bool canExport = !busy && view != null && config.enableCsvExport;
+    final bool canAdjust = !busy && view != null && config.extraAction != null;
+    return PopupMenuButton<String>(
+      tooltip: 'إجراءات',
+      icon: const Icon(Icons.more_vert),
+      onSelected: (String value) {
+        switch (value) {
+          case 'print':
+            if (canPrint) _print(raw as T);
+          case 'csv':
+            if (canExport) _exportCsv(view);
+          case 'extra':
+            if (canAdjust) _runExtraAction(view);
+        }
+      },
+      itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+        if (config.print != null)
+          PopupMenuItem<String>(
+            value: 'print',
+            enabled: canPrint,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.print_outlined),
+              title: const Text('طباعة'),
+            ),
+          ),
+        if (config.enableCsvExport)
+          PopupMenuItem<String>(
+            value: 'csv',
+            enabled: canExport,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.file_download_outlined),
+              title: const Text('تصدير CSV'),
+            ),
+          ),
+        if (config.extraAction != null)
+          PopupMenuItem<String>(
+            value: 'extra',
+            enabled: canAdjust,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(config.extraAction!.icon),
+              title: Text(config.extraAction!.tooltip),
+            ),
+          ),
+      ],
     );
   }
+
 
   // ---------------------------------------------------------------------------
   // Body
