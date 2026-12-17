@@ -181,4 +181,19 @@ void main() {
       expect(totals.lastMovement, DateTime(2026, 12, 17, 11, 15));
     });
   });
+
+  test('«أخرى» بيحمل المبلغ موجب والإشارة في incoming', () {
+    final ShiftTotals totals = computeShiftTotals(<CashTransaction>[
+      _tx(direction: CashDirection.inFlow, amount: 2000, sourceType: 'sale'),
+      _tx(direction: CashDirection.outFlow, amount: 57.50, sourceType: 'expense'),
+    ]);
+
+    final ShiftCashLine other =
+        totals.cashLines.firstWhere((ShiftCashLine l) => l.label == 'أخرى');
+    // الورق بيعرض المبلغ في عمود «صادر» — لازم يبقى موجب، والسالب في
+    // signedAmount بس.
+    expect(other.amount, 57.50);
+    expect(other.incoming, isFalse);
+    expect(other.signedAmount, -57.50);
+  });
 }

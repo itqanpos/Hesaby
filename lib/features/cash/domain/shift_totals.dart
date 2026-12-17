@@ -74,7 +74,10 @@ class ShiftTotals {
         if (otherNet.abs() > 0.004)
           ShiftCashLine(
             label: 'أخرى',
-            amount: otherNet,
+            // `amount` بالموجب دايمًا والإشارة في `incoming` — سطر «أخرى»
+            // كان بياخد الصافي بإشارته، فعمود «صادر» على الورق كان بيطلع
+            // «-57.50» جوه عمود المفروض كله موجب.
+            amount: otherNet.abs(),
             incoming: otherNet >= 0,
           ),
       ];

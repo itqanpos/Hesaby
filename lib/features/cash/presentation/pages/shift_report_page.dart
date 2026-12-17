@@ -124,15 +124,28 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
         if (totals.cashLines.isNotEmpty)
           ReportSection(
             title: 'تفصيل النقد',
+            // عمودين وارد/صادر بدل رقم بإشارة: على الورق العربي علامة السالب
+            // بتقفز لآخر المقطع، فبند خارج كان بيطلع «57.50» من غير سالب
+            // والكاشير يجمع بإيده غلط. نفس شكل جدول الحركات اللي تحت.
             table: ReportTable(
-              headers: const <String>['البند', 'المبلغ'],
+              headers: const <String>['البند', 'وارد', 'صادر'],
+              flex: const <double>[3, 1, 1],
               rows: <List<String>>[
                 for (final ShiftCashLine line in totals.cashLines)
-                  <String>[line.label, _pdfMoney(line.signedAmount)],
+                  <String>[
+                    line.label,
+                    line.incoming
+                        ? AppFormatters.moneyPlain(line.amount)
+                        : '—',
+                    line.incoming
+                        ? '—'
+                        : AppFormatters.moneyPlain(line.amount),
+                  ],
                 if (totals.cardIn != 0)
                   <String>[
                     'بطاقة (مش في الدرج)',
-                    _pdfMoney(totals.cardIn),
+                    AppFormatters.moneyPlain(totals.cardIn),
+                    '—',
                   ],
               ],
             ),

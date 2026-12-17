@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:hesabi/core/utils/formatters.dart';
 import 'package:hesabi/features/cash/domain/entities/cash_entities.dart';
 import 'package:hesabi/features/cash/domain/shift_totals.dart';
 import 'package:hesabi/features/cash/data/services/pdf_shift_report_thermal_builder.dart';
@@ -153,6 +154,19 @@ void main() {
       _tx('t4', 57.50, direction: CashDirection.outFlow, sourceType: 'expense', at: _day),
     ];
     final ShiftTotals totals = computeShiftTotals(txs);
+    // كل رقم محسوب من نفس الدالة — مفيش رقم مكتوب بالإيد غير المعدود.
+    const double opening = 500;
+    const double counted = 2260;
+    final double expected = totals.expectedFrom(opening);
+    final double diff = counted - expected;
+
+    final Map<String, String> labels = <String, String>{
+      'sale': 'بيع',
+      'sale_return': 'مرتجع بيع',
+      'supplier_payment': 'دفعة مورد',
+      'expense': 'مصروف',
+    };
+
     final ReportDocument doc = ReportDocument(
       title: 'تقرير وردية',
       companyName: 'شركة الديمو',
@@ -164,34 +178,62 @@ void main() {
           title: 'ملخص الوردية',
           kpis: <ReportKpi>[
             const ReportKpi(label: 'الكاشير', value: 'أحمد سيد'),
-            ReportKpi(label: 'الافتتاحي', value: '500.00'),
-            ReportKpi(label: 'صافي النقد', value: totals.netCash.toStringAsFixed(2), emphasized: true),
-            ReportKpi(label: 'المتوقع', value: '2320.00'),
-            const ReportKpi(label: 'الفعلي (المعدود)', value: '2260.00'),
-            const ReportKpi(label: 'الفرق', value: '-60.50', emphasized: true),
+            const ReportKpi(label: 'الافتتاحي', value: '500.00'),
+            ReportKpi(
+              label: 'صافي النقد',
+              value: AppFormatters.moneyPlain(totals.netCash),
+              emphasized: true,
+            ),
+            ReportKpi(
+              label: 'المتوقع',
+              value: AppFormatters.moneyPlain(expected),
+            ),
+            ReportKpi(
+              label: 'الفعلي (المعدود)',
+              value: AppFormatters.moneyPlain(counted),
+            ),
+            ReportKpi(
+              label: 'الفرق',
+              value: AppFormatters.moneyPlain(diff),
+              emphasized: true,
+            ),
           ],
         ),
         ReportSection(
           title: 'تفصيل النقد',
           table: ReportTable(
-            headers: const <String>['البند', 'المبلغ'],
+            headers: const <String>['البند', 'وارد', 'صادر'],
+            flex: const <double>[3, 1, 1],
             rows: <List<String>>[
               for (final ShiftCashLine line in totals.cashLines)
-                <String>[line.label, line.signedAmount.toStringAsFixed(2)],
+                <String>[
+                  line.label,
+                  line.incoming
+                      ? AppFormatters.moneyPlain(line.amount)
+                      : '—',
+                  line.incoming
+                      ? '—'
+                      : AppFormatters.moneyPlain(line.amount),
+                ],
             ],
           ),
         ),
         ReportSection(
-          title: 'تفاصيل الحركات (4)',
+          title: 'تفاصيل الحركات (${txs.length})',
           table: ReportTable(
-            headers: const <String>['الوقت', 'الحركة', 'الحساب', 'المبلغ'],
+            headers: const <String>['النوع', 'الحساب', 'وارد', 'صادر'],
+            flex: const <double>[2, 2, 1, 1],
             rows: <List<String>>[
               for (final CashTransaction tx in txs)
                 <String>[
-                  '11:00',
-                  tx.sourceType,
+                  labels[tx.sourceType] ?? tx.sourceType,
                   tx.accountName,
-                  tx.amount.toStringAsFixed(2),
+                  tx.direction == CashDirection.inFlow
+                      ? AppFormatters.moneyPlain(tx.amount)
+                      : '—',
+                  tx.direction == CashDirection.outFlow
+                      ? AppFormatters.moneyPlain(tx.amount)
+                      : '—',
                 ],
             ],
           ),
@@ -205,5 +247,8 @@ void main() {
     );
     await File('/downloads/print_shift_a4.pdf').writeAsBytes(pdf);
     expect(pdf.length, greaterThan(1000));
+    // الحساب مقفول: صافي + افتتاحي = متوقع، ومعدود − متوقع = الفرق.
+    expect(expected, 500 + 2000 - 120 - 42 - 57.50);
+    expect(diff, counted - expected);
   });
 }
