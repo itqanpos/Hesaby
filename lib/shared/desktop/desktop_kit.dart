@@ -1257,14 +1257,19 @@ class DeskDetailRow extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
           ),
-          const Spacer(),
-          Text(
-            value,
-            style: deskText(
-              size: Desk.fontSize,
-              weight: strong ? FontWeight.w700 : FontWeight.w500,
-              color: color ?? scheme.onSurface,
-              tabular: true,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: deskText(
+                size: Desk.fontSize,
+                weight: strong ? FontWeight.w700 : FontWeight.w500,
+                color: color ?? scheme.onSurface,
+                tabular: true,
+              ),
             ),
           ),
         ],
