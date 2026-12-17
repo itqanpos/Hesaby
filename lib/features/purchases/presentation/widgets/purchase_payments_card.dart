@@ -20,6 +20,7 @@ class PurchasePaymentsCard extends StatelessWidget {
     required this.remaining,
     required this.canPay,
     required this.onAddPayment,
+    this.returns = 0,
   });
 
   final String supplierName;
@@ -29,15 +30,57 @@ class PurchasePaymentsCard extends StatelessWidget {
   final List<SupplierPayment> payments;
   final double totalPaid;
   final double remaining;
+
+  /// مرتجعات الشراء المؤكدة على الفاتورة. بتظهر كسطر لوحدها لأن المتبقي
+  /// بيتحسب بعدها: الإجمالي − المدفوع − المرتجعات.
+  final double returns;
+
   final bool canPay;
   final VoidCallback onAddPayment;
+
+  /// صندوق ملاحظة صغير تحت الأرقام (نفس شكل شارة «مدفوعة بالكامل»).
+  Widget _noteBox(
+    ThemeData theme, {
+    required IconData icon,
+    required Color color,
+    required String text,
+  }) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          children: <Widget>[
+            Icon(icon, color: color, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    final bool isFullyPaid = remaining <= 0;
+    final bool isFullyPaid = remaining == 0;
+    // مرتجع أكبر من الصافي: المدفوع + المرتجعات عدّوا الإجمالي، فالمتبقي
+    // سالب ورصيد المورد بيبقى ليه. الشارة الخضرا «مدفوعة بالكامل» بتبان
+    // بس لما المتبقي صفر بالظبط، مش لما يبقى سالب.
+    final bool isOverSettled = remaining < 0;
     final bool hasAnyPayment = initialPaidAmount > 0 || payments.isNotEmpty;
 
     return DecoratedBox(
@@ -59,7 +102,7 @@ class PurchasePaymentsCard extends StatelessWidget {
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
-                if (canPay && !isFullyPaid)
+                if (canPay && remaining > 0)
                   AppButton(
                     label: 'تسجيل دفعة',
                     icon: Icons.add,
@@ -84,6 +127,15 @@ class PurchasePaymentsCard extends StatelessWidget {
               value: AppFormatters.money(totalPaid),
               color: const Color(0xFF0F7B6C),
             ),
+            if (returns != 0) ...<Widget>[
+              const SizedBox(height: 4),
+              _summaryRow(
+                theme,
+                label: 'مرتجع شراء',
+                value: AppFormatters.money(returns),
+                color: const Color(0xFFC62828),
+              ),
+            ],
             const SizedBox(height: 4),
             _summaryRow(
               theme,
@@ -91,10 +143,22 @@ class PurchasePaymentsCard extends StatelessWidget {
               value: AppFormatters.money(remaining),
               color: isFullyPaid
                   ? const Color(0xFF0F7B6C)
-                  : const Color(0xFFC62828),
+                  : (isOverSettled
+                      ? const Color(0xFF8A5A00)
+                      : const Color(0xFFC62828)),
               emphasized: true,
             ),
 
+            if (isOverSettled) ...<Widget>[
+              const SizedBox(height: 8),
+              _noteBox(
+                theme,
+                icon: Icons.info_outline,
+                color: const Color(0xFF8A5A00),
+                text: 'المدفوع والمرتجعات أكبر من إجمالي الفاتورة بـ '
+                    '${AppFormatters.money(-remaining)}',
+              ),
+            ],
             if (isFullyPaid) ...<Widget>[
               const SizedBox(height: 8),
               DecoratedBox(

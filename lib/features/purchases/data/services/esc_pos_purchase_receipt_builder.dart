@@ -454,12 +454,15 @@ class _Painter {
 
   void _totalsBreakdown(PurchaseReceipt r) {
     _kvRow('المجموع الفرعي', _money(r.subtotal));
-    if (r.hasDiscount) {
-      _kvRow('الخصم', _money(r.discount));
+    // نفس بنود الورق A4: الخصم والضريبة دايمًا، وبعدهم المدفوع والمرتجعات
+    // والمتبقي.
+    _kvRow('الخصم', _money(r.discount));
+    _kvRow('الضريبة', _money(r.taxAmount));
+    _kvRow('المدفوع', _money(r.paidTotal));
+    if (r.returnsAmount != 0) {
+      _kvRow('مرتجع شراء', _money(r.returnsAmount));
     }
-    if (r.hasTax) {
-      _kvRow('الضريبة', _money(r.taxAmount));
-    }
+    _kvRow('المتبقي', _money(r.remaining));
   }
 
   void _supplierContact(PurchaseReceipt r) {

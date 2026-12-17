@@ -76,6 +76,12 @@ abstract final class PdfPurchaseReceiptBuilder {
         pageFormat: pageFormat,
         margin: pw.EdgeInsets.all(padding),
         textDirection: pw.TextDirection.rtl,
+        // سطر الشكر في فوتر الصفحة نفسها، مش عنصر في المحتوى — قبل كده كان
+        // بينزل لوحده على صفحة تانية مع سطر العنوان.
+        footer: (pw.Context context) => pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 6),
+          child: _footer(receipt, _Sizes.forSize(size, scale: style.fontScale), style),
+        ),
         build: (pw.Context context) => _buildContent(
           receipt: receipt,
           paperSize: size,
@@ -122,7 +128,8 @@ abstract final class PdfPurchaseReceiptBuilder {
       pw.SizedBox(height: s.sectionGap),
       _grandTotal(receipt, s, style),
       pw.SizedBox(height: s.sectionGap),
-      _totalsBreakdown(receipt, s, style),
+      _totalsBreakdown(receipt, s, style,
+          twoColumn: paperSize == ReceiptPaperSize.a4),
       if (receipt.hasSupplierContact) ...<pw.Widget>[
         pw.SizedBox(height: s.sectionGap),
         _divider(),
@@ -135,10 +142,6 @@ abstract final class PdfPurchaseReceiptBuilder {
         pw.SizedBox(height: s.sectionGap),
         _notesBlock(receipt, s, style),
       ],
-      pw.SizedBox(height: s.sectionGap * 1.5),
-      _divider(),
-      pw.SizedBox(height: s.sectionGap),
-      _footer(receipt, s, style),
     ];
   }
 
@@ -412,16 +415,48 @@ abstract final class PdfPurchaseReceiptBuilder {
   static pw.Widget _totalsBreakdown(
     PurchaseReceipt receipt,
     _Sizes s,
-    PrintStyleSettings style,
-  ) {
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+    PrintStyleSettings style, {
+    bool twoColumn = false,
+  }) {
+    // الخصم والضريبة بيتطبعوا دايمًا — ولو صفر — عشان الورقة تبقى كاملة
+    // وتطابق الإجمالي اللي فوق بدل ما القارئ يخمّن الفرق.
+    final List<pw.Widget> money = <pw.Widget>[
+      _kvRow('المجموع الفرعي', _money(receipt.subtotal), s, style),
+      _kvRow('الخصم', _money(receipt.discount), s, style),
+      _kvRow('الضريبة', _money(receipt.taxAmount), s, style),
+    ];
+    final List<pw.Widget> settlement = <pw.Widget>[
+      _kvRow('المدفوع', _money(receipt.paidTotal), s, style),
+      if (receipt.returnsAmount != 0)
+        _kvRow('مرتجع شراء', _money(receipt.returnsAmount), s, style),
+      _kvRow('المتبقي', _money(receipt.remaining), s, style, emphasized: true),
+    ];
+
+    if (!twoColumn) {
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: <pw.Widget>[...money, ...settlement],
+      );
+    }
+
+    // على A4 فيه عرض جانبي: الأرقام على عمودين جنب بعض بدل ستة سطور تحت
+    // بعض — الورقة تدخل صفحة واحدة بدل ما تنزل صفحة تانية بسطرين.
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: <pw.Widget>[
-        _kvRow('المجموع الفرعي', _money(receipt.subtotal), s, style),
-        if (receipt.hasDiscount)
-          _kvRow('الخصم', _money(receipt.discount), s, style),
-        if (receipt.hasTax)
-          _kvRow('الضريبة', _money(receipt.taxAmount), s, style),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: money,
+          ),
+        ),
+        pw.SizedBox(width: 18),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: settlement,
+          ),
+        ),
       ],
     );
   }
@@ -690,13 +725,13 @@ class _Sizes {
           tableRow: 10 * s,
           rowNumWidth: 24 * s,
           cellPadH: 6 * s,
-          cellPadV: 6 * s,
+          cellPadV: 3 * s,
           grandTotal: 16 * s,
           kvLabel: 11 * s,
           kvValue: 12 * s,
           kvValueLarge: 14 * s,
           footer: 10 * s,
-          sectionGap: 10 * s,
+          sectionGap: 5 * s,
           logoWidth: 130,
         );
     }

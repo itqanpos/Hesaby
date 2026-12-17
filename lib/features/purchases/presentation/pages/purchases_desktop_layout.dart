@@ -7,6 +7,7 @@ import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/purchase_paid_totals.dart';
+import '../widgets/purchase_support.dart';
 
 /// فواتير الشراء على الديسكتوب: شريط فلتر واحد + أرقام مضغوطة + جدول
 /// كثيف ولوحة تفاصيل فيها إجراءات الفاتورة.
@@ -77,8 +78,9 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
             foreground: DeskColors.warning,
             background: DeskColors.warningBg,
           ),
-        PurchaseStatus.confirmed => const DeskBadge(
-            label: 'معتمدة',
+        PurchaseStatus.confirmed => DeskBadge(
+            // نفس كلمة الشاشة والورق: «مؤكدة» من [purchaseStatusLabel].
+            label: purchaseStatusLabel(PurchaseStatus.confirmed),
             foreground: DeskColors.success,
             background: DeskColors.successBg,
           ),
