@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -203,9 +204,16 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     final String? companyName = ctx.currentCompany?.name;
     final List<SavedBackupFile>? files = _files;
 
+    final bool desk = isDeskLayout(context);
+
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? theme.scaffoldBackgroundColor : null,
       appBar: AppBar(title: const Text('استرجاع نسخة')),
-      body: files == null
+      body: desk
+          ? _buildDeskBody(context, theme, files, companyName)
+          : files == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
@@ -283,6 +291,150 @@ class _RestorePageState extends ConsumerState<RestorePage> {
             ),
     );
   }
+  /// الويندوز: قايمة النسخ في عمود، ومعاينة النسخة المختارة والتأكيد في
+  /// عمود جنبها — بدل ما المعاينة تنزل تحت القايمة وتخرج من الشاشة.
+  Widget _buildDeskBody(
+    BuildContext context,
+    ThemeData theme,
+    List<SavedBackupFile>? files,
+    String? companyName,
+  ) {
+    if (files == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            IconButton(
+              onPressed: () {
+                if (context.mounted) {
+                  Navigator.of(context).maybePop();
+                }
+              },
+              icon: const Icon(Icons.arrow_forward),
+              tooltip: 'رجوع',
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'استرجاع نسخة',
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'اختار نسخة من الجهاز، راجع المعاينة، وبعدها أكّد الاسترجاع.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            SizedBox(
+              width: 440,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (_error != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  if (files.isEmpty)
+                    const AppEmptyView(
+                      icon: Icons.folder_off_outlined,
+                      message: 'مفيش نسخة محفوظة على الجهاز',
+                    )
+                  else ...<Widget>[
+                    Text(
+                      'نسخ على الجهاز',
+                      style: theme.textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    for (final SavedBackupFile f in files)
+                      _FileTile(
+                        file: f,
+                        selected: f.fileName == _selected?.fileName,
+                        onTap: _busy ? null : () => _pick(f),
+                      ),
+                  ],
+                  if (_busy)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 24),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _preview != null && _backup != null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _PreviewCard(
+                          preview: _preview!,
+                          companyName: _backup!.companyName,
+                          exportedAt: _backup!.createdAt,
+                          companyLabel: companyName,
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _busy ? null : _confirmAndRestore,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            'استرجاع',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: deskPanelDecoration(context),
+                      child: Text(
+                        'اختار نسخة من القايمة عشان تشوف معاينتها هنا قبل '
+                        'ما تأكّد الاسترجاع.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
 }
 
 class _FileTile extends StatelessWidget {
