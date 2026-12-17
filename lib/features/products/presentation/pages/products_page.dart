@@ -24,11 +24,11 @@ import '../../domain/repositories/product_repository.dart';
 import '../providers/category_providers.dart';
 import '../providers/product_providers.dart';
 import '../providers/unit_providers.dart';
-import '../dialogs/products_filter_sheet.dart';
 import 'product_form_dialog.dart';
 import 'product_units_dialog.dart';
 import 'products_desktop_layout.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/widgets/simple_filter_sheet.dart';
 
 /// Product management page.
 ///
@@ -469,17 +469,86 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     BuildContext context,
     List<ProductCategory> categories,
   ) async {
-    final ProductsFilter? picked = await showProductsFilterSheet(
+    final ProductsFilter filter = ref.read(productsFilterProvider);
+    final Map<String, String>? picked = await showFilterSheet(
       context: context,
-      current: ref.read(productsFilterProvider),
-      categories: categories,
+      sections: <FilterSection>[
+        FilterSection(
+          key: 'status',
+          title: 'الحالة',
+          value: switch (filter.isActive) {
+            null => '',
+            true => 'active',
+            false => 'inactive',
+          },
+          options: const <(String, String)>[
+            ('', 'الكل'),
+            ('active', 'نشط'),
+            ('inactive', 'معطّل'),
+          ],
+        ),
+        if (categories.isNotEmpty)
+          FilterSection(
+            key: 'category',
+            title: 'التصنيف',
+            value: filter.categoryId ?? '',
+            options: <(String, String)>[
+              const ('', 'كل التصنيفات'),
+              for (final ProductCategory category in categories)
+                (category.id, category.name),
+            ],
+          ),
+        FilterSection(
+          key: 'sort',
+          title: 'الترتيب',
+          value: '${filter.sortField.name}|${filter.sortAscending ? 'asc' : 'desc'}',
+          options: <(String, String)>[
+            for (final ProductSortField field in ProductSortField.values) ...<
+                (String, String)>[
+              ('${field.name}|asc', '${_sortLabel(field)} ↑'),
+              ('${field.name}|desc', '${_sortLabel(field)} ↓'),
+            ],
+          ],
+        ),
+      ],
     );
     if (picked == null) return;
+
+    final String status = picked['status'] ?? '';
+    final String sortRaw = picked['sort'] ?? '';
+    final List<String> sortParts = sortRaw.split('|');
+    final List<ProductSortField> fields = ProductSortField.values
+        .where((ProductSortField f) =>
+            sortParts.isNotEmpty && f.name == sortParts.first)
+        .toList(growable: false);
+
     ref.read(productsFilterProvider.notifier)
-      ..setStatus(picked.isActive)
-      ..setCategory(picked.categoryId)
-      ..setSort(picked.sortField, ascending: picked.sortAscending);
+      ..setStatus(switch (status) {
+        'active' => true,
+        'inactive' => false,
+        _ => null,
+      })
+      ..setCategory((picked['category'] ?? '').isEmpty
+          ? null
+          : picked['category'])
+      ..setSort(
+        fields.isEmpty ? filter.sortField : fields.first,
+        ascending: sortParts.length < 2 ? filter.sortAscending : sortParts[1] == 'asc',
+      );
     _jumpToTop();
+  }
+
+  static String _sortLabel(ProductSortField field) {
+    switch (field) {
+      case ProductSortField.name:
+        return 'الاسم';
+      case ProductSortField.sellingPrice:
+        return 'سعر البيع';
+      case ProductSortField.costPrice:
+        return 'التكلفة';
+      case ProductSortField.createdAt:
+        return 'تاريخ الإضافة';
+    }
   }
 
   Future<void> _openProductForm(
