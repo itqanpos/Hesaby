@@ -31,7 +31,7 @@ abstract final class PosPaymentMethod {
         card => Icons.credit_card,
         instapay => Icons.phone_iphone,
         bankTransfer => Icons.account_balance_outlined,
-        _ => Icons.more_horiz,
+        _ => Icons.more_vert,
       };
 }
 

@@ -262,7 +262,7 @@ class _ActionsMenuButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
             child: Center(
               child: Icon(
-                Icons.more_horiz,
+                Icons.more_vert,
                 size: PageActionsMenu.menuIconSize,
                 color: foreground,
               ),
