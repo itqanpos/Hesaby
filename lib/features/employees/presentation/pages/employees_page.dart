@@ -289,22 +289,23 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
           ],
         ),
       ),
-      floatingActionButton: showFab
-          ? FloatingActionButton.extended(
-              onPressed: () {
-                if (tabIndex == 0) {
-                  _openForm();
-                } else {
-                  _openRepForm();
-                }
-              },
-              icon: Icon(tabIndex == 0
-                  ? Icons.person_add_alt
-                  : Icons.storefront_outlined),
-              label: Text(tabIndex == 0 ? 'موظف جديد' : 'مندوب جديد'),
-            )
-          : null,
       pageActions: <PageAction>[
+        // «موظف جديد» نزل من الـFAB جوه ⋮ — مكان واحد لكل إجراءات الصفحة،
+        // زي المنتجات والموردين والعملاء والمشتريات.
+        if (showFab)
+          PageAction(
+            icon: tabIndex == 0
+                ? Icons.person_add_alt
+                : Icons.storefront_outlined,
+            label: tabIndex == 0 ? 'موظف جديد' : 'مندوب جديد',
+            onSelected: () {
+              if (tabIndex == 0) {
+                _openForm();
+              } else {
+                _openRepForm();
+              }
+            },
+          ),
         PageAction(
           icon: Icons.admin_panel_settings_outlined,
           label: 'الصلاحيات والأدوار',

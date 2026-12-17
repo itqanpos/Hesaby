@@ -11,6 +11,7 @@ import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 class LowStockPage extends ConsumerStatefulWidget {
   const LowStockPage({super.key});
@@ -134,10 +135,22 @@ class _Body extends StatelessWidget {
       children: <Widget>[
         _SummaryStrip(total: items.length, outOfStock: outOfStock),
         const SizedBox(height: 16),
-        for (int i = 0; i < items.length; i++) ...<Widget>[
-          _LowStockRow(item: items[i]),
-          if (i < items.length - 1) const SizedBox(height: 8),
-        ],
+        ReportTableView(
+          headers: const <String>['#', 'المنتج', 'الرصيد', 'الحد الأدنى', 'النقص'],
+          flex: const <double>[0.4, 2.4, 1.0, 1.0, 1.0],
+          rows: <List<String>>[
+            for (int i = 0; i < items.length; i++)
+              <String>[
+                '${i + 1}',
+                items[i].productName,
+                AppFormatters.quantity(items[i].quantityOnHand),
+                AppFormatters.quantity(items[i].minStock),
+                items[i].isOutOfStock
+                    ? 'نفد'
+                    : AppFormatters.quantity(items[i].deficit),
+              ],
+          ],
+        ),
       ],
     );
   }
@@ -220,84 +233,6 @@ class _SummaryStrip extends StatelessWidget {
   }
 }
 
-class _LowStockRow extends StatelessWidget {
-  const _LowStockRow({required this.item});
-
-  final LowStockItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool isOut = item.isOutOfStock;
-    final Color accent = isOut ? scheme.error : const Color(0xFFE65100);
-    final String unitSuffix =
-        item.unitName != null ? ' ${item.unitName}' : '';
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accent.withValues(alpha: 0.35)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                isOut ? Icons.error_outline : Icons.warning_amber_outlined,
-                color: accent,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    item.productName,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'الرصيد: ${AppFormatters.quantity(item.quantityOnHand)}$unitSuffix · '
-                    'الحد: ${AppFormatters.quantity(item.minStock)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              isOut
-                  ? 'نفد'
-                  : 'نقص ${AppFormatters.quantity(item.deficit)}',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: accent,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _AllGoodState extends StatelessWidget {
   const _AllGoodState();

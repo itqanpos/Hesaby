@@ -11,6 +11,7 @@ import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 class PayablesPage extends ConsumerStatefulWidget {
   const PayablesPage({super.key});
@@ -156,10 +157,23 @@ class _Body extends StatelessWidget {
       children: <Widget>[
         _SummaryCard(report: report),
         const SizedBox(height: 16),
-        for (int i = 0; i < report.items.length; i++) ...<Widget>[
-          _PayableRow(item: report.items[i]),
-          if (i < report.items.length - 1) const SizedBox(height: 8),
-        ],
+        ReportTableView(
+          headers: const <String>[
+            '#', 'المورد', 'الفواتير', 'إجمالي', 'المدفوع', 'المستحق',
+          ],
+          flex: const <double>[0.4, 2.2, 0.8, 1.2, 1.2, 1.2],
+          rows: <List<String>>[
+            for (int i = 0; i < report.items.length; i++)
+              <String>[
+                '${i + 1}',
+                report.items[i].supplierName,
+                AppFormatters.integer(report.items[i].invoiceCount),
+                AppFormatters.money(report.items[i].totalPurchases),
+                AppFormatters.money(report.items[i].totalPaid),
+                AppFormatters.money(report.items[i].totalDue),
+              ],
+          ],
+        ),
       ],
     );
   }
@@ -283,104 +297,6 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
-class _PayableRow extends StatelessWidget {
-  const _PayableRow({required this.item});
-
-  final PayableItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: scheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.local_shipping_outlined,
-                    color: scheme.primary,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        item.supplierName,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${AppFormatters.integer(item.invoiceCount)} فاتورة',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  AppFormatters.money(item.totalPurchases),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-            if (item.totalDue > 0) ...<Widget>[
-              const SizedBox(height: 8),
-              const Divider(height: 1),
-              const SizedBox(height: 8),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      'المدفوع: ${AppFormatters.money(item.totalPaid)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    'المستحق: ${AppFormatters.money(item.totalDue)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.error,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();

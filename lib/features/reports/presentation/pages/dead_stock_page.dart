@@ -12,6 +12,7 @@ import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 class DeadStockPage extends ConsumerStatefulWidget {
   const DeadStockPage({super.key});
@@ -285,10 +286,22 @@ class _Body extends StatelessWidget {
           neverSold: neverSold,
         ),
         const SizedBox(height: 16),
-        for (int i = 0; i < items.length; i++) ...<Widget>[
-          _DeadStockRow(item: items[i]),
-          if (i < items.length - 1) const SizedBox(height: 8),
-        ],
+        ReportTableView(
+          headers: const <String>['#', 'المنتج', 'الكمية', 'قيمة المخزون', 'آخر بيع'],
+          flex: const <double>[0.4, 2.2, 0.9, 1.3, 1.5],
+          rows: <List<String>>[
+            for (int i = 0; i < items.length; i++)
+              <String>[
+                '${i + 1}',
+                items[i].productName,
+                AppFormatters.quantity(items[i].quantityOnHand),
+                AppFormatters.money(items[i].stockValue),
+                items[i].lastSoldAt == null
+                    ? 'لم تُبَع أبدًا'
+                    : AppFormatters.date(items[i].lastSoldAt!.toLocal()),
+              ],
+          ],
+        ),
       ],
     );
   }
@@ -410,91 +423,6 @@ class _SummaryStrip extends StatelessWidget {
   }
 }
 
-class _DeadStockRow extends StatelessWidget {
-  const _DeadStockRow({required this.item});
-
-  final DeadStockItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final String unitSuffix =
-        item.unitName != null ? ' ${item.unitName}' : '';
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                Icons.hourglass_empty,
-                color: scheme.onSurfaceVariant,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    item.productName,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'الرصيد: ${AppFormatters.quantity(item.quantityOnHand)}$unitSuffix · '
-                    '${_lastSoldLabel()}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              AppFormatters.money(item.stockValue),
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: scheme.error,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _lastSoldLabel() {
-    if (item.neverSold) {
-      return 'لم تُبَع أبدًا';
-    }
-    final int? days = item.daysSinceLastSale;
-    final String dateStr =
-        AppFormatters.date(item.lastSoldAt!.toLocal());
-    if (days == null) return 'آخر بيع: $dateStr';
-    return 'آخر بيع: $dateStr ($days يومًا)';
-  }
-}
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();

@@ -120,20 +120,28 @@ class ReportPageScaffold extends ConsumerWidget {
             documentBuilder: print.documentBuilder,
           ),
       ],
-      appBar: AppBar(
-        title: Text(title),
-        actions: <Widget>[
-          if (trailing != null) trailing!,
-          Center(
-            child: ReportPeriodButton(
-              period: period,
-              onPressed: () => _openPeriodSelector(context),
+      // الهيدر: رجوع + إشعارات + ⋮ بس. اختيار الفترة بقى فلتر فوق القايمة،
+      // زي زرار الفلتر جنب البحث في باقي الصفحات.
+      appBar: AppBar(title: Text(title)),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
+              children: <Widget>[
+                if (showPeriod)
+                  ReportPeriodButton(
+                    period: period,
+                    onPressed: () => _openPeriodSelector(context),
+                  ),
+                if (trailing != null) trailing!,
+              ],
             ),
           ),
-          const SizedBox(width: 4),
+          Expanded(child: _buildBody(context)),
         ],
       ),
-      body: _buildBody(context),
     );
   }
 

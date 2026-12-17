@@ -12,6 +12,7 @@ import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 /// Customer aging report — distribution of each customer's outstanding
 /// balance across four time buckets (0–30 / 31–60 / 61–90 / 90+ days).
@@ -213,14 +214,31 @@ class _AgingBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (int i = 0; i < report.rows.length; i++) ...<Widget>[
-          _CustomerAgingCard(
-            row: report.rows[i],
-            maxBalance: report.rows.first.balance,
-            money: money,
-          ),
-          if (i < report.rows.length - 1) const SizedBox(height: 8),
-        ],
+        ReportTableView(
+          headers: const <String>[
+            'العميل', '0-30', '31-60', '61-90', '+90', 'الإجمالي',
+          ],
+          flex: const <double>[2.0, 1.0, 1.0, 1.0, 1.0, 1.2],
+          rows: <List<String>>[
+            for (final CustomerAgingRow r in report.rows)
+              <String>[
+                r.customerName,
+                r.buckets.days0to30 > 0
+                    ? money.format(r.buckets.days0to30)
+                    : '—',
+                r.buckets.days31to60 > 0
+                    ? money.format(r.buckets.days31to60)
+                    : '—',
+                r.buckets.days61to90 > 0
+                    ? money.format(r.buckets.days61to90)
+                    : '—',
+                r.buckets.days90plus > 0
+                    ? money.format(r.buckets.days90plus)
+                    : '—',
+                money.format(r.balance),
+              ],
+          ],
+        ),
       ],
     );
   }
@@ -447,181 +465,4 @@ class _BucketCard extends StatelessWidget {
 // Customer row card
 // ============================================================================
 
-class _CustomerAgingCard extends StatelessWidget {
-  const _CustomerAgingCard({
-    required this.row,
-    required this.maxBalance,
-    required this.money,
-  });
 
-  final CustomerAgingRow row;
-  final double maxBalance;
-  final NumberFormat money;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final double share =
-        maxBalance > 0 ? (row.balance / maxBalance).clamp(0.0, 1.0) : 0;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        row.customerName,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (row.phone != null) ...<Widget>[
-                        const SizedBox(height: 2),
-                        Text(
-                          row.phone!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Text(
-                  money.format(row.balance),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: scheme.error,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: share,
-                minHeight: 4,
-                backgroundColor: scheme.surfaceContainerHighest,
-                valueColor: AlwaysStoppedAnimation<Color>(scheme.error),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _BucketPill(
-                    label: '0-30',
-                    value: row.buckets.days0to30,
-                    color: const Color(0xFF0F7B6C),
-                    money: money,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _BucketPill(
-                    label: '31-60',
-                    value: row.buckets.days31to60,
-                    color: const Color(0xFFF9A825),
-                    money: money,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _BucketPill(
-                    label: '61-90',
-                    value: row.buckets.days61to90,
-                    color: const Color(0xFFEF6C00),
-                    money: money,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _BucketPill(
-                    label: '+90',
-                    value: row.buckets.days90plus,
-                    color: const Color(0xFFC62828),
-                    money: money,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BucketPill extends StatelessWidget {
-  const _BucketPill({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.money,
-  });
-
-  final String label;
-  final double value;
-  final Color color;
-  final NumberFormat money;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool empty = value <= 0;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: empty
-            ? scheme.surfaceContainerHighest
-            : color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: empty ? scheme.onSurfaceVariant : color,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              empty ? '—' : money.format(value),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: empty ? scheme.onSurfaceVariant : color,
-                fontWeight: FontWeight.w700,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

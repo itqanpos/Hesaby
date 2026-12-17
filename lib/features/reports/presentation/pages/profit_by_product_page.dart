@@ -11,6 +11,7 @@ import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 /// "Profit by product" report — gross profit per product over a period.
 ///
@@ -238,14 +239,26 @@ class _Body extends StatelessWidget {
             ),
           )
         else
-          for (int i = 0; i < visible.length; i++) ...<Widget>[
-            _ProductProfitCard(
-              rank: i + 1,
-              item: visible[i],
-              totalProfit: report.totalProfit,
-            ),
-            if (i < visible.length - 1) const SizedBox(height: 8),
-          ],
+          ReportTableView(
+            headers: const <String>[
+              '#', 'المنتج', 'الكمية', 'الإيراد', 'التكلفة', 'الربح', 'الهامش',
+            ],
+            flex: const <double>[0.4, 2.4, 0.8, 1.2, 1.2, 1.2, 0.9],
+            rows: <List<String>>[
+              for (int i = 0; i < visible.length; i++)
+                <String>[
+                  AppFormatters.integer(i + 1),
+                  visible[i].productName,
+                  AppFormatters.quantity(visible[i].quantitySold),
+                  AppFormatters.money(visible[i].revenue),
+                  AppFormatters.money(visible[i].cost),
+                  AppFormatters.money(visible[i].profit),
+                  visible[i].marginPercent != null
+                      ? AppFormatters.percent(visible[i].marginPercent!)
+                      : '—',
+                ],
+            ],
+          ),
       ],
     );
   }
@@ -531,191 +544,7 @@ class _FilterBar extends StatelessWidget {
 // Product row card
 // ============================================================================
 
-class _ProductProfitCard extends StatelessWidget {
-  const _ProductProfitCard({
-    required this.rank,
-    required this.item,
-    required this.totalProfit,
-  });
 
-  final int rank;
-  final ProductProfit item;
-
-  /// Total profit of the whole report — used only for the visual bar
-  /// that shows this product's share of the total.
-  final double totalProfit;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    final bool isProfit = item.profit >= 0;
-    final Color tone = isProfit
-        ? const Color(0xFF0F7B6C)
-        : const Color(0xFFC62828);
-
-    // Progress bar: |profit| / |max profit|, capped at 1.
-    final double share = (totalProfit.abs() > 0 && item.profit > 0)
-        ? (item.profit / totalProfit.abs()).clamp(0.0, 1.0)
-        : 0.0;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: !isProfit
-              ? tone.withValues(alpha: 0.4)
-              : scheme.outlineVariant,
-          width: !isProfit ? 1.3 : 1,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            // ---- Row 1: rank + name + profit ----
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: tone.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    AppFormatters.integer(rank),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: tone,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    item.productName,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      AppFormatters.signedMoney(item.profit),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: tone,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (item.marginPercent != null)
-                      Text(
-                        'هامش '
-                        '${AppFormatters.percent(item.marginPercent!)}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-
-            // ---- Row 2: share bar (only for profitable items) ----
-            if (isProfit && share > 0) ...<Widget>[
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: share,
-                  minHeight: 5,
-                  color: tone,
-                  backgroundColor: scheme.surfaceContainerHighest,
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 10),
-
-            // ---- Row 3: revenue / cost / quantity ----
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _Kv(
-                    label: 'الكمية',
-                    value: AppFormatters.quantity(item.quantitySold),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Kv(
-                    label: 'الإيراد',
-                    value: AppFormatters.money(item.revenue),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Kv(
-                    label: 'التكلفة',
-                    value: AppFormatters.money(item.cost),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Kv extends StatelessWidget {
-  const _Kv({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    );
-  }
-}
 
 // ============================================================================
 // Empty state

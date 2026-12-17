@@ -11,6 +11,7 @@ import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 class StockValuationPage extends ConsumerStatefulWidget {
   const StockValuationPage({super.key});
@@ -131,10 +132,20 @@ class _Body extends StatelessWidget {
       children: <Widget>[
         _SummaryStrip(report: report),
         const SizedBox(height: 16),
-        for (int i = 0; i < report.items.length; i++) ...<Widget>[
-          _ValuationRow(item: report.items[i]),
-          if (i < report.items.length - 1) const SizedBox(height: 8),
-        ],
+        ReportTableView(
+          headers: const <String>['#', 'المنتج', 'الكمية', 'متوسط التكلفة', 'القيمة'],
+          flex: const <double>[0.4, 2.4, 1.0, 1.3, 1.4],
+          rows: <List<String>>[
+            for (int i = 0; i < report.items.length; i++)
+              <String>[
+                '${i + 1}',
+                report.items[i].productName,
+                AppFormatters.quantity(report.items[i].quantityOnHand),
+                AppFormatters.money(report.items[i].averageCost),
+                AppFormatters.money(report.items[i].totalValue),
+              ],
+          ],
+        ),
       ],
     );
   }
@@ -194,66 +205,6 @@ class _SummaryStrip extends StatelessWidget {
   }
 }
 
-class _ValuationRow extends StatelessWidget {
-  const _ValuationRow({required this.item});
-
-  final StockValuationItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final String unitSuffix =
-        item.unitName != null ? ' ${item.unitName}' : '';
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    item.productName,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${AppFormatters.quantity(item.quantityOnHand)}$unitSuffix · '
-                    'متوسط التكلفة: ${AppFormatters.money(item.averageCost)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              AppFormatters.money(item.totalValue),
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();

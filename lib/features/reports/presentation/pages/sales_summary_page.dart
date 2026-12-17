@@ -221,7 +221,6 @@ class _SummaryBody extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
-        _PeriodHeader(period: summary.period),
         const SizedBox(height: 12),
         _HeroCard(
           title: 'صافي المبيعات',
@@ -343,33 +342,6 @@ class _WarningNote extends StatelessWidget {
   }
 }
 
-class _PeriodHeader extends StatelessWidget {
-  const _PeriodHeader({required this.period});
-  final ReportPeriod period;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: <Widget>[
-          Icon(Icons.event_outlined, size: 18, color: scheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              period.label,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _HeroCard extends StatelessWidget {
   const _HeroCard({
