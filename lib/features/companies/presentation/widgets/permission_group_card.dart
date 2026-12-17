@@ -160,15 +160,20 @@ class _PermissionRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    return SwitchListTile.adaptive(
-      dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-      value: granted,
-      onChanged: enabled ? onChanged : null,
-      title: Text(
-        MemberPermission.label(code),
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: granted ? scheme.onSurface : scheme.onSurfaceVariant,
+    // ListTile جوه DecoratedBox بيكسر assertion الخلفية/الـripple، فبنلفّه في
+    // Material شفاف: الشكل زي ما هو بالظبط.
+    return Material(
+      type: MaterialType.transparency,
+      child: SwitchListTile.adaptive(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+        value: granted,
+        onChanged: enabled ? onChanged : null,
+        title: Text(
+          MemberPermission.label(code),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: granted ? scheme.onSurface : scheme.onSurfaceVariant,
+          ),
         ),
       ),
     );
