@@ -212,27 +212,29 @@ class _DrawerCashCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    const Color deep = Color(0xFF0F3D33);
-    const Color deepSoft = Color(0xFF1B5445);
+    final ColorScheme scheme = theme.colorScheme;
 
+    // نفس كارت ملخص الديسكتوب: سطح الثيم + إطار شعري، والرقم بلون الـprimary.
+    // كان جراديانت أخضر مكتوب بالإيد هنا، وأزرق من الثيم على 1366.
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: deep,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.account_balance_wallet_outlined,
-                  size: 16, color: Color(0xFFBFD8CF)),
+              Icon(Icons.account_balance_wallet_outlined,
+                  size: 16, color: scheme.onSurfaceVariant),
               const SizedBox(width: 6),
               Text(
                 'نقد في الدرج',
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: const Color(0xFFBFD8CF),
+                  color: scheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -249,7 +251,7 @@ class _DrawerCashCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
+                    color: scheme.primary,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const <FontFeature>[
                       FontFeature.tabularFigures(),
@@ -265,7 +267,7 @@ class _DrawerCashCard extends StatelessWidget {
                 ? 'الدرج الرئيسي فقط'
                 : 'الدرج الرئيسي فقط · عهد المندوبين (${AppFormatters.money(drawer.repCustody)}) برا',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: const Color(0xFFBFD8CF),
+              color: scheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 12),
@@ -275,16 +277,16 @@ class _DrawerCashCard extends StatelessWidget {
                 _DrawerPill(
                   icon: Icons.warning_amber_rounded,
                   label: 'من يوم سابق $staleCount',
-                  background: const Color(0xFF5C3A17),
-                  foreground: const Color(0xFFFFD8A8),
+                  background: DeskColors.warningBg,
+                  foreground: DeskColors.warning,
                 ),
                 const SizedBox(width: 8),
               ],
               _DrawerPill(
                 icon: Icons.schedule,
                 label: 'ورديات مفتوحة $openCount',
-                background: deepSoft,
-                foreground: const Color(0xFFD6EAE2),
+                background: scheme.primaryContainer,
+                foreground: scheme.onPrimaryContainer,
               ),
             ],
           ),
@@ -365,7 +367,7 @@ class _StaleShiftBanner extends StatelessWidget {
                       ? 'وردية من يوم سابق مفتوحة — البيع النقدي على الفرع متوقف لحد ما تتقفل'
                       : '$count ورديات من أيام سابقة مفتوحة — البيع النقدي على الفرع متوقف لحد ما تتقفل',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFF7A3E00),
+                    color: DeskColors.warning,
                     fontWeight: FontWeight.w700,
                     height: 1.35,
                   ),
@@ -874,7 +876,7 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                         'متوقف لحد ما تتقفل.',
                         style: deskText(
                           size: Desk.smallFontSize,
-                          color: const Color(0xFF7A3E00),
+                          color: DeskColors.warning,
                           weight: FontWeight.w700,
                         ),
                       ),
