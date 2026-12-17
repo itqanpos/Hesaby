@@ -682,9 +682,11 @@ class InvoiceTotalsCard extends ConsumerWidget {
         0,
         (double sum, SalePayment p) => sum + p.amount,
       ),
+      // الجزء الدائن بس هو اللي بيقلّل المتبقي — نفس تعريف الرصيد المخزّن.
       returns: confirmedReturns
           .where((SaleReturn r) => r.isConfirmed)
-          .fold<double>(0, (double sum, SaleReturn r) => sum + r.total),
+          .fold<double>(
+              0, (double sum, SaleReturn r) => sum + r.creditAmount),
     );
     return _SectionShell(
       embedded: embedded,
