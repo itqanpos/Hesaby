@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F5F7F7",
-    "theme_color": "#0F7B6C",
+    "theme_color": "#1D4ED8",
     "description": "Hesabi - Multi-tenant SaaS for POS, Inventory, Sales and Accounting",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
