@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../shared/layouts/app_shell.dart';
-import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -17,6 +16,7 @@ import '../../domain/repositories/company_repository.dart';
 import '../providers/company_context_provider.dart';
 import '../providers/company_context_state.dart';
 import '../providers/subscription_providers.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 /// Company profile page — basic identity, tax identification, contact
 /// info and regional settings of the currently selected company.
@@ -77,16 +77,49 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
   bool _isSaving = false;
   CompanyFailureType? _saveFailure;
 
+  /// آخر قيم محفوظة — عليها بيتحدد لو فيه تغييرات، فزرار الحفظ بيتعطّل
+  /// لما مفيش حاجة تتغيّر.
+  final Map<String, String> _saved = <String, String>{};
+
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
-    _legalNameController = TextEditingController();
-    _taxNumberController = TextEditingController();
-    _commercialRegisterController = TextEditingController();
-    _phoneController = TextEditingController();
-    _emailController = TextEditingController();
-    _addressController = TextEditingController();
+    _nameController = TextEditingController()..addListener(_onFieldChanged);
+    _legalNameController = TextEditingController()
+      ..addListener(_onFieldChanged);
+    _taxNumberController = TextEditingController()
+      ..addListener(_onFieldChanged);
+    _commercialRegisterController = TextEditingController()
+      ..addListener(_onFieldChanged);
+    _phoneController = TextEditingController()..addListener(_onFieldChanged);
+    _emailController = TextEditingController()..addListener(_onFieldChanged);
+    _addressController = TextEditingController()..addListener(_onFieldChanged);
+  }
+
+  void _onFieldChanged() {
+    if (mounted && _initialized) setState(() {});
+  }
+
+  /// بصمة القيم الحالية — لو اختلفت عن المحفوظة يبقى فيه تغييرات.
+  Map<String, String> get _current => <String, String>{
+        'name': _nameController.text.trim(),
+        'legalName': _legalNameController.text.trim(),
+        'taxNumber': _taxNumberController.text.trim(),
+        'commercialRegister': _commercialRegisterController.text.trim(),
+        'phone': _phoneController.text.trim(),
+        'email': _emailController.text.trim(),
+        'address': _addressController.text.trim(),
+        'currency': _currency,
+        'timezone': _timezone,
+      };
+
+  bool get _hasChanges {
+    if (!_initialized) return false;
+    final Map<String, String> now = _current;
+    for (final String key in now.keys) {
+      if (now[key] != _saved[key]) return true;
+    }
+    return false;
   }
 
   @override
@@ -123,6 +156,10 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
     _timezone = _timezones.contains(company.timezone)
         ? company.timezone
         : _timezones.first;
+
+    _saved
+      ..clear()
+      ..addAll(_current);
   }
 
   // ---------------------------------------------------------------------------
@@ -157,6 +194,11 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
           );
 
       if (!mounted) return;
+      setState(() {
+        _saved
+          ..clear()
+          ..addAll(_current);
+      });
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -257,6 +299,17 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
     final Company? company = contextState.currentCompany;
 
     return AppShell(
+      // «حفظ التعديلات» إجراء الصفحة الأساسي زي شاشة الصلاحيات والملف
+      // الشخصي: زرار ظاهر في الهيدر، وبيتعطّل لما مفيش تغييرات.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.save_outlined,
+          label: _isSaving ? 'جارٍ الحفظ' : 'حفظ التعديلات',
+          isPrimary: true,
+          isEnabled: _hasChanges && !_isSaving,
+          onSelected: _save,
+        ),
+      ],
       appBar: AppBar(title: const Text('بيانات الشركة')),
       body: _buildBody(contextState, company),
     );
@@ -448,15 +501,6 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
           ],
 
           const SizedBox(height: 24),
-
-          AppButton(
-            label: 'حفظ التعديلات',
-            icon: Icons.save_outlined,
-            expanded: true,
-            size: AppButtonSize.large,
-            isLoading: _isSaving,
-            onPressed: _isSaving ? null : _save,
-          ),
         ],
       ),
     );
