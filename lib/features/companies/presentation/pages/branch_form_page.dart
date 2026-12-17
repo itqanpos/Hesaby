@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -193,7 +194,11 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool desk = isDeskLayout(context);
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: Text(_isEditMode ? 'تعديل الفرع' : 'إضافة فرع'),
       ),
@@ -240,105 +245,219 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
   }
 
   Widget _buildForm(BuildContext context) {
+    final bool desk = isDeskLayout(context);
     return Form(
       key: _formKey,
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      child: ListView(
-        padding: const EdgeInsets.only(top: 12, bottom: 24),
-        children: <Widget>[
-          const _SectionHeader(
-            title: 'بيانات الفرع',
-            icon: Icons.store_mall_directory_outlined,
-          ),
-          const SizedBox(height: 10),
-          _Card(
-            children: <Widget>[
-              AppTextField(
-                controller: _nameController,
-                label: 'اسم الفرع *',
-                hint: 'مثال: الفرع الرئيسي',
-                enabled: !_isSaving,
-                validator: _validateName,
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: _codeController,
-                label: 'الكود',
-                hint: 'مثال: CAI-01',
-                enabled: !_isSaving,
-                validator: _validateCode,
-              ),
-              const SizedBox(height: 6),
-              const _HelperText(
-                'كود اختياري لتمييز الفرع داخل الشركة (حروف أو أرقام).',
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-
-          const _SectionHeader(
-            title: 'معلومات الاتصال',
-            icon: Icons.contact_phone_outlined,
-          ),
-          const SizedBox(height: 10),
-          _Card(
-            children: <Widget>[
-              AppTextField(
-                controller: _phoneController,
-                label: 'رقم الهاتف',
-                hint: 'مثال: 0223456789',
-                enabled: !_isSaving,
-                keyboardType: TextInputType.phone,
-                validator: (String? v) =>
-                    _validateOptional(v, 30, 'رقم الهاتف'),
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: _addressController,
-                label: 'العنوان',
-                hint: 'العنوان الكامل للفرع',
-                enabled: !_isSaving,
-                maxLines: 3,
-                validator: (String? v) =>
-                    _validateOptional(v, 500, 'العنوان'),
-              ),
-            ],
-          ),
-
-          if (_saveFailure != null) ...<Widget>[
-            const SizedBox(height: 16),
-            _ErrorBanner(message: _failureMessage(_saveFailure!)),
-          ],
-
-          const SizedBox(height: 24),
-
-          AppButton(
-            label: _isEditMode ? 'حفظ التعديلات' : 'إضافة الفرع',
-            icon: Icons.save_outlined,
-            expanded: true,
-            size: AppButtonSize.large,
-            isLoading: _isSaving,
-            onPressed: _isSaving ? null : _save,
-          ),
-
-          const SizedBox(height: 8),
-
-          AppButton(
-            label: 'إلغاء',
-            variant: AppButtonVariant.text,
-            expanded: true,
-            onPressed: _isSaving
-                ? null
-                : () {
-                    if (context.mounted) {
-                      context.pop();
-                    }
-                  },
-          ),
-        ],
-      ),
+      child: desk ? _buildDeskForm(context) : _buildPhoneForm(context),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Phone layout (unchanged)
+  // ---------------------------------------------------------------------------
+
+  Widget _buildPhoneForm(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.only(top: 12, bottom: 24),
+      children: <Widget>[
+        const _SectionHeader(
+          title: 'بيانات الفرع',
+          icon: Icons.store_mall_directory_outlined,
+        ),
+        const SizedBox(height: 10),
+        _Card(children: _identityFields()),
+        const SizedBox(height: 16),
+        const _SectionHeader(
+          title: 'معلومات الاتصال',
+          icon: Icons.contact_phone_outlined,
+        ),
+        const SizedBox(height: 10),
+        _Card(children: _contactFields()),
+        ..._failureBanner(),
+        const SizedBox(height: 24),
+        AppButton(
+          label: _isEditMode ? 'حفظ التعديلات' : 'إضافة الفرع',
+          icon: Icons.save_outlined,
+          expanded: true,
+          size: AppButtonSize.large,
+          isLoading: _isSaving,
+          onPressed: _isSaving ? null : _save,
+        ),
+        const SizedBox(height: 8),
+        AppButton(
+          label: 'إلغاء',
+          variant: AppButtonVariant.text,
+          expanded: true,
+          onPressed: _isSaving ? null : _cancel,
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Desktop layout
+  // ---------------------------------------------------------------------------
+
+  /// الويندوز: عنوان الصفحة والأزرار في سطر واحد فوق، وكرتين جنب بعض
+  /// (بيانات الفرع / معلومات الاتصال) بدل قايمة طويلة في نص شاشة عريضة.
+  Widget _buildDeskForm(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Text(
+              _isEditMode ? 'تعديل الفرع' : 'إضافة فرع',
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _isEditMode
+                    ? 'عدّل بيانات الفرع ثم احفظ التعديلات.'
+                    : 'أضف فرعًا جديدًا للشركة وحدّد بيانات الاتصال.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            SizedBox(
+              width: 104,
+              child: AppButton(
+                label: 'إلغاء',
+                variant: AppButtonVariant.text,
+                onPressed: _isSaving ? null : _cancel,
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 180,
+              child: AppButton(
+                label: _isEditMode ? 'حفظ التعديلات' : 'إضافة الفرع',
+                icon: Icons.save_outlined,
+                isLoading: _isSaving,
+                onPressed: _isSaving ? null : _save,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints c) {
+            final int columns = c.maxWidth >= 900 ? 2 : 1;
+            const double gap = 12;
+            final double width =
+                (c.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: <Widget>[
+                SizedBox(
+                  width: width,
+                  child: _deskSection(
+                    title: 'بيانات الفرع',
+                    icon: Icons.store_mall_directory_outlined,
+                    fields: _identityFields(),
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: _deskSection(
+                    title: 'معلومات الاتصال',
+                    icon: Icons.contact_phone_outlined,
+                    fields: _contactFields(),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        ..._failureBanner(),
+      ],
+    );
+  }
+
+  Widget _deskSection({
+    required String title,
+    required IconData icon,
+    required List<Widget> fields,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _SectionHeader(title: title, icon: icon),
+        const SizedBox(height: 10),
+        _Card(children: fields),
+      ],
+    );
+  }
+
+  void _cancel() {
+    if (context.mounted) {
+      context.pop();
+    }
+  }
+
+  List<Widget> _failureBanner() {
+    if (_saveFailure == null) return const <Widget>[];
+    return <Widget>[
+      const SizedBox(height: 16),
+      _ErrorBanner(message: _failureMessage(_saveFailure!)),
+    ];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Fields
+  // ---------------------------------------------------------------------------
+
+  List<Widget> _identityFields() {
+    return <Widget>[
+      AppTextField(
+        controller: _nameController,
+        label: 'اسم الفرع *',
+        hint: 'مثال: الفرع الرئيسي',
+        enabled: !_isSaving,
+        validator: _validateName,
+      ),
+      const SizedBox(height: 14),
+      AppTextField(
+        controller: _codeController,
+        label: 'الكود',
+        hint: 'مثال: CAI-01',
+        enabled: !_isSaving,
+        validator: _validateCode,
+      ),
+      const SizedBox(height: 6),
+      const _HelperText(
+        'كود اختياري لتمييز الفرع داخل الشركة (حروف أو أرقام).',
+      ),
+    ];
+  }
+
+  List<Widget> _contactFields() {
+    return <Widget>[
+      AppTextField(
+        controller: _phoneController,
+        label: 'رقم الهاتف',
+        hint: 'مثال: 0223456789',
+        enabled: !_isSaving,
+        keyboardType: TextInputType.phone,
+        validator: (String? v) => _validateOptional(v, 30, 'رقم الهاتف'),
+      ),
+      const SizedBox(height: 14),
+      AppTextField(
+        controller: _addressController,
+        label: 'العنوان',
+        hint: 'العنوان الكامل للفرع',
+        enabled: !_isSaving,
+        maxLines: 3,
+        validator: (String? v) => _validateOptional(v, 500, 'العنوان'),
+      ),
+    ];
   }
 
   // ---------------------------------------------------------------------------
