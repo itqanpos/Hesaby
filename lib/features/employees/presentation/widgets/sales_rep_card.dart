@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/sales_rep.dart';
+import '../../../../shared/widgets/row_actions.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 class SalesRepCard extends StatelessWidget {
   const SalesRepCard({
@@ -131,41 +133,24 @@ class SalesRepCard extends StatelessWidget {
                 ],
               ),
             ),
-            PopupMenuButton<String>(
-              tooltip: 'خيارات',
-              onSelected: (String v) {
-                if (v == 'edit') onEdit();
-                if (v == 'toggle') onToggleActive();
-                if (v == 'target') onTarget();
-              },
-              itemBuilder: (_) => <PopupMenuEntry<String>>[
-                const PopupMenuItem<String>(
-                  value: 'target',
-                  child: ListTile(
-                    leading: Icon(Icons.flag_outlined),
-                    title: Text('الهدف والعمولة'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+            RowActionsButton(
+              actions: <PageAction>[
+                PageAction(
+                  icon: Icons.flag_outlined,
+                  label: 'الهدف والعمولة',
+                  onSelected: onTarget,
                 ),
-                const PopupMenuItem<String>(
-                  value: 'edit',
-                  child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('تعديل'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+                PageAction(
+                  icon: Icons.edit_outlined,
+                  label: 'تعديل',
+                  onSelected: onEdit,
                 ),
-                PopupMenuItem<String>(
-                  value: 'toggle',
-                  child: ListTile(
-                    leading: Icon(
-                      isActive
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                    ),
-                    title: Text(isActive ? 'تعطيل' : 'تفعيل'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+                PageAction(
+                  icon: isActive
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  label: isActive ? 'تعطيل' : 'تفعيل',
+                  onSelected: onToggleActive,
                 ),
               ],
             ),

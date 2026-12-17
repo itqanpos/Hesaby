@@ -15,6 +15,7 @@ import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../providers/payroll_providers.dart';
 import '../widgets/advance_form_sheet.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 /// Advances management page.
 class AdvancesPage extends ConsumerWidget {
@@ -84,21 +85,18 @@ class AdvancesPage extends ConsumerWidget {
     return AppShell(
       appBar: AppBar(
         title: const Text('سلف الموظفين'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: onlyOpen ? 'إظهار الكل' : 'إظهار غير المخصوم فقط',
-            icon: Icon(
-              onlyOpen
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-            ),
-            onPressed: () {
-              ref.read(onlyOpenAdvancesProvider.notifier).toggle();
-            },
-          ),
-
-        ],
       ),
+      // التبديل بقى بند جوه ⋮ — الهيدر: رجوع + إشعارات + ⋮ بس.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: onlyOpen
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined,
+          label: onlyOpen ? 'إظهار الكل' : 'إظهار غير المخصوم فقط',
+          onSelected: () =>
+              ref.read(onlyOpenAdvancesProvider.notifier).toggle(),
+        ),
+      ],
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(context),
         icon: const Icon(Icons.add),

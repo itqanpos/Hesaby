@@ -8,6 +8,7 @@ import '../../data/custody_repository.dart' show translateCustodyError;
 import '../providers/custody_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 
 class AdminRepReportsPage extends ConsumerStatefulWidget {
   final String repId;
@@ -72,29 +73,44 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
     return AppShell(
       appBar: AppBar(
         title: Text('تقرير: ${widget.repName}'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تغيير الفترة',
-            icon: const Icon(Icons.date_range),
-            onPressed: () async {
-              final DateTimeRange? range = await showDateRangePicker(
-                context: context,
-                firstDate: DateTime(2020),
-                lastDate: DateTime.now(),
-                initialDateRange: DateTimeRange(start: _from, end: _to),
-              );
-              if (range != null) {
-                setState(() {
-                  _from = range.start;
-                  _to = range.end;
-                });
-                await _load();
-              }
-            },
+      ),
+      // اختيار الفترة بقى زرار فلتر (مش زرار في الهيدر).
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppFilterButton(
+                count: 1,
+                onPressed: () => _pickPeriod(context),
+              ),
+            ),
           ),
+          Expanded(child: _body()),
         ],
       ),
-      body: _loading
+    );
+  }
+
+  Future<void> _pickPeriod(BuildContext context) async {
+    final DateTimeRange? range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+      initialDateRange: DateTimeRange(start: _from, end: _to),
+    );
+    if (range == null) return;
+    setState(() {
+      _from = range.start;
+      _to = range.end;
+    });
+    await _load();
+  }
+
+  Widget _body() {
+    return _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? Center(
@@ -110,8 +126,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                 )
               : _data == null
                   ? const Center(child: Text('لا توجد بيانات'))
-                  : _buildContent(),
-    );
+                  : _buildContent();
   }
 
   double _num(dynamic v) => (v as num?)?.toDouble() ?? 0;
