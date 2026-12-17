@@ -214,14 +214,13 @@ class _DrawerCashCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    // نفس كارت ملخص الديسكتوب: سطح الثيم + إطار شعري، والرقم بلون الـprimary.
-    // كان جراديانت أخضر مكتوب بالإيد هنا، وأزرق من الثيم على 1366.
+    // أهم رقم في الشاشة: تظليل من الثيم (مش أبيض وسط باقي الكروت، ومش لون
+    // مكتوب بالإيد زي الأخضر اللي كان هنا).
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: scheme.primaryContainer,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,12 +228,13 @@ class _DrawerCashCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(Icons.account_balance_wallet_outlined,
-                  size: 16, color: scheme.onSurfaceVariant),
+                  size: 16,
+                  color: scheme.onPrimaryContainer.withValues(alpha: 0.8)),
               const SizedBox(width: 6),
               Text(
                 'نقد في الدرج',
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
+                  color: scheme.onPrimaryContainer.withValues(alpha: 0.8),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -251,7 +251,7 @@ class _DrawerCashCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: scheme.primary,
+                    color: scheme.onPrimaryContainer,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const <FontFeature>[
                       FontFeature.tabularFigures(),
@@ -267,7 +267,7 @@ class _DrawerCashCard extends StatelessWidget {
                 ? 'الدرج الرئيسي فقط'
                 : 'الدرج الرئيسي فقط · عهد المندوبين (${AppFormatters.money(drawer.repCustody)}) برا',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
+              color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
             ),
           ),
           const SizedBox(height: 12),
@@ -277,16 +277,16 @@ class _DrawerCashCard extends StatelessWidget {
                 _DrawerPill(
                   icon: Icons.warning_amber_rounded,
                   label: 'من يوم سابق $staleCount',
-                  background: DeskColors.warningBg,
-                  foreground: DeskColors.warning,
+                  background: scheme.errorContainer,
+                  foreground: scheme.onErrorContainer,
                 ),
                 const SizedBox(width: 8),
               ],
               _DrawerPill(
                 icon: Icons.schedule,
                 label: 'ورديات مفتوحة $openCount',
-                background: scheme.primaryContainer,
-                foreground: scheme.onPrimaryContainer,
+                background: scheme.primary,
+                foreground: scheme.onPrimary,
               ),
             ],
           ),
