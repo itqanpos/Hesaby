@@ -307,8 +307,12 @@ abstract final class PdfPurchaseReturnBuilder {
 
   /// أثر المرتجع على رصيد المورد.
   ///
-  /// المصدر `report_payables` (بيخصم المرتجعات المؤكدة)، والرقم ده هو اللي
-  /// كشف المورد بيوريه — مش رقم من اليومية.
+  /// المصدر `report_payables`. **تنبيه (١٧ ديسمبر):** الدالة الحالية
+  /// (report_payables_core، تفريغ حي ١٦ ديسمبر) بتحسب مستحق المورد =
+  /// مشتريات الفترة − دفعات الفترة، و**ما بتخصمش مرتجعات الشراء**. يعني
+  /// الرقم المطبوع هنا لسه **مش** شامل أثر المرتجع اللي الإيصال بيتكلم عنه.
+  /// الميجريشن `20261217_report_payables_returns_cumulative.sql` بتصلّح ده؛
+  /// لحد ما تتطبّق، الكومنت القديم ده كان بيقول عكس الحقيقة.
   static pw.Widget _supplierImpact(
     PurchaseReturnReceipt receipt,
     PrintStyleSettings style, {
