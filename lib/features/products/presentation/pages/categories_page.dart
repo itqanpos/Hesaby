@@ -18,6 +18,7 @@ import '../../domain/repositories/category_repository.dart';
 import '../providers/category_providers.dart';
 import '../widgets/desktop_catalog_layout.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/widgets/row_actions.dart';
 
 /// Category management page.
 ///
@@ -47,7 +48,6 @@ class CategoriesPage extends ConsumerWidget {
           icon: Icons.add,
           label: 'إضافة تصنيف',
           onSelected: () => _openCategoryForm(context, ref),
-          isPrimary: true,
         ),
       ],
       body: desktop
@@ -367,47 +367,25 @@ class _CategoryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<_CategoryAction>(
-                tooltip: 'خيارات',
-                onSelected: (_CategoryAction action) {
-                  switch (action) {
-                    case _CategoryAction.edit:
-                      onEdit();
-                    case _CategoryAction.toggleActive:
-                      onToggleActive();
-                    case _CategoryAction.delete:
-                      onDelete();
-                  }
-                },
-                itemBuilder: (BuildContext context) =>
-                    <PopupMenuEntry<_CategoryAction>>[
-                  const PopupMenuItem<_CategoryAction>(
-                    value: _CategoryAction.edit,
-                    child: ListTile(
-                      leading: Icon(Icons.edit_outlined),
-                      title: Text('تعديل'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+              RowActionsButton(
+                actions: <PageAction>[
+                  PageAction(
+                    icon: Icons.edit_outlined,
+                    label: 'تعديل',
+                    onSelected: onEdit,
                   ),
-                  PopupMenuItem<_CategoryAction>(
-                    value: _CategoryAction.toggleActive,
-                    child: ListTile(
-                      leading: Icon(
-                        isActive
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                      ),
-                      title: Text(isActive ? 'تعطيل' : 'تفعيل'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: isActive
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    label: isActive ? 'تعطيل' : 'تفعيل',
+                    onSelected: onToggleActive,
                   ),
-                  const PopupMenuItem<_CategoryAction>(
-                    value: _CategoryAction.delete,
-                    child: ListTile(
-                      leading: Icon(Icons.delete_outline),
-                      title: Text('حذف'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: Icons.delete_outline,
+                    label: 'حذف',
+                    isDestructive: true,
+                    onSelected: onDelete,
                   ),
                 ],
               ),
@@ -419,7 +397,6 @@ class _CategoryCard extends StatelessWidget {
   }
 }
 
-enum _CategoryAction { edit, toggleActive, delete }
 
 // -----------------------------------------------------------------------------
 // Form dialog

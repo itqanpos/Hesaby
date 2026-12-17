@@ -19,6 +19,8 @@ import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../domain/entities/stock_count.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/simple_filter_sheet.dart';
 
 /// Lists the stock-count sessions of the current company.
 ///
@@ -86,13 +88,15 @@ class _StockCountSessionsPageState
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          // صف الـchips اتشال: زرار فلتر واحد بيفتح شيت فيه حالة الجلسة.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: _StatusFilterRow(
-              selected: _statusFilter,
-              onChanged: (String? status) {
-                setState(() => _statusFilter = status);
-              },
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppFilterButton(
+                count: _statusFilter == null ? 0 : 1,
+                onPressed: () => _openStatusFilter(context),
+              ),
             ),
           ),
           Expanded(
@@ -237,6 +241,23 @@ class _StockCountSessionsPageState
     _openSessionById(context, session.id);
   }
 
+  Future<void> _openStatusFilter(BuildContext context) async {
+    final SimpleFilterResult<String>? picked =
+        await showSimpleFilterSheet<String>(
+      context: context,
+      sectionTitle: 'حالة الجلسة',
+      current: _statusFilter,
+      options: const <(String?, String)>[
+        (null, 'الكل'),
+        (StockCountStatus.draft, 'مسودة'),
+        (StockCountStatus.confirmed, 'معتمدة'),
+        (StockCountStatus.cancelled, 'ملغاة'),
+      ],
+    );
+    if (picked == null) return;
+    setState(() => _statusFilter = picked.$1);
+  }
+
   void _openSessionById(BuildContext context, String sessionId) {
     context.pushNamed(
       AppRouter.stockCountDetailName,
@@ -249,54 +270,6 @@ class _StockCountSessionsPageState
 // Status filter row
 // ============================================================================
 
-class _StatusFilterRow extends StatelessWidget {
-  const _StatusFilterRow({
-    required this.selected,
-    required this.onChanged,
-  });
-
-  /// `null` = "الكل".
-  final String? selected;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: <Widget>[
-          ChoiceChip(
-            label: const Text('الكل'),
-            selected: selected == null,
-            onSelected: (_) => onChanged(null),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('مسودة'),
-            selected: selected == StockCountStatus.draft,
-            onSelected: (_) => onChanged(StockCountStatus.draft),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('معتمدة'),
-            selected: selected == StockCountStatus.confirmed,
-            onSelected: (_) => onChanged(StockCountStatus.confirmed),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('ملغاة'),
-            selected: selected == StockCountStatus.cancelled,
-            onSelected: (_) => onChanged(StockCountStatus.cancelled),
-            visualDensity: VisualDensity.compact,
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 // ============================================================================
 // Session card

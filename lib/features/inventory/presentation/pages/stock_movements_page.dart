@@ -20,6 +20,8 @@ import '../../domain/entities/stock_movement.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/simple_filter_sheet.dart';
 
 /// Stock movements ledger page.
 class StockMovementsPage extends ConsumerStatefulWidget {
@@ -286,62 +288,41 @@ class _SearchAndFilters extends StatelessWidget {
   final VoidCallback onClearSearch;
   final ValueChanged<String> onFilterChanged;
 
+  /// صف الـchips اتشال: بحث + زرار فلتر واحد بيفتح شيت فيه وارد/صادر.
+  Future<void> _openFilter(BuildContext context) async {
+    final SimpleFilterResult<String>? picked =
+        await showSimpleFilterSheet<String>(
+      context: context,
+      sectionTitle: 'نوع الحركة',
+      current: filterType,
+      options: const <(String?, String)>[
+        ('all', 'الكل'),
+        ('in', 'إدخال (وارد)'),
+        ('out', 'إخراج (صادر)'),
+      ],
+    );
+    if (picked == null) return;
+    onFilterChanged(picked.$1 ?? 'all');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: TextField(
+          child: AppSearchField(
             controller: searchController,
-            decoration: InputDecoration(
-              hintText: 'ابحث باسم المنتج...',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: searchQuery.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: onClearSearch,
-                    ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              isDense: true,
-            ),
+            hint: 'ابحث باسم المنتج...',
             onChanged: onSearchChanged,
-          ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Row(
-            children: <Widget>[
-              _FilterChip(
-                label: 'الكل',
-                value: 'all',
-                currentValue: filterType,
-                onSelected: onFilterChanged,
-              ),
-              const SizedBox(width: 8),
-              _FilterChip(
-                label: 'إدخال (وارد)',
-                value: 'in',
-                currentValue: filterType,
-                onSelected: onFilterChanged,
-              ),
-              const SizedBox(width: 8),
-              _FilterChip(
-                label: 'إخراج (صادر)',
-                value: 'out',
-                currentValue: filterType,
-                onSelected: onFilterChanged,
-              ),
-            ],
+            onClear: onClearSearch,
+            filter: AppFilterButton(
+              count: filterType == 'all' ? 0 : 1,
+              onPressed: () => _openFilter(context),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -351,29 +332,6 @@ class _SearchAndFilters extends StatelessWidget {
   }
 }
 
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.value,
-    required this.currentValue,
-    required this.onSelected,
-  });
-
-  final String label;
-  final String value;
-  final String currentValue;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: currentValue == value,
-      onSelected: (_) => onSelected(value),
-      showCheckmark: false,
-    );
-  }
-}
 
 // -----------------------------------------------------------------------------
 // Movement Card (Improved Design)
