@@ -3,6 +3,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../purchase_paid_totals.dart';
+
 /// Immutable snapshot of a purchase, prepared for printing.
 ///
 /// Deliberately self-contained (like `Receipt` for POS): the printer layer
@@ -28,6 +30,8 @@ class PurchaseReceipt extends Equatable {
     this.supplierAddress,
     this.notes,
     this.footer,
+    this.paidTotal = 0,
+    this.returnsAmount = 0,
   });
 
   final String purchaseId;
@@ -51,6 +55,12 @@ class PurchaseReceipt extends Equatable {
   final String? notes;
   final String? footer;
 
+  /// إجمالي المدفوع على الفاتورة (المقدم + الدفعات المسجلة).
+  final double paidTotal;
+
+  /// مرتجعات الشراء المؤكدة على الفاتورة.
+  final double returnsAmount;
+
   // ---------------------------------------------------------------------------
   // Convenience
   // ---------------------------------------------------------------------------
@@ -69,6 +79,14 @@ class PurchaseReceipt extends Equatable {
   bool get hasFooter => footer != null && footer!.trim().isNotEmpty;
 
   bool get hasDiscount => discount > 0;
+
+  /// المتبقي على الفاتورة — نفس معادلة الشاشات:
+  /// الإجمالي − المدفوع − المرتجعات.
+  double get remaining => remainingFromPaidTotals(
+        total: total,
+        paidTotal: paidTotal,
+        returns: returnsAmount,
+      );
 
   bool get hasTax => taxAmount > 0;
 
@@ -91,6 +109,8 @@ class PurchaseReceipt extends Equatable {
         status,
         notes,
         footer,
+        paidTotal,
+        returnsAmount,
       ];
 
   @override

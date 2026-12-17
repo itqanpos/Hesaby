@@ -31,19 +31,34 @@ double paidTotalForPurchase({
 }) =>
     paidAmount + payments;
 
-/// المتبقي على الفاتورة = الإجمالي − المدفوع − مرتجعات الشراء المؤكدة.
+/// المتبقي = الإجمالي − المدفوع − مرتجعات الشراء المؤكدة.
 ///
 /// ممكن يكون سالب لو المرتجع أكبر من الصافي، وبنرجّعه زي ما هو عشان الشاشة
-/// تعرضه بدل ما تخبّيه بصفر.
+/// تعرضه بدل ما تخبّيه بصفر. **القاعدة دي هي الحساب الوحيد** للمتبقي في
+/// المشتريات: شاشة التفاصيل والقايمة وكشف المورد كلهم بينادوا عليها، عشان
+/// ما يطلعش رقمين مختلفين لنفس الفاتورة.
+double remainingFromPaidTotals({
+  required double total,
+  required double paidTotal,
+  double returns = 0,
+}) =>
+    total - paidTotal - returns;
+
+/// نفس الحساب لما تكون عارف `paid_amount` ودفعات المورد منفصلين.
 double remainingForPurchase({
   required double total,
   required double paidAmount,
   required double payments,
   double returns = 0,
 }) =>
-    total -
-    paidTotalForPurchase(paidAmount: paidAmount, payments: payments) -
-    returns;
+    remainingFromPaidTotals(
+      total: total,
+      paidTotal: paidTotalForPurchase(
+        paidAmount: paidAmount,
+        payments: payments,
+      ),
+      returns: returns,
+    );
 
 /// المدفوع لكل فاتورة، مفتاحه `purchase_id`.
 ///

@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../domain/entities/purchase_receipt.dart';
+import '../../domain/purchase_status_labels.dart';
 import '../../../../core/utils/formatters.dart';
 
 /// Builds an ESC/POS byte stream from a [PurchaseReceipt].
@@ -454,12 +455,15 @@ class _Painter {
 
   void _totalsBreakdown(PurchaseReceipt r) {
     _kvRow('المجموع الفرعي', _money(r.subtotal));
-    if (r.hasDiscount) {
-      _kvRow('الخصم', _money(r.discount));
+    // نفس بنود الورق A4: الخصم والضريبة دايمًا، وبعدهم المدفوع والمرتجعات
+    // والمتبقي.
+    _kvRow('الخصم', _money(r.discount));
+    _kvRow('الضريبة', _money(r.taxAmount));
+    _kvRow('المدفوع', _money(r.paidTotal));
+    if (r.returnsAmount != 0) {
+      _kvRow('مرتجع شراء', _money(r.returnsAmount));
     }
-    if (r.hasTax) {
-      _kvRow('الضريبة', _money(r.taxAmount));
-    }
+    _kvRow('المتبقي', _money(r.remaining));
   }
 
   void _supplierContact(PurchaseReceipt r) {
@@ -778,18 +782,9 @@ class _Painter {
     return '$day  $y/$m/$d  $hh:$mm $ampm';
   }
 
-  static String _statusLabel(String status) {
-    switch (status) {
-      case 'draft':
-        return 'مسودة';
-      case 'confirmed':
-        return 'مؤكدة';
-      case 'cancelled':
-        return 'ملغاة';
-      default:
-        return status;
-    }
-  }
+  /// نفس الكلمة اللي على الشاشة — من [purchaseStatusLabel].
+  static String _statusLabel(String status) => purchaseStatusLabel(status);
+
 
   static String _footerText(PurchaseReceipt r) {
     final String? custom = r.footer;

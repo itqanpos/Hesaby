@@ -6,6 +6,7 @@ import '../../../../shared/desktop/desktop_kit.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/purchase.dart';
+import '../../domain/purchase_status_labels.dart';
 import '../../domain/purchase_paid_totals.dart';
 
 /// فواتير الشراء على الديسكتوب: شريط فلتر واحد + أرقام مضغوطة + جدول
@@ -77,8 +78,9 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
             foreground: DeskColors.warning,
             background: DeskColors.warningBg,
           ),
-        PurchaseStatus.confirmed => const DeskBadge(
-            label: 'معتمدة',
+        PurchaseStatus.confirmed => DeskBadge(
+            // نفس كلمة الشاشة والورق: «مؤكدة» من [purchaseStatusLabel].
+            label: purchaseStatusLabel(PurchaseStatus.confirmed),
             foreground: DeskColors.success,
             background: DeskColors.successBg,
           ),
@@ -211,7 +213,7 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
         ),
         DesktopDataColumn<Purchase>(
           label: 'الحالة',
-          // 74 كانت بتقصّ شارة «معتمدة» بفرق بكسلين، فكان بيظهر شريط
+          // 74 كانت بتقصّ شارة الحالة بفرق بكسلين، فكان بيظهر شريط
           // overflow أصفر على صف الفاتورة.
           width: 90,
           cell: (BuildContext context, Purchase p) => _statusBadge(p.status),
@@ -293,12 +295,7 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
                 DeskSegmented<String>(
                   value: _status,
                   onSelected: (String value) => setState(() => _status = value),
-                  options: const <(String, String)>[
-                    ('all', 'الكل'),
-                    (PurchaseStatus.draft, 'مسودة'),
-                    (PurchaseStatus.confirmed, 'معتمدة'),
-                    (PurchaseStatus.cancelled, 'ملغاة'),
-                  ],
+                  options: purchaseStatusFilterOptions(),
                 ),
                 DeskSelect<String>(
                   label: 'الترتيب',

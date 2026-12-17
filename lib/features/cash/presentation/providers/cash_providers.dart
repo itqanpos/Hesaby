@@ -200,6 +200,26 @@ final todayShiftsProvider = FutureProvider<List<Shift>>((ref) async {
   return ref.read(cashRepositoryProvider).listShifts(companyId, DateTime.now());
 });
 
+/// كل الورديات المفتوحة في الشركة، حتى اللي فتحت يوم سابق.
+///
+/// `todayShiftsProvider` بيبدأ من نص الليل، فوردية أمس المفتوحة مش موجودة فيه —
+/// وهي بالظبط اللي الشاشة لازم تحذّر منها.
+final openShiftsProvider = FutureProvider<List<Shift>>((ref) async {
+  final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
+  if (companyId == null) return const <Shift>[];
+  return ref.read(cashRepositoryProvider).listOpenShifts(companyId);
+});
+
+/// الورديات المفتوحة اللي فتحت في يوم شغل سابق (قبل النهاردة).
+final staleOpenShiftsProvider = FutureProvider<List<Shift>>((ref) async {
+  final List<Shift> open = await ref.watch(openShiftsProvider.future);
+  final DateTime now = DateTime.now();
+  return <Shift>[
+    for (final Shift shift in open)
+      if (shift.isFromPreviousDay(now)) shift,
+  ];
+});
+
 final shiftByIdProvider = FutureProvider.family<Shift, String>((ref, String id) async {
   return ref.read(cashRepositoryProvider).getShiftById(id);
 });
@@ -212,39 +232,93 @@ final shiftTransactionsProvider = FutureProvider.family<List<CashTransaction>, S
 
 /// «المتوقع» لوردية واحدة: الافتتاحي + صافي حركاتها، بنفس `computeShiftTotals`
 /// اللي تقرير الوردية بيستخدمه. مصدر واحد لكل الشاشات: جدول الورديات
-/// (صف + إجمالي)، كارت الخزنة، وديالوج الإغلاق.
+/// (صف + إجمالي)، كارت الخزنة، وشيت القفل.
+typedef ShiftExpectedArgs = ({String shiftId, double openingBalance});
+
+/// ملخص وردية واحدة في تحميل واحد: المتوقع، آخر حركة، وتفصيل صافي النقد
+/// (بيع نقدي / مرتجعات / دفعة مورد / أخرى). الشاشة وشيت القفل والتقرير
+/// بيقروا من هنا بدل ما كل واحد يحمّل الحركات ويحسب لوحده.
+class ShiftSummary {
+  const ShiftSummary({required this.totals, required this.expected});
+
+  final ShiftTotals totals;
+  final double expected;
+
+  DateTime? get lastMovement => totals.lastMovement;
+}
+
+final shiftSummaryProvider = FutureProvider.autoDispose
+    .family<ShiftSummary, ShiftExpectedArgs>((ref, ShiftExpectedArgs args) async {
+  final List<CashTransaction> txs =
+      await ref.watch(shiftTransactionsProvider(args.shiftId).future);
+  final ShiftTotals totals = computeShiftTotals(txs);
+  return ShiftSummary(
+    totals: totals,
+    expected: totals.expectedFrom(args.openingBalance),
+  );
+});
+
+/// المتوقع كرقم. بيلفّ على [shiftSummaryProvider] عشان يفضل مصدر واحد.
 ///
 /// بيرجع `null` طول ما الحركات ما وصلتش، عشان ما حدش يعرض الافتتاحي على إنه
 /// «متوقع» — ده كان بيخلي الكاشير يعدّ على 500 والفرق يطلع وهمي.
-typedef ShiftExpectedArgs = ({String shiftId, double openingBalance});
-
 final shiftExpectedProvider = FutureProvider.autoDispose
     .family<double, ShiftExpectedArgs>((ref, ShiftExpectedArgs args) async {
-  final List<CashTransaction> txs =
-      await ref.watch(shiftTransactionsProvider(args.shiftId).future);
-  return computeShiftTotals(txs).expectedFrom(args.openingBalance);
+  final ShiftSummary summary = await ref.watch(shiftSummaryProvider(args).future);
+  return summary.expected;
 });
 
-/// النقد المتاح في درج الوردية المفتوحة: الافتتاحي + الوارد − الصادر، على
-/// حركات الوردية نفسها. ده نفس الأساس اللي تقرير الوردية بيحسبه، وبيستخدم
-/// في التحقق من أي حركة صادر بدل الرصيد التراكمي للحساب.
+/// النقد المتاح في درج الوردية المفتوحة = «المتوقع» نفسه: الافتتاحي + صافي
+/// حركات الوردية. قبل كده كان بيعيد الحساب بإيده (نفس الأرقام مكتوبة تاني)،
+/// وده اللي بيخلي رقمين يتفرقوا مع أول تعديل في المعادلة.
 /// `null` لما مفيش وردية مفتوحة.
 final shiftAvailableCashProvider = FutureProvider<double?>((ref) async {
   final Shift? shift = await ref.watch(activeShiftProvider.future);
   if (shift == null) return null;
+  final ShiftSummary summary = await ref.watch(
+    shiftSummaryProvider((
+      shiftId: shift.id,
+      openingBalance: shift.openingBalance,
+    )).future,
+  );
+  return summary.expected;
+});
 
-  final List<CashTransaction> transactions =
-      await ref.watch(shiftTransactionsProvider(shift.id).future);
+/// نقد الدرج مقسوم زي ما الشاشة بتعرضه: نقد الفرع لوحده، وعهد المندوبين
+/// لوحدها. الدرج الرئيسي = خزائن `main` + أي حساب نقدي من غير خزنة؛ عهدة
+/// المندوب برّه الدرج ومش بتتحسب معاه.
+class DrawerCash {
+  const DrawerCash({
+    required this.branchCash,
+    required this.repCustody,
+    required this.repCount,
+  });
 
-  double available = shift.openingBalance;
-  for (final CashTransaction tx in transactions) {
-    // Historical rows only: the float used to be written as a cash movement.
-    // It is already counted through openingBalance, so counting it again
-    // would double the float and let the drawer go negative unnoticed.
-    if (tx.sourceType == 'shift_opening') {
-      continue;
+  static const DrawerCash empty =
+      DrawerCash(branchCash: 0, repCustody: 0, repCount: 0);
+
+  final double branchCash;
+  final double repCustody;
+  final int repCount;
+}
+
+final drawerCashProvider = FutureProvider<DrawerCash>((ref) async {
+  final List<TreasuryBalance> treasuries =
+      await ref.watch(treasuryBalancesProvider.future);
+  double branch = 0;
+  double reps = 0;
+  int repCount = 0;
+  for (final TreasuryBalance treasury in treasuries) {
+    if (treasury.isRepCustody) {
+      reps += treasury.balance;
+      repCount++;
+    } else {
+      branch += treasury.balance;
     }
-    available += tx.direction == CashDirection.inFlow ? tx.amount : -tx.amount;
   }
-  return available;
+  return DrawerCash(
+    branchCash: branch,
+    repCustody: reps,
+    repCount: repCount,
+  );
 });

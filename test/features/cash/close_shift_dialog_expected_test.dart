@@ -68,7 +68,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '1022.95');
     await tester.pumpAndSettle();
     expect(find.textContaining('39.75'), findsOneWidget);
-    expect(find.text('نقص في الدرج'), findsOneWidget);
+    // الشكل بيقول نوع الفرق: ▼ عجز، والفرق نفسه بالموجب جنب العلامة.
+    expect(find.textContaining('عجز'), findsOneWidget);
   });
 
   testWidgets('الفرق موجب', (WidgetTester tester) async {
@@ -78,6 +79,31 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '1100');
     await tester.pumpAndSettle();
     expect(find.textContaining('37.30'), findsOneWidget);
-    expect(find.text('زيادة في الدرج'), findsOneWidget);
+    expect(find.textContaining('زيادة'), findsOneWidget);
+  });
+
+  testWidgets('صفر في المعدود قيمة صحيحة، مش غياب قيمة', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.tap(find.text('فتح'));
+    await tester.pumpAndSettle();
+
+    // الحقل فاضي: مفيش فرق معروض، والتأكيد مقفول.
+    expect(find.text('—'), findsWidgets);
+    final Finder confirm = find.widgetWithText(FilledButton, 'تأكيد القفل');
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+
+    // الكاشير كتب صفر: درج فاضي فعلًا ⇒ عجز بكامل المتوقع.
+    await tester.enterText(find.byType(TextFormField).first, '0');
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1,062.70'), findsWidgets);
+    expect(find.textContaining('عجز'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(confirm).onPressed,
+      isNotNull,
+      reason: 'الصفر قيمة صحيحة، فالتأكيد لازم يتفتح',
+    );
   });
 }

@@ -10,6 +10,7 @@ import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/purchase_receipt.dart';
+import '../../domain/purchase_status_labels.dart';
 import '../../../../core/utils/formatters.dart';
 
 /// Builds a PDF document from a [PurchaseReceipt].
@@ -20,7 +21,7 @@ import '../../../../core/utils/formatters.dart';
 /// `PdfSharedFormat` for visual consistency across the app.
 abstract final class PdfPurchaseReceiptBuilder {
   static String get _currency => AppFormatters.currencySymbol;
-  static const double _thermalFixedMm = 130;
+  static const double _thermalFixedMm = 205;
   static const double _thermalPerLineMm = 14;
 
   static double _thermalHeightFor(int lineCount) {
@@ -76,6 +77,12 @@ abstract final class PdfPurchaseReceiptBuilder {
         pageFormat: pageFormat,
         margin: pw.EdgeInsets.all(padding),
         textDirection: pw.TextDirection.rtl,
+        // سطر الشكر في فوتر الصفحة نفسها، مش عنصر في المحتوى — قبل كده كان
+        // بينزل لوحده على صفحة تانية مع سطر العنوان.
+        footer: (pw.Context context) => pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 6),
+          child: _footer(receipt, _Sizes.forSize(size, scale: style.fontScale), style),
+        ),
         build: (pw.Context context) => _buildContent(
           receipt: receipt,
           paperSize: size,
@@ -122,7 +129,8 @@ abstract final class PdfPurchaseReceiptBuilder {
       pw.SizedBox(height: s.sectionGap),
       _grandTotal(receipt, s, style),
       pw.SizedBox(height: s.sectionGap),
-      _totalsBreakdown(receipt, s, style),
+      _totalsBreakdown(receipt, s, style,
+          twoColumn: paperSize == ReceiptPaperSize.a4),
       if (receipt.hasSupplierContact) ...<pw.Widget>[
         pw.SizedBox(height: s.sectionGap),
         _divider(),
@@ -135,10 +143,6 @@ abstract final class PdfPurchaseReceiptBuilder {
         pw.SizedBox(height: s.sectionGap),
         _notesBlock(receipt, s, style),
       ],
-      pw.SizedBox(height: s.sectionGap * 1.5),
-      _divider(),
-      pw.SizedBox(height: s.sectionGap),
-      _footer(receipt, s, style),
     ];
   }
 
@@ -217,6 +221,12 @@ abstract final class PdfPurchaseReceiptBuilder {
   // Items table
   // ---------------------------------------------------------------------------
 
+  /// رقم خلية الجدول: على الورق الحراري بلا عملة (العملة في رأس العمود)،
+  /// عشان «ج.م» ما تنزلش سطر لوحدها تحت الرقم في عمود ضيق.
+  static String _cellMoney(double value, _Sizes s) => s.thermal
+      ? PdfSharedFormat.money(value, showCurrency: false)
+      : _money(value);
+
   static pw.Widget _itemsTable(
     PurchaseReceipt receipt,
     _Sizes s,
@@ -235,13 +245,13 @@ abstract final class PdfPurchaseReceiptBuilder {
       pw.TableRow(
         decoration: PdfSharedTable.headerDecoration,
         children: <pw.Widget>[
-          _cell('الإجمالي',
+          _cell(s.thermal ? 'الإجمالي (ج.م)' : 'الإجمالي',
               fontSize: s.tableHeader,
               emphasized: true,
               center: true,
               s: s,
               style: style),
-          _cell('التكلفة',
+          _cell(s.thermal ? 'التكلفة (ج.م)' : 'التكلفة',
               fontSize: s.tableHeader,
               emphasized: true,
               center: true,
@@ -274,13 +284,13 @@ abstract final class PdfPurchaseReceiptBuilder {
         pw.TableRow(
           decoration: PdfSharedTable.zebraDecoration(i.isOdd),
           children: <pw.Widget>[
-            _cell(_money(line.lineTotal),
+            _cell(_cellMoney(line.lineTotal, s),
                 fontSize: s.tableRow,
                 emphasized: true,
                 center: true,
                 s: s,
                 style: style),
-            _cell(_money(line.unitCost),
+            _cell(_cellMoney(line.unitCost, s),
                 fontSize: s.tableRow,
                 center: true,
                 s: s,
@@ -306,7 +316,7 @@ abstract final class PdfPurchaseReceiptBuilder {
       pw.TableRow(
         decoration: PdfSharedTable.totalsDecoration,
         children: <pw.Widget>[
-          _cell(_money(receipt.subtotal),
+          _cell(_cellMoney(receipt.subtotal, s),
               fontSize: s.tableRow,
               emphasized: true,
               center: true,
@@ -412,16 +422,48 @@ abstract final class PdfPurchaseReceiptBuilder {
   static pw.Widget _totalsBreakdown(
     PurchaseReceipt receipt,
     _Sizes s,
-    PrintStyleSettings style,
-  ) {
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+    PrintStyleSettings style, {
+    bool twoColumn = false,
+  }) {
+    // الخصم والضريبة بيتطبعوا دايمًا — ولو صفر — عشان الورقة تبقى كاملة
+    // وتطابق الإجمالي اللي فوق بدل ما القارئ يخمّن الفرق.
+    final List<pw.Widget> money = <pw.Widget>[
+      _kvRow('المجموع الفرعي', _money(receipt.subtotal), s, style),
+      _kvRow('الخصم', _money(receipt.discount), s, style),
+      _kvRow('الضريبة', _money(receipt.taxAmount), s, style),
+    ];
+    final List<pw.Widget> settlement = <pw.Widget>[
+      _kvRow('المدفوع', _money(receipt.paidTotal), s, style),
+      if (receipt.returnsAmount != 0)
+        _kvRow('مرتجع شراء', _money(receipt.returnsAmount), s, style),
+      _kvRow('المتبقي', _money(receipt.remaining), s, style, emphasized: true),
+    ];
+
+    if (!twoColumn) {
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: <pw.Widget>[...money, ...settlement],
+      );
+    }
+
+    // على A4 فيه عرض جانبي: الأرقام على عمودين جنب بعض بدل ستة سطور تحت
+    // بعض — الورقة تدخل صفحة واحدة بدل ما تنزل صفحة تانية بسطرين.
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: <pw.Widget>[
-        _kvRow('المجموع الفرعي', _money(receipt.subtotal), s, style),
-        if (receipt.hasDiscount)
-          _kvRow('الخصم', _money(receipt.discount), s, style),
-        if (receipt.hasTax)
-          _kvRow('الضريبة', _money(receipt.taxAmount), s, style),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: money,
+          ),
+        ),
+        pw.SizedBox(width: 18),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: settlement,
+          ),
+        ),
       ],
     );
   }
@@ -594,18 +636,9 @@ abstract final class PdfPurchaseReceiptBuilder {
   static String _money(double value) =>
       PdfSharedFormat.money(value, currency: _currency);
 
-  static String _statusLabel(String status) {
-    switch (status) {
-      case 'draft':
-        return 'مسودة';
-      case 'confirmed':
-        return 'مؤكدة';
-      case 'cancelled':
-        return 'ملغاة';
-      default:
-        return status;
-    }
-  }
+  /// نفس الكلمة اللي على الشاشة — من [purchaseStatusLabel].
+  static String _statusLabel(String status) => purchaseStatusLabel(status);
+
 }
 
 // ============================================================================
@@ -631,6 +664,7 @@ class _Sizes {
     required this.footer,
     required this.sectionGap,
     required this.logoWidth,
+    required this.thermal,
   });
 
   factory _Sizes.forSize(
@@ -658,6 +692,7 @@ class _Sizes {
           footer: 7 * s,
           sectionGap: 5 * s,
           logoWidth: 70,
+          thermal: true,
         );
       case ReceiptPaperSize.mm80:
         return _Sizes(
@@ -678,6 +713,7 @@ class _Sizes {
           footer: 8 * s,
           sectionGap: 6 * s,
           logoWidth: 100,
+          thermal: true,
         );
       case ReceiptPaperSize.a4:
         return _Sizes(
@@ -690,14 +726,15 @@ class _Sizes {
           tableRow: 10 * s,
           rowNumWidth: 24 * s,
           cellPadH: 6 * s,
-          cellPadV: 6 * s,
+          cellPadV: 3 * s,
           grandTotal: 16 * s,
           kvLabel: 11 * s,
           kvValue: 12 * s,
           kvValueLarge: 14 * s,
           footer: 10 * s,
-          sectionGap: 10 * s,
+          sectionGap: 5 * s,
           logoWidth: 130,
+          thermal: false,
         );
     }
   }
@@ -719,4 +756,8 @@ class _Sizes {
   final double footer;
   final double sectionGap;
   final double logoWidth;
+
+  /// ورق حراري (58/80 مم): العمود ضيق، فالعملة بتتنقل لرأس العمود بدل ما
+  /// تنزل سطر لوحدها تحت كل رقم.
+  final bool thermal;
 }

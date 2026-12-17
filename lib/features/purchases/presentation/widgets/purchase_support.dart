@@ -9,18 +9,8 @@ import '../../../../shared/widgets/app_feedback.dart';
 // Localization helpers
 // ============================================================================
 
-String purchaseStatusLabel(String status) {
-  switch (status) {
-    case PurchaseStatus.draft:
-      return 'مسودة';
-    case PurchaseStatus.confirmed:
-      return 'مؤكدة';
-    case PurchaseStatus.cancelled:
-      return 'ملغاة';
-    default:
-      return 'غير معروفة';
-  }
-}
+/// بيستخدم [purchaseStatusLabel] من الـdomain — نفس الكلمة في كل الأماكن.
+export '../../domain/purchase_status_labels.dart' show purchaseStatusLabel;
 
 (Color background, Color foreground) purchaseStatusColors(
   ColorScheme scheme,

@@ -10,6 +10,7 @@ import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/cash_entities.dart';
+import '../../domain/shift_totals.dart';
 
 /// تقرير الوردية على الورق الحراري (58/80 مم) — مستند خاص بيه.
 ///
@@ -40,10 +41,7 @@ abstract final class PdfShiftReportThermalBuilder {
     required double expected,
     required double? actual,
     required double? diff,
-    required double cashIn,
-    required double cardIn,
-    required double returnsOut,
-    required double netCash,
+    required ShiftTotals totals,
     required ReceiptPaperSize size,
     PrintStyleSettings style = const PrintStyleSettings.defaults(),
     String? companyName,
@@ -85,10 +83,16 @@ abstract final class PdfShiftReportThermalBuilder {
           pw.Divider(thickness: 0.5),
           _row('الكاشير', cashierName, style, numeric: false),
           _row('الافتتاحي', _money(shift.openingBalance), style),
-          _row('إجمالي النقدي', _money(cashIn), style),
-          _row('إجمالي البطاقة', _money(cardIn), style),
-          _row('مرتجعات وإلغاءات', _money(returnsOut), style),
-          _row('صافي النقدي', _money(netCash), style, emphasized: true),
+          // نفس تفصيل الشاشة وشيت القفل: بنود الدرج، صافي النقد، المتوقع.
+          for (final ShiftCashLine line in totals.cashLines)
+            _row(
+              line.label,
+              _signedMoney(line.signedAmount),
+              style,
+            ),
+          _row('صافي النقد', _money(totals.netCash), style, emphasized: true),
+          if (totals.cardIn != 0)
+            _row('بطاقة (مش في الدرج)', _money(totals.cardIn), style),
           _row('المتوقع', _money(expected), style),
           _row('الفعلي (المعدود)',
               actual == null ? '—' : _money(actual), style),

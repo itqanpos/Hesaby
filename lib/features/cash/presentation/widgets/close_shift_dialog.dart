@@ -2,29 +2,120 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/money/pasted_number.dart';
-import '../../../../core/utils/formatters.dart';
+
 import '../../../../core/money/number_input_formatter.dart';
+import '../../../../core/money/pasted_number.dart';
+import '../../../../core/network/operation_trigger.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
+import '../pages/shift_display_labels.dart';
 import '../providers/cash_providers.dart';
+import 'shift_cash_breakdown.dart';
+import 'shift_person.dart';
 
-Future<Shift?> showCloseShiftDialog({required BuildContext context, required Shift shift}) {
-  return showDialog<Shift>(context: context, barrierDismissible: false, builder: (_) => _CloseShiftDialog(shift: shift));
+/// شيت قفل الوردية: الافتتاحي، وكل بند حرّك الدرج، وصافي النقد، والمتوقع،
+/// وبعدهم المعدود والفرق.
+///
+/// على الموبايل بيطلع من تحت (زي التصميم المعتمد)، وعلى الديسكتوب نافذة في
+/// النص. الأرقام كلها من [`shiftSummaryProvider`] — نفس اللي الشاشة والتقرير
+/// بيقروا منه، مفيش حساب تاني هنا.
+Future<Shift?> showCloseShiftDialog({
+  required BuildContext context,
+  required Shift shift,
+}) {
+  if (isDeskLayout(context)) {
+    return showDialog<Shift>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext ctx) => Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: _CloseShiftSheet(shift: shift, inDialog: true),
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<Shift>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: false,
+    builder: (BuildContext ctx) => _CloseShiftSheet(shift: shift),
+  );
 }
 
-class _CloseShiftDialog extends ConsumerStatefulWidget {
-  const _CloseShiftDialog({required this.shift});
+/// يقفل وردية بالمعرّف الصريح ويحدّث كل اللي بيعتمد على الحركة.
+///
+/// مشترك بين شيت الموبايل ولوحة الديسكتوب، عشان القفل يبقى له طريق واحد:
+/// نفس النداء، ونفس الريفريش، ونفس رسائل الخطأ.
+Future<Shift> submitShiftClose(
+  WidgetRef ref, {
+  required Shift shift,
+  required double countedCash,
+  String? notes,
+}) async {
+  // بالمعرّف الصريح: المدير بيقفل وردية غيره، مش ورديته هو.
+  final Shift closed = await ref.read(cashRepositoryProvider).closeShift(
+        shiftId: shift.id,
+        countedCash: countedCash,
+        notes: notes,
+      );
+  ref.invalidate(todayShiftsProvider);
+  ref.invalidate(openShiftsProvider);
+  ref.invalidate(activeShiftProvider);
+  ref.invalidate(treasuryBalancesProvider);
+  ref.invalidate(drawerCashProvider);
+  // قفل وردية مش حركة فلوس، فالحسابات ما بتتغيرش؛ اللي بيتغير حالة الوردية
+  // والدرج. اللي بيتأثر بيتحدّث هنا صراحةً.
+  ref.invalidate(cashOverviewProvider);
+  ref.invalidate(cashDayTotalsProvider);
+  ref.invalidate(cashTransactionsProvider);
+  // قفل وردية يوم سابق بيفكّ طابور العمليات اللي كان مستني.
+  await ref.read(operationTriggerProvider).triggerIfPossible();
+  return closed;
+}
+
+/// رسالة الخطأ من إقفال وردية. القاعدة بترفض غير صاحب الوردية أو مدير.
+String closeShiftErrorMessage(Object error) {
+  if (error is CashException) {
+    final String raw = (error.cause ?? '').toString().toLowerCase();
+    if (raw.contains('shift_not_yours')) {
+      return 'مش صلاحيتك تقفل وردية حد تاني — صاحبها أو مدير/مالك بس.';
+    }
+    if (raw.contains('shift_already_closed')) {
+      return 'الوردية دي اتقفلت خلاص. حدّث الشاشة.';
+    }
+    return switch (error.type) {
+      CashFailureType.network => 'تعذّر الاتصال بالخادم.',
+      CashFailureType.unauthorized => 'لا تملك صلاحية إغلاق الوردية.',
+      CashFailureType.notFound => 'الوردية غير موجودة.',
+      CashFailureType.invalidInput => 'تحقق من المبلغ المُدخل.',
+      CashFailureType.invalidResponse => 'تعذّر قراءة البيانات.',
+      CashFailureType.shiftRequired =>
+        'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
+      CashFailureType.unknown => 'حدث خطأ غير متوقع.',
+    };
+  }
+  return 'تعذّر إغلاق الوردية. حاول مرة أخرى.';
+}
+
+class _CloseShiftSheet extends ConsumerStatefulWidget {
+  const _CloseShiftSheet({required this.shift, this.inDialog = false});
+
   final Shift shift;
+  final bool inDialog;
+
   @override
-  ConsumerState<_CloseShiftDialog> createState() => _CloseShiftDialogState();
+  ConsumerState<_CloseShiftSheet> createState() => _CloseShiftSheetState();
 }
 
-class _CloseShiftDialogState extends ConsumerState<_CloseShiftDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _actualController = TextEditingController();
-  final _notesController = TextEditingController();
+class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _actualController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
   bool _isSubmitting = false;
   String? _error;
 
@@ -47,139 +138,241 @@ class _CloseShiftDialogState extends ConsumerState<_CloseShiftDialog> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit(double expected) async {
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final actual =
+    final double actual =
         double.tryParse(readPastedNumber(_actualController.text).normalized.trim()) ??
             0;
-    setState(() { _isSubmitting = true; _error = null; });
+    setState(() {
+      _isSubmitting = true;
+      _error = null;
+    });
     try {
-      final closed = await ref.read(activeShiftProvider.notifier).closeShift(countedCash: actual, notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim());
+      final Shift closed = await submitShiftClose(
+        ref,
+        shift: widget.shift,
+        countedCash: actual,
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
+      );
       if (!mounted) return;
       Navigator.of(context).pop(closed);
-    } on CashException catch (e) {
+    } on Object catch (e) {
       if (!mounted) return;
-      setState(() { _isSubmitting = false; _error = _message(e.type); });
-    } on Object {
-      if (!mounted) return;
-      setState(() { _isSubmitting = false; _error = 'تعذّر إغلاق الوردية. حاول مرة أخرى.'; });
+      setState(() {
+        _isSubmitting = false;
+        _error = closeShiftErrorMessage(e);
+      });
     }
   }
 
-  String _message(CashFailureType t) => switch (t) {
-    CashFailureType.network => 'تعذّر الاتصال بالخادم.',
-    CashFailureType.unauthorized => 'لا تملك صلاحية إغلاق الوردية.',
-    CashFailureType.notFound => 'الوردية غير موجودة.',
-    CashFailureType.invalidInput => 'تحقق من المبلغ المُدخل.',
-    CashFailureType.invalidResponse => 'تعذّر قراءة البيانات.',
-    CashFailureType.shiftRequired => 'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
-    CashFailureType.unknown => 'حدث خطأ غير متوقع.',
-  };
-
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final Shift shift = widget.shift;
 
-    // نفس مصدر التقرير وشاشة الورديات: الافتتاحي + صافي حركات الوردية.
-    // مفيش معادلة تانية هنا، ومفيش رقم متوقع مخترع.
-    final AsyncValue<double> expectedAsync = ref.watch(shiftExpectedProvider((
-      shiftId: widget.shift.id,
-      openingBalance: widget.shift.openingBalance,
+    // نفس مصدر الشاشة والتقرير: الافتتاحي + صافي حركات الوردية.
+    final AsyncValue<ShiftSummary> summaryAsync =
+        ref.watch(shiftSummaryProvider((
+      shiftId: shift.id,
+      openingBalance: shift.openingBalance,
     )));
-    final double? expected = expectedAsync.valueOrNull ??
-        (widget.shift.isOpen ? null : widget.shift.expectedClosingBalance);
+    final ShiftSummary? summary = summaryAsync.valueOrNull;
+    final double? expected = summary?.expected ??
+        (shift.isOpen ? null : shift.expectedClosingBalance);
 
     final double? counted = double.tryParse(
       readPastedNumber(_actualController.text).normalized.trim(),
     );
     final double? difference =
         (counted == null || expected == null) ? null : counted - expected;
+    final ShiftDifferenceKind? differenceKind =
+        shiftDifferenceKindOf(difference);
 
-    return AlertDialog(
-      title: Row(children: [Icon(Icons.stop_circle_outlined, color: scheme.error), const SizedBox(width: 8), const Expanded(child: Text('إغلاق الوردية'))]),
-      content: Form(
-        key: _formKey,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _figure(scheme, 'الرصيد الافتتاحي', AppFormatters.money(widget.shift.openingBalance)),
-          const SizedBox(height: 6),
-          _figure(
-            scheme,
-            'المتوقع في الدرج',
-            expected == null ? 'جارٍ الحساب…' : AppFormatters.money(expected),
-            hint: expected == null
-                ? 'بيتحسب من حركات الوردية'
-                : 'الافتتاحي + صافي الحركات',
+    final ShiftPerson person = shiftPersonOf(ref, shift);
+    final bool previousDay = shift.isFromPreviousDay(DateTime.now());
+
+    final Widget content = Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _header(theme, person, previousDay),
+          const SizedBox(height: 14),
+          if (summary == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Text(
+                summaryAsync.hasError
+                    ? 'تعذّر حساب المتوقع من حركات الوردية. أعد المحاولة قبل الإغلاق.'
+                    : 'جارٍ حساب المتوقع من حركات الوردية…',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: summaryAsync.hasError ? scheme.error : null,
+                ),
+              ),
+            )
+          else
+            ShiftCashBreakdown(
+              opening: shift.float,
+              totals: summary.totals,
+              expected: summary.expected,
+            ),
+          const SizedBox(height: 18),
+          Text(
+            'النقدية الفعلية (المعدود)',
+            style: theme.textTheme.titleSmall,
           ),
           const SizedBox(height: 6),
-          _figure(
-            scheme,
-            'الفرق',
-            difference == null ? '—' : AppFormatters.money(difference),
-            color: difference == null
-                ? scheme.onSurfaceVariant
-                : difference.abs() <= 0.001
-                    ? scheme.onSurfaceVariant
-                    : difference > 0
-                        ? const Color(0xFF1B7F3B)
-                        : scheme.error,
-            hint: difference == null
-                ? null
-                : difference.abs() <= 0.001
-                    ? 'مطابق'
-                    : difference > 0
-                        ? 'زيادة في الدرج'
-                        : 'نقص في الدرج',
-          ),
-          const SizedBox(height: 34),
           TextFormField(
             controller: _actualController,
             enabled: !_isSubmitting,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [PasteSafeNumberInputFormatter()],
-            textAlign: TextAlign.center,
-            decoration: InputDecoration(labelText: 'النقدية الفعلية', hintText: '0.00', border: OutlineInputBorder(), suffixText: '${AppFormatters.currencySymbol}'),
-            validator: (v) {
-              final d = double.tryParse(
-                  readPastedNumber(v ?? '').normalized.trim());
+            inputFormatters: <TextInputFormatter>[
+              PasteSafeNumberInputFormatter(),
+            ],
+            textAlign: TextAlign.start,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+            decoration: InputDecoration(
+              hintText: '0.00',
+              border: const OutlineInputBorder(),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              suffixText: AppFormatters.currencySymbol,
+            ),
+            validator: (String? v) {
+              final double? d = double.tryParse(
+                readPastedNumber(v ?? '').normalized.trim(),
+              );
               if (d == null || d < 0) return 'أدخل مبلغاً صحيحاً';
               return null;
             },
           ),
           const SizedBox(height: 12),
-          TextFormField(controller: _notesController, enabled: !_isSubmitting, maxLines: 2, decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)', border: OutlineInputBorder())),
-          if (expectedAsync.hasError) ...[
+          _differenceBox(theme, difference, differenceKind),
+          const SizedBox(height: 8),
+          Text(
+            'الفرق بيتسجل زي ما هو — مفيش قفل أوتوماتيك.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('ملاحظات (اختياري)', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: _notesController,
+            enabled: !_isSubmitting,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              hintText: 'مثال: فرق فكة 18 ج.م',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (summaryAsync.hasError || _error != null) ...<Widget>[
             const SizedBox(height: 12),
             DecoratedBox(
-              decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(10)),
-              child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [Icon(Icons.error_outline, color: scheme.onErrorContainer), const SizedBox(width: 8), Expanded(child: Text('تعذّر حساب المتوقع من حركات الوردية. أعد المحاولة قبل الإغلاق.', style: TextStyle(color: scheme.onErrorContainer)))])),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.error_outline, color: scheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _error ??
+                            'تعذّر حساب المتوقع من حركات الوردية. أعد المحاولة قبل الإغلاق.',
+                        style: TextStyle(color: scheme.onErrorContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            DecoratedBox(
-              decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(10)),
-              child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [Icon(Icons.error_outline, color: scheme.onErrorContainer), const SizedBox(width: 8), Expanded(child: Text(_error!, style: TextStyle(color: scheme.onErrorContainer)))])),
-            ),
-          ],
-        ]),
+          const SizedBox(height: 18),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: AppButton(
+                  label: 'إلغاء',
+                  variant: AppButtonVariant.outline,
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => Navigator.of(context).pop(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: AppButton(
+                  label: 'تأكيد القفل',
+                  icon: Icons.lock_outline,
+                  isLoading: _isSubmitting,
+                  // مفيش قفل قبل ما المتوقع يبان، ومفيش قفل قبل ما الكاشير
+                  // يكتب المعدود. الحقل الفاضي مش صفر: الصفر قيمة صحيحة
+                  // (درج فاضي) وبتتحسب عجزًا كاملًا، أما الفاضي معناه «لسه
+                  // ما عدّش» — فالتأكيد مقفول لحد ما يدخل رقم.
+                  onPressed: _isSubmitting ||
+                          expected == null ||
+                          counted == null
+                      ? null
+                      : () => _submit(expected),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
-      actions: [
-        AppButton(label: 'إلغاء', variant: AppButtonVariant.text, onPressed: _isSubmitting ? null : () => Navigator.of(context).pop()),
-        // مفيش إغلاق قبل ما المتوقع يبان: الكاشير بيدخّل الرقم على أساسه،
-        // والإغلاق بيسجّل الفرق من نفس الرقم.
-        AppButton(label: 'إغلاق الوردية', icon: Icons.check_circle_outline, variant: AppButtonVariant.danger, isLoading: _isSubmitting, onPressed: _isSubmitting || expected == null ? null : _submit),
-      ],
+    );
+
+    if (widget.inDialog) {
+      return Padding(padding: const EdgeInsets.all(18), child: content);
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Container(
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: scheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 14),
+              content,
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _figure(
-    ColorScheme scheme,
-    String label,
-    String value, {
-    Color? color,
-    String? hint,
-  }) {
+  Widget _header(ThemeData theme, ShiftPerson person, bool previousDay) {
+    final ColorScheme scheme = theme.colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -187,21 +380,79 @@ class _CloseShiftDialogState extends ConsumerState<_CloseShiftDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(label, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
-              if (hint != null)
-                Text(hint, style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant.withValues(alpha: 0.7))),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  Text(
+                    person.name,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (previousDay) const ShiftPreviousDayChip(),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${person.role} · فتحت ${AppFormatters.dateTime(widget.shift.openedAt)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 15,
-            color: color ?? scheme.onSurface,
-          ),
-        ),
+        const SizedBox(width: 10),
+        ShiftRoleAvatar(isRep: person.isRep),
       ],
+    );
+  }
+
+  Widget _differenceBox(
+    ThemeData theme,
+    double? difference,
+    ShiftDifferenceKind? kind,
+  ) {
+    final Color color = shiftDifferenceColor(context, kind);
+    final Color background = shiftDifferenceBackground(context, kind);
+    final String label = shiftDifferenceLabel(kind);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: <Widget>[
+          Text(
+            kind == null ? 'الفرق' : 'الفرق ($label)',
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const Spacer(),
+          if (difference != null) ...<Widget>[
+            Icon(shiftDifferenceIcon(kind), size: 16, color: color),
+            const SizedBox(width: 4),
+            Text(
+              AppFormatters.money(difference.abs()),
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+          ]
+          else
+            Text(
+              '—',
+              style: theme.textTheme.titleMedium?.copyWith(color: color),
+            ),
+        ],
+      ),
     );
   }
 }

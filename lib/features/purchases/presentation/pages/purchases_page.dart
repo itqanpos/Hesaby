@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../domain/purchase_status_labels.dart';
 import '../../../suppliers/domain/entities/supplier.dart';
 import '../../../suppliers/presentation/providers/supplier_providers.dart';
 import '../../domain/entities/purchase.dart';
@@ -404,11 +405,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           key: 'status',
           title: 'الحالة',
           value: _statusFilter ?? '',
-          options: const <(String, String)>[
+          options: <(String, String)>[
             ('', 'الكل'),
-            (PurchaseStatus.draft, 'مسودة'),
-            (PurchaseStatus.confirmed, 'مؤكدة'),
-            (PurchaseStatus.cancelled, 'ملغاة'),
+            ...purchaseStatusFilterOptions(includeAll: false),
           ],
         ),
         FilterSection(

@@ -10,6 +10,7 @@ import '../../domain/entities/purchase_item.dart';
 import '../../domain/entities/supplier_payment.dart';
 import '../widgets/purchase_detail_cards.dart';
 import '../widgets/purchase_payments_card.dart';
+import '../widgets/purchase_support.dart';
 
 /// تفاصيل فاتورة الشراء على الديسكتوب: توب بار فيه كل الإجراءات،
 /// والبنود في عمود واسع والإجماليات والدفعات في عمود جانبي.
@@ -24,6 +25,7 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
     required this.manualPayments,
     required this.totalPaid,
     required this.remaining,
+    this.returns = 0,
     required this.isBusy,
     required this.onBack,
     required this.onPrint,
@@ -42,6 +44,10 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
   final List<SupplierPayment> manualPayments;
   final double totalPaid;
   final double remaining;
+
+  /// مرتجعات الشراء المؤكدة على الفاتورة — بتظهر في كارت الدفعات عشان
+  /// يبان ليه المتبقي أقل من «الإجمالي − المدفوع».
+  final double returns;
   final bool isBusy;
   final VoidCallback onBack;
   final VoidCallback onPrint;
@@ -60,8 +66,9 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
             foreground: DeskColors.warning,
             background: DeskColors.warningBg,
           ),
-        PurchaseStatus.confirmed => const DeskBadge(
-            label: 'معتمدة',
+        PurchaseStatus.confirmed => DeskBadge(
+            // نفس كلمة الشاشة والورق: «مؤكدة» من [purchaseStatusLabel].
+            label: purchaseStatusLabel(PurchaseStatus.confirmed),
             foreground: DeskColors.success,
             background: DeskColors.successBg,
           ),
@@ -173,6 +180,7 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
                           payments: manualPayments,
                           totalPaid: totalPaid,
                           remaining: remaining,
+                          returns: returns,
                           canPay: !purchase.isCancelled,
                           onAddPayment: onAddPayment,
                         ),

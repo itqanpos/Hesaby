@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart'
+    hide DesktopKpiStrip, DesktopShortcutBar;
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -27,6 +29,7 @@ import '../../../../core/printing/print_messages.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/shift_totals.dart';
 import '../providers/cash_providers.dart';
+import '../widgets/shift_cash_breakdown.dart';
 import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
 import '../../../../shared/widgets/app_feedback.dart';
@@ -63,10 +66,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
     double expected,
     double? actual,
     double? diff,
-    double cashIn, // ✅ Added
-    double cardIn, // ✅ Added
-    double returnsOut,
-    double netCash,
+    ShiftTotals totals,
   ) async {
     final ReceiptPaperSize? selectedSize = await showDialog<ReceiptPaperSize>(
       context: context,
@@ -103,12 +103,9 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
           kpis: [
             ReportKpi(label: 'الكاشير', value: cashierName),
             ReportKpi(label: 'الافتتاحي', value: _pdfMoney(shift.openingBalance)),
-            ReportKpi(label: 'إجمالي النقدي', value: _pdfMoney(cashIn)),
-            ReportKpi(label: 'إجمالي البطاقة', value: _pdfMoney(cardIn)),
-            ReportKpi(label: 'مرتجعات وإلغاءات', value: _pdfMoney(returnsOut)),
             ReportKpi(
-                label: 'صافي النقدي',
-                value: _pdfMoney(netCash),
+                label: 'صافي النقد',
+                value: _pdfMoney(totals.netCash),
                 emphasized: true),
             // بدون علامات العزل ثنائي الاتجاه (U+2066/U+2069): خط الـPDF
             // مالوش glyph ليهم فبيطلعوا مربعات فاضية جنب «ج.م».
@@ -122,6 +119,37 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
                 emphasized: true),
           ],
         ),
+        // تفصيل النقد كجدول مش كروت: كل بند سطر واحد. الكروت كانت بتاكل
+        // نص الصفحة، فآخر حركة في الجدول كانت بتنزل لصفحة تانية لوحدها.
+        if (totals.cashLines.isNotEmpty)
+          ReportSection(
+            title: 'تفصيل النقد',
+            // عمودين وارد/صادر بدل رقم بإشارة: على الورق العربي علامة السالب
+            // بتقفز لآخر المقطع، فبند خارج كان بيطلع «57.50» من غير سالب
+            // والكاشير يجمع بإيده غلط. نفس شكل جدول الحركات اللي تحت.
+            table: ReportTable(
+              headers: const <String>['البند', 'وارد', 'صادر'],
+              flex: const <double>[3, 1, 1],
+              rows: <List<String>>[
+                for (final ShiftCashLine line in totals.cashLines)
+                  <String>[
+                    line.label,
+                    line.incoming
+                        ? AppFormatters.moneyPlain(line.amount)
+                        : '—',
+                    line.incoming
+                        ? '—'
+                        : AppFormatters.moneyPlain(line.amount),
+                  ],
+                if (totals.cardIn != 0)
+                  <String>[
+                    'بطاقة (مش في الدرج)',
+                    AppFormatters.moneyPlain(totals.cardIn),
+                    '—',
+                  ],
+              ],
+            ),
+          ),
         ReportSection(
           title: 'تفاصيل الحركات (${transactions.length})',
           table: ReportTable(
@@ -168,10 +196,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
               expected: expected,
               actual: actual,
               diff: diff,
-              cashIn: cashIn,
-              cardIn: cardIn,
-              returnsOut: returnsOut,
-              netCash: netCash,
+              totals: totals,
               size: selectedSize,
               style: style,
               companyName: contextState.currentCompany?.name,
@@ -309,13 +334,8 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
           
           // معادلة واحدة للتطبيق كله (نفس اللي قايمة الورديات بتستخدمه).
           final ShiftTotals totals = computeShiftTotals(transactions);
-          final double cashIn = totals.cashIn;
-          final double cardIn = totals.cardIn;
-          final double returnsOut = totals.returnsOut;
-          final double netCash = totals.netCash;
-
           // المتوقع = الافتتاحي + الصافي. الافتتاحي إقرار، مش حركة.
-          final double liveExpected = shift.openingBalance + netCash;
+          final double liveExpected = totals.expectedFrom(shift.openingBalance);
 
           // وردية مقفولة: الأرقام اللي اتخزنت وقت الإقفال هي الحقيقة
           // (نفس اللي اتطبع واتعتمد)، فبنقراها من صف الوردية بدل ما نعيد
@@ -343,10 +363,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
               expected: expected,
               actual: actual,
               diff: diff,
-              cashIn: cashIn,
-              cardIn: cardIn,
-              returnsOut: returnsOut,
-              netCash: netCash,
+              totals: totals,
               onRefresh: () async {
                 ref.invalidate(shiftByIdProvider(widget.shiftId));
                 ref.invalidate(shiftTransactionsProvider(widget.shiftId));
@@ -361,10 +378,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
                 expected,
                 actual,
                 diff,
-                cashIn,
-                cardIn,
-                returnsOut,
-                netCash,
+                totals,
               ),
             );
           }
@@ -379,11 +393,9 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
                 expected: expected,
                 actual: actual,
                 diff: diff,
-                cashIn: cashIn, // ✅ Added
-                cardIn: cardIn, // ✅ Added
-                returnsOut: returnsOut,
-                netCash: netCash,
-                onPrint: () => _printReport(context, ref, shift, transactions, cashierName, expected, actual, diff, cashIn, cardIn, returnsOut, netCash),
+                totals: totals,
+                onPrint: () => _printReport(context, ref, shift, transactions,
+                    cashierName, expected, actual, diff, totals),
               ),
               const SizedBox(height: 16),
               Text('تفاصيل الحركات (${transactions.length})', style: Theme.of(context).textTheme.titleMedium),
@@ -420,10 +432,7 @@ class _SummaryCard extends StatelessWidget {
     required this.actual,
     required this.diff,
     required this.onPrint,
-    required this.cashIn, // ✅ Added
-    required this.cardIn, // ✅ Added
-    required this.returnsOut,
-    required this.netCash,
+    required this.totals,
   });
 
   final Shift shift;
@@ -432,10 +441,7 @@ class _SummaryCard extends StatelessWidget {
   final double? actual;
   final double? diff;
   final VoidCallback onPrint;
-  final double cashIn; // ✅ Added
-  final double cardIn; // ✅ Added
-  final double returnsOut;
-  final double netCash;
+  final ShiftTotals totals;
 
   @override
   Widget build(BuildContext context) {
@@ -454,11 +460,22 @@ class _SummaryCard extends StatelessWidget {
             ),
             Text('فُتحت: ${AppFormatters.dateTime(shift.openedAt)}', style: theme.textTheme.bodySmall),
             const Divider(),
-            _row('الرصيد الافتتاحي', AppFormatters.money(shift.openingBalance)),
-            _row('إجمالي النقدي', AppFormatters.money(cashIn), color: Colors.green), // ✅ Added
-            _row('إجمالي البطاقة', AppFormatters.money(cardIn), color: Colors.blue), // ✅ Added
-            _row('مرتجعات وإلغاءات', AppFormatters.money(returnsOut), color: Colors.red),
-            _row('صافي النقدي', AppFormatters.money(netCash), isBold: true),
+            // نفس تفصيل شيت القفل بالحرف: الافتتاحي، بنود الدرج، صافي
+            // النقد، المتوقع. رقم واحد لكل حاجة في كل الشاشات.
+            ShiftCashBreakdown(
+              opening: shift.float,
+              totals: totals,
+              expected: expected,
+              // «المتوقع» بيتطبع تحت في سطر مستقل مع الفعلي والفرق.
+              showExpected: false,
+            ),
+            const SizedBox(height: 6),
+            if (totals.cardIn != 0)
+              _row(
+                'بطاقة (مش في الدرج)',
+                AppFormatters.money(totals.cardIn),
+                color: Colors.blue,
+              ),
             const Divider(),
             _row('المتوقع', signed(expected)),
             _row('الفعلي (المعدود)', _actualText()),
@@ -507,10 +524,7 @@ class _DesktopShiftReport extends StatelessWidget {
     required this.expected,
     required this.actual,
     required this.diff,
-    required this.cashIn,
-    required this.cardIn,
-    required this.returnsOut,
-    required this.netCash,
+    required this.totals,
     required this.onRefresh,
     required this.onPrint,
   });
@@ -521,10 +535,7 @@ class _DesktopShiftReport extends StatelessWidget {
   final double expected;
   final double? actual;
   final double? diff;
-  final double cashIn;
-  final double cardIn;
-  final double returnsOut;
-  final double netCash;
+  final ShiftTotals totals;
   final Future<void> Function() onRefresh;
   final VoidCallback onPrint;
 
@@ -560,6 +571,11 @@ class _DesktopShiftReport extends StatelessWidget {
                     label: AppFormatters.dateTime(shift.openedAt),
                     icon: Icons.schedule,
                   ),
+                  const SizedBox(width: 6),
+                  DesktopTag(
+                    label: 'الافتتاحي ${AppFormatters.money(shift.float)}',
+                    icon: Icons.savings_outlined,
+                  ),
                 ],
                 actions: <Widget>[
                   DesktopBarButton(
@@ -586,28 +602,11 @@ class _DesktopShiftReport extends StatelessWidget {
               ),
               DesktopKpiStrip(
                 items: <DesktopKpi>[
+                  // الشريط للمجاميع بس؛ تفصيل البنود في اللوحة اللي على
+                  // الشمال، عشان الشريط ما يتقصّش على 1366.
                   DesktopKpi(
-                    'الافتتاحي',
-                    AppFormatters.money(shift.openingBalance),
-                  ),
-                  DesktopKpi(
-                    'نقدي داخل',
-                    AppFormatters.money(cashIn),
-                    tone: DesktopKpiTone.success,
-                  ),
-                  DesktopKpi(
-                    'بطاقة',
-                    AppFormatters.money(cardIn),
-                    tone: DesktopKpiTone.info,
-                  ),
-                  DesktopKpi(
-                    'مرتجعات',
-                    AppFormatters.money(returnsOut),
-                    tone: DesktopKpiTone.warning,
-                  ),
-                  DesktopKpi(
-                    'صافي النقدي',
-                    AppFormatters.money(netCash),
+                    'صافي النقد',
+                    AppFormatters.money(totals.netCash),
                   ),
                   DesktopKpi(
                     'المتوقع',
@@ -633,7 +632,10 @@ class _DesktopShiftReport extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                  child: Column(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Expanded(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       Padding(
@@ -682,6 +684,97 @@ class _DesktopShiftReport extends StatelessWidget {
                           ],
                           rowHeight: 28,
                           emptyMessage: 'لا توجد حركات في هذه الوردية.',
+                        ),
+                      ),
+                    ],
+                  )),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 300,
+                        child: DesktopPanel(
+                          title: 'تفصيل النقد',
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                ShiftCashBreakdown(
+                                  opening: shift.float,
+                                  totals: totals,
+                                  expected: expected,
+                                  dense: true,
+                                ),
+                                if (totals.cardIn != 0) ...<Widget>[
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: <Widget>[
+                                      Text(
+                                        'بطاقة (مش في الدرج)',
+                                        style: deskText(
+                                          size: Desk.smallFontSize,
+                                          color: DeskColors.info,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Text(
+                                        AppFormatters.money(totals.cardIn),
+                                        style: deskText(
+                                          size: Desk.fontSize,
+                                          weight: FontWeight.w700,
+                                          tabular: true,
+                                          color: DeskColors.info,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                const SizedBox(height: 10),
+                                Divider(
+                                  height: 1,
+                                  color: scheme.outlineVariant,
+                                ),
+                                const SizedBox(height: 8),
+                                for (final (String, String) row in <(String, String)>[
+                                  (
+                                    'المعدود',
+                                    actual == null
+                                        ? '—'
+                                        : AppFormatters.money(actual!),
+                                  ),
+                                  (
+                                    'الفرق',
+                                    diff == null
+                                        ? '—'
+                                        : AppFormatters.money(diff!),
+                                  ),
+                                ])
+                                  Padding(
+                                    padding:
+                                        const EdgeInsets.only(bottom: 6),
+                                    child: Row(
+                                      children: <Widget>[
+                                        Text(
+                                          row.$1,
+                                          style: deskText(
+                                            size: Desk.fontSize,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          row.$2,
+                                          style: deskText(
+                                            size: Desk.fontSize,
+                                            weight: FontWeight.w800,
+                                            tabular: true,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],

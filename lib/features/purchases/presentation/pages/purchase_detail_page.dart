@@ -36,6 +36,7 @@ import 'purchase_detail_desktop_layout.dart';
 import '../dialogs/purchase_print_dialog.dart';
 import '../dialogs/supplier_payment_dialog.dart';
 import '../../../../shared/layouts/page_action.dart';
+import '../../domain/purchase_paid_totals.dart';
 
 /// Read-only view of a single purchase order, with actions to edit,
 /// confirm, cancel, record payments, and print the receipt.
@@ -79,13 +80,18 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
     final AsyncValue<List<Product>> productsAsync =
         ref.watch(productsProvider);
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
+    // المدفوع والمرتجعات من نفس المصدر اللي قايمة المشتريات بتقرا منه، عشان
+    // «المتبقي» يطلع نفس الرقم في الشاشتين.
+    final AsyncValue<PurchaseMoneyMaps> moneyMapsAsync =
+        ref.watch(purchaseMoneyMapsProvider);
 
     final bool anyLoading = purchasesAsync.isLoading ||
         itemsAsync.isLoading ||
         paymentsAsync.isLoading ||
         suppliersAsync.isLoading ||
         productsAsync.isLoading ||
-        unitsAsync.isLoading;
+        unitsAsync.isLoading ||
+        moneyMapsAsync.isLoading;
 
     final Object? firstError = purchasesAsync.error ??
         itemsAsync.error ??
@@ -136,6 +142,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                 ref.invalidate(suppliersProvider);
                 ref.invalidate(productsProvider);
                 ref.invalidate(unitsProvider);
+                ref.invalidate(purchaseMoneyMapsProvider);
               },
             );
           }
@@ -173,23 +180,30 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
             for (final Unit unit in units) unit.id: unit.name,
           };
 
-          // ⬇️ الإصلاح: منع حساب الدفعة الأولية مرتين
-          final bool hasAutoInitialPayment = payments.any((p) => p.notes == 'دفعة عند الإنشاء');
-          final double dbPaymentsSum =
-              Money.sum(payments.map((p) => p.amount)).toDouble();
-
-          // إذا كانت الدفعة موجودة في الجدول (البيانات الحديثة)، نعتمد على مجموع الجدول فقط.
-          // إذا لم تكن موجودة (بيانات قديمة)، نضيف purchase.paidAmount.
-          final Money totalPaidMoney = hasAutoInitialPayment
-              ? Money.fromDouble(dbPaymentsSum)
-              : Money.fromDouble(purchase.paidAmount) +
-                  Money.fromDouble(dbPaymentsSum);
-          final double totalPaid = totalPaidMoney.toDouble();
-
-          final double remaining =
-              (Money.fromDouble(purchase.total) - totalPaidMoney)
-                  .nonNegative
-                  .toDouble();
+          // المدفوع والمتبقي من الحساب المشترك في
+          // `domain/purchase_paid_totals.dart` — نفس اللي قايمة المشتريات
+          // وكشف المورد بيستخدموه. قبل كده الشاشة كانت بتحسب
+          // «الإجمالي − المدفوع» بس، وتقصّ الناتج عند صفر، فكانت بتتجاهل
+          // مرتجعات الشراء وتقول 0.00 بينما القايمة تقول -21.00.
+          final PurchaseMoneyMaps? moneyMaps = moneyMapsAsync.valueOrNull;
+          final double manualPaymentsSum = Money.sum(
+            payments
+                .where((SupplierPayment p) =>
+                    !isInitialSupplierPaymentNote(p.notes))
+                .map((SupplierPayment p) => p.amount),
+          ).toDouble();
+          final double totalPaid = moneyMaps?.paidFor(purchase.id) ??
+              paidTotalForPurchase(
+                paidAmount: purchase.paidAmount,
+                payments: manualPaymentsSum,
+              );
+          final double returnsTotal =
+              moneyMaps?.returnsFor(purchase.id) ?? 0;
+          final double remaining = remainingFromPaidTotals(
+            total: purchase.total,
+            paidTotal: totalPaid,
+            returns: returnsTotal,
+          );
 
           // فصل الدفعات اليدوية لعرضها بشكل منفصل تحت الدفعة الأولية
           final List<SupplierPayment> manualPayments = payments
@@ -206,6 +220,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
               manualPayments: manualPayments,
               totalPaid: totalPaid,
               remaining: remaining,
+              returns: returnsTotal,
               isBusy: _isActing,
               onBack: () => context.pop(),
               onPrint: () => _print(context),
@@ -248,6 +263,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                   payments: manualPayments, // نمرر الدفعات اليدوية فقط
                   totalPaid: totalPaid,
                   remaining: remaining,
+                  returns: returnsTotal,
                   canPay: !purchase.isCancelled,
                   onAddPayment: () => _recordPayment(
                     context,
@@ -363,12 +379,41 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
       status: purchase.status,
       notes: purchase.notes,
       footer: footer,
+      // نفس أرقام الشاشة على الورق: الخصم والضريبة والمدفوع والمرتجعات
+      // والمتبقي كانت ناقصة من الطباعة.
+      paidTotal: _printPaidTotal(purchase, id),
+      returnsAmount: ref.read(purchaseMoneyMapsProvider).valueOrNull
+              ?.returnsFor(purchase.id) ??
+          0,
     );
 
     if (!context.mounted) {
       return;
     }
     await showPurchasePrintDialog(context: context, receipt: receipt);
+  }
+
+  /// المدفوع اللي هيطبع على الورق — من نفس خريطة المدفوعات المشتركة، ولو
+  /// لسه ما وصلتش بنحسبها من الفاتورة والدفعات المحمّلة.
+  double _printPaidTotal(Purchase purchase, String purchaseId) {
+    final PurchaseMoneyMaps? maps =
+        ref.read(purchaseMoneyMapsProvider).valueOrNull;
+    if (maps != null && maps.paid.containsKey(purchaseId)) {
+      return maps.paidFor(purchaseId);
+    }
+    final List<SupplierPayment> payments =
+        ref.read(supplierPaymentsForPurchaseProvider(purchaseId)).value ??
+            const <SupplierPayment>[];
+    final double manual = Money.sum(
+      payments
+          .where((SupplierPayment p) =>
+              !isInitialSupplierPaymentNote(p.notes))
+          .map((SupplierPayment p) => p.amount),
+    ).toDouble();
+    return paidTotalForPurchase(
+      paidAmount: purchase.paidAmount,
+      payments: manual,
+    );
   }
 
   Future<void> _recordPayment(
