@@ -18,6 +18,7 @@ import '../../domain/entities/purchase_receipt.dart';
 import '../widgets/thermal_purchase_preview.dart';
 import '../../../pos/presentation/providers/printer_providers.dart';
 import '../../../../core/printing/print_messages.dart';
+import '../../../../shared/printing/paper_size_resolver.dart';
 
 /// Opens the print dialog for a purchase receipt.
 ///
@@ -59,9 +60,16 @@ class _PurchasePrintDialogState
         printerService: ref.read(printerServiceProvider),
       );
 
-  ReceiptPaperSize _size = ReceiptPaperSize.mm80;
+  late ReceiptPaperSize _size;
   bool _isPrinting = false;
   bool _isSharing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // المقاس اللي المستخدم ضابطه في الإعدادات، مش 80 مم مكتوبة هنا.
+    _size = ref.read(resolvedPaperSizeProvider);
+  }
 
   bool get _isBusy => _isPrinting || _isSharing;
 
