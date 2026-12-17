@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 // ✅ [تم الحذف]: import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -100,11 +101,17 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
         attendanceAsync.isLoading || employeesAsync.isLoading;
     final Object? error = attendanceAsync.error ?? employeesAsync.error;
 
+    final bool desk = isDeskLayout(context);
     return AppShell(
-      appBar: AppBar(
-        title: const Text('سجل الحضور'),
-      ),
-      floatingActionButton: employeesAsync.valueOrNull == null
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
+      appBar: desk
+          ? null
+          : AppBar(
+              title: const Text('سجل الحضور'),
+            ),
+      floatingActionButton: desk || employeesAsync.valueOrNull == null
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _markAllPresent(
@@ -148,6 +155,107 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
           final Map<String, AttendanceRecord> recordMap = {
             for (final r in records) r.employeeId: r,
           };
+
+          // الويندوز: شريط فيه العنوان والتاريخ وزر «تحضير الجميع» (الـFAB
+          // بيتخفي مع الـAppBar)، وكروت الموظفين في شبكة عمودين.
+          if (desk) {
+            final int presentCount = records
+                .where((r) => r.status == AttendanceStatus.present)
+                .length;
+            final int absentCount = records
+                .where((r) => r.status == AttendanceStatus.absent)
+                .length;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        'سجل الحضور',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: 260,
+                        child: _DateSelectorCard(
+                          date: selectedDate,
+                          onTap: _pickDate,
+                        ),
+                      ),
+                      const Spacer(),
+                      FilledButton.icon(
+                        onPressed: employees.isEmpty
+                            ? null
+                            : () => _markAllPresent(employees),
+                        icon: const Icon(Icons.done_all, size: 18),
+                        label: const Text('تحضير الجميع'),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                  child: _KpiRow(
+                    total: employees.length,
+                    present: presentCount,
+                    absent: absentCount,
+                  ),
+                ),
+                Expanded(
+                  child: employees.isEmpty
+                      ? const AppEmptyView(
+                          icon: Icons.people_outline,
+                          title: 'لا يوجد موظفون',
+                          message: 'قم بإضافة موظفين أولاً من صفحة الفريق.',
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+                          children: <Widget>[
+                            LayoutBuilder(
+                              builder:
+                                  (BuildContext context, BoxConstraints c) {
+                                final int columns = c.maxWidth >= 900 ? 2 : 1;
+                                const double gap = 10;
+                                final double width =
+                                    (c.maxWidth - gap * (columns - 1)) /
+                                        columns;
+                                return Wrap(
+                                  spacing: gap,
+                                  runSpacing: gap,
+                                  children: <Widget>[
+                                    for (final Employee emp in employees)
+                                      SizedBox(
+                                        width: width,
+                                        child: _AttendanceCard(
+                                          employee: emp,
+                                          record: recordMap[emp.id],
+                                          onStatusChanged:
+                                              (AttendanceStatus status) {
+                                            ref
+                                                .read(attendanceProvider
+                                                    .notifier)
+                                                .upsert(
+                                                  employeeId: emp.id,
+                                                  status: status,
+                                                );
+                                          },
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            );
+          }
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
