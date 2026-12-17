@@ -362,9 +362,9 @@ class _KpiRow extends StatelessWidget {
       items: <DeskKpi>[
         DeskKpi('فواتير اليوم', day == null ? '—' : DeskFormat.count(day!.todayCount), icon: Icons.receipt_long_outlined),
         DeskKpi('مبيعات اليوم', day == null ? '—' : DeskFormat.money(day!.todayTotal), color: DeskColors.invoice),
-        // «إجمالي» مكتوبة في العنوان عشان الرقم ما يتقارنش بفواتير اليوم
-        // اللي جنبه وهو محسوب على كل الفترات.
-        DeskKpi('إجمالي غير محصل', uncollected == null ? '—' : DeskFormat.money(uncollected!.total), color: DeskColors.warning),
+        // نفس فلتر الفترة اللي على القايمة تحته — الرقم والصفوف بيتجمعوا
+        // من نفس الفواتير.
+        DeskKpi('غير محصل', uncollected == null ? '—' : DeskFormat.money(uncollected!.total), color: DeskColors.warning),
         DeskKpi('فواتير عليها رصيد', uncollected == null ? '—' : DeskFormat.count(uncollected!.count)),
         DeskKpi('ملغاة هذا الشهر', day?.cancelledThisMonthCount == null ? '—' : DeskFormat.count(day!.cancelledThisMonthCount!), color: DeskColors.danger),
         DeskKpi('متوسط فاتورة اليوم', avg),

@@ -378,15 +378,17 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                         SalesDayMonthArgs(companyId: companyId, branchId: branchId),
                       ))
                       .valueOrNull,
-              // «غير محصل» رقم إجمالي مش مربوط بفلتر الفترة: كارت «مبيعات
-              // اليوم» و«متوسط فاتورة اليوم» ثابتين على اليوم، فكان غريب إن
-              // «غير محصل» يتغير مع فلتر الأسبوع/الشهر جنبهم. الأصح محاسبيًا
-              // إنه يبقى «إجمالي غير المحصل» على كل الفترات.
+              // «غير محصل» بيتبع فلتر الفترة زي القايمة تحته بالظبط. كان
+              // بيتبعت من غير from/to، فالرقم فوق كان لكل الفترات والقايمة
+              // لفترة واحدة — رقمين مش بيتجمعوا.
               uncollected: ref
                   .watch(salesUncollectedTotalsProvider(
                     SalesUncollectedArgs(
                       companyId: companyId ?? '',
                       branchId: branchId,
+                      from: _filter.fromDate,
+                      to: _filter.toDate,
+                      search: _searchQuery,
                     ),
                   ))
                   .valueOrNull,
@@ -395,6 +397,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   SalesUncollectedArgs(
                     companyId: companyId ?? '',
                     branchId: branchId,
+                    from: _filter.fromDate,
+                    to: _filter.toDate,
+                    search: _searchQuery,
                   ),
                 ),
               ),
