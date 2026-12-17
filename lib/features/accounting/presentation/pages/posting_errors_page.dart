@@ -10,6 +10,7 @@ import '../../domain/entities/journal_entry.dart';
 import '../../domain/entities/posting_error.dart';
 import '../providers/accounting_providers.dart';
 import 'posting_errors_desktop_layout.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 /// مستندات اتحفظت من غير قيد. البيع أو المرتجع بيكمل عادي (من 073)، والسطر
 /// هنا هو الإشارة الوحيدة إن الحسابات ناقصاها.
@@ -49,16 +50,14 @@ class PostingErrorsPage extends ConsumerWidget {
     }
 
     return AppShell(
-      appBar: AppBar(
-        title: const Text('أخطاء الترحيل'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: () => ref.invalidate(postingErrorsProvider),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('أخطاء الترحيل')),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.refresh,
+          label: 'تحديث',
+          onSelected: () => ref.invalidate(postingErrorsProvider),
+        ),
+      ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

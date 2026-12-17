@@ -10,6 +10,7 @@ import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../providers/accounting_providers.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 /// ميزان المراجعة: رصيد افتتاحي، حركة الفترة، ورصيد ختامي لكل حساب.
 class TrialBalancePage extends ConsumerStatefulWidget {
@@ -148,73 +149,32 @@ class _TrialBalanceView extends StatelessWidget {
               style: TextStyle(color: theme.colorScheme.onErrorContainer),
             ),
           ),
-        _Row(
-          code: 'كود',
-          name: 'الحساب',
-          debit: 'مدين',
-          credit: 'دائن',
-          header: true,
-        ),
-        for (final TrialBalanceRow row in rows)
-          _Row(
-            code: row.code,
-            name: row.name,
-            debit: row.closingDebit.isZero
-                ? ''
-                : AppFormatters.money(row.closingDebit.toDouble()),
-            credit: row.closingCredit.isZero
-                ? ''
-                : AppFormatters.money(row.closingCredit.toDouble()),
-          ),
-        const Divider(),
-        _Row(
-          code: '',
-          name: 'الإجمالي',
-          debit: AppFormatters.money(balance.totalClosingDebit.toDouble()),
-          credit: AppFormatters.money(balance.totalClosingCredit.toDouble()),
-          header: true,
+        ReportTableView(
+          headers: const <String>['كود', 'الحساب', 'مدين', 'دائن'],
+          flex: const <double>[0.8, 3.0, 1.4, 1.4],
+          rows: <List<String>>[
+            for (final TrialBalanceRow row in rows)
+              <String>[
+                row.code,
+                row.name,
+                row.closingDebit.isZero
+                    ? ''
+                    : AppFormatters.money(row.closingDebit.toDouble()),
+                row.closingCredit.isZero
+                    ? ''
+                    : AppFormatters.money(row.closingCredit.toDouble()),
+              ],
+            // صف الإجمالي في آخر الجدول.
+            <String>[
+              '',
+              'الإجمالي',
+              AppFormatters.money(balance.totalClosingDebit.toDouble()),
+              AppFormatters.money(balance.totalClosingCredit.toDouble()),
+            ],
+          ],
         ),
       ],
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.code,
-    required this.name,
-    required this.debit,
-    required this.credit,
-    this.header = false,
-  });
-
-  final String code;
-  final String name;
-  final String debit;
-  final String credit;
-  final bool header;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextStyle? style = header
-        ? const TextStyle(fontWeight: FontWeight.bold)
-        : Theme.of(context).textTheme.bodySmall;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Row(
-        children: <Widget>[
-          SizedBox(width: 48, child: Text(code, style: style)),
-          Expanded(child: Text(name, style: style)),
-          SizedBox(
-            width: 84,
-            child: Text(debit, textAlign: TextAlign.end, style: style),
-          ),
-          SizedBox(
-            width: 84,
-            child: Text(credit, textAlign: TextAlign.end, style: style),
-          ),
-        ],
-      ),
-    );
-  }
-}

@@ -11,6 +11,7 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../providers/accounting_providers.dart';
 import 'balance_sheet_desktop_layout.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 /// الميزانية في تاريخ: الأصول في مواجهة الخصوم وحقوق الملكية.
 class BalanceSheetPage extends ConsumerStatefulWidget {
@@ -65,17 +66,30 @@ class _BalanceSheetPageState extends ConsumerState<BalanceSheetPage> {
     }
 
     return AppShell(
-      appBar: AppBar(
-        title: const Text('الميزانية'),
-        actions: <Widget>[
-          TextButton.icon(
-            onPressed: _pickDate,
-            icon: const Icon(Icons.event),
-            label: Text(DateFormat('yyyy-MM-dd').format(_asOf)),
+      appBar: AppBar(title: const Text('الميزانية')),
+      // اختيار التاريخ بقى فلتر فوق المحتوى، مش زرار في الهيدر.
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.event, size: 18),
+                label: Text('كما في ${DateFormat('yyyy-MM-dd').format(_asOf)}'),
+              ),
+            ),
           ),
+          Expanded(child: _sheetBody(sheetAsync)),
         ],
       ),
-      body: sheetAsync.when(
+    );
+  }
+
+  Widget _sheetBody(AsyncValue<BalanceSheet> sheetAsync) {
+    return sheetAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace _) => Center(
           child: Padding(
@@ -83,8 +97,7 @@ class _BalanceSheetPageState extends ConsumerState<BalanceSheetPage> {
             child: Text('$error', textAlign: TextAlign.center),
           ),
         ),
-        data: (BalanceSheet sheet) => _SheetView(sheet: sheet),
-      ),
+      data: (BalanceSheet sheet) => _SheetView(sheet: sheet),
     );
   }
 }
@@ -165,24 +178,29 @@ class _Section extends StatelessWidget {
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
         ),
-        if (rows.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Text('—'),
-          ),
-        for (final BalanceSheetRow row in rows)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Row(
-              children: <Widget>[
-                SizedBox(width: 48, child: Text(row.code)),
-                Expanded(child: Text(row.name)),
-                Text(AppFormatters.money(row.amount.toDouble())),
-              ],
-            ),
-          ),
-        const Divider(),
-        _TotalRow(label: 'إجمالي $title', amount: total),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: rows.isEmpty
+              ? const Text('—')
+              : ReportTableView(
+                  headers: const <String>['كود', 'الحساب', 'المبلغ'],
+                  flex: const <double>[0.8, 3.2, 1.6],
+                  rows: <List<String>>[
+                    for (final BalanceSheetRow row in rows)
+                      <String>[
+                        row.code,
+                        row.name,
+                        AppFormatters.money(row.amount.toDouble()),
+                      ],
+                    <String>[
+                      '',
+                      'إجمالي $title',
+                      AppFormatters.money(total.toDouble()),
+                    ],
+                  ],
+                ),
+        ),
+        const SizedBox(height: 8),
       ],
     );
   }
