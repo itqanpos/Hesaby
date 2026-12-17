@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -109,25 +110,32 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     final AsyncValue<List<Expense>> async = ref.watch(expensesProvider);
     final ExpenseFilter filter = ref.watch(expenseFilterProvider);
 
+    final bool desk = isDeskLayout(context);
     return AppShell(
-      appBar: AppBar(
-        title: const Text('المصروفات'),
-        actions: <Widget>[
-          if (!filter.isEmpty)
-            IconButton(
-              tooltip: 'مسح الفلاتر',
-              icon: const Icon(Icons.filter_alt_off_outlined),
-              onPressed: () =>
-                  ref.read(expenseFilterProvider.notifier).clear(),
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
+      appBar: desk
+          ? null
+          : AppBar(
+              title: const Text('المصروفات'),
+              actions: <Widget>[
+                if (!filter.isEmpty)
+                  IconButton(
+                    tooltip: 'مسح الفلاتر',
+                    icon: const Icon(Icons.filter_alt_off_outlined),
+                    onPressed: () =>
+                        ref.read(expenseFilterProvider.notifier).clear(),
+                  ),
+              ],
             ),
-
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.receipt_long_outlined),
-        label: const Text('مصروف جديد'),
-      ),
+      floatingActionButton: desk
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _openForm(),
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text('مصروف جديد'),
+            ),
       body: PullToRefresh(
         onRefresh: () async {
           await ref.read(expensesProvider.notifier).refresh();
@@ -148,6 +156,124 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               ref.watch(expensesTotalsProvider).valueOrNull ??
                   ExpensesTotals.empty;
           final bool searching = _query.trim().isNotEmpty;
+
+          // الويندوز: شريط فيه العنوان والبحث وزر «مصروف جديد» (الـFAB كان
+          // بيختفي مع الـAppBar)، والكروت في شبكة عمودين.
+          if (desk) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        'المصروفات',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: 320,
+                        child: AppTextField(
+                          controller: _searchController,
+                          hint: 'ابحث بالوصف أو التصنيف',
+                          prefixIcon: Icons.search,
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'مسح',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    ref
+                                        .read(expenseSearchProvider.notifier)
+                                        .state = '';
+                                  },
+                                ),
+                          onChanged: (String v) => ref
+                              .read(expenseSearchProvider.notifier)
+                              .state = v,
+                        ),
+                      ),
+                      if (!filter.isEmpty)
+                        IconButton(
+                          tooltip: 'مسح الفلاتر',
+                          icon: const Icon(Icons.filter_alt_off_outlined),
+                          onPressed: () =>
+                              ref.read(expenseFilterProvider.notifier).clear(),
+                        ),
+                      const Spacer(),
+                      FilledButton.icon(
+                        onPressed: () => _openForm(),
+                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                        label: const Text('مصروف جديد'),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                  child: _KpiRow(
+                    count: totals.count,
+                    total: totals.total,
+                    filtered: searching,
+                  ),
+                ),
+                Expanded(
+                  child: filtered.isEmpty
+                      ? AppEmptyView(
+                          icon: all.isEmpty
+                              ? Icons.receipt_long_outlined
+                              : Icons.search_off_outlined,
+                          title: all.isEmpty ? 'لا مصروفات' : 'لا نتائج',
+                          message: all.isEmpty
+                              ? 'ابدأ بتسجيل أول مصروف للشركة.'
+                              : 'لم يُطابق أي مصروف البحث.',
+                          action: all.isEmpty
+                              ? AppButton(
+                                  label: 'مصروف جديد',
+                                  icon: Icons.add,
+                                  onPressed: () => _openForm(),
+                                )
+                              : null,
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+                          children: <Widget>[
+                            LayoutBuilder(
+                              builder:
+                                  (BuildContext context, BoxConstraints c) {
+                                final int columns = c.maxWidth >= 900 ? 2 : 1;
+                                const double gap = 10;
+                                final double width =
+                                    (c.maxWidth - gap * (columns - 1)) /
+                                        columns;
+                                return Wrap(
+                                  spacing: gap,
+                                  runSpacing: gap,
+                                  children: <Widget>[
+                                    for (final Expense e in filtered)
+                                      SizedBox(
+                                        width: width,
+                                        child: _ExpenseCard(
+                                          expense: e,
+                                          onEdit: () => _openForm(existing: e),
+                                          onDelete: () => _confirmDelete(e),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            );
+          }
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
