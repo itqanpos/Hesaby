@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -39,8 +40,12 @@ class _TargetsPageState extends ConsumerState<TargetsPage> {
     final bool canBrowse =
         member != null && member.hasPermission(MemberPermission.employeesView);
 
+    final bool desk = isDeskLayout(context);
     return AppShell(
-      appBar: AppBar(title: const Text('الأهداف والعمولات')),
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
+      appBar: desk ? null : AppBar(title: const Text('الأهداف والعمولات')),
       body: myRepId.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(
@@ -53,7 +58,33 @@ class _TargetsPageState extends ConsumerState<TargetsPage> {
           final String? repId = _pickedRepId ?? ownRepId;
           return Column(
             children: <Widget>[
-              if (canBrowse)
+              if (desk)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        'الأهداف والعمولات',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 16),
+                      if (canBrowse)
+                        SizedBox(
+                          width: 360,
+                          child: _RepPicker(
+                            selectedRepId: repId,
+                            onChanged: (String? id) {
+                              setState(() => _pickedRepId = id);
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                )
+              else if (canBrowse)
                 _RepPicker(
                   selectedRepId: repId,
                   onChanged: (String? id) {
@@ -145,16 +176,44 @@ class _RepTargetsView extends ConsumerWidget {
         retryLabel: 'إعادة المحاولة',
         onRetry: () => ref.invalidate(repTargetProvider(repId)),
       ),
-      data: (RepTargetInfo info) => ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: <Widget>[
-          _ProgressCard(info: info),
-          const SizedBox(height: 12),
-          _KpiGrid(info: info),
-          const SizedBox(height: 12),
-          _MonthlyHistory(history: info.monthlyHistory),
-        ],
-      ),
+      // الويندوز: الهدف والأرقام على الشمال، وسجل الشهور على اليمين، بدل
+      // ما التلاتة يبقوا تحت بعض في عمود واحد طويل.
+      data: (RepTargetInfo info) => isDeskLayout(context)
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: ListView(
+                      children: <Widget>[
+                        _ProgressCard(info: info),
+                        const SizedBox(height: 12),
+                        _KpiGrid(info: info),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ListView(
+                      children: <Widget>[
+                        _MonthlyHistory(history: info.monthlyHistory),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: <Widget>[
+                _ProgressCard(info: info),
+                const SizedBox(height: 12),
+                _KpiGrid(info: info),
+                const SizedBox(height: 12),
+                _MonthlyHistory(history: info.monthlyHistory),
+              ],
+            ),
     );
   }
 }
