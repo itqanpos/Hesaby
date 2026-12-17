@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
+
 import '../../../../shared/layouts/app_shell.dart';
 
 /// The shared frame for the two account screens (sign in / sign up).
@@ -326,11 +328,16 @@ class AuthBrandPanel extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
 
     return DecoratedBox(
+      // من التوكنز: كان جراديانت تركواز متثبت في الكود، فالبانل فضل أخضر
+      // بعد ما الباليت بقى أزرق ملكي.
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: <Color>[Color(0xFF0F7B6C), Color(0xFF0A4F45)],
+          colors: <Color>[
+            AppColors.brandGradientStart,
+            AppColors.brandGradientEnd,
+          ],
         ),
       ),
       child: Stack(

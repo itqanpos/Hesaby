@@ -14,6 +14,9 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/company_member.dart';
 import '../../domain/repositories/company_members_repository.dart';
 import '../providers/members_providers.dart';
+import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/row_actions.dart';
 
 /// Members management page.
 class MembersPage extends ConsumerStatefulWidget {
@@ -58,9 +61,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
       );
     } on MemberException catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذّر تغيير الحالة: ${e.type.name}')),
-      );
+      showAppError(context, 'تعذّر تغيير الحالة: ${e.type.name}');
     }
   }
 
@@ -410,51 +411,32 @@ class _MemberCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                // إجراءات العضو في قايمة واحدة زي باقي الشاشات، بدل صف
+                // أزرار تحت الكارت.
+                RowActionsButton(
+                  actions: <PageAction>[
+                    PageAction(
+                      icon: Icons.security,
+                      label: 'الصلاحيات',
+                      onSelected: onEditPermissions,
+                    ),
+                    // المالك مايتعطّلش: تريجر في القاعدة بيمنعه، فالبند كان
+                    // بيوعد بحاجة السيرفر بيرفضها.
+                    PageAction(
+                      icon: member.isActive
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      label: member.isActive ? 'تعطيل العضو' : 'تفعيل العضو',
+                      isDestructive: member.isActive,
+                      isEnabled: !member.isProtectedRole,
+                      onSelected: onToggleActive,
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
 
-          // ---- الصف الثاني: أزرار الإجراءات ----
-          Divider(height: 1, color: scheme.outlineVariant),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: <Widget>[
-                TextButton.icon(
-                  onPressed: onEditPermissions,
-                  icon: const Icon(Icons.security, size: 18),
-                  label: const Text('الصلاحيات'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: scheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                // المالك مايتعطّلش: تريجر في القاعدة بيمنعه، فالزرار كان
-                // بيوعد بحاجة السيرفر بيرفضها.
-                Tooltip(
-                  message: member.isProtectedRole
-                      ? 'مالك الحساب مايتعطّلش'
-                      : (member.isActive ? 'تعطيل العضو' : 'تفعيل العضو'),
-                  child: TextButton.icon(
-                    onPressed: member.isProtectedRole ? null : onToggleActive,
-                    icon: Icon(
-                      member.isActive
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      size: 18,
-                    ),
-                    label: Text(member.isActive ? 'تعطيل' : 'تفعيل'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: member.isActive
-                          ? scheme.error
-                          : const Color(0xFF0F7B6C),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

@@ -14,7 +14,8 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
-import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/row_actions.dart';
 import '../../../companies/presentation/widgets/subscription_guard.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/product.dart';
@@ -26,6 +27,8 @@ import '../providers/unit_providers.dart';
 import 'product_form_dialog.dart';
 import 'product_units_dialog.dart';
 import 'products_desktop_layout.dart';
+import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/widgets/simple_filter_sheet.dart';
 
 /// Product management page.
 ///
@@ -153,7 +156,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           label: 'إضافة منتج',
           isEnabled: !(anyLoading || firstError != null),
           onSelected: () => _openProductForm(context),
-          isPrimary: true,
         ),
       ],
       body: desktop
@@ -218,46 +220,21 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                 ),
               ),
 
-              AppTextField(
+              // بحث + زرار فلتر واحد في نفس الصف (مفيش صف chips).
+              AppSearchField(
                 controller: _searchController,
                 hint: 'ابحث بالاسم أو SKU أو الباركود',
-                prefixIcon: Icons.search,
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'مسح',
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _searchController.clear();
-                          _searchDebounce?.cancel();
-                          ref
-                              .read(productsFilterProvider.notifier)
-                              .setSearch('');
-                          _jumpToTop();
-                        },
-                      ),
                 onChanged: _onSearchChanged,
-              ),
-
-              const SizedBox(height: 10),
-
-              _FilterBar(
-                filter: filter,
-                categories: categories,
-                onStatusChanged: (bool? v) {
-                  ref.read(productsFilterProvider.notifier).setStatus(v);
+                onClear: () {
+                  _searchController.clear();
+                  _searchDebounce?.cancel();
+                  ref.read(productsFilterProvider.notifier).setSearch('');
                   _jumpToTop();
                 },
-                onCategoryChanged: (String? v) {
-                  ref.read(productsFilterProvider.notifier).setCategory(v);
-                  _jumpToTop();
-                },
-                onSortChanged: (ProductSortField f, bool asc) {
-                  ref
-                      .read(productsFilterProvider.notifier)
-                      .setSort(f, ascending: asc);
-                  _jumpToTop();
-                },
+                filter: AppFilterButton(
+                  count: _activeFilterCount(filter),
+                  onPressed: () => _openFilterSheet(context, categories),
+                ),
               ),
 
               const SizedBox(height: 8),
@@ -475,6 +452,103 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       onToggleActive: (Product product) => _toggleActive(context, product),
       onDelete: (Product product) => _confirmDelete(context, product),
     );
+  }
+
+  /// عدد الفلاتر الشغّالة — بيظهر كبادج على زرار الفلتر.
+  int _activeFilterCount(ProductsFilter filter) {
+    int count = 0;
+    if (filter.isActive != null) count++;
+    if (filter.categoryId != null) count++;
+    if (filter.sortField != ProductSortField.name || !filter.sortAscending) {
+      count++;
+    }
+    return count;
+  }
+
+  Future<void> _openFilterSheet(
+    BuildContext context,
+    List<ProductCategory> categories,
+  ) async {
+    final ProductsFilter filter = ref.read(productsFilterProvider);
+    final Map<String, String>? picked = await showFilterSheet(
+      context: context,
+      sections: <FilterSection>[
+        FilterSection(
+          key: 'status',
+          title: 'الحالة',
+          value: switch (filter.isActive) {
+            null => '',
+            true => 'active',
+            false => 'inactive',
+          },
+          options: const <(String, String)>[
+            ('', 'الكل'),
+            ('active', 'نشط'),
+            ('inactive', 'معطّل'),
+          ],
+        ),
+        if (categories.isNotEmpty)
+          FilterSection(
+            key: 'category',
+            title: 'التصنيف',
+            value: filter.categoryId ?? '',
+            options: <(String, String)>[
+              const ('', 'كل التصنيفات'),
+              for (final ProductCategory category in categories)
+                (category.id, category.name),
+            ],
+          ),
+        FilterSection(
+          key: 'sort',
+          title: 'الترتيب',
+          value: '${filter.sortField.name}|${filter.sortAscending ? 'asc' : 'desc'}',
+          options: <(String, String)>[
+            for (final ProductSortField field in ProductSortField.values) ...<
+                (String, String)>[
+              ('${field.name}|asc', '${_sortLabel(field)} ↑'),
+              ('${field.name}|desc', '${_sortLabel(field)} ↓'),
+            ],
+          ],
+        ),
+      ],
+    );
+    if (picked == null) return;
+
+    final String status = picked['status'] ?? '';
+    final String sortRaw = picked['sort'] ?? '';
+    final List<String> sortParts = sortRaw.split('|');
+    final List<ProductSortField> fields = ProductSortField.values
+        .where((ProductSortField f) =>
+            sortParts.isNotEmpty && f.name == sortParts.first)
+        .toList(growable: false);
+
+    ref.read(productsFilterProvider.notifier)
+      ..setStatus(switch (status) {
+        'active' => true,
+        'inactive' => false,
+        _ => null,
+      })
+      ..setCategory((picked['category'] ?? '').isEmpty
+          ? null
+          : picked['category'])
+      ..setSort(
+        fields.isEmpty ? filter.sortField : fields.first,
+        ascending: sortParts.length < 2 ? filter.sortAscending : sortParts[1] == 'asc',
+      );
+    _jumpToTop();
+  }
+
+  static String _sortLabel(ProductSortField field) {
+    switch (field) {
+      case ProductSortField.name:
+        return 'الاسم';
+      case ProductSortField.sellingPrice:
+        return 'سعر البيع';
+      case ProductSortField.costPrice:
+        return 'التكلفة';
+      case ProductSortField.createdAt:
+        return 'تاريخ الإضافة';
+    }
   }
 
   Future<void> _openProductForm(
@@ -754,193 +828,6 @@ class _KpiCard extends StatelessWidget {
 // Filter bar
 // ============================================================================
 
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({
-    required this.filter,
-    required this.categories,
-    required this.onStatusChanged,
-    required this.onCategoryChanged,
-    required this.onSortChanged,
-  });
-
-  final ProductsFilter filter;
-  final List<ProductCategory> categories;
-  final ValueChanged<bool?> onStatusChanged;
-  final ValueChanged<String?> onCategoryChanged;
-  final void Function(ProductSortField field, bool ascending) onSortChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: <Widget>[
-          ChoiceChip(
-            label: const Text('الكل'),
-            selected: filter.isActive == null,
-            onSelected: (_) => onStatusChanged(null),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('نشط'),
-            selected: filter.isActive == true,
-            onSelected: (_) => onStatusChanged(true),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('معطّل'),
-            selected: filter.isActive == false,
-            onSelected: (_) => onStatusChanged(false),
-            visualDensity: VisualDensity.compact,
-          ),
-
-          const SizedBox(width: 8),
-
-          _CategoryChip(
-            categories: categories,
-            selectedId: filter.categoryId,
-            onChanged: onCategoryChanged,
-          ),
-
-          const SizedBox(width: 6),
-
-          _SortChip(
-            field: filter.sortField,
-            ascending: filter.sortAscending,
-            onChanged: onSortChanged,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.categories,
-    required this.selectedId,
-    required this.onChanged,
-  });
-
-  final List<ProductCategory> categories;
-  final String? selectedId;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    if (categories.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    final bool hasSelection = selectedId != null;
-
-    // Safe lookup: uses where+map+toList instead of firstWhere so that a
-    // stale selectedId (e.g. category deleted elsewhere) falls back to the
-    // generic label instead of throwing StateError and crashing the screen.
-    final List<String> matchingNames = categories
-        .where((ProductCategory c) => c.id == selectedId)
-        .map((ProductCategory c) => c.name)
-        .toList(growable: false);
-    final String label =
-        matchingNames.isEmpty ? 'التصنيف' : matchingNames.first;
-
-    return PopupMenuButton<String?>(
-      tooltip: 'اختر تصنيفًا',
-      onSelected: onChanged,
-      itemBuilder: (BuildContext _) => <PopupMenuEntry<String?>>[
-        const PopupMenuItem<String?>(
-          value: null,
-          child: Text('كل التصنيفات'),
-        ),
-        const PopupMenuDivider(),
-        for (final ProductCategory c in categories)
-          PopupMenuItem<String?>(
-            value: c.id,
-            child: Text(c.name),
-          ),
-      ],
-      child: Chip(
-        avatar: Icon(
-          hasSelection ? Icons.filter_alt : Icons.category_outlined,
-          size: 16,
-        ),
-        label: Text(label),
-        backgroundColor: hasSelection
-            ? Theme.of(context).colorScheme.primaryContainer
-            : null,
-        visualDensity: VisualDensity.compact,
-      ),
-    );
-  }
-}
-
-class _SortChip extends StatelessWidget {
-  const _SortChip({
-    required this.field,
-    required this.ascending,
-    required this.onChanged,
-  });
-
-  final ProductSortField field;
-  final bool ascending;
-  final void Function(ProductSortField field, bool ascending) onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      tooltip: 'ترتيب',
-      onSelected: (String value) {
-        final List<String> parts = value.split('|');
-        if (parts.length != 2) return;
-
-        // Safe lookup: firstOrNull semantics via where+toList so a stale or
-        // unexpected value falls back silently instead of crashing.
-        final List<ProductSortField> matchingFields = ProductSortField.values
-            .where((ProductSortField f) => f.name == parts[0])
-            .toList(growable: false);
-        if (matchingFields.isEmpty) return;
-
-        final bool asc = parts[1] == 'asc';
-        onChanged(matchingFields.first, asc);
-      },
-      itemBuilder: (BuildContext _) => <PopupMenuEntry<String>>[
-        for (final ProductSortField f in ProductSortField.values) ...<PopupMenuEntry<String>>[
-          CheckedPopupMenuItem<String>(
-            value: '${f.name}|asc',
-            checked: field == f && ascending,
-            child: Text('${_fieldLabel(f)} ↑'),
-          ),
-          CheckedPopupMenuItem<String>(
-            value: '${f.name}|desc',
-            checked: field == f && !ascending,
-            child: Text('${_fieldLabel(f)} ↓'),
-          ),
-        ],
-      ],
-      child: Chip(
-        avatar: const Icon(Icons.sort, size: 16),
-        label: Text('${_fieldLabel(field)} ${ascending ? "↑" : "↓"}'),
-        visualDensity: VisualDensity.compact,
-      ),
-    );
-  }
-
-  static String _fieldLabel(ProductSortField f) {
-    switch (f) {
-      case ProductSortField.name:
-        return 'الاسم';
-      case ProductSortField.sellingPrice:
-        return 'سعر البيع';
-      case ProductSortField.costPrice:
-        return 'التكلفة';
-      case ProductSortField.createdAt:
-        return 'تاريخ الإضافة';
-    }
-  }
-}
-
 // ============================================================================
 // Product card
 // ============================================================================
@@ -1046,80 +933,51 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 8),
+                  // السعر والتكلفة كل واحد في عمود رقمي لوحده تحت عنوانه،
+                  // أرقام نضيفة من غير رمز عملة جوه القيمة (نفس أسلوب جدول
+                  // الفواتير) — بدل ما الاتنين يتزاحموا في سطر واحد ويلفّوا.
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
-                      Text(
-                        AppFormatters.money(product.sellingPrice),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      _PriceCell(
+                        label: 'سعر البيع (ج.م)',
+                        value: AppFormatters.moneyPlain(product.sellingPrice),
+                        emphasized: true,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'تكلفة: ${AppFormatters.money(product.costPrice)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                      const SizedBox(width: 18),
+                      _PriceCell(
+                        label: 'التكلفة (ج.م)',
+                        value: AppFormatters.moneyPlain(product.costPrice),
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-            PopupMenuButton<_ProductAction>(
-              tooltip: 'خيارات',
-              onSelected: (_ProductAction action) {
-                switch (action) {
-                  case _ProductAction.edit:
-                    onEdit();
-                  case _ProductAction.manageUnits:
-                    onManageUnits();
-                  case _ProductAction.toggleActive:
-                    onToggleActive();
-                  case _ProductAction.delete:
-                    onDelete();
-                }
-              },
-              itemBuilder: (BuildContext context) =>
-                  <PopupMenuEntry<_ProductAction>>[
-                const PopupMenuItem<_ProductAction>(
-                  value: _ProductAction.edit,
-                  child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('تعديل'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+            RowActionsButton(
+              actions: <PageAction>[
+                PageAction(
+                  icon: Icons.edit_outlined,
+                  label: 'تعديل',
+                  onSelected: onEdit,
                 ),
-                const PopupMenuItem<_ProductAction>(
-                  value: _ProductAction.manageUnits,
-                  child: ListTile(
-                    leading: Icon(Icons.swap_horiz_outlined),
-                    title: Text('وحدات إضافية'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+                PageAction(
+                  icon: Icons.swap_horiz_outlined,
+                  label: 'وحدات إضافية',
+                  onSelected: onManageUnits,
                 ),
-                PopupMenuItem<_ProductAction>(
-                  value: _ProductAction.toggleActive,
-                  child: ListTile(
-                    leading: Icon(
-                      isActive
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                    ),
-                    title: Text(isActive ? 'تعطيل' : 'تفعيل'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+                PageAction(
+                  icon: isActive
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  label: isActive ? 'تعطيل' : 'تفعيل',
+                  onSelected: onToggleActive,
                 ),
-                const PopupMenuItem<_ProductAction>(
-                  value: _ProductAction.delete,
-                  child: ListTile(
-                    leading: Icon(Icons.delete_outline),
-                    title: Text('حذف'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+                PageAction(
+                  icon: Icons.delete_outline,
+                  label: 'حذف',
+                  isDestructive: true,
+                  onSelected: onDelete,
                 ),
               ],
             ),
@@ -1133,6 +991,48 @@ class _ProductCard extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // Small pieces
 // -----------------------------------------------------------------------------
+
+/// خانة رقمية صغيرة: عنوان فوقه، والرقم تحته في عمود واحد.
+class _PriceCell extends StatelessWidget {
+  const _PriceCell({
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontSize: 10.5,
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          value,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: emphasized ? scheme.primary : scheme.onSurface,
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 class _CodeLine extends StatelessWidget {
   const _CodeLine({required this.product});
@@ -1214,7 +1114,6 @@ class _Badge extends StatelessWidget {
 // Enums
 // ============================================================================
 
-enum _ProductAction { edit, manageUnits, toggleActive, delete }
 
 // ============================================================================
 // Localization helpers
@@ -1228,9 +1127,7 @@ String _errorMessage(Object error) {
 }
 
 void _showError(BuildContext context, ProductException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
+  showAppError(context, _failureMessage(error.type));
 }
 
 String _failureMessage(ProductFailureType type) => switch (type) {

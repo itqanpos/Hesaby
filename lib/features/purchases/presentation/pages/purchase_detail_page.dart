@@ -35,6 +35,7 @@ import 'purchase_detail_desktop_layout.dart';
 
 import '../dialogs/purchase_print_dialog.dart';
 import '../dialogs/supplier_payment_dialog.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 /// Read-only view of a single purchase order, with actions to edit,
 /// confirm, cancel, record payments, and print the receipt.
@@ -101,17 +102,16 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('تفاصيل الفاتورة'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'طباعة',
-            onPressed: anyLoading || _isActing
-                ? null
-                : () => _print(context),
-            icon: const Icon(Icons.print_outlined),
-          ),
-
-        ],
       ),
+      // «طباعة» بقت بند جوه ⋮ — الهيدر: رجوع + إشعارات + ⋮ بس.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.print_outlined,
+          label: 'طباعة',
+          isEnabled: !(anyLoading || _isActing),
+          onSelected: () => _print(context),
+        ),
+      ],
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(purchasesProvider);

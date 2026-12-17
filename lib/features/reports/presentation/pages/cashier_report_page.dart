@@ -11,6 +11,7 @@ import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 /// Cashier performance report — aggregated sales per cashier.
 ///
@@ -124,7 +125,7 @@ class _CashierReportPageState extends ConsumerState<CashierReportPage> {
         data: (List<CashierSales> rows) => _buildDocument(period, rows),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final List<CashierSales>? rows = rowsAsync.valueOrNull;
           if (rows == null) return null;
@@ -228,14 +229,23 @@ class _CashierBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (int i = 0; i < rows.length; i++) ...<Widget>[
-          _CashierCard(
-            rank: i + 1,
-            cashier: rows[i],
-            totalSales: totalSales,
-          ),
-          if (i < rows.length - 1) const SizedBox(height: 8),
-        ],
+        ReportTableView(
+          headers: const <String>[
+            'الكاشير', 'الفواتير', 'المبيعات', 'المحصَّل', 'المتبقي',
+          ],
+          flex: const <double>[2.0, 0.9, 1.3, 1.3, 1.3],
+          priorities: const <int>[3, 1, 9, 9, 9],
+          rows: <List<String>>[
+            for (final CashierSales c in rows)
+              <String>[
+                c.cashierName,
+                AppFormatters.integer(c.invoiceCount),
+                AppFormatters.money(c.totalSales),
+                AppFormatters.money(c.totalPaid),
+                AppFormatters.money(c.totalDue),
+              ],
+          ],
+        ),
       ],
     );
   }
@@ -469,162 +479,4 @@ class _StatCard extends StatelessWidget {
 // Cashier row card
 // ============================================================================
 
-class _CashierCard extends StatelessWidget {
-  const _CashierCard({
-    required this.rank,
-    required this.cashier,
-    required this.totalSales,
-  });
 
-  final int rank;
-  final CashierSales cashier;
-  final double totalSales;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    final double share = totalSales > 0
-        ? (cashier.totalSales / totalSales).clamp(0.0, 1.0)
-        : 0;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    AppFormatters.integer(rank),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    cashier.cashierName,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Text(
-                  '${AppFormatters.integer(cashier.invoiceCount)} فاتورة',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: share,
-                minHeight: 6,
-                backgroundColor: scheme.surfaceContainerHighest,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _Kv(
-                    label: 'المبيعات',
-                    value: AppFormatters.money(cashier.totalSales),
-                    emphasized: true,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Kv(
-                    label: 'المحصَّل',
-                    value: AppFormatters.money(cashier.totalPaid),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Kv(
-                    label: 'المتبقي',
-                    value: AppFormatters.money(cashier.totalDue),
-                    danger: cashier.totalDue > 0,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Kv extends StatelessWidget {
-  const _Kv({
-    required this.label,
-    required this.value,
-    this.emphasized = false,
-    this.danger = false,
-  });
-
-  final String label;
-  final String value;
-  final bool emphasized;
-  final bool danger;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final Color valueColor = danger
-        ? scheme.error
-        : (emphasized ? scheme.primary : scheme.onSurface);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: valueColor,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    );
-  }
-}

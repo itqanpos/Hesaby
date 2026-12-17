@@ -13,6 +13,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../domain/repositories/user_profile_repository.dart';
 import '../providers/user_profile_providers.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 /// Personal profile page — user's display name, phone, email, and password.
 class ProfilePage extends ConsumerStatefulWidget {
@@ -32,12 +33,26 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   bool _isSaving = false;
   UserProfileFailureType? _saveFailure;
 
+  /// آخر قيم محفوظة — عليها بيتحدد لو فيه تغييرات، فزرار الحفظ بيتعطّل
+  /// لما مفيش حاجة تتغيّر.
+  String _savedName = '';
+  String _savedPhone = '';
+
   @override
   void initState() {
     super.initState();
-    _fullNameController = TextEditingController();
-    _phoneController = TextEditingController();
+    _fullNameController = TextEditingController()
+      ..addListener(_onFieldChanged);
+    _phoneController = TextEditingController()..addListener(_onFieldChanged);
   }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _hasChanges =>
+      _fullNameController.text.trim() != _savedName.trim() ||
+      _phoneController.text.trim() != _savedPhone.trim();
 
   @override
   void dispose() {
@@ -51,6 +66,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     _initialized = true;
     _fullNameController.text = profile.fullName ?? '';
     _phoneController.text = profile.phone ?? '';
+    _savedName = _fullNameController.text;
+    _savedPhone = _phoneController.text;
   }
 
   Future<void> _saveProfile() async {
@@ -72,6 +89,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           );
 
       if (!mounted) return;
+      setState(() {
+        _savedName = _fullNameController.text;
+        _savedPhone = _phoneController.text;
+      });
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -132,6 +153,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ref.watch(authProvider).session?.email ?? '—';
 
     return AppShell(
+      // «حفظ التعديلات» إجراء الصفحة الأساسي زي شاشة الصلاحيات: زرار ظاهر
+      // في الهيدر، وبيتعطّل لما مفيش تغييرات أو الحفظ شغّال.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.save_outlined,
+          label: _isSaving ? 'جارٍ الحفظ' : 'حفظ التعديلات',
+          isPrimary: true,
+          isEnabled: _hasChanges && !_isSaving,
+          onSelected: _saveProfile,
+        ),
+      ],
       appBar: AppBar(title: const Text('الملف الشخصي')),
       body: profileAsync.when(
         loading: () => const AppLoader(),
@@ -188,15 +220,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             const SizedBox(height: 16),
             _ErrorBanner(message: _profileFailureMessage(_saveFailure!)),
           ],
-          const SizedBox(height: 16),
-          AppButton(
-            label: 'حفظ التعديلات',
-            icon: Icons.save_outlined,
-            expanded: true,
-            size: AppButtonSize.large,
-            isLoading: _isSaving,
-            onPressed: _isSaving ? null : _saveProfile,
-          ),
           const SizedBox(height: 24),
           const _SectionHeader(
             title: 'البريد الإلكتروني',

@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/supplier.dart';
 import '../providers/supplier_stats_providers.dart';
-import 'supplier_support.dart';
+import '../../../../shared/widgets/row_actions.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 // ============================================================================
 // Supplier card
@@ -110,68 +111,35 @@ class SupplierListCard extends StatelessWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<SupplierAction>(
-                tooltip: 'خيارات',
-                onSelected: (SupplierAction action) {
-                  switch (action) {
-                    case SupplierAction.statement:
-                      onViewStatement();
-                    case SupplierAction.recordPayment:
-                      onRecordPayment();
-                    case SupplierAction.edit:
-                      onEdit();
-                    case SupplierAction.toggleActive:
-                      onToggleActive();
-                    case SupplierAction.delete:
-                      onDelete();
-                  }
-                },
-                itemBuilder: (BuildContext context) =>
-                    <PopupMenuEntry<SupplierAction>>[
-                  const PopupMenuItem<SupplierAction>(
-                    value: SupplierAction.statement,
-                    child: ListTile(
-                      leading: Icon(Icons.receipt_long_outlined),
-                      title: Text('كشف حساب'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+              RowActionsButton(
+                actions: <PageAction>[
+                  PageAction(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'كشف حساب',
+                    onSelected: onViewStatement,
                   ),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem<SupplierAction>(
-                    value: SupplierAction.recordPayment,
-                    child: ListTile(
-                      leading: Icon(Icons.payments_outlined),
-                      title: Text('تسجيل دفعة'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: Icons.payments_outlined,
+                    label: 'تسجيل دفعة',
+                    onSelected: onRecordPayment,
                   ),
-                  const PopupMenuItem<SupplierAction>(
-                    value: SupplierAction.edit,
-                    child: ListTile(
-                      leading: Icon(Icons.edit_outlined),
-                      title: Text('تعديل'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: Icons.edit_outlined,
+                    label: 'تعديل',
+                    onSelected: onEdit,
                   ),
-                  PopupMenuItem<SupplierAction>(
-                    value: SupplierAction.toggleActive,
-                    child: ListTile(
-                      leading: Icon(
-                        isActive
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                      ),
-                      title: Text(isActive ? 'تعطيل' : 'تفعيل'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: isActive
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    label: isActive ? 'تعطيل' : 'تفعيل',
+                    onSelected: onToggleActive,
                   ),
-                  const PopupMenuItem<SupplierAction>(
-                    value: SupplierAction.delete,
-                    child: ListTile(
-                      leading: Icon(Icons.delete_outline),
-                      title: Text('حذف'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: Icons.delete_outline,
+                    label: 'حذف',
+                    isDestructive: true,
+                    onSelected: onDelete,
                   ),
                 ],
               ),

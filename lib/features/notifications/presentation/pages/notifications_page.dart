@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -16,6 +17,7 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../data/models/company_notification.dart';
 import '../providers/notifications_providers.dart';
 import '../widgets/push_enable_card.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// The notification inbox of the current company.
 class NotificationsPage extends ConsumerWidget {
@@ -27,16 +29,16 @@ class NotificationsPage extends ConsumerWidget {
         ref.watch(notificationsProvider);
 
     return AppShell(
-      appBar: AppBar(
-        title: const Text('الإشعارات'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تعليم الكل كمقروء',
-            icon: const Icon(Icons.done_all),
-            onPressed: () => _markAllRead(context, ref),
-          ),
-        ],
-      ),
+      // الإجراء في الهيدر الموحّد بدل أيقونة الشاشة — نفس الشكل على كل
+      // المقاسات، والقايمة هي اللي بتقرر زرار ولا أيقونة.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.done_all,
+          label: 'تعليم الكل كمقروء',
+          onSelected: () => _markAllRead(context, ref),
+        ),
+      ],
+      appBar: AppBar(title: const Text('الإشعارات')),
       body: Column(
         children: <Widget>[
           const PushEnableCard(app: 'hesaby'),
@@ -88,6 +90,7 @@ class NotificationsPage extends ConsumerWidget {
 
   Future<void> _markAllRead(BuildContext context, WidgetRef ref) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     try {
       final int marked =
           await ref.read(notificationsProvider.notifier).markAllRead();
@@ -103,11 +106,7 @@ class NotificationsPage extends ConsumerWidget {
           ),
         );
     } on Object {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تعذّر تعليم الإشعارات كمقروءة.')),
-        );
+      showAppErrorWith(messenger, scheme, 'تعذّر تعليم الإشعارات كمقروءة.');
     }
   }
 
@@ -138,11 +137,10 @@ class NotificationsPage extends ConsumerWidget {
     CompanyNotification notification,
   ) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final String? releaseId = notification.entityId;
     if (releaseId == null) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('تعذّر العثور على رابط التحديث.')),
-      );
+      showAppErrorWith(messenger, scheme, 'تعذّر العثور على رابط التحديث.');
       return;
     }
 
@@ -158,10 +156,10 @@ class NotificationsPage extends ConsumerWidget {
 
     final Uri? uri = url == null ? null : Uri.tryParse(url);
     if (uri == null || !uri.hasScheme) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('هذا الإصدار بلا رابط تحميل صالح. تواصل مع الدعم.'),
-        ),
+      showAppErrorWith(
+        messenger,
+        scheme,
+        'هذا الإصدار بلا رابط تحميل صالح. تواصل مع الدعم.',
       );
       return;
     }
@@ -172,14 +170,10 @@ class NotificationsPage extends ConsumerWidget {
         mode: LaunchMode.externalApplication,
       );
       if (!launched) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('تعذّر فتح رابط التحميل.')),
-        );
+        showAppErrorWith(messenger, scheme, 'تعذّر فتح رابط التحميل.');
       }
     } on Object {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('تعذّر فتح رابط التحميل.')),
-      );
+      showAppErrorWith(messenger, scheme, 'تعذّر فتح رابط التحميل.');
     }
   }
 

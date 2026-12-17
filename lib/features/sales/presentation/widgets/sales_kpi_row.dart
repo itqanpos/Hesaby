@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../providers/sales_providers.dart';
 
@@ -30,7 +31,6 @@ class SalesKpiRow extends StatelessWidget {
     this.onRetryUncollected,
     this.serverDayMonth,
     this.onRetryDayMonth,
-    this.periodLabel,
   });
 
   /// Server-side «غير محصل» aggregate. Null value means the RPC has not
@@ -49,34 +49,24 @@ class SalesKpiRow extends StatelessWidget {
   /// Invalidate the «اليوم»/«هذا الشهر» RPC, used by the cards' retry.
   final VoidCallback? onRetryDayMonth;
 
-  /// The period the «غير محصل» card covers, e.g. «كل الفترات» or
-  /// «01/12/2026 - 12/12/2026». Shown on the card so the number is never read
-  /// as covering a different period than the list under it.
-  final String? periodLabel;
-
   @override
   Widget build(BuildContext context) {
     final SalesDayMonthTotals? dayMonth = serverDayMonth?.valueOrNull;
     final bool dayMonthFailed = serverDayMonth?.hasError ?? false;
-    final String todayValue;
-    final String todaySubtitle;
     final String monthValue;
     final String monthSubtitle;
+    // المبلغ بيتعرض من غير «ج.م» جوه نفس النص: الوحدة عنصر تاني أصغر جنبه،
+    // فالكارت بيقدر يعرض رقم أكبر بدل ما يقصّه بـ«…».
+    const String moneyUnit = 'ج.م';
     if (dayMonthFailed) {
-      todayValue = '—';
-      todaySubtitle = 'تعذّر التحميل — اضغط للتحديث';
       monthValue = '—';
-      monthSubtitle = 'تعذّر التحميل — اضغط للتحديث';
+      monthSubtitle = 'تعذّر التحميل';
     } else if (dayMonth == null) {
       final bool loading = serverDayMonth?.isLoading ?? false;
-      todayValue = '—';
-      todaySubtitle = loading ? 'جارٍ التحميل…' : 'تعذّر التحميل — اضغط للتحديث';
       monthValue = '—';
-      monthSubtitle = loading ? 'جارٍ التحميل…' : 'تعذّر التحميل — اضغط للتحديث';
+      monthSubtitle = loading ? 'جارٍ التحميل…' : 'تعذّر التحميل';
     } else {
-      todayValue = AppFormatters.money(dayMonth.todayTotal);
-      todaySubtitle = '${AppFormatters.integer(dayMonth.todayCount)} فاتورة';
-      monthValue = AppFormatters.money(dayMonth.monthTotal);
+      monthValue = AppFormatters.moneyPlain(dayMonth.monthTotal);
       monthSubtitle = '${AppFormatters.integer(dayMonth.monthCount)} فاتورة';
     }
     final SalesUncollectedTotals? uncollected = serverUncollected?.valueOrNull;
@@ -85,7 +75,7 @@ class SalesKpiRow extends StatelessWidget {
     final String uncollectedSubtitle;
     if (uncollectedFailed) {
       uncollectedValue = '—';
-      uncollectedSubtitle = 'تعذّر تحميل الإجمالي — اضغط للتحديث';
+      uncollectedSubtitle = 'تعذّر التحميل';
     } else if (uncollected == null) {
       uncollectedValue = '—';
       // Loading and "answered with nothing" are different states. Treating
@@ -93,15 +83,24 @@ class SalesKpiRow extends StatelessWidget {
       // came back empty.
       uncollectedSubtitle = (serverUncollected?.isLoading ?? false)
           ? 'جارٍ التحميل…'
-          : 'تعذّر تحميل الإجمالي — اضغط للتحديث';
+          : 'تعذّر التحميل';
     } else {
-      uncollectedValue = AppFormatters.money(uncollected.total);
-      uncollectedSubtitle = periodLabel == null
-          ? '${AppFormatters.integer(uncollected.count)} فاتورة'
-          : '${AppFormatters.integer(uncollected.count)} فاتورة • $periodLabel';
+      uncollectedValue = AppFormatters.moneyPlain(uncollected.total);
+      // معلومة واحدة قصيرة: عدد الفواتير. الفترة نفسها ظاهرة في فلتر
+      // القايمة فوق، ومكانها مش سطر الكارت.
+      uncollectedSubtitle = '${AppFormatters.integer(uncollected.count)} فاتورة';
     }
 
+    // ٣ كروت صغيرة فوق البحث: مبيعات · مدفوع · متبقي.
+    // الأرقام من الـRPCs نفسها بنفس فلترة الشهر — مفيش أي رقم محسوب هنا.
+    final String paidValue = dayMonth?.monthPaid == null
+        ? '—'
+        : AppFormatters.moneyPlain(dayMonth!.monthPaid!);
+    final String paidSubtitle =
+        dayMonth?.monthPaid == null ? 'غير متاح' : 'الشهر';
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Row(
           children: <Widget>[
@@ -109,75 +108,50 @@ class SalesKpiRow extends StatelessWidget {
               child: GestureDetector(
                 onTap: dayMonthFailed ? onRetryDayMonth : null,
                 child: _KpiCard(
-                  icon: Icons.today_outlined,
-                  iconColor: const Color(0xFF0F7B6C),
-                  label: 'اليوم',
-                  value: todayValue,
-                  subtitle: todaySubtitle,
-                  emphasize: (dayMonth?.todayTotal ?? 0) > 0,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: GestureDetector(
-                onTap: dayMonthFailed ? onRetryDayMonth : null,
-                child: _KpiCard(
-                  icon: Icons.calendar_month_outlined,
-                  iconColor: const Color(0xFF0288D1),
-                  label: 'هذا الشهر',
+                  icon: Icons.point_of_sale_outlined,
+                  iconColor: const Color(0xFF1D4ED8),
+                  label: 'مبيعات',
                   value: monthValue,
+                  unit: monthValue == '—' ? '' : moneyUnit,
                   subtitle: monthSubtitle,
                   emphasize: (dayMonth?.monthTotal ?? 0) > 0,
                 ),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: <Widget>[
+            const SizedBox(width: 8),
             Expanded(
-              // «غير محصل» = مستحق الفواتير ناقص الإشعارات الدائنة، فبقى يطابق
-              // مجموع أرصدة العملاء. ولو فيه إشعارات دائنة بنقولها في سطر تحته
-              // عشان الرقم يبقى مفهوم.
-              child: Tooltip(
-                message:
-                    'غير المدفوع على الفواتير بعد خصم الإشعارات الدائنة. الإشعار الدائن بيعمل رصيد للعميل مش فاتورة، فبيتخصم من الإجمالي عشان الرقم يطابق أرصدة العملاء.',
-                child: GestureDetector(
-                  onTap: uncollectedFailed ? onRetryUncollected : null,
-                  child: _KpiCard(
-                    icon: Icons.account_balance_wallet_outlined,
-                    iconColor: const Color(0xFFE65100),
-                    label: 'غير محصل على الفواتير',
-                    value: uncollectedValue,
-                    subtitle: uncollectedSubtitle,
-                    emphasize: (uncollected?.total ?? 0) > 0,
-                  ),
+              child: GestureDetector(
+                onTap: dayMonthFailed ? onRetryDayMonth : null,
+                child: _KpiCard(
+                  icon: Icons.payments_outlined,
+                  iconColor: const Color(0xFF0E7440),
+                  label: 'مدفوع',
+                  value: paidValue,
+                  unit: paidValue == '—' ? '' : moneyUnit,
+                  subtitle: paidSubtitle,
+                  emphasize: (dayMonth?.monthPaid ?? 0) > 0,
                 ),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: GestureDetector(
-                onTap: dayMonthFailed ? onRetryDayMonth : null,
+                onTap: uncollectedFailed ? onRetryUncollected : null,
                 child: _KpiCard(
-                  icon: Icons.cancel_outlined,
-                  iconColor: const Color(0xFFC62828),
-                  label: 'ملغاة (الشهر)',
-                  value: dayMonth?.cancelledThisMonthCount == null
-                      ? '—'
-                      : AppFormatters.integer(
-                          dayMonth!.cancelledThisMonthCount!,
-                        ),
-                  subtitle: dayMonth?.cancelledThisMonthCount == null
-                      ? 'جارٍ التحميل…'
-                      : 'فاتورة',
+                  icon: Icons.account_balance_wallet_outlined,
+                  iconColor: const Color(0xFF9C560A),
+                  label: 'متبقي',
+                  value: uncollectedValue,
+                  unit: uncollectedValue == '—' ? '' : moneyUnit,
+                  subtitle: uncollectedSubtitle,
+                  emphasize: (uncollected?.total ?? 0) > 0,
                 ),
               ),
             ),
           ],
         ),
+        // «متبقي» = مستحق الفواتير ناقص الإشعارات الدائنة، فبنقول الخصم بدل
+        // ما الرقم يبان أقل من مجموع المبيعات من غير سبب.
         if ((uncollected?.creditNotesTotal ?? 0) > 0.005)
           Padding(
             padding: const EdgeInsets.only(top: 6, right: 4),
@@ -190,8 +164,8 @@ class SalesKpiRow extends StatelessWidget {
                   child: Text(
                     'منها إشعارات دائنة '
                     '${AppFormatters.money(uncollected!.creditNotesTotal)}',
-                    style: const TextStyle(
-                        fontSize: 12, color: Color(0xFF6B7783)),
+                    style:
+                        const TextStyle(fontSize: 12, color: Color(0xFF6B7783)),
                   ),
                 ),
               ],
@@ -213,13 +187,19 @@ class _KpiCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.subtitle,
+    this.unit = '',
     this.emphasize = false,
   });
 
   final IconData icon;
   final Color iconColor;
   final String label;
+  /// الرقم لوحده من غير وحدة العملة — بيتقصّش أبدًا.
   final String value;
+
+  /// وحدة العملة («ج.م»)، بتتعرض أصغر جنب الرقم. فاضية لما الرقم يبقى «—».
+  final String unit;
+
   final String subtitle;
   final bool emphasize;
 
@@ -269,19 +249,44 @@ class _KpiCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              value,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: emphasize ? iconColor : scheme.onSurface,
+            // الرقم مالوش ellipsis خالص: لو ضاق المكان بيتصغّر بشويش
+            // (scaleDown) بدل ما يتقص. الوحدة جوه نفس النص عشان تتصغّر معاه
+            // وتحافظ على السطر الأساسي.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text.rich(
+                TextSpan(
+                  children: <InlineSpan>[
+                    TextSpan(
+                      text: value,
+                      style: TextStyle(
+                        fontSize: AppColors.typeSummaryValue,
+                        fontWeight: FontWeight.w800,
+                        color: emphasize ? iconColor : scheme.onSurface,
+                      ),
+                    ),
+                    if (unit.isNotEmpty)
+                      TextSpan(
+                        text: ' $unit',
+                        style: TextStyle(
+                          fontSize: AppColors.typeSummaryHint,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+                maxLines: 1,
+                softWrap: false,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
+            // الوصف هو الوحيد المسموح له بـellipsis.
             Text(
               subtitle,
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: TextStyle(
+                fontSize: AppColors.typeItemMeta,
                 color: scheme.onSurfaceVariant,
               ),
               maxLines: 1,

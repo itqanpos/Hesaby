@@ -17,6 +17,8 @@ import '../../domain/entities/unit.dart';
 import '../../domain/repositories/unit_repository.dart';
 import '../providers/unit_providers.dart';
 import '../widgets/desktop_catalog_layout.dart';
+import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/widgets/row_actions.dart';
 
 /// Unit management page.
 ///
@@ -45,7 +47,6 @@ class UnitsPage extends ConsumerWidget {
           icon: Icons.add,
           label: 'إضافة وحدة',
           onSelected: () => _openUnitForm(context, ref),
-          isPrimary: true,
         ),
       ],
       body: desktop
@@ -343,47 +344,25 @@ class _UnitCard extends StatelessWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<_UnitAction>(
-                tooltip: 'خيارات',
-                onSelected: (_UnitAction action) {
-                  switch (action) {
-                    case _UnitAction.edit:
-                      onEdit();
-                    case _UnitAction.toggleActive:
-                      onToggleActive();
-                    case _UnitAction.delete:
-                      onDelete();
-                  }
-                },
-                itemBuilder: (BuildContext context) =>
-                    <PopupMenuEntry<_UnitAction>>[
-                  const PopupMenuItem<_UnitAction>(
-                    value: _UnitAction.edit,
-                    child: ListTile(
-                      leading: Icon(Icons.edit_outlined),
-                      title: Text('تعديل'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+              RowActionsButton(
+                actions: <PageAction>[
+                  PageAction(
+                    icon: Icons.edit_outlined,
+                    label: 'تعديل',
+                    onSelected: onEdit,
                   ),
-                  PopupMenuItem<_UnitAction>(
-                    value: _UnitAction.toggleActive,
-                    child: ListTile(
-                      leading: Icon(
-                        isActive
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                      ),
-                      title: Text(isActive ? 'تعطيل' : 'تفعيل'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: isActive
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    label: isActive ? 'تعطيل' : 'تفعيل',
+                    onSelected: onToggleActive,
                   ),
-                  const PopupMenuItem<_UnitAction>(
-                    value: _UnitAction.delete,
-                    child: ListTile(
-                      leading: Icon(Icons.delete_outline),
-                      title: Text('حذف'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: Icons.delete_outline,
+                    label: 'حذف',
+                    isDestructive: true,
+                    onSelected: onDelete,
                   ),
                 ],
               ),
@@ -395,7 +374,6 @@ class _UnitCard extends StatelessWidget {
   }
 }
 
-enum _UnitAction { edit, toggleActive, delete }
 
 // -----------------------------------------------------------------------------
 // Form dialog
@@ -615,9 +593,7 @@ String _errorMessage(Object error) {
 }
 
 void _showError(BuildContext context, UnitException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
+  showAppError(context, _failureMessage(error.type));
 }
 
 String _failureMessage(UnitFailureType type) => switch (type) {

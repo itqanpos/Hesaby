@@ -43,6 +43,9 @@ Sale _sale({
   );
 }
 
+/// المبلغ في الكارت بقى جزئين: الرقم وبعده الوحدة — الرقم نفسه من غير وحدة.
+String _kpiText(double value) => '${AppFormatters.moneyPlain(value)} ج.م';
+
 Widget _wrap(Widget child) => ProviderScope(
       child: MaterialApp(home: Scaffold(body: child)),
     );
@@ -57,15 +60,14 @@ void main() {
       _wrap(
         SalesKpiRow(
           serverUncollected: const AsyncData<SalesUncollectedTotals?>(serverTotal),
-          periodLabel: '01/12/2026 - 12/12/2026',
         ),
       ),
     );
 
-    expect(find.text(AppFormatters.money(265.0)), findsOneWidget);
+    expect(find.text(_kpiText(265.0), findRichText: true), findsOneWidget);
     expect(find.textContaining('12 فاتورة'), findsOneWidget);
     // The loaded rows add up to 2,400 — that number must not appear.
-    expect(find.text(AppFormatters.money(2400.0)), findsNothing);
+    expect(find.text(_kpiText(2400.0), findRichText: true), findsNothing);
   });
 
   testWidgets('loading more rows does not change the total',
@@ -88,9 +90,10 @@ void main() {
         ),
       );
       await tester.pump();
-      final Finder card = find.text(AppFormatters.money(265.0));
+      final Finder card = find.text(_kpiText(265.0), findRichText: true);
       expect(card, findsOneWidget);
-      return tester.widget<Text>(card).data!;
+      // المبلغ بقى RichText (رقم + وحدة بحجمين)، فبنقرا النص المفكوك.
+      return tester.widget<RichText>(card).text.toPlainText();
     }
 
     final String afterOnePage = await renderValue(onePage);
@@ -119,10 +122,14 @@ void main() {
       ),
     );
 
-    expect(find.text('—'), findsNWidgets(4));
-    expect(find.textContaining('تعذّر تحميل الإجمالي'), findsOneWidget);
+    // تلات كروت: مبيعات · مدفوع · متبقي — كلهم فجوة صريحة.
+    expect(find.text('—', findRichText: true), findsNWidgets(3));
+    // «مبيعات» و«متبقي» فجوة تحميل، و«مدفوع» فجوة حقل مش موجود — كلهم نص
+    // قصير من غير «…» عشان مفيش قص في وصف الكارت.
+    expect(find.text('تعذّر التحميل'), findsNWidgets(2));
+    expect(find.text('غير متاح'), findsOneWidget);
 
-    await tester.tap(find.textContaining('تعذّر تحميل الإجمالي').first);
+    await tester.tap(find.text('تعذّر التحميل').last);
     await tester.pump();
     expect(retries, 1);
   });
@@ -144,9 +151,11 @@ void main() {
       ),
     );
 
-    expect(find.text(AppFormatters.money(265.0)), findsOneWidget);
-    expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
-    expect(find.text(AppFormatters.money(4219.25)), findsNothing);
+    // «مبيعات» = month.sales_total من السيرفر. إجمالي اليوم مش معروض في
+    // الكروت التلاتة، والرقم المحسوب من الصفوف المحمّلة ممنوع يظهر.
+    expect(find.text(_kpiText(1035.0), findRichText: true), findsOneWidget);
+    expect(find.text(_kpiText(265.0), findRichText: true), findsNothing);
+    expect(find.text(_kpiText(4219.25), findRichText: true), findsNothing);
   });
 
   testWidgets('with no server answer the cards say so instead of guessing',
@@ -158,12 +167,12 @@ void main() {
       ),
     );
 
-    // اليوم + هذا الشهر + غير محصل + ملغاة = four gaps, no invented number.
-    expect(find.text('—'), findsNWidgets(4));
-    expect(find.text(AppFormatters.money(4219.25)), findsNothing);
+    // مبيعات + مدفوع + متبقي = تلات فجوات، ومفيش رقم مخترع.
+    expect(find.text('—', findRichText: true), findsNWidgets(3));
+    expect(find.text(_kpiText(4219.25), findRichText: true), findsNothing);
   });
 
-  testWidgets('the cancelled card reads month.cancelled from the server',
+  testWidgets('«مدفوع» بيقرا month.paid_total من السيرفر',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _wrap(
@@ -174,17 +183,20 @@ void main() {
               todayCount: 7,
               monthTotal: 1035.0,
               monthCount: 26,
-              cancelledThisMonthCount: 9,
+              monthPaid: 400.0,
             ),
           ),
+          serverUncollected:
+              const AsyncData<SalesUncollectedTotals?>(serverTotal),
         ),
       ),
     );
 
-    expect(find.text(AppFormatters.integer(9)), findsOneWidget);
+    expect(find.text(_kpiText(400.0), findRichText: true), findsOneWidget);
+    expect(find.text(_kpiText(1035.0), findRichText: true), findsOneWidget);
   });
 
-  testWidgets('a cancelled count missing from the RPC is a gap, not a guess',
+  testWidgets('«مدفوع» بيفضل فجوة لو الحقل مش موجود في الـRPC',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _wrap(
@@ -197,13 +209,17 @@ void main() {
               monthCount: 26,
             ),
           ),
+          serverUncollected:
+              const AsyncData<SalesUncollectedTotals?>(serverTotal),
         ),
       ),
     );
 
-    // اليوم/هذا الشهر have values; «غير محصل» and «ملغاة» show gaps.
-    expect(find.text(AppFormatters.money(1035.0)), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(2));
+    // مبيعات 1035 و«متبقي» 265 معروضين، و«مدفوع» فجوة واحدة — مفيش طرح.
+    expect(find.text(_kpiText(1035.0), findRichText: true), findsOneWidget);
+    expect(find.text(_kpiText(265.0), findRichText: true), findsOneWidget);
+    expect(find.text('—', findRichText: true), findsOneWidget);
+    expect(find.text(_kpiText(1035.0 - 265.0), findRichText: true), findsNothing);
   });
 
   testWidgets('the card says what credit notes it deducted',
@@ -224,7 +240,7 @@ void main() {
     );
 
     // 354,708.50 − 105.00 = 354,603.50، والسطر بيقول الـ105 جاية منين.
-    expect(find.text(AppFormatters.money(354603.50)), findsOneWidget);
+    expect(find.text(_kpiText(354603.50), findRichText: true), findsOneWidget);
     expect(find.textContaining('منها إشعارات دائنة'), findsOneWidget);
     expect(
       find.textContaining(AppFormatters.money(105.0)),

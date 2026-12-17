@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/employee.dart';
+import '../../../../shared/widgets/row_actions.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 // ============================================================================
 // Employee card
@@ -138,60 +140,31 @@ class EmployeeListCard extends StatelessWidget {
                 ],
               ),
             ),
-            PopupMenuButton<EmployeeAction>(
-              tooltip: 'خيارات',
-              onSelected: (EmployeeAction a) {
-                switch (a) {
-                  case EmployeeAction.edit:
-                    onEdit();
-                  case EmployeeAction.createLogin:
-                    onCreateLogin();
-                  case EmployeeAction.toggle:
-                    onToggleActive();
-                  case EmployeeAction.delete:
-                    onDelete();
-                }
-              },
-              itemBuilder: (BuildContext _) =>
-                  <PopupMenuEntry<EmployeeAction>>[
-                const PopupMenuItem<EmployeeAction>(
-                  value: EmployeeAction.edit,
-                  child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('تعديل'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+            RowActionsButton(
+              actions: <PageAction>[
+                PageAction(
+                  icon: Icons.edit_outlined,
+                  label: 'تعديل',
+                  onSelected: onEdit,
                 ),
                 if (!employee.hasAccount)
-                  const PopupMenuItem<EmployeeAction>(
-                    value: EmployeeAction.createLogin,
-                    child: ListTile(
-                      leading: Icon(Icons.vpn_key_outlined),
-                      title: Text('إنشاء حساب دخول'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: Icons.vpn_key_outlined,
+                    label: 'إنشاء حساب دخول',
+                    onSelected: onCreateLogin,
                   ),
-                PopupMenuItem<EmployeeAction>(
-                  value: EmployeeAction.toggle,
-                  child: ListTile(
-                    leading: Icon(
-                      employee.isActive
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                    ),
-                    title: Text(
-                      employee.isActive ? 'تعطيل' : 'تفعيل',
-                    ),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+                PageAction(
+                  icon: employee.isActive
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  label: employee.isActive ? 'تعطيل' : 'تفعيل',
+                  onSelected: onToggleActive,
                 ),
-                const PopupMenuItem<EmployeeAction>(
-                  value: EmployeeAction.delete,
-                  child: ListTile(
-                    leading: Icon(Icons.delete_outline),
-                    title: Text('حذف'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+                PageAction(
+                  icon: Icons.delete_outline,
+                  label: 'حذف',
+                  isDestructive: true,
+                  onSelected: onDelete,
                 ),
               ],
             ),

@@ -18,6 +18,7 @@ import '../../domain/entities/printer_device.dart';
 import '../providers/printer_providers.dart';
 import '../widgets/printer_scan_sheet.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Printer settings page.
 class PrinterSettingsPage extends ConsumerStatefulWidget {
@@ -84,7 +85,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     });
 
     if (!ok && mounted) {
-      _snack('تعذّر الاتصال بالطابعة. تأكد من توصيلها وتشغيلها.');
+      showAppError(context, 'تعذّر الاتصال بالطابعة. تأكد من توصيلها وتشغيلها.');
     }
   }
 
@@ -107,7 +108,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     } on Object catch (error, stackTrace) {
       AppLogger.error('Failed to save printer', error, stackTrace);
       if (!mounted) return;
-      _snack('تعذّر حفظ الطابعة. حاول مرة أخرى.');
+      showAppError(context, 'تعذّر حفظ الطابعة. حاول مرة أخرى.');
     }
   }
 
@@ -120,7 +121,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     } on Object catch (error, stackTrace) {
       AppLogger.error('Failed to forget printer', error, stackTrace);
       if (!mounted) return;
-      _snack('تعذّر نسيان الطابعة.');
+      showAppError(context, 'تعذّر نسيان الطابعة.');
     }
   }
 
@@ -134,11 +135,11 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
       _snack('تم إرسال الأمر للطابعة.');
     } on PrinterException catch (error) {
       if (!mounted) return;
-      _snack(_messageFor(error.type));
+      showAppError(context, _messageFor(error.type));
     } on Object catch (error, stackTrace) {
       AppLogger.error('Test print failed', error, stackTrace);
       if (!mounted) return;
-      _snack('تعذّرت الطباعة. تحقق من الطابعة.');
+      showAppError(context, 'تعذّرت الطباعة. تحقق من الطابعة.');
     } finally {
       if (mounted) setState(() => _isTesting = false);
     }
@@ -154,10 +155,10 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
           );
     } on CompanySettingsException catch (e) {
       if (!mounted) return;
-      _snack(_settingsMessage(e.type));
+      showAppError(context, _settingsMessage(e.type));
     } on Object {
       if (!mounted) return;
-      _snack('تعذّر حفظ الإعداد. حاول مرة أخرى.');
+      showAppError(context, 'تعذّر حفظ الإعداد. حاول مرة أخرى.');
     } finally {
       if (mounted) setState(() => _isSavingToggle = false);
     }
@@ -179,7 +180,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
           );
     } on CompanySettingsException catch (e) {
       if (!mounted) return;
-      _snack(_settingsMessage(e.type));
+      showAppError(context, _settingsMessage(e.type));
     } on Object {
       if (!mounted) return;
       _snack('تعذّر حفظ الإعداد. حاول مرة أخرى.');

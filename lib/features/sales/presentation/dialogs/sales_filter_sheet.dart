@@ -25,6 +25,7 @@ class SalesFilter extends Equatable {
     this.customRange,
     this.status,
     this.payment,
+    this.hideDrafts = false,
   });
 
   final SalesDateFilter dateFilter;
@@ -32,12 +33,16 @@ class SalesFilter extends Equatable {
   final String? status;
   final String? payment;
 
+  /// إخفاء المسودات — كان chip لوحده تحت البحث، بقى خيار جوه شيت الفلاتر.
+  final bool hideDrafts;
+
   /// Number of non-default filters currently active.
   int get activeCount {
     int c = 0;
     if (dateFilter != SalesDateFilter.all) c++;
     if (status != null) c++;
     if (payment != null) c++;
+    if (hideDrafts) c++;
     return c;
   }
 
@@ -95,6 +100,7 @@ class SalesFilter extends Equatable {
     bool clearStatus = false,
     String? payment,
     bool clearPayment = false,
+    bool? hideDrafts,
   }) {
     return SalesFilter(
       dateFilter: dateFilter ?? this.dateFilter,
@@ -102,11 +108,13 @@ class SalesFilter extends Equatable {
           clearCustomRange ? null : (customRange ?? this.customRange),
       status: clearStatus ? null : (status ?? this.status),
       payment: clearPayment ? null : (payment ?? this.payment),
+      hideDrafts: hideDrafts ?? this.hideDrafts,
     );
   }
 
   @override
-  List<Object?> get props => [dateFilter, customRange, status, payment];
+  List<Object?> get props =>
+      [dateFilter, customRange, status, payment, hideDrafts];
 }
 
 /// Opens the sales filter bottom sheet.
@@ -309,7 +317,14 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('إخفاء المسودات'),
+                value: _draft.hideDrafts,
+                onChanged: (bool value) =>
+                    setState(() => _draft = _draft.copyWith(hideDrafts: value)),
+              ),
 
               // ---- Actions ----
               Row(

@@ -11,6 +11,7 @@ import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 class TopCustomersPage extends ConsumerStatefulWidget {
   const TopCustomersPage({super.key});
@@ -110,7 +111,7 @@ class _TopCustomersPageState extends ConsumerState<TopCustomersPage> {
         data: (List<TopCustomer> customers) => _buildDocument(period, customers),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final List<TopCustomer>? list = customersAsync.valueOrNull;
           if (list == null) return null;
@@ -162,7 +163,6 @@ class _Body extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
-        _PeriodHeader(period: period),
         const SizedBox(height: 12),
         _SummaryStrip(
           count: customers.length,
@@ -170,45 +170,26 @@ class _Body extends StatelessWidget {
           totalDue: totalDue,
         ),
         const SizedBox(height: 16),
-        for (int i = 0; i < customers.length; i++) ...<Widget>[
-          _CustomerRow(
-            rank: i + 1,
-            customer: customers[i],
-          ),
-          if (i < customers.length - 1) const SizedBox(height: 8),
-        ],
+        ReportTableView(
+          headers: const <String>['#', 'العميل', 'الفواتير', 'إجمالي الشراء', 'المستحق'],
+          flex: const <double>[0.4, 2.2, 0.9, 1.5, 1.4],
+          priorities: const <int>[1, 4, 2, 9, 9],
+          rows: <List<String>>[
+            for (int i = 0; i < customers.length; i++)
+              <String>[
+                '${i + 1}',
+                customers[i].customerName,
+                AppFormatters.integer(customers[i].invoiceCount),
+                AppFormatters.money(customers[i].totalSpent),
+                AppFormatters.money(customers[i].totalDue),
+              ],
+          ],
+        ),
       ],
     );
   }
 }
 
-class _PeriodHeader extends StatelessWidget {
-  const _PeriodHeader({required this.period});
-  final ReportPeriod period;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: <Widget>[
-          Icon(Icons.event_outlined, size: 18, color: scheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              period.label,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _SummaryStrip extends StatelessWidget {
   const _SummaryStrip({
@@ -305,129 +286,6 @@ class _SummaryStrip extends StatelessWidget {
   }
 }
 
-class _CustomerRow extends StatelessWidget {
-  const _CustomerRow({
-    required this.rank,
-    required this.customer,
-  });
-
-  final int rank;
-  final TopCustomer customer;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final Color rankColor = _rankColor(rank, scheme);
-    final bool hasDue = customer.totalDue > 0;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: rankColor.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '$rank',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: rankColor,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        customer.customerName,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${customer.invoiceCount} فاتورة',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  AppFormatters.money(customer.totalSpent),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-            if (hasDue) ...<Widget>[
-              const SizedBox(height: 8),
-              const Divider(height: 1),
-              const SizedBox(height: 8),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      'المدفوع: ${AppFormatters.money(customer.totalPaid)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Text(
-                    'المستحق: ${AppFormatters.money(customer.totalDue)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.error,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  static Color _rankColor(int rank, ColorScheme scheme) {
-    switch (rank) {
-      case 1:
-        return const Color(0xFFFFB300);
-      case 2:
-        return const Color(0xFF9E9E9E);
-      case 3:
-        return const Color(0xFF8D6E63);
-      default:
-        return scheme.primary;
-    }
-  }
-}
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();

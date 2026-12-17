@@ -20,7 +20,12 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../data/services/pdf_report_builder.dart';
 import '../../domain/entities/report_document.dart';
 import '../../../../core/printing/pdf_handoff.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../pos/data/services/esc_pos_receipt_builder.dart';
+import '../../../pos/data/services/thermal_pdf_printer.dart';
+import '../../../pos/presentation/providers/printer_providers.dart';
 import '../../../../core/utils/file_names.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// A button that opens a print / share dialog for a [ReportDocument].
 ///
@@ -28,6 +33,130 @@ import '../../../../core/utils/file_names.dart';
 /// * Removed `Printing.layoutPdf` in favour of `Printing.sharePdf`.
 /// * Added paper size selection (A4 / Thermal 80mm) inside the dialog.
 /// * Passed the selected size to `PdfReportBuilder`.
+/// إجراءات الطباعة في هيدر صفحة تقرير.
+///
+/// الاتنين بيتعرضوا جوه قائمة ⋮ مش كأزرار ظاهرة:
+/// * «طباعة على الإيصال» — بتبعت ملخص التقرير على طابعة الإيصال المحفوظة
+///   مباشرة (نفس طابعة نقطة البيع، راستر ESC/POS)، من غير أي شيت في النص.
+/// * «طباعة / مشاركة» — نفس المسار القديم: PDF بالمقاس اللي المستخدم يختاره
+///   (A4 أو حراري) مع شيت المشاركة.
+List<PageAction> reportPrintActions({
+  required BuildContext context,
+  required WidgetRef ref,
+  required ReportDocument? Function() documentBuilder,
+}) =>
+    <PageAction>[
+      PageAction(
+        icon: Icons.receipt_long_outlined,
+        label: 'طباعة على الإيصال',
+        onSelected: () => printReportToReceipt(context, ref, documentBuilder()),
+      ),
+      PageAction(
+        icon: Icons.ios_share,
+        label: 'طباعة / مشاركة',
+        onSelected: () => printReportDocument(context, ref, documentBuilder()),
+      ),
+    ];
+
+/// ملخص التقرير اللي بيتطبع على الإيصال.
+///
+/// الإيصال عرضه 80 مم: جدول تقرير كامل مستحيل يتقرأ عليه. فالملخص بياخد
+/// الأرقام بس — عناوين الأقسام و«الـKPIs» والبنود النصية (إجماليات، نسب،
+/// أرصدة) — وبيسيب الجداول التفصيلية على طباعة A4.
+@visibleForTesting
+ReportDocument receiptSummaryOf(ReportDocument doc) {
+  final List<ReportSection> sections = <ReportSection>[
+    for (final ReportSection section in doc.sections)
+      if ((section.kpis?.isNotEmpty ?? false) ||
+          (section.lines?.isNotEmpty ?? false))
+        ReportSection(
+          title: section.title,
+          kpis: section.kpis,
+          lines: section.lines,
+        ),
+  ];
+  return doc.copyWith(sections: sections);
+}
+
+/// يطبع ملخص التقرير على طابعة الإيصال المحفوظة — نفس مسار الفواتير والكشوف:
+/// PDF بمقاس الورق الحراري ← راستر ← ESC/POS على `savedPrinterProvider`.
+///
+/// مفيش شيت مشاركة ومفيش اختيار مقاس: الضغطة بتروح للطابعة على طول. لو مفيش
+/// طابعة محفوظة أو الاتصال فشل، بنقول السبب ونسيب «طباعة / مشاركة» كاختيار.
+Future<void> printReportToReceipt(
+  BuildContext context,
+  WidgetRef ref,
+  ReportDocument? raw,
+) async {
+  if (raw == null) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('لا توجد بيانات كافية للطباعة.')),
+      );
+    return;
+  }
+
+  final CompanyContextState ctx = ref.read(companyContextProvider);
+  final ReportDocument doc = receiptSummaryOf(raw).copyWith(
+    companyName: ctx.currentCompany?.name ?? raw.companyName,
+    branchName: raw.headerStyle == ReportHeaderStyle.full
+        ? (ctx.currentBranch?.name ?? raw.branchName)
+        : raw.branchName,
+  );
+
+  final CompanySettings? settings =
+      ref.read(companySettingsProvider).valueOrNull;
+  final PrintStyleSettings style = settings == null
+      ? const PrintStyleSettings.defaults()
+      : PrintStyleSettings(
+          fontScale: settings.printFontScale,
+          fontWeight: settings.printFontWeight,
+        );
+
+  final ReceiptPaperSize size = ref.read(posPaperSizeProvider).valueOrNull ??
+      PosPreferences.defaultPaperSize;
+  final int widthDots = size == ReceiptPaperSize.mm58
+      ? EscPosReceiptBuilder.widthMm58
+      : EscPosReceiptBuilder.widthMm80;
+
+  try {
+    final Uint8List bytes = await PdfReportBuilder.build(
+      document: doc,
+      style: style,
+      logoBytes: await _loadLogoBytes(ref),
+      size: ReceiptPaperSize.mm80,
+    );
+
+    final bool printed = await ThermalPdfPrinter(
+      savedPrinter: () => ref.read(savedPrinterProvider.future),
+      printerService: ref.read(printerServiceProvider),
+    ).printPdf(pdfBytes: bytes, paperWidthDots: widthDots);
+
+    if (!context.mounted) return;
+    // النجاح SnackBar زي ما هو؛ الفشل بانر فوق.
+    if (printed) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('تم إرسال ملخص التقرير للطابعة.')),
+        );
+    } else {
+      showAppError(
+        context,
+        'مفيش طابعة محفوظة أو الاتصال فشل — استخدم «طباعة / مشاركة».',
+      );
+    }
+  } on Object catch (error, stackTrace) {
+    AppLogger.error('Report receipt print failed', error, stackTrace);
+    if (!context.mounted) return;
+    showAppError(
+      context,
+      'تعذّرت الطباعة على الإيصال — استخدم «طباعة / مشاركة».',
+    );
+  }
+}
+
 class ReportPrintAction extends ConsumerWidget {
   const ReportPrintAction({super.key, required this.documentBuilder});
 

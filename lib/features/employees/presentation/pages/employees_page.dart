@@ -34,6 +34,7 @@ import '../widgets/sales_rep_card.dart';
 import '../widgets/sales_rep_form_sheet.dart';
 import '../../../targets/presentation/widgets/rep_target_sheet.dart';
 import 'attendance_page.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 class EmployeesPage extends ConsumerStatefulWidget {
   const EmployeesPage({super.key});
@@ -214,9 +215,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
         await ref.read(repCandidatesProvider.future);
       } on Object {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّر تحميل قائمة المرشحين')),
-        );
+        showAppError(context, 'تعذّر تحميل قائمة المرشحين');
         return;
       }
     }
@@ -290,22 +289,23 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
           ],
         ),
       ),
-      floatingActionButton: showFab
-          ? FloatingActionButton.extended(
-              onPressed: () {
-                if (tabIndex == 0) {
-                  _openForm();
-                } else {
-                  _openRepForm();
-                }
-              },
-              icon: Icon(tabIndex == 0
-                  ? Icons.person_add_alt
-                  : Icons.storefront_outlined),
-              label: Text(tabIndex == 0 ? 'موظف جديد' : 'مندوب جديد'),
-            )
-          : null,
       pageActions: <PageAction>[
+        // «موظف جديد» نزل من الـFAB جوه ⋮ — مكان واحد لكل إجراءات الصفحة،
+        // زي المنتجات والموردين والعملاء والمشتريات.
+        if (showFab)
+          PageAction(
+            icon: tabIndex == 0
+                ? Icons.person_add_alt
+                : Icons.storefront_outlined,
+            label: tabIndex == 0 ? 'موظف جديد' : 'مندوب جديد',
+            onSelected: () {
+              if (tabIndex == 0) {
+                _openForm();
+              } else {
+                _openRepForm();
+              }
+            },
+          ),
         PageAction(
           icon: Icons.admin_panel_settings_outlined,
           label: 'الصلاحيات والأدوار',

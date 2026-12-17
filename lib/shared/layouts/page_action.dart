@@ -42,7 +42,6 @@ class PageAction {
   /// بديل لنص الـtooltip لو الشاشة عايزة توضيح أطول.
   final String? tooltip;
 
-  String get _tooltip => tooltip ?? label;
 }
 
 /// زرار «إجراءات» الموحّد.
@@ -54,9 +53,17 @@ class PageAction {
 /// **الألوان والمقاسات placeholders** لحد ما يوصل ملف المواصفات: الأيقونة
 /// 20، نص العنصر 14، والحشو 8/12. مفيش أي hex جديد هنا — كله من الثيم.
 class PageActionsMenu extends StatelessWidget {
-  const PageActionsMenu({super.key, required this.actions});
+  const PageActionsMenu({
+    super.key,
+    required this.actions,
+    this.onDark = true,
+  });
 
   final List<PageAction> actions;
+
+  /// الهيدر اللي القايمة قاعده عليه كحلي (`true`، الشكل المعتمد) ولا فاتح
+  /// (`false`، نسخة المقارنة)؟ بيغيّر لون الزرار والأيقونة بس.
+  final bool onDark;
 
   // ---- من ملف المواصفات v2 (قسم ٤ «الهيدر») ----
   static const double buttonHeight = AppColors.sizeActionButton; // 40
@@ -86,13 +93,13 @@ class PageActionsMenu extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         for (final PageAction primary in primaryActions) ...<Widget>[
-          _PrimaryActionButton(action: primary),
+          _PrimaryActionButton(action: primary, onDark: onDark),
           const SizedBox(width: 6),
         ],
         if (menuActions.isNotEmpty)
-          menuActions.length == 1
-              ? _HeaderIconButton(action: menuActions.first)
-              : _ActionsMenuButton(actions: menuActions),
+          // إجراء واحد برضه جوه القائمة: مفيش زرار إجراء ظاهر في الهيدر
+          // غير زر ⋮.
+          _ActionsMenuButton(actions: menuActions, onDark: onDark),
       ],
     );
   }
@@ -100,27 +107,33 @@ class PageActionsMenu extends StatelessWidget {
 
 /// الإجراء الأساسي: زرار نصّي فاتح على الهيدر الكحلي.
 class _PrimaryActionButton extends StatelessWidget {
-  const _PrimaryActionButton({required this.action});
+  const _PrimaryActionButton({required this.action, this.onDark = true});
 
   final PageAction action;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color foreground = onDark ? Colors.white : scheme.onSurface;
+
     return SizedBox(
       height: PageActionsMenu.buttonHeight,
       child: TextButton.icon(
         onPressed: action.isEnabled ? action.onSelected : null,
-        icon: Icon(action.icon, size: PageActionsMenu.iconSize, color: Colors.white),
+        icon: Icon(action.icon, size: PageActionsMenu.iconSize, color: foreground),
         label: Text(
           action.label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: PageActionsMenu.buttonTextSize,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: foreground,
           ),
         ),
         style: TextButton.styleFrom(
-          backgroundColor: Colors.white.withValues(alpha: 0.13),
+          backgroundColor: onDark
+              ? Colors.white.withValues(alpha: 0.13)
+              : scheme.primary.withValues(alpha: 0.08),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           shape: RoundedRectangleBorder(
             borderRadius:
@@ -133,68 +146,17 @@ class _PrimaryActionButton extends StatelessWidget {
 }
 
 /// زرار أيقونة واحد لما الصفحة عندها إجراء واحد بس غير أساسي.
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({required this.action});
 
-  final PageAction action;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: PageActionsMenu.buttonHeight,
-      width: PageActionsMenu.buttonHeight,
-      child: IconButton(
-        icon: Icon(action.icon, size: PageActionsMenu.iconSize),
-        tooltip: action._tooltip,
-        color: Colors.white,
-        style: IconButton.styleFrom(
-          backgroundColor: Colors.white.withValues(alpha: 0.13),
-          shape: RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(PageActionsMenu.buttonRadius),
-          ),
-        ),
-        onPressed: action.isEnabled ? action.onSelected : null,
-      ),
-    );
-  }
-}
-
-/// زرار «إجراءات» — ⋮ + نص، بيفتح كارت المنيو العايم.
-class _ActionsMenuButton extends StatelessWidget {
-  const _ActionsMenuButton({required this.actions});
-
-  final List<PageAction> actions;
-
-  /// زرار أيقونة بس (⋮) من غير كلمة «إجراءات» — قرار محمد.
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'إجراءات',
-      child: SizedBox(
-        width: PageActionsMenu.buttonHeight,
-        height: PageActionsMenu.buttonHeight,
-        child: Material(
-          color: Colors.white.withValues(alpha: 0.13),
-          borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
-          child: InkWell(
-            onTap: () => _showMenu(context),
-            borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
-            child: const Center(
-              child: Icon(
-                Icons.more_horiz,
-                size: PageActionsMenu.menuIconSize,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _showMenu(BuildContext context) async {
-    final RenderBox box = context.findRenderObject()! as RenderBox;
+/// يفتح قائمة الإجراءات (نفس المنيو المستخدمة في الهيدر) مربوطة بأي زرار.
+///
+/// مستخرجة عشان أي شاشة تحتاج نفس المنيو بنفس المقاسات والستايل (زي شاشة
+/// «خيارات» نقطة البيع) تستخدمها بدل ما تعمل نسخة تانية.
+Future<int?> showPageActionsMenu({
+  required BuildContext context,
+  required List<PageAction> actions,
+  required BuildContext anchorContext,
+}) async {
+    final RenderBox box = anchorContext.findRenderObject()! as RenderBox;
     final Offset topLeft = box.localToGlobal(Offset.zero);
     final int? index = await showMenu<int>(
       context: context,
@@ -241,14 +203,19 @@ class _ActionsMenuButton extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  actions[i].label,
-                  style: TextStyle(
-                    fontSize: PageActionsMenu.menuTextSize,
-                    fontWeight: FontWeight.w700,
-                    color: actions[i].isDestructive
-                        ? AppColors.dangerStrong
-                        : AppColors.ink,
+                // Flexible + ellipsis: بند طويل ما يفيضش على عرض القائمة.
+                Flexible(
+                  child: Text(
+                    actions[i].label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: PageActionsMenu.menuTextSize,
+                      fontWeight: FontWeight.w700,
+                      color: actions[i].isDestructive
+                          ? AppColors.dangerStrong
+                          : AppColors.ink,
+                    ),
                   ),
                 ),
               ],
@@ -261,5 +228,50 @@ class _ActionsMenuButton extends StatelessWidget {
     if (index != null && actions[index].isEnabled) {
       actions[index].onSelected();
     }
+    return index;
   }
+
+class _ActionsMenuButton extends StatelessWidget {
+  const _ActionsMenuButton({required this.actions, this.onDark = true});
+
+  final List<PageAction> actions;
+  final bool onDark;
+
+  /// زرار أيقونة بس (⋮) من غير كلمة «إجراءات» — قرار محمد.
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color foreground = onDark ? Colors.white : scheme.onSurface;
+
+    return Tooltip(
+      message: 'إجراءات',
+      child: SizedBox(
+        width: PageActionsMenu.buttonHeight,
+        height: PageActionsMenu.buttonHeight,
+        child: Material(
+          color: onDark
+              ? Colors.white.withValues(alpha: 0.13)
+              : scheme.primary.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
+          child: InkWell(
+            onTap: () => showPageActionsMenu(
+              context: context,
+              actions: actions,
+              anchorContext: context,
+            ),
+            borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
+            child: Center(
+              child: Icon(
+                Icons.more_horiz,
+                size: PageActionsMenu.menuIconSize,
+                color: foreground,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+
 }

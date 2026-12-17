@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/money/number_input_formatter.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/widgets/app_input_theme.dart';
 import '../../../../shared/widgets/customer_balance_chip.dart';
 import 'pos_payment_entry.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -22,6 +24,7 @@ class PosPaymentEntryCard extends StatelessWidget {
     required this.onMethodChanged,
     required this.onAmountChanged,
     required this.onRemove,
+    this.amountHelper,
   });
 
   final PosPaymentEntry entry;
@@ -32,6 +35,9 @@ class PosPaymentEntryCard extends StatelessWidget {
   final ValueChanged<String> onMethodChanged;
   final ValueChanged<String> onAmountChanged;
   final VoidCallback onRemove;
+
+  /// نص مساعد تحت خانة المبلغ — بيقول للكاشير ليه «إتمام البيع» قافل.
+  final String? amountHelper;
 
   @override
   Widget build(BuildContext context) {
@@ -46,56 +52,64 @@ class PosPaymentEntryCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
         child: Row(
+          // فوق مش في النص: لما النص المساعد يظهر تحت خانة المبلغ، قائمة
+          // طريقة الدفع تفضل مبطوطة مع الخانة نفسها.
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            PopupMenuButton<String>(
-              enabled: enabled,
-              tooltip: L10n.current.paymentMethod,
-              onSelected: onMethodChanged,
-              itemBuilder: (BuildContext _) => <PopupMenuEntry<String>>[
-                for (final String m in PosPaymentMethod.all)
-                  PopupMenuItem<String>(
-                    value: m,
-                    child: Row(
-                      children: <Widget>[
-                        Icon(PosPaymentMethod.icon(m), size: 18),
-                        const SizedBox(width: 8),
-                        Text(PosPaymentMethod.label(m)),
-                      ],
-                    ),
-                  ),
-              ],
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      PosPaymentMethod.icon(entry.method),
-                      size: 18,
-                      color: scheme.onPrimaryContainer,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      PosPaymentMethod.label(entry.method),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: scheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
+            // طريقة الدفع: نفس ارتفاع ونصف قطر أي خانة إدخال، وفرقها إن
+            // خلفيتها primaryContainer عشان تبان قائمة اختيار مش حقل كتابة.
+            SizedBox(
+              height: AppInputs.height,
+              child: PopupMenuButton<String>(
+                enabled: enabled,
+                tooltip: L10n.current.paymentMethod,
+                onSelected: onMethodChanged,
+                itemBuilder: (BuildContext _) => <PopupMenuEntry<String>>[
+                  for (final String m in PosPaymentMethod.all)
+                    PopupMenuItem<String>(
+                      value: m,
+                      child: Row(
+                        children: <Widget>[
+                          Icon(PosPaymentMethod.icon(m), size: 18),
+                          const SizedBox(width: 8),
+                          Text(PosPaymentMethod.label(m)),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 2),
-                    Icon(
-                      Icons.arrow_drop_down,
-                      size: 16,
-                      color: scheme.onPrimaryContainer,
+                ],
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppInputs.radius),
+                    border: Border.all(
+                      color: scheme.primary.withValues(alpha: 0.35),
                     ),
-                  ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        PosPaymentMethod.icon(entry.method),
+                        size: 18,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        PosPaymentMethod.label(entry.method),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.arrow_drop_down,
+                        size: 16,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -115,28 +129,28 @@ class PosPaymentEntryCard extends StatelessWidget {
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
-                decoration: InputDecoration(
-                  // مفيش hint برقم: الحقل فاضي فعلًا لحد ما الكاشير يكتب.
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 10,
-                  ),
-                  suffixText: '${AppFormatters.currencySymbol}',
-                  border: OutlineInputBorder(),
+                // الشكل كله من InputDecorationTheme المشترك: نفس الحدود
+                // والخلفية والحشو وارتفاع 46 زي أي خانة في التطبيق.
+                decoration: AppInputs.decoration(
+                  label: L10n.current.paymentAmount,
+                  suffixText: AppFormatters.currencySymbol,
+                  helper: amountHelper,
                 ),
                 onChanged: onAmountChanged,
               ),
             ),
             if (canRemove)
-              IconButton(
-                tooltip: L10n.current.delete,
-                icon: Icon(
-                  Icons.close,
-                  size: 18,
-                  color: scheme.onSurfaceVariant,
+              SizedBox(
+                height: AppInputs.height,
+                child: IconButton(
+                  tooltip: L10n.current.delete,
+                  icon: Icon(
+                    Icons.close,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  onPressed: enabled ? onRemove : null,
                 ),
-                onPressed: enabled ? onRemove : null,
               ),
           ],
         ),
@@ -179,7 +193,6 @@ class PosRemainingIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
 
     final bool fullyPaid = remaining <= 0.01 && overpay <= 0.01;
     final bool overpaid = overpay > 0.01;
@@ -189,11 +202,12 @@ class PosRemainingIndicator extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    // «لسه فاضل مبلغ» معلومة عادية مش خطأ: لون تحذيري هادي بدل أحمر الخطأ.
     final Color color = fullyPaid
-        ? const Color(0xFF2E7D32)
+        ? AppColors.success
         : overpaid
             ? const Color(0xFF0F7B6C)
-            : scheme.error;
+            : AppColors.warning;
 
     final IconData icon = fullyPaid
         ? Icons.check_circle
@@ -373,29 +387,31 @@ class PosCustomerRow extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
     final bool hasCustomer = customerName != null;
 
-    return DecoratedBox(
+    // نفس شكل أي خانة إدخال: ارتفاع 46، نصف قطر 15، نفس الخلفية والحد.
+    return Container(
+      height: AppInputs.height,
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppInputs.radius),
+        border: Border.all(color: scheme.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: <Widget>[
-            Icon(
-              hasCustomer ? Icons.person : Icons.person_outline,
-              color: scheme.primary,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            hasCustomer ? Icons.person : Icons.person_outline,
+            size: 20,
+            color: scheme.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              hasCustomer ? customerName! : L10n.current.cashCustomer,
+              style: theme.textTheme.titleMedium,
+              overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                hasCustomer ? customerName! : L10n.current.cashCustomer,
-                style: theme.textTheme.titleMedium,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

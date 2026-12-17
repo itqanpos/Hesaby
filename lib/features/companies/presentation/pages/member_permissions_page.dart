@@ -13,6 +13,8 @@ import '../../domain/entities/member_permission.dart';
 import '../../domain/repositories/company_members_repository.dart';
 import '../providers/members_providers.dart';
 import '../widgets/permission_group_card.dart';
+import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 /// Permissions editor for a single member.
 ///
@@ -107,19 +109,11 @@ class _MemberPermissionsPageState
     } on MemberException catch (error) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(_errorMessage(error))),
-        );
+      showAppError(context, _errorMessage(error));
     } on Object {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تعذّر الحفظ. حاول مرة أخرى.')),
-        );
+      showAppError(context, 'تعذّر الحفظ. حاول مرة أخرى.');
     }
   }
 
@@ -132,36 +126,27 @@ class _MemberPermissionsPageState
     final AsyncValue<List<CompanyMember>> membersAsync =
         ref.watch(membersProvider);
 
+    final CompanyMember? headerMember =
+        membersAsync.maybeWhen<CompanyMember?>(
+      data: (List<CompanyMember> members) => _findMember(members),
+      orElse: () => null,
+    );
+    final bool canSave = headerMember != null && !headerMember.isOwner;
+
     return AppShell(
-      appBar: AppBar(
-        title: const Text('الصلاحيات'),
-        actions: <Widget>[
-          membersAsync.maybeWhen(
-            data: (List<CompanyMember> members) {
-              final CompanyMember? member = _findMember(members);
-              if (member == null || member.isOwner) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
-                child: TextButton(
-                  onPressed: !_hasChanges || _isSaving
-                      ? null
-                      : () => _save(member),
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('حفظ'),
-                ),
-              );
-            },
-            orElse: () => const SizedBox.shrink(),
+      // «حفظ» إجراء الصفحة الأساسي — بيتحوّل لنفس زرار الهيدر الموحّد على
+      // كل المقاسات بدل TextButton مكتوب جوه الشاشة.
+      pageActions: <PageAction>[
+        if (canSave)
+          PageAction(
+            icon: Icons.save_outlined,
+            label: _isSaving ? 'جارٍ الحفظ' : 'حفظ',
+            isPrimary: true,
+            isEnabled: _hasChanges && !_isSaving,
+            onSelected: () => _save(headerMember),
           ),
-        ],
-      ),
+      ],
+      appBar: AppBar(title: const Text('الصلاحيات')),
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(membersProvider);

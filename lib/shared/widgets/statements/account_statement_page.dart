@@ -31,6 +31,7 @@ import 'widgets/statement_summary_bar.dart';
 import 'widgets/statement_table_header.dart';
 import '../../../core/printing/pdf_handoff.dart';
 import '../../../core/utils/file_names.dart';
+import '../app_feedback.dart';
 
 // ============================================================================
 // Configuration
@@ -223,13 +224,7 @@ class _AccountStatementPageState<T>
         );
     } on Object {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر تصدير ملف CSV. حاول مرة أخرى.'),
-          ),
-        );
+      showAppError(context, 'تعذّر تصدير ملف CSV. حاول مرة أخرى.');
     } finally {
       if (mounted) setState(() => _isExporting = false);
     }

@@ -35,7 +35,6 @@ import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../widgets/sales_kpi_row.dart';
 import 'sales_desktop_view.dart';
-import '../widgets/cancelled_by_row.dart';
 
 /// Sales list page.
 class SalesPage extends ConsumerStatefulWidget {
@@ -58,7 +57,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
   /// المسودات صفوف حقيقية في القاعدة، وكانت بتتشال من القايمة فالحفظ يبان
   /// كأنه فشل. بتظهر بشارة «مسودة»، والمستخدم يقدر يخفيها.
-  bool _hideDrafts = false;
 
   @override
   void dispose() {
@@ -126,18 +124,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
   Future<void> _openPos() async {
     await context.pushNamed(AppRouter.posName);
-  }
-
-  /// The period the «غير محصل» card and the list cover, in words.
-  String _periodLabel() {
-    final DateTime? from = _filter.fromDate;
-    final DateTime? to = _filter.toDate;
-    if (from == null && to == null) {
-      return 'كل الفترات';
-    }
-    final String fromText = from == null ? 'البداية' : AppFormatters.date(from);
-    final String toText = to == null ? 'النهاردة' : AppFormatters.date(to);
-    return '$fromText - $toText';
   }
 
   bool _matches(Sale sale, Map<String, String> customerNames) {
@@ -293,17 +279,20 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     // على الديسكتوب الجدول بيمتد على العرض كله.
     return AppShell(
       constrainContentWidth: !isDesktopLayout,
+      // «بيع جديد» هو إجراء الصفحة الوحيد، فمكانه جوه قائمة ⋮ زي باقي
+      // الشاشات — مش أيقونة «+» ظاهرة في الهيدر.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.add,
+          label: 'بيع جديد',
+          isEnabled: !anyLoading && firstError == null && branchId != null,
+          onSelected: _openPos,
+        ),
+      ],
       appBar: AppBar(
         title: const Text('فواتير البيع'),
         actions: <Widget>[
           const PendingOperationsBadge(),
-          IconButton(
-            tooltip: 'بيع جديد (نقطة البيع)',
-            onPressed: anyLoading || firstError != null || branchId == null
-                ? null
-                : _openPos,
-            icon: const Icon(Icons.add),
-          ),
         ],
       ),
       body: Builder(
@@ -335,7 +324,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           final List<Customer> customers =
               customersAsync.value ?? const <Customer>[];
 
-          final List<Sale> realSales = _hideDrafts
+          final List<Sale> realSales = _filter.hideDrafts
               ? allSales.where((Sale s) => !s.isDraft).toList(growable: false)
               : allSales;
 
@@ -418,7 +407,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 8),
                 child: SalesKpiRow(
-                  periodLabel: _periodLabel(),
                   serverDayMonth: ref.watch(
                     salesDayMonthTotalsProvider(
                       SalesDayMonthArgs(
@@ -480,15 +468,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       ),
                     ),
                   ],
-                ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilterChip(
-                  label: const Text('إخفاء المسودات'),
-                  selected: _hideDrafts,
-                  onSelected: (bool value) =>
-                      setState(() => _hideDrafts = value),
                 ),
               ),
               if (_filter.isNotEmpty)
@@ -788,11 +767,19 @@ class _SaleCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    final (Color badgeBg, Color badgeFg) = _statusColors(
-      scheme,
-      sale.status,
-    );
-    final String statusLabel = _statusLabel(sale.status);
+    // الشيب في السطر التالت: حالة السداد للفاتورة السارية (اللي بتفرق في
+    // قايمة فواتير)، وحالة المستند للملغاة/المسودة.
+    final (String chipLabel, Color chipBg, Color chipFg) = sale.isCancelled
+        ? ('ملغاة', scheme.errorContainer, scheme.onErrorContainer)
+        : sale.isDraft
+            ? ('مسودة', scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
+            : sale.isUnpaid
+                ? ('غير مدفوعة', scheme.errorContainer, scheme.onErrorContainer)
+                : credit > 0
+                    ? ('دائن للعميل', const Color(0xFFE3F4EC), const Color(0xFF1B7F3B))
+                    : sale.isPartiallyPaid
+                        ? ('مدفوع جزئيًا', scheme.tertiaryContainer, scheme.onTertiaryContainer)
+                        : ('مدفوعة', const Color(0xFFE3F4EC), const Color(0xFF1B7F3B));
 
     final String? invoice = sale.invoiceNumber;
     final String headerTitle =
@@ -808,152 +795,45 @@ class _SaleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 10),
+          // كارت الفاتورة على الموبايل: ٣ سطور. (١) العميل · المبلغ · ⋮
+          // (٢) رقم الفاتورة · التاريخ (٣) شيب الحالة تحت الاسم.
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  CircleAvatar(
-                    backgroundColor: badgeBg,
-                    foregroundColor: badgeFg,
-                    child: const Icon(Icons.point_of_sale_outlined),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Text(
-                                headerTitle,
-                                style: theme.textTheme.titleMedium,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: badgeBg,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 2,
-                                ),
-                                child: Text(
-                                  statusLabel,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: badgeFg,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          customerName,
-                          style: theme.textTheme.bodyMedium,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: <Widget>[
-                            Icon(
-                              Icons.person_outline,
-                              size: 14,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                'البائع: $sellerLabel',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (cancellerLabel != null) ...<Widget>[
-                          const SizedBox(height: 2),
-                          CancelledByRow(
-                            label: cancellerLabel!,
-                            compact: true,
-                          ),
-                        ],
-                        const SizedBox(height: 4),
-                        // A Wrap, not a Row: at 360 the payment badge used to
-                        // overflow the card and get clipped to «ير مدفوعة».
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: <Widget>[
-                            Text(
-                              AppFormatters.dateTime(sale.saleDate),
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            Text(
-                              AppFormatters.money(sale.total),
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            // الملغاة مستند منتهي: شارة «مدفوع جزئيًا (x متبقي)»
-                            // أو «غير مدفوعة» جنبها بتقرأ كأن لسه فيه فلوس
-                            // مطلوبة. بتظهر للفواتير السارية بس.
-                            if (sale.isCancelled)
-                              const SizedBox.shrink()
-                            else if (sale.isUnpaid)
-                              _PaymentBadge(
-                                label: 'غير مدفوعة',
-                                background: scheme.errorContainer,
-                                foreground: scheme.onErrorContainer,
-                              )
-                            else if (credit > 0)
-                              _PaymentBadge(
-                                label: 'دائن للعميل '
-                                    '${AppFormatters.money(credit)}',
-                                background: const Color(0xFFE3F4EC),
-                                foreground: const Color(0xFF1B7F3B),
-                              )
-                            else if (sale.isPartiallyPaid)
-                              _PaymentBadge(
-                                label: 'مدفوع جزئيًا '
-                                    '(${AppFormatters.money(sale.amountDue)} '
-                                    'متبقٍ)',
-                                background: scheme.tertiaryContainer,
-                                foreground: scheme.onTertiaryContainer,
-                              ),
-                          ],
-                        ),
-                      ],
+                    child: Text(
+                      customerName,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Divider(height: 1, color: scheme.outlineVariant),
-              const SizedBox(height: 6),
-              Row(
-                children: <Widget>[
-                  if (isPrinting || isSharing)
+                  const SizedBox(width: 8),
+                  Text(
+                    AppFormatters.money(sale.total),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (isPrinting || isSharing) ...<Widget>[
+                    const SizedBox(width: 6),
                     const SizedBox(
-                      width: 14,
-                      height: 14,
+                      width: 12,
+                      height: 12,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
-                  const Spacer(),
-                  // إجراءات الصف كلها في ⋮ واحد بدل زرارين جنب بعض.
+                  ],
+                  const SizedBox(width: 4),
                   RowActionsButton(
+                    size: 26,
+                    iconSize: 15,
                     actions: <PageAction>[
                       PageAction(
                         icon: Icons.print_outlined,
@@ -970,6 +850,36 @@ class _SaleCard extends StatelessWidget {
                     ],
                   ),
                 ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: <Widget>[
+                  Flexible(
+                    child: Text(
+                      headerTitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text(
+                    ' · ${AppFormatters.dateTime(sale.saleDate)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _PaymentBadge(
+                  label: chipLabel,
+                  background: chipBg,
+                  foreground: chipFg,
+                ),
               ),
             ],
           ),
@@ -1013,35 +923,6 @@ class _PaymentBadge extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // Localization
 // -----------------------------------------------------------------------------
-
-String _statusLabel(String status) {
-  switch (status) {
-    case SaleStatus.draft:
-      return 'مسودة';
-    case SaleStatus.confirmed:
-      return 'مؤكدة';
-    case SaleStatus.cancelled:
-      return 'ملغاة';
-    default:
-      return 'غير معروفة';
-  }
-}
-
-(Color background, Color foreground) _statusColors(
-  ColorScheme scheme,
-  String status,
-) {
-  switch (status) {
-    case SaleStatus.draft:
-      return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
-    case SaleStatus.confirmed:
-      return (scheme.primaryContainer, scheme.onPrimaryContainer);
-    case SaleStatus.cancelled:
-      return (scheme.errorContainer, scheme.onErrorContainer);
-    default:
-      return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
-  }
-}
 
 String _errorMessage(Object error) {
   if (error is SaleException) {

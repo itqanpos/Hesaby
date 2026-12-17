@@ -24,6 +24,7 @@ import '../widgets/add_cash_transaction_sheet.dart';
 import '../widgets/close_shift_dialog.dart';
 import '../widgets/open_shift_dialog.dart';
 import 'shifts_page.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 class CashRegisterPage extends ConsumerStatefulWidget {
   const CashRegisterPage({super.key});
@@ -112,18 +113,17 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
           ? null
           : AppBar(
               title: const Text('الخزنة'),
-              actions: <Widget>[
-                IconButton(
-                  tooltip: 'الورديات',
-                  icon: const Icon(Icons.groups_outlined),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ShiftsPage(),
-                    ),
-                  ),
-                ),
-              ],
             ),
+      // «الورديات» بقت بند جوه ⋮ — الهيدر مبقى فيه غير رجوع + إشعارات + ⋮.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.groups_outlined,
+          label: 'الورديات',
+          onSelected: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ShiftsPage()),
+          ),
+        ),
+      ],
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
       applyHorizontalPadding: !desktop,

@@ -1,0 +1,183 @@
+// test/features/sales/sales_kpi_amount_not_clipped_test.dart
+//
+// المبلغ في كروت KPI فلوس على الشاشة، ومينفعش يتقصّ ولا يتقرّب.
+// قبل كده الرقم و«ج.م» كانوا نص واحد بحجم 16 جوّه Expanded + ellipsis، فعلى
+// موبايل 360 بكسل «11,125.00 ج.م» كان بيطلع «11,125.00 ج...».
+//
+// الاختبارات دي بتقفل التلات حالات اللي محمد طلبها (٣ و٥ و٧ أرقام) على أضيق
+// عرض مدعوم، وبتتأكد إن الرقم كامل زي ما هو من غير تقريب ولا اختصار.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:hesabi/app/theme/app_colors.dart';
+import 'package:hesabi/core/utils/formatters.dart';
+import 'package:hesabi/features/sales/presentation/providers/sales_providers.dart';
+import 'package:hesabi/features/sales/presentation/widgets/sales_kpi_row.dart';
+
+/// الرقم وبعده الوحدة، زي ما بيتعرضوا في الكارت.
+String _kpiText(double value) => '${AppFormatters.moneyPlain(value)} ج.م';
+
+Widget _wrap(Widget child) => ProviderScope(
+      child: MaterialApp(home: Scaffold(body: child)),
+    );
+
+SalesDayMonthTotals _totals({
+  required double monthTotal,
+  required double monthPaid,
+  required int monthCount,
+}) =>
+    SalesDayMonthTotals(
+      todayTotal: monthTotal,
+      todayCount: monthCount,
+      monthTotal: monthTotal,
+      monthCount: monthCount,
+      monthPaid: monthPaid,
+    );
+
+/// كل النصوص اللي في الكروت، مفكوكة من الـRichText (المبلغ + الوحدة نص واحد
+/// بجزئين بحجمين).
+List<String> _renderedTexts(WidgetTester tester) => tester
+    .widgetList<RichText>(find.byType(RichText))
+    .map((RichText r) => r.text.toPlainText())
+    .toList(growable: false);
+
+void main() {
+  Future<void> pumpAt360(
+    WidgetTester tester, {
+    required double monthTotal,
+    required double monthPaid,
+    required double uncollected,
+  }) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          serverDayMonth: AsyncData<SalesDayMonthTotals?>(
+            _totals(
+              monthTotal: monthTotal,
+              monthPaid: monthPaid,
+              monthCount: 19,
+            ),
+          ),
+          serverUncollected:
+              AsyncData<SalesUncollectedTotals?>(SalesUncollectedTotals(
+            total: uncollected,
+            count: 19,
+          )),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('٣ أرقام: الرقم كامل على ٣٦٠ بكسل', (WidgetTester tester) async {
+    await pumpAt360(tester, monthTotal: 999, monthPaid: 999, uncollected: 999);
+
+    expect(tester.takeException(), isNull);
+    expect(_renderedTexts(tester), contains(_kpiText(999.0)));
+  });
+
+  testWidgets('٥ أرقام: الرقم كامل على ٣٦٠ بكسل', (WidgetTester tester) async {
+    await pumpAt360(
+      tester,
+      monthTotal: 11125,
+      monthPaid: 10214,
+      uncollected: 99999,
+    );
+
+    expect(tester.takeException(), isNull);
+    final List<String> texts = _renderedTexts(tester);
+    expect(texts, contains(_kpiText(11125.0)));
+    expect(texts, contains(_kpiText(10214.0)));
+    expect(texts, contains(_kpiText(99999.0)));
+    // ولا واحد فيهم اتقصّ بـ«…»
+    expect(
+      texts.where((String t) => t.contains('…') || t.contains('...')),
+      isEmpty,
+    );
+  });
+
+  testWidgets('٧ أرقام (مليون+): الرقم كامل من غير تقريب ولا اختصار',
+      (WidgetTester tester) async {
+    await pumpAt360(
+      tester,
+      monthTotal: 1234567,
+      monthPaid: 1234567,
+      uncollected: 1234567,
+    );
+
+    expect(tester.takeException(), isNull);
+    final List<String> texts = _renderedTexts(tester);
+    expect(texts, contains(_kpiText(1234567.0)));
+    // مش «1.2 مليون» ولا «1,234,567» من غير قروش
+    expect(texts.where((String t) => t.contains('مليون')), isEmpty);
+    expect(texts.where((String t) => t.contains('ألف')), isEmpty);
+  });
+
+  testWidgets('الوصف معلومة واحدة قصيرة — من غير «•» ولا قص',
+      (WidgetTester tester) async {
+    await pumpAt360(
+      tester,
+      monthTotal: 11125,
+      monthPaid: 10214,
+      uncollected: 99999,
+    );
+
+    // «مبيعات» و«متبقي»: عدد الفواتير بس. «مدفوع»: الشهر.
+    expect(find.text('19 فاتورة'), findsNWidgets(2));
+    expect(find.text('الشهر'), findsOneWidget);
+    expect(find.textContaining('•'), findsNothing);
+    expect(find.textContaining('كل الفترات'), findsNothing);
+    expect(
+      _renderedTexts(tester).where((String s) => s.contains('…')),
+      isEmpty,
+      reason: 'مفيش نص في الكروت بيتقصّ',
+    );
+  });
+
+  testWidgets('الوحدة أصغر من الرقم وملزوقة بيه في نفس السطر',
+      (WidgetTester tester) async {
+    await pumpAt360(tester, monthTotal: 999, monthPaid: 999, uncollected: 999);
+
+    final Finder valueFinder = find.byWidgetPredicate(
+      (Widget w) =>
+          w is Text &&
+          w.textSpan != null &&
+          w.textSpan!.toPlainText().startsWith(AppFormatters.moneyPlain(999.0)),
+    );
+    expect(valueFinder, findsWidgets);
+
+    final Text value = tester.widget<Text>(valueFinder.first);
+    final List<InlineSpan> spans = (value.textSpan! as TextSpan).children!;
+    final TextStyle amountStyle = spans.first.style!;
+    final TextStyle unitStyle = spans[1].style!;
+
+    expect(amountStyle.fontSize, AppColors.typeSummaryValue,
+        reason: 'حجم الرقم من توكنز نظام التصميم مش رقم مخترع');
+    expect(unitStyle.fontSize, AppColors.typeSummaryHint);
+    expect(unitStyle.fontSize! < amountStyle.fontSize!, isTrue,
+        reason: '«ج.م» لازم تبقى أصغر من الرقم');
+    expect(spans[1].toPlainText().trim(), 'ج.م');
+  });
+
+  testWidgets('الكارت بيصغّر بدل ما يقصّ (FittedBox scaleDown)',
+      (WidgetTester tester) async {
+    await pumpAt360(
+      tester,
+      monthTotal: 12345678.9,
+      monthPaid: 12345678.9,
+      uncollected: 12345678.9,
+    );
+
+    final Iterable<FittedBox> boxes = tester
+        .widgetList<FittedBox>(find.byType(FittedBox))
+        .where((FittedBox b) => b.fit == BoxFit.scaleDown);
+    expect(boxes.length, 3,
+        reason: 'كل كارت لازم يملك FittedBox scaleDown للمبلغ');
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -14,7 +14,6 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
-import '../../../../shared/widgets/app_text_field.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../suppliers/domain/entities/supplier.dart';
@@ -23,6 +22,10 @@ import '../../domain/entities/purchase.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../providers/purchase_providers.dart';
 import 'purchases_desktop_layout.dart';
+import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/widgets/row_actions.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/simple_filter_sheet.dart';
 
 /// Purchases list page.
 ///
@@ -92,7 +95,6 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           label: 'إضافة فاتورة',
           isEnabled: !(anyLoading || firstError != null || branchId == null),
           onSelected: () => context.pushNamed(AppRouter.purchaseNewName),
-          isPrimary: true,
         ),
       ],
       body: desktop
@@ -153,38 +155,22 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 child: _KpiRow(purchases: allPurchases),
               ),
 
-              // ---- Search ----
-              AppTextField(
+              // ---- بحث + زرار فلتر واحد ----
+              AppSearchField(
                 controller: _searchController,
                 hint: 'ابحث برقم الفاتورة أو اسم المورد',
-                prefixIcon: Icons.search,
-                suffixIcon: _searchQuery.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'مسح',
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      ),
                 onChanged: (String value) {
                   setState(() => _searchQuery = value);
                 },
-              ),
-
-              const SizedBox(height: 10),
-
-              // ---- Status + Sort ----
-              _FilterBar(
-                status: _statusFilter,
-                sort: _sort,
-                onStatusChanged: (String? v) {
-                  setState(() => _statusFilter = v);
+                onClear: () {
+                  _searchController.clear();
+                  setState(() => _searchQuery = '');
                 },
-                onSortChanged: (_SortOption v) {
-                  setState(() => _sort = v);
-                },
+                filter: AppFilterButton(
+                  count: (_statusFilter == null ? 0 : 1) +
+                      (_sort == _SortOption.dateDesc ? 0 : 1),
+                  onPressed: () => _openFilterSheet(context),
+                ),
               ),
 
               const SizedBox(height: 8),
@@ -408,6 +394,60 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       onCancel: (Purchase purchase) => _confirmCancel(context, purchase),
       onReturn: (Purchase purchase) => _openReturn(context, purchase),
     );
+  }
+
+  Future<void> _openFilterSheet(BuildContext context) async {
+    final Map<String, String>? picked = await showFilterSheet(
+      context: context,
+      sections: <FilterSection>[
+        FilterSection(
+          key: 'status',
+          title: 'الحالة',
+          value: _statusFilter ?? '',
+          options: const <(String, String)>[
+            ('', 'الكل'),
+            (PurchaseStatus.draft, 'مسودة'),
+            (PurchaseStatus.confirmed, 'مؤكدة'),
+            (PurchaseStatus.cancelled, 'ملغاة'),
+          ],
+        ),
+        FilterSection(
+          key: 'sort',
+          title: 'الترتيب',
+          value: _sort.name,
+          options: <(String, String)>[
+            for (final _SortOption option in _SortOption.values)
+              (option.name, _sortLabel(option)),
+          ],
+        ),
+      ],
+    );
+    if (picked == null) return;
+    setState(() {
+      final String status = picked['status'] ?? '';
+      _statusFilter = status.isEmpty ? null : status;
+      final List<_SortOption> matched = _SortOption.values
+          .where((_SortOption o) => o.name == picked['sort'])
+          .toList(growable: false);
+      if (matched.isNotEmpty) _sort = matched.first;
+    });
+  }
+
+  static String _sortLabel(_SortOption option) {
+    switch (option) {
+      case _SortOption.dateDesc:
+        return 'الأحدث';
+      case _SortOption.dateAsc:
+        return 'الأقدم';
+      case _SortOption.totalDesc:
+        return 'الأعلى قيمة';
+      case _SortOption.totalAsc:
+        return 'الأقل قيمة';
+      case _SortOption.invoiceAsc:
+        return 'رقم الفاتورة ↑';
+      case _SortOption.invoiceDesc:
+        return 'رقم الفاتورة ↓';
+    }
   }
 
   void _clearAllFilters() {
@@ -763,111 +803,6 @@ class _MonthValueCard extends StatelessWidget {
 // Filter bar (status chips + sort)
 // ============================================================================
 
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({
-    required this.status,
-    required this.sort,
-    required this.onStatusChanged,
-    required this.onSortChanged,
-  });
-
-  final String? status;
-  final _SortOption sort;
-  final ValueChanged<String?> onStatusChanged;
-  final ValueChanged<_SortOption> onSortChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: <Widget>[
-          ChoiceChip(
-            label: const Text('الكل'),
-            selected: status == null,
-            onSelected: (_) => onStatusChanged(null),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('مسودة'),
-            selected: status == PurchaseStatus.draft,
-            onSelected: (_) => onStatusChanged(PurchaseStatus.draft),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('مؤكدة'),
-            selected: status == PurchaseStatus.confirmed,
-            onSelected: (_) => onStatusChanged(PurchaseStatus.confirmed),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('ملغاة'),
-            selected: status == PurchaseStatus.cancelled,
-            onSelected: (_) => onStatusChanged(PurchaseStatus.cancelled),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 10),
-          _SortChip(
-            sort: sort,
-            onChanged: onSortChanged,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SortChip extends StatelessWidget {
-  const _SortChip({
-    required this.sort,
-    required this.onChanged,
-  });
-
-  final _SortOption sort;
-  final ValueChanged<_SortOption> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<_SortOption>(
-      tooltip: 'ترتيب',
-      onSelected: onChanged,
-      itemBuilder: (BuildContext _) => <PopupMenuEntry<_SortOption>>[
-        for (final _SortOption option in _SortOption.values)
-          CheckedPopupMenuItem<_SortOption>(
-            value: option,
-            checked: option == sort,
-            child: Text(_label(option)),
-          ),
-      ],
-      child: Chip(
-        avatar: const Icon(Icons.sort, size: 16),
-        label: Text(_label(sort)),
-        visualDensity: VisualDensity.compact,
-      ),
-    );
-  }
-
-  static String _label(_SortOption option) {
-    switch (option) {
-      case _SortOption.dateDesc:
-        return 'الأحدث';
-      case _SortOption.dateAsc:
-        return 'الأقدم';
-      case _SortOption.totalDesc:
-        return 'الأعلى قيمة';
-      case _SortOption.totalAsc:
-        return 'الأقل قيمة';
-      case _SortOption.invoiceAsc:
-        return 'رقم الفاتورة ↑';
-      case _SortOption.invoiceDesc:
-        return 'رقم الفاتورة ↓';
-    }
-  }
-}
-
 // ============================================================================
 // Purchase card
 // ============================================================================
@@ -1012,78 +947,39 @@ class _PurchaseCard extends StatelessWidget {
   }
 
   Widget _buildMenu(BuildContext context) {
-    final List<PopupMenuEntry<_PurchaseAction>> items =
-        <PopupMenuEntry<_PurchaseAction>>[];
+    final List<PageAction> actions = <PageAction>[
+      if (onEdit != null)
+        PageAction(
+          icon: Icons.edit_outlined,
+          label: 'تعديل',
+          onSelected: () => onEdit!.call(),
+        ),
+      if (onConfirm != null)
+        PageAction(
+          icon: Icons.check_circle_outline,
+          label: 'تأكيد',
+          onSelected: () => onConfirm!.call(),
+        ),
+      if (onReturn != null)
+        PageAction(
+          icon: Icons.keyboard_return_outlined,
+          label: 'مرتجع شراء',
+          onSelected: () => onReturn!.call(),
+        ),
+      if (onCancel != null)
+        PageAction(
+          icon: Icons.cancel_outlined,
+          label: 'إلغاء الفاتورة',
+          isDestructive: true,
+          onSelected: () => onCancel!.call(),
+        ),
+    ];
 
-    if (onEdit != null) {
-      items.add(
-        const PopupMenuItem<_PurchaseAction>(
-          value: _PurchaseAction.edit,
-          child: ListTile(
-            leading: Icon(Icons.edit_outlined),
-            title: Text('تعديل'),
-            contentPadding: EdgeInsets.zero,
-          ),
-        ),
-      );
-    }
-    if (onConfirm != null) {
-      items.add(
-        const PopupMenuItem<_PurchaseAction>(
-          value: _PurchaseAction.confirm,
-          child: ListTile(
-            leading: Icon(Icons.check_circle_outline),
-            title: Text('تأكيد'),
-            contentPadding: EdgeInsets.zero,
-          ),
-        ),
-      );
-    }
-    if (onReturn != null) {
-      items.add(
-        const PopupMenuItem<_PurchaseAction>(
-          value: _PurchaseAction.returnItems,
-          child: ListTile(
-            leading: Icon(Icons.keyboard_return_outlined),
-            title: Text('مرتجع شراء'),
-            contentPadding: EdgeInsets.zero,
-          ),
-        ),
-      );
-    }
-    if (onCancel != null) {
-      items.add(
-        const PopupMenuItem<_PurchaseAction>(
-          value: _PurchaseAction.cancel,
-          child: ListTile(
-            leading: Icon(Icons.cancel_outlined),
-            title: Text('إلغاء الفاتورة'),
-            contentPadding: EdgeInsets.zero,
-          ),
-        ),
-      );
-    }
-
-    if (items.isEmpty) {
+    if (actions.isEmpty) {
       return const SizedBox(width: 24);
     }
 
-    return PopupMenuButton<_PurchaseAction>(
-      tooltip: 'خيارات',
-      onSelected: (_PurchaseAction action) {
-        switch (action) {
-          case _PurchaseAction.edit:
-            onEdit?.call();
-          case _PurchaseAction.confirm:
-            onConfirm?.call();
-          case _PurchaseAction.cancel:
-            onCancel?.call();
-          case _PurchaseAction.returnItems:
-            onReturn?.call();
-        }
-      },
-      itemBuilder: (BuildContext context) => items,
-    );
+    return RowActionsButton(actions: actions);
   }
 }
 
@@ -1123,8 +1019,6 @@ class _StatusBadge extends StatelessWidget {
 // ============================================================================
 // Enums
 // ============================================================================
-
-enum _PurchaseAction { edit, confirm, cancel, returnItems }
 
 enum _SortOption {
   dateDesc,
@@ -1169,9 +1063,7 @@ String _statusLabel(String status) {
 }
 
 void _showError(BuildContext context, PurchaseException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
+  showAppError(context, _failureMessage(error.type));
 }
 
 String _errorMessage(Object error) {

@@ -23,6 +23,7 @@ import 'package:hesabi/features/sales/presentation/pages/sale_detail_page.dart';
 import 'package:hesabi/features/sales/presentation/providers/customers_live_provider.dart';
 import 'package:hesabi/features/sales/presentation/providers/sales_providers.dart';
 import 'package:hesabi/features/sales/presentation/seller_names.dart';
+import 'package:hesabi/shared/widgets/row_actions.dart';
 
 Sale _confirmedSale() {
   final DateTime at = DateTime(2026, 12, 14, 18);
@@ -150,36 +151,37 @@ Future<_Sales> _openInPanel(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('زرار «إلغاء» في شريط الأدوات بيفتح تأكيد الإلغاء',
+  Future<void> openActionsMenu(WidgetTester tester) async {
+    await tester.tap(find.byType(RowActionsButton));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('«إلغاء الفاتورة» آخر عنصر في قائمة الإجراءات ويفتح التأكيد',
       (WidgetTester tester) async {
     await _openInPanel(tester);
 
-    final Finder toolbarCancel = find.byKey(const Key('sale-detail-cancel-action'));
-    expect(toolbarCancel, findsOneWidget,
-        reason: 'لازم يكون فيه زرار إلغاء واضح في شريط أدوات التفاصيل');
+    // مفيش زرار إلغاء ظاهر بره القائمة.
+    expect(find.byKey(const Key('sale-detail-cancel-action')), findsNothing);
+    expect(find.byKey(const Key('sale-cancel-action')), findsNothing);
 
-    // الزرار لازم يبقى جوّه حدود البانل عشان يتضغط فعلاً.
-    final Rect toolbarBox = tester.getRect(toolbarCancel);
-    expect(toolbarBox.right, lessThanOrEqualTo(382.0),
-        reason: 'زرار الإلغاء ما يطلعش بره حدود البانل');
+    await openActionsMenu(tester);
+    expect(find.text('إلغاء الفاتورة'), findsOneWidget);
 
-    await tester.tap(toolbarCancel);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('إلغاء الفاتورة'));
+    await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsOneWidget,
-        reason: 'الضغط على «إلغاء» لازم يفتح مربع تأكيد');
+        reason: 'الإلغاء من القائمة لازم يمر بتأكيد');
   });
 
   testWidgets('تأكيد الإلغاء بينادي cancelSale على الفاتورة الصح',
       (WidgetTester tester) async {
     final _Sales notifier = await _openInPanel(tester);
 
-    await tester.tap(find.byKey(const Key('sale-detail-cancel-action')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await openActionsMenu(tester);
+    await tester.tap(find.text('إلغاء الفاتورة'));
+    await tester.pumpAndSettle();
 
-    // جوه الـAlertDialog النص ده مرتين: العنوان وزرار التأكيد — الزرار هو الأخير.
     await tester.tap(
       find
           .descendant(
@@ -188,28 +190,9 @@ void main() {
           )
           .last,
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
 
     expect(notifier.cancelled, <String>['sale-1'],
         reason: 'الإلغاء لازم يوصل للـnotifier بنفس رقم الفاتورة');
-  });
-
-  testWidgets('أيقونة الإلغاء في كارت الإجراءات بتفتح التأكيد في بانل 382px',
-      (WidgetTester tester) async {
-    await _openInPanel(tester);
-
-    final Finder icon = find.byKey(const Key('sale-cancel-action'));
-    expect(icon, findsOneWidget);
-
-    final Rect box = tester.getRect(icon);
-    expect(box.right, lessThanOrEqualTo(382.0),
-        reason: 'الأيقونة ما تطلعش بره حدود البانل وإلا مش هتتضغط');
-
-    await tester.tap(icon);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(find.byType(AlertDialog), findsOneWidget);
   });
 }

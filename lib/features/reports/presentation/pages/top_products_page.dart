@@ -12,6 +12,7 @@ import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 class TopProductsPage extends ConsumerStatefulWidget {
   const TopProductsPage({super.key});
@@ -99,7 +100,7 @@ class _TopProductsPageState extends ConsumerState<TopProductsPage> {
         data: (List<TopProduct> products) => _buildDocument(period, products),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final List<TopProduct>? list = productsAsync.valueOrNull;
           if (list == null) return null;
@@ -148,52 +149,32 @@ class _Body extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
-        _PeriodHeader(period: period),
         const SizedBox(height: 12),
         _SummaryStrip(
           count: products.length,
           totalRevenue: totalRevenue,
         ),
         const SizedBox(height: 16),
-        for (int i = 0; i < products.length; i++) ...<Widget>[
-          _ProductRow(
-            rank: i + 1,
-            product: products[i],
-          ),
-          if (i < products.length - 1) const SizedBox(height: 8),
-        ],
+        ReportTableView(
+          headers: const <String>['#', 'المنتج', 'الكمية', 'الفواتير', 'الإيراد'],
+          flex: const <double>[0.4, 2.6, 0.9, 0.9, 1.4],
+          priorities: const <int>[1, 4, 2, 1, 9],
+          rows: <List<String>>[
+            for (int i = 0; i < products.length; i++)
+              <String>[
+                AppFormatters.integer(i + 1),
+                products[i].productName,
+                AppFormatters.quantity(products[i].totalQuantity),
+                AppFormatters.integer(products[i].invoiceCount),
+                AppFormatters.money(products[i].totalRevenue),
+              ],
+          ],
+        ),
       ],
     );
   }
 }
 
-class _PeriodHeader extends StatelessWidget {
-  const _PeriodHeader({required this.period});
-  final ReportPeriod period;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: <Widget>[
-          Icon(Icons.event_outlined, size: 18, color: scheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              period.label,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _SummaryStrip extends StatelessWidget {
   const _SummaryStrip({
@@ -271,100 +252,6 @@ class _SummaryStrip extends StatelessWidget {
   }
 }
 
-class _ProductRow extends StatelessWidget {
-  const _ProductRow({
-    required this.rank,
-    required this.product,
-  });
-
-  final int rank;
-  final TopProduct product;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final Color rankColor = _rankColor(rank, scheme);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: rankColor.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                AppFormatters.integer(rank),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: rankColor,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    product.productName,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${AppFormatters.quantity(product.totalQuantity)} وحدة · '
-                    '${AppFormatters.integer(product.invoiceCount)} فاتورة',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              AppFormatters.money(product.totalRevenue),
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static Color _rankColor(int rank, ColorScheme scheme) {
-    switch (rank) {
-      case 1:
-        return const Color(0xFFFFB300);
-      case 2:
-        return const Color(0xFF9E9E9E);
-      case 3:
-        return const Color(0xFF8D6E63);
-      default:
-        return scheme.primary;
-    }
-  }
-}
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.period});

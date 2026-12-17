@@ -14,6 +14,7 @@ import '../../domain/entities/unit.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../providers/product_providers.dart';
 import '../providers/unit_providers.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Opens the dialog that manages non-base unit conversions of a product.
 Future<void> showProductUnitsDialog({
@@ -28,20 +29,35 @@ Future<void> showProductUnitsDialog({
   );
 }
 
-class _ProductUnitsDialog extends ConsumerWidget {
+class _ProductUnitsDialog extends ConsumerStatefulWidget {
   const _ProductUnitsDialog({required this.product});
 
   final Product product;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ProductUnitsDialog> createState() =>
+      _ProductUnitsDialogState();
+}
+
+class _ProductUnitsDialogState extends ConsumerState<_ProductUnitsDialog>
+    with SheetErrorHost<_ProductUnitsDialog> {
+  @override
+  Widget build(BuildContext context) {
     final AsyncValue<List<ProductUnit>> unitsAsync =
-        ref.watch(productUnitsProvider(product.id));
+        ref.watch(productUnitsProvider(widget.product.id));
     final AsyncValue<List<Unit>> availableUnitsAsync =
         ref.watch(unitsProvider);
 
     return AlertDialog(
-      title: Text('وحدات إضافية — ${product.name}'),
+      // الخطأ بيظهر جوّه الديالوج: البانر العلوي بيطلع ورا الحاجز.
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('وحدات إضافية — ${widget.product.name}'),
+          buildSheetError(),
+        ],
+      ),
       content: SizedBox(
         width: 520,
         height: 420,
@@ -52,7 +68,7 @@ class _ProductUnitsDialog extends ConsumerWidget {
             message: _errorMessage(error),
             retryLabel: 'إعادة المحاولة',
             onRetry: () =>
-                ref.invalidate(productUnitsProvider(product.id)),
+                ref.invalidate(productUnitsProvider(widget.product.id)),
           ),
           data: (List<ProductUnit> productUnits) {
             return Column(
@@ -144,8 +160,8 @@ class _ProductUnitsDialog extends ConsumerWidget {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext dialogContext) => _ProductUnitFormDialog(
-        productId: product.id,
-        baseUnitId: product.defaultUnitId,
+        productId: widget.product.id,
+        baseUnitId: widget.product.defaultUnitId,
         availableUnits: units,
       ),
     );
@@ -160,8 +176,8 @@ class _ProductUnitsDialog extends ConsumerWidget {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext dialogContext) => _ProductUnitFormDialog(
-        productId: product.id,
-        baseUnitId: product.defaultUnitId,
+        productId: widget.product.id,
+        baseUnitId: widget.product.defaultUnitId,
         availableUnits: units,
         existing: productUnit,
       ),
@@ -201,7 +217,7 @@ class _ProductUnitsDialog extends ConsumerWidget {
 
     try {
       await ref
-          .read(productUnitsProvider(product.id).notifier)
+          .read(productUnitsProvider(widget.product.id).notifier)
           .deleteProductUnit(productUnit.id);
       if (!context.mounted) {
         return;
@@ -213,7 +229,7 @@ class _ProductUnitsDialog extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      _showError(context, error);
+      showSheetError(_failureMessage(error.type));
     }
   }
 }
@@ -594,12 +610,6 @@ String _errorMessage(Object error) {
     return _failureMessage(error.type);
   }
   return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
-}
-
-void _showError(BuildContext context, ProductException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
 }
 
 String _failureMessage(ProductFailureType type) => switch (type) {

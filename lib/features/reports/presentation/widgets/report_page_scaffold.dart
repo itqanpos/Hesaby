@@ -1,13 +1,16 @@
 // lib/features/reports/presentation/widgets/report_page_scaffold.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/report_document.dart';
 import '../../domain/entities/report_period.dart';
 import 'desktop_report_view.dart';
+import 'report_print_action.dart';
 import 'report_period_selector.dart';
 
 /// Shared scaffold for every report page.
@@ -18,7 +21,7 @@ import 'report_period_selector.dart';
 /// * a consistent loading / error / body layout,
 /// * on a desktop window, the same report drawn as a dense table with a
 ///   filter bar, a KPI strip and keyboard shortcuts ([desktopDocument]).
-class ReportPageScaffold extends StatelessWidget {
+class ReportPageScaffold extends ConsumerWidget {
   const ReportPageScaffold({
     super.key,
     required this.title,
@@ -28,7 +31,9 @@ class ReportPageScaffold extends StatelessWidget {
     this.isLoading = false,
     this.errorMessage,
     this.onRetry,
+    this.printAction,
     this.trailing,
+    this.extraActions = const <PageAction>[],
     this.desktopDocument,
     this.desktopFilters = const <Widget>[],
     this.desktopActions = const <Widget>[],
@@ -52,8 +57,16 @@ class ReportPageScaffold extends StatelessWidget {
   final String? errorMessage;
   final VoidCallback? onRetry;
 
-  /// Optional trailing widget (e.g. an export button).
+  /// إجراءات الطباعة. بتتحوّل لبنود جوه قائمة ⋮ — مفيش زرار إجراء ظاهر في
+  /// هيدر صفحة تقرير.
+  final ReportPrintAction? printAction;
+
+  /// عناصر تفضل ظاهرة في الهيدر لأنها فلاتر مش إجراءات (اختيار مدة، فلتر
+  /// مستودع…). أي إجراء حقيقي مكانه في [extraActions] أو [printAction].
   final Widget? trailing;
+
+  /// إجراءات إضافية للصفحة — بتتعرض جوه قائمة ⋮ مع إجراءات الطباعة.
+  final List<PageAction> extraActions;
 
   /// The printable document the report already builds. On desktop it is the
   /// table: same numbers, same order as the paper. `null` means the report has
@@ -90,26 +103,45 @@ class ReportPageScaffold extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (context.isDesktopOrWider) {
       return _buildDesktop(context);
     }
 
+    final ReportPrintAction? print = printAction;
+
     return AppShell(
-      appBar: AppBar(
-        title: Text(title),
-        actions: <Widget>[
-          if (trailing != null) trailing!,
-          Center(
-            child: ReportPeriodButton(
-              period: period,
-              onPressed: () => _openPeriodSelector(context),
+      pageActions: <PageAction>[
+        ...extraActions,
+        if (print != null)
+          ...reportPrintActions(
+            context: context,
+            ref: ref,
+            documentBuilder: print.documentBuilder,
+          ),
+      ],
+      // الهيدر: رجوع + إشعارات + ⋮ بس. اختيار الفترة بقى فلتر فوق القايمة،
+      // زي زرار الفلتر جنب البحث في باقي الصفحات.
+      appBar: AppBar(title: Text(title)),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
+              children: <Widget>[
+                if (showPeriod)
+                  ReportPeriodButton(
+                    period: period,
+                    onPressed: () => _openPeriodSelector(context),
+                  ),
+                if (trailing != null) trailing!,
+              ],
             ),
           ),
-          const SizedBox(width: 4),
+          Expanded(child: _buildBody(context)),
         ],
       ),
-      body: _buildBody(context),
     );
   }
 

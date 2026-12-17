@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -28,6 +30,7 @@ import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/cancelled_by_row.dart';
+import '../../../../shared/widgets/invoice_items_table.dart';
 
 /// Which row the details screen shows.
 ///
@@ -75,6 +78,59 @@ class SaleDetailContent extends ConsumerStatefulWidget {
   ConsumerState<SaleDetailContent> createState() => _SaleDetailContentState();
 }
 
+/// غلاف قسم: بترسم الإطار لوحدها، أو بتبقى شفافة جوه كارت الفاتورة الموحّد.
+class _SectionShell extends StatelessWidget {
+  const _SectionShell({required this.embedded, required this.child});
+
+  final bool embedded;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (embedded) return child;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// كارت الفاتورة الموحّد: بيانات الفاتورة + البنود + الإجماليات في كارت واحد،
+/// والفصل بينهم بخط رفيع بدل جابات كروت.
+class _InvoiceCard extends StatelessWidget {
+  const _InvoiceCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < children.length; i++) ...<Widget>[
+              if (i > 0) Divider(height: 1, color: scheme.outlineVariant),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
   bool _isActing = false;
   bool _isPrinting = false;
@@ -93,8 +149,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
         ref.watch(saleItemsProvider(widget.saleId));
     final AsyncValue<List<Customer>> customersAsync =
         ref.watch(customersProvider);
-    final AsyncValue<List<Product>> productsAsync =
-        ref.watch(productsProvider);
+    final AsyncValue<List<Product>> productsAsync = ref.watch(productsProvider);
     final AsyncValue<List<Unit>> unitsAsync = ref.watch(unitsProvider);
     final AsyncValue<List<SalePayment>> paymentsAsync =
         ref.watch(salePaymentsProvider(widget.saleId));
@@ -144,8 +199,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     final List<Sale> sales = salesAsync.value ?? const <Sale>[];
     // The freshly read row wins; the list is only the fallback while the read
     // is in flight or when it fails.
-    final Sale? sale =
-        resolveDisplayedSale(
+    final Sale? sale = resolveDisplayedSale(
       fresh: freshSaleAsync.valueOrNull,
       list: sales,
       saleId: widget.saleId,
@@ -166,7 +220,8 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     final List<Customer> customers = customersAsync.value ?? const <Customer>[];
     final List<Product> products = productsAsync.value ?? const <Product>[];
     final List<Unit> units = unitsAsync.value ?? const <Unit>[];
-    final List<SalePayment> payments = paymentsAsync.value ?? const <SalePayment>[];
+    final List<SalePayment> payments =
+        paymentsAsync.value ?? const <SalePayment>[];
 
     // القايمة صفحة مش كل العملاء؛ لو العميل مش فيها بنجيبه بالـid، عشان سطر
     // رصيده ما يرجعش للطرح من `paid_amount`.
@@ -176,8 +231,6 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
             : ref.watch(customerByIdProvider(sale.customerId!)).valueOrNull);
     final String customerName = customer?.name ?? L10n.current.cashCustomer;
 
-
-    
     final Map<String, String> productNames = <String, String>{
       for (final Product product in products) product.id: product.name,
     };
@@ -190,82 +243,76 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
           ? sale.invoiceNumber!
           : L10n.current.invoiceDetails,
       actions: <Widget>[
-          if (sale.isConfirmed)
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: L10n.current.createAReturn,
-              icon: const Icon(Icons.assignment_return_outlined),
-              onPressed: _isBusy || items.isEmpty
-                  ? null
-                  : () => _openReturnDialog(
-                        sale,
-                        items,
-                        customers,
-                        products,
-                        units,
-                      ),
+        // إجراءات الفاتورة كلها في زرار واحد (⋮) بدل ٣ أيقونات جنب بعض.
+        // «إلغاء» تفضل بره: خطر ومحتاجة تأكيد ومسارها مختلف.
+        if (_isPrinting || _isSharing)
+          const Padding(
+            padding: EdgeInsetsDirectional.only(end: 6),
+            child: SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: L10n.current.print,
-            icon: _isPrinting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.print_outlined),
-            onPressed: _isBusy || items.isEmpty
-                ? null
-                : () => _handlePrint(
-                      sale,
-                      items,
-                      customerName,
-                      productNames,
-                      unitNames,
-                    ),
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: L10n.current.share,
-            icon: _isSharing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.ios_share),
-            onPressed: _isBusy || items.isEmpty
-                ? null
-                : () => _handleShare(
-                      sale,
-                      items,
-                      customerName,
-                      productNames,
-                      unitNames,
-                    ),
-          ),
-          // «إلغاء» ظاهر في شريط الأدوات زي فاتورة الشراء: أيقونة صغيرة في
-          // كارت الإجراءات لوحدها مش كفاية، وممكن تتقصّ في بانل الديسكتوب.
-          if (sale.canTransition)
-            if (widget.embedded)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 6),
-                child: _CancelInvoiceAction(
-                  key: const Key('sale-detail-cancel-action'),
-                  enabled: !_isBusy,
-                  onPressed: () => _cancelSale(sale),
+        RowActionsButton(
+          actions: <PageAction>[
+            if (sale.isConfirmed)
+              PageAction(
+                icon: Icons.assignment_return_outlined,
+                label: L10n.current.createAReturn,
+                isEnabled: !_isBusy && items.isNotEmpty,
+                onSelected: () => _openReturnDialog(
+                  sale,
+                  items,
+                  customers,
+                  products,
+                  units,
                 ),
-              )
-            else
-              IconButton(
-                key: const Key('sale-detail-cancel-action'),
-                visualDensity: VisualDensity.compact,
-                tooltip: L10n.current.cancelInvoice,
-                color: Theme.of(context).colorScheme.error,
-                icon: const Icon(Icons.cancel_outlined),
-                onPressed: _isBusy ? null : () => _cancelSale(sale),
               ),
+            PageAction(
+              icon: Icons.print_outlined,
+              label: L10n.current.print,
+              isEnabled: !_isBusy && items.isNotEmpty,
+              onSelected: () => _handlePrint(
+                sale,
+                items,
+                customerName,
+                productNames,
+                unitNames,
+              ),
+            ),
+            PageAction(
+              icon: Icons.ios_share,
+              label: L10n.current.share,
+              isEnabled: !_isBusy && items.isNotEmpty,
+              onSelected: () => _handleShare(
+                sale,
+                items,
+                customerName,
+                productNames,
+                unitNames,
+              ),
+            ),
+            // «تعديل» إجراء ثانوي، مكانه في القائمة مش في كارت لوحده.
+            if (sale.canEdit)
+              PageAction(
+                icon: Icons.edit_outlined,
+                label: L10n.current.edit,
+                isEnabled: !_isBusy,
+                onSelected: () => _editSale(sale),
+              ),
+            // «إلغاء الفاتورة» آخر عنصر في نفس القائمة، بالأحمر، وبيعِد على
+            // نفس تأكيد الإلغاء (مش دوسة واحدة).
+            if (sale.canTransition)
+              PageAction(
+                icon: Icons.cancel_outlined,
+                label: L10n.current.cancelInvoice,
+                isDestructive: true,
+                isEnabled: !_isBusy,
+                onSelected: () => _cancelSale(sale),
+              ),
+          ],
+        ),
       ],
       body: PullToRefresh(
         onRefresh: () async {
@@ -275,52 +322,58 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
           await ref.read(saleItemsProvider(widget.saleId).future);
         },
         child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
-        children: <Widget>[
-          _HeaderCard(
-            sale: sale,
-            customerName: customerName,
-            sellerLabel: saleSellerLabel(
-              createdBy: sale.createdBy,
-              names: sellerNames,
-              currentUserId: currentUserId,
-            ),
-            // على فاتورة ملغاة بس، ولما يكون فيه مستخدم متسجّل وراء الإلغاء.
-            cancellerLabel: sale.isCancelled && sale.cancelledBy != null
-                ? saleSellerLabel(
-                    createdBy: sale.cancelledBy,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 24),
+          children: <Widget>[
+            // بيانات الفاتورة + البنود + الإجماليات في كارت واحد متصل.
+            _InvoiceCard(
+              children: <Widget>[
+                _HeaderCard(
+                  embedded: true,
+                  sale: sale,
+                  customerName: customerName,
+                  sellerLabel: saleSellerLabel(
+                    createdBy: sale.createdBy,
                     names: sellerNames,
                     currentUserId: currentUserId,
-                  )
-                : null,
-          ),
-          const SizedBox(height: 12),
-          _ActionsCard(
-            sale: sale,
-            isActing: _isActing,
-            onEdit: () => _editSale(sale),
-            onConfirm: () => _confirmSale(sale),
-            onCancel: () => _cancelSale(sale),
-          ),
-          const SizedBox(height: 12),
-          _ItemsCard(
-            items: items,
-            productNames: productNames,
-            unitNames: unitNames,
-          ),
-          const SizedBox(height: 12),
-          InvoiceTotalsCard(
-            sale: sale,
-            payments: payments,
-            paymentsAsync: paymentsAsync,
-            servedFromCache: servedFromCache,
-            customer: customer,
-          ),
-          const SizedBox(height: 12),
-          _ReturnsCard(sale: sale),
-        ],
-      ),
+                  ),
+                  // على فاتورة ملغاة بس، ولما يكون فيه مستخدم متسجّل وراء الإلغاء.
+                  cancellerLabel: sale.isCancelled && sale.cancelledBy != null
+                      ? saleSellerLabel(
+                          createdBy: sale.cancelledBy,
+                          names: sellerNames,
+                          currentUserId: currentUserId,
+                        )
+                      : null,
+                ),
+                _ItemsCard(
+                  embedded: true,
+                  items: items,
+                  productNames: productNames,
+                  unitNames: unitNames,
+                ),
+                InvoiceTotalsCard(
+                  embedded: true,
+                  sale: sale,
+                  payments: payments,
+                  paymentsAsync: paymentsAsync,
+                  servedFromCache: servedFromCache,
+                  customer: customer,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _ActionsCard(
+              sale: sale,
+              isActing: _isActing,
+              onEdit: () => _editSale(sale),
+              onConfirm: () => _confirmSale(sale),
+              onCancel: () => _cancelSale(sale),
+            ),
+            const SizedBox(height: 12),
+            _ReturnsCard(sale: sale),
+          ],
+        ),
       ),
     );
   }
@@ -343,7 +396,8 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
               color: const Color(0xFFF7FAF9),
               border: Border(
                 bottom: BorderSide(
-                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+                  color:
+                      theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
                 ),
               ),
             ),
@@ -357,7 +411,8 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
                     title ?? L10n.current.invoiceDetails,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 ...actions,
@@ -575,6 +630,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
 class InvoiceTotalsCard extends ConsumerWidget {
   const InvoiceTotalsCard({
     super.key,
+    this.embedded = false,
     required this.sale,
     required this.payments,
     required this.paymentsAsync,
@@ -583,6 +639,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
   });
 
   final Sale sale;
+  final bool embedded;
   final List<SalePayment> payments;
   final AsyncValue<List<SalePayment>> paymentsAsync;
 
@@ -602,7 +659,8 @@ class InvoiceTotalsCard extends ConsumerWidget {
     final Customer? accountOwner = customer;
     final bool hasSnapshot = sale.hasBalanceSnapshot;
     final double previous = sale.previousBalance ?? 0;
-    final bool hasPrevious = accountOwner != null && hasSnapshot && previous != 0;
+    final bool hasPrevious =
+        accountOwner != null && hasSnapshot && previous != 0;
     final double required = sale.totalRequired ?? (sale.total + previous);
     // الفرق اللي مش خصم فاتورة ولا ضريبة: خصم اتحسب على البنود.
     final double lineItemsDiscount =
@@ -628,30 +686,17 @@ class InvoiceTotalsCard extends ConsumerWidget {
           .where((SaleReturn r) => r.isConfirmed)
           .fold<double>(0, (double sum, SaleReturn r) => sum + r.total),
     );
-    // مش من paid_amount: العمود ده المخصص للفاتورة، والجزء اللي سدّد رصيدًا
-    // قديمًا بيتسجل في customer_payments. الاشتقاق منه كان بيطلّع رصيدًا
-    // مخالفًا لقائمة العملاء (INV-2026-0063: 312 بدل 0.00).
-    final double newBalance = customerBalanceAfterInvoice(
-      snapshotNewBalance: sale.newBalance,
-      customerBalance: accountOwner?.balance,
-      requiredTotal: required,
-      paidAmount: sale.paidAmount,
-    );
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+    return _SectionShell(
+      embedded: embedded,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(L10n.current.totals, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            Text(L10n.current.totals,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            
             Container(
               decoration: BoxDecoration(
                 border: Border.all(color: scheme.outline),
@@ -710,9 +755,8 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       scheme,
                       L10n.current.previousBalance,
                       AppFormatters.money(previous.abs()),
-                      color: previous > 0
-                          ? scheme.error
-                          : const Color(0xFF0F7B6C),
+                      color:
+                          previous > 0 ? scheme.error : const Color(0xFF0F7B6C),
                     ),
                     const Divider(height: 20),
                     _row(
@@ -744,13 +788,13 @@ class InvoiceTotalsCard extends ConsumerWidget {
                     ),
                   ] else if (payments.isNotEmpty) ...[
                     if (payments.length == 1)
-                      _row(scheme, L10n.current.paymentMethod, _methodLabel(payments.first.method))
+                      _row(scheme, L10n.current.paymentMethod,
+                          _methodLabel(payments.first.method))
                     else
                       ...payments.map((p) => _row(
-                        scheme,
-                        _methodLabel(p.method),
-                        AppFormatters.money(p.amount)
-                      )),
+                          scheme,
+                          _methodLabel(p.method),
+                          AppFormatters.money(p.amount))),
                   ] else if (sale.paidAmount > 0) ...[
                     // Money was taken but no tender was recorded. Saying «آجل»
                     // here would tell the cashier the customer paid nothing
@@ -762,7 +806,8 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       color: scheme.error,
                     ),
                   ] else ...[
-                    _row(scheme, L10n.current.paymentMethod, L10n.current.credit),
+                    _row(scheme, L10n.current.paymentMethod,
+                        L10n.current.credit),
                   ],
 
                   const Divider(height: 20),
@@ -774,9 +819,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                   _row(
                     scheme,
                     L10n.current.paid,
-                    sale.isCancelled
-                        ? '—'
-                        : AppFormatters.money(paidTotal),
+                    sale.isCancelled ? '—' : AppFormatters.money(paidTotal),
                   ),
 
                   // المتبقي على الفاتورة **نفسها**: إجمالي − مدفوع − مرتجعات.
@@ -809,34 +852,9 @@ class InvoiceTotalsCard extends ConsumerWidget {
                     ),
                   ],
 
-                  // ⬇️ **مش جزء من حساب الفاتورة.** ده رصيد العميل دلوقتي،
-                  // شامل أي فواتير تانية، فبينفصل بخط وعنوان صغير عشان محدش
-                  // يطرحه من «المطلوب» ويتوقع إنه يقفل.
-                  if (accountOwner != null) ...[
-                    const Divider(height: 24),
-                    _row(
-                      scheme,
-                      L10n.current.customerCurrentBalance,
-                      AppFormatters.money(newBalance.abs()),
-                      emphasized: true,
-                      color: newBalance > 0
-                          ? scheme.error
-                          : (newBalance < 0
-                              ? const Color(0xFF0F7B6C)
-                              : null),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2, bottom: 4),
-                      child: Text(
-                        L10n.current.includesAllInvoices,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-
-                  if (accountOwner != null && !hasSnapshot && !servedFromCache) ...[
+                  if (accountOwner != null &&
+                      !hasSnapshot &&
+                      !servedFromCache) ...[
                     const Divider(height: 20),
                     Text(
                       L10n.current.balanceFiguresWereNotSavedForThisInvoice,
@@ -845,7 +863,9 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       ),
                     ),
                   ],
-                  if (accountOwner != null && !hasSnapshot && servedFromCache) ...[
+                  if (accountOwner != null &&
+                      !hasSnapshot &&
+                      servedFromCache) ...[
                     const Divider(height: 20),
                     // The row on screen came from the device cache: it can be
                     // older than the invoice, so a missing snapshot here is not
@@ -866,31 +886,13 @@ class InvoiceTotalsCard extends ConsumerWidget {
     );
   }
 
-  Widget _row(ColorScheme scheme, String label, String value, {bool emphasized = false, Color? color}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
-                color: color,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
-              fontSize: emphasized ? 16 : 14,
-              color: color ?? (emphasized ? scheme.primary : null),
-            ),
-          ),
-        ],
-      ),
+  Widget _row(ColorScheme scheme, String label, String value,
+      {bool emphasized = false, Color? color}) {
+    return InvoiceTotalsRow(
+      label: label,
+      value: value,
+      emphasized: emphasized,
+      color: color,
     );
   }
 
@@ -910,6 +912,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
 class _HeaderCard extends StatelessWidget {
   const _HeaderCard({
     required this.sale,
+    this.embedded = false,
     required this.customerName,
     required this.sellerLabel,
     this.cancellerLabel,
@@ -917,6 +920,9 @@ class _HeaderCard extends StatelessWidget {
 
   final Sale sale;
   final String customerName;
+
+  /// جوه كارت الفاتورة الموحّد: من غير إطار ولا حواف مدوّرة.
+  final bool embedded;
 
   /// Who sold the invoice, already resolved to a readable name.
   final String sellerLabel;
@@ -933,12 +939,8 @@ class _HeaderCard extends StatelessWidget {
 
     final (Color badgeBg, Color badgeFg) = _statusColors(scheme, sale.status);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+    return _SectionShell(
+      embedded: embedded,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1045,28 +1047,14 @@ class _ActionsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-
-    final bool showEdit = sale.canEdit;
     final bool showConfirm = sale.isDraft;
-    final bool showCancel = sale.canTransition;
 
-    if (!showEdit && !showConfirm && !showCancel) return const SizedBox.shrink();
+    if (!showConfirm) {
+      return const SizedBox.shrink();
+    }
 
     final List<Widget> buttons = <Widget>[];
 
-    if (showEdit) {
-      buttons.add(
-        Expanded(
-          child: AppButton(
-            label: L10n.current.edit,
-            icon: Icons.edit_outlined,
-            variant: AppButtonVariant.secondary,
-            onPressed: isActing ? null : onEdit,
-          ),
-        ),
-      );
-    }
     if (showConfirm) {
       buttons.add(
         Expanded(
@@ -1086,95 +1074,22 @@ class _ActionsCard extends StatelessWidget {
       spaced.add(buttons[i]);
     }
 
-    if (showCancel) {
-      if (spaced.isNotEmpty) spaced.add(const SizedBox(width: 8));
-      spaced.add(
-        Tooltip(
-          message: L10n.current.cancelInvoice,
-          child: IconButton(
-            key: const Key('sale-cancel-action'),
-            onPressed: isActing ? null : onCancel,
-            icon: isActing
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.cancel_outlined),
-            color: scheme.error,
-            style: IconButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              side: BorderSide(
-                color: scheme.error.withValues(alpha: 0.4),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     return Row(children: spaced);
   }
 }
 
 /// زرار «إلغاء» مضغوط (28px) بلون الخطر، بيدخل في شريط الأدوات المدمج في
 /// بانل الديسكتوب وفي الـAppBar على الموبايل.
-class _CancelInvoiceAction extends StatelessWidget {
-  const _CancelInvoiceAction({
-    super.key,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color fg = enabled ? scheme.error : scheme.onSurfaceVariant.withValues(alpha: 0.4);
-    return Tooltip(
-      message: L10n.current.cancelInvoice,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: enabled ? onPressed : null,
-        child: Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: fg.withValues(alpha: 0.4)),
-            color: enabled ? scheme.error.withValues(alpha: 0.06) : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(Icons.cancel_outlined, size: 15, color: fg),
-              const SizedBox(width: 6),
-              Text(
-                L10n.current.cancel,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: fg,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ItemsCard extends StatelessWidget {
   const _ItemsCard({
     required this.items,
+    this.embedded = false,
     required this.productNames,
     required this.unitNames,
   });
 
   final List<SaleItem> items;
+  final bool embedded;
   final Map<String, String> productNames;
   final Map<String, String> unitNames;
 
@@ -1183,12 +1098,8 @@ class _ItemsCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+    return _SectionShell(
+      embedded: embedded,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1207,46 +1118,18 @@ class _ItemsCard extends StatelessWidget {
                 ),
               )
             else
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Table(
-                  border: TableBorder.all(color: scheme.outline, width: 1),
-                  columnWidths: const <int, TableColumnWidth>{
-                    0: FixedColumnWidth(30),     // م
-                    1: FlexColumnWidth(3),       // الصنف
-                    2: FlexColumnWidth(1.5),     // الكمية
-                    3: FlexColumnWidth(1.5),     // السعر
-                    4: FlexColumnWidth(1.8),     // الإجمالي
-                  },
-                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                  children: <TableRow>[
-                    // Header Row
-                    TableRow(
-                      decoration: BoxDecoration(color: scheme.surfaceContainerHighest),
-                      children: <Widget>[
-                        _cell(L10n.current.text, bold: true, align: TextAlign.center),
-                        _cell(L10n.current.item, bold: true, align: TextAlign.right),
-                        _cell(L10n.current.quantity, bold: true, align: TextAlign.center),
-                        _cell(L10n.current.price, bold: true, align: TextAlign.center),
-                        _cell(L10n.current.total, bold: true, align: TextAlign.center),
-                      ],
+              InvoiceItemsTable(
+                rows: <InvoiceItemRow>[
+                  for (final SaleItem item in items)
+                    InvoiceItemRow(
+                      name: productNames[item.productId] ??
+                          L10n.current.deletedProduct,
+                      quantityLabel:
+                          '${AppFormatters.quantity(item.quantity)} ${unitNames[item.unitId] ?? 'وحدة'}',
+                      unitPrice: item.unitPrice,
+                      lineTotal: item.lineTotal,
                     ),
-                    // Data Rows
-                    for (int i = 0; i < items.length; i++)
-                      TableRow(
-                        children: <Widget>[
-                          _cell('${i + 1}', align: TextAlign.center),
-                          _cell(productNames[items[i].productId] ?? L10n.current.deletedProduct, align: TextAlign.right),
-                          _cell(
-                            '${AppFormatters.quantity(items[i].quantity)} ${unitNames[items[i].unitId] ?? 'وحدة'}',
-                            align: TextAlign.center,
-                          ),
-                          _cell(AppFormatters.money(items[i].unitPrice), align: TextAlign.center),
-                          _cell(AppFormatters.money(items[i].lineTotal), bold: true, align: TextAlign.center),
-                        ],
-                      ),
-                  ],
-                ),
+                ],
               ),
           ],
         ),
@@ -1254,21 +1137,6 @@ class _ItemsCard extends StatelessWidget {
     );
   }
 
-  Widget _cell(String text, {bool bold = false, TextAlign align = TextAlign.right}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: bold ? FontWeight.w700 : FontWeight.normal,
-        ),
-        textAlign: align,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-  }
 }
 
 class _ReturnsCard extends ConsumerWidget {
@@ -1310,7 +1178,8 @@ class _ReturnsCard extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      L10n.current.returns(AppFormatters.integer(returns.length)),
+                      L10n.current
+                          .returns(AppFormatters.integer(returns.length)),
                       style: theme.textTheme.titleMedium,
                     ),
                   ],
@@ -1404,7 +1273,8 @@ class _ReturnRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    final (Color badgeBg, Color badgeFg) = _returnStatusColors(scheme, saleReturn.status);
+    final (Color badgeBg, Color badgeFg) =
+        _returnStatusColors(scheme, saleReturn.status);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -1425,7 +1295,8 @@ class _ReturnRow extends StatelessWidget {
                       Expanded(
                         child: Text(
                           saleReturn.returnNumber ?? '—',
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          style: theme.textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -1435,7 +1306,8 @@ class _ReturnRow extends StatelessWidget {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
                           child: Text(
                             _returnStatusLabel(saleReturn.status),
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -1608,19 +1480,18 @@ String _failureMessage(SalesFailureType type) => switch (type) {
       SalesFailureType.invalidPayment =>
         L10n.current.theAmountPaidIsMoreThanTheInvoiceTotal,
       SalesFailureType.shiftRequired =>
-          L10n.current.cashCannotBeRecordedWithoutAnOpenShiftOpenAShift,
+        L10n.current.cashCannotBeRecordedWithoutAnOpenShiftOpenAShift,
       SalesFailureType.paymentLegsMissing =>
         L10n.current.thisInvoiceHasNoPaymentsRecordedEnterThePaymentsFirst,
       SalesFailureType.shiftPreviousDayOpen =>
-          L10n.current.aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou,
+        L10n.current.aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou,
       SalesFailureType.refreshFailed =>
-          L10n.current.saleRecordedButTheDataCouldNotBeRefreshedDoNotSe,
+        L10n.current.saleRecordedButTheDataCouldNotBeRefreshedDoNotSe,
       SalesFailureType.invalidResponse =>
         L10n.current.couldNotReadTheInvoiceDataTryAgainLater,
       SalesFailureType.serverOutOfDate =>
         L10n.current.theServerIsBehindTheAppTryAgain,
-      SalesFailureType.unknown =>
-        L10n.current.thatDidNotGoThroughTryAgain,
+      SalesFailureType.unknown => L10n.current.thatDidNotGoThroughTryAgain,
     };
 
 String _returnFailureMessage(ReturnFailureType type) {
@@ -1649,8 +1520,10 @@ String _returnFailureMessage(ReturnFailureType type) {
       return L10n.current.aConfirmedReturnCannotBeEdited;
     case ReturnFailureType.referenceNotFound:
       return L10n.current.oneOfTheReferencesDoesNotExist;
-    case ReturnFailureType.shiftRequired: return L10n.current.cashCannotBeRecordedWithoutAnOpenShiftOpenAShift;
-    case ReturnFailureType.shiftPreviousDayOpen: return L10n.current.aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou;
+    case ReturnFailureType.shiftRequired:
+      return L10n.current.cashCannotBeRecordedWithoutAnOpenShiftOpenAShift;
+    case ReturnFailureType.shiftPreviousDayOpen:
+      return L10n.current.aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou;
     case ReturnFailureType.invalidResponse:
       return L10n.current.couldNotReadTheData;
     case ReturnFailureType.unknown:

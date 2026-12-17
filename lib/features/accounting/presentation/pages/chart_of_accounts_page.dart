@@ -11,6 +11,7 @@ import '../../domain/entities/gl_account.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/account_form_dialog.dart';
 import 'chart_of_accounts_desktop_layout.dart';
+import '../../../../shared/layouts/page_action.dart';
 
 /// دليل الحسابات: كل حساب بكوده ونوعه، مع إضافة وتعديل وتعطيل.
 class ChartOfAccountsPage extends ConsumerWidget {
@@ -49,24 +50,21 @@ class ChartOfAccountsPage extends ConsumerWidget {
     }
 
     return AppShell(
-      appBar: AppBar(
-        title: const Text('دليل الحسابات'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تحديث',
-            onPressed: () => ref.invalidate(glAccountsProvider),
-            icon: const Icon(Icons.refresh),
+      appBar: AppBar(title: const Text('دليل الحسابات')),
+      // الهيدر: رجوع + إشعارات + ⋮ بس. «تحديث» و«حساب جديد» بقوا بنود جوه ⋮.
+      pageActions: <PageAction>[
+        if (canManage)
+          PageAction(
+            icon: Icons.add,
+            label: 'حساب جديد',
+            onSelected: () => showAccountFormDialog(context, ref),
           ),
-        ],
-      ),
-      // تعديل دليل الحسابات كتابة: بيظهر لصاحب accounting.manage بس.
-      floatingActionButton: canManage
-          ? FloatingActionButton.extended(
-              onPressed: () => showAccountFormDialog(context, ref),
-              icon: const Icon(Icons.add),
-              label: const Text('حساب جديد'),
-            )
-          : null,
+        PageAction(
+          icon: Icons.refresh,
+          label: 'تحديث',
+          onSelected: () => ref.invalidate(glAccountsProvider),
+        ),
+      ],
       body: accountsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace _) => Center(

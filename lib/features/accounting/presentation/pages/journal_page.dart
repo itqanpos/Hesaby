@@ -16,10 +16,12 @@ import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/entry_detail_sheet.dart';
 import '../widgets/journal_column_labels.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 /// دفتر اليومية: القيود اللي اتولدت من المستندات، وقيود يدوية.
 class JournalPage extends ConsumerStatefulWidget {
@@ -141,13 +143,15 @@ class _JournalPageState extends ConsumerState<JournalPage> {
               showEntryDetailSheet(context, desktopEntries[rowIndex]);
             },
       // القيد اليدوي كتابة في اليومية: بيظهر لصاحب accounting.manage بس.
-      trailing: memberCan(ref, MemberPermission.accountingManage)
-          ? IconButton(
-              tooltip: 'قيد يدوي',
-              onPressed: openManualEntry,
-              icon: const Icon(Icons.add),
-            )
-          : null,
+      extraActions: memberCan(ref, MemberPermission.accountingManage)
+          ? <PageAction>[
+              PageAction(
+                icon: Icons.add,
+                label: 'قيد يدوي',
+                onSelected: openManualEntry,
+              ),
+            ]
+          : const <PageAction>[],
       body: _JournalList(
           entries: entriesAsync.valueOrNull ?? const <JournalEntryRow>[]),
     );
@@ -171,36 +175,34 @@ class _JournalList extends StatelessWidget {
     }
 
     final DateFormat dateFormat = DateFormat('yyyy-MM-dd');
-    return ListView.separated(
+    // الجدول الموحّد بدل ListTile: نفس ستايل جدول الفواتير، والضغط على أي
+    // خلية بيفتح تفاصيل القيد زي الأول.
+    return ListView(
       padding: const EdgeInsets.only(bottom: 24),
-      itemCount: entries.length,
-      separatorBuilder: (BuildContext context, int index) =>
-          const Divider(height: 1),
-      itemBuilder: (BuildContext context, int index) {
-        final JournalEntryRow entry = entries[index];
-        final bool reversed = entry.status == 'reversed';
-        return ListTile(
-          dense: true,
-          leading: Text(
-            '#${entry.entryNo}',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          title: Text(
-            entry.memo ?? glSourceLabel(entry.sourceType),
-            style: TextStyle(
-              decoration: reversed ? TextDecoration.lineThrough : null,
-            ),
-          ),
-          subtitle: Text(
-            '${dateFormat.format(entry.entryDate.toLocal())} · '
-            '${glSourceLabel(entry.sourceType)}'
-            '${entry.isReversal ? ' · عكس قيد' : ''}'
-            '${reversed ? ' · معكوس' : ''}',
-          ),
-          trailing: Text(AppFormatters.money(entry.debitTotal.toDouble())),
-          onTap: () => showEntryDetailSheet(context, entry),
-        );
-      },
+      children: <Widget>[
+        ReportTableView(
+          headers: const <String>[
+            '#', 'التاريخ', 'المصدر', 'البيان',
+            kDebitColumnLabel, kCreditColumnLabel, 'الحالة',
+          ],
+          flex: const <double>[0.6, 1.5, 1.2, 2.4, 1.1, 1.1, 1.0],
+          priorities: const <int>[1, 2, 1, 3, 9, 9, 1],
+          rows: <List<String>>[
+            for (final JournalEntryRow entry in entries)
+              <String>[
+                '${entry.entryNo}',
+                dateFormat.format(entry.entryDate.toLocal()),
+                glSourceLabel(entry.sourceType),
+                entry.memo ?? glSourceLabel(entry.sourceType),
+                AppFormatters.money(entry.debitTotal.toDouble()),
+                AppFormatters.money(entry.creditTotal.toDouble()),
+                entry.status == 'reversed' ? 'معكوس' : 'مرحّل',
+              ],
+          ],
+          onRowTap: (int index) =>
+              showEntryDetailSheet(context, entries[index]),
+        ),
+      ],
     );
   }
 }

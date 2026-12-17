@@ -37,6 +37,7 @@ import '../dialogs/customer_adjustment_dialog.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 class CustomerStatementPage extends ConsumerWidget {
   const CustomerStatementPage({
@@ -269,11 +270,7 @@ Future<void> _print(
   } on Object catch (e) {
     AppLogger.warning('Statement print failed: $e');
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('تعذّرت الطباعة. حاول مرة أخرى.')),
-      );
+    showAppError(context, 'تعذّرت الطباعة. حاول مرة أخرى.');
   }
 }
 

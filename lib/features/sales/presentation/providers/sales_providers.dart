@@ -847,6 +847,7 @@ class SalesDayMonthTotals {
     required this.todayCount,
     required this.monthTotal,
     required this.monthCount,
+    this.monthPaid,
     this.cancelledThisMonthCount,
   });
 
@@ -854,6 +855,11 @@ class SalesDayMonthTotals {
   final int todayCount;
   final double monthTotal;
   final int monthCount;
+
+  /// مجموع `paid_amount` على فواتير الشهر المؤكدة، من `dashboard_totals`
+  /// (`month.paid_total`). Null لو الـRPC ما رجّعش الحقل، والكارت بيعرض «—»
+  /// بدل رقم مشتق بالطرح.
+  final double? monthPaid;
 
   /// Cancelled invoices this month, from `dashboard_totals` →
   /// `month.cancelled` (migration 202612120052). Null when the RPC predates it,
@@ -904,6 +910,9 @@ final AutoDisposeFutureProviderFamily<SalesDayMonthTotals?, SalesDayMonthArgs>
         todayTotal: asDouble(today['sales_total']),
         todayCount: asInt(today['invoices']),
         monthTotal: asDouble(month['sales_total']),
+        monthPaid: month['paid_total'] == null
+            ? null
+            : asDouble(month['paid_total']),
         monthCount: asInt(month['invoices']),
         cancelledThisMonthCount: month['cancelled'] == null
             ? null

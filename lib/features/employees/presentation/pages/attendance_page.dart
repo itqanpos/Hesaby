@@ -16,6 +16,7 @@ import '../../domain/entities/employee.dart';
 import '../../domain/repositories/attendance_repository.dart';
 import '../providers/attendance_providers.dart';
 import '../providers/employee_providers.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 class AttendancePage extends ConsumerStatefulWidget {
   const AttendancePage({super.key});
@@ -78,15 +79,13 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
     }
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          failed == 0
-              ? 'تم تحضير $success موظف.'
-              : 'تم تحضير $success، وفشل $failed.',
-        ),
-      ),
-    );
+    if (failed == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم تحضير $success موظف.')),
+      );
+    } else {
+      showAppError(context, 'تم تحضير $success، وفشل $failed.');
+    }
   }
 
   @override

@@ -11,6 +11,8 @@ import '../../domain/entities/stock_item.dart';
 import '../providers/custody_providers.dart';
 import '../../../../shared/widgets/quantity_field.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/simple_filter_sheet.dart';
 
 /// ألوان الشاشة زي التصميم المعتمد.
 abstract final class _D {
@@ -142,6 +144,21 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
     }).toList();
   }
 
+  Future<void> _openFilterSheet(BuildContext context) async {
+    final SimpleFilterResult<String>? picked =
+        await showSimpleFilterSheet<String>(
+      context: context,
+      sectionTitle: 'الأصناف',
+      current: _onlyPicked ? 'picked' : 'all',
+      options: <(String?, String)>[
+        ('all', 'كل الأصناف'),
+        ('picked', _lines == 0 ? 'المحددة' : 'المحددة $_lines'),
+      ],
+    );
+    if (picked == null) return;
+    setState(() => _onlyPicked = picked.$1 == 'picked');
+  }
+
   @override
   Widget build(BuildContext context) {
     final AsyncValue<List<WarehouseStockItem>> stock =
@@ -266,23 +283,15 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
           ),
         ),
         const SizedBox(height: 8),
-        // فلتر سريع + رأس أعمدة: الشاشة بقت جدول مش فورم.
+        // زرار فلتر واحد بدل صف الـchips.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: <Widget>[
-              _DeliveryFilterChip(
-                label: 'كل الأصناف',
-                selected: !_onlyPicked,
-                onTap: () => setState(() => _onlyPicked = false),
-              ),
-              const SizedBox(width: 8),
-              _DeliveryFilterChip(
-                label: _lines == 0 ? 'المحددة' : 'المحددة $_lines',
-                selected: _onlyPicked,
-                onTap: () => setState(() => _onlyPicked = true),
-              ),
-            ],
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppFilterButton(
+              count: _onlyPicked ? 1 : 0,
+              onPressed: () => _openFilterSheet(context),
+            ),
           ),
         ),
         const Padding(
@@ -474,41 +483,6 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
 }
 
 /// فلتر صغير فوق جدول التسليم (كل الأصناف / المحددة).
-class _DeliveryFilterChip extends StatelessWidget {
-  const _DeliveryFilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? _D.primary.withAlpha(18) : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: selected ? _D.primary : _D.border),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: selected ? _D.primary : _D.textSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _DeliveryRow extends StatelessWidget {
   const _DeliveryRow({

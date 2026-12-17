@@ -34,6 +34,8 @@ import '../seller_names.dart';
 import 'returns_desktop_view.dart';
 import '../../../../core/utils/formatters.dart';
 import '../widgets/cancelled_by_row.dart';
+import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 
 /// Returns list page.
 class ReturnsPage extends ConsumerStatefulWidget {
@@ -276,8 +278,8 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      _FilterButton(
-                        activeCount: _filter.activeCount,
+                      AppFilterButton(
+                        count: _filter.activeCount,
                         onPressed: _openFilterSheet,
                       ),
                     ],
@@ -429,13 +431,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       await showReturnPrintDialog(context: context, receipt: receipt);
     } on Object {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر تجهيز المرتجع للطباعة.'),
-          ),
-        );
+      showAppError(context, 'تعذّر تجهيز المرتجع للطباعة.');
     }
   }
 
@@ -660,67 +656,6 @@ class _KpiCard extends StatelessWidget {
 // Filter button (unchanged)
 // ============================================================================
 
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({required this.activeCount, required this.onPressed});
-
-  final int activeCount;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool isActive = activeCount > 0;
-
-    return Material(
-      color: isActive ? scheme.primary : scheme.surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isActive ? scheme.primary : scheme.outlineVariant,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.tune,
-                size: 20,
-                color: isActive ? scheme.onPrimary : scheme.onSurface,
-              ),
-              if (isActive) ...<Widget>[
-                const SizedBox(width: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.onPrimary,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '$activeCount',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // ============================================================================
 // Active chips — English date numerals
@@ -1210,9 +1145,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
       );
     } on Object {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر تأكيد المرتجع.')),
-      );
+      showAppError(context, 'تعذّر تأكيد المرتجع.');
     }
   }
 }

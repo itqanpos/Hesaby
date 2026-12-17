@@ -9,14 +9,18 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../providers/cash_report_providers.dart';
+import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/presentation/widgets/report_print_action.dart';
 import '../services/cash_report_document.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/simple_filter_sheet.dart';
 
 /// Cash reports page — three views over the cash ledger:
 /// * **ملخص** — opening / in / out / closing for the period.
@@ -44,6 +48,27 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
     });
   }
 
+  Future<void> _openPeriodFilter(
+    BuildContext context,
+    WidgetRef ref,
+    CashReportPeriodType current,
+  ) async {
+    final SimpleFilterResult<CashReportPeriodType>? picked =
+        await showSimpleFilterSheet<CashReportPeriodType>(
+      context: context,
+      sectionTitle: 'الفترة',
+      current: current,
+      options: const <(CashReportPeriodType?, String)>[
+        (CashReportPeriodType.today, 'اليوم'),
+        (CashReportPeriodType.thisMonth, 'هذا الشهر'),
+        (CashReportPeriodType.thisYear, 'هذا العام'),
+        (CashReportPeriodType.all, 'كل الفترات'),
+      ],
+    );
+    if (picked == null || picked.$1 == null) return;
+    ref.read(cashReportPeriodProvider.notifier).setType(picked.$1!);
+  }
+
   @override
   Widget build(BuildContext context) {
     final CashReportPeriod period = ref.watch(cashReportPeriodProvider);
@@ -62,21 +87,28 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
       );
     }
 
+    // إجراءات الطباعة جوه قائمة ⋮ — مفيش أيقونة إجراء ظاهرة في الهيدر.
+    ReportDocument? document() => async.valueOrNull == null
+        ? null
+        : CashReportDocument.build(async.valueOrNull!);
+
     return AppShell(
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.receipt_long_outlined,
+          label: 'طباعة على الإيصال',
+          isEnabled: async.valueOrNull != null,
+          onSelected: () => printReportToReceipt(context, ref, document()),
+        ),
+        PageAction(
+          icon: Icons.ios_share,
+          label: 'طباعة / مشاركة',
+          isEnabled: async.valueOrNull != null,
+          onSelected: () => printReportDocument(context, ref, document()),
+        ),
+      ],
       appBar: AppBar(
         title: const Text('تقارير الخزنة'),
-        actions: <Widget>[
-          if (async.valueOrNull != null)
-            IconButton(
-              tooltip: 'طباعة / تصدير',
-              icon: const Icon(Icons.ios_share),
-              onPressed: () => printReportDocument(
-                context,
-                ref,
-                CashReportDocument.build(async.valueOrNull!),
-              ),
-            ),
-        ],
       ),
       body: PullToRefresh(
         onRefresh: () async {
@@ -85,16 +117,15 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // ---- Period selector ----
+          // ---- Period: زرار فلتر واحد بدل صف الـchips ----
           Padding(
             padding: const EdgeInsets.only(top: 12, bottom: 12),
-            child: _PeriodSelector(
-              current: period.type,
-              onSelect: (CashReportPeriodType type) {
-                ref
-                    .read(cashReportPeriodProvider.notifier)
-                    .setType(type);
-              },
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppFilterButton(
+                count: period.type == CashReportPeriodType.all ? 0 : 1,
+                onPressed: () => _openPeriodFilter(context, ref, period.type),
+              ),
             ),
           ),
 
@@ -140,49 +171,6 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
 enum _ReportView { summary, categories, accounts }
 
 // ============================================================================
-// Period selector
-// ============================================================================
-
-class _PeriodSelector extends StatelessWidget {
-  const _PeriodSelector({
-    required this.current,
-    required this.onSelect,
-  });
-
-  final CashReportPeriodType current;
-  final ValueChanged<CashReportPeriodType> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: <Widget>[
-          for (final CashReportPeriodType t
-              in CashReportPeriodType.values) ...<Widget>[
-            ChoiceChip(
-              label: Text(_label(t)),
-              selected: current == t,
-              onSelected: (_) => onSelect(t),
-              showCheckmark: false,
-            ),
-            const SizedBox(width: 6),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static String _label(CashReportPeriodType type) => switch (type) {
-        CashReportPeriodType.today => 'اليوم',
-        CashReportPeriodType.thisMonth => 'هذا الشهر',
-        CashReportPeriodType.thisYear => 'هذا العام',
-        CashReportPeriodType.all => 'كل الفترات',
-      };
-}
-
-// ============================================================================
 // View selector
 // ============================================================================
 
@@ -197,36 +185,20 @@ class _ViewSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: SegmentedButton<_ReportView>(
-        segments: const <ButtonSegment<_ReportView>>[
-          ButtonSegment<_ReportView>(
-            value: _ReportView.summary,
-            label: Text('ملخص'),
-            icon: Icon(Icons.dashboard_outlined, size: 16),
-          ),
-          ButtonSegment<_ReportView>(
-            value: _ReportView.categories,
-            label: Text('تصنيفات'),
-            icon: Icon(Icons.category_outlined, size: 16),
-          ),
-          ButtonSegment<_ReportView>(
-            value: _ReportView.accounts,
-            label: Text('حسابات'),
-            icon: Icon(Icons.account_balance_wallet_outlined, size: 16),
-          ),
-        ],
-        selected: <_ReportView>{current},
-        onSelectionChanged: (Set<_ReportView> s) => onSelect(s.first),
-        showSelectedIcon: false,
-        style: SegmentedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-        ),
-      ),
+    return SegmentedButton<_ReportView>(
+      segments: const <ButtonSegment<_ReportView>>[
+        ButtonSegment<_ReportView>(value: _ReportView.summary, label: Text('ملخص')),
+        ButtonSegment<_ReportView>(
+            value: _ReportView.categories, label: Text('تصنيفات')),
+        ButtonSegment<_ReportView>(value: _ReportView.accounts, label: Text('حسابات')),
+      ],
+      selected: <_ReportView>{current},
+      onSelectionChanged: (Set<_ReportView> s) => onSelect(s.first),
+      showSelectedIcon: false,
     );
   }
 }
+
 
 // ============================================================================
 // Summary view
@@ -767,8 +739,14 @@ class _DesktopCashReports extends ConsumerWidget {
       body: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.f5): () => onRefresh(),
-          // F7 = طباعة، زي باقي التقارير.
+          // F7 = طباعة / مشاركة، زي باقي التقارير. F8 = طباعة على الإيصال.
           const SingleActivator(LogicalKeyboardKey.f7): () => printReportDocument(
+                context,
+                ref,
+                bundle == null ? null : CashReportDocument.build(bundle),
+              ),
+          const SingleActivator(LogicalKeyboardKey.f8): () =>
+              printReportToReceipt(
                 context,
                 ref,
                 bundle == null ? null : CashReportDocument.build(bundle),
@@ -803,25 +781,41 @@ class _DesktopCashReports extends ConsumerWidget {
                     onSelected: onViewChanged,
                   ),
                 ],
+                // كل إجراءات التقرير جوه ⋮ على الديسكتوب كمان.
                 actions: <Widget>[
-                  DesktopBarButton(
-                    icon: Icons.refresh,
-                    label: 'تحديث',
-                    shortcut: 'F5',
-                    onPressed: () => onRefresh(),
-                  ),
-                  const SizedBox(width: 6),
-                  DesktopBarButton(
-                    icon: Icons.ios_share,
-                    label: 'طباعة',
-                    shortcut: 'F7',
-                    onPressed: bundle == null
-                        ? null
-                        : () => printReportDocument(
+                  PageActionsMenu(
+                    onDark: false,
+                    actions: <PageAction>[
+                      PageAction(
+                        icon: Icons.refresh,
+                        label: 'تحديث · F5',
+                        onSelected: () => onRefresh(),
+                      ),
+                      PageAction(
+                        icon: Icons.ios_share,
+                        label: 'طباعة / مشاركة · F7',
+                        isEnabled: bundle != null,
+                        onSelected: () => printReportDocument(
                               context,
                               ref,
-                              CashReportDocument.build(bundle),
+                              bundle == null
+                                  ? null
+                                  : CashReportDocument.build(bundle),
                             ),
+                      ),
+                      PageAction(
+                        icon: Icons.receipt_long_outlined,
+                        label: 'طباعة على الإيصال · F8',
+                        isEnabled: bundle != null,
+                        onSelected: () => printReportToReceipt(
+                              context,
+                              ref,
+                              bundle == null
+                                  ? null
+                                  : CashReportDocument.build(bundle),
+                            ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -903,7 +897,11 @@ class _DesktopCashReports extends ConsumerWidget {
                 ),
               ),
               const DesktopShortcutBar(
-                hints: <(String, String)>[('F5', 'تحديث')],
+                hints: <(String, String)>[
+                  ('F5', 'تحديث'),
+                  ('F7', 'طباعة'),
+                  ('F8', 'إيصال'),
+                ],
               ),
             ],
           ),

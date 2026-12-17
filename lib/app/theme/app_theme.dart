@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../shared/widgets/app_input_theme.dart';
 import 'app_colors.dart';
 
 /// Central Material 3 theme definition for HESABI.
@@ -17,6 +18,10 @@ abstract final class AppTheme {
       seedColor: AppColors.brandPrimary,
       brightness: brightness,
     ).copyWith(
+      // البراند = الهيدر والسايد بار، والأكسنت = الأزرار والروابط. من غير
+      // السطر ده الـseed بيطلّع درجة مشتقة مش اللون المعتمد.
+      primary: AppColors.accent,
+      onPrimary: const Color(0xFFFFFFFF),
       error: AppColors.danger,
       surface: isLight ? AppColors.lightSurface : AppColors.darkSurface,
     );
@@ -37,6 +42,9 @@ abstract final class AppTheme {
           : AppColors.darkBackground,
       // الخط من الأصول (family: Cairo في pubspec) مش من الشبكة.
       textTheme: baseTextTheme.apply(fontFamily: 'Cairo'),
+      // ستايل واحد لكل أماكن الإدخال: نفس الارتفاع ونصف القطر والخلفية
+      // والحدود وحالة التركيز في كل التطبيق.
+      inputDecorationTheme: AppInputs.theme(colorScheme),
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,

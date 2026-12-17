@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -211,17 +212,22 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
     return AppShell(
       appBar: AppBar(
         title: const Text('عرض أسعار'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'إعادة الأسعار للقائمة',
-            icon: const Icon(Icons.restart_alt),
-            onPressed: activeProducts.isEmpty
-                ? null
-                : () => _resetPrices(activeProducts),
-          ),
-          ReportPrintAction(documentBuilder: () => _buildDocument(quote)),
-        ],
       ),
+      // الهيدر: رجوع + إشعارات + ⋮ بس. الإجراءين بقوا بنود جوه المنيو.
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.restart_alt,
+          label: 'إعادة الأسعار للقائمة',
+          isEnabled: activeProducts.isNotEmpty,
+          onSelected: () => _resetPrices(activeProducts),
+        ),
+        PageAction(
+          icon: Icons.ios_share,
+          label: 'طباعة / مشاركة',
+          onSelected: () =>
+              printReportDocument(context, ref, _buildDocument(quote)),
+        ),
+      ],
       body: productsAsync.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(

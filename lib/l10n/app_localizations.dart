@@ -200,6 +200,12 @@ abstract class AppLocalizations {
   String get holdInvoice;
   String get invalidNumber;
   String get invoiceAmount;
+
+  /// ليبل خانة المبلغ في شاشة الدفع.
+  String get paymentAmount;
+
+  /// نص مساعد تحت خانة المبلغ لما تكون فاضية.
+  String get enterTheAmountToCompleteTheSale;
   String get invoiceCancelled;
   String get invoiceConfirmed;
   String get invoiceDetails;

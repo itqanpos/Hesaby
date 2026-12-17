@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/repositories/purchase_repository.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 // ============================================================================
 // Localization helpers
@@ -53,9 +54,7 @@ String purchasePaymentMethodLabel(String method) {
 }
 
 void showPurchaseError(BuildContext context, PurchaseException error) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(purchaseFailureMessage(error.type))),
-  );
+  showAppError(context, purchaseFailureMessage(error.type));
 }
 
 String purchaseErrorMessage(Object error) {

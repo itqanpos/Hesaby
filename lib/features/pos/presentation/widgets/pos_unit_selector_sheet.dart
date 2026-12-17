@@ -20,6 +20,7 @@ import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Opens the POS unit selector sheet for [product].
 ///
@@ -58,8 +59,8 @@ class _PosUnitSelectorSheet extends ConsumerStatefulWidget {
       _PosUnitSelectorSheetState();
 }
 
-class _PosUnitSelectorSheetState
-    extends ConsumerState<_PosUnitSelectorSheet> {
+class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
+    with SheetErrorHost<_PosUnitSelectorSheet> {
   late final TextEditingController _quantityController;
   late final TextEditingController _priceController;
   late final FocusNode _quantityFocus;
@@ -105,6 +106,15 @@ class _PosUnitSelectorSheetState
 
   double get _quantity =>
       double.tryParse(_quantityController.text.trim()) ?? 0;
+
+  /// أي تعديل في الكمية أو الوحدة بيشيل تحذير الرصيد: المستخدم بقى بيصلّح،
+  /// فمش منطقي التحذير يفضل مسمّر قدامه. التحذير بيرجع تاني لو حاول يضيف
+  /// كمية أكبر من المتاح.
+  void _clearSheetErrorOnEdit() {
+    if (sheetError != null) {
+      clearSheetError();
+    }
+  }
 
   double get _unitPrice =>
       double.tryParse(_priceController.text.trim()) ?? 0;
@@ -272,15 +282,11 @@ class _PosUnitSelectorSheetState
       final double neededBase =
           (_quantity + (existing?.quantity ?? 0)) * conversionFactor;
       if (neededBase > available) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              available <= 0
-                  ? 'مفيش رصيد من «${widget.product.name}» في الفرع ده.'
-                  : 'المتاح من «${widget.product.name}» '
-                      '${availableLabel(available: available, conversionFactor: conversionFactor, unitName: selectedUnit.name)} بس.',
-            ),
-          ),
+        showSheetError(
+          available <= 0
+              ? 'مفيش رصيد من «${widget.product.name}» في الفرع ده.'
+              : 'المتاح من «${widget.product.name}» '
+                  '${availableLabel(available: available, conversionFactor: conversionFactor, unitName: selectedUnit.name)} بس.',
         );
         return;
       }
@@ -394,6 +400,11 @@ class _PosUnitSelectorSheetState
                     ),
                   ),
 
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: buildSheetError(),
+                  ),
+
                   // ---- header ----
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -449,6 +460,7 @@ class _PosUnitSelectorSheetState
                                 _suggestedPrice(value, extras),
                               );
                             });
+                            _clearSheetErrorOnEdit();
                           },
                         ),
 
@@ -467,6 +479,7 @@ class _PosUnitSelectorSheetState
                                 _quantityController.text =
                                     _formatNumber(next);
                                 setState(() {});
+                                _clearSheetErrorOnEdit();
                               },
                               icon: const Icon(Icons.remove),
                             ),
@@ -492,7 +505,10 @@ class _PosUnitSelectorSheetState
                                     horizontal: 12,
                                   ),
                                 ),
-                                onChanged: (String _) => setState(() {}),
+                                onChanged: (String _) {
+                                  setState(() {});
+                                  _clearSheetErrorOnEdit();
+                                },
                               ),
                             ),
                             IconButton.filledTonal(
@@ -500,6 +516,7 @@ class _PosUnitSelectorSheetState
                                 _quantityController.text =
                                     _formatNumber(_quantity + 1);
                                 setState(() {});
+                                _clearSheetErrorOnEdit();
                               },
                               icon: const Icon(Icons.add),
                             ),

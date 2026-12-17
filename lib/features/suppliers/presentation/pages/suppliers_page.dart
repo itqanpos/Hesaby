@@ -10,7 +10,6 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
-import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../purchases/presentation/dialogs/supplier_payment_dialog.dart';
 import '../../domain/entities/supplier.dart';
@@ -22,6 +21,8 @@ import '../widgets/supplier_form_dialog.dart';
 import '../widgets/supplier_support.dart';
 import 'supplier_statement_page.dart';
 import 'suppliers_desktop_view.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/simple_filter_sheet.dart';
 
 /// Supplier management page.
 ///
@@ -100,7 +101,6 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
           icon: Icons.add,
           label: 'إضافة مورد',
           onSelected: () => _openSupplierForm(context),
-          isPrimary: true,
         ),
       ],
       body: PullToRefresh(
@@ -175,32 +175,20 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                 ),
               ),
 
-              // ---- Search ----
-              AppTextField(
+              // ---- بحث + زرار فلتر واحد ----
+              AppSearchField(
                 controller: _searchController,
                 hint: 'ابحث بالاسم أو الكود أو الهاتف',
-                prefixIcon: Icons.search,
-                suffixIcon: _searchQuery.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'مسح',
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      ),
                 onChanged: (String v) => setState(() => _searchQuery = v),
-              ),
-
-              const SizedBox(height: 10),
-
-              // ---- Filter + Sort ----
-              _FilterBar(
-                status: _statusFilter,
-                sort: _sort,
-                onStatusChanged: (v) => setState(() => _statusFilter = v),
-                onSortChanged: (v) => setState(() => _sort = v),
+                onClear: () {
+                  _searchController.clear();
+                  setState(() => _searchQuery = '');
+                },
+                filter: AppFilterButton(
+                  count: (_statusFilter == SupplierStatusFilter.all ? 0 : 1) +
+                      (_sort == SupplierSortOption.nameAsc ? 0 : 1),
+                  onPressed: () => _openFilterSheet(context),
+                ),
               ),
 
               const SizedBox(height: 8),
@@ -419,6 +407,71 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
     }
   }
 
+  Future<void> _openFilterSheet(BuildContext context) async {
+    final Map<String, String>? picked = await showFilterSheet(
+      context: context,
+      sections: <FilterSection>[
+        FilterSection(
+          key: 'status',
+          title: 'الحالة',
+          value: _statusFilter.name,
+          options: <(String, String)>[
+            for (final SupplierStatusFilter f in SupplierStatusFilter.values)
+              (f.name, _statusLabel(f)),
+          ],
+        ),
+        FilterSection(
+          key: 'sort',
+          title: 'الترتيب',
+          value: _sort.name,
+          options: <(String, String)>[
+            for (final SupplierSortOption o in SupplierSortOption.values)
+              (o.name, _sortLabel(o)),
+          ],
+        ),
+      ],
+    );
+    if (picked == null) return;
+    setState(() {
+      final List<SupplierStatusFilter> statuses = SupplierStatusFilter.values
+          .where((SupplierStatusFilter f) => f.name == picked['status'])
+          .toList(growable: false);
+      if (statuses.isNotEmpty) _statusFilter = statuses.first;
+      final List<SupplierSortOption> sorts = SupplierSortOption.values
+          .where((SupplierSortOption o) => o.name == picked['sort'])
+          .toList(growable: false);
+      if (sorts.isNotEmpty) _sort = sorts.first;
+    });
+  }
+
+  static String _statusLabel(SupplierStatusFilter f) {
+    switch (f) {
+      case SupplierStatusFilter.all:
+        return 'الكل';
+      case SupplierStatusFilter.active:
+        return 'نشط';
+      case SupplierStatusFilter.inactive:
+        return 'معطّل';
+    }
+  }
+
+  static String _sortLabel(SupplierSortOption option) {
+    switch (option) {
+      case SupplierSortOption.nameAsc:
+        return 'الاسم (أ-ي)';
+      case SupplierSortOption.nameDesc:
+        return 'الاسم (ي-أ)';
+      case SupplierSortOption.newest:
+        return 'الأحدث';
+      case SupplierSortOption.oldest:
+        return 'الأقدم';
+      case SupplierSortOption.balanceDesc:
+        return 'الأعلى رصيدًا';
+      case SupplierSortOption.balanceAsc:
+        return 'الأقل رصيدًا';
+    }
+  }
+
   Future<void> _confirmDelete(
     BuildContext context,
     Supplier supplier,
@@ -606,98 +659,3 @@ class _KpiCard extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// Filter bar
-// ============================================================================
-
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({
-    required this.status,
-    required this.sort,
-    required this.onStatusChanged,
-    required this.onSortChanged,
-  });
-
-  final SupplierStatusFilter status;
-  final SupplierSortOption sort;
-  final ValueChanged<SupplierStatusFilter> onStatusChanged;
-  final ValueChanged<SupplierSortOption> onSortChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: <Widget>[
-          ChoiceChip(
-            label: const Text('الكل'),
-            selected: status == SupplierStatusFilter.all,
-            onSelected: (_) => onStatusChanged(SupplierStatusFilter.all),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('نشط'),
-            selected: status == SupplierStatusFilter.active,
-            onSelected: (_) => onStatusChanged(SupplierStatusFilter.active),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
-          ChoiceChip(
-            label: const Text('معطّل'),
-            selected: status == SupplierStatusFilter.inactive,
-            onSelected: (_) => onStatusChanged(SupplierStatusFilter.inactive),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 10),
-          _SortChip(sort: sort, onChanged: onSortChanged),
-        ],
-      ),
-    );
-  }
-}
-
-class _SortChip extends StatelessWidget {
-  const _SortChip({required this.sort, required this.onChanged});
-
-  final SupplierSortOption sort;
-  final ValueChanged<SupplierSortOption> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<SupplierSortOption>(
-      tooltip: 'ترتيب',
-      onSelected: onChanged,
-      itemBuilder: (BuildContext _) => <PopupMenuEntry<SupplierSortOption>>[
-        for (final SupplierSortOption option in SupplierSortOption.values)
-          CheckedPopupMenuItem<SupplierSortOption>(
-            value: option,
-            checked: option == sort,
-            child: Text(_label(option)),
-          ),
-      ],
-      child: Chip(
-        avatar: const Icon(Icons.sort, size: 16),
-        label: Text(_label(sort)),
-        visualDensity: VisualDensity.compact,
-      ),
-    );
-  }
-
-  static String _label(SupplierSortOption option) {
-    switch (option) {
-      case SupplierSortOption.nameAsc:
-        return 'الاسم (أ-ي)';
-      case SupplierSortOption.nameDesc:
-        return 'الاسم (ي-أ)';
-      case SupplierSortOption.newest:
-        return 'الأحدث';
-      case SupplierSortOption.oldest:
-        return 'الأقدم';
-      case SupplierSortOption.balanceDesc:
-        return 'الأعلى رصيدًا';
-      case SupplierSortOption.balanceAsc:
-        return 'الأقل رصيدًا';
-    }
-  }
-}

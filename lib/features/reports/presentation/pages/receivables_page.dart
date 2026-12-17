@@ -11,6 +11,7 @@ import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 
 class ReceivablesPage extends ConsumerStatefulWidget {
   const ReceivablesPage({super.key});
@@ -88,7 +89,7 @@ class _ReceivablesPageState extends ConsumerState<ReceivablesPage> {
         data: (ReceivablesReport report) => _buildDocument(report),
         orElse: () => null,
       ),
-      trailing: ReportPrintAction(
+      printAction: ReportPrintAction(
         documentBuilder: () {
           final ReceivablesReport? report = reportAsync.valueOrNull;
           if (report == null) return null;
@@ -128,10 +129,20 @@ class _Body extends StatelessWidget {
       children: <Widget>[
         _HeroCard(report: report),
         const SizedBox(height: 16),
-        for (int i = 0; i < report.items.length; i++) ...<Widget>[
-          _ReceivableRow(item: report.items[i]),
-          if (i < report.items.length - 1) const SizedBox(height: 8),
-        ],
+        ReportTableView(
+          headers: const <String>['#', 'العميل', 'الهاتف', 'الرصيد'],
+          flex: const <double>[0.4, 2.6, 1.4, 1.4],
+          priorities: const <int>[1, 4, 1, 9],
+          rows: <List<String>>[
+            for (int i = 0; i < report.items.length; i++)
+              <String>[
+                '${i + 1}',
+                report.items[i].customerName,
+                report.items[i].phone ?? '—',
+                AppFormatters.money(report.items[i].balance),
+              ],
+          ],
+        ),
       ],
     );
   }
@@ -213,70 +224,6 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-class _ReceivableRow extends StatelessWidget {
-  const _ReceivableRow({required this.item});
-
-  final ReceivableItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: <Widget>[
-            CircleAvatar(
-              backgroundColor: scheme.errorContainer,
-              foregroundColor: scheme.onErrorContainer,
-              child: const Icon(Icons.person_outline),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    item.customerName,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (item.phone != null) ...<Widget>[
-                    const SizedBox(height: 2),
-                    Text(
-                      item.phone!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              AppFormatters.money(item.balance),
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: scheme.error,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState();

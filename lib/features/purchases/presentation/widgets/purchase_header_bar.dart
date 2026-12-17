@@ -8,6 +8,7 @@ import '../../../suppliers/presentation/providers/supplier_providers.dart';
 import '../../domain/entities/purchase_cart.dart';
 import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_providers.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Compact header bar for the purchase form.
 ///
@@ -152,13 +153,7 @@ class _SupplierSelector extends StatelessWidget {
     List<Supplier> suppliers,
   ) async {
     if (suppliers.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('لا يوجد موردون. أضف موردًا أولًا.'),
-          ),
-        );
+      showAppError(context, 'لا يوجد موردون. أضف موردًا أولًا.');
       return;
     }
 

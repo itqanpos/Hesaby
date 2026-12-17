@@ -12,6 +12,7 @@ import '../providers/company_context_provider.dart';
 import '../providers/company_context_state.dart';
 import '../providers/subscription_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Subscription page.
 ///
@@ -510,15 +511,11 @@ class _SupportSection extends ConsumerWidget {
         mode: LaunchMode.externalApplication,
       );
       if (!ok && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّر فتح الرابط على هذا الجهاز')),
-        );
+        showAppError(context, 'تعذّر فتح الرابط على هذا الجهاز');
       }
     } on Object {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر فتح الرابط على هذا الجهاز')),
-      );
+      showAppError(context, 'تعذّر فتح الرابط على هذا الجهاز');
     }
   }
 

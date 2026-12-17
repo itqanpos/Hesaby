@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'app_input_theme.dart';
+
 /// Standard text input used across HESABI.
 class AppTextField extends StatelessWidget {
   const AppTextField({
@@ -47,7 +49,6 @@ class AppTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final IconData? prefixIconData = prefixIcon;
 
     return TextFormField(
@@ -63,24 +64,15 @@ class AppTextField extends StatelessWidget {
       inputFormatters: inputFormatters,
       onChanged: onChanged,
       onFieldSubmitted: onSubmitted,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        helperText: helperText,
-        errorText: errorText,
+      // الشكل (الحدود، نصف القطر، الخلفية، الحشو، حالة التركيز) من
+      // InputDecorationTheme المشترك — نفس شكل أي خانة في التطبيق.
+      decoration: AppInputs.decoration(
+        label: label,
+        hint: hint,
+        helper: helperText,
+        error: errorText,
         prefixIcon: prefixIconData == null ? null : Icon(prefixIconData),
         suffixIcon: suffixIcon,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outline),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.primary, width: 1.6),
-        ),
       ),
     );
   }

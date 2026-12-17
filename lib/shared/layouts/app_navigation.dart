@@ -21,6 +21,31 @@ import 'nav_glyph.dart';
 import '../../core/app_config/app_config_provider.dart';
 import '../widgets/role_gate.dart';
 
+/// حبر مقروء فوق لون: أبيض لو التباين معاه ≥ 4.5 (WCAG AA للنص العادي)،
+/// وإلا الحبر الغامق. ألوان العناصر فيها ألوان فاتحة (برتقالي #EF6C00،
+/// أزرق #0288D1) أبيض عليها تباينه 2.74 و3.28 — أقل من AA.
+Color _inkOn(Color background, ColorScheme scheme) =>
+    _contrastRatio(Colors.white, background) >= 4.5
+        ? Colors.white
+        : scheme.onSurface;
+
+double _relativeLuminance(Color c) {
+  double channel(double v) => v <= 0.03928
+      ? v / 12.92
+      : ((v + 0.055) / 1.055) * ((v + 0.055) / 1.055) * 1.055;
+  return 0.2126 * channel(c.r) +
+      0.7152 * channel(c.g) +
+      0.0722 * channel(c.b);
+}
+
+double _contrastRatio(Color a, Color b) {
+  final double la = _relativeLuminance(a);
+  final double lb = _relativeLuminance(b);
+  final double hi = la > lb ? la : lb;
+  final double lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 // ============================================================================
 // Destinations
 // ============================================================================
@@ -74,7 +99,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'نقطة البيع',
         path: '/pos',
         icon: Icons.point_of_sale_outlined,
-        color: Color(0xFF0F7B6C),
+        color: AppColors.accent,
         requiredPermission: MemberPermission.posUse,
         featureFlagKey: 'pos',
       ),
@@ -89,7 +114,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'المنتجات',
         path: '/products',
         icon: Icons.inventory_2_outlined,
-        color: Color(0xFF0F7B6C),
+        color: AppColors.accent,
         requiredPermission: MemberPermission.productsView,
       ),
       _NavDestination(
@@ -300,10 +325,10 @@ class AppSidebar extends StatelessWidget {
 
 /// السايد بار على الموبايل بس.
 ///
-/// `app_shell` بيبنيه لما الشاشة مش عريضة؛ سطح المكتب بيفضل على [AppSidebar]
-/// الفاتح زي ما هو بالحرف. التصميم من الموك أب المعتمد: بينزلق من اليمين في
-/// RTL، خلفية #0B4A42، عرضه 78% من الشاشة بحد أقصى 308px، والعنصر المفعّل
-/// pill فاتح بشريط على حرف السطر.
+/// `app_shell` بيبنيه لما الشاشة مش عريضة. نفس بالِت [AppSidebar] والهيدر:
+/// سطح فاتح، حد `outlineVariant`، حبر `onSurface`، والعنصر المفعّل pill
+/// `drawerActivePill` بشريط بلون العنصر على حرف السطر. عرضه 78% من الشاشة
+/// بحد أقصى 308px.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
@@ -318,30 +343,26 @@ class AppDrawer extends StatelessWidget {
       maxWidth,
     );
 
+    // الدرج بقى بنفس بالِت الهيدر: سطح فاتح + حد hairline بلون الحدود.
+    // الظل اتشال لأن الفصل بقى بالحد زي الهيدر بالظبط.
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+
     return Drawer(
       width: width,
       elevation: 0,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      backgroundColor: AppColors.drawerBackground,
+      backgroundColor: scheme.surface,
       child: DecoratedBox(
-        // ظل الـdrawer ناحية الشمال: -10px 0 30px rgba(0,0,0,.30)
-        decoration: const BoxDecoration(
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: Color(0x4D000000),
-              offset: Offset(-10, 0),
-              blurRadius: 30,
-            ),
-          ],
+        decoration: BoxDecoration(
+          border: BorderDirectional(
+            end: BorderSide(color: scheme.outlineVariant, width: 0.5),
+          ),
         ),
         child: const SafeArea(child: _MobileDrawerBody()),
       ),
     );
   }
 }
-
-/// لون العنصر المفعّل: خلفية الـpill، وحبر النص والأيقونة.
-const Color _activeInk = Color(0xFF08322C);
 
 class _MobileDrawerBody extends ConsumerWidget {
   const _MobileDrawerBody();
@@ -387,8 +408,10 @@ class _MobileDrawerBody extends ConsumerWidget {
                             section.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0x73FFFFFF),
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -432,10 +455,12 @@ class _MobileDrawerHeader extends ConsumerWidget {
       if (companyName != null && companyName.isNotEmpty) companyName,
     ].join(' · ');
 
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0x21FFFFFF))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Row(
         children: <Widget>[
@@ -443,13 +468,13 @@ class _MobileDrawerHeader extends ConsumerWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: scheme.primary,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Center(
+            child: Center(
               child: NavGlyph(
                 shape: navGlyphLogo,
-                color: AppColors.drawerBackground,
+                color: scheme.onPrimary,
                 size: 22,
                 strokeWidth: 1.6,
               ),
@@ -461,12 +486,12 @@ class _MobileDrawerHeader extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                const Text(
+                Text(
                   'حسابي',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: scheme.onSurface,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     height: 1.2,
@@ -479,8 +504,8 @@ class _MobileDrawerHeader extends ConsumerWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0x9EFFFFFF),
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
                         fontSize: 10,
                         height: 1.3,
                       ),
@@ -507,13 +532,13 @@ class _DrawerCloseButton extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(9),
         onTap: () => Scaffold.maybeOf(context)?.closeDrawer(),
-        child: const SizedBox(
+        child: SizedBox(
           width: 32,
           height: 32,
           child: Center(
             child: NavGlyph(
               shape: navGlyphClose,
-              color: Color(0xBFFFFFFF),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               size: 17,
               strokeWidth: 2,
             ),
@@ -538,14 +563,15 @@ class _MobileNavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color color = destination.color;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final NavGlyphShape? shape = navGlyphShapes[destination.label];
 
-    // العنصر المفعّل: الأيقونة بلون العنصر جوه chip غامق شفاف.
-    // غير المفعّل: chip بلون العنصر بـ20%، والأيقونة نفس اللون مفتّح 55%.
+    // نفس قيم [AppSidebar] بالظبط: chip بلون العنصر، والمفعّل أغمق شوية
+    // والأيقونة بلونها الكامل، وغير المفعّل أفتح.
     final Color chipBackground =
-        isActive ? const Color(0x1F0B4A42) : color.withValues(alpha: 0.20);
+        isActive ? color.withValues(alpha: 0.16) : color.withValues(alpha: 0.10);
     final Color glyphColor =
-        isActive ? color : Color.lerp(color, Colors.white, 0.55)!;
+        isActive ? color : color.withValues(alpha: 0.75);
 
     final Widget glyph = shape == null
         ? Icon(destination.icon, size: 18, color: glyphColor)
@@ -604,8 +630,8 @@ class _MobileNavTile extends StatelessWidget {
                             fontWeight:
                                 isActive ? FontWeight.w800 : FontWeight.w500,
                             color: isActive
-                                ? _activeInk
-                                : const Color(0xE0FFFFFF),
+                                ? scheme.onSurface
+                                : scheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -642,10 +668,10 @@ class _MobilePendingBadge extends ConsumerWidget {
       ),
       child: Text(
         '$count',
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Colors.white,
+          color: _inkOn(color, Theme.of(context).colorScheme),
         ),
       ),
     );
@@ -659,10 +685,12 @@ class _MobileDrawerFooter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bool online = ref.watch(isOnlineProvider);
 
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0x21FFFFFF))),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Row(
         children: <Widget>[
@@ -677,17 +705,17 @@ class _MobileDrawerFooter extends ConsumerWidget {
           const SizedBox(width: 7),
           Text(
             online ? 'متصل بالخادم' : 'غير متصل',
-            style: const TextStyle(
-              color: Color(0x8CFFFFFF),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 10.5,
             ),
           ),
           const Spacer(),
           // نفس مصدر صفحة الدخول: نسخة البناء الفعلية من المنصة، مش رقم
           // مكتوب بالإيد بيفضل قديم بعد كل إصدار.
-          const AppVersionText(
+          AppVersionText(
             prefix: 'v',
-            style: TextStyle(color: Color(0x8CFFFFFF), fontSize: 10.5),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 10.5),
           ),
         ],
       ),
@@ -923,7 +951,8 @@ class _NavigationTile extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    final Color background = isActive ? scheme.onSurface.withValues(alpha: 0.06) : Colors.transparent;
+    // نفس pill العنصر المفعّل في الدرج — واضح على السطح الفاتح.
+    final Color background = isActive ? AppColors.drawerActivePill : Colors.transparent;
     final Color badgeBackground = isActive ? destination.color.withValues(alpha: 0.16) : destination.color.withValues(alpha: 0.10);
     final Color iconColor = isActive ? destination.color : destination.color.withValues(alpha: 0.75);
     final Color titleColor = isActive ? scheme.onSurface : scheme.onSurfaceVariant;
@@ -985,10 +1014,10 @@ class _NavigationTile extends StatelessWidget {
                         ),
                         child: Text(
                           '$badgeCount',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                            color: _inkOn(destination.color, scheme),
                           ),
                         ),
                       ),
