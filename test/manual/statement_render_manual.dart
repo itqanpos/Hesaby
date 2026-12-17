@@ -131,8 +131,9 @@ CustomerStatement _creditStatement() {
 void main() {
   Future<void> loadFonts() async {
     GoogleFonts.config.allowRuntimeFetching = false;
+    final String home = Platform.environment['HOME'] ?? '/home/sandbox';
     final File icons = File(
-      '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      '$home/flutter-sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     );
     if (icons.existsSync()) {
       final FontLoader iconLoader = FontLoader('MaterialIcons')
@@ -141,8 +142,9 @@ void main() {
         ));
       await iconLoader.load();
     }
-    for (final String weight in <String>['400', '600', '700']) {
-      final File file = File('assets/fonts/cairo-$weight.ttf');
+    // الأصول في الريبو اسمها Cairo-Regular/Cairo-Bold، مش cairo-400.
+    for (final String name in <String>['Cairo-Regular', 'Cairo-Bold']) {
+      final File file = File('assets/fonts/$name.ttf');
       if (!file.existsSync()) {
         continue;
       }
@@ -174,7 +176,12 @@ void main() {
       refresh: (WidgetRef ref, DateTime? from, DateTime? to) async {},
       errorMessage: (Object error) => '$error',
       print: (BuildContext ctx, WidgetRef ref, CustomerStatement raw) async {},
-      enableCsvExport: false,
+      enableCsvExport: true,
+      extraAction: StatementExtraAction(
+        icon: Icons.tune,
+        tooltip: 'تعديل الرصيد',
+        onPressed: (BuildContext ctx, WidgetRef r, StatementView? view) async => true,
+      ),
     );
 
     await tester.pumpWidget(
@@ -196,6 +203,16 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/statement-screen-phone.png'),
     );
+
+    // قائمة «إجراءات» مفتوحة — إثبات إن الأزرار التلاتة جواها.
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/statement-menu-open.png'),
+    );
+    await tester.tapAt(const Offset(20, 400));
+    await tester.pumpAndSettle();
 
     tester.view.physicalSize = const Size(1536, 1152);
     tester.view.devicePixelRatio = 1.5;

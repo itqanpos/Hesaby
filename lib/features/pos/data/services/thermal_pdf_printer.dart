@@ -49,13 +49,18 @@ class ThermalPdfPrinter {
         }
       }
 
-      final List<int> payload = <int>[];
+      // نفس مظروف إيصال نقطة البيع بالظبط: تهيئة، صورة، تغذية وقص.
+      // التهيئة كانت ناقصة هنا، وطابعات بترفض أمر الصورة من غيرها فبتطبع
+      // البيانات كنص — عربي كله رموز.
+      final List<int> payload = <int>[...EscPosReceiptBuilder.initBytes];
       final double dpi = dpiForWidth(paperWidthDots).toDouble();
       await for (final PdfRaster raster
           in Printing.raster(pdfBytes, dpi: dpi)) {
         final ui.Image image = await raster.toImage();
         payload.addAll(await EscPosReceiptBuilder.encodeRasterImage(image));
+        image.dispose();
       }
+      payload.addAll(EscPosReceiptBuilder.feedAndCutBytes);
 
       if (payload.isEmpty) {
         return false;

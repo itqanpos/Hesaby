@@ -21,6 +21,22 @@ abstract final class EscPosReceiptBuilder {
     0x1D, 0x56, 0x42, 0x00,
   ];
 
+  /// تهيئة الطابعة. كل مهمة طباعة لازم تبدأ بيها — من غيرها طابعات كتير
+  /// بتتجاهل أمر الصورة وبتطبع بياناتها كنص.
+  static const List<int> initBytes = _init;
+
+  /// تغذية ورق + قص في الآخر.
+  static const List<int> feedAndCutBytes = _feedAndCut;
+
+  /// أقصى ارتفاع لمقطع صورة واحد بالنقط.
+  ///
+  /// أمر `GS v 0` بياخد الارتفاع في 16 بت، بس الطابعات الحرارية الرخيصة
+  /// بترفض أي مقطع أطول من ~1662 نقطة (بعضها 2048) وبتطبع بياناته **كنص**.
+  /// ده اللي كان بيطلع رموز في كشف الحساب وفاتورة المشتريات: صفحة الكشف
+  /// بتوصل 900 مم = ~6400 نقطة، فكان بيتعمل أمر واحد ضخم والطابعة بتتجاهله.
+  /// الإيصال القصير (نقطة البيع) كان أقل من الحد فكان بيطبع صح.
+  static const int maxRasterSliceDots = 1024;
+
   static const int widthMm80 = 576;
   static const int widthMm58 = 384;
 
@@ -189,14 +205,27 @@ abstract final class EscPosReceiptBuilder {
       }
     }
 
-    return <int>[
-      0x1D, 0x76, 0x30, 0x00,
-      widthBytes & 0xFF,
-      (widthBytes >> 8) & 0xFF,
-      height & 0xFF,
-      (height >> 8) & 0xFF,
-      ...raster,
-    ];
+    // الصورة بتتقسم مقاطع أفقية، كل مقطع أمر `GS v 0` لوحده.
+    final List<int> out = <int>[];
+    int sliceStart = 0;
+    while (sliceStart < height) {
+      final int sliceHeight =
+          (height - sliceStart) > maxRasterSliceDots
+              ? maxRasterSliceDots
+              : height - sliceStart;
+      out.addAll(<int>[
+        0x1D, 0x76, 0x30, 0x00,
+        widthBytes & 0xFF,
+        (widthBytes >> 8) & 0xFF,
+        sliceHeight & 0xFF,
+        (sliceHeight >> 8) & 0xFF,
+      ]);
+      out.addAll(
+        raster.sublist(sliceStart * widthBytes, (sliceStart + sliceHeight) * widthBytes),
+      );
+      sliceStart += sliceHeight;
+    }
+    return out;
   }
 }
 
