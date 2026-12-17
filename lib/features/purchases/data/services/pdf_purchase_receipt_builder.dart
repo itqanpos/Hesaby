@@ -366,7 +366,9 @@ abstract final class PdfPurchaseReceiptBuilder {
                 s: s,
                 style: style,
                 wrap: false),
-            _cell('${receipt.lines.length}',
+            // الخانة تحت عمود «الكمية × التكلفة»، فتقول عدد الأصناف بالنص
+            // مش رقم مجرد يتقري كأنه مجموع كميات.
+            _cell('${receipt.lines.length} صنف',
                 fontSize: s.tableRow,
                 center: true,
                 s: s,
