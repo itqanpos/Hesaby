@@ -61,8 +61,13 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
         // The Windows build gets a named button; the phone keeps the menu
         // icon it has always had.
         if (context.isWindowsPlatform)
-          TextButton.icon(
-            onPressed: () => showPosActionsSheet(context: context),
+          Builder(
+            builder: (BuildContext anchor) => TextButton.icon(
+            onPressed: () => showPosActionsSheet(
+              context: context,
+              ref: ref,
+              anchor: anchor,
+            ),
             icon: const Icon(Icons.tune, size: 18),
             label: Text(L10n.current.actions),
             style: TextButton.styleFrom(
@@ -70,12 +75,19 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               visualDensity: VisualDensity.compact,
             ),
+          ),
           )
         else
-          IconButton(
-            tooltip: L10n.current.options,
-            icon: const Icon(Icons.more_vert),
-            onPressed: () => showPosActionsSheet(context: context),
+          Builder(
+            builder: (BuildContext anchor) => IconButton(
+              tooltip: L10n.current.options,
+              icon: const Icon(Icons.more_vert),
+              onPressed: () => showPosActionsSheet(
+                context: context,
+                ref: ref,
+                anchor: anchor,
+              ),
+            ),
           ),
         // ---- Branch picker ----
         if (canSwitch)

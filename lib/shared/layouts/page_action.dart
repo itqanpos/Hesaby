@@ -147,47 +147,16 @@ class _PrimaryActionButton extends StatelessWidget {
 
 /// زرار أيقونة واحد لما الصفحة عندها إجراء واحد بس غير أساسي.
 
-/// زرار «إجراءات» — ⋮ + نص، بيفتح كارت المنيو العايم.
-class _ActionsMenuButton extends StatelessWidget {
-  const _ActionsMenuButton({required this.actions, this.onDark = true});
-
-  final List<PageAction> actions;
-  final bool onDark;
-
-  /// زرار أيقونة بس (⋮) من غير كلمة «إجراءات» — قرار محمد.
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color foreground = onDark ? Colors.white : scheme.onSurface;
-
-    return Tooltip(
-      message: 'إجراءات',
-      child: SizedBox(
-        width: PageActionsMenu.buttonHeight,
-        height: PageActionsMenu.buttonHeight,
-        child: Material(
-          color: onDark
-              ? Colors.white.withValues(alpha: 0.13)
-              : scheme.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
-          child: InkWell(
-            onTap: () => _showMenu(context),
-            borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
-            child: Center(
-              child: Icon(
-                Icons.more_horiz,
-                size: PageActionsMenu.menuIconSize,
-                color: foreground,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _showMenu(BuildContext context) async {
-    final RenderBox box = context.findRenderObject()! as RenderBox;
+/// يفتح قائمة الإجراءات (نفس المنيو المستخدمة في الهيدر) مربوطة بأي زرار.
+///
+/// مستخرجة عشان أي شاشة تحتاج نفس المنيو بنفس المقاسات والستايل (زي شاشة
+/// «خيارات» نقطة البيع) تستخدمها بدل ما تعمل نسخة تانية.
+Future<int?> showPageActionsMenu({
+  required BuildContext context,
+  required List<PageAction> actions,
+  required BuildContext anchorContext,
+}) async {
+    final RenderBox box = anchorContext.findRenderObject()! as RenderBox;
     final Offset topLeft = box.localToGlobal(Offset.zero);
     final int? index = await showMenu<int>(
       context: context,
@@ -259,5 +228,50 @@ class _ActionsMenuButton extends StatelessWidget {
     if (index != null && actions[index].isEnabled) {
       actions[index].onSelected();
     }
+    return index;
   }
+
+class _ActionsMenuButton extends StatelessWidget {
+  const _ActionsMenuButton({required this.actions, this.onDark = true});
+
+  final List<PageAction> actions;
+  final bool onDark;
+
+  /// زرار أيقونة بس (⋮) من غير كلمة «إجراءات» — قرار محمد.
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color foreground = onDark ? Colors.white : scheme.onSurface;
+
+    return Tooltip(
+      message: 'إجراءات',
+      child: SizedBox(
+        width: PageActionsMenu.buttonHeight,
+        height: PageActionsMenu.buttonHeight,
+        child: Material(
+          color: onDark
+              ? Colors.white.withValues(alpha: 0.13)
+              : scheme.primary.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
+          child: InkWell(
+            onTap: () => showPageActionsMenu(
+              context: context,
+              actions: actions,
+              anchorContext: context,
+            ),
+            borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
+            child: Center(
+              child: Icon(
+                Icons.more_horiz,
+                size: PageActionsMenu.menuIconSize,
+                color: foreground,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+
 }
