@@ -233,7 +233,7 @@ void main() {
     Navigator.of(tester.element(find.text('1100 حساب اختبار a'))).pop();
     await tester.pumpAndSettle();
     // على الموبايل «قيد يدوي» بقى بند جوه قائمة ⋮ زي أي إجراء صفحة.
-    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text('قيد يدوي'));
     await tester.pumpAndSettle();

@@ -275,7 +275,7 @@ void main() {
     await tester.pumpWidget(_app(after: true));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
-    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
 
     await expectLater(

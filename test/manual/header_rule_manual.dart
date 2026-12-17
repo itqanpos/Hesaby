@@ -14,7 +14,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/app/theme/app_theme.dart';
-import 'package:hesabi/core/app_config/admin_app_config.dart';
 import 'package:hesabi/core/app_config/app_config_provider.dart';
 import 'package:hesabi/core/network/network_status_provider.dart';
 import 'package:hesabi/features/auth/presentation/providers/auth_provider.dart';
