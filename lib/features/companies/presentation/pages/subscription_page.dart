@@ -3,8 +3,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/company_subscription.dart';
 import '../../domain/entities/plan_limits.dart';
@@ -38,38 +40,146 @@ class SubscriptionPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final CompanySubscription? sub = ref.watch(subscriptionProvider);
 
+    final bool desk = isDeskLayout(context);
+
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('الاشتراك'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 12, bottom: 32),
-        children: <Widget>[
-          _CurrentStatusCard(subscription: sub),
-          const SizedBox(height: 20),
-          const _SectionTitle(
-            title: 'الباقات المتاحة',
-            icon: Icons.workspace_premium_outlined,
-          ),
-          const SizedBox(height: 10),
-          for (final PlanDescription plan in PlanDescription.all) ...<Widget>[
-            _PlanCard(plan: plan),
-            const SizedBox(height: 10),
+      body: desk
+          ? _buildDeskBody(context, sub)
+          : ListView(
+              padding: const EdgeInsets.only(top: 12, bottom: 32),
+              children: <Widget>[
+                _CurrentStatusCard(subscription: sub),
+                const SizedBox(height: 20),
+                const _SectionTitle(
+                  title: 'الباقات المتاحة',
+                  icon: Icons.workspace_premium_outlined,
+                ),
+                const SizedBox(height: 10),
+                for (final PlanDescription plan in PlanDescription.all)
+                  ...<Widget>[
+                    _PlanCard(plan: plan),
+                    const SizedBox(height: 10),
+                  ],
+                const SizedBox(height: 14),
+                const _SectionTitle(
+                  title: 'تفعيل الاشتراك',
+                  icon: Icons.support_agent_outlined,
+                ),
+                const SizedBox(height: 10),
+                const _SupportSection(
+                  phoneE164: _supportPhoneE164,
+                  phoneLocal: _supportPhoneLocal,
+                ),
+                const SizedBox(height: 20),
+                const _HowItWorksCard(),
+              ],
+            ),
+    );
+  }
+
+  /// الويندوز: الحالة فوق بعرض الصفحة، الباقات جنب بعض في عمودين، وتفعيل
+  /// الاشتراك وخطوات التفعيل في سطر واحد تحت — بدل قايمة طويلة.
+  Widget _buildDeskBody(BuildContext context, CompanySubscription? sub) {
+    final ThemeData theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            IconButton(
+              onPressed: () {
+                if (context.mounted) {
+                  context.pop();
+                }
+              },
+              icon: const Icon(Icons.arrow_forward),
+              tooltip: 'رجوع',
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'الاشتراك',
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'حالة اشتراك الشركة والباقات المتاحة وتفعيلها.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
-          const SizedBox(height: 14),
-          const _SectionTitle(
-            title: 'تفعيل الاشتراك',
-            icon: Icons.support_agent_outlined,
-          ),
-          const SizedBox(height: 10),
-          const _SupportSection(
-            phoneE164: _supportPhoneE164,
-            phoneLocal: _supportPhoneLocal,
-          ),
-          const SizedBox(height: 20),
-          const _HowItWorksCard(),
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        _CurrentStatusCard(subscription: sub),
+        const SizedBox(height: 20),
+        const _SectionTitle(
+          title: 'الباقات المتاحة',
+          icon: Icons.workspace_premium_outlined,
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints c) {
+            final int columns = c.maxWidth >= 900 ? 2 : 1;
+            const double gap = 12;
+            final double width = (c.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: <Widget>[
+                for (final PlanDescription plan in PlanDescription.all)
+                  SizedBox(width: width, child: _PlanCard(plan: plan)),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 20),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: const <Widget>[
+                  _SectionTitle(
+                    title: 'تفعيل الاشتراك',
+                    icon: Icons.support_agent_outlined,
+                  ),
+                  SizedBox(height: 10),
+                  _SupportSection(
+                    phoneE164: _supportPhoneE164,
+                    phoneLocal: _supportPhoneLocal,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: const <Widget>[
+                  _SectionTitle(
+                    title: 'كيف يعمل الاشتراك',
+                    icon: Icons.help_outline,
+                  ),
+                  SizedBox(height: 10),
+                  _HowItWorksCard(),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+      ],
     );
   }
 }
@@ -445,7 +555,7 @@ class _PriceTag extends StatelessWidget {
                 ),
                 const SizedBox(width: 3),
                 Text(
-                  '${AppFormatters.currencySymbol}',
+                  AppFormatters.currencySymbol,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
