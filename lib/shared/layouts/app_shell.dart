@@ -16,7 +16,6 @@ import '../widgets/sync_status_indicator.dart';
 import 'app_navigation.dart';
 import 'app_top_bar.dart';
 import 'page_action.dart';
-import 'nav_glyph.dart';
 
 /// رسالة رفض الجهاز بتتعرض مرة واحدة في الجلسة — مش مع كل شاشة.
 bool _deviceRejectionShown = false;
@@ -104,8 +103,11 @@ class AppShell extends ConsumerWidget {
     // Material shows a drawer button instead of a back arrow on any Scaffold
     // that has a drawer, so on phones every pushed page lost its back
     // affordance. When the current route can pop we rebuild the bar with an
-    // explicit back button and keep the drawer reachable from a menu action.
+    // explicit back button instead.
     final bool routeCanPop = ModalRoute.of(context)?.canPop ?? false;
+    // قاعدة محمد: الصفحة اللي ليها زرار رجوع مالهاش زرار قايمة. وبنشيل
+    // `Scaffold.drawer` نفسه، فالسحب من الجنب بيتقفل كمان مش بس الأيقونة.
+    final bool allowDrawer = showDrawer && !routeCanPop;
     PreferredSizeWidget? effectiveAppBar = appBar;
     // على الموبايل كل الشاشات بتاخد الشريط الموحّد [AppTopBar]. الشاشات اللي
     // عندها شريط مخصص (بحث/فلاتر) بترجع زي ما هي من غير تغيير.
@@ -119,9 +121,7 @@ class AppShell extends ConsumerWidget {
       effectiveAppBar = AppTopBar.fromAppBar(
         bar,
         leading: showBack ? BackButton(color: bar.foregroundColor) : bar.leading,
-        showMenuButton: !showBack,
-        extraActions:
-            showBack ? const <Widget>[_DrawerMenuAction()] : const <Widget>[],
+        showMenuButton: allowDrawer && !showBack,
         pageActions: pageActions,
       );
     }
@@ -165,9 +165,9 @@ class AppShell extends ConsumerWidget {
     final Widget scaffold = Scaffold(
       backgroundColor: backgroundColor,
       appBar: hideAppBar ? null : effectiveAppBar,
-      drawer: showDrawer ? const AppDrawer() : null,
+      drawer: allowDrawer ? const AppDrawer() : null,
       // نفس سكريم الموك أب: rgba(4,22,19,.52)
-      drawerScrimColor: showDrawer ? const Color(0x85041613) : null,
+      drawerScrimColor: allowDrawer ? const Color(0x85041613) : null,
       bottomNavigationBar: bottomNavigationBar,
       floatingActionButton: floatingActionButton,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
@@ -183,25 +183,6 @@ class AppShell extends ConsumerWidget {
     );
 
     return OperationTriggerScope(child: scaffold);
-  }
-}
-
-/// أيقونة القايمة في الشاشات اللي فيها زرار رجوع في الأول.
-class _DrawerMenuAction extends StatelessWidget {
-  const _DrawerMenuAction();
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'القائمة',
-      onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
-      icon: const NavGlyph(
-        shape: navGlyphMenu,
-        color: Color(0xFF31423F),
-        size: 20,
-        strokeWidth: 1.8,
-      ),
-    );
   }
 }
 
