@@ -7,6 +7,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../notifications/presentation/widgets/notifications_bell.dart';
 import '../../../pos/domain/services/barcode_scanner_service.dart';
 import '../../../pos/presentation/services/mobile_scanner_service.dart';
 import '../../domain/entities/category.dart';
@@ -440,6 +441,9 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         ),
         title: Text(_isEditing ? 'تعديل منتج' : 'إضافة منتج'),
         actions: <Widget>[
+          // الشاشة دي مابتعدّيش على AppTopBar (includeNavigation: false)،
+          // فالجرس بيتحط هنا بنفسه — قاعدة «رجوع + إشعارات + إجراءات».
+          const NotificationsBell(),
           IconButton(
             tooltip: 'حفظ',
             icon: _isSubmitting

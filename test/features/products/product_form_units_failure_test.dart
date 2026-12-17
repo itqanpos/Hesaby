@@ -299,7 +299,7 @@ void main() {
     // السطر في الذاكرة قبل الحفظ — ومعاه السعر المحسوب من سعر البيع × 12.
     expect(find.text('كرتونة'), findsWidgets);
     expect(find.textContaining('= 12 قطعة'), findsOneWidget);
-    expect(find.text('ج.م 1,920.00'), findsOneWidget);
+    expect(find.textContaining('1,920.00'), findsOneWidget);
 
     // الحفظ
     await tester.tap(find.byTooltip('حفظ'));
@@ -323,7 +323,7 @@ void main() {
 
     // والسطر لسه موجود
     expect(find.textContaining('= 12 قطعة'), findsOneWidget);
-    expect(find.text('ج.م 1,920.00'), findsOneWidget);
+    expect(find.textContaining('1,920.00'), findsOneWidget);
 
     // إعادة المحاولة بتحاول تاني من غير ما تعمل منتج جديد
     await tester.tap(find.byKey(const Key('product-units-retry')));

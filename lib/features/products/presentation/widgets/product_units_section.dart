@@ -85,8 +85,8 @@ class ProductUnitsSection extends StatelessWidget {
   /// فوق، السعر هنا بيتحدّث معاه في نفس اللحظة.
   String _priceLabel(PendingProductUnit unit) {
     final double? base = sellingPrice;
-    if (base == null) return '—';
-    return AppFormatters.money(base * unit.conversionFactor);
+    if (base == null) return 'سعر البيع: —';
+    return 'سعر البيع: ${AppFormatters.money(base * unit.conversionFactor)}';
   }
 
   Future<void> _openAddDialog(BuildContext context) async {
@@ -145,10 +145,7 @@ class ProductUnitsSection extends StatelessWidget {
             ),
           ),
         Text(
-          _baseUnitName.isEmpty
-              ? 'سعر الوحدة بيتحسب من سعر البيع × معامل التحويل.'
-              : 'الوحدة الأساسية «$_baseUnitName». سعر الوحدة بيتحسب من سعر '
-                  'البيع × معامل التحويل.',
+          'سعر الوحدة بيتحسب من سعر البيع × عدد القطع، وتقدر تغيّره.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
@@ -206,18 +203,22 @@ class _PendingUnitRow extends StatelessWidget {
                     fontSize: 13,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
-                  '= $factor $base',
+                  '1 ${unit.unitName} = $factor $base',
                   style: TextStyle(
                     fontSize: 12,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: 2),
+                Text(
+                  priceLabel,
+                  style: const TextStyle(fontSize: 12.5),
+                ),
               ],
             ),
           ),
-          Text(priceLabel, style: const TextStyle(fontSize: 12.5)),
           PopupMenuButton<String>(
             key: Key('product-unit-menu-${unit.unitId}'),
             enabled: enabled,
