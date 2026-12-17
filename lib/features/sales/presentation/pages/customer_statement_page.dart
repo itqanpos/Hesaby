@@ -39,6 +39,7 @@ import '../providers/sales_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/printing/paper_size_resolver.dart';
 
 class CustomerStatementPage extends ConsumerWidget {
   const CustomerStatementPage({
@@ -207,39 +208,30 @@ Future<void> _print(
 ) async {
   if (statement.isEmpty) return;
 
-  // 1. اختيار مقاس الطباعة
+  // 1. اختيار مقاس الطباعة — بيبدأ بالمقاس اللي في الإعدادات.
+  final ReceiptPaperSize preferred = ref.read(resolvedPaperSizeProvider);
   final ReceiptPaperSize? selectedSize = await showDialog<ReceiptPaperSize>(
     context: context,
     builder: (BuildContext ctx) {
       return SimpleDialog(
         title: const Text('اختر مقاس الطباعة'),
         children: <Widget>[
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(ctx, ReceiptPaperSize.a4),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: <Widget>[
-                  Icon(Icons.description_outlined),
-                  SizedBox(width: 8),
-                  Text('A4 (تفصيلي)'),
-                ],
+          for (final ReceiptPaperSize size in paperSizeChoices(preferred))
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, size),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: <Widget>[
+                    Icon(size == ReceiptPaperSize.a4
+                        ? Icons.description_outlined
+                        : Icons.receipt_long_outlined),
+                    const SizedBox(width: 8),
+                    Text(paperSizeOptionLabel(size, preferred)),
+                  ],
+                ),
               ),
             ),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(ctx, ReceiptPaperSize.mm80),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: <Widget>[
-                  Icon(Icons.receipt_long_outlined),
-                  SizedBox(width: 8),
-                  Text('إيصال حراري 80 مم (ملخص)'),
-                ],
-              ),
-            ),
-          ),
         ],
       );
     },
