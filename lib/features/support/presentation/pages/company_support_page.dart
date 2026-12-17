@@ -2,9 +2,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../core/utils/logger.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -38,8 +40,12 @@ class CompanySupportPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncTickets = ref.watch(companyTicketsProvider);
+    final bool desk = isDeskLayout(context);
 
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       pageActions: <PageAction>[
         PageAction(
           icon: Icons.add,
@@ -68,6 +74,71 @@ class CompanySupportPage extends ConsumerWidget {
               icon: Icons.support_agent,
               title: 'لا توجد تذاكر',
               message: 'إذا واجهت أي مشكلة، اضغط على زر "تذكرة جديدة" وسنقوم بمساعدتك.',
+            );
+          }
+
+          if (desk) {
+            // الويندوز: عنوان الصفحة و«تذكرة جديدة» في سطر واحد فوق،
+            // والتذاكر في عمودين بدل قايمة واحدة.
+            final ThemeData theme = Theme.of(context);
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    IconButton(
+                      onPressed: () {
+                        if (context.mounted) {
+                          context.pop();
+                        }
+                      },
+                      icon: const Icon(Icons.arrow_forward),
+                      tooltip: 'رجوع',
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'الدعم الفني',
+                      style: theme.textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'تذاكرك مع فريق الدعم وردودهم عليها.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    FilledButton.icon(
+                      onPressed: () => _showNewTicketDialog(context, ref),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('تذكرة جديدة'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints c) {
+                    final int columns = c.maxWidth >= 900 ? 2 : 1;
+                    const double gap = 10;
+                    final double width =
+                        (c.maxWidth - gap * (columns - 1)) / columns;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: <Widget>[
+                        for (final CompanyTicket ticket in tickets)
+                          SizedBox(
+                            width: width,
+                            child: _CompanyTicketCard(ticket: ticket),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
             );
           }
 
@@ -143,7 +214,7 @@ class _CompanyTicketCard extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: Text(
-                DateFormat('yyyy/MM/dd HH:mm').format(ticket.createdAt.toLocal()),
+                DateFormat('yyyy/MM/dd').format(ticket.createdAt.toLocal()),
                 style: theme.textTheme.labelSmall?.copyWith(color: scheme.outline),
               ),
             ),
