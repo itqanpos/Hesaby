@@ -158,6 +158,7 @@ class _Body extends StatelessWidget {
         ReportTableView(
           headers: const <String>['#', 'المنتج', 'الكمية', 'الفواتير', 'الإيراد'],
           flex: const <double>[0.4, 2.6, 0.9, 0.9, 1.4],
+          priorities: const <int>[1, 4, 2, 1, 9],
           rows: <List<String>>[
             for (int i = 0; i < products.length; i++)
               <String>[

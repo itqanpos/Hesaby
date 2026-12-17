@@ -186,6 +186,7 @@ class _JournalList extends StatelessWidget {
             kDebitColumnLabel, kCreditColumnLabel, 'الحالة',
           ],
           flex: const <double>[0.6, 1.5, 1.2, 2.4, 1.1, 1.1, 1.0],
+          priorities: const <int>[1, 2, 1, 3, 9, 9, 1],
           rows: <List<String>>[
             for (final JournalEntryRow entry in entries)
               <String>[

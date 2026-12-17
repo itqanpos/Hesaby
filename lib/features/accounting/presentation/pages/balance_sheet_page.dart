@@ -185,6 +185,7 @@ class _Section extends StatelessWidget {
               : ReportTableView(
                   headers: const <String>['كود', 'الحساب', 'المبلغ'],
                   flex: const <double>[0.8, 3.2, 1.6],
+                  priorities: const <int>[1, 3, 9],
                   rows: <List<String>>[
                     for (final BalanceSheetRow row in rows)
                       <String>[

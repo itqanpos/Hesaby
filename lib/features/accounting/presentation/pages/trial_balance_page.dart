@@ -152,6 +152,7 @@ class _TrialBalanceView extends StatelessWidget {
         ReportTableView(
           headers: const <String>['كود', 'الحساب', 'مدين', 'دائن'],
           flex: const <double>[0.8, 3.0, 1.4, 1.4],
+          priorities: const <int>[1, 3, 9, 9],
           rows: <List<String>>[
             for (final TrialBalanceRow row in rows)
               <String>[

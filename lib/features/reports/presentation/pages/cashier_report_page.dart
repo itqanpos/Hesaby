@@ -234,6 +234,7 @@ class _CashierBody extends StatelessWidget {
             'الكاشير', 'الفواتير', 'المبيعات', 'المحصَّل', 'المتبقي',
           ],
           flex: const <double>[2.0, 0.9, 1.3, 1.3, 1.3],
+          priorities: const <int>[3, 1, 9, 9, 9],
           rows: <List<String>>[
             for (final CashierSales c in rows)
               <String>[

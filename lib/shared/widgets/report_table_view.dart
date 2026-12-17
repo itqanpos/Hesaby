@@ -1,5 +1,7 @@
 // lib/shared/widgets/report_table_view.dart
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/utils/formatters.dart';
@@ -13,6 +15,11 @@ import '../../core/utils/formatters.dart';
 ///
 /// نموذج الطباعة ([ReportTable]) بيفضل زي ما هو بالعملة — اللي بيتغيّر هنا
 /// هو العرض على الشاشة بس.
+///
+/// **الأعمدة النقدية لازم تبان دايمًا.** عرض الموبايل مش بيسع كل الأعمدة،
+/// فبدل ما الجدول يتزحلق أفقيًا وتختفي المبالغ، بنشيل الأعمدة الثانوية
+/// (الأقل أولوية) لحد ما الجدول يدخل في العرض من غير تمرير. لو فضل مش داخل
+/// بعد ما كل الأعمدة الثانوية اتشالت، ساعتها بس بيميل للتمرير الأفقي.
 class ReportTableView extends StatelessWidget {
   const ReportTableView({
     super.key,
@@ -21,12 +28,14 @@ class ReportTableView extends StatelessWidget {
     this.flex,
     this.centeredColumns = const <int>[0],
     this.onRowTap,
+    this.priorities,
   });
 
   final List<String> headers;
   final List<List<String>> rows;
 
-  /// أوزان الأعمدة. لو مش موجودة، كل الأعمدة بتتوزّع بالتساوي.
+  /// أوزان الأعمدة عند توزيع المساحة الزايدة. لو مش موجودة، كل الأعمدة
+  /// بتتوزّع بالتساوي.
   final List<double>? flex;
 
   /// أعمدة بتتوسّط (زي عمود الترقيم «#»). الباقي محاذاة يمين.
@@ -35,73 +44,194 @@ class ReportTableView extends StatelessWidget {
   /// لو موجود، الضغط على أي خلية في الصف بيفتح تفاصيله (زي دفتر اليومية).
   final void Function(int rowIndex)? onRowTap;
 
+  /// أولوية كل عمود — الأعلى يفضل على الشاشة. الأعمدة النقدية بتاخد أعلى
+  /// أولوية (٩)، والأعمدة الثانوية زي «#» و«المصدر» و«الحالة» بتاخد الأقل،
+  /// فهي اللي بتتشال الأول لما العرض يضيق.
+  final List<int>? priorities;
+
+  /// الأولوية الافتراضية لعمود مش مذكورة في [priorities].
+  static const int _defaultPriority = 5;
+
+  /// أوسع/أضيق عرض لعمود، بالبكسل، قبل احتساب المساحة الزايدة.
+  static const double _minCenteredWidth = 44;
+  static const double _minColumnWidth = 60;
+  static const double _maxColumnWidth = 180;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    // القياس لازم بنفس خط الخلية (خط التطبيق، مش الخط الافتراضي) وإلا العرض
+    // المحسوب يطلع غلط والأعمدة تتشال من غير داعي.
+    final TextStyle baseStyle =
+        (Theme.of(context).textTheme.bodySmall ?? const TextStyle());
 
-    final Map<int, TableColumnWidth> widths = <int, TableColumnWidth>{
+    final List<double> natural = <double>[
       for (int i = 0; i < headers.length; i++)
-        i: FlexColumnWidth(
-          (flex != null && i < flex!.length) ? flex![i] : 1,
-        ),
-    };
+        _naturalWidth(i, scaler, baseStyle),
+    ];
+    final List<int> columnPriority = <int>[
+      for (int i = 0; i < headers.length; i++)
+        (priorities != null && i < priorities!.length)
+            ? priorities![i]
+            : _defaultPriority,
+    ];
 
-    // الجداول العريضة (دفتر اليومية ٧ أعمدة، ميزان المراجعة ٨) مش بتدخل في
-    // عرض الموبايل، فبدل ما النص يتقصّ بنسيب الجدول يتزحلق أفقيًا بعرض أدنى
-    // معقول لكل عمود.
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final double minWidth = headers.length * _minColumnWidth;
-        final double width =
-            constraints.maxWidth > minWidth ? constraints.maxWidth : minWidth;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: width,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Table(
-        border: TableBorder.all(color: scheme.outline, width: 1),
-        columnWidths: widths,
-        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-        children: <TableRow>[
-          TableRow(
-            decoration: BoxDecoration(color: scheme.surfaceContainerHighest),
-            children: <Widget>[
-              for (int i = 0; i < headers.length; i++)
-                _cell(
-                  headers[i],
-                  bold: true,
-                  align: centeredColumns.contains(i)
-                      ? TextAlign.center
-                      : TextAlign.right,
+        final double available =
+            constraints.maxWidth.isFinite ? constraints.maxWidth : 0;
+        final List<int> visible =
+            _visibleColumns(natural, columnPriority, available);
+        final double naturalTotal =
+            visible.fold(0.0, (double sum, int i) => sum + natural[i]);
+        final bool fits = available <= 0 || naturalTotal <= available;
+
+        final List<double> widths;
+        if (fits && available > 0) {
+          final double extra = available - naturalTotal;
+          double flexSum = 0;
+          for (final int i in visible) {
+            flexSum += _flexOf(i);
+          }
+          widths = <double>[
+            for (final int i in visible)
+              natural[i] +
+                  (flexSum <= 0
+                      ? extra / visible.length
+                      : extra * _flexOf(i) / flexSum),
+          ];
+        } else {
+          widths = <double>[for (final int i in visible) natural[i]];
+        }
+
+        final Widget table = ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Table(
+            border: TableBorder.all(color: scheme.outline, width: 1),
+            columnWidths: <int, TableColumnWidth>{
+              for (int k = 0; k < visible.length; k++)
+                k: FixedColumnWidth(widths[k]),
+            },
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            children: <TableRow>[
+              TableRow(
+                decoration:
+                    BoxDecoration(color: scheme.surfaceContainerHighest),
+                children: <Widget>[
+                  for (final int i in visible)
+                    _cell(
+                      headers[i],
+                      bold: true,
+                      align: centeredColumns.contains(i)
+                          ? TextAlign.center
+                          : TextAlign.right,
+                    ),
+                ],
+              ),
+              for (int r = 0; r < rows.length; r++)
+                TableRow(
+                  children: <Widget>[
+                    for (final int i in visible)
+                      _cell(
+                        i < rows[r].length ? _plain(rows[r][i]) : '',
+                        align: centeredColumns.contains(i)
+                            ? TextAlign.center
+                            : TextAlign.right,
+                        onTap: onRowTap == null ? null : () => onRowTap!(r),
+                      ),
+                  ],
                 ),
             ],
           ),
-          for (int r = 0; r < rows.length; r++)
-            TableRow(
-              children: <Widget>[
-                for (int i = 0; i < headers.length; i++)
-                  _cell(
-                    i < rows[r].length ? _plain(rows[r][i]) : '',
-                    align: centeredColumns.contains(i)
-                        ? TextAlign.center
-                        : TextAlign.right,
-                    onTap: onRowTap == null ? null : () => onRowTap!(r),
-                  ),
-              ],
-            ),
-        ],
-              ),
-            ),
-          ),
+        );
+
+        if (fits) return table;
+
+        // مفيش أعمدة تانية تتشال ولسه مش داخل — تمرير أفقي بعرض المحتوى.
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(width: naturalTotal, child: table),
         );
       },
     );
   }
 
-  /// أقل عرض مقبول للعمود الواحد قبل ما الجدول يزحلق أفقيًا.
-  static const double _minColumnWidth = 84;
+  /// الأعمدة اللي هتفضل على الشاشة. بنشيل الأقل أولوية (والأوسع بينهم) لحد
+  /// ما الجدول يدخل في العرض، وبنتوقف عند أعلى أولوية موجودة عشان الأعمدة
+  /// النقدية متتشالش أبدًا.
+  List<int> _visibleColumns(
+    List<double> natural,
+    List<int> columnPriority,
+    double available,
+  ) {
+    final List<int> visible = <int>[
+      for (int i = 0; i < natural.length; i++) i,
+    ];
+    if (available <= 0) return visible;
+
+    double total = visible.fold(0.0, (double sum, int i) => sum + natural[i]);
+    while (total > available && visible.length > 1) {
+      final int topPriority =
+          visible.map((int i) => columnPriority[i]).reduce(math.max);
+      final List<int> droppable =
+          visible.where((int i) => columnPriority[i] < topPriority).toList();
+      if (droppable.isEmpty) break;
+
+      final int lowestPriority =
+          droppable.map((int i) => columnPriority[i]).reduce(math.min);
+      final List<int> candidates =
+          droppable.where((int i) => columnPriority[i] == lowestPriority).toList()
+            ..sort((int a, int b) => natural[b].compareTo(natural[a]));
+
+      visible.remove(candidates.first);
+      total = visible.fold(0.0, (double sum, int i) => sum + natural[i]);
+    }
+    return visible;
+  }
+
+  double _flexOf(int column) =>
+      (flex != null && column < flex!.length) ? flex![column] : 1;
+
+  /// أقل عرض يقدر يستوعب محتوى العمود في سطر واحد.
+  double _naturalWidth(int column, TextScaler scaler, TextStyle baseStyle) {
+    double widest =
+        _measure(headers[column], bold: true, scaler: scaler, baseStyle: baseStyle);
+    for (final List<String> row in rows) {
+      if (column >= row.length) continue;
+      final double width = _measure(_plain(row[column]),
+          bold: false, scaler: scaler, baseStyle: baseStyle);
+      if (width > widest) widest = width;
+    }
+    final double floor = centeredColumns.contains(column)
+        ? _minCenteredWidth
+        : _minColumnWidth;
+    return (widest + 10).clamp(floor, _maxColumnWidth).toDouble();
+  }
+
+  static double _measure(
+    String text, {
+    required bool bold,
+    required TextScaler scaler,
+    required TextStyle baseStyle,
+  }) {
+    if (text.isEmpty) return 0;
+    final TextPainter painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: baseStyle.copyWith(
+          fontSize: 12,
+          fontWeight: bold ? FontWeight.w700 : FontWeight.normal,
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final double width = painter.size.width;
+    painter.dispose();
+    return width;
+  }
 
   /// خلية التقارير بتيجي بالنص جاهز من الـdocument، ومنها المبالغ برمز
   /// العملة. على الشاشة بنشيل الرمز — الأرقام بس زي جدول الفواتير.
@@ -111,10 +241,12 @@ class ReportTableView extends StatelessWidget {
     return text.replaceAll(symbol, '').trim();
   }
 
-  Widget _cell(String text,
-      {bool bold = false,
-      TextAlign align = TextAlign.right,
-      VoidCallback? onTap}) {
+  Widget _cell(
+    String text, {
+    bool bold = false,
+    TextAlign align = TextAlign.right,
+    VoidCallback? onTap,
+  }) {
     final Widget content = Text(
       text,
       style: TextStyle(

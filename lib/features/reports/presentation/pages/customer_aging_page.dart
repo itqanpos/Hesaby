@@ -219,6 +219,7 @@ class _AgingBody extends StatelessWidget {
             'العميل', '0-30', '31-60', '61-90', '+90', 'الإجمالي',
           ],
           flex: const <double>[2.0, 1.0, 1.0, 1.0, 1.0, 1.2],
+          priorities: const <int>[6, 5, 4, 3, 2, 9],
           rows: <List<String>>[
             for (final CustomerAgingRow r in report.rows)
               <String>[

@@ -162,6 +162,7 @@ class _Body extends StatelessWidget {
             '#', 'المورد', 'الفواتير', 'إجمالي', 'المدفوع', 'المستحق',
           ],
           flex: const <double>[0.4, 2.2, 0.8, 1.2, 1.2, 1.2],
+          priorities: const <int>[1, 4, 2, 9, 9, 9],
           rows: <List<String>>[
             for (int i = 0; i < report.items.length; i++)
               <String>[

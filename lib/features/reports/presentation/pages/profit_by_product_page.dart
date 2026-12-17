@@ -244,6 +244,7 @@ class _Body extends StatelessWidget {
               '#', 'المنتج', 'الكمية', 'الإيراد', 'التكلفة', 'الربح', 'الهامش',
             ],
             flex: const <double>[0.4, 2.4, 0.8, 1.2, 1.2, 1.2, 0.9],
+            priorities: const <int>[1, 4, 2, 9, 5, 9, 3],
             rows: <List<String>>[
               for (int i = 0; i < visible.length; i++)
                 <String>[
