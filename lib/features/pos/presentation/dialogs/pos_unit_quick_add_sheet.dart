@@ -16,6 +16,7 @@ import '../../domain/entities/pos_cart_line.dart';
 import '../state/pos_providers.dart';
 import 'pos_duplicate_line_dialog.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 Future<bool?> showPosUnitQuickAddSheet({
   required BuildContext context,
@@ -279,19 +280,9 @@ class _UnitsList extends ConsumerWidget {
 
   void _showError(BuildContext context, String message) {
     if (!context.mounted) return;
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            style: TextStyle(color: scheme.onError),
-          ),
-          backgroundColor: scheme.error,
-          duration: const Duration(seconds: 5),
-        ),
-      );
+    // فوق مش تحت: الرسالة كانت SnackBar تحت بتغطيها لوحة المفاتيح وتختفي
+    // بعد ٥ ثواني. بقت MaterialBanner في أعلى الشاشة وبيفضل لحد ما يتقفل.
+    showAppError(context, message);
   }
 
   static String _formatQty(double value) {
