@@ -107,6 +107,15 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
   double get _quantity =>
       double.tryParse(_quantityController.text.trim()) ?? 0;
 
+  /// أي تعديل في الكمية أو الوحدة بيشيل تحذير الرصيد: المستخدم بقى بيصلّح،
+  /// فمش منطقي التحذير يفضل مسمّر قدامه. التحذير بيرجع تاني لو حاول يضيف
+  /// كمية أكبر من المتاح.
+  void _clearSheetErrorOnEdit() {
+    if (sheetError != null) {
+      clearSheetError();
+    }
+  }
+
   double get _unitPrice =>
       double.tryParse(_priceController.text.trim()) ?? 0;
 
@@ -451,6 +460,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                                 _suggestedPrice(value, extras),
                               );
                             });
+                            _clearSheetErrorOnEdit();
                           },
                         ),
 
@@ -469,6 +479,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                                 _quantityController.text =
                                     _formatNumber(next);
                                 setState(() {});
+                                _clearSheetErrorOnEdit();
                               },
                               icon: const Icon(Icons.remove),
                             ),
@@ -494,7 +505,10 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                                     horizontal: 12,
                                   ),
                                 ),
-                                onChanged: (String _) => setState(() {}),
+                                onChanged: (String _) {
+                                  setState(() {});
+                                  _clearSheetErrorOnEdit();
+                                },
                               ),
                             ),
                             IconButton.filledTonal(
@@ -502,6 +516,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                                 _quantityController.text =
                                     _formatNumber(_quantity + 1);
                                 setState(() {});
+                                _clearSheetErrorOnEdit();
                               },
                               icon: const Icon(Icons.add),
                             ),
