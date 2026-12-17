@@ -24,7 +24,7 @@ class InvoiceItemRow {
   /// الكمية مع الوحدة جاهزة للعرض («5 كجم»).
   final String quantityLabel;
 
-  /// سعر الوحدة.
+  /// سعر الوحدة — بيتعرض رقم بس؛ رمز العملة بيظهر مرة واحدة في الملخص.
   final double unitPrice;
 
   /// إجمالي البند.
@@ -64,8 +64,8 @@ class InvoiceItemsTable extends StatelessWidget {
               _cell(L10n.current.text, bold: true, align: TextAlign.center),
               _cell(L10n.current.item, bold: true, align: TextAlign.right),
               _cell(L10n.current.quantity, bold: true, align: TextAlign.center),
-              _cell(L10n.current.price, bold: true, align: TextAlign.center),
-              _cell(L10n.current.total, bold: true, align: TextAlign.center),
+              _cell(L10n.current.price, bold: true, align: TextAlign.right),
+              _cell(L10n.current.total, bold: true, align: TextAlign.right),
             ],
           ),
           // Data Rows
@@ -75,10 +75,10 @@ class InvoiceItemsTable extends StatelessWidget {
                 _cell('${i + 1}', align: TextAlign.center),
                 _cell(rows[i].name, align: TextAlign.right),
                 _cell(rows[i].quantityLabel, align: TextAlign.center),
-                _cell(AppFormatters.money(rows[i].unitPrice),
-                    align: TextAlign.center),
-                _cell(AppFormatters.money(rows[i].lineTotal),
-                    bold: true, align: TextAlign.center),
+                _cell(AppFormatters.moneyPlain(rows[i].unitPrice),
+                    align: TextAlign.right),
+                _cell(AppFormatters.moneyPlain(rows[i].lineTotal),
+                    bold: true, align: TextAlign.right),
               ],
             ),
         ],
