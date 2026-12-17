@@ -103,19 +103,10 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
           kpis: [
             ReportKpi(label: 'الكاشير', value: cashierName),
             ReportKpi(label: 'الافتتاحي', value: _pdfMoney(shift.openingBalance)),
-            // نفس تفصيل الشاشة وشيت القفل، من نفس `ShiftTotals`.
-            for (final ShiftCashLine line in totals.cashLines)
-              ReportKpi(
-                label: line.label,
-                value: _pdfMoney(line.signedAmount),
-              ),
             ReportKpi(
                 label: 'صافي النقد',
                 value: _pdfMoney(totals.netCash),
                 emphasized: true),
-            ReportKpi(
-                label: 'بطاقة (مش في الدرج)',
-                value: _pdfMoney(totals.cardIn)),
             // بدون علامات العزل ثنائي الاتجاه (U+2066/U+2069): خط الـPDF
             // مالوش glyph ليهم فبيطلعوا مربعات فاضية جنب «ج.م».
             ReportKpi(label: 'المتوقع', value: _pdfMoney(expected)),
@@ -128,6 +119,24 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
                 emphasized: true),
           ],
         ),
+        // تفصيل النقد كجدول مش كروت: كل بند سطر واحد. الكروت كانت بتاكل
+        // نص الصفحة، فآخر حركة في الجدول كانت بتنزل لصفحة تانية لوحدها.
+        if (totals.cashLines.isNotEmpty)
+          ReportSection(
+            title: 'تفصيل النقد',
+            table: ReportTable(
+              headers: const <String>['البند', 'المبلغ'],
+              rows: <List<String>>[
+                for (final ShiftCashLine line in totals.cashLines)
+                  <String>[line.label, _pdfMoney(line.signedAmount)],
+                if (totals.cardIn != 0)
+                  <String>[
+                    'بطاقة (مش في الدرج)',
+                    _pdfMoney(totals.cardIn),
+                  ],
+              ],
+            ),
+          ),
         ReportSection(
           title: 'تفاصيل الحركات (${transactions.length})',
           table: ReportTable(

@@ -20,7 +20,7 @@ import '../../../../core/utils/formatters.dart';
 /// `PdfSharedFormat` for visual consistency across the app.
 abstract final class PdfPurchaseReceiptBuilder {
   static String get _currency => AppFormatters.currencySymbol;
-  static const double _thermalFixedMm = 130;
+  static const double _thermalFixedMm = 205;
   static const double _thermalPerLineMm = 14;
 
   static double _thermalHeightFor(int lineCount) {
