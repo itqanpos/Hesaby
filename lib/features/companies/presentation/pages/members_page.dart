@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -69,8 +70,12 @@ class _MembersPageState extends ConsumerState<MembersPage> {
   Widget build(BuildContext context) {
     final AsyncValue<List<CompanyMember>> membersAsync =
         ref.watch(membersProvider);
+    final bool desk = isDeskLayout(context);
 
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('الأعضاء والصلاحيات'),
       ),
@@ -92,6 +97,45 @@ class _MembersPageState extends ConsumerState<MembersPage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              if (desk) ...<Widget>[
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    IconButton(
+                      onPressed: () {
+                        if (context.mounted) {
+                          context.pop();
+                        }
+                      },
+                      icon: const Icon(Icons.arrow_forward),
+                      tooltip: 'رجوع',
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'الأعضاء والصلاحيات',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'أدوار الموظفين في الشركة وصلاحيات كل واحد فيهم.',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(
+                              color:
+                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
               const SizedBox(height: 8),
               _KpiRow(members: members),
               const SizedBox(height: 12),
@@ -125,7 +169,20 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                             title: 'لا نتائج',
                             message: 'لم يُطابق أي عضو كلمة البحث.',
                           )
-                        : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
+                        : desk
+                            ? _MembersTable(
+                                members: visible,
+                                onEditPermissions: (CompanyMember member) =>
+                                    context.pushNamed(
+                                  AppRouter.memberPermissionsName,
+                                  pathParameters: <String, String>{
+                                    'id': member.id,
+                                  },
+                                ),
+                                onToggleActive: (CompanyMember member) =>
+                                    _toggleActive(context, member),
+                              )
+                            : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.only(bottom: 24),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) =>
@@ -167,6 +224,241 @@ class _MembersPageState extends ConsumerState<MembersPage> {
       }
     }
     return 'تعذّر تحميل الأعضاء.';
+  }
+}
+
+// ============================================================================
+// Dense members table (desktop)
+// ============================================================================
+
+/// جدول الأعضاء على الويندوز: صف ٣٠px، أعمدة ثابتة، والإجراءات في آخر عمود.
+class _MembersTable extends StatelessWidget {
+  const _MembersTable({
+    required this.members,
+    required this.onEditPermissions,
+    required this.onToggleActive,
+  });
+
+  final List<CompanyMember> members;
+  final void Function(CompanyMember member) onEditPermissions;
+  final void Function(CompanyMember member) onToggleActive;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return DecoratedBox(
+      decoration: deskPanelDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            height: Desk.headerHeight,
+            padding: const EdgeInsets.symmetric(horizontal: Desk.cellPadding),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+              border: Border(
+                bottom: BorderSide(color: scheme.outlineVariant),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                _headerCell('العضو', flex: 4),
+                _headerCell('الدور', flex: 2),
+                _headerCell('الحالة', flex: 2),
+                _headerCell('الهاتف', flex: 3),
+                const SizedBox(width: 96),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              itemCount: members.length,
+              itemBuilder: (BuildContext context, int index) {
+                final CompanyMember member = members[index];
+                return _MembersTableRow(
+                  member: member,
+                  isLast: index == members.length - 1,
+                  onEditPermissions: () => onEditPermissions(member),
+                  onToggleActive: () => onToggleActive(member),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _headerCell(String label, {required int flex}) {
+    return Expanded(
+      flex: flex,
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: Desk.smallFontSize,
+          fontWeight: FontWeight.w700,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
+class _MembersTableRow extends StatelessWidget {
+  const _MembersTableRow({
+    required this.member,
+    required this.isLast,
+    required this.onEditPermissions,
+    required this.onToggleActive,
+  });
+
+  final CompanyMember member;
+  final bool isLast;
+  final VoidCallback onEditPermissions;
+  final VoidCallback onToggleActive;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final (Color roleBg, Color roleFg) =
+        _MemberCard._roleColors(scheme, member.role);
+    final String displayName = _MemberCard._displayName(member);
+
+    return Container(
+      height: Desk.rowHeight,
+      padding: const EdgeInsets.symmetric(horizontal: Desk.cellPadding),
+      decoration: BoxDecoration(
+        border: isLast
+            ? null
+            : Border(bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5))),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            flex: 4,
+            child: Row(
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 10,
+                  backgroundColor: member.isActive
+                      ? scheme.primaryContainer
+                      : scheme.surfaceContainerHighest,
+                  foregroundColor: member.isActive
+                      ? scheme.onPrimaryContainer
+                      : scheme.onSurfaceVariant,
+                  child: Text(
+                    displayName.characters.first.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: Desk.smallFontSize,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    displayName,
+                    style: TextStyle(
+                      fontSize: Desk.fontSize,
+                      fontWeight: FontWeight.w600,
+                      color: member.isActive ? null : scheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (member.email != null && member.email!.isNotEmpty) ...<Widget>[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      member.email!,
+                      style: TextStyle(
+                        fontSize: Desk.smallFontSize,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _Chip(
+                label: MemberRole.label(member.role),
+                background: roleBg,
+                foreground: roleFg,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _Chip(
+                label: member.isActive ? 'نشط' : 'معطّل',
+                background: member.isActive
+                    ? scheme.primaryContainer
+                    : scheme.errorContainer,
+                foreground: member.isActive
+                    ? scheme.onPrimaryContainer
+                    : scheme.onErrorContainer,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              member.phone ?? '—',
+              style: TextStyle(
+                fontSize: Desk.smallFontSize,
+                color: scheme.onSurfaceVariant,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          SizedBox(
+            width: 96,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: <Widget>[
+                IconButton(
+                  onPressed: onEditPermissions,
+                  tooltip: 'الصلاحيات',
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  icon: const Icon(Icons.tune),
+                ),
+                IconButton(
+                  onPressed: member.isProtectedRole ? null : onToggleActive,
+                  tooltip: member.isActive ? 'تعطيل' : 'تفعيل',
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  icon: Icon(
+                    member.isActive
+                        ? Icons.toggle_on_outlined
+                        : Icons.toggle_off_outlined,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
