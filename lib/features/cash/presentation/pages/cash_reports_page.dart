@@ -19,6 +19,8 @@ import '../providers/cash_report_providers.dart';
 import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/presentation/widgets/report_print_action.dart';
 import '../services/cash_report_document.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/simple_filter_sheet.dart';
 
 /// Cash reports page — three views over the cash ledger:
 /// * **ملخص** — opening / in / out / closing for the period.
@@ -44,6 +46,27 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
       if (!mounted) return;
       ref.read(cashReportsProvider.notifier).refresh();
     });
+  }
+
+  Future<void> _openPeriodFilter(
+    BuildContext context,
+    WidgetRef ref,
+    CashReportPeriodType current,
+  ) async {
+    final SimpleFilterResult<CashReportPeriodType>? picked =
+        await showSimpleFilterSheet<CashReportPeriodType>(
+      context: context,
+      sectionTitle: 'الفترة',
+      current: current,
+      options: const <(CashReportPeriodType?, String)>[
+        (CashReportPeriodType.today, 'اليوم'),
+        (CashReportPeriodType.thisMonth, 'هذا الشهر'),
+        (CashReportPeriodType.thisYear, 'هذا العام'),
+        (CashReportPeriodType.all, 'كل الفترات'),
+      ],
+    );
+    if (picked == null || picked.$1 == null) return;
+    ref.read(cashReportPeriodProvider.notifier).setType(picked.$1!);
   }
 
   @override
@@ -94,16 +117,15 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // ---- Period selector ----
+          // ---- Period: زرار فلتر واحد بدل صف الـchips ----
           Padding(
             padding: const EdgeInsets.only(top: 12, bottom: 12),
-            child: _PeriodSelector(
-              current: period.type,
-              onSelect: (CashReportPeriodType type) {
-                ref
-                    .read(cashReportPeriodProvider.notifier)
-                    .setType(type);
-              },
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppFilterButton(
+                count: period.type == CashReportPeriodType.all ? 0 : 1,
+                onPressed: () => _openPeriodFilter(context, ref, period.type),
+              ),
             ),
           ),
 
@@ -149,49 +171,6 @@ class _CashReportsPageState extends ConsumerState<CashReportsPage> {
 enum _ReportView { summary, categories, accounts }
 
 // ============================================================================
-// Period selector
-// ============================================================================
-
-class _PeriodSelector extends StatelessWidget {
-  const _PeriodSelector({
-    required this.current,
-    required this.onSelect,
-  });
-
-  final CashReportPeriodType current;
-  final ValueChanged<CashReportPeriodType> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: <Widget>[
-          for (final CashReportPeriodType t
-              in CashReportPeriodType.values) ...<Widget>[
-            ChoiceChip(
-              label: Text(_label(t)),
-              selected: current == t,
-              onSelected: (_) => onSelect(t),
-              showCheckmark: false,
-            ),
-            const SizedBox(width: 6),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static String _label(CashReportPeriodType type) => switch (type) {
-        CashReportPeriodType.today => 'اليوم',
-        CashReportPeriodType.thisMonth => 'هذا الشهر',
-        CashReportPeriodType.thisYear => 'هذا العام',
-        CashReportPeriodType.all => 'كل الفترات',
-      };
-}
-
-// ============================================================================
 // View selector
 // ============================================================================
 
@@ -206,36 +185,20 @@ class _ViewSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: SegmentedButton<_ReportView>(
-        segments: const <ButtonSegment<_ReportView>>[
-          ButtonSegment<_ReportView>(
-            value: _ReportView.summary,
-            label: Text('ملخص'),
-            icon: Icon(Icons.dashboard_outlined, size: 16),
-          ),
-          ButtonSegment<_ReportView>(
-            value: _ReportView.categories,
-            label: Text('تصنيفات'),
-            icon: Icon(Icons.category_outlined, size: 16),
-          ),
-          ButtonSegment<_ReportView>(
-            value: _ReportView.accounts,
-            label: Text('حسابات'),
-            icon: Icon(Icons.account_balance_wallet_outlined, size: 16),
-          ),
-        ],
-        selected: <_ReportView>{current},
-        onSelectionChanged: (Set<_ReportView> s) => onSelect(s.first),
-        showSelectedIcon: false,
-        style: SegmentedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-        ),
-      ),
+    return SegmentedButton<_ReportView>(
+      segments: const <ButtonSegment<_ReportView>>[
+        ButtonSegment<_ReportView>(value: _ReportView.summary, label: Text('ملخص')),
+        ButtonSegment<_ReportView>(
+            value: _ReportView.categories, label: Text('تصنيفات')),
+        ButtonSegment<_ReportView>(value: _ReportView.accounts, label: Text('حسابات')),
+      ],
+      selected: <_ReportView>{current},
+      onSelectionChanged: (Set<_ReportView> s) => onSelect(s.first),
+      showSelectedIcon: false,
     );
   }
 }
+
 
 // ============================================================================
 // Summary view

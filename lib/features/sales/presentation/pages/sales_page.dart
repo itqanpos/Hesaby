@@ -57,7 +57,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
   /// المسودات صفوف حقيقية في القاعدة، وكانت بتتشال من القايمة فالحفظ يبان
   /// كأنه فشل. بتظهر بشارة «مسودة»، والمستخدم يقدر يخفيها.
-  bool _hideDrafts = false;
 
   @override
   void dispose() {
@@ -325,7 +324,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           final List<Customer> customers =
               customersAsync.value ?? const <Customer>[];
 
-          final List<Sale> realSales = _hideDrafts
+          final List<Sale> realSales = _filter.hideDrafts
               ? allSales.where((Sale s) => !s.isDraft).toList(growable: false)
               : allSales;
 
@@ -469,15 +468,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       ),
                     ),
                   ],
-                ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilterChip(
-                  label: const Text('إخفاء المسودات'),
-                  selected: _hideDrafts,
-                  onSelected: (bool value) =>
-                      setState(() => _hideDrafts = value),
                 ),
               ),
               if (_filter.isNotEmpty)

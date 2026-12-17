@@ -20,6 +20,7 @@ import '../providers/sales_providers.dart';
 import 'customer_statement_page.dart';
 import 'customers_desktop_view.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/widgets/row_actions.dart';
 
 /// Customer management page.
 class CustomersPage extends ConsumerStatefulWidget {
@@ -58,7 +59,6 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           icon: Icons.add,
           label: 'إضافة عميل',
           onSelected: () => _openCustomerForm(context),
-          isPrimary: true,
         ),
       ],
       body: PullToRefresh(
@@ -413,57 +413,28 @@ class CustomerCard extends StatelessWidget {
                 ),
               ),
               
-              PopupMenuButton<_CustomerAction>(
-                tooltip: 'خيارات',
-                onSelected: (_CustomerAction action) {
-                  switch (action) {
-                    case _CustomerAction.statement:
-                      onStatement();
-                    case _CustomerAction.edit:
-                      onEdit();
-                    case _CustomerAction.toggleActive:
-                      onToggleActive();
-                    case _CustomerAction.delete:
-                      onDelete();
-                  }
-                },
-                itemBuilder: (BuildContext context) =>
-                    <PopupMenuEntry<_CustomerAction>>[
-                  const PopupMenuItem<_CustomerAction>(
-                    value: _CustomerAction.statement,
-                    child: ListTile(
-                      leading: Icon(Icons.receipt_long_outlined),
-                      title: Text('كشف حساب'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+              RowActionsButton(
+                actions: <PageAction>[
+                  PageAction(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'كشف حساب',
+                    onSelected: onStatement,
                   ),
-                  const PopupMenuItem<_CustomerAction>(
-                    value: _CustomerAction.edit,
-                    child: ListTile(
-                      leading: Icon(Icons.edit_outlined),
-                      title: Text('تعديل'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: Icons.edit_outlined,
+                    label: 'تعديل',
+                    onSelected: onEdit,
                   ),
-                  PopupMenuItem<_CustomerAction>(
-                    value: _CustomerAction.toggleActive,
-                    child: ListTile(
-                      leading: Icon(
-                        isActive
-                            ? Icons.block
-                            : Icons.check_circle_outline,
-                      ),
-                      title: Text(isActive ? 'تعطيل' : 'تفعيل'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: isActive ? Icons.block : Icons.check_circle_outline,
+                    label: isActive ? 'تعطيل' : 'تفعيل',
+                    onSelected: onToggleActive,
                   ),
-                  const PopupMenuItem<_CustomerAction>(
-                    value: _CustomerAction.delete,
-                    child: ListTile(
-                      leading: Icon(Icons.delete_outline),
-                      title: Text('حذف'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
+                  PageAction(
+                    icon: Icons.delete_outline,
+                    label: 'حذف',
+                    isDestructive: true,
+                    onSelected: onDelete,
                   ),
                 ],
               ),
@@ -474,8 +445,6 @@ class CustomerCard extends StatelessWidget {
     );
   }
 }
-
-enum _CustomerAction { statement, edit, toggleActive, delete }
 
 // -----------------------------------------------------------------------------
 // Form dialog
