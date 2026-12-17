@@ -18,6 +18,7 @@ class ShiftCashBreakdown extends StatelessWidget {
     required this.totals,
     required this.expected,
     this.dense = false,
+    this.showExpected = true,
   });
 
   /// الافتتاحي اللي الوردية فتحت بيه.
@@ -30,6 +31,10 @@ class ShiftCashBreakdown extends StatelessWidget {
 
   /// نسخة أضيق للوحة الديسكتوب.
   final bool dense;
+
+  /// الشاشة اللي بتطبع «المتوقع» في سطر مستقل بعد التفصيل (تقرير الوردية)
+  /// بتقفل السطر هنا عشان الرقم ما يتكررش مرتين ورا بعض.
+  final bool showExpected;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +54,7 @@ class ShiftCashBreakdown extends StatelessWidget {
         for (final ShiftCashLine line in totals.cashLines) ...<Widget>[
           _BreakdownRow(
             label: line.label,
-            amount: line.incoming ? line.amount : -line.amount,
+            amount: line.signedAmount,
             dense: dense,
           ),
           SizedBox(height: rowGap),
@@ -61,14 +66,16 @@ class ShiftCashBreakdown extends StatelessWidget {
           strong: true,
           background: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
         ),
-        SizedBox(height: rowGap),
-        _BreakdownRow(
-          label: 'المتوقع',
-          amount: expected,
-          dense: dense,
-          strong: true,
-          background: scheme.primaryContainer.withValues(alpha: 0.35),
-        ),
+        if (showExpected) ...<Widget>[
+          SizedBox(height: rowGap),
+          _BreakdownRow(
+            label: 'المتوقع',
+            amount: expected,
+            dense: dense,
+            strong: true,
+            background: scheme.primaryContainer.withValues(alpha: 0.35),
+          ),
+        ],
       ],
     );
   }
@@ -109,10 +116,11 @@ class _BreakdownRow extends StatelessWidget {
       fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
     );
 
-    // الرقم بيتكتب بعلامته: داخل +، خارج −. الصفر بلا إشارة.
-    final String signed = amount > 0
-        ? '+${AppFormatters.money(amount)}'
-        : AppFormatters.money(amount);
+    // الرقم بيتكتب بعلامته: داخل +، خارج −. الصفر بلا إشارة (ولا «-0.00»).
+    final double value = amount.abs() < 0.005 ? 0 : amount;
+    final String signed = value > 0
+        ? '+${AppFormatters.money(value)}'
+        : AppFormatters.money(value);
 
     return Container(
       padding: EdgeInsets.symmetric(

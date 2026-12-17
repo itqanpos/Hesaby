@@ -93,6 +93,13 @@ class ShiftCashLine {
   /// المبلغ بالموجب دايمًا؛ الإشارة في [incoming].
   final double amount;
   final bool incoming;
+
+  /// المبلغ بإشارته للعرض: داخل بموجب، خارج بسالب. الصفر بلا إشارة، عشان
+  /// ما يطلعش «-0.00» على الشاشة ولا على الورق.
+  double get signedAmount {
+    if (amount.abs() < 0.005) return 0;
+    return incoming ? amount : -amount;
+  }
 }
 
 /// بيحسب مجاميع الدرج من حركات وردية واحدة.

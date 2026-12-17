@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/features/cash/domain/entities/cash_entities.dart';
+import 'package:hesabi/features/cash/domain/shift_totals.dart';
 import 'package:hesabi/features/pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import 'package:hesabi/features/cash/data/services/pdf_shift_report_thermal_builder.dart';
@@ -59,10 +60,7 @@ void main() {
       expected: 1418,
       actual: 1410,
       diff: -8,
-      cashIn: 948,
-      cardIn: 0,
-      returnsOut: 30,
-      netCash: 918,
+      totals: computeShiftTotals(txs),
       size: ReceiptPaperSize.mm80,
       companyName: 'شركة اختبار — Instinct',
       branchName: 'الفرع الرئيسي',
