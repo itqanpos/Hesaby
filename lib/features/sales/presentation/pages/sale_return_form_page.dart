@@ -396,7 +396,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: scheme.outlineVariant),
               ),
-              child: ListView.builder(
+              child: Material(type: MaterialType.transparency, child: ListView.builder(
                 shrinkWrap: true,
                 itemCount: suggestions.length,
                 itemBuilder: (BuildContext context, int index) {
@@ -412,7 +412,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                   );
                 },
               ),
-            ),
+            )),
 
           const SizedBox(height: 8),
 
