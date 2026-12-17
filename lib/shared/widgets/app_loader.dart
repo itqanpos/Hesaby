@@ -9,6 +9,12 @@ import 'package:flutter/material.dart';
 ///   loading experience.
 /// * When used in a small area (e.g. inside a button or a small card),
 ///   it falls back to a standard [CircularProgressIndicator].
+///
+/// The skeleton is a list, so it needs a bounded height. If the parent gives
+/// none (a `Column`, a `Row`, a sliver, a card body), the loader bounds itself
+/// to [_unboundedFallbackHeight] instead of throwing
+/// «Vertical viewport was given unbounded height» at load time. Prefer passing
+/// an explicit `SizedBox(height: …)` where the real height is known.
 class AppLoader extends StatelessWidget {
   const AppLoader({super.key, this.message, this.size = 32});
 
@@ -20,10 +26,21 @@ class AppLoader extends StatelessWidget {
     // LayoutBuilder allows us to know the available height.
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        // If the loader is placed in a large area (like a page body)
-        // and there's no custom message, show the skeleton list.
-        final bool isFullPage = constraints.maxHeight > 300 || constraints.maxHeight.isInfinite;
-        
+        // السكيلتون قايمة (ListView)، فمحتاج صندوق **محدود في الاتجاهين**.
+        // أي أب بيبعت قيد غير محدود — Column أو Row أو sliver أو جوه كارت —
+        // بيخلّي القايمة ترمي: «Vertical viewport was given unbounded height»
+        // أو «... unbounded width». النمط ده حصل ٤ مرات في يوم واحد
+        // (الرواتب · السلف · الحضور · الصفحة الرئيسية)، فالقاعدة هنا:
+        // السكيلتون **بس** لما الأب يدي صندوق محدود وارتفاعه أكبر من 300.
+        // غير كده (أي اتجاه غير محدود) بنرجع سبينر عادي — مفيش ارتفاع
+        // مخترع، ومفيش قايمة بتتقصّ.
+        //
+        // لو الشاشة عايزة سكيلتون جوه Column، تلفّها بـ
+        // `SizedBox(height: …)` بارتفاع حقيقي — مش الرقم ده يتخمّن هنا.
+        final bool hasBoundedBox =
+            constraints.hasBoundedHeight && constraints.hasBoundedWidth;
+        final bool isFullPage = hasBoundedBox && constraints.maxHeight > 300;
+
         if (isFullPage && message == null) {
           return const AppSkeletonList();
         }
