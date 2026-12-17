@@ -16,9 +16,9 @@ import '../../data/held_cart_store.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_print_settings_sheet.dart';
 import '../state/pos_providers.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/layouts/page_action.dart';
+import '../dialogs/pos_invoice_lines_dialog.dart';
 
 /// Opens the POS actions menu — نفس منيو ⋮ اللي في هيدر الفواتير.
 ///
@@ -74,12 +74,6 @@ final NotifierProvider<HeldCartNotifier, PosCart?> heldCartProvider =
 /// بيبني إجراءات «خيارات» نقطة البيع كداتا للمنيو المشترك.
 class _PosActions {
   const _PosActions();
-
-  static NumberFormat get _money => NumberFormat.currency(
-    locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
-    decimalDigits: 2,
-  );
 
   /// الإجراءات الثمانية: سبعة زي الشيت القديم + سطر «الحفظ للجلسة» كبند
   /// معطّل في الآخر.
@@ -212,38 +206,9 @@ class _PosActions {
 
   Future<void> _viewCurrentReceipt(BuildContext context, WidgetRef ref) async {
     final cart = ref.read(posCartProvider);
-    if (cart.isEmpty) return;
 
     Navigator.of(context).pop();
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(L10n.current.currentInvoiceLines),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: cart.lines.length,
-            itemBuilder: (ctx, i) {
-              final line = cart.lines[i];
-              return ListTile(
-                title: Text(line.productName),
-                subtitle: Text(
-                  '${_money.format(line.unitPrice)} × ${line.quantity} ${line.unitName}',
-                ),
-                trailing: Text(_money.format(line.lineTotal)),
-              );
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(L10n.current.close),
-          ),
-        ],
-      ),
-    );
+    await showPosInvoiceLinesDialog(context: context, cart: cart);
   }
 
   Future<void> _reprintLastReceipt(BuildContext context, WidgetRef ref) async {

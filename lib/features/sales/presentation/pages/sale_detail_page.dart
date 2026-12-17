@@ -30,6 +30,7 @@ import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/cancelled_by_row.dart';
+import '../../../../shared/widgets/invoice_items_table.dart';
 
 /// Which row the details screen shows.
 ///
@@ -887,30 +888,11 @@ class InvoiceTotalsCard extends ConsumerWidget {
 
   Widget _row(ColorScheme scheme, String label, String value,
       {bool emphasized = false, Color? color}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
-                color: color,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
-              fontSize: emphasized ? 16 : 14,
-              color: color ?? (emphasized ? scheme.primary : null),
-            ),
-          ),
-        ],
-      ),
+    return InvoiceTotalsRow(
+      label: label,
+      value: value,
+      emphasized: emphasized,
+      color: color,
     );
   }
 
@@ -1136,57 +1118,18 @@ class _ItemsCard extends StatelessWidget {
                 ),
               )
             else
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Table(
-                  border: TableBorder.all(color: scheme.outline, width: 1),
-                  columnWidths: const <int, TableColumnWidth>{
-                    0: FixedColumnWidth(30), // م
-                    1: FlexColumnWidth(3), // الصنف
-                    2: FlexColumnWidth(1.5), // الكمية
-                    3: FlexColumnWidth(1.5), // السعر
-                    4: FlexColumnWidth(1.8), // الإجمالي
-                  },
-                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                  children: <TableRow>[
-                    // Header Row
-                    TableRow(
-                      decoration:
-                          BoxDecoration(color: scheme.surfaceContainerHighest),
-                      children: <Widget>[
-                        _cell(L10n.current.text,
-                            bold: true, align: TextAlign.center),
-                        _cell(L10n.current.item,
-                            bold: true, align: TextAlign.right),
-                        _cell(L10n.current.quantity,
-                            bold: true, align: TextAlign.center),
-                        _cell(L10n.current.price,
-                            bold: true, align: TextAlign.center),
-                        _cell(L10n.current.total,
-                            bold: true, align: TextAlign.center),
-                      ],
+              InvoiceItemsTable(
+                rows: <InvoiceItemRow>[
+                  for (final SaleItem item in items)
+                    InvoiceItemRow(
+                      name: productNames[item.productId] ??
+                          L10n.current.deletedProduct,
+                      quantityLabel:
+                          '${AppFormatters.quantity(item.quantity)} ${unitNames[item.unitId] ?? 'وحدة'}',
+                      unitPrice: item.unitPrice,
+                      lineTotal: item.lineTotal,
                     ),
-                    // Data Rows
-                    for (int i = 0; i < items.length; i++)
-                      TableRow(
-                        children: <Widget>[
-                          _cell('${i + 1}', align: TextAlign.center),
-                          _cell(
-                              productNames[items[i].productId] ??
-                                  L10n.current.deletedProduct,
-                              align: TextAlign.right),
-                          _cell(
-                            '${AppFormatters.quantity(items[i].quantity)} ${unitNames[items[i].unitId] ?? 'وحدة'}',
-                            align: TextAlign.center,
-                          ),
-                          _cell(AppFormatters.money(items[i].unitPrice),
-                              align: TextAlign.center),
-                          _cell(AppFormatters.money(items[i].lineTotal),
-                              bold: true, align: TextAlign.center),
-                        ],
-                      ),
-                  ],
-                ),
+                ],
               ),
           ],
         ),
@@ -1194,22 +1137,6 @@ class _ItemsCard extends StatelessWidget {
     );
   }
 
-  Widget _cell(String text,
-      {bool bold = false, TextAlign align = TextAlign.right}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: bold ? FontWeight.w700 : FontWeight.normal,
-        ),
-        textAlign: align,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-  }
 }
 
 class _ReturnsCard extends ConsumerWidget {
