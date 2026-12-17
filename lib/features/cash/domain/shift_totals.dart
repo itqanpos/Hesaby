@@ -4,17 +4,26 @@ import 'entities/cash_entities.dart';
 
 /// مجاميع درج الوردية من حركاتها.
 ///
-/// معادلة واحدة للتطبيق كله: قايمة الورديات، وتقرير الوردية، وأي مكان بيسأل
-/// «المتوقع كام». قبل كده كانت مكتوبة مرتين (واحدة في التقرير وواحدة في
-/// مزوّد النقد المتاح) والاتنين مختلفين في تفاصيل، والقايمة مكانتش بتحسبها
+/// معادلة واحدة للتطبيق كله: قايمة الورديات، وشيت القفل، وتقرير الوردية، وأي
+/// مكان بيسأل «المتوقع كام». قبل كده كانت مكتوبة مرتين (واحدة في التقرير وواحدة
+/// في مزوّد النقد المتاح) والاتنين مختلفين في تفاصيل، والقايمة مكانتش بتحسبها
 /// أصلًا للوردية المفتوحة — فكانت بتعرض الافتتاحي على إنه «المتوقع»، والكاشير
 /// يدخّل المعدود على أساسه، والفرق يطلع وهمي وقت الإقفال.
+///
+/// التفصيل ([salesCash]، [salesReturns]، [supplierPayments]، [otherNet]) هو
+/// نفس الأرقام اللي شيت القفل بيعرضها. أي حركة نقدية بتقع في سطر واحد بالظبط،
+/// فالسطور بتجمع على [netCash] مهما كانت الحركات اللي على الوردية.
 class ShiftTotals {
   const ShiftTotals({
     required this.cashIn,
     required this.cardIn,
     required this.cashOut,
     required this.returnsOut,
+    this.salesCash = 0,
+    this.salesReturns = 0,
+    this.supplierPayments = 0,
+    this.otherNet = 0,
+    this.lastMovement,
   });
 
   /// نقد داخل الدرج.
@@ -29,11 +38,61 @@ class ShiftTotals {
   /// مرتجعات وإلغاءات نقدية (للعرض).
   final double returnsOut;
 
+  /// بيع نقدي: حركات الكاش اللي مصدرها فاتورة بيع.
+  final double salesCash;
+
+  /// مرتجعات البيع والإلغاءات النقدية.
+  final double salesReturns;
+
+  /// دفعات المورد النقدية.
+  final double supplierPayments;
+
+  /// صافي كل حركة نقدية تانية (مصروف، راتب، سلفة، مشتريات نقدية، تحويل عهدة،
+  /// حركة يدوية، دفعة عميل، استرداد مورد…). بالإشارة: موجب = دخل الدرج.
+  final double otherNet;
+
+  /// وقت آخر حركة على الوردية (غير الافتتاحي)، أو `null` لو لسه مفيش حركة.
+  final DateTime? lastMovement;
+
   /// صافي النقدي = كل حركات الدرج بإشاراتها.
   double get netCash => cashIn - cashOut;
 
   /// المتوقع = الافتتاحي + الصافي. الافتتاحي إقرار، مش حركة.
   double expectedFrom(double openingBalance) => openingBalance + netCash;
+
+  /// السطور اللي شيت القفل بيعرضها تحت «صافي النقد». «أخرى» بيظهر بس لما
+  /// يكون فيه حركة تانية، عشان الشيت يجمع على [netCash] دايمًا من غير سطر
+  /// صفر دايم على الشاشة.
+  List<ShiftCashLine> get cashLines => <ShiftCashLine>[
+        ShiftCashLine(label: 'بيع نقدي', amount: salesCash, incoming: true),
+        ShiftCashLine(label: 'مرتجعات', amount: salesReturns, incoming: false),
+        ShiftCashLine(
+          label: 'دفعة مورد',
+          amount: supplierPayments,
+          incoming: false,
+        ),
+        if (otherNet.abs() > 0.004)
+          ShiftCashLine(
+            label: 'أخرى',
+            amount: otherNet,
+            incoming: otherNet >= 0,
+          ),
+      ];
+}
+
+/// سطر في تفصيل «صافي النقد»: بند ورقمه وإشارته.
+class ShiftCashLine {
+  const ShiftCashLine({
+    required this.label,
+    required this.amount,
+    required this.incoming,
+  });
+
+  final String label;
+
+  /// المبلغ بالموجب دايمًا؛ الإشارة في [incoming].
+  final double amount;
+  final bool incoming;
 }
 
 /// بيحسب مجاميع الدرج من حركات وردية واحدة.
@@ -42,6 +101,12 @@ ShiftTotals computeShiftTotals(List<CashTransaction> transactions) {
   double cardIn = 0;
   double cashOut = 0;
   double returnsOut = 0;
+  double salesCash = 0;
+  double salesReturns = 0;
+  double supplierPayments = 0;
+  double otherIn = 0;
+  double otherOut = 0;
+  DateTime? lastMovement;
 
   for (final CashTransaction tx in transactions) {
     // صفوف قديمة بس: الافتتاحي كان بيتكتب كحركة كاش. هو محسوب أصلًا في
@@ -49,11 +114,21 @@ ShiftTotals computeShiftTotals(List<CashTransaction> transactions) {
     // من غير ما حد ياخد باله.
     if (tx.sourceType == 'shift_opening') continue;
 
+    final DateTime when = tx.transactionDate;
+    if (lastMovement == null || when.isAfter(lastMovement)) {
+      lastMovement = when;
+    }
+
     final bool isCash = tx.accountType == CashAccountType.cash;
 
     if (tx.direction == CashDirection.inFlow) {
       if (isCash) {
         cashIn += tx.amount;
+        if (tx.sourceType == 'sale') {
+          salesCash += tx.amount;
+        } else {
+          otherIn += tx.amount;
+        }
       } else if (tx.accountType == CashAccountType.card) {
         cardIn += tx.amount;
       }
@@ -66,6 +141,11 @@ ShiftTotals computeShiftTotals(List<CashTransaction> transactions) {
     final bool isReversal = (tx.notes?.trim() ?? '').startsWith('عكس الحركة');
     if (isReversal || tx.sourceType == 'sale_return') {
       returnsOut += tx.amount;
+      if (isCash) salesReturns += tx.amount;
+    } else if (isCash && tx.sourceType == 'supplier_payment') {
+      supplierPayments += tx.amount;
+    } else if (isCash) {
+      otherOut += tx.amount;
     }
   }
 
@@ -74,5 +154,10 @@ ShiftTotals computeShiftTotals(List<CashTransaction> transactions) {
     cardIn: cardIn,
     cashOut: cashOut,
     returnsOut: returnsOut,
+    salesCash: salesCash,
+    salesReturns: salesReturns,
+    supplierPayments: supplierPayments,
+    otherNet: otherIn - otherOut,
+    lastMovement: lastMovement,
   );
 }

@@ -83,6 +83,10 @@ abstract interface class CashRepository {
 
   /// Every shift of one working day, open and closed, newest first.
   Future<List<Shift>> listShifts(String companyId, DateTime day);
+
+  /// Every shift still open in the company, including drawers left open on an
+  /// earlier day. `listShifts` starts at midnight and cannot see those.
+  Future<List<Shift>> listOpenShifts(String companyId);
   Future<Shift> getShiftById(String shiftId);
   Future<Shift> openShift({
     required String companyId,

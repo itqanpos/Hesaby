@@ -7,23 +7,27 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart'
+    hide DesktopKpiStrip, DesktopShortcutBar;
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
-import '../../../companies/domain/entities/company_member.dart';
-import '../../../companies/presentation/providers/members_providers.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../providers/cash_providers.dart';
 import '../widgets/close_shift_dialog.dart';
+import '../widgets/shift_close_panel.dart';
+import '../widgets/shift_person.dart';
 import 'shift_display_labels.dart';
 
-/// Every shift of today, open and closed, with the numbers that matter:
-/// what the drawer should hold, what was counted, and the difference.
+/// شاشة الورديات: نقد الدرج، وتحذير وردية يوم سابق، والورديات المفتوحة
+/// بأرقامها، واللي اتقفل النهاردة بفرقه.
 ///
-/// This is the screen the shop asked for: «كل مندوب معاه كام، وقفل إزاي».
+/// الأرقام كلها من مصدر واحد: [`shiftSummaryProvider`] للوردية،
+/// و[`drawerCashProvider`] للدرج — الشاشة بتعرض بس، مفيش حساب هنا.
 class ShiftsPage extends ConsumerStatefulWidget {
   const ShiftsPage({super.key});
 
@@ -36,46 +40,29 @@ class _ShiftsPageState extends ConsumerState<ShiftsPage> {
   void initState() {
     super.initState();
     // الشاشة دي بتقرر فلوس: كل فتحة بتقرا من جديد، مش تعرض نسخة من قبل
-    // آخر حركة. الوردية المفتوحة بتحسب «المتوقع» من حركاتها، فلازم الحركات
-    // تكون محدّثة.
+    // آخر حركة.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.invalidate(todayShiftsProvider);
-      ref.invalidate(shiftTransactionsProvider);
+      _refresh();
     });
   }
 
-  /// When the reminder starts. Midnight, the moment the working day turns
-  /// over, so the reminder and the refusal share one boundary: a shift from an
-  /// earlier day is open, close it first. This is the only place the hour is
-  /// written; a settings entry can read it from here later.
-  ///
-  /// The day itself is the company's day (Africa/Cairo), decided by the
-  /// database when the shift was stamped, not by the phone's clock.
-  static const int reminderHour = 0;
+  Future<void> _refresh() async {
+    ref.invalidate(todayShiftsProvider);
+    ref.invalidate(openShiftsProvider);
+    ref.invalidate(drawerCashProvider);
+    await Future.wait<void>(<Future<void>>[
+      ref.read(todayShiftsProvider.future),
+      ref.read(openShiftsProvider.future),
+    ]);
+  }
 
-  @override
   @override
   Widget build(BuildContext context) {
-    final AsyncValue<List<Shift>> shifts = ref.watch(todayShiftsProvider);
-    final AsyncValue<Shift?> mine = ref.watch(activeShiftProvider);
-    final List<CompanyMember> members =
-        ref.watch(membersProvider).valueOrNull ?? const <CompanyMember>[];
-    final CompanyMember? currentMember =
-        ref.watch(currentMemberProvider).valueOrNull;
-    final Map<String, String> memberNames = <String, String>{
-      for (final CompanyMember member in members)
-        if ((member.displayName ?? '').trim().isNotEmpty) ...<String, String>{
-          member.userId: member.displayName!.trim(),
-          member.id: member.displayName!.trim(),
-        },
-      if (currentMember != null &&
-          (currentMember.displayName ?? '').trim().isNotEmpty) ...<String, String>{
-        currentMember.userId: currentMember.displayName!.trim(),
-        currentMember.id: currentMember.displayName!.trim(),
-      },
-    };
-
+    final AsyncValue<List<Shift>> todayAsync = ref.watch(todayShiftsProvider);
+    final AsyncValue<List<Shift>> openAsync = ref.watch(openShiftsProvider);
+    final DrawerCash drawer =
+        ref.watch(drawerCashProvider).valueOrNull ?? DrawerCash.empty;
     final bool desktop = context.isDesktopOrWider;
 
     return AppShell(
@@ -83,76 +70,52 @@ class _ShiftsPageState extends ConsumerState<ShiftsPage> {
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
       applyHorizontalPadding: !desktop,
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.refresh,
+          label: 'تحديث',
+          onSelected: () => _refresh(),
+        ),
+        PageAction(
+          icon: Icons.assessment_outlined,
+          label: 'تقارير الخزنة',
+          onSelected: () => context.pushNamed(AppRouter.cashReportsName),
+        ),
+      ],
       body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(todayShiftsProvider);
-          await ref.read(todayShiftsProvider.future);
-        },
-        child: shifts.when(
+        onRefresh: _refresh,
+        child: todayAsync.when(
           loading: () => const AppLoader(),
           error: (Object e, StackTrace s) => AppErrorView(
             title: 'تعذّر تحميل الورديات',
             message: 'حاول مرة أخرى.',
             onRetry: () => ref.invalidate(todayShiftsProvider),
           ),
-          data: (List<Shift> list) {
-            final Map<String, String> shiftLabels =
-                buildShiftDisplayLabels(shifts: list, memberNames: memberNames);
+          data: (List<Shift> today) {
+            final List<Shift> openShifts = openAsync.valueOrNull ??
+                today.where((Shift s) => s.isOpen).toList();
+            final List<Shift> closedToday =
+                today.where((Shift s) => !s.isOpen).toList();
             final DateTime now = DateTime.now();
-            final bool previousDayOpen = list.any(
-              (Shift s) => s.isOpen && s.isFromPreviousDay(now),
-            );
-            final bool lateOpen = previousDayOpen ||
-                (now.hour >= reminderHour && list.any((Shift s) => s.isOpen));
-            if (context.isDesktopOrWider) {
+            final List<Shift> stale = <Shift>[
+              for (final Shift shift in openShifts)
+                if (shift.isFromPreviousDay(now)) shift,
+            ];
+
+            if (desktop) {
               return _DesktopShifts(
-                shifts: list,
-                labels: shiftLabels,
-                mine: mine.valueOrNull,
-                lateOpen: lateOpen,
-                onRefresh: () async {
-                  ref.invalidate(todayShiftsProvider);
-                  await ref.read(todayShiftsProvider.future);
-                },
+                openShifts: openShifts,
+                closedToday: closedToday,
+                stale: stale,
+                drawer: drawer,
+                onRefresh: _refresh,
               );
             }
-            if (list.isEmpty) {
-              return ListView(
-                children: const <Widget>[
-                  SizedBox(height: 120),
-                  Center(child: Text('لا توجد ورديات اليوم.')),
-                ],
-              );
-            }
-            return ListView(
-              padding: const EdgeInsets.all(12),
-              children: <Widget>[
-                if (lateOpen)
-                  Card(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: <Widget>[
-                          const Icon(Icons.notifications_active),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'وردية لسه مفتوحة. اقفلها بالمعدود والفرق قبل آخر اليوم، '
-                              'وإلا أول حركة كاش بكرة هتتوقف لحد ما تقفلها.',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                for (final Shift shift in list)
-                  _ShiftTile(
-                    shift: shift,
-                    label: shiftLabels[shift.id] ?? 'كاشير/مندوب',
-                    mine: mine.valueOrNull,
-                  ),
-              ],
+            return _MobileShifts(
+              openShifts: openShifts,
+              closedToday: closedToday,
+              stale: stale,
+              drawer: drawer,
             );
           },
         ),
@@ -161,140 +124,630 @@ class _ShiftsPageState extends ConsumerState<ShiftsPage> {
   }
 }
 
-class _ShiftTile extends ConsumerWidget {
-  const _ShiftTile({required this.shift, required this.label, this.mine});
-  final Shift shift;
-  final String label;
-  final Shift? mine;
+Future<void> _closeShift(BuildContext context, Shift shift) async {
+  await showCloseShiftDialog(context: context, shift: shift);
+}
+
+// ============================================================================
+// Mobile
+// ============================================================================
+
+class _MobileShifts extends ConsumerWidget {
+  const _MobileShifts({
+    required this.openShifts,
+    required this.closedToday,
+    required this.stale,
+    required this.drawer,
+  });
+
+  final List<Shift> openShifts;
+  final List<Shift> closedToday;
+  final List<Shift> stale;
+  final DrawerCash drawer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
-    final bool isMine = mine?.id == shift.id;
+    final ({int cashiers, int reps}) roles =
+        countShiftRoles(ref, openShifts);
 
-    // وردية مفتوحة: «المتوقع» بيتحسب لحظيًا من حركاتها بنفس معادلة الإقفال،
-    // وبيتحدّث مع أي حركة أو ريفريش. قبل كده كان بيرجع للافتتاحي، فالكاشير
-    // يدخّل المعدود على رقم غلط والفرق يطلع وهمي وقت الإقفال.
-    // وردية مقفولة: الرقم المخزّن وقت الإقفال هو الحقيقة اللي اتطبع واتعتمد.
-    // مصدر واحد للمتوقع: نفس المزوّد اللي الجدول والديالوج بيستخدموه.
-    // الحركات لسه بتتحمّل أو فشلت: مفيش رقم. الافتتاحي **مش** «متوقع».
-    final double? expected = shift.isOpen
-        ? ref
-            .watch(shiftExpectedProvider((
-              shiftId: shift.id,
-              openingBalance: shift.openingBalance,
-            )))
-            .valueOrNull
-        : shift.expectedClosingBalance;
-    final double? counted = shift.countedCash ?? shift.actualClosingBalance;
-    final double? variance = shift.variance ??
-        (counted == null || expected == null ? null : counted - expected);
-
-    // الضغط على الصف بيفتح تقرير الوردية (الحركات + المتوقع + المعدود +
-    // الفرق). قبل كده الصف كان Card من غير onTap، فالضغط على أي جزء منه
-    // مكانش بيعمل حاجة.
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.pushNamed(
-          AppRouter.shiftReportName,
-          pathParameters: <String, String>{'id': shift.id},
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+      children: <Widget>[
+        _DrawerCashCard(
+          drawer: drawer,
+          openCount: openShifts.length,
+          staleCount: stale.length,
         ),
-        child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  shift.isOpen ? Icons.lock_open : Icons.lock,
-                  size: 18,
-                  color: shift.isOpen ? theme.colorScheme.primary : null,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    isMine && !label.startsWith('كاشير/مندوب')
-                        ? '$label · ورديتي'
-                        : label,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                ),
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(shift.isOpen ? 'مفتوحة' : 'مقفولة'),
-                ),
-                // علامة إن الصف بيتفتح على تقرير الوردية والطباعة.
-                Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: theme.colorScheme.outline,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _Row(label: 'الافتتاحي', value: AppFormatters.money(shift.float)),
-            _Row(
-              label: 'المتوقع',
-              value: expected == null ? '—' : AppFormatters.money(expected),
-            ),
-            if (counted != null) _Row(label: 'المعدود', value: AppFormatters.money(counted)),
-            if (variance != null)
-              _Row(
-                label: 'الفرق',
-                value: AppFormatters.money(variance),
-                emphasise: variance.abs() > 0.001,
-                negative: variance < 0,
-              ),
-            if (shift.isOpen) ...<Widget>[
-              const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: AppButton(
-                  label: 'اقفل الوردية',
-                  icon: Icons.stop_circle_outlined,
-                  variant: AppButtonVariant.outline,
-                  onPressed: () async {
-                    final Shift? closed = await showCloseShiftDialog(context: context, shift: shift);
-                    if (closed != null) {
-                      ref.invalidate(todayShiftsProvider);
-                      await ref.read(todayShiftsProvider.future);
-                    }
-                  },
+        if (stale.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          _StaleShiftBanner(
+            count: stale.length,
+            onClose: () => _closeShift(context, stale.first),
+          ),
+        ],
+        const SizedBox(height: 18),
+        _SectionHeader(
+          title: 'ورديات مفتوحة',
+          trailing: openShifts.isEmpty
+              ? null
+              : '${openShifts.length} · كاشير ${roles.cashiers} · مندوب ${roles.reps}',
+        ),
+        const SizedBox(height: 8),
+        if (openShifts.isEmpty)
+          _EmptyLine('مفيش ورديات مفتوحة دلوقتي.')
+        else
+          for (final Shift shift in openShifts) ...<Widget>[
+            _OpenShiftCard(shift: shift),
+            const SizedBox(height: 10),
+          ],
+        if (closedToday.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          _SectionHeader(
+            title: 'اتقفلت النهاردة',
+            trailing: '${closedToday.length} وردية',
+          ),
+          const SizedBox(height: 8),
+          for (final Shift shift in closedToday) ...<Widget>[
+            _ClosedShiftCard(shift: shift),
+            const SizedBox(height: 10),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// كارت «نقد في الدرج»: الدرج الرئيسي لوحده، وعهد المندوبين برّه الدرج.
+class _DrawerCashCard extends StatelessWidget {
+  const _DrawerCashCard({
+    required this.drawer,
+    required this.openCount,
+    required this.staleCount,
+  });
+
+  final DrawerCash drawer;
+  final int openCount;
+  final int staleCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    const Color deep = Color(0xFF0F3D33);
+    const Color deepSoft = Color(0xFF1B5445);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: deep,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(Icons.account_balance_wallet_outlined,
+                  size: 16, color: Color(0xFFBFD8CF)),
+              const SizedBox(width: 6),
+              Text(
+                'نقد في الدرج',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: const Color(0xFFBFD8CF),
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
-          ],
-        ),
-      ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  AppFormatters.money(drawer.branchCash),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            drawer.repCount == 0
+                ? 'الدرج الرئيسي فقط'
+                : 'الدرج الرئيسي فقط · عهد المندوبين (${AppFormatters.money(drawer.repCustody)}) برا',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: const Color(0xFFBFD8CF),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              if (staleCount > 0) ...<Widget>[
+                _DrawerPill(
+                  icon: Icons.warning_amber_rounded,
+                  label: 'من يوم سابق $staleCount',
+                  background: const Color(0xFF5C3A17),
+                  foreground: const Color(0xFFFFD8A8),
+                ),
+                const SizedBox(width: 8),
+              ],
+              _DrawerPill(
+                icon: Icons.schedule,
+                label: 'ورديات مفتوحة $openCount',
+                background: deepSoft,
+                foreground: const Color(0xFFD6EAE2),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value, this.emphasise = false, this.negative = false});
+class _DrawerPill extends StatelessWidget {
+  const _DrawerPill({
+    required this.icon,
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  final IconData icon;
   final String label;
-  final String value;
-  final bool emphasise;
-  final bool negative;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 14, color: foreground),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// تحذير وردية يوم سابق مفتوحة: البيع النقدي على الفرع متوقف لحد ما تتقفل.
+class _StaleShiftBanner extends StatelessWidget {
+  const _StaleShiftBanner({required this.count, required this.onClose});
+
+  final int count;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color? color = !emphasise
-        ? null
-        : (negative ? theme.colorScheme.error : theme.colorScheme.primary);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: DeskColors.warningBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: DeskColors.warning.withValues(alpha: 0.35)),
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label, style: theme.textTheme.bodySmall),
-          const Spacer(),
-          Text(value, style: theme.textTheme.bodyMedium?.copyWith(color: color, fontWeight: emphasise ? FontWeight.bold : null)),
+          const Icon(Icons.warning_amber_rounded,
+              size: 20, color: DeskColors.warning),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  count == 1
+                      ? 'وردية من يوم سابق مفتوحة — البيع النقدي على الفرع متوقف لحد ما تتقفل'
+                      : '$count ورديات من أيام سابقة مفتوحة — البيع النقدي على الفرع متوقف لحد ما تتقفل',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: const Color(0xFF7A3E00),
+                    fontWeight: FontWeight.w700,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          AppButton(
+            label: 'اقفل',
+            icon: Icons.lock_outline,
+            size: AppButtonSize.small,
+            variant: AppButtonVariant.outline,
+            onPressed: onClose,
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.trailing});
+
+  final String title;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      children: <Widget>[
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const Spacer(),
+        if (trailing != null)
+          Text(
+            trailing!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _EmptyLine extends StatelessWidget {
+  const _EmptyLine(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Center(
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+/// وردية مفتوحة: الاسم والدور، الافتتاحي، المتوقع دلوقتي، وآخر حركة.
+class _OpenShiftCard extends ConsumerWidget {
+  const _OpenShiftCard({required this.shift});
+
+  final Shift shift;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final ShiftPerson person = shiftPersonOf(ref, shift);
+    final bool previousDay = shift.isFromPreviousDay(DateTime.now());
+    final bool canClose = canCloseShift(ref, shift);
+    final AsyncValue<ShiftSummary> summaryAsync = ref.watch(
+      shiftSummaryProvider((
+        shiftId: shift.id,
+        openingBalance: shift.openingBalance,
+      )),
+    );
+    final ShiftSummary? summary = summaryAsync.valueOrNull;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: previousDay
+            ? DeskColors.warningBg.withValues(alpha: 0.45)
+            : scheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: previousDay
+              ? DeskColors.warning.withValues(alpha: 0.45)
+              : scheme.outlineVariant,
+        ),
+      ),
+      child: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                ShiftRoleAvatar(isRep: person.isRep),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          Text(
+                            person.name,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          if (previousDay) const ShiftPreviousDayChip(),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${person.role} · ${shiftOpenedLabel(shift, DateTime.now())}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (canClose) ...<Widget>[
+                  const SizedBox(width: 8),
+                  AppButton(
+                    label: 'اقفل',
+                    icon: Icons.lock_outline,
+                    size: AppButtonSize.small,
+                    variant: AppButtonVariant.outline,
+                    onPressed: () => _closeShift(context, shift),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Divider(height: 1, color: scheme.outlineVariant),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: _Figure(
+                    label: 'الافتتاحي',
+                    value: AppFormatters.money(shift.float),
+                  ),
+                ),
+                Expanded(
+                  child: _Figure(
+                    label: 'المتوقع دلوقتي',
+                    value: summary == null
+                        ? '…'
+                        : AppFormatters.money(summary.expected),
+                    strong: true,
+                  ),
+                ),
+                Expanded(
+                  child: _Figure(
+                    label: 'آخر حركة',
+                    value: summary?.lastMovement == null
+                        ? '—'
+                        : AppFormatters.time(summary!.lastMovement!),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// وردية اتقفلت النهاردة: المتوقع، المعدود، والفرق بشكل + لون.
+class _ClosedShiftCard extends ConsumerWidget {
+  const _ClosedShiftCard({required this.shift});
+
+  final Shift shift;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final ShiftPerson person = shiftPersonOf(ref, shift);
+    final double? expected = shift.expectedClosingBalance;
+    final double? counted = shift.countedCash ?? shift.actualClosingBalance;
+    final double? difference = shift.variance ??
+        (counted == null || expected == null ? null : counted - expected);
+    final ShiftDifferenceKind? kind = shiftDifferenceKindOf(difference);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        person.name,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${person.role} · ${shiftClosedLabel(shift)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _DifferenceBadge(kind: kind, difference: difference),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: scheme.outlineVariant),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: _Figure(
+                    label: 'المتوقع',
+                    value: expected == null
+                        ? '—'
+                        : AppFormatters.money(expected),
+                  ),
+                ),
+                Expanded(
+                  child: _Figure(
+                    label: 'المعدود',
+                    value: counted == null
+                        ? '—'
+                        : AppFormatters.money(counted),
+                  ),
+                ),
+                Expanded(
+                  child: _Figure(
+                    label: 'الفرق',
+                    value: difference == null
+                        ? '—'
+                        : AppFormatters.money(difference.abs()),
+                    color: shiftDifferenceColor(context, kind),
+                    strong: true,
+                    icon: difference == null
+                        ? null
+                        : shiftDifferenceIcon(kind),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DifferenceBadge extends StatelessWidget {
+  const _DifferenceBadge({required this.kind, required this.difference});
+
+  final ShiftDifferenceKind? kind;
+  final double? difference;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = shiftDifferenceColor(context, kind);
+    final String text = difference == null || kind == null
+        ? '—'
+        : kind == ShiftDifferenceKind.match
+            ? shiftDifferenceLabel(kind)
+            : '${shiftDifferenceLabel(kind)} ${AppFormatters.money(difference!.abs())}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: shiftDifferenceBackground(context, kind),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (kind != null) ...<Widget>[
+            Icon(shiftDifferenceIcon(kind), size: 14, color: color),
+            const SizedBox(width: 3),
+          ],
+          Text(
+            text,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Figure extends StatelessWidget {
+  const _Figure({
+    required this.label,
+    required this.value,
+    this.strong = false,
+    this.color,
+    this.icon,
+  });
+
+  final String label;
+  final String value;
+  final bool strong;
+  final Color? color;
+
+  /// شكل الفرق (✓ ▲ ▼) جنب الرقم — مش لون بس.
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Row(
+          children: <Widget>[
+            if (icon != null) ...<Widget>[
+              Icon(icon, size: 14, color: color),
+              const SizedBox(width: 3),
+            ],
+            Flexible(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+                  color: color ?? theme.colorScheme.onSurface,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -303,227 +756,297 @@ class _Row extends StatelessWidget {
 // Desktop
 // ============================================================================
 
-/// الورديات على شاشة الويندوز: كل ورديات اليوم في جدول واحد، بأرقام تسمح
-/// للمالك يقارن المتوقع بالمعدود في صف واحد بدل ما يفتح كل وردية لوحدها.
-class _DesktopShifts extends ConsumerWidget {
+class _DesktopShifts extends ConsumerStatefulWidget {
   const _DesktopShifts({
-    required this.shifts,
-    required this.labels,
-    required this.mine,
-    required this.lateOpen,
+    required this.openShifts,
+    required this.closedToday,
+    required this.stale,
+    required this.drawer,
     required this.onRefresh,
   });
 
-  final List<Shift> shifts;
-  final Map<String, String> labels;
-  final Shift? mine;
-  final bool lateOpen;
+  final List<Shift> openShifts;
+  final List<Shift> closedToday;
+  final List<Shift> stale;
+  final DrawerCash drawer;
   final Future<void> Function() onRefresh;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final DateTime now = DateTime.now();
+  ConsumerState<_DesktopShifts> createState() => _DesktopShiftsState();
+}
 
-    // المتوقع لكل وردية من حركاتها، من نفس المزوّد اللي الديالوج وكارت الخزنة
-    // بيستخدموه. الوردية المفتوحة اللي حركاتها لسه ما وصلتش = `null`، ومش
-    // بتتعد في الإجمالي بدل ما تتحسب بالافتتاحي.
-    double expectedTotal = 0;
-    double countedTotal = 0;
-    double varianceTotal = 0;
-    int openCount = 0;
-    final Map<String, double?> expectedById = <String, double?>{};
-    for (final Shift shift in shifts) {
-      final double? expected = _expected(ref, shift);
-      expectedById[shift.id] = expected;
-      final double? counted = shift.countedCash ?? shift.actualClosingBalance;
-      final double? variance = shift.variance ??
-          (counted == null || expected == null ? null : counted - expected);
-      if (expected != null) expectedTotal += expected;
-      if (counted != null) countedTotal += counted;
-      if (variance != null) varianceTotal += variance;
-      if (shift.isOpen) openCount++;
+class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
+  String? _selectedId;
+
+  Shift? get _selected {
+    if (widget.openShifts.isEmpty) return null;
+    for (final Shift shift in widget.openShifts) {
+      if (shift.id == _selectedId) return shift;
+    }
+    return widget.openShifts.first;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final DateTime now = DateTime.now();
+    final ({int cashiers, int reps}) roles =
+        countShiftRoles(ref, widget.openShifts);
+
+    final Map<String, ShiftSummary?> summaries = <String, ShiftSummary?>{};
+    for (final Shift shift in widget.openShifts) {
+      summaries[shift.id] = ref
+          .watch(shiftSummaryProvider((
+            shiftId: shift.id,
+            openingBalance: shift.openingBalance,
+          )))
+          .valueOrNull;
     }
 
     return CallbackShortcuts(
-        bindings: <ShortcutActivator, VoidCallback>{
-          const SingleActivator(LogicalKeyboardKey.f5): () => onRefresh(),
-        },
-        child: Focus(
-          autofocus: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              DesktopPageBar(
-                title: 'الورديات',
-                subtitle: AppFormatters.date(now),
-                actions: <Widget>[
-                  DesktopBarButton(
-                    icon: Icons.refresh,
-                    label: 'تحديث',
-                    shortcut: 'F5',
-                    onPressed: () => onRefresh(),
-                  ),
-                  const SizedBox(width: 6),
-                  DesktopBarButton(
-                    icon: Icons.assessment_outlined,
-                    label: 'تقارير الخزنة',
-                    onPressed: () =>
-                        context.pushNamed(AppRouter.cashReportsName),
-                  ),
-                ],
-              ),
-              DesktopKpiStrip(
-                items: <DesktopKpi>[
-                  DesktopKpi('ورديات', '${shifts.length}'),
-                  DesktopKpi(
-                    'مفتوحة',
-                    '$openCount',
-                    tone: openCount > 0
-                        ? DesktopKpiTone.warning
-                        : DesktopKpiTone.neutral,
-                  ),
-                  DesktopKpi(
-                    'إجمالي المتوقع',
-                    AppFormatters.money(expectedTotal),
-                    tone: DesktopKpiTone.primary,
-                    emphasized: true,
-                  ),
-                  DesktopKpi(
-                    'إجمالي المعدود',
-                    AppFormatters.money(countedTotal),
-                  ),
-                  DesktopKpi(
-                    'إجمالي الفرق',
-                    AppFormatters.money(varianceTotal),
-                    tone: varianceTotal.abs() > 0.001
-                        ? DesktopKpiTone.danger
-                        : DesktopKpiTone.success,
-                  ),
-                ],
-              ),
-              if (lateOpen)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  color: scheme.errorContainer,
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        Icons.notifications_active,
-                        size: 16,
-                        color: scheme.onErrorContainer,
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.f5): () => widget.onRefresh(),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DesktopPageBar(
+              title: 'الورديات',
+              subtitle: AppFormatters.date(now),
+              actions: <Widget>[
+                DesktopBarButton(
+                  icon: Icons.refresh,
+                  label: 'تحديث',
+                  shortcut: 'F5',
+                  onPressed: () => widget.onRefresh(),
+                ),
+                const SizedBox(width: 6),
+                DesktopBarButton(
+                  icon: Icons.assessment_outlined,
+                  label: 'تقارير الخزنة',
+                  onPressed: () =>
+                      context.pushNamed(AppRouter.cashReportsName),
+                ),
+              ],
+            ),
+            DesktopKpiStrip(
+              items: <DesktopKpi>[
+                DesktopKpi(
+                  'نقد في الدرج',
+                  AppFormatters.money(widget.drawer.branchCash),
+                  tone: DesktopKpiTone.primary,
+                  emphasized: true,
+                ),
+                DesktopKpi(
+                  'عهد المندوبين',
+                  AppFormatters.money(widget.drawer.repCustody),
+                ),
+                DesktopKpi(
+                  'ورديات مفتوحة',
+                  '${widget.openShifts.length}',
+                  tone: widget.openShifts.isNotEmpty
+                      ? DesktopKpiTone.warning
+                      : DesktopKpiTone.neutral,
+                ),
+                DesktopKpi(
+                  'من يوم سابق',
+                  '${widget.stale.length}',
+                  tone: widget.stale.isNotEmpty
+                      ? DesktopKpiTone.danger
+                      : DesktopKpiTone.success,
+                ),
+              ],
+            ),
+            if (widget.stale.isNotEmpty)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                color: DeskColors.warningBg,
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.warning_amber_rounded,
+                        size: 16, color: DeskColors.warning),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'وردية من يوم سابق مفتوحة — البيع النقدي على الفرع '
+                        'متوقف لحد ما تتقفل.',
+                        style: deskText(
+                          size: Desk.smallFontSize,
+                          color: const Color(0xFF7A3E00),
+                          weight: FontWeight.w700,
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'وردية لسه مفتوحة. اقفلها بالمعدود والفرق قبل آخر '
-                          'اليوم، وإلا أول حركة كاش بكرة هتتوقف لحد ما تقفلها.',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onErrorContainer,
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Desk.pagePadding,
+                  8,
+                  Desk.pagePadding,
+                  8,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Expanded(
+                            flex: 3,
+                            child: DesktopPanel(
+                              title: 'ورديات مفتوحة',
+                              subtitle:
+                                  '${widget.openShifts.length} · كاشير ${roles.cashiers} · مندوب ${roles.reps}',
+                              child: DesktopTable(
+                                fillHeight: true,
+                                columns: const <DesktopTableColumn>[
+                                  DesktopTableColumn(
+                                      label: 'الوردية', flex: 4),
+                                  DesktopTableColumn(label: 'فتح', flex: 3),
+                                  DesktopTableColumn(
+                                    label: 'الافتتاحي',
+                                    flex: 2,
+                                    align: TextAlign.end,
+                                  ),
+                                  DesktopTableColumn(
+                                    label: 'المتوقع دلوقتي',
+                                    flex: 3,
+                                    align: TextAlign.end,
+                                  ),
+                                  DesktopTableColumn(
+                                    label: 'آخر حركة',
+                                    flex: 2,
+                                    align: TextAlign.end,
+                                  ),
+                                  DesktopTableColumn(
+                                      label: 'الحالة', flex: 2),
+                                ],
+                                rows: <List<String>>[
+                                  for (final Shift shift in widget.openShifts)
+                                    _openRow(context, ref, shift,
+                                        summaries[shift.id]),
+                                ],
+                                rowHeight: 32,
+                                emptyMessage: 'مفيش ورديات مفتوحة.',
+                                onRowTap: (int index) {
+                                  if (index >= widget.openShifts.length) {
+                                    return;
+                                  }
+                                  setState(() {
+                                    _selectedId =
+                                        widget.openShifts[index].id;
+                                  });
+                                },
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          Expanded(
+                            flex: 2,
+                            child: DesktopPanel(
+                              title: 'اتقفلت النهاردة',
+                              subtitle: '${widget.closedToday.length} وردية',
+                              child: DesktopTable(
+                                fillHeight: true,
+                                columns: const <DesktopTableColumn>[
+                                  DesktopTableColumn(
+                                      label: 'الوردية', flex: 4),
+                                  DesktopTableColumn(label: 'قفل', flex: 3),
+                                  DesktopTableColumn(
+                                    label: 'المتوقع',
+                                    flex: 2,
+                                    align: TextAlign.end,
+                                  ),
+                                  DesktopTableColumn(
+                                    label: 'المعدود',
+                                    flex: 2,
+                                    align: TextAlign.end,
+                                  ),
+                                  DesktopTableColumn(
+                                    label: 'الفرق',
+                                    flex: 2,
+                                    align: TextAlign.end,
+                                  ),
+                                  DesktopTableColumn(
+                                      label: 'النتيجة', flex: 2),
+                                ],
+                                rows: <List<String>>[
+                                  for (final Shift shift
+                                      in widget.closedToday)
+                                    _closedRow(ref, shift),
+                                ],
+                                rowHeight: 32,
+                                emptyMessage: 'مفيش ورديات اتقفلت النهاردة.',
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Expanded(
-                        child: DesktopTable(
-                          fillHeight: true,
-                          columns: const <DesktopTableColumn>[
-                            DesktopTableColumn(label: 'الكاشير', flex: 3),
-                            DesktopTableColumn(label: 'فتح', flex: 2),
-                            DesktopTableColumn(label: 'قفل', flex: 2),
-                            DesktopTableColumn(
-                              label: 'الافتتاحي',
-                              flex: 2,
-                              align: TextAlign.end,
-                            ),
-                            DesktopTableColumn(
-                              label: 'المتوقع',
-                              flex: 2,
-                              align: TextAlign.end,
-                            ),
-                            DesktopTableColumn(
-                              label: 'المعدود',
-                              flex: 2,
-                              align: TextAlign.end,
-                            ),
-                            DesktopTableColumn(
-                              label: 'الفرق',
-                              flex: 2,
-                              align: TextAlign.end,
-                            ),
-                            DesktopTableColumn(label: 'الحالة', flex: 2),
-                          ],
-                          rows: <List<String>>[
-                            for (final Shift shift in shifts)
-                              _row(shift, expectedById[shift.id]),
-                          ],
-                          rowHeight: 30,
-                          emptyMessage: 'لا توجد ورديات اليوم.',
-                          // الصفوف بنفس ترتيب [shifts]، فالضغط على صف بيفتح
-                          // تقرير نفس الوردية بعد أي ترتيب للأعمدة.
-                          onRowTap: (int index) {
-                            if (index >= shifts.length) return;
-                            context.pushNamed(
-                              AppRouter.shiftReportName,
-                              pathParameters: <String, String>{
-                                'id': shifts[index].id,
-                              },
-                            );
-                          },
-                        ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 320,
+                      child: ShiftClosePanel(
+                        shift: _selected,
+                        onClosed: (_) => widget.onRefresh(),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-              const DesktopShortcutBar(
-                hints: <(String, String)>[
-                  ('F5', 'تحديث'),
-                  ('Enter', 'فتح تقرير الوردية'),
-                ],
-              ),
-            ],
+            ),
+            const DesktopShortcutBar(
+              hints: <(String, String)>[
+                ('F5', 'تحديث'),
+                ('Enter', 'قفل الوردية المحددة'),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// المتوقع لوردية: المخزّن لو مقفولة، والحيّ من الحركات لو مفتوحة.
-  double? _expected(WidgetRef ref, Shift shift) {
-    if (!shift.isOpen) return shift.expectedClosingBalance;
-    return ref
-        .watch(shiftExpectedProvider((
-          shiftId: shift.id,
-          openingBalance: shift.openingBalance,
-        )))
-        .valueOrNull;
+  List<String> _openRow(
+    BuildContext context,
+    WidgetRef ref,
+    Shift shift,
+    ShiftSummary? summary,
+  ) {
+    final ShiftPerson person = shiftPersonOf(ref, shift);
+    final bool previousDay = shift.isFromPreviousDay(DateTime.now());
+    return <String>[
+      '${person.name} · ${person.role}',
+      AppFormatters.dateTime(shift.openedAt),
+      AppFormatters.money(shift.float),
+      summary == null ? '…' : AppFormatters.money(summary.expected),
+      summary?.lastMovement == null
+          ? '—'
+          : AppFormatters.time(summary!.lastMovement!),
+      previousDay ? 'من يوم سابق' : 'مفتوحة',
+    ];
   }
 
-  List<String> _row(Shift shift, double? expected) {
+  List<String> _closedRow(WidgetRef ref, Shift shift) {
+    final ShiftPerson person = shiftPersonOf(ref, shift);
+    final double? expected = shift.expectedClosingBalance;
     final double? counted = shift.countedCash ?? shift.actualClosingBalance;
-    final double? variance = shift.variance ??
+    final double? difference = shift.variance ??
         (counted == null || expected == null ? null : counted - expected);
-    final String label = labels[shift.id] ?? 'كاشير/مندوب';
-    final bool isMine = mine?.id == shift.id;
+    final ShiftDifferenceKind? kind = shiftDifferenceKindOf(difference);
     return <String>[
-      isMine && !label.startsWith('كاشير/مندوب') ? '$label · ورديتي' : label,
-      AppFormatters.dateTime(shift.openedAt),
+      '${person.name} · ${person.role}',
       shift.closedAt == null ? '—' : AppFormatters.dateTime(shift.closedAt!),
-      AppFormatters.money(shift.float),
       expected == null ? '—' : AppFormatters.money(expected),
       counted == null ? '—' : AppFormatters.money(counted),
-      variance == null ? '—' : AppFormatters.money(variance),
-      shift.isOpen ? 'مفتوحة' : 'مقفولة',
+      difference == null ? '—' : AppFormatters.money(difference),
+      shiftDifferenceLabel(kind),
     ];
   }
 }

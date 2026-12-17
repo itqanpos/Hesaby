@@ -371,6 +371,14 @@ class CashRepositoryImpl implements CashRepository {
   }
 
   @override
+  Future<List<Shift>> listOpenShifts(String companyId) async {
+    try {
+      final rows = await _remote.fetchOpenShifts(companyId: companyId);
+      return [for (final r in rows) _mapShift(r)];
+    } catch (e, s) { throw _unknown(e, s, 'listOpenShifts'); }
+  }
+
+  @override
   Future<Shift> getShiftById(String shiftId) async {
     try {
       return _mapShift(await _remote.fetchShiftById(shiftId));

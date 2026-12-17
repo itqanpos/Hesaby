@@ -201,6 +201,24 @@ class CashRemoteDataSource {
         .maybeSingle();
   }
 
+  /// Every shift still open in the company, whatever day it was opened on.
+  ///
+  /// `fetchShiftsSince` starts at midnight, so a drawer left open yesterday
+  /// disappears from it — and that is exactly the drawer the screen has to
+  /// warn about.
+  Future<List<Map<String, dynamic>>> fetchOpenShifts({
+    required String companyId,
+  }) async {
+    final client = _requireClient();
+    return await client
+        .from('shifts')
+        .select()
+        .eq('company_id', companyId)
+        .eq('status', 'open')
+        .order('opened_at', ascending: true)
+        .limit(200);
+  }
+
   /// Every shift opened during one working day, open and closed.
   Future<List<Map<String, dynamic>>> fetchShiftsSince({
     required String companyId,

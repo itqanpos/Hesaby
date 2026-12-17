@@ -68,7 +68,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '1022.95');
     await tester.pumpAndSettle();
     expect(find.textContaining('39.75'), findsOneWidget);
-    expect(find.text('نقص في الدرج'), findsOneWidget);
+    // الشكل بيقول نوع الفرق: ▼ عجز، والفرق نفسه بالموجب جنب العلامة.
+    expect(find.textContaining('عجز'), findsOneWidget);
   });
 
   testWidgets('الفرق موجب', (WidgetTester tester) async {
@@ -78,6 +79,6 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '1100');
     await tester.pumpAndSettle();
     expect(find.textContaining('37.30'), findsOneWidget);
-    expect(find.text('زيادة في الدرج'), findsOneWidget);
+    expect(find.textContaining('زيادة'), findsOneWidget);
   });
 }
