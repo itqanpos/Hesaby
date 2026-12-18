@@ -186,6 +186,25 @@ class _PurchaseReturnFormPageState
       return;
     }
 
+    // مرتجع إجماليه صفر مش مستند مالي: بيحرّك مخزون من غير أي أثر على رصيد
+    // المورد، وبيطلع في التقارير بقيمة 0.00 (زي RET-2026-0001/0002). تعديل
+    // المخزون له أداة تانية: تسوية المخزون.
+    double returnTotal = 0;
+    for (final PurchaseReturnDraft draft in drafts) {
+      for (final PurchaseItem item in items) {
+        if (item.id == draft.purchaseItemId) {
+          returnTotal += item.unitCost * draft.quantity;
+          break;
+        }
+      }
+    }
+    if (returnTotal <= 0.005) {
+      _snack(
+        'المرتجع إجماليه صفر — لو عايز تعدّل المخزون استخدم تسوية المخزون.',
+      );
+      return;
+    }
+
     final bool allowed = await _refundMethodAllowed();
     if (!allowed || !mounted) {
       return;

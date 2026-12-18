@@ -102,6 +102,30 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
 
     final bool desktop = isDeskLayout(context);
 
+    // نفس الحساب اللي جوه الـbody، مرفوع فوق عشان قائمة ⋮ تقدر تستخدمه.
+    final Purchase? actionPurchase = _findPurchase(
+      ref.watch(purchasesProvider).value ?? const <Purchase>[],
+      id,
+    );
+    String actionSupplierName = '';
+    if (actionPurchase != null) {
+      for (final Supplier s in suppliersAsync.value ?? const <Supplier>[]) {
+        if (s.id == actionPurchase.supplierId) {
+          actionSupplierName = s.name;
+          break;
+        }
+      }
+    }
+    final PurchaseMoneyMaps actionMaps =
+        moneyMapsAsync.value ?? PurchaseMoneyMaps.empty;
+    final double actionRemaining = actionPurchase == null
+        ? 0
+        : remainingFromPaidTotals(
+            total: actionPurchase.total,
+            paidTotal: actionMaps.paidFor(actionPurchase.id),
+            returns: actionMaps.returnsFor(actionPurchase.id),
+          );
+
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
@@ -110,6 +134,10 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
         title: const Text('تفاصيل الفاتورة'),
       ),
       // «طباعة» بقت بند جوه ⋮ — الهيدر: رجوع + إشعارات + ⋮ بس.
+      //
+      // «تسجيل دفعة» و«مرتجع شراء» كانوا تحت الطي في آخر صفحة طويلة،
+      // والمستخدم مش المفروض يدوّر عليهم. الاتنين في القائمة كمان، بنفس
+      // الشروط اللي تحت (المؤكدة بس للدفع والمرتجع).
       pageActions: <PageAction>[
         PageAction(
           icon: Icons.print_outlined,
@@ -117,6 +145,27 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
           isEnabled: !(anyLoading || _isActing),
           onSelected: () => _print(context),
         ),
+        // «تسجيل دفعة» و«مرتجع شراء» كانوا تحت الطي في آخر صفحة طويلة،
+        // والمستخدم مش المفروض يدوّر عليهم. الاتنين في القائمة كمان.
+        if (actionPurchase != null && actionPurchase.isConfirmed) ...<PageAction>[
+          PageAction(
+            icon: Icons.payments_outlined,
+            label: 'تسجيل دفعة',
+            isEnabled: !(anyLoading || _isActing),
+            onSelected: () => _recordPayment(
+              context,
+              purchase: actionPurchase,
+              supplierName: actionSupplierName,
+              remaining: actionRemaining,
+            ),
+          ),
+          PageAction(
+            icon: Icons.keyboard_return_outlined,
+            label: 'مرتجع شراء',
+            isEnabled: !(anyLoading || _isActing),
+            onSelected: () => _openReturn(context, actionPurchase),
+          ),
+        ],
       ],
       body: PullToRefresh(
         onRefresh: () async {
