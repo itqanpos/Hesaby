@@ -37,7 +37,18 @@ abstract final class AppColors {
 
   /// لون الأكسنت: الأزرار الأساسية والروابط والأيقونات الملوّنة.
   /// أزرق ملكي أفتح من الهيدر عشان يبان فوق الأبيض ويعدّي AA (6.70 على الأبيض).
-  static const Color accent = Color(0xFF1D4ED8);
+  /// لون الأكشن الأساسي (الأزرار والروابط) — تركواز معتمد من محمد.
+  ///
+  /// قبل كده كان أزرق #1D4ED8. الأخضر الحالي للحالة ([success]) **مش** هو
+  /// ده: ده أكشن، وده معنى «مدفوع/ناجح».
+  static const Color accent = Color(0xFF0F7B6C);
+
+  /// اسم صريح لنفس لون الأكشن، عشان الشاشات الجديدة تستخدمه بالاسم اللي
+  /// محمد سمّاه بدل ما تلمس `accent` القديم.
+  static const Color tealAction = Color(0xFF0F7B6C);
+
+  /// خلفية العنصر المحدد بلون الأكشن (شيبس/خلية مختارة).
+  static const Color tealActionSurface = Color(0xFFEDF7F4);
 
   /// السطر الفرعي في الهيدر.
   static const Color navySub = Color(0xFFA9B8DE);

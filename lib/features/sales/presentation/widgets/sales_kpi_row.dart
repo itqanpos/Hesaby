@@ -109,7 +109,7 @@ class SalesKpiRow extends StatelessWidget {
                 onTap: dayMonthFailed ? onRetryDayMonth : null,
                 child: _KpiCard(
                   icon: Icons.point_of_sale_outlined,
-                  iconColor: const Color(0xFF1D4ED8),
+                  iconColor: AppColors.accent,
                   label: 'مبيعات',
                   value: monthValue,
                   unit: monthValue == '—' ? '' : moneyUnit,
