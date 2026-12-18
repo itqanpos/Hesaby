@@ -1,0 +1,9 @@
+# Cloudflare Pages redirects.
+#
+# `--pwa-strategy=none` + `rm -f build/web/flutter_service_worker.js` بيشيلوا
+# ملف الـservice worker من الـbuild. من غير السطر اللي تحت، Pages بيرد على
+# المسار بـindex.html وكود 200 (SPA fallback)، والمتصفح بيستلم HTML مكان
+# JavaScript — التسجيل بيفشل، بس الرابط بيبان موجود في أي فحص.
+#
+# السطر ده بيخلي الرد 404 حقيقي: مفيش service worker، وده واضح من أول نظرة.
+/flutter_service_worker.js  /404.html  404
