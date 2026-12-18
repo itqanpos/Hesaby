@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +8,7 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/theme/report_palette.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../../warehouse_transfer/presentation/providers/warehouse_transfer_providers.dart';
@@ -13,16 +16,139 @@ import '../../domain/entities/stock_item.dart';
 import '../../domain/entities/stock_request.dart';
 import '../providers/custody_providers.dart';
 
-class CustodyRequestsPage extends ConsumerWidget {
+/// بيرجّع رسالة نقص مخزون لو الطلب أكبر من المتاح في المخزن الرئيسي.
+///
+/// الموافقة بتنادي `custody_transfer_stock` اللي بيسحب من أول مخزن رئيسي
+/// ويقارن بـ`inventory_balances`. من غير الفحص ده المدير بيدوس «موافقة»
+/// وياخد خطأ إنجليزي فيه UUID منتج بدل اسمه.
+///
+/// لو الأرصدة نفسها مش جاية، بيرجع `null` والسيرفر يبقى هو الحكم — الفحص
+/// ده تحسين رسالة، مش بديل عن التحقق اللي في القاعدة.
+Future<String?> _shortageMessage(
+WidgetRef ref,
+StockRequest req,
+String companyId,
+) async {
+  try {
+    final List<WarehouseOption> mains =
+        await ref.read(mainWarehousesProvider(companyId).future);
+    final WarehouseOption? main =
+        mains.where((WarehouseOption w) => w.isMain).firstOrNull;
+    if (main == null) return null;
+
+    final List<WarehouseStockItem> stock =
+        await ref.read(warehouseStockProvider(main.id).future);
+    final Map<String, double> available = <String, double>{
+      for (final WarehouseStockItem item in stock)
+        item.productId: item.quantityOnHand,
+    };
+
+    final List<String> short = <String>[
+      for (final StockRequestItem item in req.items)
+        if (item.quantity > (available[item.productId] ?? 0))
+          '«${item.productName}» مطلوب ${_fmtQty(item.quantity)} '
+              'والمتاح ${_fmtQty(available[item.productId] ?? 0)}',
+    ];
+    if (short.isEmpty) return null;
+    return 'مش ممكن الموافقة، مخزون «${main.name}» مش كافي: ${short.join('، ')}.';
+  } on Object {
+    return null;
+  }
+}
+
+/// رسالة واضحة لأشهر رفض: السيرفر بيرجّع رسالة `Insufficient stock` مع
+/// معرّف المنتج وأرقام إنجليزية، وده مش مفهوم للمدير. الباقي بيمشي على
+/// المترجم الموحّد.
+String _approvalError(StockRequest req, Object error) {
+  final String raw = error.toString();
+  if (raw.toLowerCase().contains('insufficient stock')) {
+    final List<String> names =
+        req.items.map((StockRequestItem i) => '«${i.productName}»').toList();
+    return 'الموافقة اترفضت: مخزون المخزن الرئيسي مش كافي '
+        '(${names.join('، ')}). قلّل الكميات أو ارفض الطلب.';
+  }
+  return translateCustodyError(error);
+}
+
+Future<void> _updateRequestStatus(
+BuildContext context,
+WidgetRef ref,
+StockRequest req, {
+required bool approve,
+}) async {
+  final companyId = ref.read(companyContextProvider).currentCompany?.id;
+  if (companyId == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('لم يتم اختيار شركة.')),
+    );
+    return;
+  }
+
+  try {
+    final repository = ref.read(custodyRepositoryProvider);
+    if (approve) {
+      final String? shortage = await _shortageMessage(ref, req, companyId);
+      if (shortage != null) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(shortage)),
+        );
+        return;
+      }
+      await repository.adminApproveStockRequest(
+        companyId: companyId,
+        requestId: req.id,
+      );
+    } else {
+      await repository.adminRejectStockRequest(
+        companyId: companyId,
+        requestId: req.id,
+      );
+    }
+    ref.invalidate(allStockRequestsProvider);
+    ref.invalidate(custodyRepsProvider);
+  } on Object catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_approvalError(req, error))),
+    );
+  }
+}
+
+
+class CustodyRequestsPage extends ConsumerStatefulWidget {
   const CustodyRequestsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CustodyRequestsPage> createState() =>
+      _CustodyRequestsPageState();
+}
+
+class _CustodyRequestsPageState extends ConsumerState<CustodyRequestsPage> {
+  /// فلتر الحالة: الكل / تمت الموافقة / مرفوض.
+  String _filter = _filterAll;
+  String? _expandedId;
+
+  static const String _filterAll = 'all';
+  static const String _filterApproved = 'approved';
+  static const String _filterRejected = 'rejected';
+
+  List<StockRequest> _visible(List<StockRequest> reqs) {
+    switch (_filter) {
+      case _filterApproved:
+        return reqs.where((StockRequest r) => r.status == 'approved').toList();
+      case _filterRejected:
+        return reqs.where((StockRequest r) => r.status == 'rejected').toList();
+      default:
+        return reqs;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(allStockRequestsProvider);
     // AppShell مش Scaffold مباشرة: هو اللي بيحوّل الـAppBar لشريط التطبيق
     // الموحّد (زرار القايمة على الموبايل، وسهم رجوع لو الصفحة متدفوعة).
-    // الشاشة دي كانت Scaffold لوحدها، فكانت بتطلع عنوان من غير زرار القايمة
-    // خالص — بخلاف باقي شاشات التطبيق.
     // الصفحة دي للموافقة على طلبات المندوبين بس. إنشاء طلب من حسابي اتشال:
     // المدير بيسلّم البضاعة من «تسليم عهدة» في شاشة العهد.
     return AppShell(
@@ -92,11 +218,42 @@ class CustodyRequestsPage extends ConsumerWidget {
             );
           }
 
+          final List<StockRequest> visible = _visible(reqs);
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(allStockRequestsProvider),
-            child: ListView.builder(
-              itemCount: reqs.length,
-              itemBuilder: (_, i) => _RequestCard(req: reqs[i]),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 16),
+              children: <Widget>[
+                _SummaryBar(reqs: reqs),
+                const SizedBox(height: 10),
+                _StatusFilters(
+                  value: _filter,
+                  onChanged: (String value) =>
+                      setState(() => _filter = value),
+                ),
+                const SizedBox(height: 10),
+                for (final StockRequest req in visible)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _RequestTile(
+                      req: req,
+                      expanded: _expandedId == req.id,
+                      onTap: () => setState(
+                        () => _expandedId = _expandedId == req.id ? null : req.id,
+                      ),
+                    ),
+                  ),
+                if (visible.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 32),
+                    child: Center(
+                      child: Text(
+                        'مفيش طلبات في الحالة دي',
+                        style: TextStyle(color: ReportPalette.gray),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           );
         },
@@ -105,103 +262,436 @@ class CustodyRequestsPage extends ConsumerWidget {
   }
 }
 
+/// شريط الملخص: الطلبات · تمت الموافقة · مرفوض.
+class _SummaryBar extends StatelessWidget {
+  const _SummaryBar({required this.reqs});
+
+  final List<StockRequest> reqs;
+
+  @override
+  Widget build(BuildContext context) {
+    int count(String status) =>
+        reqs.where((StockRequest r) => r.status == status).length;
+
+    return _Tile(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: _SummaryCell(
+                label: 'الطلبات',
+                value: '${reqs.length}',
+                color: ReportPalette.ink,
+              ),
+            ),
+            const _SummaryDivider(),
+            Expanded(
+              child: _SummaryCell(
+                label: 'تمت الموافقة',
+                value: '${count('approved')}',
+                color: ReportPalette.green,
+              ),
+            ),
+            const _SummaryDivider(),
+            Expanded(
+              child: _SummaryCell(
+                label: 'مرفوض',
+                value: '${count('rejected')}',
+                color: ReportPalette.red,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryCell extends StatelessWidget {
+  const _SummaryCell({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: ReportPalette.labelSize,
+            color: ReportPalette.gray,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SummaryDivider extends StatelessWidget {
+  const _SummaryDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 0.5, height: 34, color: ReportPalette.divider);
+  }
+}
+
+/// فلاتر الحالة: الكل / تمت الموافقة / مرفوض.
+class _StatusFilters extends StatelessWidget {
+  const _StatusFilters({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const List<(String, String)> options = <(String, String)>[
+      ('all', 'الكل'),
+      ('approved', 'تمت الموافقة'),
+      ('rejected', 'مرفوض'),
+    ];
+
+    return Row(
+      children: <Widget>[
+        for (final (String key, String label) in options)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8),
+            child: _FilterChip(
+              label: label,
+              selected: value == key,
+              onTap: () => onChanged(key),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? ReportPalette.teal.withValues(alpha: 0.08)
+          : ReportPalette.surface,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: selected ? ReportPalette.teal : ReportPalette.divider,
+              width: selected ? 1.2 : 0.8,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: ReportPalette.labelSize,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? ReportPalette.teal : ReportPalette.gray,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// سطر الطلب: 56px، والأصناف بتفتح جوّه الكارت لما تدوس.
+class _RequestTile extends ConsumerWidget {
+  const _RequestTile({
+    required this.req,
+    required this.expanded,
+    required this.onTap,
+  });
+
+  final StockRequest req;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DateTime local = req.createdAt.toLocal();
+    final double pieces = req.items.fold<double>(
+      0,
+      (double sum, StockRequestItem i) => sum + i.quantity,
+    );
+
+    return _Tile(
+      selected: expanded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 56,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: <Widget>[
+                    Text(
+                      DateFormat('yyyy/MM/dd').format(local),
+                      style: const TextStyle(
+                        fontSize: ReportPalette.valueSize,
+                        fontWeight: FontWeight.w800,
+                        color: ReportPalette.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      DateFormat('HH:mm').format(local),
+                      style: const TextStyle(
+                        fontSize: ReportPalette.labelSize,
+                        color: ReportPalette.gray,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${req.items.length} ${_itemsWord(req.items.length)}'
+                        ' · ${_fmtQty(pieces)} ${_piecesWord(pieces)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        softWrap: false,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: ReportPalette.gray,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    _StatusBadge(status: req.status),
+                    const SizedBox(width: 2),
+                    Icon(
+                      expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                      size: 18,
+                      color: ReportPalette.gray,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (expanded) ...<Widget>[
+            const Divider(height: 0.5, thickness: 0.5, color: ReportPalette.divider),
+            const _ItemsHeader(),
+            for (int i = 0; i < req.items.length; i++)
+              _ItemRow(
+                item: req.items[i],
+                showDivider: i != req.items.length - 1,
+              ),
+            if (req.status == 'pending')
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => _updateRequestStatus(
+                          context,
+                          ref,
+                          req,
+                          approve: true,
+                        ),
+                        icon: const Icon(Icons.check, size: 18),
+                        label: const Text('موافقة'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _updateRequestStatus(
+                          context,
+                          ref,
+                          req,
+                          approve: false,
+                        ),
+                        icon: const Icon(Icons.close, size: 18),
+                        label: const Text('رفض'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemsHeader extends StatelessWidget {
+  const _ItemsHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: const Color(0xFFEFF5F4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: const Row(
+        children: <Widget>[
+          Text(
+            'الصنف',
+            style: TextStyle(
+              fontSize: ReportPalette.labelSize,
+              fontWeight: FontWeight.w700,
+              color: ReportPalette.ink,
+            ),
+          ),
+          Spacer(),
+          Text(
+            'الكمية',
+            style: TextStyle(
+              fontSize: ReportPalette.labelSize,
+              fontWeight: FontWeight.w700,
+              color: ReportPalette.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({required this.item, required this.showDivider});
+
+  final StockRequestItem item;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    item.productName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: ReportPalette.valueSize,
+                      color: ReportPalette.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _fmtQty(item.quantity),
+                  textDirection: ui.TextDirection.ltr,
+                  style: const TextStyle(
+                    fontSize: ReportPalette.valueSize,
+                    fontWeight: FontWeight.w800,
+                    color: ReportPalette.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (showDivider)
+            const Divider(height: 0.5, thickness: 0.5, color: ReportPalette.divider),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (String label, Color color, Color bg) = switch (status) {
+      'approved' => ('تمت الموافقة', ReportPalette.green, const Color(0xFFE8F3EC)),
+      'rejected' => ('مرفوض', ReportPalette.red, const Color(0xFFFBEAEA)),
+      _ => ('قيد الانتظار', ReportPalette.orange, const Color(0xFFFDF3E6)),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: ReportPalette.labelSize,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+/// كارت أبيض بحد hairline — نفس شكل كروت الميزانية.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.child, this.selected = false});
+
+  final Widget child;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: ReportPalette.surface,
+        borderRadius: BorderRadius.circular(ReportPalette.radius),
+        border: Border.all(
+          color: selected ? ReportPalette.teal : ReportPalette.divider,
+          width: selected ? 1.2 : 0.5,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
 class _RequestCard extends ConsumerWidget {
   final StockRequest req;
   const _RequestCard({required this.req});
-
-  /// بيرجّع رسالة نقص مخزون لو الطلب أكبر من المتاح في المخزن الرئيسي.
-  ///
-  /// الموافقة بتنادي `custody_transfer_stock` اللي بيسحب من أول مخزن رئيسي
-  /// ويقارن بـ`inventory_balances`. من غير الفحص ده المدير بيدوس «موافقة»
-  /// وياخد خطأ إنجليزي فيه UUID منتج بدل اسمه.
-  ///
-  /// لو الأرصدة نفسها مش جاية، بيرجع `null` والسيرفر يبقى هو الحكم — الفحص
-  /// ده تحسين رسالة، مش بديل عن التحقق اللي في القاعدة.
-  Future<String?> _shortageMessage(WidgetRef ref, String companyId) async {
-    try {
-      final List<WarehouseOption> mains =
-          await ref.read(mainWarehousesProvider(companyId).future);
-      final WarehouseOption? main =
-          mains.where((WarehouseOption w) => w.isMain).firstOrNull;
-      if (main == null) return null;
-
-      final List<WarehouseStockItem> stock =
-          await ref.read(warehouseStockProvider(main.id).future);
-      final Map<String, double> available = <String, double>{
-        for (final WarehouseStockItem item in stock)
-          item.productId: item.quantityOnHand,
-      };
-
-      final List<String> short = <String>[
-        for (final StockRequestItem item in req.items)
-          if (item.quantity > (available[item.productId] ?? 0))
-            '«${item.productName}» مطلوب ${_fmtQty(item.quantity)} '
-                'والمتاح ${_fmtQty(available[item.productId] ?? 0)}',
-      ];
-      if (short.isEmpty) return null;
-      return 'مش ممكن الموافقة، مخزون «${main.name}» مش كافي: ${short.join('، ')}.';
-    } on Object {
-      return null;
-    }
-  }
-
-  /// رسالة واضحة لأشهر رفض: السيرفر بيرجّع رسالة `Insufficient stock` مع
-  /// معرّف المنتج وأرقام إنجليزية، وده مش مفهوم للمدير. الباقي بيمشي على
-  /// المترجم الموحّد.
-  String _approvalError(Object error) {
-    final String raw = error.toString();
-    if (raw.toLowerCase().contains('insufficient stock')) {
-      final List<String> names =
-          req.items.map((StockRequestItem i) => '«${i.productName}»').toList();
-      return 'الموافقة اترفضت: مخزون المخزن الرئيسي مش كافي '
-          '(${names.join('، ')}). قلّل الكميات أو ارفض الطلب.';
-    }
-    return translateCustodyError(error);
-  }
-
-  Future<void> _updateRequestStatus(
-    BuildContext context,
-    WidgetRef ref, {
-    required bool approve,
-  }) async {
-    final companyId = ref.read(companyContextProvider).currentCompany?.id;
-    if (companyId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لم يتم اختيار شركة.')),
-      );
-      return;
-    }
-
-    try {
-      final repository = ref.read(custodyRepositoryProvider);
-      if (approve) {
-        final String? shortage = await _shortageMessage(ref, companyId);
-        if (shortage != null) {
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(shortage)),
-          );
-          return;
-        }
-        await repository.adminApproveStockRequest(
-          companyId: companyId,
-          requestId: req.id,
-        );
-      } else {
-        await repository.adminRejectStockRequest(
-          companyId: companyId,
-          requestId: req.id,
-        );
-      }
-      ref.invalidate(allStockRequestsProvider);
-      ref.invalidate(custodyRepsProvider);
-    } on Object catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_approvalError(error))),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -242,6 +732,7 @@ class _RequestCard extends ConsumerWidget {
                       onPressed: () => _updateRequestStatus(
                         context,
                         ref,
+                        req,
                         approve: true,
                       ),
                       icon: const Icon(Icons.check),
@@ -254,6 +745,7 @@ class _RequestCard extends ConsumerWidget {
                       onPressed: () => _updateRequestStatus(
                         context,
                         ref,
+                        req,
                         approve: false,
                       ),
                       icon: const Icon(Icons.close),
@@ -268,6 +760,17 @@ class _RequestCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// عدد الأصناف بالعربي: 1 صنف، وأي عدد تاني أصناف.
+String _itemsWord(int count) => count == 1 ? 'صنف' : 'أصناف';
+
+/// عدد القطع: 1 قطعة، 2 قطعتان، 3-10 قطع، وأكتر قطعة.
+String _piecesWord(double count) {
+  if (count == 1) return 'قطعة';
+  if (count == 2) return 'قطعتان';
+  if (count >= 3 && count <= 10) return 'قطع';
+  return 'قطعة';
 }
 
 /// رقم الكمية بشكل مقروء: 49 مش 49.0، و2.5 زي ما هي.
