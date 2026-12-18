@@ -35,6 +35,43 @@ class RenewalPlansPage extends ConsumerStatefulWidget {
   ConsumerState<RenewalPlansPage> createState() => _RenewalPlansPageState();
 }
 
+
+/// الباقة اللي العميل عليها، لو معروضة في الكتالوج.
+///
+/// المطابقة بالاسم مش بالكود: الاشتراك بيحمل اسم الباقة، والكتالوج بيحمل
+/// مفتاح وعنوان. لو مفيش تطابق، معناها باقة قديمة مش معروضة.
+PlanOffer? matchCurrentOffer(List<PlanOffer> offers, String? currentLabel) {
+  final String? label = currentLabel?.trim();
+  if (label == null || label.isEmpty) {
+    return null;
+  }
+  for (final PlanOffer offer in offers) {
+    if (offer.label.trim() == label ||
+        offer.name.trim() == label ||
+        offer.packageTitle.trim() == label) {
+      return offer;
+    }
+  }
+  return null;
+}
+
+/// أقرب باقة معروضة لباقة قديمة: الأرخص.
+///
+/// سعر الباقة القديمة مش متسجّل في الكتالوج، فالأرخص هو أقرب نقطة بداية
+/// معروضة — ومش بنخترع سعر ولا مقارنة مش موجودة.
+PlanOffer? nearestOfferByPrice(List<PlanOffer> offers) {
+  PlanOffer? cheapest;
+  for (final PlanOffer offer in offers) {
+    final double? price = offer.price;
+    if (price == null) continue;
+    final double? best = cheapest?.price;
+    if (best == null || price < best) {
+      cheapest = offer;
+    }
+  }
+  return cheapest;
+}
+
 class _RenewalPlansPageState extends ConsumerState<RenewalPlansPage> {
   PlanCycle _cycle = PlanCycle.monthly;
   PlanOffer? _selected;
@@ -248,21 +285,48 @@ class _RenewalPlansPageState extends ConsumerState<RenewalPlansPage> {
     final CompanySubscription? subscription = ref.watch(subscriptionProvider);
     final PlanOffer? selected = _selected;
 
+    // الباقة الحالية: لازم تبان معلّمة في القايمة، وإلا العميل يشوف أسعار
+    // ومش عارف هو فين. لو مش موجودة في الكتالوج (باقة قديمة) بنقولها بصراحة
+    // ونقترح أقرب باقة معروضة.
+    final String? currentLabel = subscription?.planLabel;
+    final PlanOffer? currentOffer = matchCurrentOffer(offers, currentLabel);
+
+    String? legacyNote;
+    if (currentLabel != null && currentOffer == null && offers.isNotEmpty) {
+      final PlanOffer? nearest = nearestOfferByPrice(offers);
+      if (nearest != null) {
+        legacyNote = 'باقة قديمة مش معروضة للبيع — أقرب باقة ليك هي '
+            '${nearest.packageTitle} — ${_priceText(nearest)}';
+      }
+    }
+
     // الموبايل بس هو اللي بيطوي الكروت. الشاشة العريضة بتسيب كل حاجة مفتوحة.
     final bool collapsible = context.deviceType == DeviceType.mobile;
 
     final List<Widget> cards = <Widget>[];
+
+    // الباقة الحالية أول سطر في القايمة، متعلّمة «باقتك الحالية». لما تكون
+    // مش في الكتالوج بتتعرض كسطر للعرض بس (مش للبيع) ومعاها أقرب باقة.
+    if (currentLabel != null && currentOffer == null) {
+      cards.add(
+        LegacyPlanCard(
+          label: currentLabel,
+          note: legacyNote,
+        ),
+      );
+    }
     for (final PlanPackage package in packages) {
       final PlanOffer? offer = package.offerFor(cycle);
       if (offer == null) continue;
       cards.add(
-        _PlanCard(
+        PlanCard(
           offer: offer,
           selected: selected?.code == offer.code,
           collapsible: collapsible,
           expanded: !collapsible || _openCode == offer.code,
           onToggle: () => _toggle(offer),
           onSelect: () => _select(offer),
+          isCurrent: currentOffer?.code == offer.code,
           savingPercent:
               cycle == PlanCycle.yearly ? yearlySavingPercent(package) : null,
         ),
@@ -453,8 +517,68 @@ class _CurrentSubscriptionCard extends StatelessWidget {
   }
 }
 
-class _PlanCard extends StatelessWidget {
-  const _PlanCard({
+/// سطر الباقة الحالية لما تكون مش في الكتالوج.
+///
+/// مش للبيع ومش بتتختار: بتقول للعميل هو فين، وإن فيه باقة أحدث أقرب له.
+class LegacyPlanCard extends StatelessWidget {
+  const LegacyPlanCard({super.key, required this.label, this.note});
+
+  final String label;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const _Tag(
+                  text: 'باقتك الحالية',
+                  background: Color(0xFFE3F2EF),
+                  foreground: Color(0xFF0F7B6C),
+                ),
+              ],
+            ),
+            if (note != null) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                note!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PlanCard extends StatelessWidget {
+  const PlanCard({
+    super.key,
     required this.offer,
     required this.selected,
     required this.expanded,
@@ -462,6 +586,7 @@ class _PlanCard extends StatelessWidget {
     required this.onToggle,
     required this.onSelect,
     this.savingPercent,
+    this.isCurrent = false,
   });
 
   final PlanOffer offer;
@@ -471,6 +596,9 @@ class _PlanCard extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onSelect;
   final int? savingPercent;
+
+  /// الباقة اللي العميل عليها فعلًا — بتتعلم في القايمة عشان يشوف هو فين.
+  final bool isCurrent;
 
   @override
   Widget build(BuildContext context) {
@@ -530,6 +658,14 @@ class _PlanCard extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
+          if (isCurrent) ...<Widget>[
+            const _Tag(
+              text: 'باقتك الحالية',
+              background: Color(0xFFE3F2EF),
+              foreground: Color(0xFF0F7B6C),
+            ),
+            const SizedBox(width: 6),
+          ],
           if (selected) ...<Widget>[
             const _Tag(
               text: 'مختارة',
@@ -584,6 +720,14 @@ class _PlanCard extends StatelessWidget {
                   style: theme.textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
+                if (isCurrent) ...<Widget>[
+                  const SizedBox(height: 4),
+                  const _Tag(
+                    text: 'باقتك الحالية',
+                    background: Color(0xFFE3F2EF),
+                    foreground: Color(0xFF0F7B6C),
+                  ),
+                ],
                 if (offer.priceNote != null) ...<Widget>[
                   const SizedBox(height: 2),
                   Text(
