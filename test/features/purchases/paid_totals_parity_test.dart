@@ -73,15 +73,26 @@ void main() {
       );
 
       final Map<String, double> bySupplier = paidTotalsBySupplier(
-        purchases: <({String supplierId, double paidAmount})>[
+        purchases: <
+            ({String purchaseId, String supplierId, double paidAmount})>[
           for (final ({
                 String purchaseId,
                 String supplierId,
                 double paidAmount
               }) row in purchases)
-            (supplierId: row.supplierId, paidAmount: row.paidAmount),
+            (
+              purchaseId: row.purchaseId,
+              supplierId: row.supplierId,
+              paidAmount: row.paidAmount,
+            ),
         ],
-        payments: <({String supplierId, double amount, String? notes})>[
+        payments: <
+            ({
+              String supplierId,
+              String? purchaseId,
+              double amount,
+              String? notes,
+            })>[
           for (final ({
                 String? purchaseId,
                 String supplierId,
@@ -90,23 +101,57 @@ void main() {
               }) row in payments)
             (
               supplierId: row.supplierId,
+              purchaseId: row.purchaseId,
               amount: row.amount,
               notes: row.notes,
             ),
         ],
       );
 
-      // شاشة المشتريات: 400 + 100 = 500 للفاتورة الأولى، 200 + 50 = 250 للتانية.
+      // المدفوع على الفاتورة = الأعلى بين `paid_amount` ومجموع دفعاتها
+      // المربوطة: p1 = max(400, 400+100) = 500، p2 = max(200, 50) = 200.
       expect(byPurchase['p1'], 500);
-      expect(byPurchase['p2'], 250);
+      expect(byPurchase['p2'], 200);
 
       // شاشة الموردين: نفس المبلغ، والدفعة على الحساب لوحدها.
-      expect(bySupplier['s1'], 500 + 250 + 75);
+      expect(bySupplier['s1'], 500 + 200 + 75);
 
       // والفرق الوحيد بينهم هو الدفعة اللي مش مربوطة بفاتورة.
       final double purchaseTotal =
           byPurchase.values.fold<double>(0, (double a, double b) => a + b);
       expect(bySupplier['s1']! - purchaseTotal, 75);
+    });
+
+    test('دفعة مربوطة بفاتورة ما بتتحسبش مرتين على المورد', () {
+      // فاتورة paid_amount = 400، وفيها صفوف دفعات مربوطة بإجمالي 400
+      // (400 أولية + 0) + صف مربوط إضافي 100 — الداتابيز بتقول إن paid_amount
+      // شامل المربوط كله. والدفعة المستقلة 75 مكانها مع المورد بس.
+      final Map<String, double> bySupplier = paidTotalsBySupplier(
+        purchases: const <
+            ({String purchaseId, String supplierId, double paidAmount})>[
+          (purchaseId: 'p1', supplierId: 's1', paidAmount: 400),
+        ],
+        payments: const <
+            ({
+              String supplierId,
+              String? purchaseId,
+              double amount,
+              String? notes,
+            })>[
+          (
+            supplierId: 's1',
+            purchaseId: 'p1',
+            amount: 400,
+            notes: initialSupplierPaymentMarker,
+          ),
+          (supplierId: 's1', purchaseId: 'p1', amount: 100, notes: null),
+          (supplierId: 's1', purchaseId: null, amount: 75, notes: 'على الحساب'),
+        ],
+      );
+
+      // max(400, 400+100) = 500 + 75 مستقلة — مش 400 + 400 + 100 + 75.
+      expect(bySupplier['s1'], 575);
+      expect(bySupplier['s1'], isNot(975));
     });
 
     test('الدفعة الأولى ما بتتحسبش مرتين', () {

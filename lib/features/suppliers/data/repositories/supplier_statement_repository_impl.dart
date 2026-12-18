@@ -3,6 +3,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../core/utils/logger.dart';
+import '../../../purchases/domain/purchase_paid_totals.dart';
 import '../../domain/entities/supplier.dart';
 import '../../domain/entities/supplier_statement.dart';
 import '../../domain/repositories/supplier_statement_repository.dart';
@@ -50,7 +51,7 @@ class SupplierStatementRepositoryImpl
       final List<Map<String, dynamic>> purchaseRows = await client
           .from('purchases')
           .select(
-            'id, purchase_date, invoice_number, total, notes',
+            'id, purchase_date, invoice_number, total, paid_amount, notes',
           )
           .eq('supplier_id', supplierId)
           .eq('status', 'confirmed')
@@ -60,7 +61,8 @@ class SupplierStatementRepositoryImpl
       final List<Map<String, dynamic>> paymentRows = await client
           .from('supplier_payments')
           .select(
-            'id, payment_date, reference, notes, amount, payment_method',
+            'id, payment_date, reference, notes, amount, payment_method, '
+            'purchase_id',
           )
           .eq('supplier_id', supplierId)
           .order('payment_date', ascending: true);
@@ -96,6 +98,45 @@ class SupplierStatementRepositoryImpl
         );
       }
 
+      // المدفوع مع الفاتورة وقت إنشائها (`purchases.paid_amount`).
+      //
+      // الكشف كان بيقرا `supplier_payments` بس، والشركة اللي كل فواتيرها
+      // مسددة وقت الإنشاء مالهاش صفوف دفعات خالص: 78,026 مدفوعة كانت
+      // بتظهر 77,425 مستحقة — كل المشتريات مدين ومفيش مقابلها أي دائن.
+      //
+      // التعريف هنا **نفس تعريف شاشة الموردين بالظبط** (`paidTotalsBySupplier`
+      // في purchase_paid_totals.dart): paid_amount لكل فاتورة + صفوف الدفعات
+      // اللي مش نسخة منه. الشاشتين مستحيل يختلفوا بعد كده.
+      // الدفعات المربوطة بكل فاتورة — بتتجمّع هنا عشان المدفوع عليها يبقى
+      // الأعلى بين `paid_amount` ومجموعها (نفس `paidForPurchase`).
+      final Map<String, double> linkedByPurchase = <String, double>{};
+      for (final Map<String, dynamic> row in paymentRows) {
+        final Object? linked = row['purchase_id'];
+        if (linked is! String || linked.isEmpty) continue;
+        linkedByPurchase[linked] =
+            (linkedByPurchase[linked] ?? 0) + _asDouble(row['amount']);
+      }
+
+      for (final Map<String, dynamic> row in purchaseRows) {
+        final String purchaseId = _asString(row['id']);
+        final double paidOnInvoice = paidForPurchase(
+          paidAmount: _asDouble(row['paid_amount']),
+          linkedPayments: linkedByPurchase[purchaseId] ?? 0,
+        );
+        if (paidOnInvoice <= 0) continue;
+        allEntries.add(
+          SupplierStatementEntry(
+            id: '$purchaseId-initial',
+            type: SupplierStatementEntryType.payment,
+            date: _asDate(row['purchase_date']),
+            debit: 0,
+            credit: paidOnInvoice,
+            reference: _asNullableString(row['invoice_number']),
+            description: 'مدفوع مع الفاتورة',
+          ),
+        );
+      }
+
       for (final Map<String, dynamic> row in returnRows) {
         allEntries.add(
           SupplierStatementEntry(
@@ -112,6 +153,12 @@ class SupplierStatementRepositoryImpl
       }
 
       for (final Map<String, dynamic> row in paymentRows) {
+        // أي صف مربوط بفاتورة داخل بالفعل في `paid_amount` بتاعتها (اللي
+        // بيتضاف كسطر دائن فوق). إضافته هنا عدّ مرتين — وده اللي كان بيطلع
+        // 12,852.55 زيادة في شركة واحدة. اللي بيتعدّ هنا هو الدفعات
+        // المستقلة بس (دفعة على الحساب).
+        final Object? linked = row['purchase_id'];
+        if (linked is String && linked.isNotEmpty) continue;
         allEntries.add(
           SupplierStatementEntry(
             id: _asString(row['id']),

@@ -217,7 +217,7 @@ class SupplierRemoteDataSource {
           .from('purchases')
           // paid_amount هو المدفوع وقت إنشاء الفاتورة. من غيره الشاشة كانت
           // بتتجاهل أي دفعة اتسجلت مع الفاتورة وتقول إن كل المبلغ مستحق.
-          .select('supplier_id, total, paid_amount')
+          .select('id, supplier_id, total, paid_amount')
           .eq('company_id', companyId)
           .eq('status', 'confirmed')
           .order('id')
@@ -229,7 +229,7 @@ class SupplierRemoteDataSource {
           .from('supplier_payments')
           // notes محتاجينها عشان نستثني الصف اللي بينسخ `paid_amount`،
           // وإلا الدفعة الأولى بتتحسب مرتين.
-          .select('supplier_id, amount, notes')
+          .select('supplier_id, purchase_id, amount, notes')
           .eq('company_id', companyId)
           .order('id')
           .range(from, to),
@@ -245,19 +245,27 @@ class SupplierRemoteDataSource {
     // نفس تعريف شاشة المشتريات بالظبط: paid_amount + الدفعات المسجلة بعد
     // الإنشاء. الدالة مشتركة في الـdomain، فالشاشتين مستحيل يختلفوا.
     final Map<String, double> paidTotals = paidTotalsBySupplier(
-      purchases: <({String supplierId, double paidAmount})>[
+      purchases: <({String purchaseId, String supplierId, double paidAmount})>[
         for (final Map<String, dynamic> row in purchases)
-          if (row['supplier_id'] is String)
+          if (row['supplier_id'] is String && row['id'] is String)
             (
+              purchaseId: row['id'] as String,
               supplierId: row['supplier_id'] as String,
               paidAmount: _parseAmount(row['paid_amount']),
             ),
       ],
-      payments: <({String supplierId, double amount, String? notes})>[
+      payments: <
+          ({
+            String supplierId,
+            String? purchaseId,
+            double amount,
+            String? notes,
+          })>[
         for (final Map<String, dynamic> row in payments)
           if (row['supplier_id'] is String)
             (
               supplierId: row['supplier_id'] as String,
+              purchaseId: row['purchase_id'] as String?,
               amount: _parseAmount(row['amount']),
               notes: row['notes'] as String?,
             ),

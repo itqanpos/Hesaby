@@ -7,12 +7,19 @@
 /// بس بتطلع رقم مختلف عن التانية على نفس البيانات — وده اللي كان بيخلي شاشة
 /// المشتريات تقول «مدفوع بالكامل» وشاشة الموردين تقول «مستحق بالكامل».
 ///
-/// ملاحظة مهمة: وقت إنشاء فاتورة مدفوعة، التطبيق بيكتب `paid_amount` **وكمان**
-/// بيدرج صف في `supplier_payments` بنفس المبلغ بعلامة [initialSupplierPaymentMarker]
-/// (عشان كشف حساب المورد يبان صح). يعني جمع `paid_amount` مع كل صفوف
-/// `supplier_payments` بيحسب الدفعة الأولى مرتين. الصفوف المعلّمة بتتخطى هنا،
-/// وده اللي بيخلي الحساب صح على الفواتير القديمة (اللي ليها `paid_amount`
-/// بدون صف) والجديدة (اللي ليها الاتنين) في نفس الوقت.
+/// **قاعدة الاستثناء (تصحيح 18 ديسمبر، بناءً على أرقام الداتابيز):**
+/// `purchases.paid_amount` **شامل كل دفعة مربوطة بفاتورة** (`purchase_id`
+/// مش فاضي) — سواء الدفعة الأولية وقت الإنشاء أو دفعة اتسجلت بعد كده.
+/// اتأكد من 12 صف مربوطة في شركة محمد: `paid_amount` = مجموع دفعاتهم بالقرش،
+/// ومفيش فاتورة `paid_amount` بتاعها أكبر من مجموع دفعاتها.
+///
+/// يعني الصفوف المربوطة بفاتورة **مش دفعات إضافية** — لو اتجمعت مع
+/// `paid_amount` بتتحسب مرتين. اللي بيتجمع مع `paid_amount` هو الصفوف
+/// **المستقلة** بس (`purchase_id` فاضي): دفعة على الحساب مش مربوطة بفاتورة.
+///
+/// قبل التصحيح كان الاستثناء على «صفوف العلامة» بس (الدفعة الأولية)، فكل
+/// دفعة مربوطة اتسجلت بعد الإنشاء كانت بتتحسب مرتين — 12,852.55 في شركة
+/// واحدة على شاشة فلوس.
 library;
 
 /// العلامة اللي بتتحفظ في `supplier_payments.notes` للصف اللي بينسخ
@@ -30,6 +37,23 @@ double paidTotalForPurchase({
   required double payments,
 }) =>
     paidAmount + payments;
+
+/// المدفوع على فاتورة واحدة = **الأعلى** بين `paid_amount` ومجموع الدفعات
+/// المربوطة بيها.
+///
+/// مش الجمع، لأن الشركتين مختلفين في الكتابة:
+/// * شركة بتكتب `paid_amount` شامل الدفعات المربوطة (فالجمع بيعدّها مرتين).
+/// * شركة تانية `paid_amount` عندها صفر والدفعات المربوطة هي المدفوع الحقيقي
+///   (فالاعتماد على `paid_amount` لوحده بيخسر المبلغ كله).
+///
+/// الأعلى بيغطي الحالتين، وهو نفس نمط العملاء (`sale_paid_totals.dart`)،
+/// فالكود بيقول نفس القاعدة على الناحيتين. الدفعات المستقلة (بدون فاتورة)
+/// بتتضاف على مستوى الطرف بس.
+double paidForPurchase({
+  required double paidAmount,
+  required double linkedPayments,
+}) =>
+    paidAmount > linkedPayments ? paidAmount : linkedPayments;
 
 /// المتبقي = الإجمالي − المدفوع − مرتجعات الشراء المؤكدة، **بحد أدنى صفر**.
 ///
@@ -78,16 +102,20 @@ Map<String, double> paidTotalsByPurchase({
   required Iterable<({String? purchaseId, double amount, String? notes})>
       payments,
 }) {
-  final Map<String, double> paid = <String, double>{};
-  for (final ({String purchaseId, double paidAmount}) row in purchases) {
-    paid[row.purchaseId] = (paid[row.purchaseId] ?? 0) + row.paidAmount;
-  }
+  final Map<String, double> linked = <String, double>{};
   for (final ({String? purchaseId, double amount, String? notes}) row
       in payments) {
     final String? id = row.purchaseId;
     if (id == null || id.isEmpty) continue;
-    if (isInitialSupplierPaymentNote(row.notes)) continue;
-    paid[id] = (paid[id] ?? 0) + row.amount;
+    linked[id] = (linked[id] ?? 0) + row.amount;
+  }
+
+  final Map<String, double> paid = <String, double>{};
+  for (final ({String purchaseId, double paidAmount}) row in purchases) {
+    paid[row.purchaseId] = paidForPurchase(
+      paidAmount: row.paidAmount,
+      linkedPayments: linked[row.purchaseId] ?? 0,
+    );
   }
   return paid;
 }
@@ -97,17 +125,49 @@ Map<String, double> paidTotalsByPurchase({
 /// لازم يطلع نفس مجموع [paidTotalsByPurchase] لنفس البيانات، وده اللي
 /// الاختبار `test/features/purchases/paid_totals_parity_test.dart` بيثبته.
 Map<String, double> paidTotalsBySupplier({
-  required Iterable<({String supplierId, double paidAmount})> purchases,
-  required Iterable<({String supplierId, double amount, String? notes})>
+  required Iterable<
+          ({String purchaseId, String supplierId, double paidAmount})>
+      purchases,
+  required Iterable<
+          ({
+            String supplierId,
+            String? purchaseId,
+            double amount,
+            String? notes,
+          })>
       payments,
 }) {
-  final Map<String, double> paid = <String, double>{};
-  for (final ({String supplierId, double paidAmount}) row in purchases) {
-    paid[row.supplierId] = (paid[row.supplierId] ?? 0) + row.paidAmount;
+  final Map<String, double> linkedByPurchase = <String, double>{};
+  for (final ({
+        String supplierId,
+        String? purchaseId,
+        double amount,
+        String? notes,
+      }) row in payments) {
+    final String? id = row.purchaseId;
+    if (id == null || id.isEmpty) continue;
+    linkedByPurchase[id] = (linkedByPurchase[id] ?? 0) + row.amount;
   }
-  for (final ({String supplierId, double amount, String? notes}) row
-      in payments) {
-    if (isInitialSupplierPaymentNote(row.notes)) continue;
+
+  final Map<String, double> paid = <String, double>{};
+  for (final ({String purchaseId, String supplierId, double paidAmount}) row
+      in purchases) {
+    paid[row.supplierId] = (paid[row.supplierId] ?? 0) +
+        paidForPurchase(
+          paidAmount: row.paidAmount,
+          linkedPayments: linkedByPurchase[row.purchaseId] ?? 0,
+        );
+  }
+
+  // الدفعات المستقلة (على الحساب) مش مربوطة بفاتورة، فبتتضاف على الطرف.
+  for (final ({
+        String supplierId,
+        String? purchaseId,
+        double amount,
+        String? notes,
+      }) row in payments) {
+    final String? id = row.purchaseId;
+    if (id != null && id.isNotEmpty) continue;
     paid[row.supplierId] = (paid[row.supplierId] ?? 0) + row.amount;
   }
   return paid;
