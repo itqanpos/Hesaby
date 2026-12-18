@@ -71,6 +71,11 @@ class _SalesSummaryPageState extends ConsumerState<SalesSummaryPage> {
               label: 'غير محصَّل',
               value: AppFormatters.money(summary.totalDue),
             ),
+            if (summary.creditNotesTotal > 0.005)
+              ReportKpi(
+                label: 'منها إشعارات دائنة',
+                value: AppFormatters.money(summary.creditNotesTotal),
+              ),
             ReportKpi(
               label: 'متوسط الفاتورة',
               value: AppFormatters.money(summary.averageInvoice),
@@ -135,6 +140,11 @@ class _SalesSummaryPageState extends ConsumerState<SalesSummaryPage> {
               label: 'قيمة المرتجعات',
               value: AppFormatters.money(summary.returnTotal),
             ),
+            if (summary.creditNotesTotal > 0.005)
+              ReportLine(
+                label: 'منها إشعارات دائنة (مخصومة من غير المحصَّل)',
+                value: AppFormatters.money(summary.creditNotesTotal),
+              ),
             ReportLine(
               label: 'نسبة المرتجعات',
               value: summary.totalSales > 0
@@ -469,6 +479,26 @@ class _StatsGrid extends StatelessWidget {
             ),
           ],
         ),
+        // المستخدم لازم يعرف ليه «غير محصَّل» أقل من مجموع مستحق الفواتير.
+        if (summary.creditNotesTotal > 0.005)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, right: 4),
+            child: Row(
+              children: <Widget>[
+                const Icon(Icons.info_outline,
+                    size: 14, color: Color(0xFF6B7783)),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'غير المحصَّل صافي بعد خصم إشعارات دائنة '
+                    '${AppFormatters.money(summary.creditNotesTotal)}',
+                    style:
+                        const TextStyle(fontSize: 12, color: Color(0xFF6B7783)),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
