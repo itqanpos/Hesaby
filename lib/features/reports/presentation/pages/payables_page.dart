@@ -15,20 +15,6 @@ import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../shared/widgets/report_table_view.dart';
 
-/// «المتبقي» بيتعرض بإشارة سالبة صريحة قبل الأرقام.
-///
-/// `money()` بتحط الإشارة قبل رمز العملة (`-ج.م 601.00`)، وفي سطر عربي الرمز
-/// بياخد أول المكان فالإشارة بتزحلق لآخر السطر وبتتقري كأنها مش موجودة —
-/// الكارت بيقول 601.00 والجدول بيقول −21.00 و−580.00. سالب المتبقي معناه إن
-/// مرتجعات المورد أكبر من مستحقه (إحنا اللي علينا فلوس)، فلازم يبان.
-String _dueText(double value) {
-  if (value < -0.005) {
-    return '\u2212 ${AppFormatters.moneyPlain(-value)} '
-        '${AppFormatters.currencySymbol}';
-  }
-  return AppFormatters.money(value);
-}
-
 class PayablesPage extends ConsumerStatefulWidget {
   const PayablesPage({super.key});
 
@@ -70,7 +56,7 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
             ),
             ReportKpi(
               label: 'المتبقي',
-              value: _dueText(report.totalDue),
+              value: AppFormatters.money(report.totalDue),
             ),
             ReportKpi(
               label: 'عدد الموردين',
@@ -98,7 +84,7 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
                   AppFormatters.integer(report.items[i].invoiceCount),
                   AppFormatters.money(report.items[i].totalPurchases),
                   AppFormatters.money(report.items[i].totalPaid),
-                  _dueText(report.items[i].totalDue),
+                  AppFormatters.money(report.items[i].totalDue),
                 ],
             ],
           ),
@@ -190,7 +176,7 @@ class _Body extends StatelessWidget {
                 AppFormatters.integer(report.items[i].invoiceCount),
                 AppFormatters.money(report.items[i].totalPurchases),
                 AppFormatters.money(report.items[i].totalPaid),
-                _dueText(report.items[i].totalDue),
+                AppFormatters.money(report.items[i].totalDue),
               ],
           ],
         ),
@@ -266,8 +252,7 @@ class _SummaryCard extends StatelessWidget {
                     theme,
                     scheme,
                     'المتبقي',
-                    _dueText(report.totalDue),
-                    isNegative: report.totalDue < -0.005,
+                    AppFormatters.money(report.totalDue),
                   ),
                 ),
                 Expanded(
@@ -290,9 +275,8 @@ class _SummaryCard extends StatelessWidget {
     ThemeData theme,
     ColorScheme scheme,
     String label,
-    String value, {
-    bool isNegative = false,
-  }) {
+    String value,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -307,11 +291,8 @@ class _SummaryCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           value,
-          // الأرقام والإشارة بتترتيب LTR جوه سطر عربي، عشان السالب يفضل
-          // جنب الرقم مش في آخر السطر.
-          textDirection: TextDirection.ltr,
           style: theme.textTheme.titleSmall?.copyWith(
-            color: isNegative ? const Color(0xFFFFCDD2) : scheme.onPrimary,
+            color: scheme.onPrimary,
             fontWeight: FontWeight.w800,
           ),
           maxLines: 1,

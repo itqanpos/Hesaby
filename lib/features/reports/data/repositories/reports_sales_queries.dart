@@ -72,22 +72,10 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
 
       int returnCount = 0;
       double returnTotal = 0;
-      // الإشعارات الدائنة بنفس شرط الـRPC: مؤكدة، refund_method =
-      // 'credit_note'، وإجماليها > 0. بتتخصم من المستحق عشان التقرير
-      // وكارت «متبقي» يفضلوا بنفس التعريف.
-      double creditNotesTotal = 0;
       for (final Map<String, dynamic> row in returns) {
         returnCount++;
-        final double total = reportAsDouble(row['total']);
-        returnTotal += total;
-        if (reportAsString(row['refund_method']) == 'credit_note' &&
-            total > 0) {
-          creditNotesTotal += total;
-        }
+        returnTotal += reportAsDouble(row['total']);
       }
-
-      final double dueNetOfCreditNotes =
-          totalDue - creditNotesTotal > 0 ? totalDue - creditNotesTotal : 0;
 
       return SalesSummary(
         period: period,
@@ -96,12 +84,11 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
         cancelledCount: cancelledCount,
         totalSales: totalSales,
         totalPaid: totalPaid,
-        totalDue: dueNetOfCreditNotes,
+        totalDue: totalDue,
         totalDiscount: totalDiscount,
         totalTax: totalTax,
         returnCount: returnCount,
         returnTotal: returnTotal,
-        creditNotesTotal: creditNotesTotal,
       );
     } on ReportException {
       rethrow;

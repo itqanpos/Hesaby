@@ -43,7 +43,6 @@ class SalesDesktopView extends StatelessWidget {
     required this.onSelect,
     required this.dayTotals,
     required this.uncollected,
-    this.uncollectedAllTime,
     required this.onRetryUncollected,
     this.moneyMaps = SalesMoneyMaps.empty,
   });
@@ -74,14 +73,7 @@ class SalesDesktopView extends StatelessWidget {
   final String? selectedSaleId;
   final ValueChanged<String> onSelect;
   final SalesDayMonthTotals? dayTotals;
-
-  /// «متبقي» على فواتير الشهر الحالي — نفس نافذة «مبيعات» و«مدفوع».
   final SalesUncollectedTotals? uncollected;
-
-  /// «متبقي» على كل الفترات، بيتطرح منه رقم الشهر عشان السطر اللي تحت
-  /// الكارت يوضّح إن فيه مستحق قديم مش داخل الفلتر.
-  final SalesUncollectedTotals? uncollectedAllTime;
-
   final VoidCallback onRetryUncollected;
 
   /// المدفوع والمرتجعات المؤكدة لكل فاتورة، بتعريف واحد مشترك مع شاشة
@@ -113,7 +105,6 @@ class SalesDesktopView extends StatelessWidget {
         _KpiRow(
           day: dayTotals,
           uncollected: uncollected,
-          uncollectedAllTime: uncollectedAllTime,
           onRetryUncollected: onRetryUncollected,
           periodLabel: _periodLabel(filter),
         ),
@@ -359,14 +350,12 @@ class _KpiRow extends StatelessWidget {
   const _KpiRow({
     required this.day,
     required this.uncollected,
-    this.uncollectedAllTime,
     required this.onRetryUncollected,
     required this.periodLabel,
   });
 
   final SalesDayMonthTotals? day;
   final SalesUncollectedTotals? uncollected;
-  final SalesUncollectedTotals? uncollectedAllTime;
   final VoidCallback onRetryUncollected;
   final String periodLabel;
 
@@ -375,27 +364,18 @@ class _KpiRow extends StatelessWidget {
     final String avg = (day == null || day!.todayCount == 0)
         ? '—'
         : DeskFormat.money(day!.todayTotal / day!.todayCount);
-    // الفرق بين إجمالي كل الفترات ورقم الشهر: مستحق على فواتير خارج الشهر.
-    final double outsidePeriod =
-        (uncollectedAllTime?.total ?? 0) - (uncollected?.total ?? 0);
     return DesktopKpiStrip(
       items: <DeskKpi>[
         DeskKpi('فواتير اليوم', day == null ? '—' : DeskFormat.count(day!.todayCount), icon: Icons.receipt_long_outlined),
         DeskKpi('مبيعات اليوم', day == null ? '—' : DeskFormat.money(day!.todayTotal), color: DeskColors.invoice),
-        // «متبقي» على فواتير الشهر — نفس نطاق «مبيعات الشهر» و«مدفوع الشهر»
-        // اللي جنبه. كان «إجمالي غير محصل» على كل الفترات، فكان في صف واحد
-        // رقم على الشهر ورقم على كل التاريخ.
-        DeskKpi('متبقي', uncollected == null ? '—' : DeskFormat.money(uncollected!.total), color: DeskColors.warning),
+        // «إجمالي» مكتوبة في العنوان عشان الرقم ما يتقارنش بفواتير اليوم
+        // اللي جنبه وهو محسوب على كل الفترات.
+        DeskKpi('إجمالي غير محصل', uncollected == null ? '—' : DeskFormat.money(uncollected!.total), color: DeskColors.warning),
         DeskKpi('فواتير عليها رصيد', uncollected == null ? '—' : DeskFormat.count(uncollected!.count)),
         DeskKpi('ملغاة هذا الشهر', day?.cancelledThisMonthCount == null ? '—' : DeskFormat.count(day!.cancelledThisMonthCount!), color: DeskColors.danger),
         DeskKpi('متوسط فاتورة اليوم', avg),
       ],
       trailing: <Widget>[
-        if (outsidePeriod > 0.005)
-          Text(
-            'منها ${DeskFormat.money(outsidePeriod)} مستحق على فواتير خارج الشهر',
-            style: deskText(size: Desk.smallFontSize, color: DeskColors.warning),
-          ),
         Text('الفترة: $periodLabel', style: deskText(size: Desk.smallFontSize, color: Theme.of(context).colorScheme.onSurfaceVariant)),
       ],
     );

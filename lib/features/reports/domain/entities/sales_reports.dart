@@ -28,7 +28,6 @@ class SalesSummary extends Equatable {
     required this.totalTax,
     required this.returnCount,
     required this.returnTotal,
-    this.creditNotesTotal = 0,
   });
 
   factory SalesSummary.empty(ReportPeriod period) => SalesSummary(
@@ -43,7 +42,6 @@ class SalesSummary extends Equatable {
         totalTax: 0,
         returnCount: 0,
         returnTotal: 0,
-        creditNotesTotal: 0,
       );
 
   final ReportPeriod period;
@@ -58,18 +56,8 @@ class SalesSummary extends Equatable {
   /// Sum of `paid_amount` for all confirmed sales.
   final double totalPaid;
 
-  /// صافي المستحق على الفواتير = Σ(total − paid_amount) للفواتير المؤكدة
-  /// اللي عليها رصيد، **ناقص الإشعارات الدائنة** — بنفس تعريف
-  /// `sales_uncollected_total` اللي كارت «متبقي» في شاشة الفواتير بيقرأ منه.
-  ///
-  /// قبل كده كان بيجمع الفواتير بس، والكارت بيخصم الإشعارات، فأول مرتجع
-  /// بإشعار دائن كان هيخلي الرقمين يختلفوا. المرتجعات كلها بتفضل ظاهرة في
-  /// [returnTotal] كسطر منفصل.
+  /// Sum of `(total - paid_amount)` for all confirmed sales.
   final double totalDue;
-
-  /// الإشعارات الدائنة اللي اتخصمت من [totalDue] (مرتجعات مؤكدة بطريقة
-  /// استرداد `credit_note` وإجماليها > 0).
-  final double creditNotesTotal;
 
   /// Sum of `discount` for all confirmed sales.
   final double totalDiscount;
@@ -124,7 +112,6 @@ class SalesSummary extends Equatable {
         totalTax,
         returnCount,
         returnTotal,
-        creditNotesTotal,
       ];
 }
 

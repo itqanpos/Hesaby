@@ -338,12 +338,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               .where((Sale s) => _matches(s, customerNames))
               .toList(growable: false);
 
-          // كارت «متبقي» بيتحسب بنفس نافذة الشهر اللي «مبيعات» و«مدفوع»
-          // بيحسبوا عليها (`dashboard_totals`)، مش بفلتر القايمة — الاتنين
-          // في صف واحد، فلازم يكونوا بنفس النطاق الزمني.
-          final ({DateTime from, DateTime to}) monthWindow =
-              salesMonthWindow();
-
           // الديسكتوب: نفس الفلاتر والبحث، بس جدول كثيف ولوحة تفاصيل جنبه.
           if (ResponsiveHelper.deviceTypeOfContext(context) ==
                   DeviceType.desktop ||
@@ -391,46 +385,26 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                         SalesDayMonthArgs(companyId: companyId, branchId: branchId),
                       ))
                       .valueOrNull,
-              // «متبقي» بنفس نافذة الشهر بتاعة «مبيعات اليوم» و«هذا الشهر».
-              // قبل كده كان إجمالي كل الفترات جنب كارتين على الشهر.
+              // «غير محصل» رقم إجمالي مش مربوط بفلتر الفترة: كارت «مبيعات
+              // اليوم» و«متوسط فاتورة اليوم» ثابتين على اليوم، فكان غريب إن
+              // «غير محصل» يتغير مع فلتر الأسبوع/الشهر جنبهم. الأصح محاسبيًا
+              // إنه يبقى «إجمالي غير المحصل» على كل الفترات.
               uncollected: ref
                   .watch(salesUncollectedTotalsProvider(
                     SalesUncollectedArgs(
                       companyId: companyId ?? '',
                       branchId: branchId,
-                      from: monthWindow.from,
-                      to: monthWindow.to,
                     ),
                   ))
                   .valueOrNull,
-              uncollectedAllTime: ref
-                  .watch(salesUncollectedTotalsProvider(
-                    SalesUncollectedArgs(
-                      companyId: companyId ?? '',
-                      branchId: branchId,
-                    ),
-                  ))
-                  .valueOrNull,
-              onRetryUncollected: () {
-                ref.invalidate(
-                  salesUncollectedTotalsProvider(
-                    SalesUncollectedArgs(
-                      companyId: companyId ?? '',
-                      branchId: branchId,
-                      from: monthWindow.from,
-                      to: monthWindow.to,
-                    ),
+              onRetryUncollected: () => ref.invalidate(
+                salesUncollectedTotalsProvider(
+                  SalesUncollectedArgs(
+                    companyId: companyId ?? '',
+                    branchId: branchId,
                   ),
-                );
-                ref.invalidate(
-                  salesUncollectedTotalsProvider(
-                    SalesUncollectedArgs(
-                      companyId: companyId ?? '',
-                      branchId: branchId,
-                    ),
-                  ),
-                );
-              },
+                ),
+              ),
             );
           }
 
@@ -461,41 +435,23 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       SalesUncollectedArgs(
                         companyId: contextState.currentCompany?.id ?? '',
                         branchId: branchId,
-                        from: monthWindow.from,
-                        to: monthWindow.to,
+                        from: _filter.fromDate,
+                        to: _filter.toDate,
+                        search: _searchQuery,
                       ),
                     ),
                   ),
-                  // إجمالي كل الفترات: بيتطرح منه رقم الشهر عشان السطر اللي
-                  // تحت الكارت يقول للمستخدم إن فيه مستحق قديم مش داخل الفلتر.
-                  serverUncollectedAllTime: ref.watch(
+                  onRetryUncollected: () => ref.invalidate(
                     salesUncollectedTotalsProvider(
                       SalesUncollectedArgs(
                         companyId: contextState.currentCompany?.id ?? '',
                         branchId: branchId,
+                        from: _filter.fromDate,
+                        to: _filter.toDate,
+                        search: _searchQuery,
                       ),
                     ),
                   ),
-                  onRetryUncollected: () {
-                    ref.invalidate(
-                      salesUncollectedTotalsProvider(
-                        SalesUncollectedArgs(
-                          companyId: contextState.currentCompany?.id ?? '',
-                          branchId: branchId,
-                          from: monthWindow.from,
-                          to: monthWindow.to,
-                        ),
-                      ),
-                    );
-                    ref.invalidate(
-                      salesUncollectedTotalsProvider(
-                        SalesUncollectedArgs(
-                          companyId: contextState.currentCompany?.id ?? '',
-                          branchId: branchId,
-                        ),
-                      ),
-                    );
-                  },
                 ),
               ),
               Padding(

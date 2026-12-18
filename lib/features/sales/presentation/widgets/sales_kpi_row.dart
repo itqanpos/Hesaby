@@ -28,7 +28,6 @@ class SalesKpiRow extends StatelessWidget {
   const SalesKpiRow({
     super.key,
     this.serverUncollected,
-    this.serverUncollectedAllTime,
     this.onRetryUncollected,
     this.serverDayMonth,
     this.onRetryDayMonth,
@@ -38,11 +37,6 @@ class SalesKpiRow extends StatelessWidget {
   /// answered yet or returned nothing; an error state means it failed. Neither
   /// case falls back to the loaded rows.
   final AsyncValue<SalesUncollectedTotals?>? serverUncollected;
-
-  /// نفس الـaggregate بس على كل الفترات. بيتطرح منه رقم الشهر عشان السطر
-  /// اللي تحت الكارت يقول للمستخدم إن فيه مستحق قديم مش داخل فلتر الشهر —
-  /// من غير ما نغيّر رقم الكارت نفسه.
-  final AsyncValue<SalesUncollectedTotals?>? serverUncollectedAllTime;
 
   /// Invalidate the «غير محصل» RPC, used by the card's retry.
   final VoidCallback? onRetryUncollected;
@@ -96,12 +90,6 @@ class SalesKpiRow extends StatelessWidget {
       // القايمة فوق، ومكانها مش سطر الكارت.
       uncollectedSubtitle = '${AppFormatters.integer(uncollected.count)} فاتورة';
     }
-
-    final SalesUncollectedTotals? uncollectedAllTime =
-        serverUncollectedAllTime?.valueOrNull;
-    // الفرق بين إجمالي كل الفترات ورقم الشهر: مستحق على فواتير خارج الشهر.
-    final double outsideMonth =
-        (uncollectedAllTime?.total ?? 0) - (uncollected?.total ?? 0);
 
     // ٣ كروت صغيرة فوق البحث: مبيعات · مدفوع · متبقي.
     // الأرقام من الـRPCs نفسها بنفس فلترة الشهر — مفيش أي رقم محسوب هنا.
@@ -162,7 +150,7 @@ class SalesKpiRow extends StatelessWidget {
             ),
           ],
         ),
-        // «متبقي» = مستحق فواتير الشهر ناقص الإشعارات الدائنة، فبنقول الخصم بدل
+        // «متبقي» = مستحق الفواتير ناقص الإشعارات الدائنة، فبنقول الخصم بدل
         // ما الرقم يبان أقل من مجموع المبيعات من غير سبب.
         if ((uncollected?.creditNotesTotal ?? 0) > 0.005)
           Padding(
@@ -176,27 +164,6 @@ class SalesKpiRow extends StatelessWidget {
                   child: Text(
                     'منها إشعارات دائنة '
                     '${AppFormatters.money(uncollected!.creditNotesTotal)}',
-                    style:
-                        const TextStyle(fontSize: 12, color: Color(0xFF6B7783)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        // المستحق على فواتير خارج الشهر: رقم الكارت على الشهر زي الكارتين
-        // اللي جنبه، والسطر ده بيفسّر ليه الرقم الكلي أكبر منه.
-        if (outsideMonth > 0.005)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, right: 4),
-            child: Row(
-              children: <Widget>[
-                const Icon(Icons.history,
-                    size: 14, color: Color(0xFF6B7783)),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    'منها ${AppFormatters.money(outsideMonth)} '
-                    'مستحق على فواتير خارج الشهر',
                     style:
                         const TextStyle(fontSize: 12, color: Color(0xFF6B7783)),
                   ),
