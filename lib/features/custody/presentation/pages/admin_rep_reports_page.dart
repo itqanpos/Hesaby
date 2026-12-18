@@ -7,6 +7,7 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../providers/custody_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 
@@ -70,7 +71,10 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool desk = isDeskLayout(context);
     return AppShell(
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
       appBar: AppBar(
         title: Text('تقرير: ${widget.repName}'),
       ),
@@ -153,23 +157,34 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
         padding: const EdgeInsets.all(12),
         children: <Widget>[
           // ─── فترة التقرير ───
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          // شريط الفترة نفسه بيفتح منتقي التاريخ — على الويندوز ده أسرع من
+          // ما المستخدم يدوّر على زرار الفلتر فوق.
+          Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
               borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: <Widget>[
-                const Icon(Icons.date_range, size: 16),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'الفترة: ${_dateLabel(_from)} → ${_dateLabel(_to)}',
-                    style: const TextStyle(fontSize: 12),
-                  ),
+              onTap: () => _pickPeriod(context),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.date_range, size: 16),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'الفترة: ${_dateLabel(_from)} → ${_dateLabel(_to)}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    if (isDeskLayout(context))
+                      const Text(
+                        'تغيير الفترة',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -263,21 +278,53 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           ),
           const SizedBox(height: 16),
 
-          // ─── المبيعات اليومية ───
-          _buildDailySales(d['daily_sales']),
-          const SizedBox(height: 16),
+          // ─── الأقسام الأربعة ───
+          // الويندوز: قسمين في كل صف بدل أربعة تحت بعض.
+          if (isDeskLayout(context))
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints c) {
+                final int columns = c.maxWidth >= 900 ? 2 : 1;
+                const double gap = 12;
+                final double width =
+                    (c.maxWidth - gap * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: <Widget>[
+                    SizedBox(
+                      width: width,
+                      child: _buildDailySales(d['daily_sales']),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: _buildTopProducts(d['top_products']),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: _buildTopCustomers(d['top_customers']),
+                    ),
+                    SizedBox(width: width, child: _buildDebts(d['debts'])),
+                  ],
+                );
+              },
+            )
+          else ...<Widget>[
+            // ─── المبيعات اليومية ───
+            _buildDailySales(d['daily_sales']),
+            const SizedBox(height: 16),
 
-          // ─── أفضل المنتجات ───
-          _buildTopProducts(d['top_products']),
-          const SizedBox(height: 16),
+            // ─── أفضل المنتجات ───
+            _buildTopProducts(d['top_products']),
+            const SizedBox(height: 16),
 
-          // ─── أفضل العملاء ───
-          _buildTopCustomers(d['top_customers']),
-          const SizedBox(height: 16),
+            // ─── أفضل العملاء ───
+            _buildTopCustomers(d['top_customers']),
+            const SizedBox(height: 16),
 
-          // ─── العملاء المدينون ───
-          _buildDebts(d['debts']),
-          const SizedBox(height: 16),
+            // ─── العملاء المدينون ───
+            _buildDebts(d['debts']),
+            const SizedBox(height: 16),
+          ],
         ],
       ),
     );
