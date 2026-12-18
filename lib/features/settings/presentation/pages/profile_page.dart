@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
+
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -172,7 +174,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           onSelected: _saveProfile,
         ),
       ],
-      appBar: AppBar(title: const Text('الملف الشخصي')),
+      appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+        title: const Text('الملف الشخصي')),
       body: profileAsync.when(
         loading: () => const AppLoader(),
         error: (Object error, StackTrace _) => AppErrorView(

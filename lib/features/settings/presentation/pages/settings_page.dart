@@ -65,7 +65,7 @@ class SettingsPage extends ConsumerWidget {
             icon: Icons.person_outline,
             title: 'الملف الشخصي',
             subtitle: 'الاسم، الهاتف، كلمة المرور',
-            onTap: () => context.pushNamed(AppRouter.profileName),
+            onTap: () => context.goNamed(AppRouter.profileName),
           ),
           // ⬇️ البطاقة الموحدة الجديدة (تحل محل الدعم الفني والاشتراك)
           _SettingsTile(
@@ -74,7 +74,7 @@ class SettingsPage extends ConsumerWidget {
             subtitle: subscription != null
                 ? _subscriptionSubtitle(subscription)
                 : 'الاشتراك، الدعم الفني، الفواتير',
-            onTap: () => context.pushNamed(AppRouter.accountName),
+            onTap: () => context.goNamed(AppRouter.accountName),
           ),
 
           const SizedBox(height: 8),
@@ -86,21 +86,21 @@ class SettingsPage extends ConsumerWidget {
               icon: Icons.business_outlined,
               title: 'بيانات الشركة',
               subtitle: 'الاسم، الهاتف، العنوان، العملة، المنطقة الزمنية',
-              onTap: () => context.pushNamed(AppRouter.companyProfileName),
+              onTap: () => context.goNamed(AppRouter.companyProfileName),
             ),
           if (can(MemberPermission.settingsBranches))
             _SettingsTile(
               icon: Icons.store_mall_directory_outlined,
               title: 'الفروع',
               subtitle: 'إضافة وتعديل فروع الشركة',
-              onTap: () => context.pushNamed(AppRouter.branchesName),
+              onTap: () => context.goNamed(AppRouter.branchesName),
             ),
           if (can(MemberPermission.settingsCompany))
             _SettingsTile(
               icon: Icons.devices_outlined,
               title: 'الأجهزة',
               subtitle: 'الأجهزة المسجّلة على الشركة وإدارة أماكنها',
-              onTap: () => context.pushNamed(AppRouter.companyDevicesName),
+              onTap: () => context.goNamed(AppRouter.companyDevicesName),
             ),
           // الفريق مش هنا عن قصد: مدخله من السايد بار، ونفس الصفحة فيها تبويبات
           // الموظفين والمناديب والعهد والتارجتس. وجوده في الإعدادات كان بيفتحها
@@ -110,34 +110,34 @@ class SettingsPage extends ConsumerWidget {
               icon: Icons.payments_outlined,
               title: 'السلف',
               subtitle: 'سلف الموظفين وتتبع الخصم',
-              onTap: () => context.pushNamed(AppRouter.advancesName),
+              onTap: () => context.goNamed(AppRouter.advancesName),
             ),
           if (can(MemberPermission.payrollView))
             _SettingsTile(
               icon: Icons.account_balance_outlined,
               title: 'الرواتب',
               subtitle: 'دفع رواتب الموظفين الشهرية',
-              onTap: () => context.pushNamed(AppRouter.salariesName),
+              onTap: () => context.goNamed(AppRouter.salariesName),
             ),
           if (can(MemberPermission.expensesView))
             _SettingsTile(
               icon: Icons.receipt_long_outlined,
               title: 'المصروفات',
               subtitle: 'الإيجار، الكهرباء، الصيانة، ومصاريف التشغيل',
-              onTap: () => context.pushNamed(AppRouter.expensesName),
+              onTap: () => context.goNamed(AppRouter.expensesName),
             ),
           _SettingsTile(
             icon: Icons.settings_backup_restore,
             title: 'النسخ الاحتياطي',
             subtitle: 'نسخة يدوية على جهازك',
-            onTap: () => context.pushNamed(AppRouter.backupName),
+            onTap: () => context.goNamed(AppRouter.backupName),
           ),
           if (can(MemberPermission.settingsCompany))
             _SettingsTile(
               icon: Icons.tune_outlined,
               title: 'إعدادات الشركة',
               subtitle: 'الضريبة والخصم وقواعد البيع وتذييل الإيصال',
-              onTap: () => context.pushNamed(AppRouter.companySettingsName),
+              onTap: () => context.goNamed(AppRouter.companySettingsName),
             ),
           // ملاحظة: تم حذف بطاقة "الاشتراك" القديمة لأنها أصبحت داخل "حسابي"
 
@@ -150,14 +150,14 @@ class SettingsPage extends ConsumerWidget {
               icon: Icons.category_outlined,
               title: 'التصنيفات',
               subtitle: 'مجموعات المنتجات لتنظيم الكتالوج',
-              onTap: () => context.pushNamed(AppRouter.categoriesName),
+              onTap: () => context.goNamed(AppRouter.categoriesName),
             ),
           if (can(MemberPermission.productsEdit))
             _SettingsTile(
               icon: Icons.straighten_outlined,
               title: 'وحدات القياس',
               subtitle: 'الوحدات الأساسية ومعاملات التحويل',
-              onTap: () => context.pushNamed(AppRouter.unitsName),
+              onTap: () => context.goNamed(AppRouter.unitsName),
             ),
 
           const SizedBox(height: 8),
@@ -191,7 +191,7 @@ class SettingsPage extends ConsumerWidget {
               icon: Icons.print_outlined,
               title: 'إعدادات الطابعة',
               subtitle: 'اختيار طابعة حرارية للطباعة المباشرة',
-              onTap: () => context.pushNamed(AppRouter.printerSettingsName),
+              onTap: () => context.goNamed(AppRouter.printerSettingsName),
             ),
 
           const SizedBox(height: 8),
@@ -427,7 +427,7 @@ class SettingsPage extends ConsumerWidget {
               DeskActionButton(
                 label: 'حسابي',
                 icon: Icons.account_circle_outlined,
-                onPressed: () => context.pushNamed(AppRouter.accountName),
+                onPressed: () => context.goNamed(AppRouter.accountName),
               ),
             ],
           ),
@@ -448,7 +448,7 @@ class SettingsPage extends ConsumerWidget {
                               icon: Icons.person_outline,
                               title: 'الملف الشخصي',
                               subtitle: 'الاسم، الهاتف، كلمة المرور',
-                              onTap: () => context.pushNamed(AppRouter.profileName),
+                              onTap: () => context.goNamed(AppRouter.profileName),
                             ),
                             _SettingsDeskTile(
                               icon: Icons.account_circle_outlined,
@@ -456,7 +456,7 @@ class SettingsPage extends ConsumerWidget {
                               subtitle: subscription != null
                                   ? _subscriptionSubtitle(subscription)
                                   : 'الاشتراك، الدعم الفني، الفواتير',
-                              onTap: () => context.pushNamed(AppRouter.accountName),
+                              onTap: () => context.goNamed(AppRouter.accountName),
                             ),
                           ],
                         ),
@@ -498,7 +498,7 @@ class SettingsPage extends ConsumerWidget {
                                 subtitle:
                                     'الاسم، الهاتف، العنوان، العملة، المنطقة الزمنية',
                                 onTap: () =>
-                                    context.pushNamed(AppRouter.companyProfileName),
+                                    context.goNamed(AppRouter.companyProfileName),
                               ),
                             if (can(MemberPermission.settingsBranches))
                               _SettingsDeskTile(
@@ -506,7 +506,7 @@ class SettingsPage extends ConsumerWidget {
                                 title: 'الفروع',
                                 subtitle: 'إضافة وتعديل فروع الشركة',
                                 onTap: () =>
-                                    context.pushNamed(AppRouter.branchesName),
+                                    context.goNamed(AppRouter.branchesName),
                               ),
                             if (can(MemberPermission.settingsCompany))
                               _SettingsDeskTile(
@@ -523,7 +523,7 @@ class SettingsPage extends ConsumerWidget {
                                 title: 'السلف',
                                 subtitle: 'سلف الموظفين وتتبع الخصم',
                                 onTap: () =>
-                                    context.pushNamed(AppRouter.advancesName),
+                                    context.goNamed(AppRouter.advancesName),
                               ),
                             if (can(MemberPermission.payrollView))
                               _SettingsDeskTile(
@@ -531,7 +531,7 @@ class SettingsPage extends ConsumerWidget {
                                 title: 'الرواتب',
                                 subtitle: 'دفع رواتب الموظفين الشهرية',
                                 onTap: () =>
-                                    context.pushNamed(AppRouter.salariesName),
+                                    context.goNamed(AppRouter.salariesName),
                               ),
                             if (can(MemberPermission.expensesView))
                               _SettingsDeskTile(
@@ -540,7 +540,7 @@ class SettingsPage extends ConsumerWidget {
                                 subtitle:
                                     'الإيجار، الكهرباء، الصيانة، ومصاريف التشغيل',
                                 onTap: () =>
-                                    context.pushNamed(AppRouter.expensesName),
+                                    context.goNamed(AppRouter.expensesName),
                               ),
                             if (can(MemberPermission.settingsCompany))
                               _SettingsDeskTile(
@@ -555,7 +555,7 @@ class SettingsPage extends ConsumerWidget {
                               icon: Icons.settings_backup_restore,
                               title: 'النسخ الاحتياطي',
                               subtitle: 'نسخة يدوية على جهازك',
-                              onTap: () => context.pushNamed(AppRouter.backupName),
+                              onTap: () => context.goNamed(AppRouter.backupName),
                             ),
                           ],
                         ),
@@ -576,14 +576,14 @@ class SettingsPage extends ConsumerWidget {
                                 title: 'التصنيفات',
                                 subtitle: 'مجموعات المنتجات لتنظيم الكتالوج',
                                 onTap: () =>
-                                    context.pushNamed(AppRouter.categoriesName),
+                                    context.goNamed(AppRouter.categoriesName),
                               ),
                             if (can(MemberPermission.productsEdit))
                               _SettingsDeskTile(
                                 icon: Icons.straighten_outlined,
                                 title: 'وحدات القياس',
                                 subtitle: 'الوحدات الأساسية ومعاملات التحويل',
-                                onTap: () => context.pushNamed(AppRouter.unitsName),
+                                onTap: () => context.goNamed(AppRouter.unitsName),
                               ),
                             if (can(MemberPermission.settingsPrinter))
                               _SettingsDeskTile(

@@ -1,6 +1,9 @@
 // lib/features/employees/presentation/pages/salaries_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
@@ -199,6 +202,10 @@ class SalariesPage extends ConsumerWidget {
       appBar: desk
           ? null
           : AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+
               title: const Text('الرواتب'),
             ),
       floatingActionButton: desk

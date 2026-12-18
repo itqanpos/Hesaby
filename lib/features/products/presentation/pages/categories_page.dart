@@ -1,6 +1,9 @@
 // lib/features/products/presentation/pages/categories_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/validators.dart';
@@ -41,6 +44,10 @@ class CategoriesPage extends ConsumerWidget {
       constrainContentWidth: !desktop,
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+
         title: const Text('التصنيفات'),
       ),
       pageActions: <PageAction>[

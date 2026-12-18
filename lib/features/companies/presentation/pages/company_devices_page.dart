@@ -3,6 +3,9 @@ import 'dart:async';
 // lib/features/companies/presentation/pages/company_devices_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/company_device.dart';
@@ -40,7 +43,11 @@ class CompanyDevicesPage extends ConsumerWidget {
           onSelected: () => ref.read(companyDevicesProvider.notifier).refresh(),
         ),
       ],
-      appBar: AppBar(title: const Text('الأجهزة')),
+      appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+        title: const Text('الأجهزة')),
       body: RefreshIndicator(
         onRefresh: () => ref.read(companyDevicesProvider.notifier).refresh(),
         child: ListView(

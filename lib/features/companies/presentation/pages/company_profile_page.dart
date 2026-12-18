@@ -317,7 +317,11 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
           onSelected: _save,
         ),
       ],
-      appBar: AppBar(title: const Text('بيانات الشركة')),
+      appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+        title: const Text('بيانات الشركة')),
       body: _buildBody(contextState, company),
     );
   }

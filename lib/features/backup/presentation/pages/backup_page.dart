@@ -1,6 +1,9 @@
 // lib/features/backup/presentation/pages/backup_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -38,7 +41,11 @@ class BackupPage extends ConsumerWidget {
           ),
         ),
       ],
-      appBar: AppBar(title: const Text('النسخ الاحتياطي')),
+      appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+        title: const Text('النسخ الاحتياطي')),
       body: companyId == null || companyName == null
           ? const Center(child: Text('اختار شركة الأول'))
           : desk

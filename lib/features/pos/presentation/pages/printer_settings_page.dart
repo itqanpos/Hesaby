@@ -2,6 +2,9 @@
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
@@ -241,6 +244,10 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
       constrainContentWidth: !desk,
       backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+
         title: const Text('إعدادات الطابعة'),
       ),
       body: savedAsync.when(

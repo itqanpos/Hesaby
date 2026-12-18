@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/utils/logger.dart';
@@ -147,6 +149,10 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
       constrainContentWidth: !desk,
       backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+
         title: const Text('إعدادات الشركة'),
       ),
       body: settingsAsync.when(

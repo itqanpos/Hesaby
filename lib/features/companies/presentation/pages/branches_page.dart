@@ -58,7 +58,11 @@ class BranchesPage extends ConsumerWidget {
 
     if (contextState.currentCompany == null) {
       return AppShell(
-        appBar: AppBar(title: const Text('الفروع')),
+        appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+        title: const Text('الفروع')),
         body: contextState.isLoadingCompanies
             ? const AppLoader()
             : const AppEmptyView(
@@ -82,7 +86,11 @@ class BranchesPage extends ConsumerWidget {
           onSelected: () => context.pushNamed(AppRouter.branchNewName),
         ),
       ],
-      appBar: desk ? null : AppBar(title: const Text('الفروع')),
+      appBar: desk ? null : AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+        title: const Text('الفروع')),
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(companyAllBranchesProvider);

@@ -3,6 +3,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -50,7 +53,11 @@ class _MyAccountPageState extends ConsumerState<MyAccountPage> {
     final CompanySubscription? subscription = ref.watch(subscriptionProvider);
 
     return AppShell(
-      appBar: AppBar(title: const Text('حسابي')),
+      appBar: AppBar(
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.settingsName),
+        ),
+        title: const Text('حسابي')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
