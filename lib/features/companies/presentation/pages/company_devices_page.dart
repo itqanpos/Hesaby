@@ -309,9 +309,18 @@ class _DeviceCard extends StatelessWidget {
           backgroundColor: scheme.primaryContainer,
           child: Icon(_iconFor(device.platform), color: scheme.onPrimaryContainer),
         ),
-        title: Text(device.displayName),
+        // اسم الجهاز لوحده مش بيفرّق: تلات أجهزة من متصفح بيطلعوا كلهم
+        // «متصفح»، والمستخدم مش عارف يحذف أنهي واحد. فبنحط أول ظهور (اللي
+        // بيميّز جهاز عن جهاز) وآخر ظهور، وبصمة قصيرة من مفتاح الجهاز لو
+        // الاتنين اتسجلوا في نفس اللحظة.
+        title: Text(
+          device.label == null || device.label!.trim().isEmpty
+              ? '${device.displayName} ${_fingerprint(device.deviceKey)}'
+              : device.displayName,
+        ),
         subtitle: Text(
-          '${_platformLabel(device.platform)} · آخر ظهور: ${_when(device.lastSeenAt)}',
+          '${_platformLabel(device.platform)} · أول ظهور: ${_when(device.firstSeenAt)}'
+          ' · آخر ظهور: ${_when(device.lastSeenAt)}',
         ),
         trailing: RowActionsButton(
           actions: <PageAction>[
@@ -341,7 +350,16 @@ class _DeviceCard extends StatelessWidget {
     }
   }
 
-  static String _platformLabel(String platform) {
+  static /// بصمة قصيرة من مفتاح الجهاز — بتميّز جهازين بنفس النوع ونفس يوم التسجيل.
+String _fingerprint(String deviceKey) {
+  final String clean = deviceKey.replaceAll('-', '');
+  if (clean.length < 4) {
+    return '';
+  }
+  return '(#${clean.substring(0, 4)})';
+}
+
+String _platformLabel(String platform) {
     switch (platform) {
       case 'android':
         return 'أندرويد';
@@ -393,8 +411,8 @@ class _FooterNote extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
-        'حذف جهاز يوفّر مكانه فورًا، ويمكن للجهاز نفسه الدخول مرة أخرى '
-        'إذا توفّر مكان. لا توجد قائمة منع.',
+        'حذف جهاز يوفّر مكانه فورًا، ويقدر الجهاز نفسه يدخل تاني لو فيه مكان. '
+        'مفيش قائمة منع: أي جهاز اتشال يقدر يرجع.',
         style: theme.textTheme.bodySmall
             ?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.7),
       ),
