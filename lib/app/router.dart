@@ -36,6 +36,7 @@ import '../features/companies/presentation/pages/company_profile_page.dart';
 import '../features/companies/presentation/pages/member_permissions_page.dart';
 import '../features/companies/presentation/pages/members_page.dart';
 import '../features/companies/presentation/pages/my_account_page.dart';
+import '../features/custody/presentation/pages/custody_page.dart';
 import '../features/custody/presentation/pages/my_custody_page.dart';
 import '../features/custody/presentation/pages/custody_requests_page.dart';
 import '../features/employees/presentation/pages/advances_page.dart';
@@ -92,6 +93,7 @@ import '../l10n/app_localizations.dart';
 import '../shared/widgets/app_error.dart';
 import '../shared/widgets/app_loader.dart';
 import '../features/sales/presentation/pages/customer_statement_route_page.dart';
+import '../features/custody/presentation/pages/rep_custody_detail_route_page.dart';
 import '../features/suppliers/presentation/pages/supplier_statement_route_page.dart';
 
 /// Route paths and names used across the application.
@@ -262,6 +264,12 @@ abstract final class AppRouter {
   static const String myCustodyName = 'my-custody';
 
   // طلبات توريد البضاعة — يفتحها المالك والمديرين من شاشة الفريق، ومن الإشعارات.
+  static const String custodyPath = '/custody';
+  static const String custodyName = 'custody';
+
+  static const String repCustodyDetailPath = '/custody/reps/:id';
+  static const String repCustodyDetailName = 'rep-custody-detail';
+
   static const String custodyRequestsPath = '/custody/requests';
   static const String custodyRequestsName = 'custody-requests';
 
@@ -593,6 +601,22 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.myCustodyName,
         builder: (BuildContext context, GoRouterState state) =>
             const MyCustodyPage(),
+      ),
+      GoRoute(
+        path: AppRouter.custodyPath,
+        name: AppRouter.custodyName,
+        builder: (BuildContext context, GoRouterState state) => const RoleGate(
+          roles: teamPageRoles,
+          child: CustodyPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRouter.repCustodyDetailPath,
+        name: AppRouter.repCustodyDetailName,
+        builder: (BuildContext context, GoRouterState state) =>
+            RepCustodyDetailRoutePage(
+          salesRepId: state.pathParameters['id'] ?? '',
+        ),
       ),
       GoRoute(
         path: AppRouter.custodyRequestsPath,

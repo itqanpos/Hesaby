@@ -15,7 +15,6 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../providers/custody_providers.dart';
-import 'rep_custody_detail_page.dart';
 
 class CustodyPage extends ConsumerWidget {
   const CustodyPage({super.key});
@@ -283,10 +282,10 @@ class _RepRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => RepCustodyDetailPage(rep: rep),
-          ),
+        // راوت حقيقي بالمعرّف: لينك يتشارك، والتحديث بيفضل على نفس المندوب.
+        onTap: () => context.goNamed(
+          AppRouter.repCustodyDetailName,
+          pathParameters: <String, String>{'id': rep.salesRepId},
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
