@@ -576,7 +576,16 @@ class _ClosedShiftCard extends ConsumerWidget {
         (counted == null || expected == null ? null : counted - expected);
     final ShiftDifferenceKind? kind = shiftDifferenceKindOf(difference);
 
-    return Container(
+    // تقرير الوردية كان بيتفتح تلقائيًا بعد الإغلاق بس، ومفيش أي مدخل
+    // لقراءته بعد كده. الوردية المقفولة نفسها هي المدخل: دوسة واحدة بتفتح
+    // التقرير read-only (مفيش زرار إغلاق جواه).
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => context.goNamed(
+        AppRouter.shiftReportName,
+        pathParameters: <String, String>{'id': shift.id},
+      ),
+      child: Container(
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -652,6 +661,7 @@ class _ClosedShiftCard extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

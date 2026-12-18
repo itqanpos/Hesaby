@@ -1,9 +1,11 @@
 // lib/features/cash/presentation/pages/shift_report_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/router.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart'
@@ -319,7 +321,16 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
     final bool desktop = context.isDesktopOrWider;
 
     return AppShell(
-      appBar: desktop ? null : AppBar(title: const Text('تقرير الوردية')),
+      // تقرير للقراءة فقط: رجوع صريح لسجل الورديات، ومفيش أي زرار إغلاق
+      // جوه الصفحة.
+      appBar: desktop
+          ? null
+          : AppBar(
+              title: const Text('تقرير الوردية'),
+              leading: BackButton(
+                onPressed: () => context.go(AppRouter.shiftsPath),
+              ),
+            ),
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
       applyHorizontalPadding: !desktop,

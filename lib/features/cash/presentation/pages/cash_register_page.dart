@@ -85,7 +85,8 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
     if (closed != null && mounted) {
       _snack('تم إغلاق الوردية بنجاح.');
       // ✅ فتح التقرير تلقائياً بعد الإغلاق
-      await context.pushNamed(AppRouter.shiftReportName, pathParameters: {'id': closed.id});
+      // راوت حقيقي: المسار بيتغيّر والرجوع بيرجع للخزنة.
+      context.goNamed(AppRouter.shiftReportName, pathParameters: {'id': closed.id});
     }
   }
 
