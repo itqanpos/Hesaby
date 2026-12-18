@@ -472,6 +472,16 @@ class _SupplierPaymentSheetState
         return 'الفاتورة المختارة غير متاحة.';
       case SupplierPaymentFailureType.invalidResponse:
         return 'تعذّر قراءة البيانات. تحقق من المدخلات.';
+      case SupplierPaymentFailureType.shiftRequired:
+        return 'المبلغ ده كاش ولازم يتسجل على وردية مفتوحة. '
+            'افتح وردية من الخزنة وأعد المحاولة — مفيش حاجة اتحفظت.';
+      case SupplierPaymentFailureType.shiftPreviousDayOpen:
+        return 'فيه وردية مفتوحة من يوم سابق، والدفع لازم يتسجل على وردية '
+            'النهاردة. اقفل الوردية القديمة بالمعدود والفرق وبعدين أعد '
+            'المحاولة — مفيش حاجة اتحفظت.';
+      case SupplierPaymentFailureType.noCashAccount:
+        return 'مفيش حساب خزنة مناسب لطريقة الدفع دي. راجع حسابات الخزنة '
+            'أو اختر طريقة دفع تانية.';
       case SupplierPaymentFailureType.unknown:
         return 'تعذّر تسجيل الدفعة. حاول مرة أخرى.';
     }

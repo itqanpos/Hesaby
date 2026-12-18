@@ -221,6 +221,14 @@ class SupplierPaymentRepositoryImpl implements SupplierPaymentRepository {
           .select()
           .single();
 
+      // حركة الخزنة بتتعمل على الداتابيز: التريجر
+      // `trg_cash_supplier_payment_insert` بيدرج صف في `cash_transactions`
+      // (نوع `supplier_payment`، اتجاه out) لكل صف `supplier_payments`،
+      // وبيختار الحساب من طريقة الدفع. فمفيش أي كاش بيتكتب من التطبيق هنا —
+      // لو كتبناه تاني كانت كل دفعة هتخرج مرتين من الخزنة.
+      //
+      // وقاعدة الوردية بتتطبق على الحركة دي من تريجر `cash_shift_guard`،
+      // فالرفض بيرجع من نفس الـinsert وبيتحوّل لرسالة مفهومة تحت.
       return SupplierPaymentModel.fromMap(row).toEntity();
     } on FormatException catch (error, stackTrace) {
       throw _mapInvalidResponse(error, stackTrace, operation: 'recordPayment');
@@ -272,6 +280,7 @@ class SupplierPaymentRepositoryImpl implements SupplierPaymentRepository {
       stackTrace: stackTrace,
     );
   }
+
 
   static SupplierPaymentException _mapPostgrest(
     supabase.PostgrestException error,
@@ -333,6 +342,16 @@ class SupplierPaymentRepositoryImpl implements SupplierPaymentRepository {
     final String code = (error.code ?? '').toUpperCase();
     final String message = error.message.toLowerCase();
     final String full = error.toString().toLowerCase();
+
+    // تريجر `cash_shift_guard` بيرفض الحركة الكاش لو مفيش وردية مفتوحة،
+    // والرفض بيطلع من نفس الـinsert بتاع الدفعة (التريجر اللي بيكتب الخزنة
+    // شغال after insert). من غير الترجمة دي المستخدم بيشوف «خطأ غير معروف».
+    if (full.contains('shift_previous_day_open')) {
+      return SupplierPaymentFailureType.shiftPreviousDayOpen;
+    }
+    if (full.contains('shift_required')) {
+      return SupplierPaymentFailureType.shiftRequired;
+    }
 
     if (code == '23514') {
       if (message.contains('amount') || full.contains('amount')) {

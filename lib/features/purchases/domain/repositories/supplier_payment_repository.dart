@@ -16,6 +16,16 @@ enum SupplierPaymentFailureType {
   supplierNotFound,
   purchaseNotFound,
   invalidResponse,
+
+  /// مفيش وردية مفتوحة للي بيسجل الحركة، والفلوس دي كاش.
+  shiftRequired,
+
+  /// فيه وردية مفتوحة من يوم سابق لازم تتقفل الأول.
+  shiftPreviousDayOpen,
+
+  /// الشركة مالهاش حساب خزنة مناسب لطريقة الدفع المختارة.
+  noCashAccount,
+
   unknown,
 }
 
