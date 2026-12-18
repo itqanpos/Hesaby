@@ -159,11 +159,16 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
           // الويندوز: شريط فيه العنوان والتاريخ وزر «تحضير الجميع» (الـFAB
           // بيتخفي مع الـAppBar)، وكروت الموظفين في شبكة عمودين.
           if (desk) {
+            // نفس عدّادات الموبايل: «غائب» محسوب جوه _KpiRow (الكل −
+            // حاضر − متأخر − إجازة)، فالواجهتين بيجمعوا للكل.
             final int presentCount = records
                 .where((r) => r.status == AttendanceStatus.present)
                 .length;
-            final int absentCount = records
-                .where((r) => r.status == AttendanceStatus.absent)
+            final int lateCount = records
+                .where((r) => r.status == AttendanceStatus.late)
+                .length;
+            final int leaveCount = records
+                .where((r) => r.status == AttendanceStatus.leave)
                 .length;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,7 +208,8 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                   child: _KpiRow(
                     total: employees.length,
                     present: presentCount,
-                    absent: absentCount,
+                    late: lateCount,
+                    leave: leaveCount,
                   ),
                 ),
                 Expanded(
