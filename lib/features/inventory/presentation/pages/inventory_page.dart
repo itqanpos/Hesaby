@@ -173,7 +173,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
         PageAction(
           icon: Icons.request_quote_outlined,
           label: 'عرض أسعار',
-          onSelected: () => context.pushNamed(AppRouter.inventoryQuoteName),
+          onSelected: () => context.goNamed(AppRouter.inventoryQuoteName),
         ),
         PageAction(
           icon: Icons.fact_check_outlined,
@@ -297,7 +297,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                         hasProducts: products.isNotEmpty,
                         onStartCount: () => _openStockCount(context),
                         onAddProduct: () =>
-                            context.pushNamed(AppRouter.productsName),
+                            context.goNamed(AppRouter.productsName),
                       )
                     : filtered.isEmpty
                         ? const AppEmptyView(
@@ -428,7 +428,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
       onMovements: (String? productId) =>
           _openMovements(context, branchId: branchId, productId: productId),
       onTransfer: () => _openTransfer(context, branchId),
-      onQuote: () => context.pushNamed(AppRouter.inventoryQuoteName),
+      onQuote: () => context.goNamed(AppRouter.inventoryQuoteName),
       onStockCount: () => _openStockCount(context),
     );
   }
@@ -489,14 +489,14 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
   }
 
   void _openMovements(BuildContext context, {required String branchId, String? productId}) {
-    context.pushNamed(
+    context.goNamed(
       AppRouter.stockMovementsName,
       extra: <String, String?>{'branchId': branchId, 'productId': productId},
     );
   }
 
   void _openStockCount(BuildContext context) {
-    context.pushNamed(AppRouter.stockCountSessionsName);
+    context.goNamed(AppRouter.stockCountSessionsName);
   }
 }
 

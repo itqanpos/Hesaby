@@ -114,7 +114,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     final CompanyMember? knownMember =
         ref.watch(currentMemberProvider).asData?.value;
     void openManualEntry() =>
-        context.pushNamed(AppRouter.accountingManualEntryName);
+        context.goNamed(AppRouter.accountingManualEntryName);
 
     return ReportPageScaffold(
       onBack: () => context.go('/accounting'),

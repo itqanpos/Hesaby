@@ -23,7 +23,6 @@ import '../providers/cash_providers.dart';
 import '../widgets/add_cash_transaction_sheet.dart';
 import '../widgets/close_shift_dialog.dart';
 import '../widgets/open_shift_dialog.dart';
-import 'shifts_page.dart';
 import '../../../../shared/layouts/page_action.dart';
 
 class CashRegisterPage extends ConsumerStatefulWidget {
@@ -120,9 +119,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
         PageAction(
           icon: Icons.groups_outlined,
           label: 'الورديات',
-          onSelected: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const ShiftsPage()),
-          ),
+          onSelected: () => context.goNamed(AppRouter.shiftsName),
         ),
       ],
       hideAppBar: desktop,
@@ -794,9 +791,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.f2): _focusSearch,
         const SingleActivator(LogicalKeyboardKey.f3): () =>
-            Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ShiftsPage()),
-        ),
+            context.goNamed(AppRouter.shiftsName),
         const SingleActivator(LogicalKeyboardKey.f5): () => widget.onRefresh(),
         const SingleActivator(LogicalKeyboardKey.escape): () {
           _search.clear();
@@ -832,17 +827,13 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                     icon: Icons.groups_outlined,
                     label: 'الورديات',
                     shortcut: 'F3',
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ShiftsPage(),
-                      ),
-                    ),
+                    onPressed: () => context.goNamed(AppRouter.shiftsName),
                   ),
                   const SizedBox(width: 6),
                   DesktopBarButton(
                     icon: Icons.assessment_outlined,
                     label: 'تقارير الخزنة',
-                    onPressed: () => context.pushNamed(AppRouter.cashReportsName),
+                    onPressed: () => context.goNamed(AppRouter.cashReportsName),
                   ),
                   const SizedBox(width: 6),
                   DesktopBarButton(

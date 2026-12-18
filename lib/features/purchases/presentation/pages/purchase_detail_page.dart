@@ -295,14 +295,14 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
   // ---------------------------------------------------------------------------
 
   void _openEdit(BuildContext context, Purchase purchase) {
-    context.pushNamed(
+    context.goNamed(
       AppRouter.purchaseEditName,
       pathParameters: <String, String>{'id': purchase.id},
     );
   }
 
   void _openReturn(BuildContext context, Purchase purchase) {
-    context.pushNamed(
+    context.goNamed(
       AppRouter.purchaseReturnName,
       pathParameters: <String, String>{'id': purchase.id},
     );

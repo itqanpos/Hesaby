@@ -309,7 +309,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
         PageAction(
           icon: Icons.admin_panel_settings_outlined,
           label: 'الصلاحيات والأدوار',
-          onSelected: () => context.pushNamed(AppRouter.membersName),
+          onSelected: () => context.goNamed(AppRouter.membersName),
         ),
         PageAction(
           icon: Icons.calendar_month_outlined,
@@ -418,7 +418,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                   icon: Icons.admin_panel_settings_outlined,
                   tooltip: 'الصلاحيات والأدوار',
                   label: 'الصلاحيات',
-                  onPressed: () => context.pushNamed(AppRouter.membersName),
+                  onPressed: () => context.goNamed(AppRouter.membersName),
                 ),
                 DeskIconAction(
                   icon: Icons.calendar_month_outlined,

@@ -421,7 +421,7 @@ class DashboardTopBar extends ConsumerWidget {
             iconSize: 17,
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.settings_outlined, color: Color(0xFF41534F)),
-            onPressed: () => context.pushNamed(AppRouter.settingsName),
+            onPressed: () => context.goNamed(AppRouter.settingsName),
           ),
           IconButton(
             tooltip: 'تحديث',
@@ -451,7 +451,7 @@ class DashboardTopBar extends ConsumerWidget {
           ),
           const SizedBox(width: 6),
           FilledButton.icon(
-            onPressed: () => context.pushNamed(AppRouter.posName),
+            onPressed: () => context.goNamed(AppRouter.posName),
             icon: const Icon(Icons.point_of_sale, size: 14),
             label: const Text('نقطة البيع'),
             style: FilledButton.styleFrom(
@@ -784,12 +784,12 @@ class DashShiftCard extends StatelessWidget {
                     children: <Widget>[
                       _MiniButton(
                         label: 'تقرير الخزنة',
-                        onTap: () => context.push(AppRouter.cashRegisterPath),
+                        onTap: () => context.go(AppRouter.cashRegisterPath),
                       ),
                       const SizedBox(width: 6),
                       _MiniButton(
                         label: 'شاشة الخزنة',
-                        onTap: () => context.push(AppRouter.cashRegisterPath),
+                        onTap: () => context.go(AppRouter.cashRegisterPath),
                       ),
                     ],
                   ),

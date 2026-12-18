@@ -259,7 +259,7 @@ class _StockCountSessionsPageState
   }
 
   void _openSessionById(BuildContext context, String sessionId) {
-    context.pushNamed(
+    context.goNamed(
       AppRouter.stockCountDetailName,
       pathParameters: <String, String>{'id': sessionId},
     );

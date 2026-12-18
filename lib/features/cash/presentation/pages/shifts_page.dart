@@ -79,7 +79,7 @@ class _ShiftsPageState extends ConsumerState<ShiftsPage> {
         PageAction(
           icon: Icons.assessment_outlined,
           label: 'تقارير الخزنة',
-          onSelected: () => context.pushNamed(AppRouter.cashReportsName),
+          onSelected: () => context.goNamed(AppRouter.cashReportsName),
         ),
       ],
       body: RefreshIndicator(
@@ -838,7 +838,7 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                   icon: Icons.assessment_outlined,
                   label: 'تقارير الخزنة',
                   onPressed: () =>
-                      context.pushNamed(AppRouter.cashReportsName),
+                      context.goNamed(AppRouter.cashReportsName),
                 ),
               ],
             ),

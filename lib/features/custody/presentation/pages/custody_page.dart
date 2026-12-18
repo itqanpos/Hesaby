@@ -1,6 +1,9 @@
 // lib/features/custody/presentation/pages/custody_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -12,7 +15,6 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../providers/custody_providers.dart';
-import 'custody_requests_page.dart';    // ⬅️ موجود
 import 'rep_custody_detail_page.dart';
 
 class CustodyPage extends ConsumerWidget {
@@ -443,10 +445,7 @@ class _PendingRequestsBanner extends ConsumerWidget {
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const CustodyRequestsPage()),
-        ),
+        onTap: () => context.goNamed(AppRouter.custodyRequestsName),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

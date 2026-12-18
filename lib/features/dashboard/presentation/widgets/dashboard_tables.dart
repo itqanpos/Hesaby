@@ -27,7 +27,7 @@ class DashRecentInvoices extends StatelessWidget {
           DashCardHeader(
             title: 'أحدث الفواتير',
             trailing: InkWell(
-              onTap: () => context.push(AppRouter.salesPath),
+              onTap: () => context.go(AppRouter.salesPath),
               child: const Text(
                 'عرض الكل ←',
                 style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF0B5D52)),

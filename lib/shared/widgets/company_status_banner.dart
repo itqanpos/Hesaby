@@ -85,7 +85,7 @@ class CompanyStatusBanner extends ConsumerWidget {
       child: visual.actionLabel == null
           ? content
           : InkWell(
-              onTap: () => context.pushNamed(AppRouter.subscriptionName),
+              onTap: () => context.goNamed(AppRouter.subscriptionName),
               child: content,
             ),
     );

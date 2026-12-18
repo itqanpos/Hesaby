@@ -95,7 +95,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           icon: Icons.add,
           label: 'إضافة فاتورة',
           isEnabled: !(anyLoading || firstError != null || branchId == null),
-          onSelected: () => context.pushNamed(AppRouter.purchaseNewName),
+          onSelected: () => context.goNamed(AppRouter.purchaseNewName),
         ),
       ],
       body: desktop
@@ -206,7 +206,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                                   action: AppButton(
                                     label: 'إضافة فاتورة',
                                     icon: Icons.add,
-                                    onPressed: () => context.pushNamed(AppRouter.purchaseNewName),
+                                    onPressed: () => context.goNamed(AppRouter.purchaseNewName),
                                   ),
                                 ),
                               ),
@@ -388,7 +388,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         ref.invalidate(purchaseMoneyMapsProvider);
         await ref.read(purchasesProvider.future);
       },
-      onNew: () => context.pushNamed(AppRouter.purchaseNewName),
+      onNew: () => context.goNamed(AppRouter.purchaseNewName),
       onOpen: (Purchase purchase) => _openDetail(context, purchase),
       onEdit: (Purchase purchase) => _openEdit(context, purchase),
       onConfirm: (Purchase purchase) => _confirmPurchase(context, purchase),
@@ -463,21 +463,21 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
   // ---------------------------------------------------------------------------
 
   void _openDetail(BuildContext context, Purchase purchase) {
-    context.pushNamed(
+    context.goNamed(
       AppRouter.purchaseDetailName,
       pathParameters: <String, String>{'id': purchase.id},
     );
   }
 
   void _openEdit(BuildContext context, Purchase purchase) {
-    context.pushNamed(
+    context.goNamed(
       AppRouter.purchaseEditName,
       pathParameters: <String, String>{'id': purchase.id},
     );
   }
 
   void _openReturn(BuildContext context, Purchase purchase) {
-    context.pushNamed(
+    context.goNamed(
       AppRouter.purchaseReturnName,
       pathParameters: <String, String>{'id': purchase.id},
     );
