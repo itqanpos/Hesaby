@@ -143,11 +143,25 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
           ? 0
           : AppColors.spacePagePadding,
       centerTitle: centerTitle,
-      leadingWidth: leading != null
-          ? AppColors.sizeActionButton + 8
-          : (showMenuButton ? AppColors.sizeActionButton + 4 : 0),
-      leading: leading ??
-          (showMenuButton ? _DrawerMenuButton(light: lightHeader) : null),
+      // صفحة فرعية (فيها زرار رجوع) لازم يبقى فيها زرار القايمة كمان.
+      // قبل كده `leading ?? menuButton` كان بيخلي الرجوع ياخد مكان القايمة
+      // خالص، فالصفحات الفرعية كانت من غير قايمة — عكس صفحة زي طلبات
+      // التوريد اللي فيها قايمة. الاتنين مع بعض دلوقتي.
+      leadingWidth: leading != null && showMenuButton
+          ? AppColors.sizeActionButton * 2 + 12
+          : (leading != null
+              ? AppColors.sizeActionButton + 8
+              : (showMenuButton ? AppColors.sizeActionButton + 4 : 0)),
+      leading: leading != null && showMenuButton
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                leading!,
+                _DrawerMenuButton(light: lightHeader),
+              ],
+            )
+          : (leading ??
+              (showMenuButton ? _DrawerMenuButton(light: lightHeader) : null)),
       automaticallyImplyLeading: false,
       title: _BarTitle(
         title: title,
