@@ -6,6 +6,7 @@ import '../../app/theme/app_colors.dart';
 import 'page_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/cash/domain/entities/cash_entities.dart';
 import '../../features/cash/presentation/providers/cash_providers.dart';
 import '../../features/companies/presentation/providers/company_context_provider.dart';
 import '../../features/companies/presentation/providers/company_context_state.dart';
@@ -194,10 +195,22 @@ class _BarTitle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // «وردية مفتوحة / مقفولة» من الوردية الفعّالة للمستخدم.
-    final bool shiftOpen = ref.watch(activeShiftProvider).valueOrNull != null;
+    //
+    // `valueOrNull` بيرجع null وانت لسه بتحمّل، فالشريط كان بيكتب «وردية
+    // مقفولة» أول ثانية ونص على كل شاشة — معلومة غلط بيشوفها المستخدم قبل
+    // ما الداتا توصل. الحالة بقت ثلاثية: تحميل / مفتوحة / مقفولة، والتحميل
+    // مش بيتقال عليه مقفولة.
+    final AsyncValue<Shift?> shiftAsync = ref.watch(activeShiftProvider);
+    final String? shiftText = shiftAsync.isLoading
+        ? 'جارٍ تحميل الوردية'
+        : shiftAsync.hasError
+            ? null
+            : (shiftAsync.valueOrNull != null
+                ? 'وردية مفتوحة'
+                : 'وردية مقفولة');
     final List<String> parts = <String>[
       if (subtitle != null && subtitle!.trim().isNotEmpty) subtitle!.trim(),
-      shiftOpen ? 'وردية مفتوحة' : 'وردية مقفولة',
+      if (shiftText != null) shiftText,
     ];
     final String sub = parts.join(' · ');
 
