@@ -1,6 +1,8 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import '../../../../core/utils/formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -773,6 +775,9 @@ String _piecesWord(double count) {
   return 'قطعة';
 }
 
-/// رقم الكمية بشكل مقروء: 49 مش 49.0، و2.5 زي ما هي.
-String _fmtQty(double value) =>
-    value == value.roundToDouble() ? value.toInt().toString() : value.toString();
+/// رقم الكمية بشكل مقروء: 49 مش 49.0، و2.5 زي ما هي — **بأرقام لاتينية**.
+///
+/// كان `toInt().toString()` محلي؛ بقى `AppFormatters.quantity` عشان كل
+/// الأرقام في التطبيق تطلع من مكان واحد (اللاتينية مفروضة هناك على `en_US`)،
+/// وما يطلعش رقم عربي-هندي وسط أرقام لاتينية.
+String _fmtQty(double value) => AppFormatters.quantity(value);
