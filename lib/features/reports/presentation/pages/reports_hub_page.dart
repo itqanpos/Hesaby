@@ -201,7 +201,9 @@ class _DesktopReportsHubState extends State<_DesktopReportsHub> {
         ..showSnackBar(const SnackBar(content: Text('هذا التقرير قريبًا.')));
       return;
     }
-    context.pushNamed(route);
+    // كل تقرير بقى راوت حقيقي: المسار بيتغيّر، والتحديث بيفضل على نفس
+    // التقرير، والقايمة (☰) بتفضل موجودة.
+    context.goNamed(route);
   }
 
   @override

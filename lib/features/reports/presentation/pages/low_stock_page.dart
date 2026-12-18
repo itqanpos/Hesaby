@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/inventory_reports.dart';
@@ -80,6 +82,9 @@ class _LowStockPageState extends ConsumerState<LowStockPage> {
         ref.watch(lowStockProvider);
 
     return ReportPageScaffold(
+      // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
+      // بيرجع لمركز التقارير.
+      onBack: () => context.go(AppRouter.reportsPath),
       title: 'المخزون المنخفض',
       period: const ReportPeriod(type: ReportPeriodType.all),
       onPeriodChanged: (_) {},

@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/financial_reports.dart';
@@ -98,6 +100,9 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
         ref.watch(payablesProvider(period));
 
     return ReportPageScaffold(
+      // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
+      // بيرجع لمركز التقارير.
+      onBack: () => context.go(AppRouter.reportsPath),
       title: 'الموردون',
       period: period,
       onPeriodChanged: _changePeriod,

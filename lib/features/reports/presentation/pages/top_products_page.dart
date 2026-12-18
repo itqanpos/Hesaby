@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router.dart';
 
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
@@ -88,6 +90,9 @@ class _TopProductsPageState extends ConsumerState<TopProductsPage> {
         ref.watch(topProductsProvider(period));
 
     return ReportPageScaffold(
+      // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
+      // بيرجع لمركز التقارير.
+      onBack: () => context.go(AppRouter.reportsPath),
       title: 'المنتجات الأكثر مبيعًا',
       period: period,
       onPeriodChanged: _changePeriod,

@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/profit_reports.dart';
@@ -128,6 +130,9 @@ class _ProfitByProductPageState
         ref.watch(productProfitProvider(period));
 
     return ReportPageScaffold(
+      // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
+      // بيرجع لمركز التقارير.
+      onBack: () => context.go(AppRouter.reportsPath),
       // الفرق عن تقرير الأرباح والخسائر (خصومات الفواتير) لازم يبان في
       // العنوان، وإلا المالك يشوف رقمين مختلفين لنفس الشهر من غير تفسير.
       title: 'الربح من كل منتج — قبل خصومات الفواتير',

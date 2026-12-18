@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router.dart';
 
 import '../../domain/entities/aging_reports.dart';
 import '../../domain/entities/report_document.dart';
@@ -111,6 +113,9 @@ class CustomerAgingPage extends ConsumerWidget {
         ref.watch(customerAgingProvider);
 
     return ReportPageScaffold(
+      // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
+      // بيرجع لمركز التقارير.
+      onBack: () => context.go(AppRouter.reportsPath),
       title: 'أعمار ديون العملاء',
       period: const ReportPeriod(type: ReportPeriodType.all),
       onPeriodChanged: (_) {},
