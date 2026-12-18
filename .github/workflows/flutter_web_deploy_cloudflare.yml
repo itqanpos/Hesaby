@@ -128,8 +128,19 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          # من غير service worker — نفس سبب الـpreview بالظبط.
+          #
+          # الـSW بيخزّن `main.dart.js`، وبعد أي نشر العميل بيفضل يشتغل على
+          # النسخة القديمة لحد ما الـSW يتحدّث (غالبًا بعد reload تاني أو
+          # تالت). محمد على تليفونه مش هيعرف إن فيه نسخة جديدة، وهيبعت بلاغات
+          # عن باگات اتصلحت.
+          #
+          # تكلفة الإيقاف: `web/_headers` بتخلي `/assets/*` و`/canvaskit/*`
+          # immutable سنة كاملة، و`main.dart.js` must-revalidate — يعني
+          # الاستخدام العادي بيجيب الملف الجديد بس، والباقي من الكاش.
           flutter build web --release \
             --no-web-resources-cdn \
+            --pwa-strategy=none \
             --base-href="/" \
             --build-name=1.0 \
             --build-number=${{ github.run_number }} \
