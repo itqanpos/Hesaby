@@ -428,6 +428,13 @@ class _AccountStatementPageState<T>
     String balanceText(double value, String Function(double) format) =>
         isSupplier ? supplierBalanceTextOf(value, format) : format(value);
 
+    // العملة بعد الكلمة زي باقي الشاشات: «لينا عنده 580.00 ج.م»، مش
+    // «لينا عنده ج.م 580.00».
+    String balanceWithCurrency(double value) => isSupplier
+        ? '${supplierBalanceTextOf(value, DeskFormat.amount)} '
+            '${AppFormatters.currencySymbol}'
+        : DeskFormat.money(value);
+
     return DeskShortcuts(
       onSearch: () {},
       onFilter: () {
@@ -534,13 +541,16 @@ class _AccountStatementPageState<T>
             DesktopKpiStrip(
               items: <DeskKpi>[
                 DeskKpi('رصيد افتتاحي', DeskFormat.amount(view.openingBalance)),
+                // عند المورد «مدين/دائن» مقلوبة عن العميل: المشتريات اللي
+                // إحنا علينا بيها دائن في محاسبته، والمدفوعات مدين. عشان ما
+                // تتقراش بالعكس، كشف المورد بيقول الناحية على طول.
                 DeskKpi(
-                  isSupplier ? 'مدين (علينا)' : 'مدين (عليه)',
+                  isSupplier ? 'علينا' : 'مدين (عليه)',
                   DeskFormat.amount(view.totalDebit),
                   color: DeskColors.warning,
                 ),
                 DeskKpi(
-                  isSupplier ? 'دائن (لينا)' : 'دائن (له)',
+                  isSupplier ? 'لينا' : 'دائن (له)',
                   DeskFormat.amount(view.totalCredit),
                   color: DeskColors.success,
                 ),
@@ -731,10 +741,7 @@ class _AccountStatementPageState<T>
                           ),
                           const Spacer(),
                           Text(
-                            balanceText(
-                              computed.closingBalance,
-                              DeskFormat.money,
-                            ),
+                            balanceWithCurrency(computed.closingBalance),
                             style: deskText(
                               size: 13,
                               weight: FontWeight.w800,
