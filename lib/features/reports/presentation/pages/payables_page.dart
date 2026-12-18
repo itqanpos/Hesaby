@@ -78,7 +78,7 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
     if (report.isEmpty) return null;
 
     return ReportDocument(
-      title: 'الموردون',
+      title: 'تقرير الموردين',
       periodLabel: period.label,
       companyName: '—',
       generatedAt: DateTime.now(),
@@ -149,7 +149,7 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),
-      title: 'الموردون',
+      title: 'تقرير الموردين',
       period: period,
       onPeriodChanged: _changePeriod,
       isLoading: reportAsync.isLoading,
