@@ -30,12 +30,20 @@ class PurchaseMobileLayout extends ConsumerWidget {
     super.key,
     required this.onSaveDraft,
     required this.onSaveAndConfirm,
+    this.paidAmountLocked = false,
+    this.onRecordPayment,
     required this.isSubmitting,
   });
 
   final VoidCallback onSaveDraft;
   final VoidCallback onSaveAndConfirm;
   final bool isSubmitting;
+
+  /// الفاتورة مش مسودة: «المدفوع» مقفول (بيتغيّر بتسجيل دفعة).
+  final bool paidAmountLocked;
+
+  /// بيفتح شيت «تسجيل دفعة» من جوه الفورم.
+  final VoidCallback? onRecordPayment;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,6 +64,8 @@ class PurchaseMobileLayout extends ConsumerWidget {
           onSaveDraft: onSaveDraft,
           onSaveAndConfirm: onSaveAndConfirm,
           isSubmitting: isSubmitting,
+          paidAmountLocked: paidAmountLocked,
+          onRecordPayment: onRecordPayment,
         ),
       ],
     );

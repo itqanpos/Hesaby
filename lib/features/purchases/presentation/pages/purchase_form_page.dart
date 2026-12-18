@@ -22,6 +22,9 @@ import '../../domain/entities/purchase_cart.dart';
 import '../../domain/entities/purchase_cart_line.dart';
 import '../../domain/entities/purchase_item.dart';
 import '../../domain/repositories/purchase_repository.dart';
+import '../../../suppliers/domain/entities/supplier.dart';
+import '../../../suppliers/presentation/providers/supplier_providers.dart';
+import '../dialogs/supplier_payment_dialog.dart';
 import '../providers/purchase_providers.dart';
 import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_providers.dart';
@@ -43,7 +46,57 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
   bool _isSubmitting = false;
   Object? _loadError;
 
+  /// الفاتورة المحمّلة في وضع التعديل — حالتها بتحدد هل «المدفوع» مقفول.
+  Purchase? _loadedPurchase;
+
+  /// «المدفوع» مقفول بعد ما الفاتورة تخرج من المسودة.
+  ///
+  /// `guard_purchases_paid_amount` بيرفض أي تعديل على `paid_amount` لفاتورة
+  /// مش مسودة، والتصميم صح: بتسجّل دفعة مش بتعدّل مستند مؤكد. قبل كده
+  /// الخانة كانت مفتوحة، فأول حفظ بيترمي للمستخدم خطأ تقني غامض.
+  bool get _paidAmountLocked {
+    final Purchase? existing = _loadedPurchase;
+    return _isEditMode && existing != null && !existing.isDraft;
+  }
+
   bool get _isEditMode => widget.purchaseId != null;
+
+  /// «تسجيل دفعة» — الطريق الصح لتغيير المدفوع بدل تعديل الفاتورة.
+  Future<void> _recordPaymentForLoaded() async {
+    final Purchase? purchase = _loadedPurchase;
+    if (purchase == null) return;
+
+    String supplierName = '';
+    try {
+      final List<Supplier> suppliers = await ref.read(suppliersProvider.future);
+      for (final Supplier s in suppliers) {
+        if (s.id == purchase.supplierId) {
+          supplierName = s.name;
+          break;
+        }
+      }
+    } catch (_) {
+      // الاسم للعرض بس — مش هنوقف الدفعة عشانه.
+    }
+    if (!mounted) return;
+
+    final bool? saved = await showSupplierPaymentDialog(
+      context: context,
+      supplierId: purchase.supplierId,
+      supplierName: supplierName,
+      purchaseId: purchase.id,
+      purchaseLabel: purchase.invoiceNumber,
+      suggestedAmount: purchase.total - purchase.paidAmount > 0
+          ? purchase.total - purchase.paidAmount
+          : null,
+    );
+    if (saved == true && mounted) {
+      await _loadExisting();
+      if (mounted) {
+        setState(() {});
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -90,6 +143,7 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
       final Purchase purchase = await ref
           .read(purchaseRepositoryProvider)
           .getPurchase(purchaseId);
+      _loadedPurchase = purchase;
       final List<PurchaseItem> items = await ref
           .read(purchaseRepositoryProvider)
           .listPurchaseItems(purchaseId);
@@ -155,6 +209,18 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
     FocusScope.of(context).unfocus();
 
     final PurchaseCart cart = ref.read(purchaseCartProvider);
+
+    // فاتورة مؤكدة: «المدفوع» مقفول، والحارس في الداتابيز بيرفض أي تعديل
+    // عليه. بنمنع الحفظ هنا برسالة مفهومة قبل ما الطلب يروح للسيرفر —
+    // بدل ما المستخدم يشوف استثناء `paid_amount_locked` الغامض.
+    final Purchase? loaded = _loadedPurchase;
+    if (_isEditMode &&
+        loaded != null &&
+        !loaded.isDraft &&
+        (cart.paidAmount - loaded.paidAmount).abs() > 0.005) {
+      _snack('المبلغ المدفوع بيتغيّر بتسجيل دفعة، مش بتعديل الفاتورة.');
+      return;
+    }
 
     if (!cart.hasSupplier || cart.supplierId == null) {
       _snack('اختر المورد أولًا.');
@@ -369,6 +435,10 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
                     onSaveDraft: () => _save(andConfirm: false),
                     onSaveAndConfirm: () => _save(andConfirm: true),
                     isSubmitting: _isSubmitting,
+                    // الفاتورة مؤكدة/ملغاة: «المدفوع» مقفول — الداتابيز
+                    // بترفض تعديله، والمبلغ بيتغيّر بتسجيل دفعة.
+                    paidAmountLocked: _paidAmountLocked,
+                    onRecordPayment: _recordPaymentForLoaded,
                   ),
                 DeviceType.tablet ||
                 DeviceType.desktop ||
@@ -377,6 +447,8 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
                     onSaveDraft: () => _save(andConfirm: false),
                     onSaveAndConfirm: () => _save(andConfirm: true),
                     isSubmitting: _isSubmitting,
+                    paidAmountLocked: _paidAmountLocked,
+                    onRecordPayment: _recordPaymentForLoaded,
                   ),
               };
             },

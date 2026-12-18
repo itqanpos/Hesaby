@@ -16,11 +16,23 @@ class PurchaseBottomPanel extends ConsumerStatefulWidget {
     required this.onSaveDraft,
     required this.onSaveAndConfirm,
     this.isSubmitting = false,
+    this.paidAmountLocked = false,
+    this.onRecordPayment,
   });
 
   final VoidCallback onSaveDraft;
   final VoidCallback onSaveAndConfirm;
   final bool isSubmitting;
+
+  /// الفاتورة مؤكدة/ملغاة: «المدفوع» مش بيتعدّل من الفورم.
+  ///
+  /// الداتابيز بترفض التعديل (`guard_purchases_paid_amount`)، والتصميم
+  /// المحاسبي صح: المبلغ المدفوع بيتغيّر بتسجيل دفعة، مش بتعديل الفاتورة.
+  /// قبل كده الخانة كانت مفتوحة، فأول حفظ بيترمي للمستخدم خطأ تقني غامض.
+  final bool paidAmountLocked;
+
+  /// بيفتح شيت «تسجيل دفعة» — الحل الصح بدل تعديل المبلغ المدفوع.
+  final VoidCallback? onRecordPayment;
 
   @override
   ConsumerState<PurchaseBottomPanel> createState() =>
@@ -133,7 +145,7 @@ class _PurchaseBottomPanelState
                 Expanded(
                   child: TextFormField(
                     controller: _paidAmountController,
-                    enabled: !widget.isSubmitting,
+                    enabled: !widget.isSubmitting && !widget.paidAmountLocked,
                     textAlign: TextAlign.center,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: <TextInputFormatter>[
@@ -144,6 +156,34 @@ class _PurchaseBottomPanelState
                       isDense: true,
                       labelText: 'المبلغ المدفوع',
                       hintText: '0',
+                      helper: widget.paidAmountLocked
+                          ? Row(
+                              children: <Widget>[
+                                const Expanded(
+                                  child: Text(
+                                    'المبلغ المدفوع بيتغيّر بتسجيل دفعة.',
+                                    style: TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                                if (widget.onRecordPayment != null)
+                                  TextButton(
+                                    onPressed: widget.onRecordPayment,
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    child: const Text(
+                                      'تسجيل دفعة',
+                                      style: TextStyle(fontSize: 11),
+                                    ),
+                                  ),
+                              ],
+                            )
+                          : null,
+                      helperMaxLines: 2,
                       suffixText: '${AppFormatters.currencySymbol}',
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 8,
