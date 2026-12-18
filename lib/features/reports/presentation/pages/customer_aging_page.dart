@@ -12,9 +12,10 @@ import '../../domain/entities/report_period.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
+import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/report_rows_view.dart';
 
 /// Customer aging report — distribution of each customer's outstanding
 /// balance across four time buckets (0–30 / 31–60 / 61–90 / 90+ days).
@@ -113,6 +114,7 @@ class CustomerAgingPage extends ConsumerWidget {
         ref.watch(customerAgingProvider);
 
     return ReportPageScaffold(
+        layout: ReportLayout.rows,
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),
@@ -219,7 +221,7 @@ class _AgingBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        ReportTableView(
+        ReportRowsView(
           headers: const <String>[
             'العميل', '0-30', '31-60', '61-90', '+90', 'الإجمالي',
           ],

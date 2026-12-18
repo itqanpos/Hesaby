@@ -12,8 +12,9 @@ import '../../domain/entities/report_period.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
+import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/report_rows_view.dart';
 
 /// رصيد المورد بيتعرض باسمه: «مستحق للمورد» لما يكون علينا، و«دفعة مقدمة»
 /// لما يكون لصالحنا. مفيش رقم سالب في خانة الرصيد.
@@ -146,6 +147,7 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
         ref.watch(payablesProvider(period));
 
     return ReportPageScaffold(
+        layout: ReportLayout.rows,
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),
@@ -208,7 +210,7 @@ class _Body extends StatelessWidget {
       children: <Widget>[
         _SummaryCard(report: report),
         const SizedBox(height: 16),
-        ReportTableView(
+        ReportRowsView(
           headers: const <String>[
             '#', 'المورد', 'الفواتير', 'إجمالي', 'المدفوع', 'مرتجع', 'الرصيد',
           ],

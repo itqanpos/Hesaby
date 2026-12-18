@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
+import '../../../../shared/widgets/report_row_list.dart';
 import '../../domain/entities/report_document.dart';
 import '../../domain/entities/report_period.dart';
 import '../../../../shared/layouts/page_action.dart';
+import 'report_layout.dart';
 import 'report_print_action.dart';
 
 /// The Windows/desktop face of a report.
@@ -35,6 +37,7 @@ class DesktopReportView extends ConsumerStatefulWidget {
     this.isLoading = false,
     this.errorMessage,
     this.showPeriod = true,
+    this.layout = ReportLayout.tables,
   });
 
   final String title;
@@ -68,6 +71,9 @@ class DesktopReportView extends ConsumerStatefulWidget {
   /// pick, so the bar shows no period at all.
   final bool showPeriod;
 
+  /// شكل الجسم: جدول (المحاسبة) أو صفوف (التقارير).
+  final ReportLayout layout;
+
   @override
   ConsumerState<DesktopReportView> createState() => _DesktopReportViewState();
 }
@@ -76,6 +82,21 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
   final TextEditingController _search = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
   String _query = '';
+
+  /// ترتيب الصفوف في وضع الصفوف. رأس الجدول اللي كان بيترتب منه اتشال مع
+  /// شكل الصفوف، فالترتيب اتنقل لزر في شريط الصفحة.
+  String _sort = 'document';
+
+  String get _sortLabel {
+    switch (_sort) {
+      case 'amount':
+        return 'الأعلى قيمة';
+      case 'name':
+        return 'الاسم';
+      default:
+        return 'ترتيب التقرير';
+    }
+  }
 
   @override
   void dispose() {
@@ -209,6 +230,47 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
               // كل إجراءات التقرير جوه ⋮ — على الديسكتوب كمان. الاختصارات
               // مكتوبة جوه بند القائمة نفسه، ومربوطة فوق في CallbackShortcuts.
               actions: <Widget>[
+                if (widget.layout == ReportLayout.rows) ...<Widget>[
+                  PopupMenuButton<String>(
+                    tooltip: 'ترتيب',
+                    initialValue: _sort,
+                    onSelected: (String value) =>
+                        setState(() => _sort = value),
+                    itemBuilder: (BuildContext context) =>
+                        const <PopupMenuEntry<String>>[
+                      PopupMenuItem<String>(
+                        value: 'document',
+                        child: Text('ترتيب التقرير'),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'amount',
+                        child: Text('الأعلى قيمة'),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'name',
+                        child: Text('الاسم'),
+                      ),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(Icons.swap_vert, size: 15),
+                          const SizedBox(width: 4),
+                          Text(
+                            _sortLabel,
+                            style: theme.textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 for (final Widget action in widget.extraActions) ...<Widget>[
                   action,
                   const SizedBox(width: 6),
@@ -255,6 +317,8 @@ class _DesktopReportViewState extends ConsumerState<DesktopReportView> {
                           : _DocumentBody(
                               document: doc,
                               query: _query,
+                              layout: widget.layout,
+                              sort: _sort,
                               onTableRowTap: widget.onTableRowTap,
                             ),
             ),
@@ -286,12 +350,81 @@ class _DocumentBody extends StatelessWidget {
   const _DocumentBody({
     required this.document,
     required this.query,
+    required this.layout,
+    this.sort = 'document',
     this.onTableRowTap,
   });
 
   final ReportDocument document;
   final String query;
+  final ReportLayout layout;
+  final String sort;
   final void Function(int sectionIndex, int rowIndex)? onTableRowTap;
+
+  /// عمود الفلوس: آخر عمود اسمه بيقول إنه مبلغ. لو مفيش، آخر عمود.
+  static int _moneyColumn(List<String> headers) {
+    const List<String> moneyHints = <String>[
+      'قيمة',
+      'الرصيد',
+      'المستحق',
+      'إيراد',
+      'الإيراد',
+      'الربح',
+      'الصافي',
+      'النقص',
+      'المدفوع',
+      'إجمالي',
+    ];
+    for (int i = headers.length - 1; i > 0; i--) {
+      for (final String hint in moneyHints) {
+        if (headers[i].contains(hint)) return i;
+      }
+    }
+    return headers.isEmpty ? 0 : headers.length - 1;
+  }
+
+  List<List<String>> _rows(List<List<String>> rows, List<String> headers) {
+    final String q = query.trim().toLowerCase();
+    final List<List<String>> filtered = q.isEmpty
+        ? List<List<String>>.of(rows)
+        : rows
+            .where((List<String> row) =>
+                row.any((String cell) => cell.toLowerCase().contains(q)))
+            .toList();
+
+    if (sort == 'name') {
+      filtered.sort((List<String> a, List<String> b) =>
+          a.isEmpty || b.isEmpty ? 0 : a.first.compareTo(b.first));
+    } else if (sort == 'amount') {
+      final int money = _moneyColumn(headers);
+      filtered.sort((List<String> a, List<String> b) => _number(
+            money < b.length ? b[money] : '',
+          ).compareTo(_number(money < a.length ? a[money] : '')));
+    }
+    return filtered;
+  }
+
+  static double _number(String text) {
+    final String digits = text.replaceAll(RegExp(r'[^0-9.\-]'), '');
+    return double.tryParse(digits) ?? 0;
+  }
+
+  Widget _rowList(
+    List<String> headers,
+    List<List<String>> rows,
+    int sectionIndex, {
+    bool tappable = false,
+  }) {
+    return ReportRowList(
+      headers: headers,
+      rows: _rows(rows, headers),
+      primaryColumn: _moneyColumn(headers),
+      inlineMeta: true,
+      onRowTap: !tappable || onTableRowTap == null
+          ? null
+          : (int index) => onTableRowTap!(sectionIndex, index),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -342,7 +475,19 @@ class _DocumentBody extends StatelessWidget {
         );
       }
 
-      if (table != null) {
+      if (table != null && layout == ReportLayout.rows) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: _rowList(
+              table.headers,
+              table.rows,
+              sectionIndex,
+              tappable: true,
+            ),
+          ),
+        );
+      } else if (table != null) {
         final List<double> flex = table.flex ??
             List<double>.filled(table.headers.length, 1);
         children.add(
@@ -362,6 +507,20 @@ class _DocumentBody extends StatelessWidget {
                 : (int index) => onTableRowTap!(sectionIndex, index),
           ),
         );
+      } else if (layout == ReportLayout.rows) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: _rowList(
+              const <String>['البند', 'القيمة'],
+              <List<String>>[
+                for (final ReportLine line in lines)
+                  <String>[line.label, line.value],
+              ],
+              sectionIndex,
+            ),
+          ),
+        );
       } else {
         children.add(
           DesktopTable(
@@ -379,9 +538,27 @@ class _DocumentBody extends StatelessWidget {
       }
     }
 
+    // وضع الصفوف: القائمة نفسها بتتحصر في عرض مريح للقراءة وبتتوسّط، عشان
+    // الاسم والرقم يفضلوا قريبين من بعض على شاشة عريضة. الجدول (دفتر اليومية)
+    // بيفضل بعرض الشاشة زي ما هو.
+    final Widget body = layout == ReportLayout.rows
+        ? Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          );
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
-      children: children,
+      children: <Widget>[body],
     );
   }
 }

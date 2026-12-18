@@ -12,8 +12,9 @@ import '../../domain/entities/sales_reports.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
+import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/report_rows_view.dart';
 
 /// Cashier performance report — aggregated sales per cashier.
 ///
@@ -115,6 +116,7 @@ class _CashierReportPageState extends ConsumerState<CashierReportPage> {
         ref.watch(salesByCashierProvider(period));
 
     return ReportPageScaffold(
+        layout: ReportLayout.rows,
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),
@@ -234,7 +236,7 @@ class _CashierBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        ReportTableView(
+        ReportRowsView(
           headers: const <String>[
             'الكاشير', 'الفواتير', 'المبيعات', 'المحصَّل', 'المتبقي',
           ],

@@ -13,8 +13,9 @@ import '../../domain/repositories/reports_repository.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
+import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/report_rows_view.dart';
 
 class DeadStockPage extends ConsumerStatefulWidget {
   const DeadStockPage({super.key});
@@ -97,6 +98,7 @@ class _DeadStockPageState extends ConsumerState<DeadStockPage> {
         ref.watch(deadStockProvider(window));
 
     return ReportPageScaffold(
+        layout: ReportLayout.rows,
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),
@@ -291,7 +293,7 @@ class _Body extends StatelessWidget {
           neverSold: neverSold,
         ),
         const SizedBox(height: 16),
-        ReportTableView(
+        ReportRowsView(
           headers: const <String>['#', 'المنتج', 'الكمية', 'قيمة المخزون', 'آخر بيع'],
           flex: const <double>[0.4, 2.2, 0.9, 1.3, 1.5],
           priorities: const <int>[1, 4, 2, 9, 2],

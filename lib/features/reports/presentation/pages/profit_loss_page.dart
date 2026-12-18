@@ -14,6 +14,7 @@ import '../../domain/entities/report_period.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
+import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../shared/theme/report_palette.dart';
 
@@ -148,6 +149,7 @@ class _ProfitLossPageState extends ConsumerState<ProfitLossPage> {
         ref.watch(profitLossProvider(period));
 
     return ReportPageScaffold(
+        layout: ReportLayout.rows,
       // الشاشة ليها مدخلين: المحاسبة (go) والتقارير (push). الرجوع بيرجع
       // لصاحب المدخل: pop لو فيه صفحة تحتها، وإلا جذر المحاسبة.
       onBack: () => context.canPop()
@@ -303,6 +305,8 @@ class _HeroCard extends StatelessWidget {
     final Color tone = positive ? ReportPalette.green : ReportPalette.red;
 
     return _Card(
+      tint: positive ? const Color(0xFFEAF4EF) : const Color(0xFFFDF3F1),
+      tintBorder: positive ? const Color(0xFFCDE6DA) : const Color(0xFFF3D9D4),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         child: Column(
@@ -310,9 +314,10 @@ class _HeroCard extends StatelessWidget {
           children: <Widget>[
             Text(
               positive ? 'صافي الربح' : 'صافي الخسارة',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: ReportPalette.labelSize,
-                color: ReportPalette.gray,
+                fontWeight: FontWeight.w700,
+                color: tone,
               ),
             ),
             const SizedBox(height: 4),
@@ -430,10 +435,10 @@ class _BreakdownCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: ReportPalette.headerSize,
                     fontWeight: FontWeight.w800,
-                    color: ReportPalette.ink,
+                    color: tone,
                   ),
                 ),
               ],
@@ -460,11 +465,26 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool negative = data.value.startsWith('−') || data.value.startsWith('-');
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Column(
         children: <Widget>[
           Row(
             children: <Widget>[
+              Expanded(
+                child: Text(
+                  data.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.start,
+                  style: TextStyle(
+                    fontSize: ReportPalette.valueSize,
+                    fontWeight:
+                        data.emphasized ? FontWeight.w800 : FontWeight.w400,
+                    color: ReportPalette.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
               Text(
                 data.value,
                 textDirection: ui.TextDirection.ltr,
@@ -475,26 +495,11 @@ class _Row extends StatelessWidget {
                   color: negative ? ReportPalette.red : ReportPalette.ink,
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  data.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    fontSize: ReportPalette.valueSize,
-                    fontWeight:
-                        data.emphasized ? FontWeight.w800 : FontWeight.w400,
-                    color: ReportPalette.ink,
-                  ),
-                ),
-              ),
             ],
           ),
           if (showDivider)
             const Padding(
-              padding: EdgeInsets.only(top: 7),
+              padding: EdgeInsets.only(top: 8),
               child: Divider(
                 height: 0.5,
                 thickness: 0.5,
@@ -508,17 +513,22 @@ class _Row extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.child});
+  const _Card({required this.child, this.tint, this.tintBorder});
 
   final Widget child;
+  final Color? tint;
+  final Color? tintBorder;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: tint ?? Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(ReportPalette.radius),
-        border: Border.all(color: ReportPalette.divider, width: 0.5),
+        border: Border.all(
+          color: tintBorder ?? ReportPalette.divider,
+          width: 0.5,
+        ),
       ),
       child: child,
     );

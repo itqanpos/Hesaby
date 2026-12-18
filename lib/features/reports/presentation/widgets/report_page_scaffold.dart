@@ -10,6 +10,7 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/report_document.dart';
 import '../../domain/entities/report_period.dart';
 import 'desktop_report_view.dart';
+import 'report_layout.dart';
 import 'report_print_action.dart';
 import 'report_period_selector.dart';
 
@@ -42,6 +43,7 @@ class ReportPageScaffold extends ConsumerWidget {
     this.emptyMessage = 'لا توجد بيانات في هذه الفترة.',
     this.onBack,
     this.showPeriod = true,
+    this.layout = ReportLayout.tables,
   });
 
   final String title;
@@ -95,6 +97,9 @@ class ReportPageScaffold extends ConsumerWidget {
 
   /// State reports (stock, balances) have no period to choose.
   final bool showPeriod;
+
+  /// شكل جسم التقرير على الديسكتوب — جدول للمحاسبة، صفوف للتقارير.
+  final ReportLayout layout;
 
   Future<void> _openPeriodSelector(BuildContext context) async {
     final ReportPeriod? result = await showReportPeriodSelector(
@@ -174,6 +179,7 @@ class ReportPageScaffold extends ConsumerWidget {
         emptyMessage: emptyMessage,
         hints: desktopHints,
         showPeriod: showPeriod,
+        layout: layout,
       ),
     );
   }

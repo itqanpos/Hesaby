@@ -13,8 +13,9 @@ import '../../domain/entities/sales_reports.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
+import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/report_rows_view.dart';
 
 class TopProductsPage extends ConsumerStatefulWidget {
   const TopProductsPage({super.key});
@@ -90,6 +91,7 @@ class _TopProductsPageState extends ConsumerState<TopProductsPage> {
         ref.watch(topProductsProvider(period));
 
     return ReportPageScaffold(
+        layout: ReportLayout.rows,
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),
@@ -160,7 +162,7 @@ class _Body extends StatelessWidget {
           totalRevenue: totalRevenue,
         ),
         const SizedBox(height: 16),
-        ReportTableView(
+        ReportRowsView(
           headers: const <String>['#', 'المنتج', 'الكمية', 'الفواتير', 'الإيراد'],
           flex: const <double>[0.4, 2.6, 0.9, 0.9, 1.4],
           priorities: const <int>[1, 4, 2, 1, 9],

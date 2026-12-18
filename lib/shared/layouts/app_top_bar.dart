@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/config/app_constants.dart';
 import 'page_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -122,6 +123,12 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     final Color barForeground =
         foregroundColor ?? (lightHeader ? scheme.onSurface : Colors.white);
 
+    // على الشاشات العريضة السايد بار ظاهر، فزرار القايمة مالوش لازمة —
+    // بيتشال من الشريط نهائيًا فوق 1024، وعلى الموبايل بيفضل زي ما هو.
+    final bool showMenu =
+        showMenuButton &&
+        MediaQuery.sizeOf(context).width < AppConstants.breakpointTablet;
+
     return AppBar(
       toolbarHeight: toolbarHeight,
       // الهيدر الفاتح: سطح الصفحة نفسه، بلا ظل، وبخط فاصل رفيع واحد تحته.
@@ -140,7 +147,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
             ? BorderSide(color: scheme.outlineVariant)
             : BorderSide.none,
       ),
-      titleSpacing: showMenuButton || leading != null
+      titleSpacing: showMenu || leading != null
           ? 0
           : AppColors.spacePagePadding,
       centerTitle: centerTitle,
@@ -148,12 +155,12 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       // قبل كده `leading ?? menuButton` كان بيخلي الرجوع ياخد مكان القايمة
       // خالص، فالصفحات الفرعية كانت من غير قايمة — عكس صفحة زي طلبات
       // التوريد اللي فيها قايمة. الاتنين مع بعض دلوقتي.
-      leadingWidth: leading != null && showMenuButton
+      leadingWidth: leading != null && showMenu
           ? AppColors.sizeActionButton * 2 + 12
           : (leading != null
               ? AppColors.sizeActionButton + 8
-              : (showMenuButton ? AppColors.sizeActionButton + 4 : 0)),
-      leading: leading != null && showMenuButton
+              : (showMenu ? AppColors.sizeActionButton + 4 : 0)),
+      leading: leading != null && showMenu
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -162,7 +169,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
               ],
             )
           : (leading ??
-              (showMenuButton ? _DrawerMenuButton(light: lightHeader) : null)),
+              (showMenu ? _DrawerMenuButton(light: lightHeader) : null)),
       automaticallyImplyLeading: false,
       title: _BarTitle(
         title: title,
