@@ -456,9 +456,7 @@ class _AccountStatementPageState<T>
                     label: extra.tooltip,
                     icon: extra.icon,
                     primary: extra == widget.config.extraActions.first,
-                    onPressed: view == null
-                        ? null
-                        : () => _runExtraAction(extra, view),
+                    onPressed: () => _runExtraAction(extra, view),
                   ),
                 if (widget.config.print != null)
                   DeskActionButton(
