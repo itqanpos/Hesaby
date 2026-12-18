@@ -191,11 +191,14 @@ class SupplierBalanceLine extends StatelessWidget {
     if (b > 0) {
       accent = scheme.error;
       icon = Icons.arrow_upward;
-      label = 'مستحق للمورد';
+      label = 'عليه';
     } else if (b < 0) {
+      // «له» مش «دفعة مقدمة»: الرصيد السالب في الموردين مصدره **مرتجعات
+      // شراء مؤكدة**، مش دفعة مقدمة. التسمية القديمة كانت بتقول للمستخدم إنه
+      // دفع فلوس مقدمًا وده عكس الحقيقة.
       accent = const Color(0xFF0F7B6C);
       icon = Icons.arrow_downward;
-      label = 'دفعة مقدمة';
+      label = 'له';
     } else {
       accent = const Color(0xFF0F7B6C);
       icon = Icons.check_circle_outline;
