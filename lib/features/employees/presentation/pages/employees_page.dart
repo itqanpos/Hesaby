@@ -47,6 +47,12 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _repSearchController = TextEditingController();
   late final TabController _tabController;
+
+  /// مؤشر تاب «الحضور» — مش شاشة جوه التاب، بيفتح راوته.
+  static const int _attendanceTabIndex = 4;
+
+  /// آخر تاب محتوى اتفتح، عشان نرجّع له بعد ما الحضور يتفتح.
+  int _lastContentTab = 0;
   String _query = '';
   String _repQuery = '';
 
@@ -59,7 +65,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
     _tabController.addListener(() => setState(() {}));
   }
 
@@ -263,6 +269,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   @override
   Widget build(BuildContext context) {
     final int tabIndex = _tabController.index;
+    if (tabIndex < _attendanceTabIndex) _lastContentTab = tabIndex;
     final bool desktop = isDeskLayout(context);
     final bool showFab = !desktop && (tabIndex == 0 || tabIndex == 1);
 
@@ -285,7 +292,20 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
               text: 'الأهداف والعمولات',
               icon: Icon(Icons.flag_outlined, size: 18),
             ),
+            // «سجل الحضور» تاب بيفتح شاشته بدل ما يعرضها جوه التاب:
+            // `AttendancePage` ليها `AppShell` وقايمة خاصة بيها، فلو اتحطت
+            // جوه `TabBarView` هيبقى فيه هيدرين وقايمتين.
+            const Tab(
+              text: 'الحضور',
+              icon: Icon(Icons.calendar_month_outlined, size: 18),
+            ),
           ],
+          onTap: (int index) {
+            if (index != _attendanceTabIndex) return;
+            // رجّع التاب للاختيار اللي قبله وافتح شاشة الحضور كراوت.
+            _tabController.index = _lastContentTab;
+            context.goNamed(AppRouter.attendanceName);
+          },
         ),
       ),
       pageActions: <PageAction>[
@@ -334,6 +354,8 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
           ),
           const CustodyPage(),
           const RepTargetsTab(),
+          // التاب الخامس بيفتح راوت، فمحتاج child فاضي يعدّي.
+          const SizedBox.shrink(),
         ],
       ),
     );

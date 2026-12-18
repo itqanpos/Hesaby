@@ -712,10 +712,21 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
         ),
         const SizedBox(height: 8),
         Text(
-          'النسخة اليدوية بس دلوقتي، وبتتحفظ على جهازك. الاسترجاع لسه مش '
-          'متنفذ: بيتصمم ويتختبر على بيانات تجريبية الأول.',
+          'النسخة اليدوية بس دلوقتي، وبتتحفظ على جهازك.',
           style: theme.textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        // تحذير مقصود: الاسترجاع **حقيقي** وبيستبدل بيانات الشركة. النص القديم
+        // كان بيقول «لسه مش متنفذ» وده بيكذب على المستخدم في أخطر مكان.
+        Text(
+          'الاسترجاع بيستبدل بيانات الشركة الحالية بالنسخة اللي هتختارها. '
+          'اعمل نسخة احتياطية قبل ما تبدأ، وشوف المعاينة الأول — مفيش أي '
+          'كتابة قبل تأكيدك.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.error,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );

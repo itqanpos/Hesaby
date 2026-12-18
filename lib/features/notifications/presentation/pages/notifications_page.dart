@@ -157,8 +157,19 @@ class NotificationsPage extends ConsumerWidget {
     if (!context.mounted) return;
 
     final String? routeName = _routeName(notification.route);
-    if (routeName == null) return;
-    context.pushNamed(routeName);
+    if (routeName == null) {
+      // إشعار مالوش شاشة معروفة (نوع جديد من السيرفر قبل ما التطبيق يعرفه).
+      // الدوسة كانت بتحصل ومفيش أي حاجة بتظهر، فالمستخدم يفتكر الشاشة بايظة.
+      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+      final ColorScheme scheme = Theme.of(context).colorScheme;
+      showAppErrorWith(
+        messenger,
+        scheme,
+        'الإشعار ده مالوش شاشة مرتبطة في النسخة الحالية من التطبيق.',
+      );
+      return;
+    }
+    await context.pushNamed(routeName);
   }
 
   /// Opens the direct download link of an `app_update` notification.
@@ -226,6 +237,17 @@ class NotificationsPage extends ConsumerWidget {
         return AppRouter.custodyRequestsName;
       case 'shifts':
         return AppRouter.shiftsName;
+      // وجهات كانت بترجع null (دوسة ميتة) قبل كده.
+      case 'payables':
+      case 'suppliers':
+        return AppRouter.reportPayablesName;
+      case 'receivables':
+      case 'customers':
+        return AppRouter.reportReceivablesName;
+      case 'reports':
+        return AppRouter.reportsName;
+      case 'cash':
+        return AppRouter.cashRegisterName;
       default:
         return null;
     }
