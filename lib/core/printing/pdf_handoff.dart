@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import '../utils/logger.dart';
 import 'pdf_download_stub.dart'
     if (dart.library.html) 'pdf_download_web.dart' as downloader;
 
@@ -57,13 +58,20 @@ Future<void> handOffPdf({
   if (context == null || !context.mounted) {
     // No context to show the window with: a download still works and never
     // opens a blank tab.
-    downloader.downloadPdfBytes(bytes, filename);
+    if (downloader.downloadPdfBytes(bytes, filename)) return;
+    await Printing.sharePdf(bytes: bytes, filename: filename);
     return;
   }
 
+  // الديالوج مايتقفلش غير لما التنزيل يرجّع نتيجة. قبل كده كان بيقفل على
+  // طول، فلو التنزيل مابدأش المستخدم كان بيشوف الديالوج بيختفي ومفيش ملف —
+  // ولا رسالة ولا تفسير.
+  bool blocked = false;
   await showDialog<void>(
     context: context,
-    builder: (BuildContext dialogContext) => AlertDialog(
+    builder: (BuildContext dialogContext) => StatefulBuilder(
+      builder: (BuildContext dialogContext, StateSetter setDialogState) {
+        return AlertDialog(
       title: const Text('الملف جاهز'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -77,6 +85,16 @@ Future<void> handOffPdf({
             'الطباعة المباشرة من المتصفح مش متاحة.',
             style: Theme.of(dialogContext).textTheme.bodySmall,
           ),
+          if (blocked) ...<Widget>[
+            const SizedBox(height: 10),
+            Text(
+              'المتصفح منع تنزيل الملف. اسمح بالتنزيلات لهذا الموقع وحاول '
+              'تاني، أو افتح الملف في تاب جديد.',
+              style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  ),
+            ),
+          ],
         ],
       ),
       actions: <Widget>[
@@ -84,14 +102,35 @@ Future<void> handOffPdf({
           onPressed: () => Navigator.of(dialogContext).pop(),
           child: const Text('إلغاء'),
         ),
+        if (blocked)
+          TextButton(
+            onPressed: () async {
+              try {
+                await Printing.sharePdf(bytes: bytes, filename: filename);
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+              } on Object catch (error) {
+                AppLogger.warning('PDF open-in-tab failed: $error');
+              }
+            },
+            child: const Text('افتح الملف في تاب جديد'),
+          ),
         FilledButton(
           onPressed: () {
-            downloader.downloadPdfBytes(bytes, filename);
-            Navigator.of(dialogContext).pop();
+            // التنزيل ممكن مايبدأش من غير ما يرمي حاجة: بناء من غير
+            // `dart:html`، أو متصفح بيمنع التنزيل. النتيجة بتتقال للمستخدم
+            // جوه الديالوج نفسه — مش بسكوت.
+            final bool started = downloader.downloadPdfBytes(bytes, filename);
+            if (started) {
+              Navigator.of(dialogContext).pop();
+              return;
+            }
+            setDialogState(() => blocked = true);
           },
           child: const Text('تنزيل PDF'),
         ),
       ],
+        );
+      },
     ),
   );
 }
