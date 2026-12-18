@@ -12,7 +12,6 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../widgets/backup_export_panel.dart';
-import 'restore_page.dart';
 
 /// Settings, then البيانات, then النسخ الاحتياطي.
 ///
@@ -36,9 +35,7 @@ class BackupPage extends ConsumerWidget {
         PageAction(
           icon: Icons.restore,
           label: 'استرجاع نسخة',
-          onSelected: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const RestorePage()),
-          ),
+          onSelected: () => context.goNamed(AppRouter.restoreName),
         ),
       ],
       appBar: AppBar(
@@ -101,9 +98,7 @@ class BackupPage extends ConsumerWidget {
             ),
           ),
           FilledButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const RestorePage()),
-            ),
+            onPressed: () => context.goNamed(AppRouter.restoreName),
             icon: const Icon(Icons.restore, size: 18),
             label: const Text('استرجاع نسخة'),
           ),

@@ -1,6 +1,9 @@
 // lib/features/employees/presentation/pages/attendance_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -110,6 +113,9 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
           ? null
           : AppBar(
               title: const Text('سجل الحضور'),
+              leading: BackButton(
+                onPressed: () => context.go(AppRouter.employeesName),
+              ),
             ),
       floatingActionButton: desk || employeesAsync.valueOrNull == null
           ? null

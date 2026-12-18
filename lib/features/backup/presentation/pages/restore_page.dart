@@ -3,6 +3,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -210,7 +213,13 @@ class _RestorePageState extends ConsumerState<RestorePage> {
       hideAppBar: desk,
       constrainContentWidth: !desk,
       backgroundColor: desk ? theme.scaffoldBackgroundColor : null,
-      appBar: AppBar(title: const Text('استرجاع نسخة')),
+      appBar: AppBar(
+        title: const Text('استرجاع نسخة'),
+        // راوت حقيقي: رجوع صريح لصفحة النسخ الاحتياطي.
+        leading: BackButton(
+          onPressed: () => context.go(AppRouter.backupName),
+        ),
+      ),
       body: desk
           ? _buildDeskBody(context, theme, files, companyName)
           : files == null

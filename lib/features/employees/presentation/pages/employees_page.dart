@@ -33,7 +33,6 @@ import '../widgets/employee_support.dart';
 import '../widgets/sales_rep_card.dart';
 import '../widgets/sales_rep_form_sheet.dart';
 import '../../../targets/presentation/widgets/rep_target_sheet.dart';
-import 'attendance_page.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 
 class EmployeesPage extends ConsumerStatefulWidget {
@@ -314,9 +313,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
         PageAction(
           icon: Icons.calendar_month_outlined,
           label: 'سجل الحضور',
-          onSelected: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const AttendancePage()),
-          ),
+          onSelected: () => context.goNamed(AppRouter.attendanceName),
         ),
       ],
       body: desktop ? _buildDesktopBody(context, tabIndex) : TabBarView(
@@ -425,11 +422,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                   tooltip: 'سجل الحضور',
                   label: 'الحضور',
                   onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const AttendancePage(),
-                      ),
-                    );
+                    context.goNamed(AppRouter.attendanceName);
                   },
                 ),
                 if (tabIndex == 0)

@@ -1,6 +1,9 @@
 // lib/core/network/presentation/pending_operations_badge.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../features/companies/presentation/providers/company_context_provider.dart';
@@ -71,11 +74,7 @@ class PendingOperationsBadge extends ConsumerWidget {
         ],
       ),
       onPressed: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const PendingOperationsPage(),
-          ),
-        );
+        context.goNamed(AppRouter.pendingOperationsName);
       },
     );
   }

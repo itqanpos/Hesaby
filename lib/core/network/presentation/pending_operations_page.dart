@@ -1,6 +1,9 @@
 // lib/core/network/presentation/pending_operations_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -38,7 +41,10 @@ class PendingOperationsPage extends ConsumerWidget {
 
     if (companyId == null) {
       return AppShell(
-        appBar: AppBar(title: const Text('العمليات المعلّقة')),
+        appBar: AppBar(
+          title: const Text('العمليات المعلّقة'),
+          leading: BackButton(onPressed: () => context.go(AppRouter.homePath)),
+        ),
         body: const AppEmptyView(
           icon: Icons.business_outlined,
           title: 'لا توجد شركة',

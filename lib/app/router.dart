@@ -85,6 +85,9 @@ import '../features/settings/presentation/pages/settings_page.dart';
 import '../features/settings/presentation/providers/user_profile_providers.dart';
 import '../features/suppliers/presentation/pages/suppliers_page.dart';
 import '../features/targets/presentation/pages/targets_page.dart';
+import '../features/backup/presentation/pages/restore_page.dart';
+import '../features/employees/presentation/pages/attendance_page.dart';
+import '../core/network/presentation/pending_operations_page.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/widgets/app_error.dart';
 import '../shared/widgets/app_loader.dart';
@@ -237,6 +240,15 @@ abstract final class AppRouter {
   static const String cashReportsName = 'cash-reports';
 
   // ✅ مسار تقرير الوردية
+  static const String restorePath = '/settings/backup/restore';
+  static const String restoreName = 'restore-backup';
+
+  static const String attendancePath = '/employees/attendance';
+  static const String attendanceName = 'attendance';
+
+  static const String pendingOperationsPath = '/operations/pending';
+  static const String pendingOperationsName = 'pending-operations';
+
   static const String shiftsPath = '/cash/shifts';
   static const String shiftsName = 'shifts';
   static const String shiftReportPath = '/cash/shifts/:id';
@@ -510,6 +522,26 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.cashReportsName,
         builder: (BuildContext context, GoRouterState state) =>
             const CashReportsPage(),
+      ),
+      GoRoute(
+        path: AppRouter.restorePath,
+        name: AppRouter.restoreName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const RestorePage(),
+      ),
+      GoRoute(
+        path: AppRouter.attendancePath,
+        name: AppRouter.attendanceName,
+        builder: (BuildContext context, GoRouterState state) => const RoleGate(
+          roles: teamPageRoles,
+          child: AttendancePage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRouter.pendingOperationsPath,
+        name: AppRouter.pendingOperationsName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const PendingOperationsPage(),
       ),
       GoRoute(
         path: AppRouter.shiftsPath,
