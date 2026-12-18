@@ -24,6 +24,7 @@ import 'package:hesabi/features/purchases/presentation/providers/purchase_provid
 import 'package:hesabi/features/purchases/presentation/providers/supplier_payment_providers.dart';
 import 'package:hesabi/features/suppliers/domain/entities/supplier.dart';
 import 'package:hesabi/features/suppliers/presentation/providers/supplier_providers.dart';
+import 'package:hesabi/features/suppliers/domain/entities/supplier_stats.dart';
 
 /// PO-1006 من اختبار 596: إجمالي 8,565، مدفوع 8,565، مرتجع شراء 7.00.
 ///
@@ -219,18 +220,44 @@ void main() {
           paidTotal: _paid,
           returns: _returns,
         ),
-        -_returns,
+        0,
       );
     });
 
-    test('stays negative instead of being clamped to zero', () {
+    // قرار محمد (18 ديسمبر): «يخصم من رصيد المورد مثل العملاء» — المتبقي
+    // على الفاتورة بيقف عند صفر، وأثر المرتجع بينزل على رصيد المورد
+    // (SupplierTotals.balance) اللي ممكن يبقى سالب. التست القديم كان
+    // بيثبّت -21 واتغيّر بقراره.
+    test('فاتورة مدفوعة بالكامل وعليها مرتجع: المتبقي صفر', () {
       final double remaining = remainingFromPaidTotals(
         total: 100,
         paidTotal: 100,
         returns: 21,
       );
-      expect(remaining, -21);
-      expect(remaining.isNegative, isTrue);
+      expect(remaining, 0);
+      expect(remaining.isNegative, isFalse);
+    });
+
+    test('مدفوعة بالكامل ومترجعة بالكامل: متبقي 0.00 ورصيد المورد -10', () {
+      expect(
+        remainingFromPaidTotals(total: 10, paidTotal: 10, returns: 10),
+        0,
+      );
+      expect(
+        remainingForPurchase(
+          total: 10,
+          paidAmount: 10,
+          payments: 0,
+          returns: 10,
+        ),
+        0,
+      );
+      const SupplierTotals totals = SupplierTotals(
+        purchased: 10,
+        paid: 10,
+        returned: 10,
+      );
+      expect(totals.balance, -10);
     });
 
     test('paid/returns breakdown matches the direct call', () {
@@ -246,7 +273,7 @@ void main() {
         returns: _returns,
       );
       expect(viaBreakdown, direct);
-      expect(viaBreakdown, -_returns);
+      expect(viaBreakdown, 0);
     });
 
     test('no returns keeps the plain total-minus-paid result', () {
@@ -288,10 +315,10 @@ void main() {
       await tester.pumpAndSettle();
       _drainKnownDesktopOverflow(tester);
 
-      final String expected =
-          AppFormatters.money(-_returns); // -7.00
+      // بعد قرار محمد: المتبقي بيقف عند صفر بدل ما يظهر بالسالب.
+      final String expected = AppFormatters.money(0);
       expect(find.text(expected), findsWidgets,
-          reason: 'المتبقي في التفاصيل لازم يخصم المرتجعات');
+          reason: 'المتبقي في التفاصيل ما ينزلش تحت الصفر');
     });
 
     testWidgets('list row shows the same number as the detail', (tester) async {
