@@ -14,6 +14,7 @@ import '../../domain/repositories/backup_export_repository.dart';
 import '../../domain/services/backup_codec.dart';
 import '../../domain/services/backup_exception.dart';
 import '../../domain/services/drive_link_service.dart';
+import '../../../product_import/presentation/widgets/product_import_section.dart';
 import '../providers/backup_providers.dart';
 
 /// Arabic names for the tables a backup carries, used when the page has to
@@ -285,6 +286,8 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
         _Card(child: _driveCard(theme)),
         const SizedBox(height: 12),
         _Card(child: _filesCard(theme)),
+        const SizedBox(height: 12),
+        const ProductImportSection(),
         const SizedBox(height: 12),
         _Card(child: _includedCard(theme)),
       ],

@@ -1,0 +1,178 @@
+// lib/features/product_import/data/product_import_executor.dart
+
+import '../../inventory/domain/entities/stock_movement.dart';
+import '../../inventory/domain/repositories/inventory_repository.dart';
+import '../../products/domain/entities/product.dart';
+import '../../products/domain/entities/unit.dart';
+import '../../products/domain/repositories/product_repository.dart';
+import '../../products/domain/repositories/unit_repository.dart';
+import '../domain/entities/import_mapping.dart';
+import '../domain/entities/import_plan.dart';
+
+/// كتابة الخطة على القاعدة بعد تأكيد المستخدم.
+abstract interface class ProductImportExecutor {
+  Future<ImportExecutionResult> execute({
+    required String companyId,
+    required String branchId,
+    required String? warehouseId,
+    required ImportPlan plan,
+    required List<Unit> existingUnits,
+    required String fileName,
+    void Function(int done, int total)? onProgress,
+  });
+}
+
+/// التنفيذ على Supabase: وحدات ناقصة ← أصناف ← حركة مخزون افتتاحية.
+///
+/// الترتيب مقصود: الصنف بيتكتب الأول وبعده الحركة، عشان لو الحركة فشلت
+/// الصنف يفضل موجود بكمية صفر بدل ما تبقى حركة على صنف مش موجود.
+class SupabaseProductImportExecutor implements ProductImportExecutor {
+  SupabaseProductImportExecutor({
+    required ProductRepository products,
+    required UnitRepository units,
+    required InventoryRepository inventory,
+  })  : _products = products,
+        _units = units,
+        _inventory = inventory;
+
+  final ProductRepository _products;
+  final UnitRepository _units;
+  final InventoryRepository _inventory;
+
+  @override
+  Future<ImportExecutionResult> execute({
+    required String companyId,
+    required String branchId,
+    required String? warehouseId,
+    required ImportPlan plan,
+    required List<Unit> existingUnits,
+    required String fileName,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final List<ImportRow> writable =
+        plan.rows.where((ImportRow row) => row.isWritable).toList();
+    final Map<String, Unit> unitCache = <String, Unit>{
+      for (final Unit unit in existingUnits)
+        normalizeArabicKey(unit.name): unit,
+    };
+    final List<ImportFailure> failures = <ImportFailure>[];
+    int added = 0;
+    int updated = 0;
+
+    for (int index = 0; index < writable.length; index++) {
+      final ImportRow row = writable[index];
+      try {
+        final Unit unit = await _resolveUnit(
+          companyId: companyId,
+          name: row.unitName,
+          cache: unitCache,
+        );
+
+        if (row.status == ImportRowStatus.update) {
+          final String? productId = row.existingProductId;
+          if (productId == null) {
+            throw const ImportException('الصنف الموجود مش معروف.');
+          }
+          await _products.updateProduct(
+            productId: productId,
+            defaultUnitId: unit.id,
+            costPrice: row.costPrice,
+            sellingPrice: row.salePrice,
+            barcode: row.barcode,
+          );
+          updated++;
+        } else {
+          final Product product = await _products.createProduct(
+            companyId: companyId,
+            name: row.name,
+            defaultUnitId: unit.id,
+            costPrice: row.costPrice,
+            sellingPrice: row.salePrice,
+            barcode: row.barcode,
+          );
+          if (row.openingQuantity > 0) {
+            await _inventory.recordMovement(
+              companyId: companyId,
+              branchId: branchId,
+              warehouseId: warehouseId,
+              productId: product.id,
+              movementType: StockMovementType.openingBalance,
+              quantity: row.openingQuantity,
+              unitId: unit.id,
+              unitCost: row.costPrice,
+              notes: 'استيراد من $fileName',
+            );
+          }
+          added++;
+        }
+      } catch (error) {
+        failures.add(ImportFailure(
+          rowNumber: row.rowNumber,
+          message: 'مش قادر أحفظ الصف: ${_shortMessage(error)}',
+        ));
+      }
+      onProgress?.call(index + 1, writable.length);
+    }
+
+    return ImportExecutionResult(
+      added: added,
+      updated: updated,
+      failures: failures,
+    );
+  }
+
+  Future<Unit> _resolveUnit({
+    required String companyId,
+    required String name,
+    required Map<String, Unit> cache,
+  }) async {
+    final String key = normalizeArabicKey(name);
+    final Unit? cached = cache[key];
+    if (cached != null) return cached;
+
+    try {
+      final Unit created = await _units.createUnit(
+        companyId: companyId,
+        name: name,
+      );
+      cache[key] = created;
+      return created;
+    } on UnitException catch (error) {
+      // الوحدة اتعملت من حد تاني بين القراءة والكتابة: بنقراها بدل ما نفشل.
+      if (error.type == UnitFailureType.nameConflict) {
+        final List<Unit> units = await _units.listUnits(companyId);
+        for (final Unit unit in units) {
+          if (normalizeArabicKey(unit.name) == key) {
+            cache[key] = unit;
+            return unit;
+          }
+        }
+      }
+      rethrow;
+    }
+  }
+
+  String _shortMessage(Object error) {
+    if (error is ImportException) return error.message;
+    if (error is ProductException) {
+      return switch (error.type) {
+        ProductFailureType.barcodeConflict => 'الباركود مستخدم عند صنف تاني',
+        ProductFailureType.skuConflict => 'الكود مستخدم عند صنف تاني',
+        ProductFailureType.unauthorized => 'مالكش صلاحية تضيف صنف',
+        ProductFailureType.network => 'الشبكة قطعت',
+        _ => 'خطأ من السيرفر',
+      };
+    }
+    if (error is UnitException) {
+      return switch (error.type) {
+        UnitFailureType.unauthorized => 'مالكش صلاحية تضيف وحدة',
+        UnitFailureType.nameConflict => 'الوحدة موجودة باسم تاني',
+        _ => 'خطأ في الوحدة',
+      };
+    }
+    if (error is InventoryException) {
+      return 'الحركة ما اتسجلتش';
+    }
+    return 'خطأ غير متوقع';
+  }
+}

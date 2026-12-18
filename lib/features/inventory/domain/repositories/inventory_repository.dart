@@ -82,6 +82,9 @@ abstract interface class InventoryRepository {
     required String movementType,
     required double quantity,
     String? unitId,
+    /// المخزن اللي الحركة بتتحسب عليه. لو null، التريجر في القاعدة بياخد
+    /// المخزن الرئيسي بتاع الفرع.
+    String? warehouseId,
     double? unitCost,
     String? referenceType,
     String? referenceId,
