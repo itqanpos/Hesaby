@@ -246,7 +246,10 @@ class _KpiStrip extends ConsumerWidget {
             .toList(growable: false),
       ),
       DashKpiTile(
-        label: 'نقدية الدرج',
+        // «المتوقع في الدرج» مش «نقدية الدرج»: ده المتوقع في الوردية المفتوحة،
+        // ومش رصيد الدرج النقدي اللي في الخزنة (رقمين مختلفين بنفس الاسم كانا
+        // بيلبّسوا).
+        label: 'المتوقع في الدرج',
         value: drawer == null ? '—' : AppFormatters.moneyPlain(drawer.expected),
         unit: drawer == null ? '' : 'ج.م',
         delta: drawer == null ? '—' : (drawer.isOpen ? 'مفتوحة' : 'مقفولة'),

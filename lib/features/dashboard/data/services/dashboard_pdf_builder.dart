@@ -53,7 +53,7 @@ abstract final class DashboardPdfBuilder {
             <String>['مبيعات الفترة', AppFormatters.money(snapshot.salesTotal)],
             <String>['فواتير الفترة', '${snapshot.invoiceCount}'],
             <String>[
-              'نقدية الدرج',
+              'المتوقع في الدرج',
               snapshot.drawer == null
                   ? 'مفيش وردية مفتوحة'
                   : AppFormatters.money(snapshot.drawer!.expected),

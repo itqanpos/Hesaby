@@ -146,6 +146,12 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
 
           if (context.isDesktopOrWider) {
             return _DesktopCashRegister(
+              accountTypes: <String, CashAccountType>{
+                for (final CashAccount a
+                    in ref.watch(cashAccountsProvider).valueOrNull ??
+                        const <CashAccount>[])
+                  a.id: a.type,
+              },
               expectedCash: liveExpectedCash(ref, activeShift),
               overview: overview,
               treasuries: treasuries,
@@ -172,7 +178,16 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
                 else
                   _ActiveShiftCard(shift: activeShift, onClose: () => _closeShift(activeShift)),
                 const SizedBox(height: 12),
-                _CashSummaryCard(treasuries: treasuries, money: _money),
+                _CashSummaryCard(
+                  treasuries: treasuries,
+                  money: _money,
+                  accountTypes: <String, CashAccountType>{
+                    for (final CashAccount a
+                        in ref.watch(cashAccountsProvider).valueOrNull ??
+                            const <CashAccount>[])
+                      a.id: a.type,
+                  },
+                ),
                 const SizedBox(height: 12),
                 if (treasuries.isEmpty)
                   const AppEmptyView(icon: Icons.account_balance_wallet_outlined, title: 'لا توجد خزائن', message: 'لم يتم إعداد خزائن بعد.'),
@@ -279,11 +294,29 @@ class _CashSummaryCard extends StatelessWidget {
   const _CashSummaryCard({
     required this.treasuries,
     required this.money,
+    this.accountTypes = const <String, CashAccountType>{},
     this.compact = false,
   });
 
   final List<TreasuryBalance> treasuries;
   final NumberFormat money;
+
+  /// نوع كل حساب نقدي (`cash` / `card` / `bank` / `instapay`) بمفتاح المعرّف.
+  /// بيتعرض في سطر الحساب بدل النص الثابت «حساب نقدي».
+  final Map<String, CashAccountType> accountTypes;
+
+  String _accountTypeLabel(String? cashAccountId) {
+    final CashAccountType? type =
+        cashAccountId == null ? null : accountTypes[cashAccountId];
+    return switch (type) {
+      CashAccountType.cash => 'نقدي',
+      CashAccountType.card => 'بطاقة',
+      CashAccountType.bank => 'بنك',
+      CashAccountType.instapay => 'إنستاباي',
+      CashAccountType.other => 'أخرى',
+      null => 'حساب',
+    };
+  }
 
   /// على الديسكتوب الكارت بياخد عرض الشاشة، فالحشو بيقل شوية.
   final bool compact;
@@ -345,7 +378,7 @@ class _CashSummaryCard extends StatelessWidget {
         _SummaryRow(
           icon: Icons.credit_card_outlined,
           label: account.name,
-          subtitle: 'حساب نقدي',
+          subtitle: _accountTypeLabel(account.cashAccountId),
           amount: money.format(account.balance),
           money: money,
           negative: account.balance < 0,
@@ -705,6 +738,7 @@ class _TransactionTile extends StatelessWidget {
 /// جنبه حسابات الخزنة وأزرار الحركة — بدل كروت فوق بعضها بتاخد الشاشة كلها.
 class _DesktopCashRegister extends StatefulWidget {
   const _DesktopCashRegister({
+    required this.accountTypes,
     required this.overview,
     required this.treasuries,
     required this.dayTotals,
@@ -739,6 +773,8 @@ class _DesktopCashRegister extends StatefulWidget {
   final VoidCallback onIncome;
   final VoidCallback onExpense;
   final Future<void> Function() onRefresh;
+
+  final Map<String, CashAccountType> accountTypes;
 
   @override
   State<_DesktopCashRegister> createState() => _DesktopCashRegisterState();
@@ -860,6 +896,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                 child: _CashSummaryCard(
                   treasuries: widget.treasuries,
                   money: widget.money,
+                  accountTypes: widget.accountTypes,
                   compact: true,
                 ),
               ),

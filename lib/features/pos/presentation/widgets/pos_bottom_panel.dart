@@ -133,6 +133,7 @@ class _TopRow extends ConsumerWidget {
         _DiscountField(
           discount: discount,
           maxAllowed: maxDiscountValue,
+          maxPercent: ref.watch(maxDiscountPercentProvider),
           mode: ref.watch(posDiscountInputProvider).mode,
           percent: ref.watch(posDiscountInputProvider).percent,
           onAmount: (double value) =>
@@ -348,6 +349,7 @@ class _DiscountField extends StatefulWidget {
   const _DiscountField({
     required this.discount,
     required this.maxAllowed,
+    required this.maxPercent,
     required this.mode,
     required this.percent,
     required this.onAmount,
@@ -356,6 +358,9 @@ class _DiscountField extends StatefulWidget {
 
   final double discount;
   final double maxAllowed;
+
+  /// سقف النسبة من إعدادات الشركة — الخانة بتقصّ عليه وبتكتب المقصوص.
+  final double maxPercent;
   final PosDiscountMode mode;
   final double percent;
   final ValueChanged<double> onAmount;
@@ -402,7 +407,16 @@ class _DiscountFieldState extends State<_DiscountField> {
   void _onTextChanged() {
     final double parsed = double.tryParse(_controller.text.trim()) ?? 0;
     if (_isPercent) {
-      widget.onPercent(parsed);
+      // الخانة كانت بتقبل 150% والحساب بيتقص عند 100% بصمت، فالرقم اللي
+      // الكاشير شايفه مش اللي بيتطبق. بنقص هنا ونكتب الرقم المقصوص في
+      // الخانة، فيبان اللي اتطبق فعلاً.
+      final double capped = parsed > widget.maxPercent
+          ? widget.maxPercent
+          : (parsed < 0 ? 0 : parsed);
+      if (capped != parsed) {
+        _controller.text = _formatDiscount(capped);
+      }
+      widget.onPercent(capped);
       return;
     }
     final double accepted = parsed > widget.maxAllowed
