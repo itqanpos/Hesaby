@@ -229,7 +229,21 @@ const List<_NavSection> _sections = <_NavSection>[
 // Helpers
 // ============================================================================
 
+/// الصفحة الحالية اللي القايمة بتعلّم عليها.
+///
+/// `GoRouterState.of` بترجّع حالة الراوت اللي فوق الـcontext، ولو الـshell
+/// مبني بره سكوب الراوت (زي `MaterialApp.router`)، بترمي وكنّا بنرجع '/'.
+/// و'/' هو مسار لوحة التحكم — فكانت هي دايمًا اللي متعلّم عليها، حتى وإنت
+/// على التقارير. الراوتر نفسه عنده العنوان الحقيقي دايمًا.
 String _currentLocation(BuildContext context) {
+  try {
+    final Uri uri = GoRouter.of(context).routerDelegate.currentConfiguration.uri;
+    if (uri.path.isNotEmpty) {
+      return uri.path;
+    }
+  } on Object {
+    // مفيش راوتر (شاشة اختبار أو معاينة) — بنكمل على البديل.
+  }
   try {
     return GoRouterState.of(context).matchedLocation;
   } on Object {
@@ -585,8 +599,16 @@ class _MobileNavTile extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(11),
           onTap: () {
-            Scaffold.maybeOf(context)?.closeDrawer();
-            if (!isActive) context.go(destination.path);
+            // الترتيب مهم: بنمسك الراوتر والـScaffold قبل أي حاجة، وبننقّل
+            // الأول وبعدين نقفل القايمة. العكس (قفل ثم go على نفس الـcontext)
+            // بيستخدم context بيتفكّك مع أنيميشن القفل، والتنقّل بيضيع أو
+            // بيرمي — وده اللي بيخلي الضغط على العنصر مايدخّلش أي صفحة.
+            final GoRouter router = GoRouter.of(context);
+            final ScaffoldState? scaffold = Scaffold.maybeOf(context);
+            if (!isActive) {
+              router.go(destination.path);
+            }
+            scaffold?.closeDrawer();
           },
           child: Stack(
             children: <Widget>[
