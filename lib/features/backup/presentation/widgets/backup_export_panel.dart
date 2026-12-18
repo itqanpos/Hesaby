@@ -168,9 +168,18 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
                 'في \u202A${saved.location}\u202C',
       );
     } on BackupException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() => _error = error.message);
+        // البانر فوق في أول الـListView، والزرار تحت: المستخدم اللي داس
+        // «إنشاء نسخة الآن» ما بيشوفش الخطأ خالص، فالزرار يبان كأنه مش شغال.
+        _showMessage(error.message);
+      }
     } catch (error) {
-      if (mounted) setState(() => _error = 'النسخة ما اتعملتش: $error');
+      if (mounted) {
+        final String text = 'النسخة ما اتعملتش: $error';
+        setState(() => _error = text);
+        _showMessage(text);
+      }
     } finally {
       if (mounted) {
         setState(() {

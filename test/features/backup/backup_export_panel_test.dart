@@ -247,7 +247,23 @@ void main() {
     await tester.tap(find.text('إنشاء نسخة الآن'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('مالك الشركة أو الأدمن'), findsOneWidget);
+    // الرسالة بتظهر في مكانين بقصد: بانر جوه الصفحة، وSnackBar عشان
+    // المستخدم اللي داس الزرار تحت ما يفوّتش الخطأ. بنختبر الاتنين صريح.
+    expect(
+      find.descendant(
+        of: find.byType(ListView),
+        matching: find.textContaining('مالك الشركة أو الأدمن'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.textContaining('مالك الشركة أو الأدمن'),
+      ),
+      findsOneWidget,
+    );
     expect(files.saved, isEmpty);
   });
 
@@ -262,7 +278,23 @@ void main() {
     await tester.tap(find.text('إنشاء نسخة الآن'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('النسخة ما اتعملتش'), findsOneWidget);
+    // البانر جوه الصفحة بنص الخطأ بالظبط.
+    expect(
+      find.descendant(
+        of: find.byType(ListView),
+        matching: find.textContaining('النسخة ما اتعملتش'),
+      ),
+      findsOneWidget,
+    );
+    // والـSnackBar موجود بنفس الرسالة، مش نص مختلف.
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.textContaining('النسخة ما اتعملتش'),
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('اتعملت النسخة'), findsNothing);
   });
 
