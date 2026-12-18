@@ -376,7 +376,9 @@ class _ReportTile extends StatelessWidget {
         );
       return;
     }
-    context.pushNamed(route);
+    // الكارت كان بيعمل pushNamed: المحتوى بيفتح صح بس المسار بيفضل
+    // `#/reports` والقايمة (☰) مش بتظهر. كل تقرير راوت حقيقي.
+    context.goNamed(route);
   }
 
   @override
