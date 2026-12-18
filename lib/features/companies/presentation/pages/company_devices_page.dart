@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // lib/features/companies/presentation/pages/company_devices_page.dart
 
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/company_device.dart';
 import '../providers/company_devices_providers.dart';
 import '../widgets/plan_limit_dialog.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
@@ -24,7 +27,12 @@ class CompanyDevicesPage extends ConsumerWidget {
     final AsyncValue<CompanyLimitsSnapshot> limitsAsync =
         ref.watch(companyLimitsSnapshotProvider);
 
+    final bool desk = isDeskLayout(context);
+
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       pageActions: <PageAction>[
         PageAction(
           icon: Icons.refresh,
@@ -36,8 +44,52 @@ class CompanyDevicesPage extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.read(companyDevicesProvider.notifier).refresh(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: EdgeInsets.fromLTRB(desk ? 14 : 16, 12, desk ? 14 : 16, 28),
           children: <Widget>[
+            if (desk) ...<Widget>[
+              Row(
+                children: <Widget>[
+                  IconButton(
+                    onPressed: () {
+                      if (context.mounted) {
+                        Navigator.of(context).maybePop();
+                      }
+                    },
+                    icon: const Icon(Icons.arrow_forward),
+                    tooltip: 'رجوع',
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'الأجهزة',
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'الأجهزة اللي بتفتح عليها الشركة وحدود الباقة.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () {
+                      unawaited(
+                        ref.read(companyDevicesProvider.notifier).refresh(),
+                      );
+                    },
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('تحديث'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
             _LimitCard(limits: limitsAsync.valueOrNull),
             const SizedBox(height: 14),
             Text(
@@ -47,7 +99,26 @@ class CompanyDevicesPage extends ConsumerWidget {
                   ),
             ),
             const SizedBox(height: 8),
-            ..._buildBody(context, ref, devicesAsync),
+            if (desk)
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints c) {
+                  final int columns = c.maxWidth >= 900 ? 2 : 1;
+                  const double gap = 10;
+                  final double width =
+                      (c.maxWidth - gap * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: <Widget>[
+                      for (final Widget child
+                          in _buildBody(context, ref, devicesAsync))
+                        SizedBox(width: width, child: child),
+                    ],
+                  );
+                },
+              )
+            else
+              ..._buildBody(context, ref, devicesAsync),
             const SizedBox(height: 14),
             const _FooterNote(),
           ],

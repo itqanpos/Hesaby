@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -28,6 +29,7 @@ class NotificationsPage extends ConsumerWidget {
     final AsyncValue<List<CompanyNotification>> notificationsAsync =
         ref.watch(notificationsProvider);
 
+    final bool desk = isDeskLayout(context);
     return AppShell(
       // الإجراء في الهيدر الموحّد بدل أيقونة الشاشة — نفس الشكل على كل
       // المقاسات، والقايمة هي اللي بتقرر زرار ولا أيقونة.
@@ -39,8 +41,32 @@ class NotificationsPage extends ConsumerWidget {
         ),
       ],
       appBar: AppBar(title: const Text('الإشعارات')),
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
       body: Column(
         children: <Widget>[
+          if (desk)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              child: Row(
+                children: <Widget>[
+                  Text(
+                    'الإشعارات',
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () => _markAllRead(context, ref),
+                    icon: const Icon(Icons.done_all, size: 18),
+                    label: const Text('تعليم الكل كمقروء'),
+                  ),
+                ],
+              ),
+            ),
           const PushEnableCard(app: 'hesaby'),
           Expanded(
             child: PullToRefresh(
@@ -64,7 +90,7 @@ class NotificationsPage extends ConsumerWidget {
                           'وقرب انتهاء الاشتراك.',
                     );
                   }
-                  return ListView.separated(
+                  final Widget list = ListView.separated(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     itemCount: notifications.length,
                     separatorBuilder: (BuildContext _, int __) =>
@@ -77,6 +103,15 @@ class NotificationsPage extends ConsumerWidget {
                           ? () => _downloadUpdate(
                                 context, ref, notifications[index])
                           : null,
+                    ),
+                  );
+                  // الويندوز: عمود واحد بعرض مقروء في وسط الشاشة بدل ما
+                  // السطور تتمدد على 1400 بكسل.
+                  if (!desk) return list;
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 980),
+                      child: list,
                     ),
                   );
                 },
@@ -239,11 +274,31 @@ class _NotificationTile extends StatelessWidget {
         backgroundColor: accent.withValues(alpha: 0.12),
         child: Icon(_icon(notification.type), color: accent, size: 20),
       ),
-      title: Text(
-        notification.title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: unread ? FontWeight.w800 : FontWeight.w500,
-        ),
+      title: Row(
+        children: <Widget>[
+          // نقطة «غير مقروء» جنب العنوان مباشرة، مش في آخر الصف: في RTL
+          // كانت بتطلع على أقصى الشمال منفصلة عن نص الإشعار.
+          if (unread)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: scheme.error,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          Expanded(
+            child: Text(
+              notification.title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: unread ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,16 +329,6 @@ class _NotificationTile extends StatelessWidget {
           ),
         ],
       ),
-      trailing: unread
-          ? Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: scheme.error,
-                shape: BoxShape.circle,
-              ),
-            )
-          : null,
     );
   }
 

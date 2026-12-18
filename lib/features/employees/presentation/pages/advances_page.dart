@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -82,10 +83,16 @@ class AdvancesPage extends ConsumerWidget {
         ref.watch(advancesProvider);
     final bool onlyOpen = ref.watch(onlyOpenAdvancesProvider);
 
+    final bool desk = isDeskLayout(context);
     return AppShell(
-      appBar: AppBar(
-        title: const Text('سلف الموظفين'),
-      ),
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
+      appBar: desk
+          ? null
+          : AppBar(
+              title: const Text('سلف الموظفين'),
+            ),
       // التبديل بقى بند جوه ⋮ — الهيدر: رجوع + إشعارات + ⋮ بس.
       pageActions: <PageAction>[
         PageAction(
@@ -97,11 +104,13 @@ class AdvancesPage extends ConsumerWidget {
               ref.read(onlyOpenAdvancesProvider.notifier).toggle(),
         ),
       ],
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(context),
-        icon: const Icon(Icons.add),
-        label: const Text('سلفة جديدة'),
-      ),
+      floatingActionButton: desk
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _openForm(context),
+              icon: const Icon(Icons.add),
+              label: const Text('سلفة جديدة'),
+            ),
       body: PullToRefresh(
         onRefresh: () async {
           await ref.read(advancesProvider.notifier).refresh();
@@ -117,6 +126,100 @@ class AdvancesPage extends ConsumerWidget {
           onRetry: () => ref.read(advancesProvider.notifier).refresh(),
         ),
         data: (List<EmployeeAdvance> all) {
+          // الويندوز: شريط فيه العنوان والفلتر وزرار «سلفة جديدة» (الـFAB
+          // بيتخفي مع الـAppBar)، والكروت في شبكة عمودين.
+          if (desk) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        'سلف الموظفين',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 12),
+                      TextButton.icon(
+                        onPressed: () => ref
+                            .read(onlyOpenAdvancesProvider.notifier)
+                            .toggle(),
+                        icon: Icon(
+                          onlyOpen
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          size: 18,
+                        ),
+                        label: Text(onlyOpen ? 'غير المخصوم فقط' : 'كل السلف'),
+                      ),
+                      const Spacer(),
+                      FilledButton.icon(
+                        onPressed: () => _openForm(context),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('سلفة جديدة'),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                  child: _AdvancesTotalsKpi(
+                    onRetry: () => ref.invalidate(advancesTotalsProvider),
+                  ),
+                ),
+                Expanded(
+                  child: all.isEmpty
+                      ? AppEmptyView(
+                          icon: Icons.payments_outlined,
+                          title: 'لا توجد سلف',
+                          message: onlyOpen
+                              ? 'لا توجد سلف غير مخصومة.'
+                              : 'ابدأ بتسجيل أول سلفة لموظفيك.',
+                          action: AppButton(
+                            label: 'سلفة جديدة',
+                            icon: Icons.add,
+                            onPressed: () => _openForm(context),
+                          ),
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+                          children: <Widget>[
+                            LayoutBuilder(
+                              builder:
+                                  (BuildContext context, BoxConstraints c) {
+                                final int columns = c.maxWidth >= 900 ? 2 : 1;
+                                const double gap = 10;
+                                final double width =
+                                    (c.maxWidth - gap * (columns - 1)) /
+                                        columns;
+                                return Wrap(
+                                  spacing: gap,
+                                  runSpacing: gap,
+                                  children: <Widget>[
+                                    for (final EmployeeAdvance a in all)
+                                      SizedBox(
+                                        width: width,
+                                        child: _AdvanceCard(
+                                          advance: a,
+                                          onDelete: () =>
+                                              _confirmDelete(context, ref, a),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            );
+          }
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -182,8 +285,10 @@ class _AdvancesTotalsKpi extends ConsumerWidget {
     final AsyncValue<AdvancesTotals> totals =
         ref.watch(advancesTotalsProvider);
     return totals.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
+      // ارتفاع محدود: AppLoader جواه ListView، والقايمة جوه Column مش
+      // هتلاقي ارتفاع محدود فبتقع وقت التحميل.
+      loading: () => const SizedBox(
+        height: 110,
         child: AppLoader(),
       ),
       error: (Object _, StackTrace __) => _TotalsUnavailable(

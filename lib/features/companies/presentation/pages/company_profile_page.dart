@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -297,10 +299,15 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
   Widget build(BuildContext context) {
     final CompanyContextState contextState = ref.watch(companyContextProvider);
     final Company? company = contextState.currentCompany;
+    final bool desk = isDeskLayout(context);
 
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       // «حفظ التعديلات» إجراء الصفحة الأساسي زي شاشة الصلاحيات والملف
-      // الشخصي: زرار ظاهر في الهيدر، وبيتعطّل لما مفيش تغييرات.
+      // الشخصي: زرار ظاهر في الهيدر، وبيتعطّل لما مفيش تغييرات. على
+      // الويندوز الشريط مخفي فبنحط نفس الزرار في سطر العنوان.
       pageActions: <PageAction>[
         PageAction(
           icon: Icons.save_outlined,
@@ -345,165 +352,285 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
   }
 
   Widget _buildForm() {
+    final bool desk = isDeskLayout(context);
     return Form(
       key: _formKey,
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      child: ListView(
-        padding: const EdgeInsets.only(top: 12, bottom: 24),
-        children: <Widget>[
-          const _SubscriptionContextCard(),
+      child: desk ? _buildDeskForm(context) : _buildPhoneForm(),
+    );
+  }
 
-          const _SectionHeader(
-            title: 'البيانات الأساسية',
-            icon: Icons.badge_outlined,
-          ),
-          const SizedBox(height: 10),
-          _Card(
-            children: <Widget>[
-              AppTextField(
-                controller: _nameController,
-                label: 'اسم الشركة *',
-                hint: 'مثال: مؤسسة النور',
-                enabled: !_isSaving,
-                validator: _validateName,
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: _legalNameController,
-                label: 'الاسم القانوني',
-                hint: 'الاسم كما يظهر في الأوراق الرسمية',
-                enabled: !_isSaving,
-                validator: (String? v) =>
-                    _validateOptional(v, 300, 'الاسم القانوني'),
-              ),
-            ],
-          ),
+  // ---------------------------------------------------------------------------
+  // Phone layout (unchanged)
+  // ---------------------------------------------------------------------------
 
-          const SizedBox(height: 16),
+  Widget _buildPhoneForm() {
+    return ListView(
+      padding: const EdgeInsets.only(top: 12, bottom: 24),
+      children: <Widget>[
+        ..._subscriptionAndBasic(),
+        ..._taxSection(),
+        ..._contactSection(),
+        ..._regionalSection(),
+        ..._failureBanner(),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
 
-          const _SectionHeader(
-            title: 'البيانات الضريبية',
-            icon: Icons.receipt_outlined,
-          ),
-          const SizedBox(height: 10),
-          _Card(
-            children: <Widget>[
-              AppTextField(
-                controller: _taxNumberController,
-                label: 'الرقم الضريبي',
-                hint: 'مثال: 123-456-789',
-                enabled: !_isSaving,
-                validator: _validateTaxNumber,
-              ),
-              const SizedBox(height: 6),
-              const _HelperText(
-                'يُطبع على الفواتير عند تفعيله من إعدادات الشركة.',
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: _commercialRegisterController,
-                label: 'السجل التجاري',
-                hint: 'مثال: 12345',
-                enabled: !_isSaving,
-                validator: _validateCommercialRegister,
-              ),
-              const SizedBox(height: 6),
-              const _HelperText(
-                'يُطبع على الفواتير عند تفعيله من إعدادات الشركة.',
-              ),
-            ],
-          ),
+  // ---------------------------------------------------------------------------
+  // Desktop layout
+  // ---------------------------------------------------------------------------
 
-          const SizedBox(height: 16),
-
-          const _SectionHeader(
-            title: 'معلومات الاتصال',
-            icon: Icons.contact_phone_outlined,
-          ),
-          const SizedBox(height: 10),
-          _Card(
-            children: <Widget>[
-              AppTextField(
-                controller: _phoneController,
-                label: 'رقم الهاتف',
-                hint: 'مثال: 0223456789',
-                enabled: !_isSaving,
-                keyboardType: TextInputType.phone,
-                validator: (String? v) =>
-                    _validateOptional(v, 30, 'رقم الهاتف'),
+  /// الويندوز: العنوان و«حفظ التعديلات» في سطر واحد فوق، والبيانات في
+  /// عمودين (الأساسية والضريبية يمين، الاتصال والإقليمية شمال) بدل قايمة
+  /// طويلة في نص شاشة عريضة.
+  Widget _buildDeskForm(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            IconButton(
+              onPressed: _isSaving
+                  ? null
+                  : () {
+                      if (context.mounted) {
+                        Navigator.of(context).maybePop();
+                      }
+                    },
+              icon: const Icon(Icons.arrow_forward),
+              tooltip: 'رجوع',
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'بيانات الشركة',
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'البيانات اللي بتظهر على الفواتير والتقارير.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: _emailController,
-                label: 'البريد الإلكتروني',
-                hint: 'example@company.com',
-                enabled: !_isSaving,
-                keyboardType: TextInputType.emailAddress,
-                validator: _validateEmail,
+            ),
+            SizedBox(
+              width: 190,
+              child: AppButton(
+                label: _isSaving ? 'جارٍ الحفظ' : 'حفظ التعديلات',
+                icon: Icons.save_outlined,
+                isLoading: _isSaving,
+                onPressed: _hasChanges && !_isSaving ? _save : null,
               ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: _addressController,
-                label: 'العنوان',
-                hint: 'العنوان الكامل',
-                enabled: !_isSaving,
-                maxLines: 3,
-                validator: (String? v) =>
-                    _validateOptional(v, 500, 'العنوان'),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-
-          const _SectionHeader(
-            title: 'الإعدادات الإقليمية',
-            icon: Icons.public_outlined,
-          ),
-          const SizedBox(height: 10),
-          _Card(
-            children: <Widget>[
-              _DropdownField<String>(
-                label: 'العملة',
-                value: _currency,
-                items: _currencies,
-                enabled: !_isSaving,
-                labelBuilder: (String value) => value,
-                onChanged: (String? value) {
-                  if (value != null) {
-                    setState(() => _currency = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 14),
-              _DropdownField<String>(
-                label: 'المنطقة الزمنية',
-                value: _timezone,
-                items: _timezones,
-                enabled: !_isSaving,
-                labelBuilder: (String value) => value,
-                onChanged: (String? value) {
-                  if (value != null) {
-                    setState(() => _timezone = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 8),
-              const _HelperText(
-                'تُستخدم العملة في الفواتير والتقارير، والمنطقة الزمنية في تواريخ الفواتير.',
-              ),
-            ],
-          ),
-
-          if (_saveFailure != null) ...<Widget>[
-            const SizedBox(height: 16),
-            _ErrorBanner(message: _failureMessage(_saveFailure!)),
+            ),
           ],
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints c) {
+            final int columns = c.maxWidth >= 900 ? 2 : 1;
+            const double gap = 12;
+            final double width = (c.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: <Widget>[
+                SizedBox(
+                  width: width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ..._subscriptionAndBasic(),
+                      ..._taxSection(),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ..._contactSection(),
+                      ..._regionalSection(),
+                      ..._failureBanner(),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
 
-          const SizedBox(height: 24),
+  List<Widget> _failureBanner() {
+    if (_saveFailure == null) return const <Widget>[];
+    return <Widget>[
+      const SizedBox(height: 16),
+      _ErrorBanner(message: _failureMessage(_saveFailure!)),
+    ];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sections (shared by the phone and the desktop layout)
+  // ---------------------------------------------------------------------------
+
+  List<Widget> _subscriptionAndBasic() {
+    return <Widget>[
+      const _SubscriptionContextCard(),
+      const _SectionHeader(
+        title: 'البيانات الأساسية',
+        icon: Icons.badge_outlined,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        children: <Widget>[
+          AppTextField(
+            controller: _nameController,
+            label: 'اسم الشركة *',
+            hint: 'مثال: مؤسسة النور',
+            enabled: !_isSaving,
+            validator: _validateName,
+          ),
+          const SizedBox(height: 14),
+          AppTextField(
+            controller: _legalNameController,
+            label: 'الاسم القانوني',
+            hint: 'الاسم كما يظهر في الأوراق الرسمية',
+            enabled: !_isSaving,
+            validator: (String? v) => _validateOptional(v, 300, 'الاسم القانوني'),
+          ),
         ],
       ),
-    );
+      const SizedBox(height: 16),
+    ];
+  }
+
+  List<Widget> _taxSection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'البيانات الضريبية',
+        icon: Icons.receipt_outlined,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        children: <Widget>[
+          AppTextField(
+            controller: _taxNumberController,
+            label: 'الرقم الضريبي',
+            hint: 'مثال: 123-456-789',
+            enabled: !_isSaving,
+            validator: _validateTaxNumber,
+          ),
+          const SizedBox(height: 6),
+          const _HelperText(
+            'يُطبع على الفواتير عند تفعيله من إعدادات الشركة.',
+          ),
+          const SizedBox(height: 14),
+          AppTextField(
+            controller: _commercialRegisterController,
+            label: 'السجل التجاري',
+            hint: 'مثال: 12345',
+            enabled: !_isSaving,
+            validator: _validateCommercialRegister,
+          ),
+          const SizedBox(height: 6),
+          const _HelperText(
+            'يُطبع على الفواتير عند تفعيله من إعدادات الشركة.',
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _contactSection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'معلومات الاتصال',
+        icon: Icons.contact_phone_outlined,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        children: <Widget>[
+          AppTextField(
+            controller: _phoneController,
+            label: 'رقم الهاتف',
+            hint: 'مثال: 0223456789',
+            enabled: !_isSaving,
+            keyboardType: TextInputType.phone,
+            validator: (String? v) => _validateOptional(v, 30, 'رقم الهاتف'),
+          ),
+          const SizedBox(height: 14),
+          AppTextField(
+            controller: _emailController,
+            label: 'البريد الإلكتروني',
+            hint: 'example@company.com',
+            enabled: !_isSaving,
+            keyboardType: TextInputType.emailAddress,
+            validator: _validateEmail,
+          ),
+          const SizedBox(height: 14),
+          AppTextField(
+            controller: _addressController,
+            label: 'العنوان',
+            hint: 'العنوان الكامل',
+            enabled: !_isSaving,
+            maxLines: 3,
+            validator: (String? v) => _validateOptional(v, 500, 'العنوان'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  List<Widget> _regionalSection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'الإعدادات الإقليمية',
+        icon: Icons.public_outlined,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        children: <Widget>[
+          _DropdownField<String>(
+            label: 'العملة',
+            value: _currency,
+            items: _currencies,
+            enabled: !_isSaving,
+            labelBuilder: (String value) => value,
+            onChanged: (String? value) {
+              if (value != null) {
+                setState(() => _currency = value);
+              }
+            },
+          ),
+          const SizedBox(height: 14),
+          _DropdownField<String>(
+            label: 'المنطقة الزمنية',
+            value: _timezone,
+            items: _timezones,
+            enabled: !_isSaving,
+            labelBuilder: (String value) => value,
+            onChanged: (String? value) {
+              if (value != null) {
+                setState(() => _timezone = value);
+              }
+            },
+          ),
+          const SizedBox(height: 8),
+          const _HelperText(
+            'تُستخدم العملة في الفواتير والتقارير، والمنطقة الزمنية في تواريخ الفواتير.',
+          ),
+        ],
+      ),
+    ];
   }
 
   // ---------------------------------------------------------------------------

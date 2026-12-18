@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -25,9 +26,14 @@ class MyCustodyPage extends ConsumerWidget {
         ref.watch(ownCustodyDashboardProvider);
 
     return AppShell(
-      appBar: AppBar(
-        title: const Text('عهدتي'),
-      ),
+      appBar: isDeskLayout(context)
+          ? null
+          : AppBar(
+              title: const Text('عهدتي'),
+            ),
+      hideAppBar: isDeskLayout(context),
+      constrainContentWidth: !isDeskLayout(context),
+      applyHorizontalPadding: !isDeskLayout(context),
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(ownCustodyDashboardProvider);
@@ -80,12 +86,34 @@ class _MyCustodyView extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         children: <Widget>[
-          _CashBalanceCard(balance: dashboard.cashBalance),
-          const SizedBox(height: 12),
-          _StockSummaryCard(
-            distinctProducts: dashboard.distinctProducts,
-            totalQty: dashboard.totalStockQty,
-          ),
+          if (isDeskLayout(context))
+            // IntrinsicHeight + stretch: الكارتين بنفس الارتفاع، وإلا كارت
+            // الرصيد بيطول لوحده واللي جنبه بيبان ناقص.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(
+                    child: _CashBalanceCard(balance: dashboard.cashBalance),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _StockSummaryCard(
+                      distinctProducts: dashboard.distinctProducts,
+                      totalQty: dashboard.totalStockQty,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...<Widget>[
+            _CashBalanceCard(balance: dashboard.cashBalance),
+            const SizedBox(height: 12),
+            _StockSummaryCard(
+              distinctProducts: dashboard.distinctProducts,
+              totalQty: dashboard.totalStockQty,
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: <Widget>[

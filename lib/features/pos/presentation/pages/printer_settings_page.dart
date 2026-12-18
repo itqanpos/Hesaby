@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -234,7 +235,11 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     final AsyncValue<SavedPrinter?> savedAsync =
         ref.watch(savedPrinterProvider);
 
+    final bool desk = isDeskLayout(context);
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('إعدادات الطابعة'),
       ),
@@ -250,6 +255,9 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
   }
 
   Widget _buildBody(SavedPrinter? saved) {
+    if (isDeskLayout(context)) {
+      return _buildDeskBody(saved);
+    }
     return ListView(
       padding: const EdgeInsets.only(top: 12, bottom: 24),
       children: <Widget>[
@@ -314,6 +322,122 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 4),
           child: PrintFontSettingsSection(),
+        ),
+      ],
+    );
+  }
+
+  /// الويندوز: الطابعة المحفوظة ومفتاح الطباعة المباشرة في عمود، والورق
+  /// وخيارات الطباعة والخط في عمود جنبه.
+  Widget _buildDeskBody(SavedPrinter? saved) {
+    final ThemeData theme = Theme.of(context);
+    final Widget printerBlock = saved == null
+        ? _NoPrinterBody(onPick: _pickPrinter, isDesktop: _isDesktop)
+        : _SavedPrinterBody(
+            saved: saved,
+            isConnecting: _isConnecting,
+            isConnected: _isConnected,
+            isTesting: _isTesting,
+            isDesktop: _isDesktop,
+            onConnect: () => _connect(saved),
+            onTest: _testPrint,
+            onPick: _pickPrinter,
+            onForget: _forgetPrinter,
+          );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            IconButton(
+              onPressed: () {
+                if (context.mounted) {
+                  Navigator.of(context).maybePop();
+                }
+              },
+              icon: const Icon(Icons.arrow_forward),
+              tooltip: 'رجوع',
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'إعدادات الطابعة',
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'الطابعة المتصلة، مقاس الورق، وخيارات الطباعة والخط.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints c) {
+            final int columns = c.maxWidth >= 900 ? 2 : 1;
+            const double gap = 14;
+            final double width = (c.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: <Widget>[
+                SizedBox(
+                  width: width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      printerBlock,
+                      const SizedBox(height: 24),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: _DirectPrintToggle(
+                          isSaving: _isSavingToggle,
+                          isDesktop: _isDesktop,
+                          onChanged: _toggleDirectPrint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: _PaperSizeSection(),
+                      ),
+                      const SizedBox(height: 24),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: _PrintOptionsSection(
+                          isSaving: _isSavingPrintOption,
+                          onChanged: _savePrintOption,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: _ReceiptFooterSection(),
+                      ),
+                      const SizedBox(height: 24),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: PrintFontSettingsSection(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -421,7 +545,7 @@ class _PrintOptionsSection extends ConsumerWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      child: Column(
+      child: Material(type: MaterialType.transparency, child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
@@ -502,7 +626,7 @@ class _PrintOptionsSection extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -859,7 +983,7 @@ class _DirectPrintToggle extends ConsumerWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      child: SwitchListTile(
+      child: Material(type: MaterialType.transparency, child: SwitchListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14),
         title: const Text('الطباعة المباشرة'),
         subtitle: Text(
@@ -874,7 +998,7 @@ class _DirectPrintToggle extends ConsumerWidget {
           color: enabled ? scheme.primary : scheme.onSurfaceVariant,
         ),
       ),
-    );
+    ));
   }
 }
 

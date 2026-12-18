@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -190,17 +191,25 @@ class SalariesPage extends ConsumerWidget {
         salariesAsync.isLoading || employeesAsync.isLoading;
     final Object? firstError = salariesAsync.error ?? employeesAsync.error;
 
+    final bool desk = isDeskLayout(context);
     return AppShell(
-      appBar: AppBar(
-        title: const Text('الرواتب'),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: anyLoading
-            ? null
-            : () => _generateDrafts(context, ref),
-        icon: const Icon(Icons.auto_awesome),
-        label: const Text('توليد المسودات'),
-      ),
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      applyHorizontalPadding: !desk,
+      appBar: desk
+          ? null
+          : AppBar(
+              title: const Text('الرواتب'),
+            ),
+      floatingActionButton: desk
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: anyLoading
+                  ? null
+                  : () => _generateDrafts(context, ref),
+              icon: const Icon(Icons.auto_awesome),
+              label: const Text('توليد المسودات'),
+            ),
       body: PullToRefresh(
         onRefresh: () async {
           await ref.read(salariesProvider.notifier).refresh();
@@ -234,6 +243,111 @@ class SalariesPage extends ConsumerWidget {
           final Map<String, Employee> byId = <String, Employee>{
             for (final Employee e in employees) e.id: e,
           };
+
+          // الويندوز: شريط واحد فيه الشهر وزرار توليد المسودات (الـFAB
+          // بيتخفي مع الـAppBar)، وكروت الموظفين في شبكة عمودين.
+          if (desk) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        'الرواتب',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 16),
+                      // عرض ثابت: _MonthSelector جواها Spacer، فمحتاجة
+                      // عرض محدود وإلا الـRow يقع.
+                      SizedBox(
+                        width: 240,
+                        child: _MonthSelector(
+                          month: month,
+                          onPrevious: () =>
+                              ref.read(salaryMonthProvider.notifier).previous(),
+                          onNext: () =>
+                              ref.read(salaryMonthProvider.notifier).next(),
+                          label: _monthLabel(month),
+                        ),
+                      ),
+                      const Spacer(),
+                      FilledButton.icon(
+                        onPressed: anyLoading
+                            ? null
+                            : () => _generateDrafts(context, ref),
+                        icon: const Icon(Icons.auto_awesome, size: 18),
+                        label: const Text('توليد المسودات'),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                  child: _PayrollTotalsKpi(
+                    onRetry: () => ref.invalidate(payrollTotalsProvider),
+                  ),
+                ),
+                Expanded(
+                  child: salaries.isEmpty
+                      ? AppEmptyView(
+                          icon: Icons.payments_outlined,
+                          title: 'لا توجد رواتب لهذا الشهر',
+                          message: 'اضغط «توليد المسودات» لإنشاء سجلات '
+                              'لكل الموظفين النشطين.',
+                          action: AppButton(
+                            label: 'توليد المسودات',
+                            icon: Icons.auto_awesome,
+                            onPressed: () => _generateDrafts(context, ref),
+                          ),
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+                          children: <Widget>[
+                            LayoutBuilder(
+                              builder:
+                                  (BuildContext context, BoxConstraints c) {
+                                final int columns = c.maxWidth >= 900 ? 2 : 1;
+                                const double gap = 10;
+                                final double width =
+                                    (c.maxWidth - gap * (columns - 1)) /
+                                        columns;
+                                return Wrap(
+                                  spacing: gap,
+                                  runSpacing: gap,
+                                  children: <Widget>[
+                                    for (final EmployeeSalary s in salaries)
+                                      SizedBox(
+                                        width: width,
+                                        child: _SalaryCard(
+                                          salary: s,
+                                          employeeName: s.employeeName ??
+                                              byId[s.employeeId]?.fullName ??
+                                              'موظف',
+                                          onOpen: byId[s.employeeId] == null
+                                              ? null
+                                              : () => _openForm(
+                                                    context,
+                                                    ref,
+                                                    byId[s.employeeId]!,
+                                                    s,
+                                                  ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            );
+          }
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -381,8 +495,10 @@ class _PayrollTotalsKpi extends ConsumerWidget {
     final AsyncValue<PayrollTotals> totals =
         ref.watch(payrollTotalsProvider);
     return totals.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
+      // ارتفاع محدود: AppLoader جواه ListView، والقايمة جوه Column مش
+      // هتلاقي ارتفاع محدود فبتقع وقت التحميل.
+      loading: () => const SizedBox(
+        height: 110,
         child: AppLoader(),
       ),
       error: (Object _, StackTrace __) => _TotalsUnavailable(

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
@@ -132,10 +134,15 @@ class _MemberPermissionsPageState
       orElse: () => null,
     );
     final bool canSave = headerMember != null && !headerMember.isOwner;
+    final bool desk = isDeskLayout(context);
 
     return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       // «حفظ» إجراء الصفحة الأساسي — بيتحوّل لنفس زرار الهيدر الموحّد على
-      // كل المقاسات بدل TextButton مكتوب جوه الشاشة.
+      // كل المقاسات بدل TextButton مكتوب جوه الشاشة. على الويندوز الشريط
+      // مخفي فبنحط نفس الزرار في سطر العنوان جوه الصفحة.
       pageActions: <PageAction>[
         if (canSave)
           PageAction(
@@ -175,6 +182,93 @@ class _MemberPermissionsPageState
           // Owners are protected by a DB trigger — no permission edits.
           if (member.isOwner) {
             return _OwnerInfoBody(member: member);
+          }
+
+          if (desk) {
+            // الويندوز: عنوان الصفحة و«حفظ» في سطر واحد فوق، ومجموعات
+            // الصلاحيات في عمودين بدل قايمة طويلة.
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    IconButton(
+                      onPressed: () {
+                        if (context.mounted) {
+                          context.pop();
+                        }
+                      },
+                      icon: const Icon(Icons.arrow_forward),
+                      tooltip: 'رجوع',
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'الصلاحيات',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'اختَر ما يُسمح لهذا العضو بعمله داخل الشركة.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (canSave)
+                      SizedBox(
+                        width: 150,
+                        child: AppButton(
+                          label: _isSaving ? 'جارٍ الحفظ' : 'حفظ',
+                          icon: Icons.save_outlined,
+                          isLoading: _isSaving,
+                          onPressed: _hasChanges && !_isSaving
+                              ? () => _save(headerMember)
+                              : null,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _MemberHeaderCard(member: member),
+                const SizedBox(height: 12),
+                _NoticeCard(),
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints c) {
+                    final int columns = c.maxWidth >= 900 ? 2 : 1;
+                    const double gap = 12;
+                    final double width =
+                        (c.maxWidth - gap * (columns - 1)) / columns;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: <Widget>[
+                        for (final PermissionGroup group in kPermissionGroups)
+                          SizedBox(
+                            width: width,
+                            child: PermissionGroupCard(
+                              group: group,
+                              denied: _denied,
+                              enabled: !_isSaving,
+                              onToggle: _onToggle,
+                              onToggleAll: (bool grantAll) =>
+                                  _onToggleAll(group, grantAll),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            );
           }
 
           return ListView(
