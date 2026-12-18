@@ -3,21 +3,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
-import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../providers/custody_providers.dart';
-import '../widgets/custody_ledger_list.dart';
-import '../widgets/custody_transfer_dialog.dart';
-import 'custody_delivery_page.dart';
-import 'admin_rep_reports_page.dart'; // ⬅️ جديد
 import 'custody_requests_page.dart';    // ⬅️ موجود
+import 'rep_custody_detail_page.dart';
 
 class CustodyPage extends ConsumerWidget {
   const CustodyPage({super.key});
@@ -34,85 +30,400 @@ class CustodyPage extends ConsumerWidget {
         onRetry: () => ref.read(custodyRepsProvider.notifier).refresh(),
       ),
       data: (List<CustodyRepSummary> all) {
-        final reps = all
-            .where((CustodyRepSummary r) => r.repType == 'custody')
-            .toList(growable: false);
-        if (reps.isEmpty) {
+        if (all.isEmpty) {
           return const AppEmptyView(
             icon: Icons.inventory_2_outlined,
-            title: 'لا يوجد مندوبو عهدة',
-            message:
-                'حدّد نوع أحد المندوبين كـ"عهدة" من تبويب المندوبين.',
+            title: 'لا يوجد مندوبين',
+            message: 'ضيف مندوبين من صفحة الفريق الأول.',
           );
         }
-        final double totalCash = Money.sum(
-          reps.map((CustodyRepSummary r) => r.cashBalance),
-        ).toDouble();
+
+        // الأعلى عهدة الأول — زي ما الموك أب المعتمد بيقول.
+        final List<CustodyRepSummary> sorted = <CustodyRepSummary>[...all]
+          ..sort((CustodyRepSummary a, CustodyRepSummary b) =>
+              b.cashBalance.compareTo(a.cashBalance));
+
+        final double totalCash =
+            Money.sum(sorted.map((CustodyRepSummary r) => r.cashBalance))
+                .toDouble();
         final int withCash =
-            reps.where((CustodyRepSummary r) => r.hasCash).length;
+            sorted.where((CustodyRepSummary r) => r.hasCash).length;
+        final int notClosed = sorted
+            .where((CustodyRepSummary r) => !r.isProvisioned || !r.isCustody)
+            .length;
+
+        DateTime? lastUpdate;
+        for (final CustodyRepSummary r in sorted) {
+          final DateTime? at = r.cashLastMovement;
+          if (at != null && (lastUpdate == null || at.isAfter(lastUpdate))) {
+            lastUpdate = at;
+          }
+        }
 
         return RefreshIndicator(
           onRefresh: () => ref.read(custodyRepsProvider.notifier).refresh(),
-          child: isDeskLayout(context)
-              ? ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-                  children: <Widget>[
-                    const _MainTreasuryCard(),
-                    const SizedBox(height: 10),
-                    const _PendingRequestsBanner(),
-                    const SizedBox(height: 10),
-                    _KpiRow(
-                      total: reps.length,
-                      withCash: withCash,
-                      totalCash: totalCash,
-                    ),
-                    const SizedBox(height: 10),
-                    LayoutBuilder(
-                      builder: (BuildContext context, BoxConstraints c) {
-                        // 900 مش 1080: على 1366 الشاشة بتفقد عرض السايد
-                        // بار والحواف، فالشبكة كانت بتقع لعمود واحد.
-                        final int columns = c.maxWidth >= 900 ? 2 : 1;
-                        const double gap = 10;
-                        final double width =
-                            (c.maxWidth - gap * (columns - 1)) / columns;
-                        return Wrap(
-                          spacing: gap,
-                          runSpacing: gap,
-                          children: <Widget>[
-                            for (final CustodyRepSummary r in reps)
-                              SizedBox(width: width, child: _RepCard(rep: r)),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
-                )
-              : ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-                  children: <Widget>[
-                    const _MainTreasuryCard(),
-                    const SizedBox(height: 12),
-                    const _PendingRequestsBanner(),
-                    const SizedBox(height: 12),
-                    _KpiRow(
-                      total: reps.length,
-                      withCash: withCash,
-                      totalCash: totalCash,
-                    ),
-                    const SizedBox(height: 12),
-                    for (final CustodyRepSummary r in reps) ...<Widget>[
-                      _RepCard(rep: r),
-                      const SizedBox(height: 8),
-                    ],
-                  ],
-                ),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            children: <Widget>[
+              _TotalCustodyCard(total: totalCash, lastUpdate: lastUpdate),
+              const SizedBox(height: 10),
+              _SummaryChips(withCash: withCash, notClosed: notClosed),
+              const SizedBox(height: 14),
+              const _ListHeader(title: 'المندوبين', trailing: 'الأعلى عهدة الأول'),
+              const SizedBox(height: 8),
+              for (final CustodyRepSummary r in sorted) ...<Widget>[
+                _RepRow(rep: r),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 8),
+              // أدوات موجودة قبل التصميم ده: الخزنة الرئيسية وطلبات البضاعة.
+              // الموك أب مافيهاش، فمكانها تحت القائمة لحد ما محمد يقرر.
+              const _MainTreasuryCard(),
+              const SizedBox(height: 10),
+              const _PendingRequestsBanner(),
+            ],
+          ),
         );
       },
     );
   }
 }
+
+// ═══════════════════════════ القائمة ═══════════════════════════
+
+class _TotalCustodyCard extends StatelessWidget {
+  const _TotalCustodyCard({required this.total, this.lastUpdate});
+
+  final double total;
+  final DateTime? lastUpdate;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    lastUpdate == null
+                        ? 'مفيش تحديث'
+                        : 'آخر تحديث ${AppFormatters.time(lastUpdate!)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
+                    ),
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.storage_outlined,
+                          size: 18,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'إجمالي العهود',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(
+                AppFormatters.balanceWithCurrency(total),
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryChips extends StatelessWidget {
+  const _SummaryChips({required this.withCash, required this.notClosed});
+
+  final int withCash;
+  final int notClosed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    Widget chip(IconData icon, String label, Color fg, Color bg) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: 15, color: fg),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: <Widget>[
+        chip(
+          Icons.groups_outlined,
+          '$withCash مندوبين عليهم عهدة',
+          scheme.onSurfaceVariant,
+          scheme.surfaceContainerHighest,
+        ),
+        if (notClosed > 0)
+          chip(
+            Icons.warning_amber_rounded,
+            '$notClosed لسه ماتقفّلش',
+            AppColors.warning,
+            scheme.surfaceContainerHighest,
+          ),
+      ],
+    );
+  }
+}
+
+class _ListHeader extends StatelessWidget {
+  const _ListHeader({required this.title, required this.trailing});
+
+  final String title;
+  final String trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      children: <Widget>[
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const Spacer(),
+        Text(
+          trailing,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RepRow extends StatelessWidget {
+  const _RepRow({required this.rep});
+
+  final CustodyRepSummary rep;
+
+  bool get _active => rep.isProvisioned && rep.isCustody;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final DateTime? last = rep.cashLastMovement;
+
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => RepCustodyDetailPage(rep: rep),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
+          child: Row(
+            children: <Widget>[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _active
+                      ? scheme.primaryContainer
+                      : AppColors.warning.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Icon(
+                    _active
+                        ? Icons.groups_outlined
+                        : Icons.warning_amber_rounded,
+                    size: 20,
+                    color: _active ? scheme.onPrimaryContainer : AppColors.warning,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            rep.fullName,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: (_active ? AppColors.success : AppColors.warning)
+                                .withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              _active ? 'نشط' : 'لسه ماتقفّلش',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: _active
+                                    ? AppColors.success
+                                    : AppColors.warning,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      last == null
+                          ? 'مفيش حركات'
+                          : 'آخر حركة ${AppFormatters.time(last)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: <Widget>[
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            rep.distinctProducts == 0
+                                ? 'مفيش بضاعة مسجّلة'
+                                : '${_qty(rep.totalStockQty)} قطعة · '
+                                    '${rep.distinctProducts} منتجات',
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(
+                    _active
+                        ? AppFormatters.money(rep.cashBalance)
+                        : '—',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: _active ? scheme.onSurface : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _active
+                        ? AppFormatters.currencySymbol
+                        : 'مفيش خزنة',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              Icon(
+                Icons.chevron_left,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _qty(double value) => value == value.roundToDouble()
+    ? value.toStringAsFixed(0)
+    : value.toStringAsFixed(1);
 
 // ═══════════════════════ Pending Requests Banner ═══════════════════════
 
@@ -298,478 +609,6 @@ class _MainTreasuryCard extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-// ═══════════════════════ KPI Row ═══════════════════════
-
-class _KpiRow extends StatelessWidget {
-  const _KpiRow({
-    required this.total,
-    required this.withCash,
-    required this.totalCash,
-  });
-
-  final int total;
-  final int withCash;
-  final double totalCash;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: _KpiCard(
-            icon: Icons.people_outline,
-            label: 'المندوبون',
-            value: '$total',
-            color: const Color(0xFF0288D1),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _KpiCard(
-            icon: Icons.wallet_outlined,
-            label: 'لديهم رصيد',
-            value: '$withCash',
-            color: const Color(0xFF6A1B9A),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _KpiCard(
-            icon: Icons.payments_outlined,
-            label: 'إجمالي النقد',
-            value: AppFormatters.money(totalCash),
-            color: const Color(0xFF0F7B6C),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, size: 16, color: color),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    label,
-                    style: const TextStyle(fontSize: 10, color: Colors.grey),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    value,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: color,
-                      fontSize: 12,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════ Rep Card ═══════════════════════
-
-class _RepCard extends ConsumerWidget {
-  const _RepCard({required this.rep});
-
-  final CustodyRepSummary rep;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: scheme.primaryContainer,
-                  foregroundColor: scheme.onPrimaryContainer,
-                  child: Text(
-                    rep.fullName.isEmpty
-                        ? '؟'
-                        : rep.fullName.characters.first.toUpperCase(),
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        rep.fullName,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 3),
-                      _StatusBadge(rep: rep),
-                    ],
-                  ),
-                ),
-                if (!rep.isProvisioned)
-                  FilledButton.tonalIcon(
-                    onPressed: () => _provision(context, ref),
-                    icon: const Icon(Icons.add, size: 16),
-                    label: const Text('تفعيل'),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _Metric(
-                    icon: Icons.account_balance_wallet,
-                    label: 'رصيد',
-                    value: AppFormatters.money(rep.cashBalance),
-                    color: rep.cashBalance >= 0
-                        ? const Color(0xFF0F7B6C)
-                        : scheme.error,
-                  ),
-                ),
-                Expanded(
-                  child: _Metric(
-                    icon: Icons.inventory_2_outlined,
-                    label: 'بضاعة',
-                    value:
-                        '${rep.distinctProducts} منتج / ${rep.totalStockQty.toStringAsFixed(1)}',
-                    color: scheme.primary,
-                  ),
-                ),
-              ],
-            ),
-            if (rep.isProvisioned) ...<Widget>[
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openCash(context, 'assign'),
-                      icon: const Icon(Icons.send, size: 14),
-                      label: const Text('تسليم نقد'),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openCash(context, 'return'),
-                      icon: const Icon(Icons.arrow_back, size: 14),
-                      label: const Text('استرجاع نقد'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openStock(context, ref, 'assign'),
-                      icon: const Icon(Icons.inventory_2, size: 14),
-                      label: const Text('تسليم بضاعة'),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openStock(context, ref, 'return'),
-                      icon: const Icon(Icons.inventory, size: 14),
-                      label: const Text('استرجاع بضاعة'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              // ⬇️ جديد: زر تقرير أداء المندوب
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => AdminRepReportsPage(
-                        repId: rep.salesRepId,
-                        repName: rep.fullName,
-                      ),
-                    ),
-                  ),
-                  icon: const Icon(Icons.bar_chart, size: 16),
-                  label: const Text('تقرير أداء المندوب'),
-                ),
-              ),
-              const SizedBox(height: 6),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton.icon(
-                  onPressed: () => _openLedger(context),
-                  icon: const Icon(Icons.history, size: 16),
-                  label: const Text('عرض السجل'),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _provision(BuildContext context, WidgetRef ref) async {
-    try {
-      await ref
-          .read(custodyRepsProvider.notifier)
-          .grantCustody(rep.salesRepId);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تفعيل العهدة')),
-      );
-    } on Object catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(translateCustodyError(e))),
-      );
-    }
-  }
-
-  Future<void> _openCash(BuildContext context, String dir) async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => CustodyTransferDialog(
-        repId: rep.salesRepId,
-        repName: rep.fullName,
-        direction: dir,
-      ),
-    );
-    if (ok == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(dir == 'assign' ? 'تم التسليم' : 'تم الاسترجاع')),
-      );
-    }
-  }
-
-  Future<void> _openStock(
-    BuildContext context,
-    WidgetRef ref,
-    String dir,
-  ) async {
-    String? src;
-    String srcName = 'مخزن المندوب';
-    final String? companyId =
-        ref.read(companyContextProvider).currentCompany?.id;
-    if (companyId == null) return;
-
-    if (dir == 'assign') {
-      final List<Map<String, dynamic>> whs =
-          await ref.read(custodyRepositoryProvider).listWarehouses(companyId);
-      for (final Map<String, dynamic> w in whs) {
-        if (w['kind'] == 'main') {
-          src = w['id'] as String;
-          srcName = (w['name'] as String?) ?? srcName;
-          break;
-        }
-      }
-    } else {
-      src = rep.warehouseId;
-    }
-    if (src == null || !context.mounted) return;
-
-    // صفحة كاملة بدل الديالوج: المدير بيختار أصناف وكميات وبيشوف المتاح
-    // جنب كل صنف، والديالوج كان بيحشر ده في 450 بكسل.
-    final bool? ok = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => CustodyDeliveryPage(
-          repId: rep.salesRepId,
-          repName: rep.fullName,
-          direction: dir,
-          sourceWarehouseId: src!,
-          sourceWarehouseName: srcName,
-        ),
-      ),
-    );
-    if (ok == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            dir == 'assign' ? 'تم تسليم البضاعة' : 'تم استرجاع البضاعة',
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<void> _openLedger(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => DraggableScrollableSheet(
-        initialChildSize: 0.85,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        expand: false,
-        builder: (BuildContext ctx, ScrollController _) => Column(
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-              child: Row(
-                children: <Widget>[
-                  const Icon(Icons.history),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'سجل: ${rep.fullName}',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(child: CustodyLedgerList(repId: rep.salesRepId)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.rep});
-
-  final CustodyRepSummary rep;
-
-  @override
-  Widget build(BuildContext context) {
-    final (String label, Color bg, Color fg) = rep.isProvisioned
-        ? (
-            'عهدة مفعّلة',
-            const Color(0xFF0F7B6C).withValues(alpha: 0.12),
-            const Color(0xFF0F7B6C),
-          )
-        : (
-            'غير مهيّأة',
-            const Color(0xFFEF6C00).withValues(alpha: 0.12),
-            const Color(0xFFEF6C00),
-          );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: fg,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Icon(icon, size: 16, color: color),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                label,
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
-              ),
-              Text(
-                value,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
