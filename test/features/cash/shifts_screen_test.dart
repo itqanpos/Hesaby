@@ -58,8 +58,10 @@ Future<void> _loadFonts() async {
 // بيانات مصنوعة
 // ---------------------------------------------------------------------------
 
-final DateTime _today = DateTime(2026, 12, 17, 11, 0);
-final DateTime _yesterday = DateTime(2026, 12, 16, 22, 15);
+// التواريخ كلها نسبية لليوم الحقيقي: اختبار بيعتمد على تاريخ ثابت بيكسر بكرة.
+final DateTime _now = DateTime.now();
+final DateTime _today = DateTime(_now.year, _now.month, _now.day, 11, 0);
+final DateTime _yesterday = _prev(22, 15);
 
 final Company _company = Company(
   id: 'company-1',
@@ -147,7 +149,7 @@ final Shift _shiftMona = _shift(
   id: 'sh-b',
   userId: 'user-2',
   cashierId: 'm2',
-  openedAt: DateTime(2026, 12, 17, 9, 5),
+  openedAt: _at(9, 5),
   opening: 500,
 );
 
@@ -155,7 +157,7 @@ final Shift _shiftKhaled = _shift(
   id: 'sh-c',
   userId: 'user-3',
   cashierId: 'm3',
-  openedAt: DateTime(2026, 12, 17, 8, 40),
+  openedAt: _at(8, 40),
   opening: 300,
 );
 
@@ -163,8 +165,8 @@ final Shift _shiftSara = _shift(
   id: 'sh-d',
   userId: 'user-4',
   cashierId: 'm4',
-  openedAt: DateTime(2026, 12, 17, 7, 30),
-  closedAt: DateTime(2026, 12, 17, 8, 52),
+  openedAt: _at(7, 30),
+  closedAt: _at(8, 52),
   opening: 1000,
   expected: 1240,
   counted: 1240,
@@ -175,8 +177,8 @@ final Shift _shiftMahmoud = _shift(
   id: 'sh-e',
   userId: 'user-5',
   cashierId: 'm5',
-  openedAt: DateTime(2026, 12, 17, 7, 45),
-  closedAt: DateTime(2026, 12, 17, 9, 10),
+  openedAt: _at(7, 45),
+  closedAt: _at(9, 10),
   opening: 1600,
   expected: 1860,
   counted: 1845,
@@ -205,15 +207,18 @@ CashTransaction _tx(
       shiftId: shiftId,
     );
 
-DateTime _at(int hour, int minute) => DateTime(2026, 12, 17, hour, minute);
+DateTime _at(int hour, int minute) =>
+    DateTime(_today.year, _today.month, _today.day, hour, minute);
+DateTime _prev(int hour, int minute) =>
+    _at(hour, minute).subtract(const Duration(days: 1));
 
 final Map<String, List<CashTransaction>> _txsByShift =
     <String, List<CashTransaction>>{
   // وردية أمس: 3,980 بيع نقدي − 120 مرتجع − 42 دفعة مورد = 3,818 صافي.
   'sh-a': <CashTransaction>[
-    _tx('a1', 'sh-a', 3980, direction: CashDirection.inFlow, sourceType: 'sale', at: DateTime(2026, 12, 16, 23, 40)),
-    _tx('a2', 'sh-a', 120, direction: CashDirection.outFlow, sourceType: 'sale_return', at: DateTime(2026, 12, 17, 0, 25)),
-    _tx('a3', 'sh-a', 42, direction: CashDirection.outFlow, sourceType: 'supplier_payment', at: DateTime(2026, 12, 17, 1, 5)),
+    _tx('a1', 'sh-a', 3980, direction: CashDirection.inFlow, sourceType: 'sale', at: _prev(23, 40)),
+    _tx('a2', 'sh-a', 120, direction: CashDirection.outFlow, sourceType: 'sale_return', at: _at(0, 25)),
+    _tx('a3', 'sh-a', 42, direction: CashDirection.outFlow, sourceType: 'supplier_payment', at: _at(1, 5)),
   ],
   // منى: 2,000 بيع − 57.50 مصروف = 1,942.50 صافي.
   'sh-b': <CashTransaction>[
