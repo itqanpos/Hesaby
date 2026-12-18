@@ -1,5 +1,7 @@
 // lib/features/reports/presentation/pages/profit_loss_page.dart
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +13,7 @@ import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
+import '../../../../shared/theme/report_palette.dart';
 
 class ProfitLossPage extends ConsumerStatefulWidget {
   const ProfitLossPage({super.key});
@@ -212,16 +215,16 @@ class _Body extends StatelessWidget {
           rows: <_RowData>[
             _RowData(
               'إجمالي المبيعات',
-              AppFormatters.money(report.grossRevenue),
+              AppFormatters.moneyPlain(report.grossRevenue),
             ),
             if (report.returnTotal > 0)
               _RowData(
                 'المرتجعات (بتاريخ المرتجع)',
-                '−${AppFormatters.money(report.returnTotal)}',
+                '−${AppFormatters.moneyPlain(report.returnTotal)}',
               ),
             _RowData(
               'صافي الإيرادات',
-              AppFormatters.money(report.netRevenue),
+              AppFormatters.moneyPlain(report.netRevenue),
               emphasized: true,
             ),
           ],
@@ -233,19 +236,19 @@ class _Body extends StatelessWidget {
           rows: <_RowData>[
             _RowData(
               'تكلفة المبيعات (COGS)',
-              AppFormatters.money(report.costOfGoodsSold),
+              AppFormatters.moneyPlain(report.costOfGoodsSold),
             ),
             _RowData(
               'المصروفات التشغيلية',
-              AppFormatters.money(report.operatingExpenses),
+              AppFormatters.moneyPlain(report.operatingExpenses),
             ),
             _RowData(
               'الرواتب (استحقاق)',
-              AppFormatters.money(report.salariesExpense),
+              AppFormatters.moneyPlain(report.salariesExpense),
             ),
             _RowData(
               'إجمالي التكاليف',
-              AppFormatters.money(
+              AppFormatters.moneyPlain(
                 report.costOfGoodsSold + report.totalExpenses,
               ),
               emphasized: true,
@@ -261,11 +264,11 @@ class _Body extends StatelessWidget {
           rows: <_RowData>[
             _RowData(
               'الربح الإجمالي',
-              AppFormatters.money(report.grossProfit),
+              AppFormatters.moneyPlain(report.grossProfit),
             ),
             _RowData(
               'صافي الربح',
-              AppFormatters.money(report.netProfit),
+              AppFormatters.moneyPlain(report.netProfit),
               emphasized: true,
             ),
             _RowData(
@@ -289,78 +292,101 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
     final bool positive = report.isProfitable;
+    final Color tone = positive ? ReportPalette.green : ReportPalette.red;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: positive
-              ? <Color>[
-                  const Color(0xFF2E7D32),
-                  const Color(0xFF66BB6A),
-                ]
-              : <Color>[scheme.error, scheme.errorContainer],
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: (positive ? const Color(0xFF2E7D32) : scheme.error)
-                .withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+    return _Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(
-                  positive ? Icons.trending_up : Icons.trending_down,
-                  color: scheme.onPrimary,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  positive ? 'صافي الربح' : 'صافي الخسارة',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: scheme.onPrimary.withValues(alpha: 0.9),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
             Text(
-              AppFormatters.money(report.netProfit.abs()),
-              style: theme.textTheme.displaySmall?.copyWith(
-                color: scheme.onPrimary,
-                fontWeight: FontWeight.w900,
-                height: 1.1,
+              positive ? 'صافي الربح' : 'صافي الخسارة',
+              style: const TextStyle(
+                fontSize: ReportPalette.labelSize,
+                color: ReportPalette.gray,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              AppFormatters.moneyPlain(report.netProfit.abs()),
+              textDirection: ui.TextDirection.ltr,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: tone,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 4),
-            Text(
-              report.netRevenue > 0
-                  ? 'هامش: ${AppFormatters.percent(report.netMargin * 100)} · '
-                      'إيرادات: ${AppFormatters.money(report.netRevenue)}'
-                  : 'لا توجد إيرادات في هذه الفترة',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onPrimary.withValues(alpha: 0.9),
-              ),
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: _MiniStat(
+                    label: 'صافي الإيرادات',
+                    value: AppFormatters.moneyPlain(report.netRevenue),
+                  ),
+                ),
+                Container(width: 0.5, height: 30, color: ReportPalette.divider),
+                Expanded(
+                  child: _MiniStat(
+                    label: 'تكلفة المبيعات',
+                    value: AppFormatters.moneyPlain(report.costOfGoodsSold),
+                  ),
+                ),
+                Container(width: 0.5, height: 30, color: ReportPalette.divider),
+                Expanded(
+                  child: _MiniStat(
+                    label: 'هامش الربح',
+                    value: report.netRevenue > 0
+                        ? AppFormatters.percent(report.netMargin * 100)
+                        : '—',
+                  ),
+                ),
+              ],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: ReportPalette.labelSize,
+            color: ReportPalette.gray,
+          ),
+        ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            textDirection: ui.TextDirection.ltr,
+            style: const TextStyle(
+              fontSize: ReportPalette.valueSize,
+              fontWeight: FontWeight.w800,
+              color: ReportPalette.ink,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -378,25 +404,17 @@ class _BreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: Row(
               children: <Widget>[
                 Container(
-                  width: 3,
-                  height: 16,
+                  width: 9,
+                  height: 9,
                   decoration: BoxDecoration(
                     color: tone,
                     borderRadius: BorderRadius.circular(2),
@@ -405,49 +423,97 @@ class _BreakdownCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                  style: const TextStyle(
+                    fontSize: ReportPalette.headerSize,
+                    fontWeight: FontWeight.w800,
+                    color: ReportPalette.ink,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            for (int i = 0; i < rows.length; i++) ...<Widget>[
-              _row(theme, scheme, rows[i]),
-              if (i < rows.length - 1) const SizedBox(height: 6),
-            ],
-          ],
-        ),
+          ),
+          for (int i = 0; i < rows.length; i++)
+            _Row(
+              data: rows[i],
+              showDivider: i != rows.length - 1,
+            ),
+        ],
       ),
     );
   }
+}
 
-  Widget _row(ThemeData theme, ColorScheme scheme, _RowData data) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Text(
-            data.label,
-            style: (data.emphasized
-                    ? theme.textTheme.titleSmall
-                    : theme.textTheme.bodyMedium)
-                ?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight:
-                  data.emphasized ? FontWeight.w700 : FontWeight.normal,
+class _Row extends StatelessWidget {
+  const _Row({required this.data, required this.showDivider});
+
+  final _RowData data;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool negative = data.value.startsWith('−') || data.value.startsWith('-');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      child: Column(
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(
+                data.value,
+                textDirection: ui.TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: ReportPalette.valueSize,
+                  fontWeight:
+                      data.emphasized ? FontWeight.w800 : FontWeight.w600,
+                  color: negative ? ReportPalette.red : ReportPalette.ink,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  data.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: ReportPalette.valueSize,
+                    fontWeight:
+                        data.emphasized ? FontWeight.w800 : FontWeight.w400,
+                    color: ReportPalette.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (showDivider)
+            const Padding(
+              padding: EdgeInsets.only(top: 7),
+              child: Divider(
+                height: 0.5,
+                thickness: 0.5,
+                color: ReportPalette.divider,
+              ),
             ),
-          ),
-        ),
-        Text(
-          data.value,
-          style: (data.emphasized
-                  ? theme.textTheme.titleSmall
-                  : theme.textTheme.bodyLarge)
-              ?.copyWith(
-            fontWeight: data.emphasized ? FontWeight.w800 : FontWeight.w600,
-          ),
-        ),
-      ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(ReportPalette.radius),
+        border: Border.all(color: ReportPalette.divider, width: 0.5),
+      ),
+      child: child,
     );
   }
 }
