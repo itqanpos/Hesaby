@@ -1,8 +1,7 @@
-// الضغط على القسم اللي إنت جوّاه في القايمة لازم يرجّعك لجذر القسم.
+// الضغط على القسم اللي إنت جوّاه لازم يرجّعك لجذر القسم.
 //
-// الشاشة الفرعية بقت راوت حقيقي (goNamed) فبقى ليها مسار، والقايمة متاحة
-// جوّاها. قبل التحويل (pushNamed) الصفحة كانت متدفّعة: القايمة كانت بتختفي
-// منها خالص، والضغط على القسم كان بيعتمد على مكدس مش على شجرة.
+// الشكل الحقيقي: AppShell كامل، صفحة فرعية راوت حقيقي، والقايمة بتتفتح من
+// جوّه الصفحة الفرعية نفسها — نفس اللي بيحصل في التطبيق.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,26 +9,22 @@ import 'package:go_router/go_router.dart';
 
 import 'package:hesabi/app/router.dart';
 import 'package:hesabi/features/accounting/presentation/pages/accounting_hub_page.dart';
-import 'package:hesabi/shared/layouts/app_navigation.dart';
+import 'package:hesabi/shared/layouts/app_shell.dart';
 
 import 'nav_test_harness.dart';
 
-/// ميزان المراجعة كصفحة فرعية: قايمة حقيقية ([AppDrawer]) وزرار رجوع بيروح
-/// لجذر القسم. القايمة على Scaffold عريان مش AppShell: تفكيك صفحة AppShell
-/// والقايمة مفتوحة بيرمي تأكيد من الفريمورك وقت الاختبار
-/// («FocusScopeNode used after dispose») وهو مش موضوع الاختبار هنا.
+/// ميزان المراجعة كصفحة فرعية حقيقية: AppShell كامل بقايمة وزرار رجوع.
 class _TrialBalanceStub extends StatelessWidget {
   const _TrialBalanceStub();
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppShell(
       appBar: AppBar(
         title: const Text('ميزان المراجعة'),
         leading: BackButton(onPressed: () => context.go('/accounting')),
       ),
-      drawer: const AppDrawer(),
-      body: const Center(child: Text('ميزان المراجعة')),
+      body: const Center(child: Text('محتوى الميزان')),
     );
   }
 }
@@ -69,16 +64,11 @@ void main() {
       AppRouter.accountingTrialBalancePath,
     );
 
-    // جوّه الصفحة الفرعية: القايمة لازم تكون متاحة.
-    final List<ScaffoldState> scaffolds =
-        tester.stateList<ScaffoldState>(find.byType(Scaffold)).toList();
-    final Iterable<ScaffoldState> withDrawer =
-        scaffolds.where((ScaffoldState s) => s.widget.drawer != null);
-    expect(
-      withDrawer,
-      isNotEmpty,
-      reason: 'الصفحة الفرعية لازم يكون فيها قايمة — مش متدفّعة فوق مكدس',
-    );
+    // القايمة بتتفتح من جوّه الصفحة الفرعية نفسها.
+    final Iterable<ScaffoldState> withDrawer = tester
+        .stateList<ScaffoldState>(find.byType(Scaffold))
+        .where((ScaffoldState s) => s.widget.drawer != null);
+    expect(withDrawer, isNotEmpty, reason: 'الصفحة الفرعية لازم يكون فيها قايمة');
     withDrawer.last.openDrawer();
     await tester.pumpAndSettle();
 
@@ -90,7 +80,7 @@ void main() {
     await tester.ensureVisible(drawerItem.first);
     await tester.pump();
     await tester.tap(drawerItem.first);
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     expect(
       router.routerDelegate.currentConfiguration.uri.path,
@@ -103,11 +93,5 @@ void main() {
       findsNothing,
       reason: 'القسم لازم يرجّع لجذره — التقرير الفرعي يتشال من الشجرة',
     );
-
-    // تفريغ الشجرة قبل نهاية الاختبار — تركيز القايمة بيتطبّق بعد فريم،
-    // ولو الشجرة اتهدّت قبل كده بيطلع «FocusScopeNode used after dispose».
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
   });
 }

@@ -599,16 +599,13 @@ class _MobileNavTile extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(11),
           onTap: () {
-            // الترتيب مهم: بنمسك الراوتر والـScaffold قبل أي حاجة، وبننقّل
-            // الأول وبعدين نقفل القايمة. العكس (قفل ثم go على نفس الـcontext)
-            // بيستخدم context بيتفكّك مع أنيميشن القفل، والتنقّل بيضيع أو
-            // بيرمي — وده اللي بيخلي الضغط على العنصر مايدخّلش أي صفحة.
+            // الترتيب مهم: بنمسك الراوتر والـScaffold قبل أي حاجة، وبنقفل
+            // القايمة وبعدين ننقل. go بتفكّ الصفحة اللي فيها القايمة، فلو
+            // نقلنا الأول والقايمة لسه مفتوحة بنبقى بنقفل قايمة صفحة
+            // اتهدّت. الراوتر متخزّن في متغيّر قبل القفل، فمش محتاجين
+            // الـcontext بعد كده.
             final GoRouter router = GoRouter.of(context);
             final ScaffoldState? scaffold = Scaffold.maybeOf(context);
-            // نقفل القايمة الأول وبعدين ننقل: go بتفكّ الصفحة اللي فيها
-            // القايمة، فلو قفلناها بعدها بنبقى بنقفل قايمة صفحة اتهدّت
-            // (FocusScopeNode used after dispose). الراوتر متخزّن في متغيّر
-            // قبل القفل، فمش محتاجين الـcontext بعد كده.
             scaffold?.closeDrawer();
             // بنروح لجذر القسم **دايمًا** — حتى لو إحنا جوّاه. الضغط على
             // «المحاسبة» وإنت في «ميزان المراجعة» لازم يرجّعك لجذر المحاسبة،
@@ -970,7 +967,10 @@ class _NavigationTile extends StatelessWidget {
   final int badgeCount;
 
   void _handleTap(BuildContext context) {
-    if (isActive) return;
+    // بنروح لجذر القسم **دايمًا** — حتى لو إحنا جوّاه. الضغط على «المحاسبة»
+    // وإنت في «ميزان المراجعة» لازم يرجّعك لجذر المحاسبة. الحاجز القديم
+    // (if (isActive) return) كان بيمنع الضغطة دي، لأن _isActive بتعتبر
+    // أي مسار تحت القسم «مفعّل».
     context.go(destination.path);
   }
 

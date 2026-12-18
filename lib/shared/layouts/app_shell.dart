@@ -104,7 +104,13 @@ class AppShell extends ConsumerWidget {
     // that has a drawer, so on phones every pushed page lost its back
     // affordance. When the current route can pop we rebuild the bar with an
     // explicit back button instead.
-    final bool routeCanPop = ModalRoute.of(context)?.canPop ?? false;
+    // مش بنستخدم canPop: القايمة نفسها بتضيف LocalHistoryEntry على الراوت،
+    // فبمجرد ما تتفتح canPop بيبقى true والصفحة تتعامل كإنها متدفّعة —
+    // الـdrawer بيتشال من الشجرة وهو مفتوح (والفريمورك بيرمي
+    // FocusScopeNode used after dispose). «فوقها صفحة تانية» =
+    // الراوت مش أول راوت في الستاك.
+    final ModalRoute<Object?>? currentRoute = ModalRoute.of(context);
+    final bool routeCanPop = currentRoute != null && !currentRoute.isFirst;
     // قاعدة محمد: الصفحة اللي ليها زرار رجوع مالهاش زرار قايمة. وبنشيل
     // `Scaffold.drawer` نفسه، فالسحب من الجنب بيتقفل كمان مش بس الأيقونة.
     final bool allowDrawer = showDrawer && !routeCanPop;
