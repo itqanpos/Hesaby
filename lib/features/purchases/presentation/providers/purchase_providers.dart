@@ -68,6 +68,11 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
               notes: notes,
             );
 
+    // الفاتورة بتتحفظ "مؤكدة" من الدالة نفسها في معظم الحالات، وساعتها
+    // الشاشة مش بتنادي confirmPurchase — فالحركات المخزنية والدرج
+    // وراتب المورد كلهم بيتكتبوا من غير ما أي شاشة تتحدّث. الشاشات كانت
+    // تفضل بأرقام قبل الشراء لحد ما التطبيق يتقفل ويتفتح.
+    DataInvalidation.afterPurchaseFromNotifier(ref);
     await _reload();
     return created;
   }
