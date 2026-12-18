@@ -11,7 +11,14 @@ import '../../domain/repositories/auth_repository.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// صفحة إنشاء حساب جديد.
+/// صفحة إنشاء حساب جديد — بمسارين.
+///
+/// **شركة جديدة** (الافتراضي): بحساب جوجل بس. قرار محمد 18 ديسمبر: تسجيل
+/// شركة جديدة بحساب جوجل، والموظفين والكاشير والمناديب يدخلوا بطريقتهم زي
+/// ما هي. الطبقة التانية للحماية في الداتابيز (`create_my_company` بترفض
+/// أي مزوّد مش جوجل) — إخفاء الزرار مش حماية.
+///
+/// **انضمام لشركة**: نفس الفورم القديم (إيميل + باسورد) بدون أي تغيير.
 ///
 /// تستخدم [AuthRepository] — نفس المسار اللي بيستخدمه تسجيل الدخول،
 /// فالأخطاء بتيجي مصنّفة ومسجّلة بدل ما الصفحة تكلّم Supabase بنفسها.
@@ -39,6 +46,31 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   bool _obscure = true;
   bool _loading = false;
   String? _error;
+
+  /// `true` = تسجيل شركة جديدة (جوجل بس)، `false` = انضمام لشركة (زي ما هو).
+  bool _newCompany = true;
+
+  Future<void> _continueWithGoogle() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final AuthFailureType? failure =
+        await ref.read(authProvider.notifier).signInWithGoogle();
+    if (!mounted) return;
+    if (failure == null) {
+      // على الموبايل المتصفح بيتفتح برة التطبيق والجلسة بترجع من الـdeep
+      // link، فالراوتر هو اللي هيكمّل. على الويب الصفحة بتتحوّل.
+      setState(() => _loading = false);
+      return;
+    }
+    setState(() {
+      _loading = false;
+      _error = failure == AuthFailureType.network
+          ? 'تعذّر الاتصال. تحقّق من الإنترنت وحاول مرة أخرى.'
+          : 'تعذّر بدء تسجيل الدخول بجوجل. حاول مرة أخرى.';
+    });
+  }
 
   @override
   void dispose() {
@@ -145,8 +177,62 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               title: 'إنشاء حساب جديد',
               subtitle: 'ابدأ بإدارة أعمالك من مكان واحد',
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
 
+            // ── المسار: شركة جديدة (جوجل) أو انضمام لشركة (إيميل) ──
+            SegmentedButton<bool>(
+              segments: const <ButtonSegment<bool>>[
+                ButtonSegment<bool>(
+                  value: true,
+                  label: Text('شركة جديدة'),
+                  icon: Icon(Icons.storefront_outlined),
+                ),
+                ButtonSegment<bool>(
+                  value: false,
+                  label: Text('انضمام لشركة'),
+                  icon: Icon(Icons.group_add_outlined),
+                ),
+              ],
+              selected: <bool>{_newCompany},
+              onSelectionChanged: _loading
+                  ? null
+                  : (Set<bool> selection) {
+                      setState(() {
+                        _newCompany = selection.first;
+                        _error = null;
+                      });
+                    },
+            ),
+            const SizedBox(height: 20),
+
+            if (_newCompany) ...<Widget>[
+              Text(
+                'تسجيل شركة جديدة بيتم بحساب جوجل. الحساب ده بيبقى صاحب '
+                'الشركة، وبعد الدخول بتكتب اسم الشركة وتكمّل.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 18),
+              AppButton(
+                label: 'كمّل بحساب جوجل',
+                icon: Icons.login,
+                expanded: true,
+                size: AppButtonSize.large,
+                isLoading: _loading,
+                onPressed: _loading ? null : _continueWithGoogle,
+              ),
+              if (_error != null) ...<Widget>[
+                const SizedBox(height: 16),
+                AuthErrorBanner(message: _error!),
+              ],
+              const SizedBox(height: 22),
+              AuthFooterLink(
+                question: 'لديك حساب بالفعل؟',
+                actionLabel: 'تسجيل الدخول',
+                onPressed: _loading
+                    ? null
+                    : () => context.goNamed(AppRouter.loginName),
+              ),
+            ] else ...<Widget>[
             // ── الاسم ──
             AppTextField(
               controller: _nameCtrl,
@@ -253,6 +339,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               onPressed:
                   _loading ? null : () => context.goNamed(AppRouter.loginName),
             ),
+            ],
           ],
         ),
       ),
