@@ -844,7 +844,14 @@ final saleReturnsProvider =
 /// أي كارت بيتعرض جنب كارتَي الشهر لازم يبقى بنفس النافذة دي.
 ({DateTime from, DateTime to}) salesMonthWindow() {
   final DateTime now = DateTime.now();
-  return (from: DateTime(now.year, now.month, 1), to: now);
+  // `to` لازم يكون **ثابت خلال اليوم**: `now` بالثانية والميلي ثانية بيتغيّر
+  // مع كل build، والـprovider مفتاحه `SalesUncollectedArgs` — فكل build كان
+  // بيعمل مفتاح جديد وطلب جديد، والكارت يفضل «جارٍ التحميل…» للأبد
+  // (نفس سبب لوب دفتر الأستاذ). نهاية اليوم قيمة ثابتة طول اليوم.
+  return (
+    from: DateTime(now.year, now.month, 1),
+    to: DateTime(now.year, now.month, now.day, 23, 59, 59, 999),
+  );
 }
 
 /// Parameters that scope the server-side «غير محصل» aggregate.
