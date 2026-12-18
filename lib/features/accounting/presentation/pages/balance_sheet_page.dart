@@ -1,5 +1,7 @@
 // lib/features/accounting/presentation/pages/balance_sheet_page.dart
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +14,6 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../providers/accounting_providers.dart';
 import 'balance_sheet_desktop_layout.dart';
-import '../../../../shared/widgets/report_table_view.dart';
 
 /// الميزانية في تاريخ: الأصول في مواجهة الخصوم وحقوق الملكية.
 class BalanceSheetPage extends ConsumerStatefulWidget {
@@ -113,125 +114,354 @@ class _SheetView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 16),
       children: <Widget>[
+        // تحذير بس لما الدفاتر نفسها مش متوازنة — مش شرح، رقم وخلاص.
         if (!sheet.isBalanced)
           Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
-              color: theme.colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(8),
+              color: const Color(0xFFFBEAEA),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Text(
-              'الأصول لا تساوي الخصوم وحقوق الملكية بفرق '
-              '${AppFormatters.money(sheet.imbalance.toDouble())}',
-              style: TextStyle(color: theme.colorScheme.onErrorContainer),
+            child: Row(
+              children: <Widget>[
+                const Icon(Icons.error_outline, size: 18, color: _bsRed),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    AppFormatters.moneyPlain(sheet.imbalance.toDouble()),
+                    style: const TextStyle(
+                      fontSize: _bsValueSize,
+                      fontWeight: FontWeight.w800,
+                      color: _bsRed,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        _Section(
+        // كارت الملخص: المعادلة في سطر واحد قبل أي جدول.
+        _EquationCard(sheet: sheet),
+        const SizedBox(height: 8),
+        _SectionCard(
           title: balanceSectionLabel(BalanceSection.asset),
+          color: _bsTeal,
           rows: sheet.of(BalanceSection.asset),
           total: sheet.totalAssets,
         ),
-        _Section(
+        const SizedBox(height: 8),
+        _SectionCard(
           title: balanceSectionLabel(BalanceSection.liability),
+          color: _bsOrange,
           rows: sheet.of(BalanceSection.liability),
           total: sheet.totalLiabilities,
         ),
-        _Section(
+        const SizedBox(height: 8),
+        _SectionCard(
           title: balanceSectionLabel(BalanceSection.equity),
+          color: _bsGreen,
           rows: sheet.of(BalanceSection.equity),
           total: sheet.totalEquity,
-        ),
-        _TotalRow(
-          label: 'الخصوم + حقوق الملكية',
-          amount: sheet.totalLiabilities + sheet.totalEquity,
         ),
       ],
     );
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({
+/// كارت الملخص: الأصول = الخصوم + حقوق الملكية.
+class _EquationCard extends StatelessWidget {
+  const _EquationCard({required this.sheet});
+
+  final BalanceSheet sheet;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: _EquationPart(
+                label: balanceSectionLabel(BalanceSection.asset),
+                amount: sheet.totalAssets.toDouble(),
+                color: _bsTeal,
+              ),
+            ),
+            const _EquationSign('='),
+            Expanded(
+              child: _EquationPart(
+                label: balanceSectionLabel(BalanceSection.liability),
+                amount: sheet.totalLiabilities.toDouble(),
+                color: _bsOrange,
+              ),
+            ),
+            const _EquationSign('+'),
+            Expanded(
+              child: _EquationPart(
+                label: 'حقوق الملكية',
+                amount: sheet.totalEquity.toDouble(),
+                color: _bsGreen,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EquationPart extends StatelessWidget {
+  const _EquationPart({
+    required this.label,
+    required this.amount,
+    required this.color,
+  });
+
+  final String label;
+  final double amount;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool negative = amount < -0.005;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: _bsLabelSize, color: _bsGray),
+        ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            AppFormatters.moneyPlain(amount),
+            textDirection: ui.TextDirection.ltr,
+            style: TextStyle(
+              fontSize: _bsValueSize,
+              fontWeight: FontWeight.w800,
+              color: negative ? _bsRed : color,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EquationSign extends StatelessWidget {
+  const _EquationSign(this.sign);
+
+  final String sign;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Text(
+        sign,
+        style: const TextStyle(
+          fontSize: _bsValueSize,
+          fontWeight: FontWeight.w700,
+          color: _bsGray,
+        ),
+      ),
+    );
+  }
+}
+
+/// قسم واحد: العنوان وإجماليه في سطر واحد، وبعده الصفوف بخط فاصل رفيع.
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
     required this.title,
+    required this.color,
     required this.rows,
     required this.total,
   });
 
   final String title;
+  final Color color;
   final List<BalanceSheetRow> rows;
   final Money total;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(
-            title,
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: rows.isEmpty
-              ? const Text('—')
-              : ReportTableView(
-                  headers: const <String>['كود', 'الحساب', 'المبلغ'],
-                  flex: const <double>[0.8, 3.2, 1.6],
-                  priorities: const <int>[1, 3, 9],
-                  rows: <List<String>>[
-                    for (final BalanceSheetRow row in rows)
-                      <String>[
-                        row.code,
-                        row.name,
-                        AppFormatters.money(row.amount.toDouble()),
-                      ],
-                    <String>[
-                      '',
-                      'إجمالي $title',
-                      AppFormatters.money(total.toDouble()),
-                    ],
-                  ],
-                ),
-        ),
-        const SizedBox(height: 8),
-      ],
-    );
-  }
-}
-
-class _TotalRow extends StatelessWidget {
-  const _TotalRow({required this.label, required this.amount});
-
-  final String label;
-  final Money amount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Row(
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Expanded(
-            child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: _bsInk,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  AppFormatters.moneyPlain(total.toDouble()),
+                  textDirection: ui.TextDirection.ltr,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: total.toDouble() < -0.005 ? _bsRed : _bsInk,
+                  ),
+                ),
+              ],
+            ),
           ),
-          Text(
-            AppFormatters.money(amount.toDouble()),
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
+          if (rows.isEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Text('—', style: TextStyle(color: _bsGray)),
+            )
+          else
+            for (int i = 0; i < rows.length; i++)
+              _AccountRow(
+                row: rows[i],
+                showDivider: i != rows.length - 1,
+              ),
         ],
       ),
     );
   }
 }
+
+class _AccountRow extends StatelessWidget {
+  const _AccountRow({required this.row, required this.showDivider});
+
+  final BalanceSheetRow row;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final double amount = row.amount.toDouble();
+    final bool negative = amount < -0.005;
+    // الصف اللي بيفسّر رقم غريب (زي حركات خزنة غير مصنفة) بيتظلل برتقالي
+    // فاتح عشان العين تلاقيه، مش عشان يبقى رقم مهم.
+    final bool explains = _explainerCodes.contains(row.code);
+
+    return Container(
+      color: explains ? _bsHighlight : null,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Column(
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Text(
+                AppFormatters.moneyPlain(amount),
+                textDirection: ui.TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: _bsValueSize,
+                  fontWeight: FontWeight.w800,
+                  color: negative ? _bsRed : _bsInk,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        row.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          fontSize: _bsValueSize,
+                          color: _bsInk,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      row.code,
+                      style: const TextStyle(
+                        fontSize: _bsCodeSize,
+                        color: _bsGray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (showDivider)
+            const Padding(
+              padding: EdgeInsets.only(top: 7),
+              child: Divider(height: 0.5, thickness: 0.5, color: _bsDivider),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// نفس شكل الكروت في كل الأقسام: سطح أبيض، حد hairline، زوايا 14.
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _bsDivider, width: 0.5),
+      ),
+      child: child,
+    );
+  }
+}
+
+// هوية حسابي — من الموك المعتمد للميزانية. الأرقام من المصمم، مش من عندي.
+const Color _bsTeal = Color(0xFF0F7B6C);
+const Color _bsOrange = Color(0xFF9A560A);
+const Color _bsGreen = Color(0xFF0E7440);
+const Color _bsRed = Color(0xFFC0392B);
+const Color _bsGray = Color(0xFF5F716E);
+const Color _bsInk = Color(0xFF14201D);
+const Color _bsDivider = Color(0xFFE3E8E6);
+const Color _bsHighlight = Color(0xFFFDF5EA);
+const double _bsValueSize = 13.5;
+const double _bsLabelSize = 12;
+const double _bsCodeSize = 11.5;
+
+/// الحسابات اللي بتفسّر رقم غريب في الميزانية (حركات خزنة غير مصنفة).
+const Set<String> _explainerCodes = <String>{'1299'};
