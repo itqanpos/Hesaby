@@ -33,8 +33,10 @@ class _RecordingRepository implements SalesRepository {
     String? search,
     DateTime? fromDate,
     DateTime? toDate,
+    bool excludeDrafts = false,
   }) async {
     calls.add(<String, Object?>{
+      'excludeDrafts': excludeDrafts,
       'offset': offset,
       'pageSize': pageSize,
       'status': status,
@@ -169,5 +171,33 @@ void main() {
     expect(cleared.fromDate, isNull);
     expect(cleared.toDate, isNull);
     expect(cleared.search, 'x');
+  });
+
+  test('إخفاء المسودات بيتبعت للسيرفر والقايمة ما بتتقصّش محليًا', () async {
+    // الصفحة الأولى كلها مسودات على السيرفر. لو الإخفاء كان محلي، القايمة
+    // كانت هتطلع فاضية؛ مع الإخفاء في الاستعلام السيرفر بيرجّع ١٠٠ مؤكدة.
+    final List<Sale> confirmed = <Sale>[
+      for (int i = 0; i < 100; i++) _sale('c$i'),
+    ];
+    final _RecordingRepository repo = _RecordingRepository(confirmed);
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        salesRepositoryProvider.overrideWithValue(repo),
+        companyContextProvider.overrideWith(() => _FixedContext(
+              CompanyContextState(currentCompany: _company()),
+            )),
+        salesCacheServiceProvider.overrideWith((Ref ref) async => null),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(salesListQueryProvider.notifier).state =
+        const SalesListQuery(excludeDrafts: true);
+
+    final List<Sale> loaded = await container.read(salesProvider.future);
+
+    expect(repo.calls.last['excludeDrafts'], isTrue);
+    expect(repo.calls.last['status'], isNull);
+    expect(loaded.length, 100);
   });
 }

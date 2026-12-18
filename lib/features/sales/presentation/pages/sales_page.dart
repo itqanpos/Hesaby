@@ -80,6 +80,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       paymentStatus: _filter.payment,
       fromDate: _filter.fromDate,
       toDate: _filter.toDate,
+      excludeDrafts: _filter.hideDrafts,
     );
   }
 
@@ -324,9 +325,10 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           final List<Customer> customers =
               customersAsync.value ?? const <Customer>[];
 
-          final List<Sale> realSales = _filter.hideDrafts
-              ? allSales.where((Sale s) => !s.isDraft).toList(growable: false)
-              : allSales;
+          // «إخفاء المسودات» بقى في الاستعلام (SalesListQuery.excludeDrafts):
+          // الفلترة هنا بعد صفحة واحدة كانت بتخلي القايمة تبان ناقصة لأن
+          // المسودات بتاخد مكان في الصفحة اللي رجعت من السيرفر.
+          final List<Sale> realSales = allSales;
 
           final Map<String, String> customerNames = <String, String>{
             for (final Customer c in customers) c.id: c.name,
@@ -343,6 +345,11 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   DeviceType.wideDesktop) {
             final String? companyId = contextState.currentCompany?.id;
             return SalesDesktopView(
+              emptyMessage: _searchQuery.trim().isNotEmpty
+                  ? 'مفيش نتائج للبحث'
+                  : (_filter.isNotEmpty
+                      ? 'مفيش فواتير مطابقة للفلتر'
+                      : null),
               sales: filtered,
               moneyMaps: ref.watch(salesMoneyMapsProvider).value ??
                   SalesMoneyMaps.empty,
@@ -483,6 +490,31 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   onRefresh: _refresh,
                   child: Builder(
                     builder: (BuildContext _) {
+                      // القايمة فاضية *بسبب* بحث أو فلتر مش لأن مفيش فواتير:
+                      // الرسالة القديمة كانت بتقول «ابدأ بأول فاتورة» في الحالة
+                      // دي، فالمستخدم يفتكر إن الشاشة بايظة.
+                      if (realSales.isEmpty && _hasActiveFilters) {
+                        final bool searching =
+                            _searchQuery.trim().isNotEmpty;
+                        return _RefreshableMessage(
+                          child: AppEmptyView(
+                            icon: Icons.search_off_outlined,
+                            title: searching
+                                ? 'مفيش نتائج للبحث'
+                                : 'مفيش فواتير مطابقة للفلتر',
+                            message: searching
+                                ? 'مفيش فاتورة برقم «${_searchQuery.trim()}» '
+                                    'أو باسم/موبايل عميل مطابق.'
+                                : 'الفلاتر المحددة مش مطابقة لأي فاتورة.',
+                            action: AppButton(
+                              label: 'مسح البحث والفلاتر',
+                              icon: Icons.filter_alt_off_outlined,
+                              variant: AppButtonVariant.secondary,
+                              onPressed: _clearAllFilters,
+                            ),
+                          ),
+                        );
+                      }
                       if (realSales.isEmpty) {
                         return _RefreshableMessage(
                           child: AppEmptyView(

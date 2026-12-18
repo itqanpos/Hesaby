@@ -30,6 +30,7 @@ class SalesDesktopView extends StatelessWidget {
     required this.onOpenFilterSheet,
     required this.onClearAllFilters,
     required this.onRefresh,
+    this.emptyMessage,
     required this.onNewSale,
     required this.onPrint,
     required this.onShare,
@@ -51,6 +52,10 @@ class SalesDesktopView extends StatelessWidget {
   final Map<String, String> sellerNames;
   final String? currentUserId;
   final SalesFilter filter;
+
+  /// رسالة القايمة الفاضية. الصفحة بتبعت رسالة صادقة حسب السبب (بحث/فلتر/
+  /// مفيش فواتير فعلًا) بدل «لا توجد فواتير في الفترة المحددة» في كل حالة.
+  final String? emptyMessage;
   final TextEditingController searchController;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<SalesFilter> onFilterChanged;
@@ -113,6 +118,7 @@ class SalesDesktopView extends StatelessWidget {
                   title: 'فواتير البيع',
                   subtitle: '${DeskFormat.count(sales.length)} فاتورة',
                   child: _SalesTable(
+                    emptyMessage: emptyMessage,
                     sales: sales,
                     moneyMaps: moneyMaps,
                     customerNames: customerNames,
@@ -382,6 +388,7 @@ class _KpiRow extends StatelessWidget {
 
 class _SalesTable extends StatelessWidget {
   const _SalesTable({
+    this.emptyMessage,
     required this.sales,
     required this.moneyMaps,
     required this.customerNames,
@@ -397,6 +404,9 @@ class _SalesTable extends StatelessWidget {
     required this.loadingMore,
     required this.onLoadMore,
   });
+
+  /// رسالة القايمة الفاضية (بحث/فلتر/مفيش فواتير).
+  final String? emptyMessage;
 
   final List<Sale> sales;
   final SalesMoneyMaps moneyMaps;
@@ -436,7 +446,10 @@ class _SalesTable extends StatelessWidget {
         ),
         Expanded(
           child: sales.isEmpty
-              ? const DeskEmpty(icon: Icons.receipt_long_outlined, message: 'لا توجد فواتير في الفترة المحددة')
+              ? DeskEmpty(
+                  icon: Icons.receipt_long_outlined,
+                  message: emptyMessage ?? 'لا توجد فواتير في الفترة المحددة',
+                )
               : ListView.builder(
                   itemExtent: Desk.rowHeight,
                   itemCount: sales.length,

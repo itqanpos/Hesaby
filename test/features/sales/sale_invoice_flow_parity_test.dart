@@ -160,6 +160,7 @@ class _FakeSalesRepository implements SalesRepository {
     String? search,
     DateTime? fromDate,
     DateTime? toDate,
+    bool excludeDrafts = false,
   }) async =>
       offset == 0 ? <Sale>[_sale(confirmed: true)] : const <Sale>[];
 

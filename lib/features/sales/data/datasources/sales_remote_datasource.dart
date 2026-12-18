@@ -366,6 +366,7 @@ class SalesRemoteDataSource {
     String? search,
     DateTime? fromDate,
     DateTime? toDate,
+    bool excludeDrafts = false,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -379,6 +380,10 @@ class SalesRemoteDataSource {
     }
     if (status != null) {
       query = query.eq('status', status);
+    } else if (excludeDrafts) {
+      // الإخفاء على السيرفر: الفلترة المحلية بعد صفحة واحدة كانت بتخلي
+      // القايمة تبان ناقصة (٩٨ من ١٠٠) لأن المسودات بتاخد مكان في الصفحة.
+      query = query.neq('status', 'draft');
     }
 
     if (paymentStatus != null) {
@@ -401,12 +406,19 @@ class SalesRemoteDataSource {
     if (term != null && term.isNotEmpty) {
       final String safe = term.replaceAll(RegExp(r'[,()*]'), ' ').trim();
       final String pattern = '%$safe%';
+      // الاسم أو الموبايل أو الكود: الكاشير بيدوّر باللي العميل قاله في
+      // التليفون، وغالبًا رقمه مش اسمه. الحد 200 بدل 50 لأن 50 عميل مطابق
+      // كان بيخلي فواتير الباقي تختفي من غير أي رسالة.
       final dynamic customerRows = await client
           .from('customers')
           .select('id')
           .eq('company_id', companyId)
-          .ilike('name', pattern)
-          .limit(50);
+          .or(
+            'name.ilike.$pattern,'
+            'phone.ilike.$pattern,'
+            'code.ilike.$pattern',
+          )
+          .limit(200);
       final List<String> customerIds = <String>[
         for (final dynamic row in (customerRows as List<dynamic>))
           (row as Map<String, dynamic>)['id'] as String,

@@ -321,9 +321,18 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('إخفاء المسودات'),
+                subtitle: _draft.status == SaleStatus.draft
+                    ? const Text('مقفول: انت مختار «مسودة»')
+                    : null,
+                // مفلتر على «مسودة» ومعاه إخفاء المسودات = مفيش نتائج أبدًا.
                 value: _draft.hideDrafts,
-                onChanged: (bool value) =>
-                    setState(() => _draft = _draft.copyWith(hideDrafts: value)),
+                onChanged: _draft.status == SaleStatus.draft
+                    ? null
+                    : (bool value) => setState(() {
+                          _draft = value
+                              ? _draft.copyWith(hideDrafts: true)
+                              : _draft.copyWith(hideDrafts: false);
+                        }),
               ),
 
               // ---- Actions ----
@@ -395,6 +404,12 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
       selected: _draft.status == value,
       onSelected: (_) {
         setState(() {
+          // «مسودة» + «إخفاء المسودات» = قايمة فاضية دايمًا (السيرفر بيرجّع
+          // المسودات والمحلي بيشيلها). اختيار مسودة بيلغي الإخفاء.
+          if (value == SaleStatus.draft) {
+            _draft = _draft.copyWith(status: value, hideDrafts: false);
+            return;
+          }
           _draft = value == null
               ? _draft.copyWith(clearStatus: true)
               : _draft.copyWith(status: value);

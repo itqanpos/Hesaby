@@ -377,6 +377,7 @@ class SalesListQuery extends Equatable {
     this.paymentStatus,
     this.fromDate,
     this.toDate,
+    this.excludeDrafts = false,
   });
 
   final String search;
@@ -385,12 +386,16 @@ class SalesListQuery extends Equatable {
   final DateTime? fromDate;
   final DateTime? toDate;
 
+  /// «إخفاء المسودات» — بيتنفّذ في الاستعلام نفسه، مش على الصفحة المحمّلة.
+  final bool excludeDrafts;
+
   bool get isEmpty =>
       search.trim().isEmpty &&
       status == null &&
       paymentStatus == null &&
       fromDate == null &&
-      toDate == null;
+      toDate == null &&
+      !excludeDrafts;
 
   SalesListQuery copyWith({
     String? search,
@@ -398,6 +403,7 @@ class SalesListQuery extends Equatable {
     String? paymentStatus,
     DateTime? fromDate,
     DateTime? toDate,
+    bool? excludeDrafts,
     bool clearStatus = false,
     bool clearPaymentStatus = false,
     bool clearDates = false,
@@ -409,12 +415,20 @@ class SalesListQuery extends Equatable {
           clearPaymentStatus ? null : (paymentStatus ?? this.paymentStatus),
       fromDate: clearDates ? null : (fromDate ?? this.fromDate),
       toDate: clearDates ? null : (toDate ?? this.toDate),
+      excludeDrafts: excludeDrafts ?? this.excludeDrafts,
     );
   }
 
   @override
   List<Object?> get props =>
-      <Object?>[search, status, paymentStatus, fromDate, toDate];
+      <Object?>[
+        search,
+        status,
+        paymentStatus,
+        fromDate,
+        toDate,
+        excludeDrafts,
+      ];
 }
 
 /// الفلتر الحالي للقايمة. أي تغيير فيه بيعيد بناء القايمة من الصفحة الأولى.
@@ -453,6 +467,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
             search: query.search.trim().isEmpty ? null : query.search.trim(),
             fromDate: query.fromDate,
             toDate: query.toDate,
+            excludeDrafts: query.excludeDrafts,
           );
       _hasMore = sales.length >= salesListPageSize;
       // الكاش للنظرة الأولى بس (بلا فلاتر)، عشان مايتخزّنش نتيجة بحث
@@ -499,6 +514,7 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
             search: query.search.trim().isEmpty ? null : query.search.trim(),
             fromDate: query.fromDate,
             toDate: query.toDate,
+            excludeDrafts: query.excludeDrafts,
           );
       final SalesPageAppend appended = appendSalesPage(
         current: current,

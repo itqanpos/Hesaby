@@ -207,6 +207,7 @@ abstract interface class SalesRepository {
     String? search,
     DateTime? fromDate,
     DateTime? toDate,
+    bool excludeDrafts = false,
   });
 
   Future<Sale> getSale(String saleId);

@@ -62,6 +62,7 @@ class SalesRepositoryImpl implements SalesRepository {
     String? search,
     DateTime? fromDate,
     DateTime? toDate,
+    bool excludeDrafts = false,
   }) async {
     try {
       final List<SaleModel> models = await _remoteDataSource.listSalesPage(
@@ -74,6 +75,7 @@ class SalesRepositoryImpl implements SalesRepository {
         search: search,
         fromDate: fromDate,
         toDate: toDate,
+        excludeDrafts: excludeDrafts,
       );
       return models
           .map((SaleModel model) => model.toEntity())
