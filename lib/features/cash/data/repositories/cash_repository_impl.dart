@@ -329,10 +329,10 @@ class CashRepositoryImpl implements CashRepository {
   }
 
   @override
-  Future<CashTransaction> recordManualTransaction({required String companyId, required String accountId, String? branchId, String? categoryId, required CashDirection direction, required double amount, String? reference, String? notes, DateTime? transactionDate}) async {
+  Future<CashTransaction> recordManualTransaction({required String companyId, required String accountId, String? branchId, String? categoryId, required CashDirection direction, required double amount, String? reference, String? notes, DateTime? transactionDate, String? counterpartCode}) async {
     if (amount <= 0) throw const CashException(type: CashFailureType.invalidInput, cause: 'Amount must be positive.');
     try {
-      final row = await _remote.insertTransaction(companyId: companyId, accountId: accountId, branchId: branchId, categoryId: categoryId, direction: direction.value, amount: amount, sourceType: 'manual', reference: reference, notes: notes, transactionDate: transactionDate);
+      final row = await _remote.insertTransaction(companyId: companyId, accountId: accountId, branchId: branchId, categoryId: categoryId, direction: direction.value, amount: amount, sourceType: 'manual', reference: reference, notes: notes, transactionDate: transactionDate, counterpartCode: counterpartCode);
       final accounts = await listAccounts(companyId);
       final acc = accounts.cast<CashAccount?>().firstWhere((a) => a?.id == accountId, orElse: () => null);
       return _mapTransaction(row, accountName: acc?.name, accountType: acc?.type);

@@ -74,9 +74,9 @@ class CashTransactionsNotifier extends AsyncNotifier<List<CashTransaction>> {
     ref.invalidateSelf();
     await future;
   }
-  Future<void> addManual({required String accountId, String? branchId, String? categoryId, required CashDirection direction, required double amount, String? reference, String? notes, DateTime? transactionDate}) async {
+  Future<void> addManual({required String accountId, String? branchId, String? categoryId, required CashDirection direction, required double amount, String? reference, String? notes, DateTime? transactionDate, String? counterpartCode}) async {
     final companyId = _requireCompanyId();
-    await ref.read(cashRepositoryProvider).recordManualTransaction(companyId: companyId, accountId: accountId, branchId: branchId, categoryId: categoryId, direction: direction, amount: amount, reference: reference, notes: notes, transactionDate: transactionDate);
+    await ref.read(cashRepositoryProvider).recordManualTransaction(companyId: companyId, accountId: accountId, branchId: branchId, categoryId: categoryId, direction: direction, amount: amount, reference: reference, notes: notes, transactionDate: transactionDate, counterpartCode: counterpartCode);
     // الحركة بتحرّك الخزنة **وتقرير الخزنة** وحركات الوردية المفتوحة.
     DataInvalidation.afterCashMovementFromNotifier(ref);
     await refresh();

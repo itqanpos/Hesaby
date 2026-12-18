@@ -67,6 +67,7 @@ abstract interface class CashRepository {
     String? reference,
     String? notes,
     DateTime? transactionDate,
+    String? counterpartCode,
   });
   Future<CashAccount> createAccount({
     required String companyId,

@@ -133,7 +133,24 @@ String glSourceLabel(String sourceType) {
       return 'رصيد افتتاحي';
     case 'manual':
       return 'قيد يدوي';
+    case 'cash_manual':
+      return 'حركة خزنة يدوية';
+    case 'custody_transfer':
+      return 'عهدة موظف';
+    case 'shift_opening':
+      return 'رصيد افتتاحي للوردية';
+    case 'shift_close':
+      return 'إغلاق وردية';
+    case 'payment':
+      return 'دفعة';
+    case 'return':
+      return 'مرتجع';
+    case 'salary':
+      return 'راتب';
+    case 'advance':
+      return 'سلفة';
     default:
+      // أي نوع جديد مش متعرّف: بنعرضه زي ما هو بدل ما نرمي.
       return sourceType;
   }
 }

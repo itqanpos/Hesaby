@@ -141,6 +141,7 @@ class CashRemoteDataSource {
     String? reference,
     String? notes,
     DateTime? transactionDate,
+    String? counterpartCode,
   }) async {
     final client = _requireClient();
     // `recorded_by` used to be left empty, so a manual cash movement had no
@@ -154,6 +155,8 @@ class CashRemoteDataSource {
       'direction': direction,
       'amount': amount,
       'source_type': sourceType ?? 'manual',
+      // الطرف المقابل للحركة اليدوية. null = 1299 في الدالة، زي قبل كده.
+      if (counterpartCode != null) 'counterpart_code': counterpartCode,
       if (recordedBy != null) 'recorded_by': recordedBy,
       'source_id': sourceId,
       'reference': reference,

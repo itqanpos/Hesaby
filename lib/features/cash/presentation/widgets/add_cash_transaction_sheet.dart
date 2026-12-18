@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../accounting/domain/entities/gl_account.dart';
+import '../../../accounting/presentation/providers/accounting_providers.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -42,12 +44,19 @@ class _AddCashTransactionSheet extends ConsumerStatefulWidget {
       _AddCashTransactionSheetState();
 }
 
+/// كود رأس المال — أول خيار في «الطرف المقابل» وهو الافتراضي.
+const String _capitalCode = '3101';
+
 class _AddCashTransactionSheetState
     extends ConsumerState<_AddCashTransactionSheet> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _referenceController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
+
+  /// الطرف المقابل للحركة اليدوية — رأس المال (3101) هو الافتراضي، والقيمة
+  /// بتتحفظ على الحركة وبتحدد الحساب اللي بتترحّل عليه بدل «غير مصنفة» 1299.
+  String _counterpartCode = _capitalCode;
 
   late CashDirection _direction;
   String? _accountId;
@@ -132,6 +141,7 @@ class _AddCashTransactionSheetState
             reference: _emptyToNull(_referenceController.text),
             notes: _emptyToNull(_notesController.text),
             transactionDate: DateTime.now(),
+            counterpartCode: _counterpartCode,
           );
 
       if (!mounted) return;
@@ -207,6 +217,50 @@ class _AddCashTransactionSheetState
       if (b.account.id == accountId) return b.balance;
     }
     return 0;
+  }
+
+  /// قائمة «الطرف المقابل»: كل الحسابات القابلة للترحيل في شجرة الشركة،
+  /// ورأس المال أولها.
+  Widget _counterpartField() {
+    final List<GlAccount> accounts = ref
+            .watch(glAccountsProvider)
+            .valueOrNull
+            ?.where((GlAccount a) => a.isPostable)
+            .toList(growable: false) ??
+        const <GlAccount>[];
+    final List<GlAccount> sorted = <GlAccount>[
+      ...accounts.where((GlAccount a) => a.code == _capitalCode),
+      ...accounts.where((GlAccount a) => a.code != _capitalCode),
+    ];
+    final bool hasCapital =
+        sorted.any((GlAccount a) => a.code == _capitalCode);
+
+    return DropdownButtonFormField<String>(
+      key: ValueKey<String>('counterpart-$_counterpartCode'),
+      initialValue: _counterpartCode,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'الطرف المقابل',
+        border: OutlineInputBorder(),
+      ),
+      items: <DropdownMenuItem<String>>[
+        if (!hasCapital)
+          const DropdownMenuItem<String>(
+            value: _capitalCode,
+            child: Text('3101 — رأس المال'),
+          ),
+        for (final GlAccount a in sorted)
+          DropdownMenuItem<String>(
+            value: a.code,
+            child: Text('${a.code} — ${a.name}'),
+          ),
+      ],
+      onChanged: _isSubmitting
+          ? null
+          : (String? v) => setState(
+                () => _counterpartCode = v ?? _capitalCode,
+              ),
+    );
   }
 
   @override
@@ -403,6 +457,9 @@ class _AddCashTransactionSheetState
                       ? null
                       : (String? v) => setState(() => _categoryId = v),
                 ),
+                const SizedBox(height: 12),
+
+                _counterpartField(),
                 const SizedBox(height: 12),
 
                 TextFormField(

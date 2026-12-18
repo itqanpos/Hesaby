@@ -111,6 +111,14 @@ String ledgerSourceLabel(String sourceType) {
       return 'تسوية مخزون';
     case 'manual':
       return 'قيد يدوي';
+    case 'cash_manual':
+      return 'حركة خزنة يدوية';
+    case 'custody_transfer':
+      return 'عهدة موظف';
+    case 'shift_opening':
+      return 'رصيد افتتاحي للوردية';
+    case 'shift_close':
+      return 'إغلاق وردية';
     default:
       return sourceType;
   }
