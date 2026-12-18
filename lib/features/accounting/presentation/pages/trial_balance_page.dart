@@ -1,5 +1,7 @@
 // lib/features/accounting/presentation/pages/trial_balance_page.dart
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +13,7 @@ import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../providers/accounting_providers.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/theme/report_palette.dart';
 
 /// ميزان المراجعة: رصيد افتتاحي، حركة الفترة، ورصيد ختامي لكل حساب.
 class TrialBalancePage extends ConsumerStatefulWidget {
@@ -122,7 +124,6 @@ class _TrialBalanceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final List<TrialBalanceRow> rows = balance.visibleRows;
 
     if (rows.isEmpty) {
@@ -135,48 +136,217 @@ class _TrialBalanceView extends StatelessWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 16),
       children: <Widget>[
         if (!balance.isBalanced)
           Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: theme.colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(8),
+              color: const Color(0xFFFBEAEA),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Text(
-              'الميزان مش متوازن: مدين ${AppFormatters.money(balance.totalClosingDebit.toDouble())} '
-              'مقابل دائن ${AppFormatters.money(balance.totalClosingCredit.toDouble())}',
-              style: TextStyle(color: theme.colorScheme.onErrorContainer),
+            child: Row(
+              children: <Widget>[
+                const Icon(Icons.error_outline, size: 18, color: ReportPalette.red),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${AppFormatters.moneyPlain(balance.totalClosingDebit.toDouble())}'
+                    ' ≠ ${AppFormatters.moneyPlain(balance.totalClosingCredit.toDouble())}',
+                    textDirection: ui.TextDirection.ltr,
+                    style: const TextStyle(
+                      fontSize: ReportPalette.valueSize,
+                      fontWeight: FontWeight.w800,
+                      color: ReportPalette.red,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ReportTableView(
-          headers: const <String>['كود', 'الحساب', 'مدين', 'دائن'],
-          flex: const <double>[0.8, 3.0, 1.4, 1.4],
-          priorities: const <int>[1, 3, 9, 9],
-          rows: <List<String>>[
-            for (final TrialBalanceRow row in rows)
-              <String>[
-                row.code,
-                row.name,
-                row.closingDebit.isZero
-                    ? ''
-                    : AppFormatters.money(row.closingDebit.toDouble()),
-                row.closingCredit.isZero
-                    ? ''
-                    : AppFormatters.money(row.closingCredit.toDouble()),
-              ],
-            // صف الإجمالي في آخر الجدول.
-            <String>[
-              '',
-              'الإجمالي',
-              AppFormatters.money(balance.totalClosingDebit.toDouble()),
-              AppFormatters.money(balance.totalClosingCredit.toDouble()),
+        // كارت الملخص: إجمالي المدين في مواجهة إجمالي الدائن.
+        _Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            // العُرف المحاسبي: **مدين على اليمين ودائن على الشمال**.
+            // الترتيب هنا مقصود مع اتجاه LTR صريح: أول عنصر على الشمال،
+            // فبنحط دائن الأول عشان مدين يقع على اليمين مهما كان اتجاه
+            // الحاوية اللي حوالينا.
+            child: Directionality(
+              textDirection: ui.TextDirection.ltr,
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _SummaryCell(
+                      label: 'دائن',
+                      amount: balance.totalClosingCredit.toDouble(),
+                    ),
+                  ),
+                  Container(width: 0.5, height: 34, color: ReportPalette.divider),
+                  Expanded(
+                    child: _SummaryCell(
+                      label: 'مدين',
+                      amount: balance.totalClosingDebit.toDouble(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (int i = 0; i < rows.length; i++)
+                _BalanceRow(
+                  row: rows[i],
+                  showDivider: i != rows.length - 1,
+                ),
             ],
-          ],
+          ),
         ),
       ],
+    );
+  }
+}
+
+class _SummaryCell extends StatelessWidget {
+  const _SummaryCell({required this.label, required this.amount});
+
+  final String label;
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: ReportPalette.labelSize,
+            color: ReportPalette.gray,
+          ),
+        ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            AppFormatters.moneyPlain(amount),
+            textDirection: ui.TextDirection.ltr,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: ReportPalette.ink,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BalanceRow extends StatelessWidget {
+  const _BalanceRow({required this.row, required this.showDivider});
+
+  final TrialBalanceRow row;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool debit = !row.closingDebit.isZero;
+    final double amount =
+        (debit ? row.closingDebit : row.closingCredit).toDouble();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      child: Column(
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    debit ? 'مدين' : 'دائن',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: ReportPalette.gray,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    AppFormatters.moneyPlain(amount),
+                    textDirection: ui.TextDirection.ltr,
+                    style: const TextStyle(
+                      fontSize: ReportPalette.valueSize,
+                      fontWeight: FontWeight.w800,
+                      color: ReportPalette.ink,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        row.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          fontSize: ReportPalette.valueSize,
+                          color: ReportPalette.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      row.code,
+                      style: const TextStyle(
+                        fontSize: ReportPalette.codeSize,
+                        color: ReportPalette.gray,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (showDivider)
+            const Padding(
+              padding: EdgeInsets.only(top: 7),
+              child: Divider(
+                height: 0.5,
+                thickness: 0.5,
+                color: ReportPalette.divider,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(ReportPalette.radius),
+        border: Border.all(color: ReportPalette.divider, width: 0.5),
+      ),
+      child: child,
     );
   }
 }
