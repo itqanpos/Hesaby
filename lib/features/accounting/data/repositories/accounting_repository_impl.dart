@@ -5,6 +5,7 @@ import '../../../../core/utils/logger.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
+import '../../domain/entities/ledger.dart';
 import '../../domain/entities/posting_error.dart';
 import '../../domain/entities/opening_balances.dart';
 import '../../domain/repositories/accounting_repository.dart';
@@ -72,6 +73,22 @@ class AccountingRepositoryImpl implements AccountingRepository {
       grouped.putIfAbsent(line.entryId, () => <JournalEntryLine>[]).add(line);
     }
     return grouped;
+  }
+
+  @override
+  Future<Ledger> getLedger({
+    required String companyId,
+    required String accountCode,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final List<Map<String, dynamic>> rows = await _remote.accountLedger(
+      companyId: companyId,
+      accountCode: accountCode,
+      from: from,
+      to: to,
+    );
+    return ledgerFromRows(rows);
   }
 
   @override

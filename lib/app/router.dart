@@ -22,6 +22,7 @@ import '../features/accounting/presentation/pages/accounting_hub_page.dart';
 import '../features/accounting/presentation/pages/balance_sheet_page.dart';
 import '../features/accounting/presentation/pages/chart_of_accounts_page.dart';
 import '../features/accounting/presentation/pages/journal_page.dart';
+import '../features/accounting/presentation/pages/ledger_page.dart';
 import '../features/accounting/presentation/pages/manual_entry_page.dart';
 import '../features/accounting/presentation/pages/posting_errors_page.dart';
 import '../features/accounting/presentation/pages/opening_balances_page.dart';
@@ -272,6 +273,8 @@ abstract final class AppRouter {
   static const String accountingOpeningPath = '/accounting/opening';
   static const String accountingOpeningName = 'accounting-opening';
 
+  static const String accountingLedgerPath = '/accounting/ledger';
+  static const String accountingLedgerName = 'accounting-ledger';
   static const String accountingTrialBalancePath = '/accounting/trial-balance';
   static const String accountingTrialBalanceName = 'accounting-trial-balance';
 
@@ -901,6 +904,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.accountingOpeningName,
         builder: (BuildContext context, GoRouterState state) =>
             const OpeningBalancesPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingLedgerPath,
+        name: AppRouter.accountingLedgerName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const LedgerPage(),
       ),
       GoRoute(
         path: AppRouter.accountingTrialBalancePath,

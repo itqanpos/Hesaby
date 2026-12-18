@@ -1,5 +1,6 @@
 // lib/features/accounting/presentation/providers/accounting_providers.dart
 
+import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
@@ -12,6 +13,7 @@ import '../../data/repositories/accounting_repository_impl.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
+import '../../domain/entities/ledger.dart';
 import '../../domain/entities/posting_error.dart';
 import '../../domain/entities/opening_balances.dart';
 import '../../domain/repositories/accounting_repository.dart';
@@ -268,3 +270,37 @@ class AccountingActions {
     return id;
   }
 }
+
+/// مدخلات دفتر الأستاذ: حساب واحد ومدى تاريخي.
+class LedgerArgs extends Equatable {
+  const LedgerArgs({
+    required this.accountCode,
+    required this.from,
+    required this.to,
+  });
+
+  final String accountCode;
+  final DateTime from;
+  final DateTime to;
+
+  @override
+  List<Object?> get props => <Object?>[accountCode, from, to];
+}
+
+/// دفتر أستاذ حساب واحد — الحساب والرصيد الجاري محسوبين على السيرفر.
+///
+/// الدفتر بيتفتح عشان يتأكد من رقم، فلو التطبيق بيحمّل أول ٥٠٠ قيد ويفلتر
+/// بعدين، أي شركة شغالة هيطلع لها رصيد ناقص.
+final FutureProviderFamily<Ledger?, LedgerArgs> ledgerProvider =
+    FutureProvider.family<Ledger?, LedgerArgs>((ref, LedgerArgs args) async {
+  final String? companyId = _companyId(ref);
+  if (companyId == null) {
+    return null;
+  }
+  return ref.watch(accountingRepositoryProvider).getLedger(
+        companyId: companyId,
+        accountCode: args.accountCode,
+        from: args.from,
+        to: args.to,
+      );
+});

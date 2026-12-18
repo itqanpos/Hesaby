@@ -1,0 +1,238 @@
+// lib/features/accounting/presentation/pages/ledger_page.dart
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/money/money.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/app_empty.dart';
+import '../../../reports/domain/entities/report_period.dart';
+import '../../../reports/presentation/widgets/report_page_scaffold.dart';
+import '../../domain/entities/gl_account.dart';
+import '../../domain/entities/ledger.dart';
+import '../providers/accounting_providers.dart';
+import '../widgets/ledger_table.dart';
+
+/// دفتر الأستاذ: حركات حساب واحد بالترتيب، برصيد جاري بعد كل حركة.
+class LedgerPage extends ConsumerStatefulWidget {
+  const LedgerPage({super.key});
+
+  @override
+  ConsumerState<LedgerPage> createState() => _LedgerPageState();
+}
+
+class _LedgerPageState extends ConsumerState<LedgerPage> {
+  ReportPeriod _period = ReportPeriod.thisMonth();
+  String? _accountCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final AsyncValue<List<GlAccount>> accountsAsync =
+        ref.watch(glAccountsProvider);
+
+    return accountsAsync.when(
+      loading: () => ReportPageScaffold(
+        title: 'دفتر الأستاذ',
+        period: _period,
+        onPeriodChanged: _noop,
+        isLoading: true,
+        body: const SizedBox.shrink(),
+      ),
+      error: (Object error, StackTrace stack) => ReportPageScaffold(
+        title: 'دفتر الأستاذ',
+        period: _period,
+        onPeriodChanged: _noop,
+        errorMessage: 'تعذّر تحميل دليل الحسابات.',
+        onRetry: () => ref.invalidate(glAccountsProvider),
+        body: const SizedBox.shrink(),
+      ),
+      data: (List<GlAccount> accounts) => _build(context, accounts),
+    );
+  }
+
+  static void _noop(ReportPeriod _) {}
+
+  Widget _build(BuildContext context, List<GlAccount> accounts) {
+    final List<GlAccount> postable =
+        accounts.where((GlAccount a) => a.isPostable).toList(growable: false);
+    final String? code = _accountCode ??
+        (postable.isNotEmpty ? postable.first.code : null);
+
+    if (code == null) {
+      return ReportPageScaffold(
+        title: 'دفتر الأستاذ',
+        period: _period,
+        onPeriodChanged: _noop,
+        body: const AppEmptyView(
+          icon: Icons.menu_book_outlined,
+          title: 'مفيش حسابات',
+          message: 'دليل الحسابات فاضي — ابدأ بإعداد الشجرة الأول.',
+        ),
+      );
+    }
+
+    final ({DateTime from, DateTime to}) window = _window(_period);
+    final AsyncValue<Ledger?> ledgerAsync = ref.watch(
+      ledgerProvider(
+        LedgerArgs(accountCode: code, from: window.from, to: window.to),
+      ),
+    );
+
+    final Ledger? ledger = ledgerAsync.valueOrNull;
+    return ReportPageScaffold(
+      title: 'دفتر الأستاذ',
+      period: _period,
+      onPeriodChanged: (ReportPeriod value) => setState(() => _period = value),
+      isLoading: ledgerAsync.isLoading,
+      errorMessage: ledgerAsync.hasError ? 'تعذّر تحميل حركة الحساب.' : null,
+      onRetry: () => ref.invalidate(glAccountsProvider),
+      emptyMessage: 'مفيش حركة على الحساب في الفترة دي.',
+      desktopFilters: <Widget>[_accountPicker(postable, code)],
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: _accountPicker(postable, code),
+          ),
+          if (ledger != null && ledger.rows.isNotEmpty) ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: _SummaryBar(ledger: ledger),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+                child: LedgerTable(ledger: ledger),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _accountPicker(List<GlAccount> accounts, String code) {
+    return DropdownButtonFormField<String>(
+      initialValue: code,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'الحساب',
+        isDense: true,
+      ),
+      items: <DropdownMenuItem<String>>[
+        for (final GlAccount account in accounts)
+          DropdownMenuItem<String>(
+            value: account.code,
+            child: Text('${account.code} — ${account.name}'),
+          ),
+      ],
+      onChanged: (String? value) {
+        if (value != null) {
+          setState(() => _accountCode = value);
+        }
+      },
+    );
+  }
+
+  static ({DateTime from, DateTime to}) _window(ReportPeriod period) {
+    final DateTime now = DateTime.now();
+    final DateTime to = period.toDate ?? now;
+    final DateTime from = period.fromDate ??
+        DateTime(to.year, to.month, to.day)
+            .subtract(const Duration(days: 89));
+    return (from: from, to: to);
+  }
+}
+
+/// إجمالي مدين ودائن ورصيد آخر الفترة، باتجاه طبيعة الحساب.
+class _SummaryBar extends StatelessWidget {
+  const _SummaryBar({required this.ledger});
+
+  final Ledger ledger;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final String direction =
+        ledger.normalSide == GlNormalSide.debit ? 'مدين' : 'دائن';
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _Cell(
+              label: 'رصيد افتتاحي',
+              value: AppFormatters.money(ledger.opening.toDouble()),
+            ),
+          ),
+          Expanded(
+            child: _Cell(
+              label: 'إجمالي مدين',
+              value: AppFormatters.money(ledger.totalDebit.toDouble()),
+            ),
+          ),
+          Expanded(
+            child: _Cell(
+              label: 'إجمالي دائن',
+              value: AppFormatters.money(ledger.totalCredit.toDouble()),
+            ),
+          ),
+          Expanded(
+            child: _Cell(
+              label: 'الرصيد الختامي ($direction)',
+              value: AppFormatters.money(
+                ledger.closing.units.abs() / Money.unitsPerUnit,
+              ),
+              emphasized: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell({
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          label,
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+            color: emphasized ? theme.colorScheme.primary : null,
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -118,6 +118,14 @@ class AccountingHubPage extends ConsumerWidget {
               onTap: () => context.pushNamed(AppRouter.accountingJournalName),
             ),
             AccountingHubEntry(
+              icon: Icons.menu_book_outlined,
+              color: const Color(0xFF00695C),
+              title: 'دفتر الأستاذ',
+              subtitle: 'حركة حساب واحد بالرصيد الجاري',
+              onTap: () =>
+                  context.pushNamed(AppRouter.accountingLedgerName),
+            ),
+            AccountingHubEntry(
               icon: Icons.report_problem_outlined,
               color: const Color(0xFFC62828),
               title: 'أخطاء الترحيل',
@@ -138,6 +146,14 @@ class AccountingHubPage extends ConsumerWidget {
               subtitle: 'أرصدة افتتاحية وحركة وأرصدة ختامية',
               onTap: () =>
                   context.pushNamed(AppRouter.accountingTrialBalanceName),
+            ),
+            AccountingHubEntry(
+              icon: Icons.trending_up_outlined,
+              color: const Color(0xFF2E7D32),
+              title: 'الأرباح والخسائر',
+              subtitle: 'الإيرادات في مواجهة التكاليف',
+              onTap: () =>
+                  context.pushNamed(AppRouter.reportProfitLossName),
             ),
             AccountingHubEntry(
               icon: Icons.account_balance_outlined,

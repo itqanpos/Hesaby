@@ -112,6 +112,28 @@ class AccountingRemoteDataSource {
     }
   }
 
+  Future<List<Map<String, dynamic>>> accountLedger({
+    required String companyId,
+    required String accountCode,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    try {
+      final dynamic result = await _requireClient.rpc(
+        'gl_account_ledger',
+        params: <String, dynamic>{
+          'p_company_id': companyId,
+          'p_account_code': accountCode,
+          'p_from': _date(from),
+          'p_to': _date(to),
+        },
+      );
+      return _rows(result);
+    } catch (error) {
+      _fail(error, 'تعذّر تحميل دفتر الأستاذ.');
+    }
+  }
+
   Future<List<Map<String, dynamic>>> trialBalance({
     required String companyId,
     required DateTime from,

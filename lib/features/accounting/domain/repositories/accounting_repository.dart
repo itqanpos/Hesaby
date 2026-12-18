@@ -5,6 +5,7 @@ import '../entities/posting_error.dart';
 import '../entities/opening_balances.dart';
 import '../entities/gl_account.dart';
 import '../entities/journal_entry.dart';
+import '../entities/ledger.dart';
 
 /// A failure the accounting screen can show as it is.
 class AccountingException implements Exception {
@@ -36,6 +37,14 @@ abstract interface class AccountingRepository {
   Future<Map<String, List<JournalEntryLine>>> getLines({
     required String companyId,
     required List<String> entryIds,
+  });
+
+  /// دفتر أستاذ حساب واحد — محسوب على السيرفر.
+  Future<Ledger> getLedger({
+    required String companyId,
+    required String accountCode,
+    required DateTime from,
+    required DateTime to,
   });
 
   Future<TrialBalance> getTrialBalance({
