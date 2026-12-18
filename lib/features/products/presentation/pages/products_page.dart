@@ -1146,7 +1146,8 @@ String _failureMessage(ProductFailureType type) => switch (type) {
       ProductFailureType.unitNotFound =>
         'وحدة القياس المختارة غير متاحة. يرجى إعادة اختيارها.',
       ProductFailureType.inUse =>
-        'لا يمكن حذف المنتج لوجود سجلات مرتبطة به. يمكنك تعطيله بدلًا من ذلك.',
+        'المنتج ده مستخدم في فواتير أو حركات مخزون، فمينفعش يتحذف — '
+            'عطّله بدل الحذف عشان تاريخه يفضل سليم.',
       ProductFailureType.invalidResponse =>
         'تعذّر قراءة بيانات المنتجات. يرجى المحاولة لاحقًا.',
       ProductFailureType.unknown =>

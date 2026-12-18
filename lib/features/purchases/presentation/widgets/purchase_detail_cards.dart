@@ -179,6 +179,57 @@ class PurchaseItemsCard extends StatelessWidget {
                 'لا توجد بنود في هذه الفاتورة.',
                 style: theme.textTheme.bodySmall,
               )
+            else if (MediaQuery.sizeOf(context).width < 420)
+              // شاشة موبايل ضيقة (326-400dp): الـDataTable بيحتاج تمرير أفقي
+              // وعمود «الإجمالي» بيطلع برة الشاشة، فالفاتورة تتقري ناقصة.
+              // هنا بنود في سطرين: الاسم فوق، والكمية × السعر تحت، والإجمالي
+              // على اليمين — كله ظاهر من غير تمرير.
+              Column(
+                children: <Widget>[
+                  for (final PurchaseItem item in items)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  productNames[item.productId] ?? 'منتج محذوف',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${AppFormatters.quantity(item.quantity)} '
+                                  '${unitNames[item.unitId] ?? ''} × '
+                                  '${AppFormatters.money(item.unitCost)}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            AppFormatters.money(item.lineTotal),
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              )
             else
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,

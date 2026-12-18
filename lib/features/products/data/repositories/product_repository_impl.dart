@@ -500,6 +500,15 @@ class ProductRepositoryImpl implements ProductRepository {
     }
 
     if (code == '23503') {
+      // المنتج مستخدم في فاتورة أو حركة مخزون: قيود `ON DELETE RESTRICT` على
+      // `sale_items` و`purchase_items` و`stock_movements` هي اللي بترفض.
+      // قبل كده كانت بتترجم لـ`notFound`، فالمستخدم يحاول يحذف منتج مستخدم
+      // ويقولوله «المنتج غير موجود» — رسالة غلط في موقف محرج.
+      if (full.contains('sale_items_product') ||
+          full.contains('purchase_items_product') ||
+          full.contains('stock_movements_product')) {
+        return ProductFailureType.inUse;
+      }
       if (full.contains('products_category_company_fk')) {
         return ProductFailureType.categoryNotFound;
       }
