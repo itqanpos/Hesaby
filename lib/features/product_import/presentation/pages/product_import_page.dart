@@ -248,12 +248,39 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
         unitsAsync.hasValue &&
         warehousesAsync != null &&
         warehousesAsync.hasValue;
+    // لو قراءة أصناف الشركة فشلت، كل صف في الملف هيبان «جديد» — وده بالظبط
+    // اللي بيعمل أصناف مكررة. الاستيراد بيقف هنا بدل ما يخمّن.
+    final bool companyFailed = (productsAsync?.hasError ?? false) ||
+        (unitsAsync?.hasError ?? false) ||
+        (warehousesAsync?.hasError ?? false);
 
     final Widget body = ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
       children: <Widget>[
         if (_error != null) _ErrorBanner(message: _error!),
-        if (!companyReady && companyId != null)
+        if (companyId == null)
+          const _ErrorBanner(message: 'اختار شركة الأول')
+        else if (companyFailed)
+          _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const _ErrorBanner(message: 'مش قادر أقرا أصناف الشركة.'),
+                const SizedBox(height: 8),
+                AppButton(
+                  label: 'إعادة المحاولة',
+                  icon: Icons.refresh,
+                  variant: AppButtonVariant.outline,
+                  onPressed: () {
+                    ref.invalidate(importExistingProductsProvider(companyId));
+                    ref.invalidate(importUnitsProvider(companyId));
+                    ref.invalidate(importWarehousesProvider(companyId));
+                  },
+                ),
+              ],
+            ),
+          )
+        else if (!companyReady)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 32),
             child: Center(child: CircularProgressIndicator()),
