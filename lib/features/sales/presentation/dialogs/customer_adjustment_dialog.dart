@@ -8,18 +8,18 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/entities/customer_adjustment.dart';
-import '../../domain/entities/customer_payment.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
-import '../../../cash/presentation/providers/cash_providers.dart';
-import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 
-/// The three operations the adjustment sheet can perform.
+/// The two operations the adjustment sheet can perform.
+///
+/// «تحصيل» مش هنا: الدفعة الحقيقية بتتسجّل من عنصر «تحصيل» في قائمة كشف
+/// الحساب (شيت تسجيل الدفعة). وجود مسارين لنفس حركة الفلوس = خطر تحصيل
+/// مزدوج.
 enum _AdjustmentMode {
   increase,
   decrease,
-  collect,
 }
 
 Future<Customer?> showCustomerAdjustmentDialog({
@@ -62,11 +62,9 @@ class _CustomerAdjustmentSheetState
     extends ConsumerState<_CustomerAdjustmentSheet> {
   late final TextEditingController _amountController;
   late final TextEditingController _notesController;
-  late final TextEditingController _referenceController;
 
   _AdjustmentMode _mode = _AdjustmentMode.increase;
   String _reason = AdjustmentReason.openingBalance;
-  String _paymentMethod = PaymentMethod.cash;
 
   bool _isSubmitting = false;
   CustomerFailureType? _serverFailure;
@@ -76,7 +74,6 @@ class _CustomerAdjustmentSheetState
     super.initState();
     _amountController = TextEditingController();
     _notesController = TextEditingController();
-    _referenceController = TextEditingController();
     _amountController.addListener(_onAmountChanged);
   }
 
@@ -85,7 +82,6 @@ class _CustomerAdjustmentSheetState
     _amountController.removeListener(_onAmountChanged);
     _amountController.dispose();
     _notesController.dispose();
-    _referenceController.dispose();
     super.dispose();
   }
 
@@ -104,7 +100,6 @@ class _CustomerAdjustmentSheetState
       case _AdjustmentMode.increase:
         return _inputAmount;
       case _AdjustmentMode.decrease:
-      case _AdjustmentMode.collect:
         return -_inputAmount;
     }
   }
@@ -138,11 +133,7 @@ class _CustomerAdjustmentSheetState
         : _notesController.text.trim();
 
     try {
-      if (_mode == _AdjustmentMode.collect) {
-        await _submitCollect(notes: notes);
-      } else {
-        await _submitAdjustment(notes: notes);
-      }
+      await _submitAdjustment(notes: notes);
 
       final Customer updated = await ref
           .read(customerRepositoryProvider)
@@ -180,34 +171,6 @@ class _CustomerAdjustmentSheetState
         );
   }
 
-  Future<void> _submitCollect({required String? notes}) async {
-    // A cash collection is money the cashier took, so it belongs to his shift
-    // exactly like a sale: ask for the shift first, then carry its id.
-    String? cashShiftId;
-    if (_paymentMethod == 'cash') {
-      final bool ready = await ensureShiftReadyForCash(context, ref);
-      if (!ready || !mounted) {
-        return;
-      }
-      cashShiftId = ref.read(activeShiftProvider).valueOrNull?.id;
-    }
-
-    // NOTE: `CustomersNotifier.recordPayment` resolves the active company
-    // id itself, so it is NOT passed here.
-    final String? reference = _referenceController.text.trim().isEmpty
-        ? null
-        : _referenceController.text.trim();
-
-    await ref.read(customersProvider.notifier).recordPayment(
-          customerId: widget.customerId,
-          amount: _inputAmount,
-          method: _paymentMethod,
-          reference: reference,
-          notes: notes,
-          shiftId: cashShiftId,
-        );
-  }
-
   void _selectMode(_AdjustmentMode mode) {
     setState(() {
       _mode = mode;
@@ -228,13 +191,6 @@ class _CustomerAdjustmentSheetState
     });
   }
 
-  void _selectPaymentMethod(String method) {
-    setState(() {
-      _paymentMethod = method;
-      _serverFailure = null;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -250,7 +206,6 @@ class _CustomerAdjustmentSheetState
 
     final double resulting = _resultingBalance;
     final bool resultingIsValid = resulting >= 0;
-    final bool isCollect = _mode == _AdjustmentMode.collect;
 
     return Padding(
       padding: EdgeInsets.only(bottom: keyboardInset),
@@ -333,18 +288,6 @@ class _CustomerAdjustmentSheetState
                               _selectMode(_AdjustmentMode.decrease),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: _DirectionTile(
-                          label: 'تحصيل',
-                          icon: Icons.payments_outlined,
-                          selected: isCollect,
-                          enabled: !_isSubmitting,
-                          color: scheme.primary,
-                          onTap: () =>
-                              _selectMode(_AdjustmentMode.collect),
-                        ),
-                      ),
                     ],
                   ),
 
@@ -366,35 +309,14 @@ class _CustomerAdjustmentSheetState
                     hasError: displayError != null,
                   ),
 
-                  if (isCollect) ...<Widget>[
-                    const SizedBox(height: 16),
-                    Text('طريقة الدفع',
-                        style: theme.textTheme.labelLarge),
-                    const SizedBox(height: 8),
-                    _PaymentMethodSelector(
-                      selected: _paymentMethod,
-                      enabled: !_isSubmitting,
-                      onChanged: _selectPaymentMethod,
-                    ),
-                    const SizedBox(height: 12),
-                    AppTextField(
-                      controller: _referenceController,
-                      label: 'المرجع — اختياري',
-                      hint: 'رقم إيصال أو معرّف عملية',
-                      enabled: !_isSubmitting,
-                    ),
-                  ],
-
-                  if (!isCollect) ...<Widget>[
-                    const SizedBox(height: 16),
-                    Text('السبب', style: theme.textTheme.labelLarge),
-                    const SizedBox(height: 8),
-                    _ReasonDropdown(
-                      value: _reason,
-                      enabled: !_isSubmitting,
-                      onChanged: _selectReason,
-                    ),
-                  ],
+                  const SizedBox(height: 16),
+                  Text('السبب', style: theme.textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  _ReasonDropdown(
+                    value: _reason,
+                    enabled: !_isSubmitting,
+                    onChanged: _selectReason,
+                  ),
 
                   const SizedBox(height: 12),
 
@@ -407,9 +329,6 @@ class _CustomerAdjustmentSheetState
 
                   if (displayError != null) ...<Widget>[
                     const SizedBox(height: 12),
-                    if (_serverFailure == CustomerFailureType.shiftRequired)
-                    const CashShiftRequiredBanner()
-                  else
                     _ErrorBanner(message: displayError),
                   ],
 
@@ -422,7 +341,7 @@ class _CustomerAdjustmentSheetState
                   _SummaryLine(
                     label: _mode == _AdjustmentMode.increase
                         ? 'الزيادة'
-                        : (isCollect ? 'المُحصَّل' : 'التخفيض'),
+                        : 'التخفيض',
                     value: AppFormatters.money(
                       _inputAmount < 0 ? 0 : _inputAmount,
                     ),
@@ -442,10 +361,8 @@ class _CustomerAdjustmentSheetState
                   const SizedBox(height: 20),
 
                   AppButton(
-                    label: isCollect ? 'تسجيل التحصيل' : 'تسجيل التعديل',
-                    icon: isCollect
-                        ? Icons.payments_outlined
-                        : Icons.save_outlined,
+                    label: 'تسجيل التعديل',
+                    icon: Icons.save_outlined,
                     expanded: true,
                     size: AppButtonSize.large,
                     isLoading: _isSubmitting,
@@ -636,105 +553,6 @@ class _AmountField extends StatelessWidget {
   }
 }
 
-class _PaymentMethodSelector extends StatelessWidget {
-  const _PaymentMethodSelector({
-    required this.selected,
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  final String selected;
-  final bool enabled;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        for (int i = 0; i < PaymentMethod.all.length; i++) ...<Widget>[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: _MethodTile(
-              method: PaymentMethod.all[i],
-              selected: selected == PaymentMethod.all[i],
-              enabled: enabled,
-              onTap: () => onChanged(PaymentMethod.all[i]),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _MethodTile extends StatelessWidget {
-  const _MethodTile({
-    required this.method,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final String method;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    final IconData icon;
-    final String label;
-    switch (method) {
-      case PaymentMethod.cash:
-        icon = Icons.payments_outlined;
-        label = 'نقدي';
-      case PaymentMethod.card:
-        icon = Icons.credit_card;
-        label = 'بطاقة';
-      case PaymentMethod.transfer:
-        icon = Icons.account_balance_outlined;
-        label = 'تحويل';
-      default:
-        icon = Icons.help_outline;
-        label = method;
-    }
-
-    return Material(
-      color: selected ? scheme.primary : scheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: enabled ? onTap : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                icon,
-                size: 20,
-                color: selected ? scheme.onPrimary : scheme.onSurface,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: selected ? scheme.onPrimary : scheme.onSurface,
-                  fontWeight:
-                      selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ReasonDropdown extends StatelessWidget {
   const _ReasonDropdown({
     required this.value,
@@ -875,8 +693,6 @@ String _modeDescription(_AdjustmentMode mode) {
       return 'زيادة المديونية — بلا تسجيل دفعة.';
     case _AdjustmentMode.decrease:
       return 'تخفيض يدوي — بلا تسجيل دفعة (تصحيح).';
-    case _AdjustmentMode.collect:
-      return 'تحصيل دفعة من العميل — يُسجَّل في كشف الحساب.';
   }
 }
 

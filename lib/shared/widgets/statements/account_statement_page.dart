@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/layouts/app_shell.dart';
 import '../../desktop/desktop_kit.dart';
+import '../../layouts/page_action.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -66,7 +67,7 @@ class StatementPageConfig<T> {
     required this.refresh,
     required this.errorMessage,
     this.print,
-    this.extraAction,
+    this.extraActions = const <StatementExtraAction>[],
     this.enableCsvExport = true,
   });
 
@@ -96,7 +97,9 @@ class StatementPageConfig<T> {
     T rawStatement,
   )? print;
 
-  final StatementExtraAction? extraAction;
+  /// الإجراءات الإضافية للشاشة (تحصيل، تعديل الرصيد، تسجيل دفعة…). كلها
+  /// بتظهر في قائمة «⋮» في الهيدر بترتيبها هنا.
+  final List<StatementExtraAction> extraActions;
   final bool enableCsvExport;
 }
 
@@ -230,10 +233,10 @@ class _AccountStatementPageState<T>
     }
   }
 
-  Future<void> _runExtraAction(StatementView? view) async {
-    final StatementExtraAction? action = widget.config.extraAction;
-    if (action == null) return;
-
+  Future<void> _runExtraAction(
+    StatementExtraAction action,
+    StatementView? view,
+  ) async {
     final bool shouldRefresh = await action.onPressed(context, ref, view);
     if (shouldRefresh && mounted) {
       await _refresh();
@@ -251,6 +254,7 @@ class _AccountStatementPageState<T>
     final DateTime? to = _toDate;
     final AsyncValue<T> async = config.watch(ref, from, to);
     final T? raw = async.valueOrNull;
+    final T? rawLoaded = raw;
     final StatementView? view = raw == null ? null : config.adapt(raw);
 
     final bool desktop = isDeskLayout(context);
@@ -263,21 +267,40 @@ class _AccountStatementPageState<T>
       appBar: desktop ? null : AppBar(
         title: Text(config.title),
         actions: <Widget>[
-          if (config.extraAction != null)
-            IconButton(
-              tooltip: config.extraAction!.tooltip,
-              icon: Icon(config.extraAction!.icon),
-              onPressed: view == null ? null : () => _runExtraAction(view),
-            ),
-          if (config.enableCsvExport) _buildCsvButton(view),
-          if (config.print != null)
-            IconButton(
-              tooltip: 'طباعة',
-              icon: const Icon(Icons.print_outlined),
-              onPressed: (_isPrinting || raw == null)
-                  ? null
-                  : () => _print(raw),
-            ),
+          // كل إجراءات الشاشة في قائمة «⋮» واحدة — نفس زرار الهيدر ومقاسات
+          // القائمة المستخدمة في المخزون ونقطة البيع (PageActionsMenu).
+          PageActionsMenu(
+            onDark: false,
+            actions: <PageAction>[
+              for (final StatementExtraAction extra in config.extraActions)
+                PageAction(
+                  icon: extra.icon,
+                  label: extra.tooltip,
+                  isEnabled: view != null,
+                  onSelected: () => _runExtraAction(extra, view),
+                ),
+              if (config.print != null)
+                PageAction(
+                  icon: Icons.print_outlined,
+                  label: 'طباعة كشف الحساب',
+                  isEnabled: !_isPrinting && rawLoaded != null,
+                  onSelected: () {
+                    if (rawLoaded != null) _print(rawLoaded);
+                  },
+                ),
+              if (config.enableCsvExport)
+                PageAction(
+                  icon: Icons.file_download_outlined,
+                  label: 'تنزيل CSV',
+                  isEnabled:
+                      view != null && !_isExporting && !_isPrinting,
+                  onSelected: () {
+                    if (view != null) _exportCsv(view);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: async.when(
@@ -290,22 +313,6 @@ class _AccountStatementPageState<T>
         ),
         data: (T rawData) => _buildBody(config.adapt(rawData), rawData),
       ),
-    );
-  }
-
-  Widget _buildCsvButton(StatementView? view) {
-    if (view == null) {
-      return const IconButton(
-        tooltip: 'تصدير CSV',
-        icon: Icon(Icons.file_download_outlined),
-        onPressed: null,
-      );
-    }
-    return IconButton(
-      tooltip: 'تصدير CSV',
-      icon: const Icon(Icons.file_download_outlined),
-      onPressed:
-          (_isExporting || _isPrinting) ? null : () => _exportCsv(view),
     );
   }
 

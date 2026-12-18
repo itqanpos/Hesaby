@@ -34,6 +34,7 @@ import '../../domain/entities/customer_statement.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../dialogs/customer_adjustment_dialog.dart';
+import '../dialogs/customer_payment_dialog.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
@@ -78,21 +79,67 @@ class CustomerStatementPage extends ConsumerWidget {
         },
         errorMessage: _errorMessage,
         print: _print,
-        extraAction: StatementExtraAction(
-          icon: Icons.tune,
-          tooltip: 'تعديل الرصيد',
-          onPressed: (BuildContext ctx, WidgetRef r, StatementView? view) {
-            return _openAdjustment(
-              context: ctx,
-              ref: r,
-              customer: customer,
-              view: view,
-            );
-          },
-        ),
+        extraActions: <StatementExtraAction>[
+          // «تحصيل» الأول: هو الإجراء اليومي. بيفتح نفس شيت تسجيل الدفعة
+          // المستخدم في نقطة البيع (طريقة دفع + مرجع + بوابة الوردية).
+          StatementExtraAction(
+            icon: Icons.payments_outlined,
+            tooltip: 'تحصيل',
+            onPressed: (BuildContext ctx, WidgetRef r, StatementView? view) {
+              return _openCollection(
+                context: ctx,
+                customer: customer,
+                view: view,
+              );
+            },
+          ),
+          StatementExtraAction(
+            icon: Icons.tune,
+            tooltip: 'تعديل الرصيد',
+            onPressed: (BuildContext ctx, WidgetRef r, StatementView? view) {
+              return _openAdjustment(
+                context: ctx,
+                ref: r,
+                customer: customer,
+                view: view,
+              );
+            },
+          ),
+        ],
       ),
     );
   }
+}
+
+// ============================================================================
+// Extra action — collect a payment
+// ============================================================================
+
+/// تحصيل دفعة على العميل من كشف الحساب.
+///
+/// نفس الشيت اللي نقطة البيع بتستخدمه ([showCustomerPaymentDialog]): بيسجّل
+/// دفعة حقيقية (`recordPayment`) وبيمرّ على بوابة الوردية لو الدفع كاش، مش
+/// تعديل رصيد يدوي.
+Future<bool> _openCollection({
+  required BuildContext context,
+  required Customer customer,
+  required StatementView? view,
+}) async {
+  final Customer? updated = await showCustomerPaymentDialog(
+    context: context,
+    customerId: customer.id,
+    customerName: customer.name,
+    currentBalance: view?.storedBalance ?? customer.balance,
+  );
+
+  if (updated == null || !context.mounted) return false;
+
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      const SnackBar(content: Text('تم تسجيل الدفعة بنجاح.')),
+    );
+  return true;
 }
 
 // ============================================================================

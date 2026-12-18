@@ -5,9 +5,10 @@
 // from v14, but driven entirely by [StatementView].
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/utils/formatters.dart';
-import '../../copy_value_button.dart';
+import '../../app_feedback.dart';
 import '../models/statement_models.dart';
 
 class StatementInfoCard extends StatelessWidget {
@@ -43,13 +44,8 @@ class StatementInfoCard extends StatelessWidget {
     }
     final String? phone = view.partyPhone;
     final bool hasPhone = phone != null && phone.trim().isNotEmpty;
-    // رقم العميل بيتعرض في سطره لوحده مع زرار النسخ جنبه. رقم المورد بيفضل
-    // في سطر البيانات زي ما هو: محمد طلب النسخ لرقم العميل بس.
-    final bool copyPhone =
-        view.partyKind == StatementPartyKind.customer && hasPhone;
-    if (hasPhone && !copyPhone) {
-      meta.add(phone);
-    }
+    // رقم العميل والمورد في سطر لوحده، والدوس عليه بيفتح الاتصال. النسخ
+    // اتشال من الكارت (قرار محمد) — بيفضل في قائمة الإجراءات لو احتاجه حد.
 
     final double bal = computedClosingBalance;
     final bool weOwe = bal > 0.01;
@@ -98,32 +94,9 @@ class StatementInfoCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
-                      if (copyPhone) ...<Widget>[
+                      if (hasPhone) ...<Widget>[
                         const SizedBox(height: 4),
-                        Row(
-                          children: <Widget>[
-                            Flexible(
-                              child: Text(
-                                phone,
-                                // الأرقام بتتعرض من الشمال لليمين زي ما
-                                // بتتقرا في التليفون، مش بترتيب العربي.
-                                textDirection: TextDirection.ltr,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  fontFeatures: const <FontFeature>[
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            CopyValueButton(
-                              value: phone,
-                              copiedMessage: 'اتنسخ رقم التليفون',
-                            ),
-                          ],
-                        ),
+                        _PhoneLine(phone: phone),
                       ],
                     ],
                   ),
@@ -153,6 +126,75 @@ class StatementInfoCard extends StatelessWidget {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// رقم الطرف في سطر مستقل: الدوس عليه بيفتح تطبيق الاتصال.
+///
+/// العميل والمورد الاتنين بنفس السلوك — محمد طلب الاتصال للاتنين، وشال
+/// النسخ من الكارت.
+class _PhoneLine extends StatelessWidget {
+  const _PhoneLine({required this.phone});
+
+  final String phone;
+
+  Future<void> _dial(BuildContext context) async {
+    final String digits = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (digits.isEmpty) return;
+
+    bool launched = false;
+    try {
+      launched = await launchUrl(Uri(scheme: 'tel', path: digits));
+    } on Object {
+      launched = false;
+    }
+    if (!launched && context.mounted) {
+      showAppError(context, 'تعذّر فتح تطبيق الاتصال.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: InkWell(
+        onTap: () => _dial(context),
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.phone_outlined,
+                size: 16,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  phone,
+                  // الأرقام بتتعرض من الشمال لليمين زي ما بتتقرا في
+                  // التليفون، مش بترتيب العربي.
+                  textDirection: TextDirection.ltr,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

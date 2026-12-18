@@ -79,18 +79,20 @@ class SupplierStatementPage extends ConsumerWidget {
         },
         errorMessage: _errorMessage,
         print: _print,
-        extraAction: StatementExtraAction(
-          icon: Icons.payments_outlined,
-          tooltip: 'تسجيل دفعة',
-          onPressed: (BuildContext ctx, WidgetRef r, StatementView? _) async {
-            final bool? saved = await showSupplierPaymentDialog(
-              context: ctx,
-              supplierId: supplier.id,
-              supplierName: supplier.name,
-            );
-            return saved == true;
-          },
-        ),
+        extraActions: <StatementExtraAction>[
+          StatementExtraAction(
+            icon: Icons.payments_outlined,
+            tooltip: 'تسجيل دفعة',
+            onPressed: (BuildContext ctx, WidgetRef r, StatementView? _) async {
+              final bool? saved = await showSupplierPaymentDialog(
+                context: ctx,
+                supplierId: supplier.id,
+                supplierName: supplier.name,
+              );
+              return saved == true;
+            },
+          ),
+        ],
       ),
     );
   }
