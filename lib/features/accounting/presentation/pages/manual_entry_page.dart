@@ -181,7 +181,9 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
     }
 
     return AppShell(
-      appBar: AppBar(title: const Text('قيد يدوي')),
+      appBar: AppBar(
+        title: const Text('قيد يدوي'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[

@@ -115,6 +115,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
         context.pushNamed(AppRouter.accountingManualEntryName);
 
     return ReportPageScaffold(
+      onBack: () => context.go('/accounting'),
       title: 'دفتر اليومية',
       period: _period,
       onPeriodChanged: (ReportPeriod value) => setState(() => _period = value),

@@ -605,12 +605,16 @@ class _MobileNavTile extends StatelessWidget {
             // بيرمي — وده اللي بيخلي الضغط على العنصر مايدخّلش أي صفحة.
             final GoRouter router = GoRouter.of(context);
             final ScaffoldState? scaffold = Scaffold.maybeOf(context);
+            // نقفل القايمة الأول وبعدين ننقل: go بتفكّ الصفحة اللي فيها
+            // القايمة، فلو قفلناها بعدها بنبقى بنقفل قايمة صفحة اتهدّت
+            // (FocusScopeNode used after dispose). الراوتر متخزّن في متغيّر
+            // قبل القفل، فمش محتاجين الـcontext بعد كده.
+            scaffold?.closeDrawer();
             // بنروح لجذر القسم **دايمًا** — حتى لو إحنا جوّاه. الضغط على
             // «المحاسبة» وإنت في «ميزان المراجعة» لازم يرجّعك لجذر المحاسبة،
             // مش يسيبك مكانك. go بتبدّل المكدس كله، فالصفحات الفرعية اللي
             // فوق بتتشال وترجع للجذر.
             router.go(destination.path);
-            scaffold?.closeDrawer();
           },
           child: Stack(
             children: <Widget>[

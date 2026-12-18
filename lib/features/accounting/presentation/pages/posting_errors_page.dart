@@ -1,6 +1,7 @@
 // lib/features/accounting/presentation/pages/posting_errors_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -50,7 +51,10 @@ class PostingErrorsPage extends ConsumerWidget {
     }
 
     return AppShell(
-      appBar: AppBar(title: const Text('أخطاء الترحيل')),
+      appBar: AppBar(
+        title: const Text('أخطاء الترحيل'),
+        leading: BackButton(onPressed: () => context.go('/accounting')),
+      ),
       pageActions: <PageAction>[
         PageAction(
           icon: Icons.refresh,

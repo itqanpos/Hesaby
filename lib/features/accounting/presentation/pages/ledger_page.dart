@@ -1,6 +1,7 @@
 // lib/features/accounting/presentation/pages/ledger_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/money.dart';
@@ -32,6 +33,7 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
 
     return accountsAsync.when(
       loading: () => ReportPageScaffold(
+        onBack: () => context.go('/accounting'),
         title: 'دفتر الأستاذ',
         period: _period,
         onPeriodChanged: _noop,
@@ -39,6 +41,7 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
         body: const SizedBox.shrink(),
       ),
       error: (Object error, StackTrace stack) => ReportPageScaffold(
+        onBack: () => context.go('/accounting'),
         title: 'دفتر الأستاذ',
         period: _period,
         onPeriodChanged: _noop,
@@ -60,6 +63,7 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
 
     if (code == null) {
       return ReportPageScaffold(
+        onBack: () => context.go('/accounting'),
         title: 'دفتر الأستاذ',
         period: _period,
         onPeriodChanged: _noop,
@@ -80,6 +84,7 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
 
     final Ledger? ledger = ledgerAsync.valueOrNull;
     return ReportPageScaffold(
+      onBack: () => context.go('/accounting'),
       title: 'دفتر الأستاذ',
       period: _period,
       onPeriodChanged: (ReportPeriod value) => setState(() => _period = value),

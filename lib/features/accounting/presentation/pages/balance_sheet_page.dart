@@ -1,6 +1,7 @@
 // lib/features/accounting/presentation/pages/balance_sheet_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -66,7 +67,10 @@ class _BalanceSheetPageState extends ConsumerState<BalanceSheetPage> {
     }
 
     return AppShell(
-      appBar: AppBar(title: const Text('الميزانية')),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.go('/accounting')),
+        title: const Text('الميزانية'),
+      ),
       // اختيار التاريخ بقى فلتر فوق المحتوى، مش زرار في الهيدر.
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

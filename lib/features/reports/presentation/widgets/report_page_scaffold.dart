@@ -40,6 +40,7 @@ class ReportPageScaffold extends ConsumerWidget {
     this.onDesktopTableRowTap,
     this.desktopHints = const <(String, String)>[],
     this.emptyMessage = 'لا توجد بيانات في هذه الفترة.',
+    this.onBack,
     this.showPeriod = true,
   });
 
@@ -88,6 +89,10 @@ class ReportPageScaffold extends ConsumerWidget {
 
   final String emptyMessage;
 
+  /// رجوع للجذر. الصفحة الفرعية بقت تُفتح بـ`go` (مش push)، فـ`canPop`
+  /// بتبقى false ومفيش سهم رجوع تلقائي — لازم يتحط بإيد.
+  final VoidCallback? onBack;
+
   /// State reports (stock, balances) have no period to choose.
   final bool showPeriod;
 
@@ -122,7 +127,10 @@ class ReportPageScaffold extends ConsumerWidget {
       ],
       // الهيدر: رجوع + إشعارات + ⋮ بس. اختيار الفترة بقى فلتر فوق القايمة،
       // زي زرار الفلتر جنب البحث في باقي الصفحات.
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        leading: onBack == null ? null : BackButton(onPressed: onBack),
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

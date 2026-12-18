@@ -1,6 +1,7 @@
 // lib/features/accounting/presentation/pages/chart_of_accounts_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../companies/domain/entities/member_permission.dart';
@@ -50,7 +51,10 @@ class ChartOfAccountsPage extends ConsumerWidget {
     }
 
     return AppShell(
-      appBar: AppBar(title: const Text('دليل الحسابات')),
+      appBar: AppBar(
+        title: const Text('دليل الحسابات'),
+        leading: BackButton(onPressed: () => context.go('/accounting')),
+      ),
       // الهيدر: رجوع + إشعارات + ⋮ بس. «تحديث» و«حساب جديد» بقوا بنود جوه ⋮.
       pageActions: <PageAction>[
         if (canManage)

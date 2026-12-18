@@ -111,14 +111,14 @@ class AccountingHubPage extends ConsumerWidget {
               color: const Color(0xFF0F7B6C),
               title: 'دليل الحسابات',
               subtitle: 'الأصول والخصوم والإيرادات والمصروفات',
-              onTap: () => context.pushNamed(AppRouter.accountingChartName),
+              onTap: () => context.goNamed(AppRouter.accountingChartName),
             ),
             AccountingHubEntry(
               icon: Icons.menu_book_outlined,
               color: const Color(0xFF6A1B9A),
               title: 'دفتر اليومية',
               subtitle: 'كل قيد بطرفيه، وقيد يدوي',
-              onTap: () => context.pushNamed(AppRouter.accountingJournalName),
+              onTap: () => context.goNamed(AppRouter.accountingJournalName),
             ),
             AccountingHubEntry(
               icon: Icons.menu_book_outlined,
@@ -126,21 +126,21 @@ class AccountingHubPage extends ConsumerWidget {
               title: 'دفتر الأستاذ',
               subtitle: 'حركة حساب واحد بالرصيد الجاري',
               onTap: () =>
-                  context.pushNamed(AppRouter.accountingLedgerName),
+                  context.goNamed(AppRouter.accountingLedgerName),
             ),
             AccountingHubEntry(
               icon: Icons.report_problem_outlined,
               color: const Color(0xFFC62828),
               title: 'أخطاء الترحيل',
               subtitle: 'مستندات اتحفظت من غير قيد',
-              onTap: () => context.pushNamed(AppRouter.accountingErrorsName),
+              onTap: () => context.goNamed(AppRouter.accountingErrorsName),
             ),
             AccountingHubEntry(
               icon: Icons.flag_outlined,
               color: const Color(0xFF8D6E63),
               title: 'الأرصدة الافتتاحية',
               subtitle: 'قيد واحد متوازن في بداية السنة',
-              onTap: () => context.pushNamed(AppRouter.accountingOpeningName),
+              onTap: () => context.goNamed(AppRouter.accountingOpeningName),
             ),
             AccountingHubEntry(
               icon: Icons.balance_outlined,
@@ -148,13 +148,15 @@ class AccountingHubPage extends ConsumerWidget {
               title: 'ميزان المراجعة',
               subtitle: 'أرصدة افتتاحية وحركة وأرصدة ختامية',
               onTap: () =>
-                  context.pushNamed(AppRouter.accountingTrialBalanceName),
+                  context.goNamed(AppRouter.accountingTrialBalanceName),
             ),
             AccountingHubEntry(
               icon: Icons.trending_up_outlined,
               color: const Color(0xFF2E7D32),
               title: 'الأرباح والخسائر',
               subtitle: 'الإيرادات في مواجهة التكاليف',
+              // الأرباح والخسائر شاشة تقارير ليها مدخلين (المحاسبة
+              // والتقارير)، فبنسيبها push عشان الرجوع يرجع لصاحب المدخل.
               onTap: () =>
                   context.pushNamed(AppRouter.reportProfitLossName),
             ),
@@ -164,7 +166,7 @@ class AccountingHubPage extends ConsumerWidget {
               title: 'الميزانية',
               subtitle: 'الأصول في مواجهة الخصوم وحقوق الملكية',
               onTap: () =>
-                  context.pushNamed(AppRouter.accountingBalanceSheetName),
+                  context.goNamed(AppRouter.accountingBalanceSheetName),
             ),
           ],
         ),
@@ -278,7 +280,7 @@ class _Tile extends StatelessWidget {
         title: Text(title),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_left),
-        onTap: () => context.pushNamed(routeName),
+        onTap: () => context.goNamed(routeName),
       ),
     );
   }

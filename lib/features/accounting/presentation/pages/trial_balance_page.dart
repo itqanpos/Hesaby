@@ -1,6 +1,7 @@
 // lib/features/accounting/presentation/pages/trial_balance_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/money.dart';
@@ -95,6 +96,7 @@ class _TrialBalancePageState extends ConsumerState<TrialBalancePage> {
         ref.watch(trialBalanceProvider(_period));
 
     return ReportPageScaffold(
+      onBack: () => context.go('/accounting'),
       title: 'ميزان المراجعة',
       period: _period,
       onPeriodChanged: (ReportPeriod value) => setState(() => _period = value),

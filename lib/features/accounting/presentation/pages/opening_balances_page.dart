@@ -1,6 +1,7 @@
 // lib/features/accounting/presentation/pages/opening_balances_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -201,7 +202,10 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
     }
 
     return AppShell(
-      appBar: AppBar(title: const Text('الأرصدة الافتتاحية')),
+      appBar: AppBar(
+        title: const Text('الأرصدة الافتتاحية'),
+        leading: BackButton(onPressed: () => context.go('/accounting')),
+      ),
       body: openingAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace _) => Center(
