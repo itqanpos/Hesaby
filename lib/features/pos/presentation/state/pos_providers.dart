@@ -80,29 +80,17 @@ class PosDiscountInputNotifier extends Notifier<PosDiscountInput> {
     if (mode == state.mode) return;
     final PosTotals totals = ref.read(posTotalsProvider);
 
-    // الرقم اللي في الخانة بيفضل زي ما هو، ومعناه هو اللي بيتغيّر.
-    // الكاشير كتب 10 على 64 وبدّل لـ% → معناه «10%» = 57.60. قبل كده كان
-    // بيحافظ على **المبلغ** فالناتج يفضل 54.00 والخانة تقول 10 — رقمين
-    // متناقضين على شاشة واحدة.
-    final double maxPercent = ref.read(maxDiscountPercentProvider);
     if (mode == PosDiscountMode.percent) {
-      final double percent = PosDiscountInput.clampPercent(
-        percent: totals.discount,
-        maxPercent: maxPercent,
+      final double percent = PosDiscountInput.percentForAmount(
+        subtotal: totals.subtotal,
+        amount: totals.discount,
       );
       state = state.copyWith(mode: mode, percent: percent);
       _applyPercent(totals.subtotal, percent: percent);
       return;
     }
 
-    // % → ج.م: نفس الرقم بقى مبلغ، مقصوص على سقف الشركة.
-    final double amount = PosDiscountInput.clampAmount(
-      amount: state.percent,
-      subtotal: totals.subtotal,
-      maxPercent: maxPercent,
-    );
     state = state.copyWith(mode: mode);
-    ref.read(posCartProvider.notifier).setDiscount(amount);
   }
 
   /// كتابة نسبة: بتتقصّ على سقف الشركة، والمبلغ بيتحسب على الإجمالي.
