@@ -88,6 +88,8 @@ import '../features/targets/presentation/pages/targets_page.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/widgets/app_error.dart';
 import '../shared/widgets/app_loader.dart';
+import '../features/sales/presentation/pages/customer_statement_route_page.dart';
+import '../features/suppliers/presentation/pages/supplier_statement_route_page.dart';
 
 /// Route paths and names used across the application.
 abstract final class AppRouter {
@@ -139,6 +141,8 @@ abstract final class AppRouter {
   static const String stockCountDetailName = 'stock-count-detail';
 
   static const String suppliersPath = '/suppliers';
+  static const String supplierStatementPath = '/suppliers/:id/statement';
+  static const String supplierStatementName = 'supplier-statement';
   static const String suppliersName = 'suppliers';
 
   static const String purchasesPath = '/purchases';
@@ -157,6 +161,8 @@ abstract final class AppRouter {
   static const String purchaseReturnName = 'purchase-return';
 
   static const String customersPath = '/customers';
+  static const String customerStatementPath = '/customers/:id/statement';
+  static const String customerStatementName = 'customer-statement';
   static const String customersName = 'customers';
 
   static const String salesPath = '/sales';
@@ -666,6 +672,17 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
             const SuppliersPage(),
       ),
       GoRoute(
+        path: AppRouter.supplierStatementPath,
+        name: AppRouter.supplierStatementName,
+        builder: (BuildContext context, GoRouterState state) =>
+            SupplierStatementRoutePage(
+          key: ValueKey<String>(
+            'supplier-statement-${state.pathParameters['id'] ?? ''}',
+          ),
+          supplierId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
         path: AppRouter.purchasesPath,
         name: AppRouter.purchasesName,
         builder: (BuildContext context, GoRouterState state) =>
@@ -716,6 +733,17 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.customersName,
         builder: (BuildContext context, GoRouterState state) =>
             const CustomersPage(),
+      ),
+      GoRoute(
+        path: AppRouter.customerStatementPath,
+        name: AppRouter.customerStatementName,
+        builder: (BuildContext context, GoRouterState state) =>
+            CustomerStatementRoutePage(
+          key: ValueKey<String>(
+            'customer-statement-${state.pathParameters['id'] ?? ''}',
+          ),
+          customerId: state.pathParameters['id'] ?? '',
+        ),
       ),
       GoRoute(
         path: AppRouter.invoicesPath,

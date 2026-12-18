@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -19,7 +21,6 @@ import '../providers/supplier_stats_providers.dart';
 import '../widgets/supplier_card_widgets.dart';
 import '../widgets/supplier_form_dialog.dart';
 import '../widgets/supplier_support.dart';
-import 'supplier_statement_page.dart';
 import 'suppliers_desktop_view.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
@@ -335,11 +336,10 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
     BuildContext context,
     Supplier supplier,
   ) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (BuildContext routeContext) =>
-            SupplierStatementPage(supplier: supplier),
-      ),
+    // كشف الحساب راوت حقيقي: المسار بيتغيّر والتحديث بيفضل على نفس المورد.
+    context.goNamed(
+      AppRouter.supplierStatementName,
+      pathParameters: <String, String>{'id': supplier.id},
     );
   }
 

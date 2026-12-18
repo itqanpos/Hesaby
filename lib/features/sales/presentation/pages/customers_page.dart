@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router.dart';
 
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -17,7 +19,6 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../providers/sales_providers.dart';
-import 'customer_statement_page.dart';
 import 'customers_desktop_view.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/row_actions.dart';
@@ -192,12 +193,10 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     BuildContext context,
     Customer customer,
   ) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (BuildContext routeContext) => CustomerStatementPage(
-          customer: customer,
-        ),
-      ),
+    // كشف الحساب راوت حقيقي: المسار بيتغيّر والتحديث بيفضل على نفس العميل.
+    context.goNamed(
+      AppRouter.customerStatementName,
+      pathParameters: <String, String>{'id': customer.id},
     );
   }
 

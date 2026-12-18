@@ -167,11 +167,18 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
 
   static ({DateTime from, DateTime to}) _window(ReportPeriod period) {
     final DateTime now = DateTime.now();
-    final DateTime to = period.toDate ?? now;
-    final DateTime from = period.fromDate ??
-        DateTime(to.year, to.month, to.day)
+    final DateTime toRaw = period.toDate ?? now;
+    final DateTime fromRaw = period.fromDate ??
+        DateTime(toRaw.year, toRaw.month, toRaw.day)
             .subtract(const Duration(days: 89));
-    return (from: from, to: to);
+    // **بداية اليوم، مش الوقت الحالي.** الفترة دي بتدخل في مفتاح
+    // `ledgerProvider`، و`DateTime.now()` بيتغيّر مع كل build — فكل build
+    // بيبقى مفتاح جديد، والـprovider بيعيد النداء، والصفحة تفضل على اللودر
+    // في لوب مالوش نهاية (شوفناه على 758: ~3.5 طلب في الثانية).
+    return (
+      from: DateTime(fromRaw.year, fromRaw.month, fromRaw.day),
+      to: DateTime(toRaw.year, toRaw.month, toRaw.day),
+    );
   }
 }
 
