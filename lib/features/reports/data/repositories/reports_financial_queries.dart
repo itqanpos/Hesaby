@@ -87,6 +87,7 @@ mixin FinancialReportQueries on ReportsQueriesBase implements ReportsRepository 
 
       double totalPurchases = 0;
       double totalPaid = 0;
+      double totalReturned = 0;
       double totalDue = 0;
       final List<PayableItem> items = <PayableItem>[];
       for (final Map<String, dynamic> row in rows) {
@@ -94,9 +95,13 @@ mixin FinancialReportQueries on ReportsQueriesBase implements ReportsRepository 
         if (sid.isEmpty) continue;
         final double purchases = reportAsDouble(row['total_purchases']);
         final double paid = reportAsDouble(row['total_paid']);
+        // `total_returned` عمود جديد في `report_payables`. لو النسخة القديمة
+        // من الدالة لسه على السيرفر بيرجع null، وده بيتقرا صفر.
+        final double returned = reportAsDouble(row['total_returned']);
         final double due = reportAsDouble(row['total_due']);
         totalPurchases += purchases;
         totalPaid += paid;
+        totalReturned += returned;
         totalDue += due;
 
         final String name = supplierNames[sid] ?? '';
@@ -107,6 +112,7 @@ mixin FinancialReportQueries on ReportsQueriesBase implements ReportsRepository 
             invoiceCount: (row['invoice_count'] as num?)?.toInt() ?? 0,
             totalPurchases: purchases,
             totalPaid: paid,
+            totalReturned: returned,
             totalDue: due,
           ),
         );
@@ -117,6 +123,7 @@ mixin FinancialReportQueries on ReportsQueriesBase implements ReportsRepository 
         items: items,
         totalPurchases: totalPurchases,
         totalPaid: totalPaid,
+        totalReturned: totalReturned,
         totalDue: totalDue,
       );
     } on ReportException {

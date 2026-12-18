@@ -83,12 +83,14 @@ class SupplierBalance extends Equatable {
     required this.totalPurchased,
     required this.totalPaid,
     this.totalReturned = 0,
+    this.purchaseCount = 0,
   });
 
   const SupplierBalance.zero({required this.supplierId})
       : totalPurchased = 0,
         totalPaid = 0,
-        totalReturned = 0;
+        totalReturned = 0,
+        purchaseCount = 0;
 
   final String supplierId;
 
@@ -101,6 +103,9 @@ class SupplierBalance extends Equatable {
   /// Sum of confirmed purchase returns for this supplier.
   final double totalReturned;
 
+  /// عدد فواتير الشراء المؤكدة.
+  final int purchaseCount;
+
   /// `totalPurchased - totalPaid - totalReturned`.
   double get balance => totalPurchased - totalPaid - totalReturned;
 
@@ -112,7 +117,13 @@ class SupplierBalance extends Equatable {
 
   @override
   List<Object?> get props =>
-      <Object?>[supplierId, totalPurchased, totalPaid, totalReturned];
+      <Object?>[
+        supplierId,
+        totalPurchased,
+        totalPaid,
+        totalReturned,
+        purchaseCount
+      ];
 }
 
 /// Provides a map of `supplierId → SupplierBalance` for the current
@@ -142,6 +153,7 @@ final FutureProvider<Map<String, SupplierBalance>> supplierBalancesProvider =
           totalPurchased: entry.value.purchased,
           totalPaid: entry.value.paid,
           totalReturned: entry.value.returned,
+          purchaseCount: entry.value.purchaseCount,
         ),
     };
   } on SupplierException catch (error, stackTrace) {

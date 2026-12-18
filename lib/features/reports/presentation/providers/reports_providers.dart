@@ -477,6 +477,9 @@ final receivablesProvider =
 
 class PayablesNotifier
     extends FamilyAsyncNotifier<PayablesReport, ReportPeriod> {
+  /// الأرقام من `report_payables` — دالة واحدة في الداتابيز، بمعادلة
+  /// `max(paid_amount, Σ الدفعات المربوطة) + الدفعات المستقلة` وبتخصم
+  /// مرتجعات الشراء المؤكدة. مفيش حساب موازي في التطبيق.
   @override
   Future<PayablesReport> build(ReportPeriod period) async {
     final String? companyId = ref.watch(

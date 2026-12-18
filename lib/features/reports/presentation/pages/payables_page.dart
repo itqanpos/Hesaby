@@ -15,18 +15,36 @@ import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../shared/widgets/report_table_view.dart';
 
-/// «المتبقي» بيتعرض بإشارة سالبة صريحة قبل الأرقام.
+/// رصيد المورد بيتعرض باسمه: «مستحق للمورد» لما يكون علينا، و«دفعة مقدمة»
+/// لما يكون لصالحنا. مفيش رقم سالب في خانة الرصيد.
 ///
-/// `money()` بتحط الإشارة قبل رمز العملة (`-ج.م 601.00`)، وفي سطر عربي الرمز
-/// بياخد أول المكان فالإشارة بتزحلق لآخر السطر وبتتقري كأنها مش موجودة —
-/// الكارت بيقول 601.00 والجدول بيقول −21.00 و−580.00. سالب المتبقي معناه إن
-/// مرتجعات المورد أكبر من مستحقه (إحنا اللي علينا فلوس)، فلازم يبان.
-String _dueText(double value) {
-  if (value < -0.005) {
-    return '\u2212 ${AppFormatters.moneyPlain(-value)} '
-        '${AppFormatters.currencySymbol}';
+/// الأرقام كلها من `SupplierTotals` — نفس مصدر شاشة الموردين:
+///   المدفوع = Σ max(purchases.paid_amount, Σ دفعات الفاتورة) + الدفعات المستقلة
+///   الرصيد  = المشتريات − المدفوع − مرتجعات الشراء المؤكدة
+/// عشان كده مستحيل الشاشتين يطلعوا رقمين مختلفين لنفس المورد.
+///
+/// رصيد المورد بالنص — نفس لغة كشف الحساب (`له` للرصيد اللي لصالحنا) ونفس
+/// لغة رصيد العميل (`عليه` للي علينا). مفيش رقم سالب في خانة الرصيد، ومفيش
+/// كلمة «دفعة مقدمة»: السالب في الموردين مصدره **مرتجعات شراء مؤكدة**، مش
+/// دفعة مقدمة.
+String _balanceText(double value) {
+  if (value > 0.005) {
+    return 'عليه ${AppFormatters.money(value)}';
   }
-  return AppFormatters.money(value);
+  if (value < -0.005) {
+    return 'له ${AppFormatters.money(-value)}';
+  }
+  return 'مسدَّد';
+}
+
+/// عنوان خانة الرصيد في الكارت.
+///
+/// الرصيد **تراكمي من بداية الشركة**، والمشتريات/المدفوع/المرتجع للفترة —
+/// فالعنوان لازم يقول كده صريح، وإلا صاحب المحل يقراه حركة الشهر.
+String _balanceLabel(double value) {
+  if (value > 0.005) return 'عليه';
+  if (value < -0.005) return 'له';
+  return 'الرصيد';
 }
 
 class PayablesPage extends ConsumerStatefulWidget {
@@ -37,12 +55,20 @@ class PayablesPage extends ConsumerStatefulWidget {
 }
 
 class _PayablesPageState extends ConsumerState<PayablesPage> {
+  /// التقرير ده **رصيد تراكمي**، مش حركة فترة: مستحق المورد = كل مشترياته
+  /// ناقص كل مدفوعاته ومرتجعاته من أول الشركة. الفلترة الزمنية على عمود
+  /// واحد بس (المشتريات مثلًا) هي اللي كانت بتطلّع أرقام مستحيلة.
   Future<void> _changePeriod(ReportPeriod newPeriod) async {
-    ref.read(reportPagePeriodProvider.notifier).setPeriod(newPeriod);
-    final ReportPeriod p = ref.read(reportPagePeriodProvider);
-    await ref
-        .read(payablesProvider(p).future)
-        .catchError((_) => PayablesReport.empty(p));
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'رصيد الموردين تراكمي من بداية الشركة — مش بيتفلتر بالفترة.',
+          ),
+        ),
+      );
   }
 
   ReportDocument? _buildDocument(
@@ -69,8 +95,12 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
               value: AppFormatters.money(report.totalPaid),
             ),
             ReportKpi(
-              label: 'المتبقي',
-              value: _dueText(report.totalDue),
+              label: 'المرتجع',
+              value: AppFormatters.money(report.totalReturned),
+            ),
+            ReportKpi(
+              label: _balanceLabel(report.totalDue),
+              value: AppFormatters.money(report.totalDue.abs()),
             ),
             ReportKpi(
               label: 'عدد الموردين',
@@ -87,9 +117,10 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
               'الفواتير',
               'إجمالي',
               'المدفوع',
-              'المستحق',
+              'مرتجع',
+              'الرصيد',
             ],
-            flex: <double>[0.4, 2.2, 0.8, 1.2, 1.2, 1.2],
+            flex: <double>[0.4, 2.0, 0.8, 1.2, 1.2, 1.0, 1.6],
             rows: <List<String>>[
               for (int i = 0; i < report.items.length; i++)
                 <String>[
@@ -98,7 +129,8 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
                   AppFormatters.integer(report.items[i].invoiceCount),
                   AppFormatters.money(report.items[i].totalPurchases),
                   AppFormatters.money(report.items[i].totalPaid),
-                  _dueText(report.items[i].totalDue),
+                  AppFormatters.money(report.items[i].totalReturned),
+                  _balanceText(report.items[i].totalDue),
                 ],
             ],
           ),
@@ -109,7 +141,7 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ReportPeriod period = ref.watch(reportPagePeriodProvider);
+    const ReportPeriod period = ReportPeriod();
     final AsyncValue<PayablesReport> reportAsync =
         ref.watch(payablesProvider(period));
 
@@ -178,10 +210,10 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 16),
         ReportTableView(
           headers: const <String>[
-            '#', 'المورد', 'الفواتير', 'إجمالي', 'المدفوع', 'المستحق',
+            '#', 'المورد', 'الفواتير', 'إجمالي', 'المدفوع', 'مرتجع', 'الرصيد',
           ],
-          flex: const <double>[0.4, 2.2, 0.8, 1.2, 1.2, 1.2],
-          priorities: const <int>[1, 4, 2, 9, 9, 9],
+          flex: const <double>[0.4, 2.0, 0.8, 1.2, 1.2, 1.0, 1.6],
+          priorities: const <int>[1, 4, 2, 9, 9, 9, 9],
           rows: <List<String>>[
             for (int i = 0; i < report.items.length; i++)
               <String>[
@@ -190,7 +222,8 @@ class _Body extends StatelessWidget {
                 AppFormatters.integer(report.items[i].invoiceCount),
                 AppFormatters.money(report.items[i].totalPurchases),
                 AppFormatters.money(report.items[i].totalPaid),
-                _dueText(report.items[i].totalDue),
+                AppFormatters.money(report.items[i].totalReturned),
+                _balanceText(report.items[i].totalDue),
               ],
           ],
         ),
@@ -233,7 +266,7 @@ class _SummaryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              'إجمالي المشتريات',
+              'إجمالي المشتريات (للفترة)',
               style: theme.textTheme.labelLarge?.copyWith(
                 color: scheme.onPrimary.withValues(alpha: 0.9),
                 fontWeight: FontWeight.w600,
@@ -265,11 +298,29 @@ class _SummaryCard extends StatelessWidget {
                   child: _cell(
                     theme,
                     scheme,
-                    'المتبقي',
-                    _dueText(report.totalDue),
-                    isNegative: report.totalDue < -0.005,
+                    'مرتجع',
+                    AppFormatters.money(report.totalReturned),
                   ),
                 ),
+                Expanded(
+                  child: _cell(
+                    theme,
+                    scheme,
+                    'علينا',
+                    AppFormatters.money(report.totalOwed),
+                    caption: 'حتى نهاية الفترة',
+                  ),
+                ),
+                if (report.totalAdvance > 0.005)
+                  Expanded(
+                    child: _cell(
+                      theme,
+                      scheme,
+                      'لينا عنده',
+                      AppFormatters.money(report.totalAdvance),
+                      caption: 'مرتجعات',
+                    ),
+                  ),
                 Expanded(
                   child: _cell(
                     theme,
@@ -292,17 +343,20 @@ class _SummaryCard extends StatelessWidget {
     String label,
     String value, {
     bool isNegative = false,
+    String? caption,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Text(
-          label,
+          caption == null ? label : '$label · $caption',
           style: theme.textTheme.labelSmall?.copyWith(
             color: scheme.onPrimary.withValues(alpha: 0.85),
             fontWeight: FontWeight.w600,
           ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 2),
         Text(

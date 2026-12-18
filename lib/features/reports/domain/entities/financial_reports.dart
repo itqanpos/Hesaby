@@ -208,6 +208,7 @@ class PayableItem extends Equatable {
     required this.totalPurchases,
     required this.totalPaid,
     required this.totalDue,
+    this.totalReturned = 0,
   });
 
   final String supplierId;
@@ -215,7 +216,18 @@ class PayableItem extends Equatable {
   final int invoiceCount;
   final double totalPurchases;
   final double totalPaid;
+
+  /// مرتجعات الشراء المؤكدة — البند التالت في المعادلة.
+  final double totalReturned;
+
+  /// `totalPurchases - totalPaid - totalReturned`.
+  ///
+  /// ممكن يبقى سالب: معناها إن اللي دفعناه ومرتجعاتنا أكبر من مشترياتنا،
+  /// يعني رصيد لصالحنا عند المورد (دفعة مقدمة) — مش «مستحق».
   final double totalDue;
+
+  /// هل الرصيد لصالحنا (دفعة مقدمة) مش علينا؟
+  bool get isAdvance => totalDue < -0.005;
 
   @override
   List<Object?> get props => <Object?>[
@@ -224,6 +236,7 @@ class PayableItem extends Equatable {
         invoiceCount,
         totalPurchases,
         totalPaid,
+        totalReturned,
         totalDue,
       ];
 }
@@ -237,6 +250,7 @@ class PayablesReport extends Equatable {
     required this.totalPurchases,
     required this.totalPaid,
     required this.totalDue,
+    this.totalReturned = 0,
   });
 
   factory PayablesReport.empty(ReportPeriod period) => PayablesReport(
@@ -244,6 +258,7 @@ class PayablesReport extends Equatable {
         items: const <PayableItem>[],
         totalPurchases: 0,
         totalPaid: 0,
+        totalReturned: 0,
         totalDue: 0,
       );
 
@@ -251,7 +266,27 @@ class PayablesReport extends Equatable {
   final List<PayableItem> items;
   final double totalPurchases;
   final double totalPaid;
+  final double totalReturned;
   final double totalDue;
+
+  /// إجمالي اللي علينا فعلاً: مجموع المستحق للموردين بس، من غير الدفعات
+  /// المقدمة. الرقم الصافي ممكن يبقى سالب، وده اللي بيتعرض في «المتبقي».
+  double get totalOwed {
+    double sum = 0;
+    for (final PayableItem item in items) {
+      if (item.totalDue > 0) sum += item.totalDue;
+    }
+    return sum;
+  }
+
+  /// إجمالي الدفعات المقدمة (الأرصدة اللي لصالحنا).
+  double get totalAdvance {
+    double sum = 0;
+    for (final PayableItem item in items) {
+      if (item.totalDue < 0) sum += -item.totalDue;
+    }
+    return sum;
+  }
 
   bool get isEmpty => items.isEmpty;
   bool get isNotEmpty => items.isNotEmpty;
@@ -263,6 +298,7 @@ class PayablesReport extends Equatable {
         items,
         totalPurchases,
         totalPaid,
+        totalReturned,
         totalDue,
       ];
 }

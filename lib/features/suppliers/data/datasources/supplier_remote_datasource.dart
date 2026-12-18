@@ -236,10 +236,12 @@ class SupplierRemoteDataSource {
     );
 
     final Map<String, double> purchased = <String, double>{};
+    final Map<String, int> purchaseCount = <String, int>{};
     for (final Map<String, dynamic> row in purchases) {
       final Object? id = row['supplier_id'];
       if (id is! String) continue;
       purchased[id] = (purchased[id] ?? 0) + _parseAmount(row['total']);
+      purchaseCount[id] = (purchaseCount[id] ?? 0) + 1;
     }
 
     // نفس تعريف شاشة المشتريات بالظبط: paid_amount + الدفعات المسجلة بعد
@@ -310,6 +312,7 @@ class SupplierRemoteDataSource {
           purchased: purchased[id] ?? 0,
           paid: paidTotals[id] ?? 0,
           returned: returned[id] ?? 0,
+          purchaseCount: purchaseCount[id] ?? 0,
         ),
     };
   }

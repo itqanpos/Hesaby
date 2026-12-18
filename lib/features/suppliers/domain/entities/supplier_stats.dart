@@ -37,18 +37,23 @@ class SupplierTotals extends Equatable {
     required this.purchased,
     required this.paid,
     this.returned = 0,
+    this.purchaseCount = 0,
   });
 
   const SupplierTotals.zero()
       : purchased = 0,
         paid = 0,
-        returned = 0;
+        returned = 0,
+        purchaseCount = 0;
 
   final double purchased;
   final double paid;
 
   /// Confirmed purchase returns for this supplier.
   final double returned;
+
+  /// عدد فواتير الشراء المؤكدة — تقرير الموردين بيعرضه.
+  final int purchaseCount;
 
   /// `purchased - paid - returned`.
   ///
@@ -57,5 +62,6 @@ class SupplierTotals extends Equatable {
   double get balance => purchased - paid - returned;
 
   @override
-  List<Object?> get props => <Object?>[purchased, paid, returned];
+  List<Object?> get props =>
+      <Object?>[purchased, paid, returned, purchaseCount];
 }
