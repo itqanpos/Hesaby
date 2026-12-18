@@ -1,6 +1,7 @@
 // lib/features/sales/presentation/dialogs/customer_payment_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -75,7 +76,7 @@ class _CustomerPaymentSheetState
 
   String _method = PaymentMethod.cash;
   bool _isSubmitting = false;
-  CustomerFailureType? _serverFailure;
+  CustomerException? _serverFailure;
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
@@ -210,15 +211,18 @@ class _CustomerPaymentSheetState
       }
       setState(() {
         _isSubmitting = false;
-        _serverFailure = error.type;
+        _serverFailure = error;
       });
-    } on Object {
+    } on Object catch (error) {
       if (!mounted) {
         return;
       }
       setState(() {
         _isSubmitting = false;
-        _serverFailure = CustomerFailureType.unknown;
+        _serverFailure = CustomerException(
+          type: CustomerFailureType.unknown,
+          cause: error,
+        );
       });
     }
   }
@@ -242,7 +246,7 @@ class _CustomerPaymentSheetState
 
     final String? validationError = _validationError();
     final String? failureMessage = _serverFailure != null
-        ? _failureMessageFor(_serverFailure!)
+        ? customerPaymentErrorMessage(_serverFailure!)
         : null;
     final String? displayError = failureMessage ?? validationError;
     final bool canSubmit = !_isSubmitting && validationError == null;
@@ -369,7 +373,8 @@ class _CustomerPaymentSheetState
 
                   if (displayError != null) ...<Widget>[
                     const SizedBox(height: 12),
-                    if (_serverFailure == CustomerFailureType.shiftRequired)
+                    if (_serverFailure?.type ==
+                        CustomerFailureType.shiftRequired)
                       const CashShiftRequiredBanner()
                     else
                       _ErrorBanner(message: displayError),
@@ -679,14 +684,47 @@ class _ErrorBanner extends StatelessWidget {
 // Localization
 // ============================================================================
 
+/// رسالة الفشل اللي المستخدم بيقراها.
+///
+/// الرسالة العامة «حاول مرة أخرى» بتخفي سبب الفشل الحقيقي، وده اللي خلّى
+/// دفعة بطاقة تفشل مرتين من غير ما حد يعرف ليه. لما القاعدة نفسها ترفض
+/// برسالة (raise من تريجر أو دالة)، بنعرضها زي ما هي — هي عربية ومفهومة.
+String customerPaymentErrorMessage(CustomerException error) {
+  if (error.type == CustomerFailureType.unknown) {
+    final String? dbMessage = _databaseMessage(error.cause);
+    if (dbMessage != null) {
+      return 'تعذّر تسجيل الدفعة: $dbMessage';
+    }
+  }
+  return _failureMessageFor(error.type);
+}
+
+/// رسالة القاعدة نفسها، لو الفشل جاي من raise في تريجر/دالة.
+///
+/// بنرفض الرسائل اللي مالهاش معنى للمستخدم (زي أخطاء PostgREST الجاهزة أو
+/// أخطاء الاتصال) عشان ما نعرضش نص إنجليزي تقني في شاشة عربية.
+String? _databaseMessage(Object? cause) {
+  if (cause is! supabase.PostgrestException) {
+    return null;
+  }
+  final String message = cause.message.trim();
+  if (message.isEmpty || message.length > 200) {
+    return null;
+  }
+  if (!message.contains(RegExp(r'[\u0600-\u06FF]'))) {
+    return null;
+  }
+  return message;
+}
+
 String _failureMessageFor(CustomerFailureType type) {
   switch (type) {
     case CustomerFailureType.network:
-      return 'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.';
-    case CustomerFailureType.unauthorized:
-      return 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجددًا.';
+      return 'تعذّر الاتصال بالخادم. تحقق من الشبكة وأعد المحاولة.';
     case CustomerFailureType.notFound:
-      return 'العميل المطلوب غير موجود أو تم حذفه.';
+      return 'العميل غير موجود.';
+    case CustomerFailureType.unauthorized:
+      return 'ليس لديك صلاحية لتنفيذ هذه العملية.';
     case CustomerFailureType.nameConflict:
       return 'يوجد عميل آخر بنفس الاسم.';
     case CustomerFailureType.codeConflict:
