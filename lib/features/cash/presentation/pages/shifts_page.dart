@@ -263,9 +263,15 @@ class _DrawerCashCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            drawer.repCount == 0
-                ? 'الدرج الرئيسي فقط'
-                : 'الدرج الرئيسي فقط · عهد المندوبين (${AppFormatters.money(drawer.repCustody)}) برا',
+            <String>[
+              'الدرج الرئيسي فقط',
+              if (drawer.repCount > 0)
+                'عهد المندوبين (${AppFormatters.money(drawer.repCustody)}) برا',
+              // حسابات البطاقة/البنك كانت داخلة في «نقد في الدرج»؛ بقت برة
+              // ومكتوبة هنا، عشان الرقم ما ينقصش من غير ما المستخدم يعرف فين راح.
+              if (drawer.otherAccounts > 0.005)
+                'حسابات بطاقة/بنك (${AppFormatters.money(drawer.otherAccounts)}) برا الدرج',
+            ].join(' · '),
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
             ),

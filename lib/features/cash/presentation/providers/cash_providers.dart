@@ -292,14 +292,23 @@ class DrawerCash {
     required this.branchCash,
     required this.repCustody,
     required this.repCount,
+    this.otherAccounts = 0,
   });
 
   static const DrawerCash empty =
       DrawerCash(branchCash: 0, repCustody: 0, repCount: 0);
 
+  /// **كاش الدرج بس**: خزائن `kind = 'main'`.
   final double branchCash;
   final double repCustody;
   final int repCount;
+
+  /// أرصدة حسابات مش نقدية (بطاقة/بنك/إنستاباي) — **مش في الدرج**.
+  ///
+  /// قبل كده كانت بتتجمع مع النقد، فشاشة الورديات قالت «نقد في الدرج
+  /// 45,375.65» وفيه 291.20 بطاقة جواه. الكاشير بيعدّ كاش الدرج في الآخر،
+  /// فرقم فيه بطاقة معناه إقفال بفرق مش حقيقي.
+  final double otherAccounts;
 }
 
 final drawerCashProvider = FutureProvider<DrawerCash>((ref) async {
@@ -308,17 +317,22 @@ final drawerCashProvider = FutureProvider<DrawerCash>((ref) async {
   double branch = 0;
   double reps = 0;
   int repCount = 0;
+  double other = 0;
   for (final TreasuryBalance treasury in treasuries) {
     if (treasury.isRepCustody) {
       reps += treasury.balance;
       repCount++;
-    } else {
+    } else if (treasury.kind == 'main') {
       branch += treasury.balance;
+    } else {
+      // حسابات بطاقة/بنك: أصول الشركة، بس مش كاش في الدرج.
+      other += treasury.balance;
     }
   }
   return DrawerCash(
     branchCash: branch,
     repCustody: reps,
     repCount: repCount,
+    otherAccounts: other,
   );
 });
