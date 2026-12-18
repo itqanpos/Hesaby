@@ -12,6 +12,7 @@ import '../../domain/entities/sales_reports.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
+import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
 
 class SalesSummaryPage extends ConsumerStatefulWidget {
@@ -166,6 +167,7 @@ class _SalesSummaryPageState extends ConsumerState<SalesSummaryPage> {
         ref.watch(salesSummaryProvider(period));
 
     return ReportPageScaffold(
+        layout: ReportLayout.rows,
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),

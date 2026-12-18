@@ -12,8 +12,9 @@ import '../../domain/entities/report_period.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
+import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/report_rows_view.dart';
 
 class LowStockPage extends ConsumerStatefulWidget {
   const LowStockPage({super.key});
@@ -82,6 +83,7 @@ class _LowStockPageState extends ConsumerState<LowStockPage> {
         ref.watch(lowStockProvider);
 
     return ReportPageScaffold(
+        layout: ReportLayout.rows,
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),
@@ -140,7 +142,7 @@ class _Body extends StatelessWidget {
       children: <Widget>[
         _SummaryStrip(total: items.length, outOfStock: outOfStock),
         const SizedBox(height: 16),
-        ReportTableView(
+        ReportRowsView(
           headers: const <String>['#', 'المنتج', 'الرصيد', 'الحد الأدنى', 'النقص'],
           flex: const <double>[0.4, 2.4, 1.0, 1.0, 1.0],
           priorities: const <int>[1, 4, 9, 2, 3],

@@ -12,8 +12,9 @@ import '../../domain/entities/report_period.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../providers/reports_providers.dart';
 import '../widgets/report_page_scaffold.dart';
+import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/report_rows_view.dart';
 
 /// "Profit by product" report — gross profit per product over a period.
 ///
@@ -130,6 +131,7 @@ class _ProfitByProductPageState
         ref.watch(productProfitProvider(period));
 
     return ReportPageScaffold(
+        layout: ReportLayout.rows,
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),
@@ -244,7 +246,7 @@ class _Body extends StatelessWidget {
             ),
           )
         else
-          ReportTableView(
+          ReportRowsView(
             headers: const <String>[
               '#', 'المنتج', 'الكمية', 'الإيراد', 'التكلفة', 'الربح', 'الهامش',
             ],
