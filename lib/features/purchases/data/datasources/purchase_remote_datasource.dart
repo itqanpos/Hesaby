@@ -246,7 +246,6 @@ class PurchaseRemoteDataSource {
     String? notes,
   }) async {
     final SupabaseClient client = _requireClient();
-    final String? createdBy = client.auth.currentUser?.id;
 
     // The paid amount is NOT part of the header payload: writing 0 here and
     // re-applying it afterwards is what used to wipe a real payment when the
@@ -305,29 +304,19 @@ class PurchaseRemoteDataSource {
         : (marked.first['amount'] as num?)?.toDouble() ?? 0;
 
     if ((paidAmount - recordedAmount).abs() > 0.004) {
-      await client
-          .from('supplier_payments')
-          .delete()
-          .eq('purchase_id', purchaseId)
-          .eq('notes', initialPaymentMarker);
-
-      if (paidAmount > 0) {
-        await client.from('supplier_payments').insert(<String, dynamic>{
-          'company_id': companyId,
-          'supplier_id': supplierId,
-          'purchase_id': purchaseId,
-          'amount': paidAmount,
-          'payment_method': paymentMethod,
-          'payment_date': _formatDate(purchaseDate),
-          'notes': initialPaymentMarker,
-          if (createdBy != null) 'created_by': createdBy,
-        });
-      }
-
-      await client
-          .from('purchases')
-          .update(<String, dynamic>{'paid_amount': paidAmount})
-          .eq('id', purchaseId);
+      // التصحيح كله بيحصل في الدالة على السيرفر: مسح الحركة القديمة، مسح
+      // الدفعة، إدراج الجديدة، وتحديث `paid_amount` — في transaction واحد.
+      //
+      // قبل كده كان تلات نداءات من التطبيق، وأولهم (مسح الدفعة) بيترفض من
+      // `trg_cash_guard_document_delete` لأن الدفعة ليها حركة خزنة — فكل
+      // تعديل مدفوع على فاتورة موجودة كان بيفشل.
+      await client.rpc(
+        'update_purchase_paid_amount',
+        params: <String, dynamic>{
+          'p_purchase_id': purchaseId,
+          'p_new_amount': paidAmount,
+        },
+      );
     }
 
     final Map<String, dynamic> finalRow = await client
