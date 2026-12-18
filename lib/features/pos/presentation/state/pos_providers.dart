@@ -186,7 +186,9 @@ final FutureProvider<List<Product>> posServerSearchProvider =
 });
 
 const Duration _debounceDelay = Duration(milliseconds: 200);
-const int _maxResults = 20;
+// كان 20: البحث بيجيب أول 20 نتيجة مرتّبة بالاسم بس، فأي صنف بيشارك
+// بداية اسمه مع أكتر من 20 صنف كان بيختفي من النتائج نهائي.
+const int _maxResults = 50;
 
 final Provider<AsyncValue<List<Product>>> posSearchResultsProvider =
     Provider<AsyncValue<List<Product>>>((ref) {

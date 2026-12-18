@@ -67,8 +67,21 @@ class ProductRemoteDataSource {
       query = query.eq('category_id', categoryId);
     }
 
-    final List<Map<String, dynamic>> rows =
-        await query.order('name', ascending: true);
+    // PostgREST caps a single response (1000 rows on this project), so a
+    // catalogue bigger than that was silently truncated and every product
+    // after the first page never reached the app. Page until a short page.
+    const int pageSize = 1000;
+    final ordered =
+        query.order('name', ascending: true).order('id', ascending: true);
+    final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+    int offset = 0;
+    while (true) {
+      final List<Map<String, dynamic>> page =
+          await ordered.range(offset, offset + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) break;
+      offset += pageSize;
+    }
 
     return rows.map(ProductModel.fromMap).toList(growable: false);
   }
