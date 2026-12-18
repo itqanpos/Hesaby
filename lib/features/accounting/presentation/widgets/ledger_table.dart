@@ -1,11 +1,14 @@
 // lib/features/accounting/presentation/widgets/ledger_table.dart
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/report_table_view.dart';
 import '../../domain/entities/ledger.dart';
+import '../../../../shared/theme/report_palette.dart';
 
 /// جدول دفتر الأستاذ: حركة الحساب بالرصيد الجاري بعد كل سطر.
 ///
@@ -41,7 +44,12 @@ class LedgerTable extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               for (int i = 0; i < ledger.rows.length; i++) ...<Widget>[
-                if (i > 0) const Divider(height: 1),
+                if (i > 0)
+                  const Divider(
+                    height: 0.5,
+                    thickness: 0.5,
+                    color: ReportPalette.divider,
+                  ),
                 _CompactRow(
                   row: ledger.rows[i],
                   money: _money,
@@ -123,54 +131,63 @@ class _CompactRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
+    final String move = movement(row);
+    final bool isDebit = move.endsWith('مدين');
+    final bool negative = row.running.units < 0;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Text(
-                AppFormatters.date(row.date),
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+              Expanded(
+                child: Text(
+                  row.memo ?? ledgerSourceLabel(row.sourceType),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    fontSize: ReportPalette.valueSize,
+                    fontWeight: FontWeight.w700,
+                    color: ReportPalette.ink,
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
               Text(
-                '#${row.entryNo}',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+                move,
+                textDirection: ui.TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: ReportPalette.valueSize,
+                  fontWeight: FontWeight.w800,
+                  color: isDebit ? ReportPalette.ink : ReportPalette.gray,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            row.memo ?? ledgerSourceLabel(row.sourceType),
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 3),
           Row(
             children: <Widget>[
               Expanded(
                 child: Text(
-                  movement(row),
-                  style: theme.textTheme.bodyMedium,
+                  'الرصيد ${money(row.running)}',
+                  textDirection: ui.TextDirection.ltr,
+                  textAlign: TextAlign.start,
+                  style: TextStyle(
+                    fontSize: ReportPalette.valueSize,
+                    fontWeight: FontWeight.w800,
+                    color: negative ? ReportPalette.red : ReportPalette.teal,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
-                'الرصيد ',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              Text(
-                money(row.running),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: scheme.primary,
+                '#${row.entryNo} · ${AppFormatters.date(row.date)}',
+                style: const TextStyle(
+                  fontSize: ReportPalette.codeSize,
+                  color: ReportPalette.gray,
                 ),
               ),
             ],
@@ -179,4 +196,5 @@ class _CompactRow extends StatelessWidget {
       ),
     );
   }
+
 }

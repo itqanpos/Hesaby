@@ -13,6 +13,7 @@ import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/ledger.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/ledger_table.dart';
+import '../../../../shared/theme/report_palette.dart';
 
 /// دفتر الأستاذ: حركات حساب واحد بالترتيب، برصيد جاري بعد كل حركة.
 class LedgerPage extends ConsumerStatefulWidget {
@@ -109,7 +110,17 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                child: LedgerTable(ledger: ledger),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(ReportPalette.radius),
+                    border: Border.all(
+                      color: ReportPalette.divider,
+                      width: 0.5,
+                    ),
+                  ),
+                  child: LedgerTable(ledger: ledger),
+                ),
               ),
             ),
           ],
@@ -165,40 +176,53 @@ class _SummaryBar extends StatelessWidget {
         ledger.normalSide == GlNormalSide.debit ? 'مدين' : 'دائن';
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(ReportPalette.radius),
+        border: Border.all(color: ReportPalette.divider, width: 0.5),
       ),
-      child: Row(
+      // أربع خلايا على 390 مش بتدخل في سطر: صفين اتنين.
+      child: Column(
         children: <Widget>[
-          Expanded(
-            child: _Cell(
-              label: 'رصيد افتتاحي',
-              value: AppFormatters.money(ledger.opening.toDouble()),
-            ),
-          ),
-          Expanded(
-            child: _Cell(
-              label: 'إجمالي مدين',
-              value: AppFormatters.money(ledger.totalDebit.toDouble()),
-            ),
-          ),
-          Expanded(
-            child: _Cell(
-              label: 'إجمالي دائن',
-              value: AppFormatters.money(ledger.totalCredit.toDouble()),
-            ),
-          ),
-          Expanded(
-            child: _Cell(
-              label: 'الرصيد الختامي ($direction)',
-              value: AppFormatters.money(
-                ledger.closing.units.abs() / Money.unitsPerUnit,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _Cell(
+                  label: 'رصيد افتتاحي',
+                  value: AppFormatters.moneyPlain(ledger.opening.toDouble()),
+                ),
               ),
-              emphasized: true,
-            ),
+              Container(width: 0.5, height: 30, color: ReportPalette.divider),
+              Expanded(
+                child: _Cell(
+                  label: 'إجمالي مدين',
+                  value: AppFormatters.moneyPlain(ledger.totalDebit.toDouble()),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _Cell(
+                  label: 'إجمالي دائن',
+                  value:
+                      AppFormatters.moneyPlain(ledger.totalCredit.toDouble()),
+                ),
+              ),
+              Container(width: 0.5, height: 30, color: ReportPalette.divider),
+              Expanded(
+                child: _Cell(
+                  label: 'الرصيد الختامي ($direction)',
+                  value: AppFormatters.moneyPlain(
+                    ledger.closing.units.abs() / Money.unitsPerUnit,
+                  ),
+                  emphasized: true,
+                ),
+              ),
+            ],
           ),
         ],
       ),
