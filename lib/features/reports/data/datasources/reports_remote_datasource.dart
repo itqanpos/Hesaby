@@ -203,7 +203,7 @@ class ReportsRemoteDataSource {
     return _pageAll((int from, int to) {
       var paged = client
           .from('sale_returns')
-          .select('id, total, status, return_date')
+          .select('id, total, status, return_date, refund_method')
           .eq('company_id', companyId)
           .eq('status', 'confirmed');
       if (fromDate != null) {

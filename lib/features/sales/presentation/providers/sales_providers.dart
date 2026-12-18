@@ -836,6 +836,17 @@ final saleReturnsProvider =
 // «غير محصل» — إجمالي المتبقي على كل الفواتير المؤكدة (aggregate على السيرفر)
 // ============================================================================
 
+/// نافذة الشهر الحالي بتوقيت الجهاز — نفس النافذة اللي `dashboard_totals`
+/// بيحسب عليها «مبيعات الشهر» و«مدفوع الشهر».
+///
+/// كارت «متبقي» كان بياخد فلتر قايمة الفواتير، والافتراضي «كل الفترات»، فبقى
+/// في صف واحد كارتين على الشهر وكارت على كل التاريخ: 1,184.80 جنب 11,125.00.
+/// أي كارت بيتعرض جنب كارتَي الشهر لازم يبقى بنفس النافذة دي.
+({DateTime from, DateTime to}) salesMonthWindow() {
+  final DateTime now = DateTime.now();
+  return (from: DateTime(now.year, now.month, 1), to: now);
+}
+
 /// Parameters that scope the server-side «غير محصل» aggregate.
 class SalesUncollectedArgs extends Equatable {
   const SalesUncollectedArgs({

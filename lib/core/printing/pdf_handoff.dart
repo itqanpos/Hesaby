@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import '../utils/logger.dart';
 import 'pdf_download_stub.dart'
     if (dart.library.html) 'pdf_download_web.dart' as downloader;
 
@@ -57,7 +58,8 @@ Future<void> handOffPdf({
   if (context == null || !context.mounted) {
     // No context to show the window with: a download still works and never
     // opens a blank tab.
-    downloader.downloadPdfBytes(bytes, filename);
+    if (downloader.downloadPdfBytes(bytes, filename)) return;
+    await Printing.sharePdf(bytes: bytes, filename: filename);
     return;
   }
 
@@ -85,9 +87,27 @@ Future<void> handOffPdf({
           child: const Text('إلغاء'),
         ),
         FilledButton(
-          onPressed: () {
-            downloader.downloadPdfBytes(bytes, filename);
-            Navigator.of(dialogContext).pop();
+          onPressed: () async {
+            // التنزيل ممكن مايبدأش من غير ما يرمي حاجة: بناء من غير
+            // `dart:html` (WASM)، أو متصفح بيمنع التنزيل من غير إشعار.
+            // بنقفل الديالوج وبنقول للمستخدم، وبنحاول المشاركة كخطة ب.
+            final bool started = downloader.downloadPdfBytes(bytes, filename);
+            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+            if (started) return;
+            try {
+              await Printing.sharePdf(bytes: bytes, filename: filename);
+            } on Object catch (error) {
+              AppLogger.warning('PDF handoff failed: $error');
+              if (!context.mounted) return;
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'المتصفح منع تنزيل الملف. اسمح بالتنزيلات لهذا الموقع '
+                    'وحاول تاني.',
+                  ),
+                ),
+              );
+            }
           },
           child: const Text('تنزيل PDF'),
         ),
