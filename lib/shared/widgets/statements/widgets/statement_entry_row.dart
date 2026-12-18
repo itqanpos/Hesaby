@@ -10,6 +10,8 @@
 // A credit balance (the customer is owed) never renders as a negative number:
 // it reads `له 200.00` in green. The signed value stays in the data layer.
 
+import '../../../../features/suppliers/domain/supplier_balance_text.dart'
+    show supplierStatementBalanceText;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -25,6 +27,7 @@ class StatementEntryRow extends StatelessWidget {
   const StatementEntryRow({
     required this.aug,
     required this.isEven,
+    this.partyKind = StatementPartyKind.customer,
     this.onTap,
     super.key,
   });
@@ -33,6 +36,8 @@ class StatementEntryRow extends StatelessWidget {
 
   /// Alternating row background (zebra striping).
   final bool isEven;
+
+  final StatementPartyKind partyKind;
 
   /// Optional tap handler. When null, the row is a plain container.
   final void Function(AugmentedEntry)? onTap;
@@ -90,7 +95,10 @@ class StatementEntryRow extends StatelessWidget {
           ),
           _NumericCell(
             width: StatementColumns.balance,
-            text: AppFormatters.balanceText(aug.currentBalance),
+            text: partyKind == StatementPartyKind.supplier
+                ? supplierStatementBalanceText(
+                    aug.currentBalance, AppFormatters.moneyPlain)
+                : AppFormatters.balanceText(aug.currentBalance),
             color: balanceColor(aug.currentBalance, scheme),
             weight: FontWeight.w800,
           ),

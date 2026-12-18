@@ -1,5 +1,6 @@
 // lib/features/suppliers/presentation/widgets/supplier_card_widgets.dart
 
+import '../../domain/supplier_balance_text.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/supplier.dart';
@@ -185,21 +186,26 @@ class SupplierBalanceLine extends StatelessWidget {
     }
 
     final double b = balance.balance;
+    final SupplierBalanceSide side = supplierBalanceSideOf(b);
     final Color accent;
     final IconData icon;
     final String label;
-    if (b > 0) {
-      accent = scheme.error;
-      icon = Icons.arrow_upward;
-      label = 'مستحق للمورد';
-    } else if (b < 0) {
-      accent = const Color(0xFF0F7B6C);
-      icon = Icons.arrow_downward;
-      label = 'دفعة مقدمة';
-    } else {
-      accent = const Color(0xFF0F7B6C);
-      icon = Icons.check_circle_outline;
-      label = 'مسدَّد بالكامل';
+    switch (side) {
+      case SupplierBalanceSide.owedByUs:
+        accent = scheme.error;
+        icon = Icons.arrow_upward;
+        label = 'علينا له';
+      case SupplierBalanceSide.dueToUs:
+        // «له» مش «دفعة مقدمة»: الرصيد السالب في الموردين مصدره **مرتجعات
+        // شراء مؤكدة**، مش دفعة مقدمة. التسمية القديمة كانت بتقول للمستخدم
+        // إنه دفع فلوس مقدمًا وده عكس الحقيقة.
+        accent = const Color(0xFF0F7B6C);
+        icon = Icons.arrow_downward;
+        label = 'لينا عنده';
+      case SupplierBalanceSide.settled:
+        accent = const Color(0xFF0F7B6C);
+        icon = Icons.check_circle_outline;
+        label = 'مسدَّد';
     }
 
     return DecoratedBox(

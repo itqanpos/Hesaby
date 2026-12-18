@@ -4,6 +4,7 @@
 // table with the running balance and the selected supplier in a side panel.
 // Same data and same actions as the phone screen.
 
+import '../../domain/supplier_balance_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -324,13 +325,17 @@ class _SuppliersDesktopViewState extends ConsumerState<SuppliersDesktopView> {
         ),
         DesktopDataColumn<Supplier>(
           label: 'الرصيد',
-          width: 92,
+          width: 132,
           align: TextAlign.end,
           sortValue: (Supplier s) => _balanceOf(s).balance,
           cell: (BuildContext context, Supplier s) {
             final SupplierBalance b = _balanceOf(s);
             return Text(
-              b.hasActivity ? DeskFormat.amount(b.balance) : '—',
+              // «له 580.00» بدل «−580.00»: الرقم السالب في خانة الرصيد بيتقري
+              // غلط، ومصدره مرتجعات مش دفعة مقدمة.
+              b.hasActivity
+                  ? supplierBalanceTextOf(b.balance, DeskFormat.amount)
+                  : '—',
               style: deskText(
                 size: Desk.fontSize,
                 weight: FontWeight.w700,
@@ -417,8 +422,8 @@ class _SuppliersDesktopViewState extends ConsumerState<SuppliersDesktopView> {
       ],
       children: <Widget>[
         DeskDetailRow(
-          label: balance.isAdvanceToSupplier ? 'دفعة مقدمة' : 'الرصيد المستحق',
-          value: DeskFormat.amount(balance.balance),
+          label: supplierBalanceLabelOf(balance.balance),
+          value: supplierBalanceTextOf(balance.balance, DeskFormat.amount),
           strong: true,
           color: balanceColor,
           divider: true,
@@ -487,12 +492,12 @@ class _Kpis extends StatelessWidget {
           icon: Icons.block,
         ),
         DeskKpi(
-          'مستحق للموردين',
+          'علينا للموردين',
           DeskFormat.amount(payable),
           color: payable > 0.005 ? DeskColors.warning : null,
         ),
         DeskKpi(
-          'مدفوع مقدماً',
+          'لينا عنده (مرتجعات)',
           DeskFormat.amount(advance),
           color: advance > 0.005 ? DeskColors.success : null,
         ),

@@ -148,6 +148,11 @@ jobs:
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
 
+          # `--pwa-strategy=none` بيطلّع `flutter_service_worker.js` فاضي (0 بايت)
+          # مش بيشيله. ملف فاضي مش بيخزّن حاجة، بس بيفضل موجود على الرابط.
+          # بنحذفه عشان الرابط يرجع 404 فعلًا ومحدش يفتكر إن فيه SW شغال.
+          rm -f build/web/flutter_service_worker.js
+
       - name: Add SPA fallback
         # Cloudflare Pages serves a file when the path matches one, and falls
         # back to /index.html for everything else, so a deep link such as

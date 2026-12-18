@@ -16,6 +16,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../../../features/suppliers/domain/supplier_balance_text.dart'
+    show supplierStatementBalanceText;
+import '../models/statement_models.dart' show StatementPartyKind;
 import 'statement_entry_row.dart' show kStatementCreditColor, kStatementDebitColor;
 
 class StatementSummaryBar extends StatelessWidget {
@@ -24,6 +27,7 @@ class StatementSummaryBar extends StatelessWidget {
     required this.totalDebit,
     required this.totalCredit,
     required this.closingBalance,
+    this.partyKind = StatementPartyKind.customer,
     super.key,
   });
 
@@ -31,6 +35,14 @@ class StatementSummaryBar extends StatelessWidget {
   final double totalDebit;
   final double totalCredit;
   final double closingBalance;
+
+  /// كشف المورد ليه لغة رصيد مختلفة عن العميل (السالب معناه العكس)،
+  /// وسلوك كشف العميل بيفضل زي ما هو بالحرف.
+  final StatementPartyKind partyKind;
+
+  String _balance(double value) => partyKind == StatementPartyKind.supplier
+      ? supplierStatementBalanceText(value, AppFormatters.moneyPlain)
+      : AppFormatters.balanceText(value);
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +60,7 @@ class StatementSummaryBar extends StatelessWidget {
     final List<_Cell> cells = <_Cell>[
       _Cell(
         label: 'رصيد افتتاحي',
-        text: AppFormatters.balanceText(openingBalance),
+        text: _balance(openingBalance),
         color: openingBalance < -0.01
             ? kStatementCreditColor
             : scheme.onSurfaceVariant,
@@ -65,7 +77,7 @@ class StatementSummaryBar extends StatelessWidget {
       ),
       _Cell(
         label: 'رصيد ختامي',
-        text: AppFormatters.balanceText(closingBalance),
+        text: _balance(closingBalance),
         color: closingColor,
         bold: true,
       ),

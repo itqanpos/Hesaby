@@ -353,6 +353,7 @@ class _AccountStatementPageState<T>
           totalDebit: view.totalDebit,
           totalCredit: view.totalCredit,
           closingBalance: computed.closingBalance,
+          partyKind: widget.config.partyKind,
         ),
         if (showReconciliationBanner)
           StatementReconciliationBanner(
@@ -786,6 +787,7 @@ class _AccountStatementPageState<T>
             );
           }
           return StatementEntryRow(
+            partyKind: widget.config.partyKind,
             aug: display[index],
             isEven: index % 2 == 0,
           );
