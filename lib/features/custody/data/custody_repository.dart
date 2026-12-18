@@ -135,18 +135,31 @@ class CustodyRepository {
     return res as Map<String, dynamic>;
   }
 
+  /// رصيد الخزنة الرئيسية.
+  ///
+  /// الخزنة الرئيسية على مستوى **الشركة** مش الفرع (قرار محمد): الخزنة اللي
+  /// `branch_id` بتاعها فاضي هي المقصودة. قبل كده كانت أول خزنة `kind='main'`
+  /// بتتاخد مهما كان فرعها، فلو الشركة عندها أكتر من فرع كان الرقم بيتبع
+  /// الفرع اللي جاي الأول في القايمة.
   Future<double> getMainTreasuryBalance(String companyId) async {
     final dynamic res = await _supabase.rpc(
       'admin_list_treasuries',
       params: <String, dynamic>{'p_company_id': companyId},
     );
-    for (final dynamic t in res as List<dynamic>) {
-      final Map<String, dynamic> row = t as Map<String, dynamic>;
-      if (row['kind'] == 'main') {
+    final List<Map<String, dynamic>> mains = <Map<String, dynamic>>[
+      for (final dynamic t in res as List<dynamic>)
+        if ((t as Map<String, dynamic>)['kind'] == 'main') t,
+    ];
+    if (mains.isEmpty) return 0;
+
+    // الأولوية للخزنة الرئيسية على مستوى الشركة، وبعدها أي خزنة رئيسية
+    // (شركة قديمة اتسجلت خزنتها بفرع).
+    for (final Map<String, dynamic> row in mains) {
+      if (row['branch_id'] == null) {
         return (row['balance'] as num?)?.toDouble() ?? 0;
       }
     }
-    return 0;
+    return (mains.first['balance'] as num?)?.toDouble() ?? 0;
   }
 
   Future<Map<String, dynamic>> seedMainTreasury({

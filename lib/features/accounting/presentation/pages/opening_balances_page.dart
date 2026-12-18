@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -322,6 +323,11 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                   ],
                 ),
               ),
+              _ImbalanceHint(
+                debit: _total(_debit).toDouble(),
+                credit: _total(_credit).toDouble(),
+                accounts: accounts,
+              ),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -405,6 +411,91 @@ class _PostedView extends ConsumerWidget {
           label: const Text('عكس الأرصدة الافتتاحية'),
         ),
       ],
+    );
+  }
+}
+
+/// تنبيه الفرق في الأرصدة الافتتاحية.
+///
+/// «الأرصدة مش متوازنة» لوحدها مش بتقول للمستخدم يعمل إيه. هنا بنقول الفرق
+/// بالظبط، وعلى أي ناحية (مدين ولا دائن)، وبنقترح الحساب المقابل الافتراضي
+/// (رأس المال 3101) — **من غير ما نمنع** أي حاجة: الترحيل نفسه لسه محتاج
+/// توازن لأن القيد المزدوج ما ينفعش يتكتب ناقص.
+class _ImbalanceHint extends StatelessWidget {
+  const _ImbalanceHint({
+    required this.debit,
+    required this.credit,
+    required this.accounts,
+  });
+
+  final double debit;
+  final double credit;
+  final List<GlAccount> accounts;
+
+  @override
+  Widget build(BuildContext context) {
+    final double diff = debit - credit;
+    if (diff.abs() < 0.005) {
+      return const SizedBox.shrink();
+    }
+
+    final ThemeData theme = Theme.of(context);
+    final bool debitHeavier = diff > 0;
+    final String side = debitHeavier ? 'دائن' : 'مدين';
+    final String amount = AppFormatters.money(diff.abs());
+
+    // الحساب المقترح: رأس المال (3101) لو موجود، وإلا أول حساب من نوع حقوق.
+    GlAccount? suggested;
+    for (final GlAccount account in accounts) {
+      if (account.code == '3101') {
+        suggested = account;
+        break;
+      }
+    }
+    if (suggested == null) {
+      for (final GlAccount account in accounts) {
+        if (account.kind == GlAccountKind.equity) {
+          suggested = account;
+          break;
+        }
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.warning.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.warning.withValues(alpha: 0.30)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Icon(
+                Icons.balance_outlined,
+                size: 18,
+                color: AppColors.warning,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  suggested == null
+                      ? 'ناقص سطر $side بـ $amount عشان القيد يتوازن.'
+                      : 'ناقص سطر $side بـ $amount — الحساب المقترح: '
+                          '${suggested.code} ${suggested.name}.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.warning,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
