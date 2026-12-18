@@ -14,6 +14,7 @@ import '../../domain/entities/accounting_reports.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../../domain/entities/ledger.dart';
+import '../../domain/entities/unposted_cash.dart';
 import '../../domain/entities/posting_error.dart';
 import '../../domain/entities/opening_balances.dart';
 import '../../domain/repositories/accounting_repository.dart';
@@ -303,4 +304,16 @@ final FutureProviderFamily<Ledger?, LedgerArgs> ledgerProvider =
         from: args.from,
         to: args.to,
       );
+});
+
+/// حركات الخزنة اللي مالهاش قيد — بتتعرض بس لما يكون فيه واحدة على الأقل.
+final FutureProvider<List<UnpostedCashRow>> unpostedCashProvider =
+    FutureProvider<List<UnpostedCashRow>>((ref) async {
+  final String? companyId = _companyId(ref);
+  if (companyId == null) {
+    return const <UnpostedCashRow>[];
+  }
+  return ref
+      .watch(accountingRepositoryProvider)
+      .getUnpostedCashMovements(companyId);
 });

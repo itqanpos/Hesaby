@@ -6,6 +6,7 @@ import '../../domain/entities/accounting_reports.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../../domain/entities/ledger.dart';
+import '../../domain/entities/unposted_cash.dart';
 import '../../domain/entities/posting_error.dart';
 import '../../domain/entities/opening_balances.dart';
 import '../../domain/repositories/accounting_repository.dart';
@@ -73,6 +74,15 @@ class AccountingRepositoryImpl implements AccountingRepository {
       grouped.putIfAbsent(line.entryId, () => <JournalEntryLine>[]).add(line);
     }
     return grouped;
+  }
+
+  @override
+  Future<List<UnpostedCashRow>> getUnpostedCashMovements(
+    String companyId,
+  ) async {
+    final List<Map<String, dynamic>> rows =
+        await _remote.unpostedCashMovements(companyId);
+    return rows.map(UnpostedCashRow.fromJson).toList(growable: false);
   }
 
   @override

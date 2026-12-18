@@ -320,6 +320,21 @@ class AccountingRemoteDataSource {
   ///
   /// أي حركة خزنة يدوية بتترحّل على الحساب ده عشان الدفتر يتوازن. الرصيد
   /// المفروض يفضل صفر؛ لو مش صفر يبقى فيه حركات محتاجة تصنيف من المحاسب.
+  /// حركات الخزنة اللي مالهاش قيد، مجمّعة بنوع المصدر.
+  Future<List<Map<String, dynamic>>> unpostedCashMovements(
+    String companyId,
+  ) async {
+    try {
+      final dynamic result = await _requireClient.rpc(
+        'gl_unposted_cash_movements',
+        params: <String, dynamic>{'p_company_id': companyId},
+      );
+      return _rows(result);
+    } catch (error) {
+      _fail(error, 'تعذّر تحميل الحركات اللي بلا قيد.');
+    }
+  }
+
   Future<double> unclassifiedCashBalance(String companyId) async {
     try {
       final dynamic value = await _requireClient.rpc(

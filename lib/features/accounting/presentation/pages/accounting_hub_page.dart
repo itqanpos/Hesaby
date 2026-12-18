@@ -9,7 +9,10 @@ import '../../../companies/domain/entities/member_permission.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/role_gate.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../domain/entities/unposted_cash.dart';
 import '../providers/accounting_providers.dart';
+import '../widgets/ledger_table.dart';
 import 'accounting_hub_desktop_layout.dart';
 
 /// مدخل المحاسبة: أربع شاشات، وإعداد السنة المالية للشركة.
@@ -173,6 +176,9 @@ class AccountingHubPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
         children: <Widget>[
+          // سطر واحد بس، وبيبان لما يكون فيه حركة خزنة بلا قيد فعلًا.
+          // لو صفر مفيش كارت خالص — مفيش ضوضاء.
+          const _UnpostedCashCard(),
           // بداية السنة المالية إعداد شركة مش عملية محاسبة (بتكتب
           // fiscal_year_start_month في company_settings)، فشرطها
           // settings.company — نفس شرط gl_set_fiscal_year في السيرفر.
@@ -274,6 +280,125 @@ class _Tile extends StatelessWidget {
         trailing: const Icon(Icons.chevron_left),
         onTap: () => context.pushNamed(routeName),
       ),
+    );
+  }
+}
+
+/// «N حركة نقدية بلا قيد» — سطر واحد، وقايمة عند الضغط.
+///
+/// الحركة بتتحفظ والفلوس بتتحرك، ولو قيدها ماجاتش الدفتر بيشوف طرف واحد
+/// والرصيد يطلع غلط. السطر ده بيقول للمستخدم فيه كام، بدل ما يلاقي رقم
+/// غريب من غير تفسير.
+class _UnpostedCashCard extends ConsumerWidget {
+  const _UnpostedCashCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final List<UnpostedCashRow> rows =
+        ref.watch(unpostedCashProvider).valueOrNull ??
+            const <UnpostedCashRow>[];
+    if (rows.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final int total = rows.fold<int>(
+      0,
+      (int sum, UnpostedCashRow row) => sum + row.movements,
+    );
+    if (total == 0) {
+      return const SizedBox.shrink();
+    }
+
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Material(
+        color: scheme.errorContainer.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _showDetails(context, rows),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.link_off, size: 18, color: scheme.error),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '$total حركة نقدية بلا قيد',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Icon(Icons.chevron_left, size: 18, color: scheme.error),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showDetails(BuildContext context, List<UnpostedCashRow> rows) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext context) {
+        final ThemeData theme = Theme.of(context);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  'حركات نقدية بلا قيد',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'اتسجلت في الخزنة من غير قيد محاسبي، فالدفتر مش شايفها.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final UnpostedCashRow row in rows)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            ledgerSourceLabel(row.sourceType),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                        Text(
+                          '${row.movements}',
+                          style: theme.textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          AppFormatters.money(row.amount.toDouble()),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

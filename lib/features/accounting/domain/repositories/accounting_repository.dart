@@ -6,6 +6,7 @@ import '../entities/opening_balances.dart';
 import '../entities/gl_account.dart';
 import '../entities/journal_entry.dart';
 import '../entities/ledger.dart';
+import '../entities/unposted_cash.dart';
 
 /// A failure the accounting screen can show as it is.
 class AccountingException implements Exception {
@@ -38,6 +39,9 @@ abstract interface class AccountingRepository {
     required String companyId,
     required List<String> entryIds,
   });
+
+  /// حركات الخزنة اللي مالهاش قيد محاسبي، بنوع المصدر والعدد والمبلغ.
+  Future<List<UnpostedCashRow>> getUnpostedCashMovements(String companyId);
 
   /// دفتر أستاذ حساب واحد — محسوب على السيرفر.
   Future<Ledger> getLedger({
