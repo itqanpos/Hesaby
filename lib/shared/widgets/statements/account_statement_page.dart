@@ -447,6 +447,19 @@ class _AccountStatementPageState<T>
                 ),
               ],
               actions: <Widget>[
+                // نفس إجراءات الموبايل بنفس الترتيب: إجراءات الكشف الأول
+                // (تحصيل · تعديل رصيد) وبعدها الطباعة والتصدير. الأول
+                // بياخد شكل الزرار الأساسي لأنه الإجراء اليومي.
+                for (final StatementExtraAction extra
+                    in widget.config.extraActions)
+                  DeskActionButton(
+                    label: extra.tooltip,
+                    icon: extra.icon,
+                    primary: extra == widget.config.extraActions.first,
+                    onPressed: view == null
+                        ? null
+                        : () => _runExtraAction(extra, view),
+                  ),
                 if (widget.config.print != null)
                   DeskActionButton(
                     label: 'طباعة',
