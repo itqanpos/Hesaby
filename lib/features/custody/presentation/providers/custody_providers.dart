@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -39,6 +40,9 @@ class CustodyRepsNotifier extends AsyncNotifier<List<CustodyRepSummary>> {
     final id = _requireCompanyId();
     await ref.read(custodyRepositoryProvider).transferStock(companyId: id, repId: repId, direction: direction, items: items, notes: notes);
     ref.invalidateSelf();
+    // التسليم/الاسترجاع بيكتب حركة مخزون، فرصيد الفرع اللي نقطة البيع
+    // والجرد بيقروا منه لازم يتحدّث كمان.
+    DataInvalidation.afterStockMovementFromNotifier(ref);
   }
   Future<void> seedMainTreasury(double amount) async {
     final id = _requireCompanyId();

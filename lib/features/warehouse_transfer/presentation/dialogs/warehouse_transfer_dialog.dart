@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../custody/domain/entities/stock_item.dart';
 import '../../../custody/presentation/providers/custody_providers.dart';
 import '../../data/warehouse_transfer_repository.dart';
@@ -122,6 +123,9 @@ class _WarehouseTransferDialogState
         notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       );
       if (!mounted) return;
+      // التحويل بيكتب حركة خروج ودخول، فرصيد المخزنين اللي الشاشات بتقراه
+      // لازم يتحدّث في نفس الجلسة.
+      DataInvalidation.afterStockMovement(ref);
       setState(() => _result = result);
     } on Object catch (error) {
       if (!mounted) return;

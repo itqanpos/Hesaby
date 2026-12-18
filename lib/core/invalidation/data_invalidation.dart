@@ -251,6 +251,45 @@ abstract final class DataInvalidation {
   }
 
   // ---------------------------------------------------------------------------
+  // Stock (any path that writes a stock movement)
+  // ---------------------------------------------------------------------------
+
+  /// Providers that go stale whenever a stock movement is written, whoever
+  /// wrote it: a purchase saved already confirmed, a custody hand-over or
+  /// return, a transfer between warehouses, an adjustment.
+  ///
+  /// `inventoryBalancesProvider` is the one that matters most: it is a
+  /// non-autoDispose family and it is what every quantity badge reads (POS
+  /// results, POS tiles, inventory screen, purchase search). A write path that
+  /// forgets to invalidate it leaves the POS showing the pre-write quantity for
+  /// the rest of the session — an item that was out still reads 0 after it was
+  /// bought, and closing/reopening a home-screen PWA often just resumes the
+  /// suspended page, so it looks permanent to the user.
+  static final List<ProviderOrFamily> _stockProviders = <ProviderOrFamily>[
+    inventoryBalancesProvider,
+    stockMovementsProvider,
+    lowStockProvider,
+    stockValuationProvider,
+    deadStockProvider,
+    topProductsProvider,
+    productProfitProvider,
+    profitLossProvider,
+  ];
+
+  static void afterStockMovement(WidgetRef ref) {
+    for (final ProviderOrFamily provider in _stockProviders) {
+      ref.invalidate(provider);
+    }
+  }
+
+  /// Same as [afterStockMovement] but for a notifier, which holds a `Ref`.
+  static void afterStockMovementFromNotifier(Ref ref) {
+    for (final ProviderOrFamily provider in _stockProviders) {
+      ref.invalidate(provider);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Cash
   // ---------------------------------------------------------------------------
 
