@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../state/pos_providers.dart';
+import '../../domain/entities/pos_discount_input.dart';
+import 'pos_discount_mode_toggle.dart';
 import '../../../../core/money/number_input_formatter.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -49,8 +51,14 @@ class PosTotalsBar extends ConsumerWidget {
             maxAllowed: totals.subtotal,
             money: _money,
             focusNode: ref.watch(posDiscountFocusProvider),
-            onChanged: (double value) =>
-                ref.read(posCartProvider.notifier).setDiscount(value),
+            mode: ref.watch(posDiscountInputProvider).mode,
+            percent: ref.watch(posDiscountInputProvider).percent,
+            onAmount: (double value) =>
+                ref.read(posDiscountInputProvider.notifier).setAmount(value),
+            onPercent: (double value) =>
+                ref.read(posDiscountInputProvider.notifier).setPercent(value),
+            onMode: (PosDiscountMode mode) =>
+                ref.read(posDiscountInputProvider.notifier).setMode(mode),
           ),
           // The payment sheet refuses this discount anyway; saying it here
           // means the cashier hears about it while typing, not after opening
@@ -117,7 +125,11 @@ class _DiscountRow extends StatefulWidget {
     required this.discount,
     required this.maxAllowed,
     required this.money,
-    required this.onChanged,
+    required this.mode,
+    required this.percent,
+    required this.onAmount,
+    required this.onPercent,
+    required this.onMode,
     this.focusNode,
   });
 
@@ -126,7 +138,16 @@ class _DiscountRow extends StatefulWidget {
   /// The invoice subtotal: a discount above it makes the invoice invalid.
   final double maxAllowed;
   final NumberFormat money;
-  final ValueChanged<double> onChanged;
+
+  /// وضع الإدخال: مبلغ ولا نسبة من الإجمالي.
+  final PosDiscountMode mode;
+
+  /// النسبة اللي كتبها الكاشير — بتتعرض في وضع النسبة.
+  final double percent;
+
+  final ValueChanged<double> onAmount;
+  final ValueChanged<double> onPercent;
+  final ValueChanged<PosDiscountMode> onMode;
 
   /// ييجي من الشاشة على الديسكتوب عشان F5 ينط على الخصم.
   final FocusNode? focusNode;
@@ -139,10 +160,14 @@ class _DiscountRowState extends State<_DiscountRow> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
 
+  bool get _isPercent => widget.mode == PosDiscountMode.percent;
+
+  double get _shownValue => _isPercent ? widget.percent : widget.discount;
+
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: _formatDiscount(widget.discount));
+    _controller = TextEditingController(text: _formatDiscount(_shownValue));
     _focusNode = widget.focusNode ?? FocusNode();
     _controller.addListener(_onTextChanged);
   }
@@ -150,8 +175,10 @@ class _DiscountRowState extends State<_DiscountRow> {
   @override
   void didUpdateWidget(_DiscountRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.discount != oldWidget.discount && !_focusNode.hasFocus) {
-      _controller.text = _formatDiscount(widget.discount);
+    final double oldShown =
+        oldWidget.mode == PosDiscountMode.percent ? oldWidget.percent : oldWidget.discount;
+    if (_shownValue != oldShown && !_focusNode.hasFocus) {
+      _controller.text = _formatDiscount(_shownValue);
     }
   }
 
@@ -165,7 +192,11 @@ class _DiscountRowState extends State<_DiscountRow> {
 
   void _onTextChanged() {
     final double parsed = double.tryParse(_controller.text.trim()) ?? 0;
-    widget.onChanged(parsed);
+    if (_isPercent) {
+      widget.onPercent(parsed);
+      return;
+    }
+    widget.onAmount(parsed);
   }
 
   static String _formatDiscount(double value) {
@@ -181,8 +212,19 @@ class _DiscountRowState extends State<_DiscountRow> {
 
     return Row(
       children: <Widget>[
-        SizedBox(width: 76, child: Text(L10n.current.discount, style: theme.textTheme.bodyMedium)),
+        SizedBox(
+          width: 76,
+          child: Text(L10n.current.discount, style: theme.textTheme.bodyMedium),
+        ),
         const Spacer(),
+        // شريحة ج.م | % — 44×40 على الديسكتوب.
+        PosDiscountModeToggle(
+          mode: widget.mode,
+          cellWidth: 44,
+          height: 40,
+          onChanged: widget.onMode,
+        ),
+        const SizedBox(width: 6),
         SizedBox(
           width: 110,
           height: 40,

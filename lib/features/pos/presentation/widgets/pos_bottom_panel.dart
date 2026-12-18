@@ -12,6 +12,8 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_providers.dart';
+import '../../domain/entities/pos_discount_input.dart';
+import 'pos_discount_mode_toggle.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -121,11 +123,22 @@ class _TopRow extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 6),
+        // شريحة ج.م | % — الخصم مبلغ أو نسبة (قرار محمد).
+        PosDiscountModeToggle(
+          mode: ref.watch(posDiscountInputProvider).mode,
+          onChanged: (PosDiscountMode mode) =>
+              ref.read(posDiscountInputProvider.notifier).setMode(mode),
+        ),
+        const SizedBox(width: 6),
         _DiscountField(
           discount: discount,
           maxAllowed: maxDiscountValue,
-          onChanged: (double value) =>
-              ref.read(posCartProvider.notifier).setDiscount(value),
+          mode: ref.watch(posDiscountInputProvider).mode,
+          percent: ref.watch(posDiscountInputProvider).percent,
+          onAmount: (double value) =>
+              ref.read(posDiscountInputProvider.notifier).setAmount(value),
+          onPercent: (double value) =>
+              ref.read(posDiscountInputProvider.notifier).setPercent(value),
         ),
         const SizedBox(width: 4),
         Text(
@@ -335,12 +348,18 @@ class _DiscountField extends StatefulWidget {
   const _DiscountField({
     required this.discount,
     required this.maxAllowed,
-    required this.onChanged,
+    required this.mode,
+    required this.percent,
+    required this.onAmount,
+    required this.onPercent,
   });
 
   final double discount;
   final double maxAllowed;
-  final ValueChanged<double> onChanged;
+  final PosDiscountMode mode;
+  final double percent;
+  final ValueChanged<double> onAmount;
+  final ValueChanged<double> onPercent;
 
   @override
   State<_DiscountField> createState() => _DiscountFieldState();
@@ -350,12 +369,15 @@ class _DiscountFieldState extends State<_DiscountField> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
 
+  bool get _isPercent => widget.mode == PosDiscountMode.percent;
+
+  /// الرقم اللي بيتعرض: النسبة في وضع النسبة، والمبلغ في وضع المبلغ.
+  double get _shownValue => _isPercent ? widget.percent : widget.discount;
+
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(
-      text: _formatDiscount(widget.discount),
-    );
+    _controller = TextEditingController(text: _formatDiscount(_shownValue));
     _focusNode = FocusNode();
     _controller.addListener(_onTextChanged);
   }
@@ -363,8 +385,9 @@ class _DiscountFieldState extends State<_DiscountField> {
   @override
   void didUpdateWidget(_DiscountField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.discount != oldWidget.discount && !_focusNode.hasFocus) {
-      _controller.text = _formatDiscount(widget.discount);
+    if (_shownValue != (_isPercent ? oldWidget.percent : oldWidget.discount) &&
+        !_focusNode.hasFocus) {
+      _controller.text = _formatDiscount(_shownValue);
     }
   }
 
@@ -378,10 +401,14 @@ class _DiscountFieldState extends State<_DiscountField> {
 
   void _onTextChanged() {
     final double parsed = double.tryParse(_controller.text.trim()) ?? 0;
+    if (_isPercent) {
+      widget.onPercent(parsed);
+      return;
+    }
     final double accepted = parsed > widget.maxAllowed
         ? widget.maxAllowed
         : (parsed < 0 ? 0 : parsed);
-    widget.onChanged(accepted);
+    widget.onAmount(accepted);
   }
 
   static String _formatDiscount(double value) {
