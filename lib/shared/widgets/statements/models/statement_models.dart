@@ -321,9 +321,11 @@ class StatementView {
         if (theyOweUs) return 'لك عند العميل';
         return 'الرصيد مسدد';
       case StatementPartyKind.supplier:
-        if (weOwe) return 'مستحق للمورد';
-        if (theyOweUs) return 'لك عند المورد';
-        return 'الرصيد مسدد';
+        // لغة المورد الموحّدة (18 ديسمبر): «علينا» / «لينا عنده» / «مسدَّد».
+        // «لك عند المورد» و«مستحق للمورد» بيتقروا بالعكس حسب مين بيقرا.
+        if (weOwe) return 'علينا له';
+        if (theyOweUs) return 'لينا عنده';
+        return 'مسدَّد';
     }
   }
 
@@ -335,9 +337,9 @@ class StatementView {
         if (theyOweUs) return 'الرصيد النهائي — لك عند العميل';
         return 'الرصيد النهائي — مسدد';
       case StatementPartyKind.supplier:
-        if (weOwe) return 'الرصيد النهائي — مستحق للمورد';
-        if (theyOweUs) return 'الرصيد النهائي — لك عند المورد';
-        return 'الرصيد النهائي — مسدد';
+        if (weOwe) return 'الرصيد النهائي — علينا له';
+        if (theyOweUs) return 'الرصيد النهائي — لينا عنده';
+        return 'الرصيد النهائي — مسدَّد';
     }
   }
 

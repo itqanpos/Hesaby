@@ -235,8 +235,15 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
       if (purchase.isDraft) drafts++;
     }
     // المتبقي على مستوى الشاشة = الإجمالي − المدفوع − المرتجعات المؤكدة،
-    // نفس معادلة الصف بالظبط.
-    final double remainingTotal = total - paid - returns;
+    // **بحد أدنى صفر** — نفس دالة الصف بالظبط (`remainingFromPaidTotals`).
+    // الجمع الخام كان بينزل تحت الصفر لما المرتجعات تعدّي المتبقي، فالشاشة
+    // قالت «متبقي −601.00» بأيقونة تأخير على فواتير مدفوعة بالكامل، والـ601
+    // دي مرتجعات. أثر المرتجع مكانه رصيد المورد، مش خانة المتبقي.
+    final double remainingTotal = remainingFromPaidTotals(
+      total: total,
+      paidTotal: paid,
+      returns: returns,
+    );
 
     return DeskShortcuts(
       onSearch: _searchFocus.requestFocus,

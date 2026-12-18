@@ -341,7 +341,13 @@ void main() {
       await tester.pumpAndSettle();
       _drainKnownDesktopOverflow(tester);
 
-      expect(find.text(AppFormatters.money(-_returns)), findsWidgets);
+      // الصف والملخص بيعرضوا نفس رقم التفاصيل: صفر — مش −7.00.
+      // التست ده كان بيدوّر على «-ج.م 7.00» ويلاقيه في كارت «متبقي» في
+      // الملخص (جمع خام للإجمالي − المدفوع − المرتجعات)، يعني كان بيثبّت
+      // الباج نفسه بدل ما يثبّت التساوي.
+      expect(find.text(AppFormatters.money(0)), findsWidgets,
+          reason: 'الصف والملخص ما يعرضوش متبقي سالب');
+      expect(find.text(AppFormatters.money(-_returns)), findsNothing);
     });
   });
 

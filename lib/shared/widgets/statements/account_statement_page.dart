@@ -20,6 +20,8 @@ import '../../layouts/page_action.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../features/suppliers/domain/supplier_balance_text.dart'
+    show supplierBalanceTextOf;
 import 'models/statement_models.dart';
 import 'statement_csv_export.dart';
 import 'widgets/statement_closing_balance_card.dart';
@@ -418,6 +420,14 @@ class _AccountStatementPageState<T>
             ? DeskColors.success
             : Theme.of(context).colorScheme.onSurface;
 
+    // كشف المورد بلغة الرصيد الموحّدة («علينا» / «لينا عنده» / «مسدَّد»).
+    // الرقم السالب عند المورد معناه العكس تمامًا عند العميل، فخانة «الرصيد»
+    // اللي بتطلع «−580.00» أحمر بتتقري كأن المورد مدين لنا بمبلغ سالب.
+    // العميل بيفضل زي ما هو بالحرف.
+    final bool isSupplier = view.partyKind == StatementPartyKind.supplier;
+    String balanceText(double value, String Function(double) format) =>
+        isSupplier ? supplierBalanceTextOf(value, format) : format(value);
+
     return DeskShortcuts(
       onSearch: () {},
       onFilter: () {
@@ -525,18 +535,18 @@ class _AccountStatementPageState<T>
               items: <DeskKpi>[
                 DeskKpi('رصيد افتتاحي', DeskFormat.amount(view.openingBalance)),
                 DeskKpi(
-                  'مدين (عليه)',
+                  isSupplier ? 'مدين (علينا)' : 'مدين (عليه)',
                   DeskFormat.amount(view.totalDebit),
                   color: DeskColors.warning,
                 ),
                 DeskKpi(
-                  'دائن (له)',
+                  isSupplier ? 'دائن (لينا)' : 'دائن (له)',
                   DeskFormat.amount(view.totalCredit),
                   color: DeskColors.success,
                 ),
                 DeskKpi(
                   'الرصيد الحالي',
-                  DeskFormat.amount(computed.closingBalance),
+                  balanceText(computed.closingBalance, DeskFormat.amount),
                   color: closingColor,
                 ),
                 DeskKpi('عدد الحركات', DeskFormat.count(view.entryCount)),
@@ -671,7 +681,10 @@ class _AccountStatementPageState<T>
                                     ),
                                     DeskCell(
                                       Text(
-                                        DeskFormat.amount(aug.currentBalance),
+                                        balanceText(
+                                          aug.currentBalance,
+                                          DeskFormat.amount,
+                                        ),
                                         style: deskText(
                                           size: Desk.fontSize,
                                           weight: FontWeight.w700,
@@ -718,7 +731,10 @@ class _AccountStatementPageState<T>
                           ),
                           const Spacer(),
                           Text(
-                            DeskFormat.money(computed.closingBalance),
+                            balanceText(
+                              computed.closingBalance,
+                              DeskFormat.money,
+                            ),
                             style: deskText(
                               size: 13,
                               weight: FontWeight.w800,
