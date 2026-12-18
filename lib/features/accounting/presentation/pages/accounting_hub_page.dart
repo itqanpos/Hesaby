@@ -154,11 +154,11 @@ class AccountingHubPage extends ConsumerWidget {
               icon: Icons.trending_up_outlined,
               color: const Color(0xFF2E7D32),
               title: 'الأرباح والخسائر',
-              subtitle: 'الإيرادات في مواجهة التكاليف',              // الأرباح والخسائر شاشة تقارير ليها مدخلين: من هنا بنروح
-              // ليها كراوت حقيقي (المسار بيتغيّر والتحديث بيفضل عليها)،
-              // والرجوع جوّاها بيرجع للمحاسبة لأنها جاية بالـgo.
+              subtitle: 'الإيرادات في مواجهة التكاليف',
+              // الأرباح والخسائر شاشة تقارير ليها مدخلين (المحاسبة
+              // والتقارير)، فبنسيبها push عشان الرجوع يرجع لصاحب المدخل.
               onTap: () =>
-                  context.goNamed(AppRouter.reportProfitLossName),
+                  context.pushNamed(AppRouter.reportProfitLossName),
             ),
             AccountingHubEntry(
               icon: Icons.account_balance_outlined,
@@ -234,25 +234,11 @@ class AccountingHubPage extends ConsumerWidget {
             routeName: AppRouter.accountingOpeningName,
           ),
           _Tile(
-            icon: Icons.menu_book_outlined,
-            color: const Color(0xFF00695C),
-            title: 'دفتر الأستاذ',
-            subtitle: 'حركة حساب واحد بالرصيد الجاري',
-            routeName: AppRouter.accountingLedgerName,
-          ),
-          _Tile(
             icon: Icons.balance_outlined,
             color: const Color(0xFF0288D1),
             title: 'ميزان المراجعة',
             subtitle: 'أرصدة افتتاحية وحركة وأرصدة ختامية',
             routeName: AppRouter.accountingTrialBalanceName,
-          ),
-          _Tile(
-            icon: Icons.trending_up_outlined,
-            color: const Color(0xFF2E7D32),
-            title: 'الأرباح والخسائر',
-            subtitle: 'الإيرادات في مواجهة التكاليف',
-            routeName: AppRouter.reportProfitLossName,
           ),
           _Tile(
             icon: Icons.account_balance_outlined,

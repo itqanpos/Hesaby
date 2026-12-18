@@ -4,8 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import '../../../../app/router.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/financial_reports.dart';
@@ -148,11 +146,6 @@ class _ProfitLossPageState extends ConsumerState<ProfitLossPage> {
         ref.watch(profitLossProvider(period));
 
     return ReportPageScaffold(
-      // الشاشة ليها مدخلين: المحاسبة (go) والتقارير (push). الرجوع بيرجع
-      // لصاحب المدخل: pop لو فيه صفحة تحتها، وإلا جذر المحاسبة.
-      onBack: () => context.canPop()
-          ? context.pop()
-          : context.go(AppRouter.accountingPath),
       title: 'الأرباح والخسائر',
       period: period,
       onPeriodChanged: _changePeriod,

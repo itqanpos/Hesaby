@@ -89,9 +89,7 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
       title: 'دفتر الأستاذ',
       period: _period,
       onPeriodChanged: (ReportPeriod value) => setState(() => _period = value),
-      // مش بنعلّق الصفحة على اللودر: اختيار الحساب لازم يبان دايمًا،
-      // وحركة الحساب بتحمّل جوّه الجسم.
-      isLoading: false,
+      isLoading: ledgerAsync.isLoading,
       errorMessage: ledgerAsync.hasError ? 'تعذّر تحميل حركة الحساب.' : null,
       onRetry: () => ref.invalidate(glAccountsProvider),
       emptyMessage: 'مفيش حركة على الحساب في الفترة دي.',
@@ -103,17 +101,6 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             child: _accountPicker(postable, code),
           ),
-          if (ledger == null && ledgerAsync.isLoading)
-            const Padding(
-              padding: EdgeInsets.only(top: 40),
-              child: Center(
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            ),
           if (ledger != null && ledger.rows.isNotEmpty) ...<Widget>[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
