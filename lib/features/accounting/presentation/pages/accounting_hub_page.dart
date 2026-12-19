@@ -106,7 +106,18 @@ class AccountingHubPage extends ConsumerWidget {
             fiscalAsync.valueOrNull ?? 1,
           ),
           entries: <AccountingHubEntry>[
+            // المصروفات من هنا، مش من الإعدادات (قرار 19 ديسمبر).
+            if (memberCan(ref, MemberPermission.expensesView))
+              AccountingHubEntry(
+                icon: Icons.receipt_long_outlined,
+                color: const Color(0xFFE65100),
+                title: 'المصروفات',
+                subtitle: 'الإيجار والكهرباء والصيانة ومصاريف التشغيل',
+                group: 'المصاريف',
+                onTap: () => context.goNamed(AppRouter.expensesName),
+              ),
             AccountingHubEntry(
+              group: 'دفاتر وإعدادات',
               icon: Icons.account_tree_outlined,
               color: const Color(0xFF0F7B6C),
               title: 'دليل الحسابات',
@@ -261,7 +272,42 @@ class AccountingHubPage extends ConsumerWidget {
             subtitle: 'الأصول في مواجهة الخصوم وحقوق الملكية',
             routeName: AppRouter.accountingBalanceSheetName,
           ),
+          // المصروفات من هنا، مش من الإعدادات (قرار 19 ديسمبر). آخر القايمة
+          // عن قصد: الترتيب اللي فوق زي ما هو، فمفيش كارت بيتزحزح عن مكانه.
+          if (memberCan(ref, MemberPermission.expensesView)) ...<Widget>[
+            const SizedBox(height: 10),
+            const _GroupLabel('المصاريف'),
+            _Tile(
+              icon: Icons.receipt_long_outlined,
+              color: const Color(0xFFE65100),
+              title: 'المصروفات',
+              subtitle: 'الإيجار والكهرباء والصيانة ومصاريف التشغيل',
+              routeName: AppRouter.expensesName,
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// عنوان مجموعة في قايمة الموبايل.
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+      child: Text(
+        title,
+        style: theme.textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

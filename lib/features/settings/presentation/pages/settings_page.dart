@@ -5,34 +5,73 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
-import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../core/preferences/app_preferences_providers.dart';
-import '../../../../shared/layouts/app_shell.dart';
 import '../../../../core/version/app_version_text.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
+import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../../assistant/presentation/widgets/assistant_section.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
-import '../../../companies/domain/entities/company_subscription.dart';
 import '../../../companies/domain/entities/company_member.dart';
+import '../../../companies/domain/entities/company_subscription.dart';
 import '../../../companies/domain/entities/member_permission.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../companies/presentation/providers/company_devices_providers.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../companies/presentation/providers/subscription_providers.dart';
+import '../../../pos/domain/entities/printer_device.dart';
+import '../../../pos/presentation/providers/printer_providers.dart';
+import '../../../products/presentation/providers/category_providers.dart';
+import '../../../products/presentation/providers/unit_providers.dart';
+import '../../domain/entities/company_settings.dart';
+import '../providers/company_settings_providers.dart';
 
-/// Application settings page.
-class SettingsPage extends ConsumerWidget {
+/// الإعدادات: سبعة أقسام، كل قسم كارت بعنوان وعدّاد، والصفوف جوّه بتتحكم
+/// في مكانها وبتتحفظ فورًا — نفس إعدادات الشاشات اللي بتفتح منها.
+///
+/// الصفحات اللي فيها حقول كتير (بيانات الشركة، الملف الشخصي، الأعضاء،
+/// الفروع، الأجهزة) بتفضل صفحات؛ الصف هنا ملخّص ومدخل بس.
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final CompanyContextState ctx = ref.watch(companyContextProvider);
+    final CompanySettings settings =
+        ref.watch(companySettingsProvider).valueOrNull ??
+            CompanySettings.defaults('');
     final ThemeMode themeMode =
         ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.system;
     final Locale? locale = ref.watch(localeProvider).valueOrNull;
     final CompanySubscription? subscription = ref.watch(subscriptionProvider);
-    // Cards are filtered by permission. While the membership is still loading
-    // everything is shown so the list does not flash; after that an unknown
-    // membership means denied, never "allow".
+    final SavedPrinter? printer = ref.watch(savedPrinterProvider).valueOrNull;
+
+    // العدّادات: بتظهر لما القيمة تكون متاحة، و«—» غير كده. مفيش رقم مخترع.
+    final int? branchesCount =
+        ctx.isLoadingBranches ? null : ctx.branches.length;
+    final int? devicesCount =
+        ref.watch(companyDevicesProvider).valueOrNull?.length;
+    final int? membersCount = ref.watch(membersProvider).valueOrNull?.length;
+    final int? categoriesCount =
+        ref.watch(categoriesProvider).valueOrNull?.length;
+    final int? unitsCount = ref.watch(unitsProvider).valueOrNull?.length;
+
+    // الصلاحيات: أثناء التحميل بنعرض كل حاجة (مفيش وميض)، وبعدها العضوية
+    // المجهولة = ممنوع، مش مسموح.
     final AsyncValue<CompanyMember?> memberAsync =
         ref.watch(currentMemberProvider);
     final CompanyMember? member = memberAsync.valueOrNull;
@@ -40,223 +79,558 @@ class SettingsPage extends ConsumerWidget {
     bool can(String code) =>
         permissionsUnknown || (member != null && member.hasPermission(code));
 
+    final List<_SettingSection> sections = _sections(
+      context: context,
+      ctx: ctx,
+      settings: settings,
+      themeMode: themeMode,
+      locale: locale,
+      subscription: subscription,
+      printer: printer,
+      branchesCount: branchesCount,
+      devicesCount: devicesCount,
+      membersCount: membersCount,
+      categoriesCount: categoriesCount,
+      unitsCount: unitsCount,
+      can: can,
+    );
+
     final bool desktop = isDeskLayout(context);
+    final String companyName = ctx.currentCompany?.name ?? '';
 
     return AppShell(
       hideAppBar: desktop,
       constrainContentWidth: !desktop,
-      backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
+      backgroundColor:
+          desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(title: const Text('الإعدادات')),
       body: desktop
-          ? _buildDesktopBody(
-              context,
-              ref,
-              themeMode: themeMode,
-              locale: locale,
-              subscription: subscription,
-              can: can,
-            )
-          : ListView(
-        padding: const EdgeInsets.only(top: 8, bottom: 24),
-        children: <Widget>[
-          // ---- الحساب ----
-          const _SectionHeader(title: 'الحساب'),
-          _SettingsTile(
-            icon: Icons.person_outline,
-            title: 'الملف الشخصي',
-            subtitle: 'الاسم، الهاتف، كلمة المرور',
-            onTap: () => context.goNamed(AppRouter.profileName),
-          ),
-          // ⬇️ البطاقة الموحدة الجديدة (تحل محل الدعم الفني والاشتراك)
-          _SettingsTile(
-            icon: Icons.account_circle_outlined,
-            title: 'حسابي',
-            subtitle: subscription != null
-                ? _subscriptionSubtitle(subscription)
-                : 'الاشتراك، الدعم الفني، الفواتير',
-            onTap: () => context.goNamed(AppRouter.accountName),
-          ),
+          ? _desktopBody(context, sections, companyName)
+          : _phoneBody(context, sections, companyName),
+    );
+  }
 
-          const SizedBox(height: 8),
+  // ---------------------------------------------------------------------------
+  // الأقسام
+  // ---------------------------------------------------------------------------
 
-          // ---- الشركة ----
-          const _SectionHeader(title: 'الشركة'),
+  List<_SettingSection> _sections({
+    required BuildContext context,
+    required CompanyContextState ctx,
+    required CompanySettings settings,
+    required ThemeMode themeMode,
+    required Locale? locale,
+    required CompanySubscription? subscription,
+    required SavedPrinter? printer,
+    required int? branchesCount,
+    required int? devicesCount,
+    required int? membersCount,
+    required int? categoriesCount,
+    required int? unitsCount,
+    required bool Function(String code) can,
+  }) {
+    String pct(double value) =>
+        '${value == value.roundToDouble() ? value.toInt() : value}%';
+    final String footer = settings.receiptFooter.trim();
+    final String fontLabel =
+        '×${settings.printFontScale.toStringAsFixed(1)} · ${settings.printFontWeight.label}';
+    final String restLabel = settings.restWeekday == null
+        ? 'مفيش'
+        : (kWeekdayNames[settings.restWeekday] ?? '—');
+
+    Future<void> save({
+      bool? allowSaleWithoutStock,
+      bool? allowCreditSale,
+      bool? printDirectEnabled,
+      bool? showTaxNumberOnPrint,
+      bool? showCommercialRegisterOnPrint,
+      bool? showCurrencySymbol,
+    }) async {
+      await ref.read(companySettingsProvider.notifier).updateSettings(
+            allowSaleWithoutStock: allowSaleWithoutStock,
+            allowCreditSale: allowCreditSale,
+            printDirectEnabled: printDirectEnabled,
+            showTaxNumberOnPrint: showTaxNumberOnPrint,
+            showCommercialRegisterOnPrint: showCommercialRegisterOnPrint,
+            showCurrencySymbol: showCurrencySymbol,
+          );
+    }
+
+    return <_SettingSection>[
+      _SettingSection(
+        title: 'الشركة',
+        icon: Icons.business_outlined,
+        rows: <_SettingRow>[
           if (can(MemberPermission.settingsCompany))
-            _SettingsTile(
-              icon: Icons.business_outlined,
+            _SettingRow(
               title: 'بيانات الشركة',
-              subtitle: 'الاسم، الهاتف، العنوان، العملة، المنطقة الزمنية',
+              icon: Icons.business_outlined,
+              aliases: <String>['اسم', 'هاتف', 'عنوان', 'عملة'],
+              value: ctx.currentCompany?.name,
               onTap: () => context.goNamed(AppRouter.companyProfileName),
             ),
+          if (can(MemberPermission.settingsCompany))
+            _SettingRow(
+              title: 'شعار الشركة',
+              icon: Icons.local_offer_outlined,
+              aliases: <String>['لوجو', 'صورة'],
+              value: settings.hasLogo ? 'مرفوع' : 'مفيش',
+              onTap: () => context.goNamed(AppRouter.companySettingsName),
+            ),
           if (can(MemberPermission.settingsBranches))
-            _SettingsTile(
-              icon: Icons.store_mall_directory_outlined,
+            _SettingRow(
               title: 'الفروع',
-              subtitle: 'إضافة وتعديل فروع الشركة',
+              icon: Icons.alt_route,
+              aliases: <String>['فرع', 'فروع'],
+              value: _countLabel(branchesCount),
               onTap: () => context.goNamed(AppRouter.branchesName),
             ),
           if (can(MemberPermission.settingsCompany))
-            _SettingsTile(
-              icon: Icons.devices_outlined,
+            _SettingRow(
               title: 'الأجهزة',
-              subtitle: 'الأجهزة المسجّلة على الشركة وإدارة أماكنها',
+              icon: Icons.desktop_windows_outlined,
+              aliases: <String>['جهاز', 'أجهزة'],
+              value: _countLabel(devicesCount),
               onTap: () => context.goNamed(AppRouter.companyDevicesName),
             ),
-          // الفريق مش هنا عن قصد: مدخله من السايد بار، ونفس الصفحة فيها تبويبات
-          // الموظفين والمناديب والعهد والتارجتس. وجوده في الإعدادات كان بيفتحها
-          // لأدوار مش مسموحة ليها من السايد بار.
+        ],
+      ),
+      _SettingSection(
+        title: 'البيع والضرائب',
+        icon: Icons.percent,
+        rows: <_SettingRow>[
+          if (can(MemberPermission.settingsCompany))
+            _SettingRow(
+              title: 'نسبة الضريبة الافتراضية',
+              icon: Icons.percent,
+              aliases: <String>['ضريبة', 'tax'],
+              value: pct(settings.defaultTaxRate),
+              onTap: () => context.goNamed(AppRouter.companySettingsName),
+            ),
+          if (can(MemberPermission.settingsCompany))
+            _SettingRow(
+              title: 'الحد الأقصى للخصم',
+              icon: Icons.sell_outlined,
+              aliases: <String>['خصم', 'discount'],
+              value: pct(settings.maxDiscountPercent),
+              onTap: () => context.goNamed(AppRouter.companySettingsName),
+            ),
+          if (can(MemberPermission.settingsCompany))
+            _SettingRow(
+              title: 'البيع بدون رصيد',
+              icon: Icons.inventory_2_outlined,
+              aliases: <String>['مخزون', 'رصيد'],
+              trailing: _SettingSwitch(
+                value: settings.allowSaleWithoutStock,
+                onChanged: (bool v) => save(allowSaleWithoutStock: v),
+              ),
+            ),
+          if (can(MemberPermission.settingsCompany))
+            _SettingRow(
+              title: 'البيع الآجل',
+              icon: Icons.schedule,
+              aliases: <String>['آجل', 'تقسيط', 'رصيد العميل'],
+              trailing: _SettingSwitch(
+                value: settings.allowCreditSale,
+                onChanged: (bool v) => save(allowCreditSale: v),
+              ),
+            ),
+        ],
+      ),
+      _SettingSection(
+        title: 'الطباعة والفاتورة',
+        icon: Icons.print_outlined,
+        rows: <_SettingRow>[
+          if (can(MemberPermission.settingsPrinter))
+            _SettingRow(
+              title: 'الطباعة المباشرة',
+              icon: Icons.print_outlined,
+              aliases: <String>['طابعة', 'طباعة'],
+              trailing: _SettingSwitch(
+                value: settings.printDirectEnabled,
+                onChanged: (bool v) => save(printDirectEnabled: v),
+              ),
+            ),
+          if (can(MemberPermission.settingsPrinter))
+            _SettingRow(
+              title: 'الطابعة',
+              icon: Icons.desktop_windows_outlined,
+              aliases: <String>['طابعة', 'usb', 'بلوتوث'],
+              value: printer == null ? 'مش متصلة' : printer.name,
+              onTap: () => context.goNamed(AppRouter.printerSettingsName),
+            ),
+          if (can(MemberPermission.settingsPrinter))
+            _SettingRow(
+              title: 'خيارات الفاتورة',
+              icon: Icons.receipt_long_outlined,
+              aliases: <String>['فاتورة', 'رقم ضريبي', 'سجل تجاري', 'عملة'],
+              inline: <Widget>[
+                _InvoiceToggle(
+                  label: 'الرقم الضريبي',
+                  value: settings.showTaxNumberOnPrint,
+                  onChanged: (bool v) => save(showTaxNumberOnPrint: v),
+                ),
+                _InvoiceToggle(
+                  label: 'السجل التجاري',
+                  value: settings.showCommercialRegisterOnPrint,
+                  onChanged: (bool v) => save(showCommercialRegisterOnPrint: v),
+                ),
+                _InvoiceToggle(
+                  label: 'رمز العملة',
+                  value: settings.showCurrencySymbol,
+                  onChanged: (bool v) => save(showCurrencySymbol: v),
+                ),
+              ],
+            ),
+          // حجم الورق صف معلومات: 80 مم ثابتة، مفيش سهم ومفيش onTap.
+          if (can(MemberPermission.settingsPrinter))
+            const _SettingRow(
+              title: 'حجم الورق',
+              icon: Icons.straighten_outlined,
+              aliases: <String>['ورق', 'مم', 'حجم'],
+              value: '80 مم',
+              infoOnly: true,
+            ),
+          if (can(MemberPermission.settingsPrinter))
+            _SettingRow(
+              title: 'تذييل الإيصال',
+              icon: Icons.text_fields,
+              aliases: <String>['تذييل', 'إيصال'],
+              value: footer.isEmpty ? 'فاضي' : footer,
+              onTap: () => context.goNamed(AppRouter.printerSettingsName),
+            ),
+          if (can(MemberPermission.settingsPrinter))
+            _SettingRow(
+              title: 'حجم وثقل الخط',
+              icon: Icons.format_size,
+              aliases: <String>['خط', 'حجم'],
+              value: fontLabel,
+              onTap: () => context.goNamed(AppRouter.printerSettingsName),
+            ),
+        ],
+      ),
+      _SettingSection(
+        title: 'الموظفين والصلاحيات',
+        icon: Icons.group_outlined,
+        rows: <_SettingRow>[
+          _SettingRow(
+            title: 'الأعضاء والصلاحيات',
+            icon: Icons.group_outlined,
+            aliases: <String>['أعضاء', 'صلاحيات', 'فريق', 'موظفين'],
+            value: _countLabel(membersCount),
+            onTap: () => context.goNamed(AppRouter.membersName),
+          ),
           if (can(MemberPermission.payrollView))
-            _SettingsTile(
-              icon: Icons.payments_outlined,
+            _SettingRow(
               title: 'السلف',
-              subtitle: 'سلف الموظفين وتتبع الخصم',
+              icon: Icons.payments_outlined,
+              aliases: <String>['سلف', 'سلفة'],
               onTap: () => context.goNamed(AppRouter.advancesName),
             ),
           if (can(MemberPermission.payrollView))
-            _SettingsTile(
-              icon: Icons.account_balance_outlined,
+            _SettingRow(
               title: 'الرواتب',
-              subtitle: 'دفع رواتب الموظفين الشهرية',
+              icon: Icons.account_balance_outlined,
+              aliases: <String>['راتب', 'مرتب', 'رواتب'],
               onTap: () => context.goNamed(AppRouter.salariesName),
             ),
-          if (can(MemberPermission.expensesView))
-            _SettingsTile(
-              icon: Icons.receipt_long_outlined,
-              title: 'المصروفات',
-              subtitle: 'الإيجار، الكهرباء، الصيانة، ومصاريف التشغيل',
-              onTap: () => context.goNamed(AppRouter.expensesName),
-            ),
-          _SettingsTile(
-            icon: Icons.settings_backup_restore,
-            title: 'النسخ الاحتياطي',
-            subtitle: 'نسخة يدوية على جهازك',
-            onTap: () => context.goNamed(AppRouter.backupName),
-          ),
+          // يوم الراحة الأسبوعي: قاعدة حضور، مكانها الطبيعي مع الموظفين.
           if (can(MemberPermission.settingsCompany))
-            _SettingsTile(
-              icon: Icons.tune_outlined,
-              title: 'إعدادات الشركة',
-              subtitle: 'الضريبة والخصم وقواعد البيع وتذييل الإيصال',
+            _SettingRow(
+              title: 'يوم الراحة الأسبوعي',
+              icon: Icons.event_available_outlined,
+              aliases: <String>['راحة', 'إجازة', 'حضور', 'غياب'],
+              value: restLabel,
               onTap: () => context.goNamed(AppRouter.companySettingsName),
             ),
-          // ملاحظة: تم حذف بطاقة "الاشتراك" القديمة لأنها أصبحت داخل "حسابي"
-
-          const SizedBox(height: 8),
-
-          // ---- الكتالوج ----
-          const _SectionHeader(title: 'الكتالوج'),
+        ],
+      ),
+      _SettingSection(
+        title: 'الكتالوج',
+        icon: Icons.category_outlined,
+        rows: <_SettingRow>[
           if (can(MemberPermission.productsEdit))
-            _SettingsTile(
-              icon: Icons.category_outlined,
+            _SettingRow(
               title: 'التصنيفات',
-              subtitle: 'مجموعات المنتجات لتنظيم الكتالوج',
+              icon: Icons.category_outlined,
+              aliases: <String>['تصنيف', 'أقسام المنتجات'],
+              value: _countLabel(categoriesCount),
               onTap: () => context.goNamed(AppRouter.categoriesName),
             ),
           if (can(MemberPermission.productsEdit))
-            _SettingsTile(
-              icon: Icons.straighten_outlined,
+            _SettingRow(
               title: 'وحدات القياس',
-              subtitle: 'الوحدات الأساسية ومعاملات التحويل',
+              icon: Icons.straighten_outlined,
+              aliases: <String>['وحدة', 'وحدات'],
+              value: _countLabel(unitsCount),
               onTap: () => context.goNamed(AppRouter.unitsName),
             ),
-
-          const SizedBox(height: 8),
-
-          // ---- المظهر ----
-          const _SectionHeader(title: 'المظهر'),
-          _SettingsTile(
-            icon: Icons.brightness_6_outlined,
+        ],
+      ),
+      _SettingSection(
+        title: 'المظهر واللغة',
+        icon: Icons.palette_outlined,
+        rows: <_SettingRow>[
+          _SettingRow(
             title: 'وضع المظهر',
-            subtitle: _themeModeLabel(themeMode),
-            onTap: () => _pickThemeMode(context, ref, themeMode),
+            icon: Icons.brightness_6_outlined,
+            aliases: <String>['مظهر', 'فاتح', 'داكن'],
+            value: _themeModeLabel(themeMode),
+            onTap: () => _pickThemeMode(context, themeMode),
           ),
-
-          const SizedBox(height: 8),
-
-          // ---- اللغة ----
-          const _SectionHeader(title: 'اللغة'),
-          _SettingsTile(
-            icon: Icons.language_outlined,
+          _SettingRow(
             title: 'لغة التطبيق',
-            subtitle: _localeLabel(locale),
-            onTap: () => _pickLocale(context, ref, locale),
+            icon: Icons.translate,
+            aliases: <String>['لغة', 'عربي'],
+            value: _localeLabel(locale),
+            onTap: () => _pickLocale(context, locale),
           ),
-
-          const SizedBox(height: 8),
-
-          // ---- الطابعة ----
-          const _SectionHeader(title: 'الطابعة'),
-          if (can(MemberPermission.settingsPrinter))
-            _SettingsTile(
-              icon: Icons.print_outlined,
-              title: 'إعدادات الطابعة',
-              subtitle: 'اختيار طابعة حرارية للطباعة المباشرة',
-              onTap: () => context.goNamed(AppRouter.printerSettingsName),
-            ),
-
-          const SizedBox(height: 8),
-
-          // ---- الجلسة ----
-          const _SectionHeader(title: 'الجلسة'),
-          _SettingsTile(
-            icon: Icons.logout,
+        ],
+      ),
+      _SettingSection(
+        title: 'الحساب والنظام',
+        icon: Icons.manage_accounts_outlined,
+        rows: <_SettingRow>[
+          _SettingRow(
+            title: 'الملف الشخصي',
+            icon: Icons.person_outline,
+            aliases: <String>['اسم', 'هاتف', 'كلمة المرور', 'بروفايل'],
+            onTap: () => context.goNamed(AppRouter.profileName),
+          ),
+          _SettingRow(
+            title: 'حسابي',
+            icon: Icons.account_circle_outlined,
+            aliases: <String>['اشتراك', 'دعم', 'فواتير'],
+            value: subscription != null
+                ? _subscriptionSubtitle(subscription)
+                : 'الاشتراك والدعم',
+            onTap: () => context.goNamed(AppRouter.accountName),
+          ),
+          _SettingRow(
+            title: 'النسخ الاحتياطي',
+            icon: Icons.settings_backup_restore,
+            aliases: <String>['نسخة', 'استرجاع', 'باكلب'],
+            onTap: () => context.goNamed(AppRouter.backupName),
+          ),
+          _SettingRow(
             title: 'تسجيل الخروج',
-            subtitle: 'إنهاء الجلسة على هذا الجهاز',
+            icon: Icons.logout,
+            aliases: <String>['خروج', 'خروج من الحساب'],
             isDestructive: true,
-            onTap: () => _confirmLogout(context, ref),
+            onTap: () => _confirmLogout(context),
           ),
-
-          const SizedBox(height: 8),
-
-          // ---- المساعد ----
-          // آخر قسم في الإعدادات، فوق سطر الإصدار وسطر المطور: الشرح كله هنا
-          // بدل ما يتكتب جوه الشاشات، فالصفحات تفضل بالعناوين والزرار
-          // الأساسية. القسم مقفول في الأول عشان الإعدادات تفضل زي ما هي.
-          const AssistantSection(),
-          const SizedBox(height: 8),
-
-          // ---- حول التطبيق ----
-          const _SectionHeader(title: 'حول التطبيق'),
-          const _SettingsTile(
-            icon: Icons.info_outline,
+          const _SettingRow(
             title: 'الإصدار',
-            // The build the phone is actually running, read from the platform:
-            // a typed-in string goes stale on the next build.
-            subtitleWidget:
-                AppVersionText(prefix: 'v', textAlign: TextAlign.end),
-            subtitle: '',
-            enabled: false,
+            icon: Icons.info_outline,
+            aliases: <String>['نسخة التطبيق', 'version'],
+            value: 'itqanpos',
+            valueWidget: AppVersionText(prefix: 'v', textAlign: TextAlign.end),
+            infoOnly: true,
           ),
-          const _SettingsTile(
-            icon: Icons.code_outlined,
-            title: 'المطوّر',
-            subtitle: 'itqanpos',
-            enabled: false,
+        ],
+      ),
+    ];
+  }
+
+  static String _countLabel(int? count) => count == null ? '—' : '$count';
+
+  // ---------------------------------------------------------------------------
+  // الموبايل
+  // ---------------------------------------------------------------------------
+
+  Widget _phoneBody(
+    BuildContext context,
+    List<_SettingSection> sections,
+    String companyName,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final List<_SettingSection> visible = _filtered(sections);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+      children: <Widget>[
+        // العنوان في الـAppBar؛ هنا اسم الشركة بس.
+        if (companyName.isNotEmpty) ...<Widget>[
+          Text(
+            companyName,
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+        ],
+        _SearchField(controller: _search, onChanged: _onSearch),
+        const SizedBox(height: 14),
+        for (final _SettingSection section in visible) ...<Widget>[
+          _SectionTitle(section: section),
+          const SizedBox(height: 8),
+          _SectionCard(section: section, query: _query),
+          const SizedBox(height: 14),
+        ],
+        if (visible.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: Text(
+              'مفيش إعداد بالاسم ده',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // الديسكتوب: تلات أعمدة، السبعة أقسام باينة من غير سكرول على 1366×768
+  // ---------------------------------------------------------------------------
+
+  Widget _desktopBody(
+    BuildContext context,
+    List<_SettingSection> sections,
+    String companyName,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final List<_SettingSection> visible = _filtered(sections);
+
+    _SettingSection? byTitle(String title) {
+      for (final _SettingSection s in visible) {
+        if (s.title == title) return s;
+      }
+      return null;
+    }
+
+    final List<List<_SettingSection>> columns = <List<_SettingSection>>[
+      <_SettingSection>[
+        if (byTitle('الشركة') != null) byTitle('الشركة')!,
+        if (byTitle('البيع والضرائب') != null) byTitle('البيع والضرائب')!,
+      ],
+      <_SettingSection>[
+        if (byTitle('الطباعة والفاتورة') != null) byTitle('الطباعة والفاتورة')!,
+        if (byTitle('الكتالوج') != null) byTitle('الكتالوج')!,
+      ],
+      <_SettingSection>[
+        if (byTitle('الموظفين والصلاحيات') != null)
+          byTitle('الموظفين والصلاحيات')!,
+        if (byTitle('المظهر واللغة') != null) byTitle('المظهر واللغة')!,
+        if (byTitle('الحساب والنظام') != null) byTitle('الحساب والنظام')!,
+      ],
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Desk.pagePadding,
+        Desk.gap,
+        Desk.pagePadding,
+        Desk.gap,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    'الإعدادات',
+                    style: theme.textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  if (companyName.isNotEmpty)
+                    Text(
+                      companyName,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                ],
+              ),
+              const Spacer(),
+              SizedBox(
+                width: 320,
+                child: _SearchField(
+                  controller: _search,
+                  onChanged: _onSearch,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Desk.gap),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  for (int i = 0; i < columns.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(width: Desk.gap),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          for (final _SettingSection section in columns[i])
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Desk.gap),
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  _SectionTitle(section: section),
+                                  const SizedBox(height: 8),
+                                  _SectionCard(
+                                    section: section,
+                                    query: _query,
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  static String _subscriptionSubtitle(CompanySubscription? sub) {
-    if (sub == null) return 'الاشتراك، الدعم الفني، الفواتير';
-    if (sub.isCancelled) return 'ملغى — جدّد للعودة';
-    if (sub.isExpired) return 'انتهى — جدّد الآن';
-    final int? days = sub.daysRemaining;
-    if (sub.isTrial) {
-      if (days == null) return 'تجربة مجانية';
-      return 'تجربة مجانية — $days ${days == 1 ? "يوم" : "أيام"} متبقية';
-    }
-    final String planLabel = sub.planLabel;
-    if (days == null) return 'باقة $planLabel';
-    return 'باقة $planLabel · متبقي $days ${days == 1 ? "يوم" : "أيام"}';
+  // ---------------------------------------------------------------------------
+  // البحث
+  // ---------------------------------------------------------------------------
+
+  void _onSearch(String value) {
+    setState(() => _query = value.trim());
   }
 
-  Future<void> _pickThemeMode(
-    BuildContext context,
-    WidgetRef ref,
-    ThemeMode current,
-  ) async {
+  List<_SettingSection> _filtered(List<_SettingSection> sections) {
+    if (_query.isEmpty) {
+      return sections
+          .where((_SettingSection s) => s.rows.isNotEmpty)
+          .toList(growable: false);
+    }
+    final String needle = _query.toLowerCase();
+    return <_SettingSection>[
+      for (final _SettingSection s in sections)
+        if (s.matches(needle))
+          _SettingSection(
+            title: s.title,
+            icon: s.icon,
+            rows: s.rows
+                .where((_SettingRow r) => r.matches(needle))
+                .toList(growable: false),
+          ),
+    ];
+  }
+
+  // ---------------------------------------------------------------------------
+  // المظهر واللغة (نفس المنطق اللي كان في الصفحة)
+  // ---------------------------------------------------------------------------
+
+  Future<void> _pickThemeMode(BuildContext context, ThemeMode current) async {
     final ThemeMode? picked = await showModalBottomSheet<ThemeMode>(
       context: context,
       showDragHandle: true,
@@ -301,11 +675,7 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _pickLocale(
-    BuildContext context,
-    WidgetRef ref,
-    Locale? current,
-  ) async {
+  Future<void> _pickLocale(BuildContext context, Locale? current) async {
     final _LocaleChoice? picked = await showModalBottomSheet<_LocaleChoice>(
       context: context,
       showDragHandle: true,
@@ -325,9 +695,7 @@ class SettingsPage extends ConsumerWidget {
             subtitle: 'الواجهة بالعربية',
             icon: Icons.translate,
           ),
-          // English مقفول مؤقتًا: نصوص التطبيق لسه عربي مثبتة، فاختياره
-          // بيقلب اتجاه الشاشة لـLTR والنص يفضل عربي. القيمة المحفوظة
-          // بتتساب زي ما هي، وبيترجع مع كتالوج الترجمة.
+          // English مقفول مؤقتًا: نصوص التطبيق لسه عربي مثبتة.
         ],
         current: _currentLocaleChoice(current),
       ),
@@ -343,17 +711,27 @@ class SettingsPage extends ConsumerWidget {
 
   static _LocaleChoice _currentLocaleChoice(Locale? locale) {
     if (locale == null) return _LocaleChoice.system;
-    // الإنجليزي مقفول دلوقتي، فأي قيمة محفوظة له بتتعرض كالعربية لأن ده
-    // اللي بيتطبق فعلاً.
     return _LocaleChoice.ar;
   }
 
   static String _localeLabel(Locale? locale) {
-    if (locale == null) return 'تلقائي (لغة النظام)';
+    if (locale == null) return 'تلقائي';
     return 'العربية';
   }
 
-  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+  static String _subscriptionSubtitle(CompanySubscription subscription) {
+    final DateTime? until = subscription.subscribedUntil;
+    if (until == null) return 'اشتراك';
+    return 'باقية حتى ${_dateLabel(until)}';
+  }
+
+  static String _dateLabel(DateTime date) {
+    final String day = date.day.toString().padLeft(2, '0');
+    final String month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
@@ -376,421 +754,344 @@ class SettingsPage extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
     await ref.read(authProvider.notifier).logout();
   }
-
-  // ---------------------------------------------------------------------------
-  // Desktop (Windows)
-  // ---------------------------------------------------------------------------
-
-  Widget _buildDesktopBody(
-    BuildContext context,
-    WidgetRef ref, {
-    required ThemeMode themeMode,
-    required Locale? locale,
-    required CompanySubscription? subscription,
-    required bool Function(String code) can,
-  }) {
-    final CompanyContextState ctx = ref.watch(companyContextProvider);
-
-    return DeskShortcuts(
-      onSearch: () {},
-      onFilter: () {},
-      onRefresh: () {
-        ref.invalidate(companyContextProvider);
-        ref.invalidate(currentMemberProvider);
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-        Desk.pagePadding,
-        Desk.gap,
-        Desk.pagePadding,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          DeskPageBar(
-            title: 'الإعدادات',
-            subtitle: 'النظام',
-            chips: <Widget>[
-              DeskTopChip(
-                icon: Icons.business_outlined,
-                label: 'الشركة',
-                value: ctx.currentCompany?.name ?? '—',
-              ),
-              DeskTopChip(
-                icon: Icons.storefront_outlined,
-                label: 'الفرع',
-                value: ctx.currentBranch?.name ?? 'كل الفروع',
-              ),
-            ],
-            actions: <Widget>[
-              DeskActionButton(
-                label: 'حسابي',
-                icon: Icons.account_circle_outlined,
-                onPressed: () => context.goNamed(AppRouter.accountName),
-              ),
-            ],
-          ),
-          const SizedBox(height: Desk.gap),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        _SettingsDeskCard(
-                          title: 'الحساب',
-                          tiles: <Widget>[
-                            _SettingsDeskTile(
-                              icon: Icons.person_outline,
-                              title: 'الملف الشخصي',
-                              subtitle: 'الاسم، الهاتف، كلمة المرور',
-                              onTap: () => context.goNamed(AppRouter.profileName),
-                            ),
-                            _SettingsDeskTile(
-                              icon: Icons.account_circle_outlined,
-                              title: 'حسابي',
-                              subtitle: subscription != null
-                                  ? _subscriptionSubtitle(subscription)
-                                  : 'الاشتراك، الدعم الفني، الفواتير',
-                              onTap: () => context.goNamed(AppRouter.accountName),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: Desk.gap),
-                        _SettingsDeskCard(
-                          title: 'المظهر واللغة',
-                          tiles: <Widget>[
-                            _SettingsDeskTile(
-                              icon: Icons.brightness_6_outlined,
-                              title: 'وضع المظهر',
-                              subtitle: _themeModeLabel(themeMode),
-                              onTap: () => _pickThemeMode(context, ref, themeMode),
-                            ),
-                            _SettingsDeskTile(
-                              icon: Icons.language_outlined,
-                              title: 'لغة التطبيق',
-                              subtitle: _localeLabel(locale),
-                              onTap: () => _pickLocale(context, ref, locale),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: Desk.gap),
-                        const AssistantSection(),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: Desk.gap),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        _SettingsDeskCard(
-                          title: 'الشركة',
-                          tiles: <Widget>[
-                            if (can(MemberPermission.settingsCompany))
-                              _SettingsDeskTile(
-                                icon: Icons.business_outlined,
-                                title: 'بيانات الشركة',
-                                subtitle:
-                                    'الاسم، الهاتف، العنوان، العملة، المنطقة الزمنية',
-                                onTap: () =>
-                                    context.goNamed(AppRouter.companyProfileName),
-                              ),
-                            if (can(MemberPermission.settingsBranches))
-                              _SettingsDeskTile(
-                                icon: Icons.store_mall_directory_outlined,
-                                title: 'الفروع',
-                                subtitle: 'إضافة وتعديل فروع الشركة',
-                                onTap: () =>
-                                    context.goNamed(AppRouter.branchesName),
-                              ),
-                            if (can(MemberPermission.settingsCompany))
-                              _SettingsDeskTile(
-                                icon: Icons.devices_outlined,
-                                title: 'الأجهزة',
-                                subtitle:
-                                    'الأجهزة المسجّلة على الشركة وإدارة أماكنها',
-                                onTap: () => context
-                                    .pushNamed(AppRouter.companyDevicesName),
-                              ),
-                            if (can(MemberPermission.payrollView))
-                              _SettingsDeskTile(
-                                icon: Icons.payments_outlined,
-                                title: 'السلف',
-                                subtitle: 'سلف الموظفين وتتبع الخصم',
-                                onTap: () =>
-                                    context.goNamed(AppRouter.advancesName),
-                              ),
-                            if (can(MemberPermission.payrollView))
-                              _SettingsDeskTile(
-                                icon: Icons.account_balance_outlined,
-                                title: 'الرواتب',
-                                subtitle: 'دفع رواتب الموظفين الشهرية',
-                                onTap: () =>
-                                    context.goNamed(AppRouter.salariesName),
-                              ),
-                            if (can(MemberPermission.expensesView))
-                              _SettingsDeskTile(
-                                icon: Icons.receipt_long_outlined,
-                                title: 'المصروفات',
-                                subtitle:
-                                    'الإيجار، الكهرباء، الصيانة، ومصاريف التشغيل',
-                                onTap: () =>
-                                    context.goNamed(AppRouter.expensesName),
-                              ),
-                            if (can(MemberPermission.settingsCompany))
-                              _SettingsDeskTile(
-                                icon: Icons.tune_outlined,
-                                title: 'إعدادات الشركة',
-                                subtitle:
-                                    'الضريبة والخصم وقواعد البيع وتذييل الإيصال',
-                                onTap: () => context
-                                    .pushNamed(AppRouter.companySettingsName),
-                              ),
-                            _SettingsDeskTile(
-                              icon: Icons.settings_backup_restore,
-                              title: 'النسخ الاحتياطي',
-                              subtitle: 'نسخة يدوية على جهازك',
-                              onTap: () => context.goNamed(AppRouter.backupName),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: Desk.gap),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        _SettingsDeskCard(
-                          title: 'الكتالوج والطابعة',
-                          tiles: <Widget>[
-                            if (can(MemberPermission.productsEdit))
-                              _SettingsDeskTile(
-                                icon: Icons.category_outlined,
-                                title: 'التصنيفات',
-                                subtitle: 'مجموعات المنتجات لتنظيم الكتالوج',
-                                onTap: () =>
-                                    context.goNamed(AppRouter.categoriesName),
-                              ),
-                            if (can(MemberPermission.productsEdit))
-                              _SettingsDeskTile(
-                                icon: Icons.straighten_outlined,
-                                title: 'وحدات القياس',
-                                subtitle: 'الوحدات الأساسية ومعاملات التحويل',
-                                onTap: () => context.goNamed(AppRouter.unitsName),
-                              ),
-                            if (can(MemberPermission.settingsPrinter))
-                              _SettingsDeskTile(
-                                icon: Icons.print_outlined,
-                                title: 'إعدادات الطابعة',
-                                subtitle: 'اختيار طابعة حرارية للطباعة المباشرة',
-                                onTap: () => context
-                                    .pushNamed(AppRouter.printerSettingsName),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: Desk.gap),
-                        _SettingsDeskCard(
-                          title: 'حول التطبيق',
-                          tiles: <Widget>[
-                            _SettingsDeskTile(
-                              icon: Icons.info_outline,
-                              title: 'الإصدار',
-                              subtitleWidget: const AppVersionText(
-                                prefix: 'v',
-                                textAlign: TextAlign.end,
-                              ),
-                            ),
-                            const _SettingsDeskTile(
-                              icon: Icons.code_outlined,
-                              title: 'المطوّر',
-                              subtitle: 'itqanpos',
-                              enabled: false,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: Desk.gap),
-                        _SettingsDeskCard(
-                          title: 'الجلسة',
-                          tiles: <Widget>[
-                            _SettingsDeskTile(
-                              icon: Icons.logout,
-                              title: 'تسجيل الخروج',
-                              subtitle: 'إنهاء الجلسة على هذا الجهاز',
-                              isDestructive: true,
-                              onTap: () => _confirmLogout(context, ref),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: Desk.gap),
-          const DeskKeyBar(
-            hints: <(String, String)>[
-              ('F5', 'تحديث'),
-            ],
-          ),
-        ],
-      ),
-      ),
-    );
-  }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
-  final String title;
+// ============================================================================
+// الموديل
+// ============================================================================
 
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 4,
-            height: 18,
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SettingsTile extends StatelessWidget {
-  const _SettingsTile({
-    required this.icon,
+class _SettingRow {
+  const _SettingRow({
     required this.title,
-    this.subtitle = '',
-    this.subtitleWidget,
+    required this.icon,
+    this.aliases = const <String>[],
+    this.value,
+    this.valueWidget,
+    this.trailing,
+    this.inline = const <Widget>[],
     this.onTap,
-    this.enabled = true,
     this.isDestructive = false,
+    this.infoOnly = false,
   });
 
-  final IconData icon;
   final String title;
-  final String subtitle;
-
-  /// Shown instead of [subtitle] when the value is not a plain string, such as
-  /// the build number read from the platform.
-  final Widget? subtitleWidget;
+  final IconData icon;
+  final List<String> aliases;
+  final String? value;
+  final Widget? valueWidget;
+  final Widget? trailing;
+  final List<Widget> inline;
   final VoidCallback? onTap;
-  final bool enabled;
   final bool isDestructive;
+  final bool infoOnly;
+
+  bool matches(String needle) {
+    if (title.toLowerCase().contains(needle)) return true;
+    for (final String alias in aliases) {
+      if (alias.toLowerCase().contains(needle)) return true;
+    }
+    return false;
+  }
+}
+
+class _SettingSection {
+  const _SettingSection({
+    required this.title,
+    required this.icon,
+    required this.rows,
+  });
+
+  final String title;
+  final IconData icon;
+  final List<_SettingRow> rows;
+
+  bool matches(String needle) =>
+      title.toLowerCase().contains(needle) ||
+      rows.any((_SettingRow r) => r.matches(needle));
+}
+
+// ============================================================================
+// الويدجتس
+// ============================================================================
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return TextField(
+      controller: controller,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'ابحث في الإعدادات',
+        prefixIcon: const Icon(Icons.search, size: 20),
+        isDense: true,
+        filled: true,
+        fillColor: scheme.surface,
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.section});
+
+  final _SettingSection section;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-
-    final Color iconColor = !enabled
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.5)
-        : isDestructive
-            ? scheme.error
-            : scheme.primary;
-
-    final Color titleColor = !enabled
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.65)
-        : isDestructive
-            ? scheme.error
-            : scheme.onSurface;
-
-    final Widget content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 20, color: iconColor),
+    return Row(
+      children: <Widget>[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(7),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: titleColor,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                subtitleWidget ??
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (enabled)
-            Icon(
-              Icons.chevron_left,
+          child: Text(
+            '${section.rows.length}',
+            style: theme.textTheme.labelSmall?.copyWith(
               color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
             ),
-        ],
-      ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            section.title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(section.icon, size: 15, color: scheme.primary),
+        ),
+      ],
     );
+  }
+}
 
-    final Widget decorated = DecoratedBox(
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.section, required this.query});
+
+  final _SettingSection section;
+  final String query;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      child: enabled && onTap != null
-          ? InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: onTap,
-              child: content,
-            )
-          : content,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (int i = 0; i < section.rows.length; i++) ...<Widget>[
+            if (i > 0)
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.6),
+              ),
+            _RowTile(row: section.rows[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RowTile extends StatelessWidget {
+  const _RowTile({required this.row});
+
+  final _SettingRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final Color titleColor =
+        row.isDestructive ? const Color(0xFFC0392B) : scheme.onSurface;
+
+    final Widget body = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: row.isDestructive
+                      ? const Color(0xFFC0392B).withValues(alpha: 0.10)
+                      : scheme.primary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  row.icon,
+                  size: 16,
+                  color: row.isDestructive
+                      ? const Color(0xFFC0392B)
+                      : scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  row.title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: titleColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (row.valueWidget != null)
+                row.valueWidget!
+              else if (row.value != null)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
+                  child: Text(
+                    row.value!,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: row.isDestructive
+                          ? const Color(0xFFC0392B)
+                          : scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              if (row.trailing != null) ...<Widget>[
+                const SizedBox(width: 8),
+                row.trailing!,
+              ],
+              if (!row.infoOnly && row.trailing == null) ...<Widget>[
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.chevron_left,
+                  size: 18,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
+              ],
+            ],
+          ),
+          if (row.inline.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: row.inline),
+          ],
+        ],
+      ),
     );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Opacity(opacity: enabled ? 1.0 : 0.85, child: decorated),
+    if (row.onTap == null) return body;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(onTap: row.onTap, child: body),
+    );
+  }
+}
+
+class _SettingSwitch extends StatelessWidget {
+  const _SettingSwitch({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Switch.adaptive(
+      value: value,
+      onChanged: onChanged,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+  }
+}
+
+/// توجل صغير لخيارات الفاتورة: بيفضل في السطر نفسه وبيتحفظ فورًا.
+class _InvoiceToggle extends StatelessWidget {
+  const _InvoiceToggle({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Material(
+      color: value
+          ? scheme.primary.withValues(alpha: 0.10)
+          : scheme.surface,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: () => onChanged(!value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: value ? scheme.primary : scheme.outlineVariant,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                value ? Icons.check : Icons.remove,
+                size: 13,
+                color: value ? scheme.primary : scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: value ? scheme.primary : scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -905,10 +1206,7 @@ class _OptionTile<T> extends StatelessWidget {
                 width: selected ? 1.5 : 1,
               ),
             ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: <Widget>[
                 Icon(
@@ -939,160 +1237,12 @@ class _OptionTile<T> extends StatelessWidget {
                   ),
                 ),
                 if (selected)
-                  Icon(
-                    Icons.check_circle,
-                    color: scheme.primary,
-                    size: 22,
-                  ),
+                  Icon(Icons.check_circle, color: scheme.primary, size: 22),
               ],
             ),
           ),
         ),
       ),
     );
-  }
-}
-// ============================================================================
-// Desktop cards
-// ============================================================================
-
-/// كارت قسم في شاشة الإعدادات على الديسكتوب: بياخد قد محتواه.
-class _SettingsDeskCard extends StatelessWidget {
-  const _SettingsDeskCard({required this.title, required this.tiles});
-
-  final String title;
-  final List<Widget> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: deskPanelDecoration(context),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Container(
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: DeskColors.headerBg,
-              border: Border(
-                bottom: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.7),
-                ),
-              ),
-            ),
-            child: Row(
-              children: <Widget>[
-                Text(
-                  title,
-                  style: deskText(
-                    size: Desk.titleFontSize,
-                    weight: FontWeight.w700,
-                    color: scheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          for (int i = 0; i < tiles.length; i++) ...<Widget>[
-            tiles[i],
-            if (i != tiles.length - 1)
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: scheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// صف إعداد مضغوط: أيقونة، عنوان، شرح، وسهم.
-class _SettingsDeskTile extends StatelessWidget {
-  const _SettingsDeskTile({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.subtitleWidget,
-    this.onTap,
-    this.enabled = true,
-    this.isDestructive = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final Widget? subtitleWidget;
-  final VoidCallback? onTap;
-  final bool enabled;
-  final bool isDestructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = isDestructive ? DeskColors.danger : scheme.primary;
-    final Color fg = !enabled
-        ? scheme.onSurfaceVariant
-        : isDestructive
-            ? DeskColors.danger
-            : scheme.onSurface;
-
-    final Widget row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 26,
-            height: 26,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(7),
-            ),
-            child: Icon(icon, size: 15, color: accent),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: deskText(
-                    size: Desk.smallFontSize,
-                    weight: FontWeight.w700,
-                    color: fg,
-                  ),
-                ),
-                if (subtitleWidget != null)
-                  subtitleWidget!
-                else if (subtitle != null && subtitle!.isNotEmpty)
-                  Text(
-                    subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: deskText(
-                      size: Desk.smallFontSize,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (enabled && onTap != null)
-            Icon(Icons.chevron_left, size: 16, color: scheme.onSurfaceVariant),
-        ],
-      ),
-    );
-
-    if (!enabled || onTap == null) return row;
-    return InkWell(onTap: onTap, child: row);
   }
 }
