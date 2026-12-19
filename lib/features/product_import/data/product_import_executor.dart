@@ -81,6 +81,31 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
             barcode: row.barcode,
           );
           updated++;
+          // كمية الصنف الموجود: المستخدم اختار في شاشة التأكيد، فبنكتب الحركة
+          // اللي طلعها المخطط (إضافة، أو تسوية بالفرق). صفر = مفيش حركة.
+          if (row.quantityToWrite != 0) {
+            try {
+              await _inventory.recordMovement(
+                companyId: companyId,
+                branchId: branchId,
+                warehouseId: warehouseId,
+                productId: productId,
+                movementType: row.quantityToWrite > 0
+                    ? StockMovementType.adjustmentIn
+                    : StockMovementType.adjustmentOut,
+                quantity: row.quantityToWrite,
+                unitId: unit.id,
+                unitCost: row.quantityToWrite > 0 ? row.costPrice : null,
+                notes: 'استيراد من $fileName',
+              );
+            } catch (error) {
+              failures.add(ImportFailure(
+                rowNumber: row.rowNumber,
+                message: 'الصنف اتحدث بس الكمية ما اتسجلتش: '
+                    '${_shortMessage(error)}',
+              ));
+            }
+          }
         } else {
           final Product product = await _products.createProduct(
             companyId: companyId,
@@ -90,7 +115,7 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
             sellingPrice: row.salePrice,
             barcode: row.barcode,
           );
-          if (row.openingQuantity > 0) {
+          if (row.quantityToWrite > 0) {
             try {
               await _inventory.recordMovement(
                 companyId: companyId,
@@ -98,7 +123,7 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
                 warehouseId: warehouseId,
                 productId: product.id,
                 movementType: StockMovementType.openingBalance,
-                quantity: row.openingQuantity,
+                quantity: row.quantityToWrite,
                 unitId: unit.id,
                 unitCost: row.costPrice,
                 notes: 'استيراد من $fileName',

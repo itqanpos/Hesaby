@@ -287,7 +287,7 @@ void main() {
         plan.rows.single.notes,
         containsAll(<String>[
           'التكلفة فاضية — هتتسجل صفر',
-          'الصنف موجود — الكمية الافتتاحية مش هتتسجل',
+          'الصنف موجود — الكمية مش هتتسجل (اخترت تجاهل)',
         ]),
       );
       expect(plan.movementCount, 0);
@@ -634,6 +634,173 @@ void main() {
     });
   });
 
+  group('كمية الصنف الموجود: القرار مش صامت', () {
+    final ImportMapping mapping = guessMapping(<String>[
+      'الاسم',
+      'الوحدة',
+      'سعر البيع',
+      'التكلفة',
+      'الباركود',
+      'الكمية',
+    ]);
+    final ParsedTable table = _table(
+      'الاسم,الوحدة,سعر البيع,التكلفة,الباركود,الكمية\n'
+      'جبنة رومي,قطعة,300,240,6221031001234,50\n'
+      'صنف جديد,قطعة,20,15,6221031009999,10\n',
+    );
+    final List<Product> existing = <Product>[
+      _product(id: 'p1', name: 'جبنة رومي', barcode: '6221031001234'),
+    ];
+    final List<Unit> units = <Unit>[_unit(id: 'u1', name: 'قطعة')];
+
+    ImportPlan planFor(ImportQuantityMode mode, {bool update = true}) =>
+        const ProductImportPlanner().buildPlan(
+          table: table,
+          mapping: mapping,
+          existingProducts: existing,
+          existingUnits: units,
+          updateExisting: update,
+          existingQuantities: <String, double>{'p1': 12},
+          quantityMode: mode,
+        );
+
+    test('رصيد فعلي: الحركة = رقم الملف − الرصيد الحالي', () {
+      final ImportPlan plan = planFor(ImportQuantityMode.setActual);
+      final ImportRow existingRow = plan.rows.first;
+      expect(existingRow.status, ImportRowStatus.update);
+      expect(existingRow.existingQuantity, 12);
+      expect(existingRow.quantityToWrite, 38);
+      expect(existingRow.quantityIsOpening, isFalse);
+      expect(plan.existingTargetTotal, 50);
+      expect(plan.existingCurrentTotal, 12);
+      expect(plan.existingDeltaTotal, 38);
+      expect(existingRow.notes.join(' '), contains('38'));
+    });
+
+    test('رصيد فعلي: الرصيد الحالي أكبر من الملف ← حركة بالسالب', () {
+      final ImportPlan plan = const ProductImportPlanner().buildPlan(
+        table: table,
+        mapping: mapping,
+        existingProducts: existing,
+        existingUnits: units,
+        updateExisting: true,
+        existingQuantities: <String, double>{'p1': 80},
+        quantityMode: ImportQuantityMode.setActual,
+      );
+      expect(plan.rows.first.quantityToWrite, -30);
+      expect(plan.existingDeltaTotal, -30);
+    });
+
+    test('إضافة للمخزون: الحركة = رقم الملف زي ما هو', () {
+      final ImportPlan plan = planFor(ImportQuantityMode.addToStock);
+      expect(plan.rows.first.quantityToWrite, 50);
+      expect(plan.rows.first.notes.join(' '), contains('+50'));
+    });
+
+    test('تجاهل: مفيش حركة، والملاحظة بتقول كده', () {
+      final ImportPlan plan = planFor(ImportQuantityMode.ignore);
+      expect(plan.rows.first.quantityToWrite, 0);
+      expect(plan.rows.first.notes.join(' '), contains('اخترت تجاهل'));
+    });
+
+    test('من غير تحديث: الصنف الموجود ملاحظته بتقول الكمية مش هتتسجل', () {
+      final ImportPlan plan = planFor(ImportQuantityMode.addToStock, update: false);
+      expect(plan.rows.first.status, ImportRowStatus.duplicate);
+      expect(plan.rows.first.quantityToWrite, 0);
+      expect(plan.rows.first.notes.join(' '), contains('مش هتتسجل'));
+    });
+
+    test('الصنف الجديد بياخد رصيد افتتاحي زي الأول', () {
+      final ImportPlan plan = planFor(ImportQuantityMode.setActual);
+      final ImportRow fresh = plan.rows[1];
+      expect(fresh.status, ImportRowStatus.add);
+      expect(fresh.quantityToWrite, 10);
+      expect(fresh.quantityIsOpening, isTrue);
+      expect(plan.newStockTotal, 10);
+      expect(plan.movementCount, 2);
+    });
+
+    test('التنفيذ: تسوية إضافة على صنف موجود + رصيد افتتاحي للجديد', () async {
+      final _RecordingProducts products = _RecordingProducts();
+      final _RecordingInventory inventory = _RecordingInventory();
+      final SupabaseProductImportExecutor executor =
+          SupabaseProductImportExecutor(
+        products: products,
+        units: _RecordingUnits(existing: units),
+        inventory: inventory,
+      );
+      final ImportPlan plan = planFor(ImportQuantityMode.setActual);
+      await executor.execute(
+        companyId: 'co1',
+        branchId: 'b1',
+        warehouseId: 'w1',
+        plan: plan,
+        existingUnits: units,
+        fileName: 'أصناف.csv',
+      );
+      expect(inventory.movements.length, 2);
+      expect(inventory.movements.first.movementType,
+          StockMovementType.adjustmentIn);
+      expect(inventory.movements.first.quantity, 38);
+      expect(inventory.movements.first.productId, 'p1');
+      expect(inventory.movements.last.movementType,
+          StockMovementType.openingBalance);
+      expect(inventory.movements.last.quantity, 10);
+    });
+
+    test('التنفيذ: رصيد فعلي أقل من الحالي ← حركة خارج بالسالب', () async {
+      final _RecordingInventory inventory = _RecordingInventory();
+      final SupabaseProductImportExecutor executor =
+          SupabaseProductImportExecutor(
+        products: _RecordingProducts(),
+        units: _RecordingUnits(existing: units),
+        inventory: inventory,
+      );
+      final ImportPlan plan = const ProductImportPlanner().buildPlan(
+        table: _table('الاسم,الوحدة,سعر البيع,التكلفة,الباركود,الكمية\n'
+            'جبنة رومي,قطعة,300,240,6221031001234,5\n'),
+        mapping: mapping,
+        existingProducts: existing,
+        existingUnits: units,
+        updateExisting: true,
+        existingQuantities: <String, double>{'p1': 80},
+        quantityMode: ImportQuantityMode.setActual,
+      );
+      await executor.execute(
+        companyId: 'co1',
+        branchId: 'b1',
+        warehouseId: 'w1',
+        plan: plan,
+        existingUnits: units,
+        fileName: 'أصناف.csv',
+      );
+      expect(inventory.movements.single.movementType,
+          StockMovementType.adjustmentOut);
+      expect(inventory.movements.single.quantity, -75);
+    });
+
+    test('التنفيذ: تجاهل الكميات ← مفيش حركة للصنف الموجود', () async {
+      final _RecordingInventory inventory = _RecordingInventory();
+      final SupabaseProductImportExecutor executor =
+          SupabaseProductImportExecutor(
+        products: _RecordingProducts(),
+        units: _RecordingUnits(existing: units),
+        inventory: inventory,
+      );
+      await executor.execute(
+        companyId: 'co1',
+        branchId: 'b1',
+        warehouseId: 'w1',
+        plan: planFor(ImportQuantityMode.ignore),
+        existingUnits: units,
+        fileName: 'أصناف.csv',
+      );
+      expect(inventory.movements.single.productId, isNot('p1'));
+      expect(inventory.movements.single.movementType,
+          StockMovementType.openingBalance);
+    });
+  });
+
 }
 
 // -----------------------------------------------------------------------------
@@ -657,6 +824,29 @@ class _BigCatalogue implements ImportMatchSource {
   final List<String> askedBarcodes = <String>[];
   final List<String> askedNames = <String>[];
   int requestCount = 0;
+
+  /// رصيد افتراضي لكل صنف موجود (افتراضي صفر).
+  final Map<String, double> stock = <String, double>{};
+  int previousRuns = 0;
+
+  @override
+  Future<Map<String, double>> findStockQuantities({
+    required String companyId,
+    required String branchId,
+    required Iterable<String> productIds,
+  }) async {
+    return <String, double>{
+      for (final String id in productIds)
+        if (stock.containsKey(id)) id: stock[id]!,
+    };
+  }
+
+  @override
+  Future<int> countPreviousRuns({
+    required String companyId,
+    required String fileName,
+  }) async =>
+      previousRuns;
 
   @override
   Future<List<Product>> findMatches({

@@ -20,6 +20,21 @@ enum ImportRowStatus {
   empty,
 }
 
+/// اللي يحصل لكمية صنف موجود في الملف.
+///
+/// ده قرار المستخدم في شاشة التأكيد، مش استنتاج: الصنف الموجود ممكن يتضاف
+/// له رصيد، أو يتسجل رصيده الفعلي، أو تتجاهل كميته.
+enum ImportQuantityMode {
+  /// الكمية تتضاف للمخزون كحركة إضافة.
+  addToStock,
+
+  /// الكمية تتسجل كرصيد فعلي: الحركة = رقم الملف − الرصيد الحالي.
+  setActual,
+
+  /// الكمية تتجاهل — الصنف يتحدث من غير كمية.
+  ignore,
+}
+
 /// صف واحد بعد التفسير والتحقق.
 class ImportRow extends Equatable {
   const ImportRow({
@@ -34,6 +49,9 @@ class ImportRow extends Equatable {
     required this.notes,
     this.barcode,
     this.existingProductId,
+    this.existingQuantity = 0,
+    this.quantityToWrite = 0,
+    this.quantityIsOpening = false,
   });
 
   /// رقم الصف زي ما هو في Excel (العناوين سطر 1).
@@ -56,6 +74,16 @@ class ImportRow extends Equatable {
   /// الصنف الموجود اللي الصف ده بيشاور عليه، لو فيه.
   final String? existingProductId;
 
+  /// رصيد الصنف الموجود في الفرع وقت المعاينة (صفر لو جديد).
+  final double existingQuantity;
+
+  /// الكمية اللي هتتكتب كحركة مخزون. بالإشارة: موجب داخل، سالب خارج.
+  /// صفر معناها مفيش حركة.
+  final double quantityToWrite;
+
+  /// true لو الحركة رصيد افتتاحي لصنف جديد، false لو تسوية لصنف موجود.
+  final bool quantityIsOpening;
+
   bool get isWritable =>
       status == ImportRowStatus.add || status == ImportRowStatus.update;
 
@@ -74,6 +102,9 @@ class ImportRow extends Equatable {
         problems,
         notes,
         existingProductId,
+        existingQuantity,
+        quantityToWrite,
+        quantityIsOpening,
       ];
 }
 
@@ -102,11 +133,35 @@ class ImportPlan extends Equatable {
   int get errorCount => _count(ImportRowStatus.error);
   int get emptyCount => _count(ImportRowStatus.empty);
 
-  /// عدد حركات المخزون اللي هتتكتب: صف جديد بكمية افتتاحية موجبة.
-  int get movementCount => rows
+  /// عدد حركات المخزون اللي هتتكتب فعلاً (جديد + تسويات الأصناف الموجودة).
+  int get movementCount =>
+      rows.where((ImportRow r) => r.quantityToWrite != 0).length;
+
+  /// أصناف موجودة في الملف ولها كمية.
+  List<ImportRow> get existingWithQuantity => rows
       .where((ImportRow r) =>
-          r.status == ImportRowStatus.add && r.openingQuantity > 0)
-      .length;
+          (r.status == ImportRowStatus.update ||
+              r.status == ImportRowStatus.duplicate) &&
+          r.openingQuantity > 0)
+      .toList(growable: false);
+
+  int get existingWithQuantityCount => existingWithQuantity.length;
+
+  /// مجموع الكميات اللي هتتضاف للمخزون من الصفوف الجديدة.
+  double get newStockTotal => rows
+      .where((ImportRow r) => r.status == ImportRowStatus.add)
+      .fold<double>(0, (double sum, ImportRow r) => sum + r.quantityToWrite);
+
+  /// مجموع أرقام الملف للأصناف الموجودة اللي لها كمية.
+  double get existingTargetTotal => existingWithQuantity.fold<double>(
+      0, (double sum, ImportRow r) => sum + r.openingQuantity);
+
+  /// مجموع رصيد الأصناف الموجودة حالياً.
+  double get existingCurrentTotal => existingWithQuantity.fold<double>(
+      0, (double sum, ImportRow r) => sum + r.existingQuantity);
+
+  /// الفرق اللي حركة «رصيد فعلي» هتكتبه.
+  double get existingDeltaTotal => existingTargetTotal - existingCurrentTotal;
 
   int get noteCount =>
       rows.where((ImportRow r) => r.notes.isNotEmpty).length;

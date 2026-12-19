@@ -56,6 +56,46 @@ class SupabaseImportMatchSource implements ImportMatchSource {
     return found.values.toList(growable: false);
   }
 
+  @override
+  Future<Map<String, double>> findStockQuantities({
+    required String companyId,
+    required String branchId,
+    required Iterable<String> productIds,
+  }) async {
+    final SupabaseClient supabase = client ?? Supabase.instance.client;
+    final Map<String, double> out = <String, double>{};
+    for (final List<String> batch in _batches(_clean(productIds))) {
+      final List<Map<String, dynamic>> rows = await supabase
+          .from('inventory_balances')
+          .select('product_id,quantity_on_hand')
+          .eq('company_id', companyId)
+          .eq('branch_id', branchId)
+          .inFilter('product_id', batch);
+      for (final Map<String, dynamic> row in rows) {
+        final Object? id = row['product_id'];
+        if (id is String && id.isNotEmpty) {
+          out[id] = _number(row['quantity_on_hand']);
+        }
+      }
+    }
+    return out;
+  }
+
+  @override
+  Future<int> countPreviousRuns({
+    required String companyId,
+    required String fileName,
+  }) async {
+    final SupabaseClient supabase = client ?? Supabase.instance.client;
+    final PostgrestResponse<dynamic> res = await supabase
+        .from('stock_movements')
+        .select('id')
+        .eq('company_id', companyId)
+        .eq('notes', 'استيراد من $fileName')
+        .count(CountOption.exact);
+    return res.count;
+  }
+
   /// بينضّف المفاتيح: فاضي ومكرر لآخر. ترتيب أول ظهور محفوظ عشان الطلبات
   /// تبقى ثابتة في الاختبارات.
   static List<String> _clean(Iterable<String> keys) {

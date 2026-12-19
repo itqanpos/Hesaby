@@ -52,6 +52,8 @@ class ProductImportPlanner {
     required List<Product> existingProducts,
     required List<Unit> existingUnits,
     required bool updateExisting,
+    Map<String, double> existingQuantities = const <String, double>{},
+    ImportQuantityMode quantityMode = ImportQuantityMode.ignore,
   }) {
     final Map<String, Product> byBarcode = <String, Product>{};
     final Map<String, Product> byName = <String, Product>{};
@@ -173,11 +175,39 @@ class ProductImportPlanner {
         status = updateExisting
             ? ImportRowStatus.update
             : ImportRowStatus.duplicate;
-        if (updateExisting && openingQuantity > 0) {
-          notes.add('الصنف موجود — الكمية الافتتاحية مش هتتسجل');
-        }
       } else {
         status = ImportRowStatus.add;
+      }
+
+      // الكمية: الجديد بياخد رصيده الافتتاحي زي الأول. الموجود بيمشي على
+      // قرار المستخدم — ومفيش قرار صامت: كل حالة ليها ملاحظة بتقول النتيجة.
+      final double currentQuantity =
+          existing == null ? 0 : (existingQuantities[existing.id] ?? 0);
+      double quantityToWrite = 0;
+      bool quantityIsOpening = false;
+      if (status == ImportRowStatus.add) {
+        if (openingQuantity > 0) {
+          quantityToWrite = openingQuantity;
+          quantityIsOpening = true;
+        }
+      } else if (status == ImportRowStatus.update && openingQuantity > 0) {
+        switch (quantityMode) {
+          case ImportQuantityMode.addToStock:
+            quantityToWrite = openingQuantity;
+            notes.add('الصنف موجود — الكمية هتتضاف للمخزون: '
+                '+${_number(openingQuantity)}');
+          case ImportQuantityMode.setActual:
+            quantityToWrite = openingQuantity - currentQuantity;
+            notes.add(
+                'الصنف موجود — رصيده ${_number(currentQuantity)}، '
+                'والملف بيقول ${_number(openingQuantity)}، '
+                'الفرق ${_signed(quantityToWrite)}');
+          case ImportQuantityMode.ignore:
+            notes.add('الصنف موجود — الكمية مش هتتسجل (اخترت تجاهل)');
+        }
+      } else if (status == ImportRowStatus.duplicate && openingQuantity > 0) {
+        notes.add('الصنف موجود — مش هيتحدث، وكميته مش هتتسجل. '
+            'شغّل «تحديث الأصناف الموجودة» لو عايز تسجلها');
       }
 
       if (status != ImportRowStatus.error && cleanUnit.isNotEmpty) {
@@ -199,6 +229,9 @@ class ProductImportPlanner {
         problems: problems,
         notes: notes,
         existingProductId: existing?.id,
+        existingQuantity: currentQuantity,
+        quantityToWrite: quantityToWrite,
+        quantityIsOpening: quantityIsOpening,
       ));
     }
 
@@ -208,4 +241,16 @@ class ProductImportPlanner {
       totalRows: table.rows.length,
     );
   }
+}
+
+/// رقم من غير كسور زايدة: 12 بدل 12.0.
+String _number(double value) {
+  if (value == value.roundToDouble()) return value.toInt().toString();
+  return value.toString();
+}
+
+/// رقم بإشارة صريحة: +5 / -3 / 0.
+String _signed(double value) {
+  if (value > 0) return '+${_number(value)}';
+  return _number(value);
 }
