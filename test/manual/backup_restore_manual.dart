@@ -67,7 +67,7 @@ class _FakeRestore implements BackupRestoreRepository {
   @override
   Future<RestorePreview> preview({
     required String companyId,
-    required Map<String, dynamic> payload,
+    required Map<String, dynamic> manifest,
   }) async =>
       const RestorePreview(
         tables: <RestoreTableCount>[
@@ -82,14 +82,20 @@ class _FakeRestore implements BackupRestoreRepository {
           'الشركة عندها 1240 قيد محاسبي، والقيود مش جوّه النسخة: هتفضل زي ما هي ومش هتترجع.',
           'أرصدة المخزون هتتبني من حركات المخزون اللي في النسخة، مش هتتدخل زي ما هي.',
         ],
+        rowsInFile: 10968,
+        rowsInDb: 11039,
+        missingTables: <String>[],
+        extraTables: <String>[],
+        blocked: false,
         exportedAt: '2026-12-14T19:05:00Z',
       );
 
   @override
-  Future<void> restore({
+  Future<RestoreResult> restore({
     required String companyId,
     required Map<String, dynamic> payload,
-  }) async {}
+  }) async =>
+      const RestoreResult(rowsInserted: 10968);
 }
 
 class _CompanyContext extends CompanyContextNotifier {

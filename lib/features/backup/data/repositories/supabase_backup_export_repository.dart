@@ -7,15 +7,19 @@ import '../../domain/entities/company_backup.dart';
 import '../../domain/repositories/backup_export_repository.dart';
 import '../../domain/services/backup_exception.dart';
 
-/// Calls `company_backup_export(uuid)`, which builds the whole company payload
-/// in one statement on the server.
+/// Builds a company backup on the server.
 ///
-/// The app only ever passes its own company id; the function re-checks the
-/// caller's role on the server side.
+/// الشركة الصغيرة بتتصدّر في نداء واحد (snapshot واحد). الشركة الكبيرة
+/// بتتصدّر على دفعات: القاعدة عندها مهلة على البيان الواحد، ونداء واحد لشركة
+/// كبيرة بيتقطع من السيرفر مش من التطبيق. الخطة بتتاخد الأول، وكل دفعة تحت
+/// المهلة، وبعد الجمع أعداد كل جدول بتتقارن بالخطة قبل ما الملف يتكتب.
 class SupabaseBackupExportRepository implements BackupExportRepository {
   const SupabaseBackupExportRepository(this._client);
 
   final supabase.SupabaseClient? _client;
+
+  /// أقصى عدد صفوف في الدفعة الواحدة.
+  static const int _chunkRowLimit = 120000;
 
   @override
   Future<CompanyBackup> export({
@@ -30,19 +34,146 @@ class SupabaseBackupExportRepository implements BackupExportRepository {
       );
     }
 
+    final Map<String, dynamic> plan =
+        await _rpcMap(client, 'company_backup_plan', <String, dynamic>{
+      'p_company_id': companyId,
+    });
+    final int total = (plan['total_rows'] as num?)?.toInt() ?? 0;
+
+    if (total <= _chunkRowLimit) {
+      final Map<String, dynamic> full = await _rpcMap(
+        client,
+        'company_backup_export',
+        <String, dynamic>{'p_company_id': companyId},
+      );
+      return _toBackup(full, appVersion);
+    }
+
+    return _exportInChunks(client, companyId, plan, appVersion);
+  }
+
+  Future<CompanyBackup> _exportInChunks(
+    supabase.SupabaseClient client,
+    String companyId,
+    Map<String, dynamic> plan,
+    String appVersion,
+  ) async {
+    final List<Map<String, dynamic>> tables = <Map<String, dynamic>>[];
+    final Object? rows = plan['tables'];
+    if (rows is List) {
+      for (final Object? row in rows) {
+        if (row is Map) tables.add(Map<String, dynamic>.from(row));
+      }
+    }
+    if (tables.isEmpty) {
+      throw const BackupException(
+        BackupFailureType.serverUnavailable,
+        'مفيش جداول في خطة النسخة.',
+      );
+    }
+
+    // تقسيم على دفعات: الجدول اللي أكبر من الحد بيتاخد لوحده.
+    final List<List<String>> batches = <List<String>>[];
+    List<String> batch = <String>[];
+    int batchRows = 0;
+    for (final Map<String, dynamic> t in tables) {
+      final String name = '${t['table']}';
+      final int count = (t['rows'] as num?)?.toInt() ?? 0;
+      if (batch.isNotEmpty && batchRows + count > _chunkRowLimit) {
+        batches.add(batch);
+        batch = <String>[];
+        batchRows = 0;
+      }
+      batch.add(name);
+      batchRows += count;
+    }
+    if (batch.isNotEmpty) batches.add(batch);
+
+    final Map<String, dynamic> mergedTables = <String, dynamic>{};
+    final Map<String, dynamic> mergedCounts = <String, dynamic>{};
+    Map<String, dynamic> fingerprint = <String, dynamic>{};
+
+    for (final List<String> names in batches) {
+      final Map<String, dynamic> chunk = await _rpcMap(
+        client,
+        'company_backup_export',
+        <String, dynamic>{'p_company_id': companyId, 'p_tables': names},
+      );
+      final Object? chunkTables = chunk['tables'];
+      if (chunkTables is Map) {
+        for (final MapEntry<Object?, Object?> e in chunkTables.entries) {
+          mergedTables['${e.key}'] = e.value;
+        }
+      }
+      final Object? chunkCounts = chunk['row_counts'];
+      if (chunkCounts is Map) {
+        for (final MapEntry<Object?, Object?> e in chunkCounts.entries) {
+          mergedCounts['${e.key}'] = e.value;
+        }
+      }
+      final Object? fp = chunk['fingerprint'];
+      if (fp is Map) fingerprint = Map<String, dynamic>.from(fp);
+    }
+
+    // أعداد الدفعات لازم تطابق الخطة: اختلافها معناه البيانات اتغيرت أثناء
+    // النسخ، والملف مش صورة واحدة.
+    final List<String> drifted = <String>[];
+    for (final Map<String, dynamic> t in tables) {
+      final String name = '${t['table']}';
+      final int expected = (t['rows'] as num?)?.toInt() ?? 0;
+      final int actual = (mergedCounts[name] as num?)?.toInt() ?? 0;
+      if (expected != actual) drifted.add(name);
+    }
+    if (drifted.isNotEmpty) {
+      throw BackupException(
+        BackupFailureType.serverUnavailable,
+        'البيانات اتغيرت أثناء أخذ النسخة (${drifted.take(5).join('، ')}). '
+        'جرّب تاني بعد ما تقفل الشغل على التطبيق.',
+      );
+    }
+
+    return _toBackup(<String, dynamic>{
+      'manifest': <String, dynamic>{
+        'format_version': 2,
+        'coverage_version': 1,
+        'coverage_source': 'catalog',
+        'registry_version': 1,
+        'mode': 'chunked',
+        'company_id': companyId,
+        'company_name': plan['company_name'],
+        'exported_at': DateTime.now().toUtc().toIso8601String(),
+        'tables': tables.map((Map<String, dynamic> t) => t['table']).toList(),
+        'row_counts': mergedCounts,
+        'fingerprint': fingerprint,
+        'skipped_tables': plan['skipped_tables'] ?? <String, dynamic>{},
+        'gap_tables': plan['gap_tables'] ?? <String, dynamic>{},
+        'unregistered_tables': <String>[],
+        'derived_columns': <String, dynamic>{},
+      },
+      'tables': mergedTables,
+    }, appVersion);
+  }
+
+  Future<Map<String, dynamic>> _rpcMap(
+    supabase.SupabaseClient client,
+    String fn,
+    Map<String, dynamic> params,
+  ) async {
     final dynamic result;
     try {
-      result = await client.rpc(
-        'company_backup_export',
-        params: <String, dynamic>{'p_company_id': companyId},
-      );
+      result = await client.rpc(fn, params: params);
     } on supabase.PostgrestException catch (error) {
-      // 42501 is what the function raises for a caller who is not owner or
-      // admin. Everything else is reported as a server problem.
       if (error.code == '42501') {
         throw const BackupException(
           BackupFailureType.notAuthorized,
-          'النسخة دي لمالك الشركة أو الأدمن بس.',
+          'النسخة دي لمالك الشركة بس.',
+        );
+      }
+      if (error.code == '57014') {
+        throw const BackupException(
+          BackupFailureType.serverUnavailable,
+          'السيرفر قطع العملية لأنها خدت وقت أطول من المسموح. '
+          'النسخة محتاجة تتقسم على دفعات أصغر.',
         );
       }
       throw BackupException(
@@ -62,10 +193,14 @@ class SupabaseBackupExportRepository implements BackupExportRepository {
         'السيرفر رجّع رد مش متوقع.',
       );
     }
+    return Map<String, dynamic>.from(result);
+  }
 
+  CompanyBackup _toBackup(Map<String, dynamic> response, String appVersion) {
     try {
-      return BackupExport.fromRpc(Map<String, dynamic>.from(result))
-          .toCompanyBackup(appVersion: appVersion);
+      return BackupExport.fromRpc(response).toCompanyBackup(
+        appVersion: appVersion,
+      );
     } on FormatException catch (error) {
       throw BackupException(
         BackupFailureType.serverUnavailable,

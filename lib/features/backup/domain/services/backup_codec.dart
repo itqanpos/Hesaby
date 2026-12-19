@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:crypto/crypto.dart';
 
 import '../entities/backup_manifest.dart';
@@ -20,6 +21,18 @@ class BackupCodec {
   const BackupCodec._();
 
   static const String fileExtension = '.hesaby';
+
+  /// [decode] على isolate منفصل: فك ملف 20+ ميجا على الـmain isolate بيجمّد
+  /// الشاشة، وعلى الموبايل ممكن يقتل التطبيق.
+  static Future<CompanyBackup> decodeOffThread(Uint8List bytes) =>
+      compute(_decodeEntry, bytes);
+
+  /// [encode] على isolate منفصل، لنفس السبب.
+  static Future<Uint8List> encodeOffThread({
+    required BackupManifest manifest,
+    required Map<String, List<Map<String, dynamic>>> tables,
+  }) =>
+      compute(_encodeEntry, _EncodeArgs(manifest, tables));
 
   /// Deterministic payload text: tables sorted by name, rows kept in file
   /// order. Encoding the same backup twice gives the same checksum.
@@ -152,3 +165,17 @@ class BackupCodec {
     return 'hesaby-${company.substring(0, 8)}-$stamp$fileExtension';
   }
 }
+
+class _EncodeArgs {
+  const _EncodeArgs(this.manifest, this.tables);
+
+  final BackupManifest manifest;
+  final Map<String, List<Map<String, dynamic>>> tables;
+}
+
+CompanyBackup _decodeEntry(Uint8List bytes) => BackupCodec.decode(bytes);
+
+Uint8List _encodeEntry(_EncodeArgs args) => BackupCodec.encode(
+      manifest: args.manifest,
+      tables: args.tables,
+    );
