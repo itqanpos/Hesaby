@@ -9,7 +9,10 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../companies/domain/entities/company_member.dart';
+import '../../../companies/domain/entities/member_permission.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
 import '../../data/services/table_file_reader.dart';
 import '../../domain/entities/contact_import.dart';
 import '../../domain/entities/import_plan.dart';
@@ -189,6 +192,15 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
     setState(() => _plan = _buildPlan());
   }
 
+  /// هل العضو معاه `customers.manage`؟ سياسة إدخال تسوية الرصيد بتشترطها.
+  bool get _canWriteBalances {
+    final CompanyMember? member =
+        ref.read(currentMemberProvider).valueOrNull;
+    if (member == null) return true;
+    if (member.isOwner) return true;
+    return member.hasPermission(MemberPermission.customersManage);
+  }
+
   Future<void> _run() async {
     final ContactImportPlan? plan = _plan;
     final ParsedTable? table = _table;
@@ -208,6 +220,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
                 kind: widget.kind,
                 plan: plan,
                 fileName: table.fileName,
+                canWriteBalances: _canWriteBalances,
                 onProgress: (int done, int total) {
                   if (!mounted) return;
                   setState(() {
@@ -662,6 +675,14 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
                   icon: Icons.edit_outlined,
                   color: AppColors.info,
                   text: '${result.updated} سجل اتحدّث',
+                ),
+              if (result.balancesSkipped > 0)
+                _Summary(
+                  icon: Icons.warning_amber_outlined,
+                  color: AppColors.warning,
+                  text: '${result.balancesSkipped} رصيد ماتسجلش — مش عندك '
+                      'صلاحية تعديل أرصدة العملاء. السجلات اتكتبت، والأرصدة '
+                      'محتاجة حد معاه الصلاحية.',
                 ),
               if (result.balances > 0)
                 _Summary(

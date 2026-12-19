@@ -7,6 +7,7 @@ import '../../suppliers/domain/repositories/supplier_repository.dart';
 import '../domain/entities/contact_import.dart';
 import '../domain/entities/import_plan.dart';
 import '../domain/services/contact_match_source.dart';
+import 'import_error_text.dart';
 
 /// كتابة خطة العملاء/الموردين على القاعدة بعد تأكيد المستخدم.
 abstract interface class ContactImportExecutor {
@@ -15,6 +16,10 @@ abstract interface class ContactImportExecutor {
     required ContactImportKind kind,
     required ContactImportPlan plan,
     required String fileName,
+    /// هل العضو الحالي معاه `customers.manage`؟ سياسة الإدخال على
+    /// `customer_balance_adjustments` بتشترطها، فمن غيرها الصف بيتكتب
+    /// والرصيد بيتخطى بتحذير واضح بدل ما الفشل يتبلع.
+    bool canWriteBalances = true,
     void Function(int done, int total)? onProgress,
   });
 }
@@ -41,6 +46,7 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
     required ContactImportKind kind,
     required ContactImportPlan plan,
     required String fileName,
+    bool canWriteBalances = true,
     void Function(int done, int total)? onProgress,
   }) async {
     final List<ContactImportRow> writable =
@@ -50,6 +56,7 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
     int added = 0;
     int updated = 0;
     int balances = 0;
+    int balancesSkipped = 0;
 
     for (int index = 0; index < writable.length; index++) {
       final ContactImportRow row = writable[index];
@@ -82,6 +89,12 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
         }
 
         if (kind == ContactImportKind.customer && row.balanceToWrite != 0) {
+          if (!canWriteBalances) {
+            // مفيش صلاحية أرصدة: السجل نفسه بيتحفظ، والرصيد بيتخطى ويتقال.
+            balancesSkipped++;
+            onProgress?.call(index + 1, writable.length);
+            continue;
+          }
           try {
             await _balances.addCustomerBalance(
               companyId: companyId,
@@ -99,6 +112,11 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
           }
         }
       } catch (error) {
+        // سقف الباقة: وقوف فوري برسالة السيرفر بدل تكرار نفس الفشل.
+        final PlanLimitError? limit = PlanLimitError.from(_causeOf(error));
+        if (limit != null) {
+          throw ImportException(limit.message);
+        }
         failures.add(ImportFailure(
           rowNumber: row.rowNumber,
           message: 'مش قادر أحفظ الصف: ${_short(error)}',
@@ -111,8 +129,15 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
       added: added,
       updated: updated,
       balances: balances,
+      balancesSkipped: balancesSkipped,
       failures: failures,
     );
+  }
+
+  Object? _causeOf(Object error) {
+    if (error is CustomerException) return error.cause;
+    if (error is SupplierException) return error.cause;
+    return error;
   }
 
   String _codeOf(Object? cause) {
@@ -128,6 +153,7 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
     // تسوية الرصيد بترمي PostgrestException خام (مش CustomerException)،
     // وكانت بتطلع «خطأ غير متوقع» من غير أي تفصيل.
     if (error is PostgrestException) {
+      if (error.code == '42501') return 'مش مسموح بإضافة تسوية رصيد';
       return 'خطأ من السيرفر (${error.code ?? '?'})';
     }
     if (error is CustomerException) {

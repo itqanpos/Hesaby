@@ -168,6 +168,41 @@ void main() {
   });
 
   group('تنفيذ استيراد العملاء والموردين', () {
+    test('من غير صلاحية أرصدة: السجل يتكتب والرصيد يتخطى بتحذير', () async {
+      final _FakeCustomers customers = _FakeCustomers();
+      final _FakeBalances balances = _FakeBalances();
+      final SupabaseContactImportExecutor executor =
+          SupabaseContactImportExecutor(
+        customers: customers,
+        suppliers: _FakeSuppliers(),
+        balances: balances,
+      );
+      final ContactImportPlan plan = const ContactImportPlanner().buildPlan(
+        table: _table('اسم العميل,الموبايل,الرصيد الافتتاحي\n'
+            'أحمد علي,01001234567,150\n'),
+        mapping: guessContactMapping(
+          <String>['اسم العميل', 'الموبايل', 'الرصيد الافتتاحي'],
+        ),
+        existing: const <ExistingContact>[],
+        updateExisting: true,
+      );
+
+      final ContactImportResult result = await executor.execute(
+        companyId: 'co1',
+        kind: ContactImportKind.customer,
+        plan: plan,
+        fileName: 'عملاء.csv',
+        canWriteBalances: false,
+      );
+
+      expect(result.added, 1);
+      expect(result.balances, 0);
+      expect(result.balancesSkipped, 1);
+      expect(result.failures, isEmpty);
+      expect(customers.created, hasLength(1));
+      expect(balances.written, isEmpty);
+    });
+
     test('عميل جديد + رصيده كتسوية، ومورد جديد من غير رصيد', () async {
       final _FakeCustomers customers = _FakeCustomers();
       final _FakeSuppliers suppliers = _FakeSuppliers();

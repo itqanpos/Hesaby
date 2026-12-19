@@ -130,14 +130,19 @@ class SupabaseContactBalanceWriter implements ContactBalanceWriter {
     required String notes,
   }) async {
     final SupabaseClient supabase = client ?? Supabase.instance.client;
-    await supabase.from('customer_balance_adjustments').insert(
-      <String, dynamic>{
-        'company_id': companyId,
-        'customer_id': customerId,
-        'amount': amount,
-        'reason': reason,
-        'notes': notes,
-      },
-    );
+    // `.select().single()` مقصود: الإدخال من غير قراءة راجعة بيعدّي بنجاح
+    // حتى لو الصف مااتكتبش، والتطبيق كان بيقول «تم» والرصيد صفر. لو الصف
+    // مش راجع، الاستثناء بيظهر للمستخدم بدل نجاح كاذب.
+    await supabase
+        .from('customer_balance_adjustments')
+        .insert(<String, dynamic>{
+          'company_id': companyId,
+          'customer_id': customerId,
+          'amount': amount,
+          'reason': reason,
+          'notes': notes,
+        })
+        .select('id')
+        .single();
   }
 }

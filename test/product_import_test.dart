@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestException;
 
 import 'package:hesabi/features/inventory/domain/entities/stock_movement.dart';
 import 'package:hesabi/features/inventory/domain/repositories/inventory_repository.dart';
@@ -768,6 +770,35 @@ void main() {
       expect(inventory.movements.last.quantity, 10);
     });
 
+    test('سقف الباقة: الاستيراد بيوقف برسالة السيرفر بدل فشل صف صف', () async {
+      final _PlanLimitProducts products = _PlanLimitProducts();
+      final SupabaseProductImportExecutor executor =
+          SupabaseProductImportExecutor(
+        products: products,
+        units: _RecordingUnits(existing: units),
+        inventory: _RecordingInventory(),
+      );
+      final ImportPlan plan = const ProductImporterForTest().plan();
+
+      await expectLater(
+        executor.execute(
+          companyId: 'co1',
+          branchId: 'b1',
+          warehouseId: 'w1',
+          plan: plan,
+          existingUnits: units,
+          fileName: 'أصناف.csv',
+        ),
+        throwsA(isA<ImportException>().having(
+          (ImportException e) => e.message,
+          'message',
+          contains('500'),
+        )),
+      );
+      // وقف عند أول صف: مفيش محاولات بعد كده.
+      expect(products.attempts, 1);
+    });
+
     test('التنفيذ: رصيد فعلي أقل من الحالي ← حركة خارج بالسالب', () async {
       final _RecordingInventory inventory = _RecordingInventory();
       final SupabaseProductImportExecutor executor =
@@ -1103,4 +1134,56 @@ Uint8List _buildXlsx({
   if (!inlineStrings) add('xl/sharedStrings.xml', shared);
 
   return Uint8List.fromList(ZipEncoder().encode(archive)!);
+}
+
+/// خطة صفين جدد، عشان نتأكد إن الاستيراد بيوقف عند أول رفض سقف.
+class ProductImporterForTest {
+  const ProductImporterForTest();
+
+  ImportPlan plan() => const ProductImportPlanner().buildPlan(
+        table: _table('الاسم,الوحدة,سعر البيع,التكلفة,الباركود,الكمية\n'
+            'صنف أ,قطعة,10,8,,1\n'
+            'صنف ب,قطعة,20,15,,2\n'),
+        mapping: guessMapping(<String>[
+          'الاسم',
+          'الوحدة',
+          'سعر البيع',
+          'التكلفة',
+          'الباركود',
+          'الكمية',
+        ]),
+        existingProducts: const <Product>[],
+        existingUnits: const <Unit>[],
+        updateExisting: false,
+      );
+}
+
+/// بيرفض الإضافة بسقف الباقة بنفس شكل السيرفر: hint = PLAN_LIMIT:products.
+class _PlanLimitProducts extends _RecordingProducts {
+  int attempts = 0;
+
+  @override
+  Future<Product> createProduct({
+    required String companyId,
+    required String name,
+    required String defaultUnitId,
+    required double costPrice,
+    required double sellingPrice,
+    String? categoryId,
+    String? sku,
+    String? barcode,
+    String? description,
+    double? minSellingPrice,
+    double? taxRate,
+  }) async {
+    attempts++;
+    throw ProductException(
+      type: ProductFailureType.unknown,
+      cause: const PostgrestException(
+        message: 'باقة basic تسمح بحد أقصى 500 منتجًا، ولديك 1122 بالفعل.',
+        code: '23514',
+        hint: 'PLAN_LIMIT:products',
+      ),
+    );
+  }
 }

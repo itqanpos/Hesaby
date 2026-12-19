@@ -175,16 +175,22 @@ class ContactImportResult extends Equatable {
     required this.added,
     required this.updated,
     required this.balances,
+    this.balancesSkipped = 0,
     required this.failures,
   });
 
   final int added;
   final int updated;
   final int balances;
+
+  /// أرصدة كانت في الملف بس ماتسجلتش لأن العضو مش معاه `customers.manage`.
+  final int balancesSkipped;
+
   final List<ImportFailure> failures;
 
   int get failed => failures.length;
 
   @override
-  List<Object?> get props => <Object?>[added, updated, balances, failures];
+  List<Object?> get props =>
+      <Object?>[added, updated, balances, balancesSkipped, failures];
 }
