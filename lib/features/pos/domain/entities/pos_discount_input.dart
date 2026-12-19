@@ -18,6 +18,7 @@ class PosDiscountInput {
   const PosDiscountInput({
     this.mode = PosDiscountMode.amount,
     this.percent = 0,
+    this.overCap = false,
   });
 
   final PosDiscountMode mode;
@@ -25,12 +26,21 @@ class PosDiscountInput {
   /// النسبة المئوية (0..سقف الشركة) — معناها في وضع [PosDiscountMode.percent].
   final double percent;
 
+  /// آخر إدخال كان فوق سقف الشركة فاتقصّ. الشاشة بتقول الحد بدل ما الرقم
+  /// يتغيّر في الخانة من غير سبب ظاهر.
+  final bool overCap;
+
   bool get isPercent => mode == PosDiscountMode.percent;
 
-  PosDiscountInput copyWith({PosDiscountMode? mode, double? percent}) {
+  PosDiscountInput copyWith({
+    PosDiscountMode? mode,
+    double? percent,
+    bool? overCap,
+  }) {
     return PosDiscountInput(
       mode: mode ?? this.mode,
       percent: percent ?? this.percent,
+      overCap: overCap ?? this.overCap,
     );
   }
 

@@ -20,6 +20,10 @@ const PosCartLine _line = PosCartLine(
   conversionFactor: 1,
   quantity: 1,
   unitPrice: 850,
+  // حدود سعر مسجّلة: من 19 ديسمبر الصنف اللي ملوش حدود سعره مقفول في نقطة
+  // البيع، والتستات دي بتختبر الكتابة في الخانة.
+  minSellingPrice: 800,
+  maxSellingPrice: 900,
 );
 
 /// Records what the tile tries to commit, so a blocked value can be proved to

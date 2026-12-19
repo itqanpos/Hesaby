@@ -22,6 +22,10 @@ const PosCartLine _line = PosCartLine(
   conversionFactor: 1,
   quantity: 1,
   unitPrice: 850,
+  // حدود سعر مسجّلة: من 19 ديسمبر الصنف اللي ملوش حدود سعره مقفول في نقطة
+  // البيع، والتست ده بيكتب في خانة السعر.
+  minSellingPrice: 800,
+  maxSellingPrice: 900,
 );
 
 /// Whether the payment screen was reached.

@@ -268,6 +268,9 @@ PosQuickAddResult posQuickAddProduct(
         unitPrice: product.sellingPrice,
         minSellingPrice: product.minSellingPrice,
         maxSellingPrice: product.maxSellingPrice,
+        // الأرضية: متوسط التكلفة في الفرع، وإلا cost_price بتاع الصنف —
+        // نفس ترتيب الباك-إند.
+        unitCost: _unitCost(ref, branchId, product),
         availableStock: availableStock,
       );
 
@@ -285,4 +288,16 @@ enum PosQuickAddResult {
   unitsNotLoaded,
   noDefaultUnit,
   rejected,
+}
+
+/// تكلفة الوحدة اللي الباك-إند بيحسب بيها الربح:
+/// `coalesce(nullif(inventory_balances.average_cost, 0), products.cost_price, 0)`.
+/// بترجع `null` لما الاتنين صفر/مش موجودين — ساعتها مفيش أرضية تكلفة.
+double? _unitCost(WidgetRef ref, String branchId, Product product) {
+  final Map<String, double>? costs =
+      ref.read(posCostMapProvider(branchId)).valueOrNull;
+  final double? average = costs?[product.id];
+  if (average != null && average > 0) return average;
+  if (product.costPrice > 0) return product.costPrice;
+  return null;
 }

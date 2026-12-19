@@ -24,6 +24,7 @@ class PosCartNotifier extends Notifier<PosCart> {
     required double unitPrice,
     double? minSellingPrice,
     double? maxSellingPrice,
+    double? unitCost,
     double? availableStock,
     String? notes,
   }) {
@@ -61,6 +62,8 @@ class PosCartNotifier extends Notifier<PosCart> {
           clearMinSellingPrice: minSellingPrice == null,
           maxSellingPrice: maxSellingPrice,
           clearMaxSellingPrice: maxSellingPrice == null,
+          unitCost: unitCost,
+          clearUnitCost: unitCost == null,
           availableStock: availableStock,
           clearAvailableStock: availableStock == null,
           notes: notes,
@@ -86,6 +89,7 @@ class PosCartNotifier extends Notifier<PosCart> {
           unitPrice: unitPrice,
           minSellingPrice: minSellingPrice,
           maxSellingPrice: maxSellingPrice,
+          unitCost: unitCost,
           availableStock: availableStock,
           notes: notes,
         ),
@@ -248,7 +252,13 @@ class PosCartNotifier extends Notifier<PosCart> {
   }
 
   void clearLines() {
-    state = state.copyWith(lines: const <PosCartLine>[]);
+    // الخصم بيتفضّى مع السلة: قبل كده كان بيفضل متعلّق وينتقل لفاتورة
+    // تانية من غير ما الكاشير ياخد باله.
+    state = state.copyWith(
+      lines: const <PosCartLine>[],
+      discount: 0,
+      taxAmount: 0,
+    );
   }
 
   void reset() {

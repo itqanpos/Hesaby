@@ -15,8 +15,8 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/pos_available_label.dart';
-import 'pos_results_list.dart' show posStockMapProvider;
 import '../dialogs/pos_duplicate_line_dialog.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -170,6 +170,25 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
     return baseMin * extra.conversionFactor;
   }
 
+  /// تكلفة الوحدة المختارة: متوسط تكلفة الوحدة الأساسية × معامل التحويل
+  /// (نفس منطق `_effectiveMin`). `null` لما التكلفة صفر/مش متاحة.
+  double? _unitCost(String unitId, double conversionFactor) {
+    final String? branchId = ref.read(
+      companyContextProvider.select(
+        (CompanyContextState s) => s.currentBranch?.id,
+      ),
+    );
+    if (branchId == null) return null;
+    final Map<String, double>? costs =
+        ref.read(posCostMapProvider(branchId)).valueOrNull;
+    final double? base = costs?[widget.product.id];
+    if (base != null && base > 0) return base * conversionFactor;
+    if (widget.product.costPrice > 0) {
+      return widget.product.costPrice * conversionFactor;
+    }
+    return null;
+  }
+
   double? _effectiveMax(String unitId, List<ProductUnit> extras) {
     if (unitId == widget.product.defaultUnitId) {
       return widget.product.maxSellingPrice;
@@ -296,6 +315,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
           unitPrice: _unitPrice,
           minSellingPrice: minPrice,
           maxSellingPrice: maxPrice,
+          unitCost: _unitCost(unitId, conversionFactor),
           // الفحص فوق بيتم بالوحدة الأساسية، فالـnotifier مايقارنش تاني
           // بكمية بالوحدة المختارة.
           availableStock: null,

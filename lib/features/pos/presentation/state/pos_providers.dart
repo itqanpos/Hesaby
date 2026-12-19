@@ -71,6 +71,20 @@ class PosDiscountInputNotifier extends Notifier<PosDiscountInput> {
       if (previous != null && previous.subtotal == next.subtotal) return;
       _applyPercent(next.subtotal);
     });
+    // السلة فضيت (حذف آخر بند أو «سلة جديدة»): الخصم بيرجع صفر هو كمان،
+    // عشان ما ينقلش لفاتورة تانية.
+    ref.listen<bool>(
+      posCartProvider.select((PosCart cart) => cart.lines.isEmpty),
+      (bool? previous, bool empty) {
+        if (!empty) return;
+        // الخصم المبلغ كمان بيرجع صفر، مش النسبة بس.
+        if (ref.read(posCartProvider).discount != 0) {
+          ref.read(posCartProvider.notifier).setDiscount(0);
+        }
+        if (state.percent == 0 && !state.overCap) return;
+        state = const PosDiscountInput();
+      },
+    );
     return const PosDiscountInput();
   }
 
@@ -107,23 +121,46 @@ class PosDiscountInputNotifier extends Notifier<PosDiscountInput> {
 
   /// كتابة نسبة: بتتقصّ على سقف الشركة، والمبلغ بيتحسب على الإجمالي.
   void setPercent(double percent) {
+    final double maxPercent = ref.read(maxDiscountPercentProvider);
     final double capped = PosDiscountInput.clampPercent(
       percent: percent,
-      maxPercent: ref.read(maxDiscountPercentProvider),
+      maxPercent: maxPercent,
     );
-    state = state.copyWith(mode: PosDiscountMode.percent, percent: capped);
+    state = state.copyWith(
+      mode: PosDiscountMode.percent,
+      percent: capped,
+      // المستخدم كتب أكتر من سقف الشركة → الشاشة بتقول الحد. الخانة بتكتب
+      // الرقم المقصوص (20) فبترجع تنادي بـ20 بالظبط — من غير السطر ده
+      // الرسالة كانت تختفي فورًا. بتفضل ظاهرة لحد ما ينزل تحت السقف.
+      overCap: percent > maxPercent
+          ? true
+          : (percent < maxPercent ? false : state.overCap),
+    );
     _applyPercent(ref.read(posTotalsProvider).subtotal, percent: capped);
   }
 
   /// كتابة مبلغ: بيتقصّ على (الإجمالي × سقف الشركة).
   void setAmount(double amount) {
     final PosTotals totals = ref.read(posTotalsProvider);
+    final double maxPercent = ref.read(maxDiscountPercentProvider);
+    final double cap = PosDiscountInput.maxAmount(
+      subtotal: totals.subtotal,
+      maxPercent: maxPercent,
+    );
     final double capped = PosDiscountInput.clampAmount(
       amount: amount,
       subtotal: totals.subtotal,
-      maxPercent: ref.read(maxDiscountPercentProvider),
+      maxPercent: maxPercent,
+    );
+    state = state.copyWith(
+      overCap: amount > cap ? true : (amount < cap ? false : state.overCap),
     );
     ref.read(posCartProvider.notifier).setDiscount(capped);
+  }
+
+  /// السلة اتنضفت: الخصم والنسبة بيرجعوا صفر عشان ما ينقلوش لفاتورة تانية.
+  void reset() {
+    state = const PosDiscountInput();
   }
 
   void _applyPercent(double subtotal, {double? percent}) {

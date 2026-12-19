@@ -324,7 +324,13 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
 
     final bool accepted = widget.onSetPrice(parsed);
     if (!accepted) {
-      if (mounted) setState(() => _priceError = L10n.current.outOfRange);
+      // الرسالة بتقول الحد نفسه بدل «خارج النطاق».
+      final String rangeMessage = widget.line.priceRangeMessage;
+      if (mounted) {
+        setState(() => _priceError = rangeMessage.isEmpty
+            ? L10n.current.outOfRange
+            : rangeMessage);
+      }
       _priceController.text = _formatNumber(widget.line.unitPrice);
       return;
     }
@@ -504,8 +510,10 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   ),
                   const SizedBox(width: 4),
                   Text(
+                    // الأرضية المعروضة هي الفعلية: أعلى قيمة من حد الصنف
+                    // الأدنى والتكلفة (قرار 19 ديسمبر).
                     L10n.current.allowedRange2(
-                          '${line.minSellingPrice == null ? '—' : _money.format(line.minSellingPrice!)} – '
+                          '${line.priceFloor <= 0 ? '—' : _money.format(line.priceFloor)} – '
                           '${line.maxSellingPrice == null ? '—' : _money.format(line.maxSellingPrice!)}',
                         ),
                     style: theme.textTheme.labelSmall?.copyWith(
@@ -520,6 +528,19 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
               ),
             ),
 
+          // رسالة الحد بعرض السطر: «أقل سعر 28 وأعلى سعر 36».
+          if (_priceError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4, right: 8, left: 8),
+              child: Text(
+                _priceError!,
+                textAlign: TextAlign.end,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
@@ -571,10 +592,13 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                 child: _CompactField(
                   controller: _priceController,
                   focusNode: _priceFocus,
-                  errorText: _priceError,
+                  hasError: _priceError != null,
                   // A typed minus has to reach the parser: filtering it out
                   // turned -5 into a silent 5.00.
                   allowNegative: true,
+                  // صنف ملوش حدود مسجّلة: السعر مقفول في نقطة البيع — بيتعدّل
+                  // من شاشة الصنف بس (قرار محمد 19 ديسمبر).
+                  readOnly: !line.hasPriceRange,
                   onSubmitted: _commitPrice,
                 ),
               ),
@@ -621,14 +645,21 @@ class _CompactField extends StatefulWidget {
     required this.focusNode,
     required this.onSubmitted,
     this.errorText,
+    this.hasError = false,
     this.allowNegative = false,
+    this.readOnly = false,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onSubmitted;
   final String? errorText;
+
+  /// خط أحمر تحت الخانة من غير رسالة صغيرة جواها (الرسالة بتتعرض بعرض
+  /// السطر تحت، مش في عمود 52 بكسل).
+  final bool hasError;
   final bool allowNegative;
+  final bool readOnly;
 
   @override
   State<_CompactField> createState() => _CompactFieldState();
@@ -673,7 +704,7 @@ class _CompactFieldState extends State<_CompactField> {
                 allowNegative: widget.allowNegative)
             .message ??
         widget.errorText;
-    final bool hasError = message != null;
+    final bool hasError = message != null || widget.hasError;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -681,6 +712,11 @@ class _CompactFieldState extends State<_CompactField> {
         TextField(
           controller: widget.controller,
           focusNode: widget.focusNode,
+          // صنف ملوش حدود سعر: الرقم بيتعرض ومش بيتعدّل من هنا.
+          readOnly: widget.readOnly,
+          canRequestFocus: !widget.readOnly,
+          showCursor: !widget.readOnly,
+          enableInteractiveSelection: !widget.readOnly,
           textAlign: TextAlign.center,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: <TextInputFormatter>[
