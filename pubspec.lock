@@ -298,7 +298,7 @@ packages:
     source: hosted
     version: "2.0.4"
   excel:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: excel
       sha256: "1a15327dcad260d5db21d1f6e04f04838109b39a2f6a84ea486ceda36e468780"
@@ -1491,7 +1491,7 @@ packages:
     source: hosted
     version: "1.1.0"
   xml:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: xml
       sha256: "971043b3a0d3da28727e40ed3e0b5d18b742fa5a68665cca88e74b7876d5e025"

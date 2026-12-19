@@ -91,17 +91,34 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
             barcode: row.barcode,
           );
           if (row.openingQuantity > 0) {
-            await _inventory.recordMovement(
-              companyId: companyId,
-              branchId: branchId,
-              warehouseId: warehouseId,
-              productId: product.id,
-              movementType: StockMovementType.openingBalance,
-              quantity: row.openingQuantity,
-              unitId: unit.id,
-              unitCost: row.costPrice,
-              notes: 'استيراد من $fileName',
-            );
+            try {
+              await _inventory.recordMovement(
+                companyId: companyId,
+                branchId: branchId,
+                warehouseId: warehouseId,
+                productId: product.id,
+                movementType: StockMovementType.openingBalance,
+                quantity: row.openingQuantity,
+                unitId: unit.id,
+                unitCost: row.costPrice,
+                notes: 'استيراد من $fileName',
+              );
+            } catch (error) {
+              // الصف مبيتسابش نص مكتوب: الصنف اللي لسه اتخلق بيتشال تاني،
+              // عشان الصف يفضل «مش متسجل» ويترجع يتعمل لوحده في إعادة
+              // المحاولة. لو المسح نفسه فشل، بنقول ده صريح في الخطأ.
+              final bool discarded = await _discardProduct(product.id);
+              failures.add(ImportFailure(
+                rowNumber: row.rowNumber,
+                message: discarded
+                    ? 'الحركة ما اتسجلتش — الصنف اتشال تاني: '
+                        '${_shortMessage(error)}'
+                    : 'الحركة ما اتسجلتش والصنف سايب بلا كمية — '
+                        'امسحه أو راجع حركات المخزون',
+              ));
+              onProgress?.call(index + 1, writable.length);
+              continue;
+            }
           }
           added++;
         }
@@ -119,6 +136,16 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
       updated: updated,
       failures: failures,
     );
+  }
+
+  /// بيمسح صنف لسه اتخلق في نفس الصف. بيرجع false لو المسح فشل.
+  Future<bool> _discardProduct(String productId) async {
+    try {
+      await _products.deleteProduct(productId);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<Unit> _resolveUnit({

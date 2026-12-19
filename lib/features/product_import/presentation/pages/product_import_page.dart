@@ -308,6 +308,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 units: units,
                 branchId: branchId,
                 warehouseName: warehouseName,
+                hasWarehouse: branchWarehouses.isNotEmpty,
               ),
             _Step.running => _runningStep(theme),
             _Step.done => _doneStep(theme),
@@ -605,6 +606,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
     required List<Unit> units,
     required String? branchId,
     required String warehouseName,
+    required bool hasWarehouse,
   }) {
     final ImportPlan? plan = _plan;
     if (plan == null) return const SizedBox.shrink();
@@ -703,6 +705,12 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                     many: 'ملاحظة',
                   ),
                 ),
+              if (!hasWarehouse)
+                _SummaryLine(
+                  icon: Icons.error_outline,
+                  color: AppColors.danger,
+                  text: 'مفيش مخزن في الفرع — اعمل مخزن الأول',
+                ),
             ],
           ),
         ),
@@ -729,7 +737,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
           )}',
           icon: Icons.check,
           expanded: true,
-          onPressed: (plan.canImport && branchId != null)
+          onPressed: (plan.canImport && branchId != null && hasWarehouse)
               ? () => _run(
                     companyId: ref
                             .read(companyContextProvider)

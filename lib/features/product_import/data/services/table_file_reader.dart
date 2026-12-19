@@ -3,12 +3,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:excel/excel.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../../domain/entities/import_plan.dart';
 import '../../domain/entities/parsed_table.dart';
 import '../../domain/services/delimited_text_reader.dart';
+import 'xlsx_table_reader.dart';
 
 /// ملف اختاره المستخدم من جهازه.
 class ImportFile {
@@ -83,33 +83,7 @@ class TableFileReader {
   }
 
   ParsedTable fromXlsxBytes(Uint8List bytes, {required String fileName}) {
-    late final Excel book;
-    try {
-      book = Excel.decodeBytes(bytes);
-    } catch (_) {
-      throw const ImportException('الملف مش مقروء كـ Excel.');
-    }
-
-    List<List<String>>? cells;
-    for (final String name in book.tables.keys) {
-      final Sheet? sheet = book.tables[name];
-      if (sheet == null) continue;
-      final List<List<String>> rows = sheet.rows
-          .map((List<Data?> row) =>
-              row.map((Data? cell) => _cellText(cell)).toList(growable: false))
-          .where((List<String> row) =>
-              row.any((String value) => value.trim().isNotEmpty))
-          .toList(growable: false);
-      if (rows.isNotEmpty) {
-        cells = rows;
-        break;
-      }
-    }
-
-    if (cells == null) {
-      throw const ImportException('الملف فاضي.');
-    }
-    return fromCells(cells, fileName: fileName);
+    return fromCells(readXlsxCells(bytes), fileName: fileName);
   }
 
   ParsedTable fromDelimitedText(String text, {required String fileName}) {
@@ -140,37 +114,6 @@ class TableFileReader {
     return ParsedTable(fileName: fileName, headers: headers, rows: rows);
   }
 
-  String _cellText(Data? cell) {
-    final CellValue? value = cell?.value;
-    if (value == null) return '';
-    if (value is TextCellValue) {
-      return value.value.text ?? '';
-    }
-    if (value is IntCellValue) {
-      return value.value.toString();
-    }
-    if (value is DoubleCellValue) {
-      final double number = value.value;
-      if (number == number.roundToDouble()) {
-        return number.toStringAsFixed(0);
-      }
-      return number.toString();
-    }
-    if (value is BoolCellValue) {
-      return value.value ? '1' : '0';
-    }
-    if (value is DateCellValue) {
-      return '${value.year}-${_two(value.month)}-${_two(value.day)}';
-    }
-    if (value is FormulaCellValue) {
-      // مفيش قيمة محسوبة في الملف: المعادلة نفسها مش رقم، وبنعرضها فاضية
-      // عشان تبان في المعاينة كخطأ «سعر البيع فاضي» بدل ما تتخمّن.
-      return '';
-    }
-    return value.toString();
-  }
-
-  String _two(int value) => value.toString().padLeft(2, '0');
 }
 
 /// نص الملف: UTF-8 أولًا.

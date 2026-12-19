@@ -1,7 +1,9 @@
 // test/product_import_test.dart
 
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -341,7 +343,155 @@ void main() {
     });
   });
 
+  group('xlsx زي ما بيتولد من برامج تانية', () {
+    test('مسار الشيت مطلق (زي openpyxl) بيتقرا', () {
+      final ParsedTable table = const TableFileReader().read(ImportFile(
+        name: 'أصناف.xlsx',
+        bytes: _buildXlsx(absoluteTarget: true, inlineStrings: false),
+      ));
+      expect(table.headers, <String>['الاسم', 'الوحدة', 'سعر البيع']);
+      expect(table.rows.length, 1);
+      expect(table.rows.first.first, 'شاي العروسة');
+      expect(table.rows.first[2], '25.5');
+    });
+
+    test('نصوص inline بدل sharedStrings بتتقرا', () {
+      final ParsedTable table = const TableFileReader().read(ImportFile(
+        name: 'أصناف.xlsx',
+        bytes: _buildXlsx(absoluteTarget: false, inlineStrings: true),
+      ));
+      expect(table.headers.first, 'الاسم');
+      expect(table.rows.first.first, 'شاي العروسة');
+      expect(table.rows.first[2], '25.5');
+    });
+  });
+
   group('تنفيذ الاستيراد', () {
+    test('لو الحركة فشلت، الصنف اللي اتخلق بيتشال ومفيش صف بيتحسب', () async {
+      final _RecordingProducts products = _RecordingProducts();
+      final _RecordingUnits unitsRepo = _RecordingUnits(
+        existing: <Unit>[_unit(id: 'u1', name: 'قطعة')],
+      );
+      final _RecordingInventory inventory = _RecordingInventory(failOnCall: 2);
+      final SupabaseProductImportExecutor executor =
+          SupabaseProductImportExecutor(
+        products: products,
+        units: unitsRepo,
+        inventory: inventory,
+      );
+
+      final ParsedTable table = _table(
+        'الاسم,الوحدة,سعر البيع,التكلفة,الكمية\n'
+        'شاي,قطعة,20,15,10\n'
+        'زيت,قطعة,60,50,2\n',
+      );
+      final ImportPlan plan = const ProductImportPlanner().buildPlan(
+        table: table,
+        mapping: guessMapping(table.headers),
+        existingProducts: const <Product>[],
+        existingUnits: <Unit>[_unit(id: 'u1', name: 'قطعة')],
+        updateExisting: false,
+      );
+
+      final ImportExecutionResult result = await executor.execute(
+        companyId: 'co1',
+        branchId: 'b1',
+        warehouseId: 'w1',
+        plan: plan,
+        existingUnits: <Unit>[_unit(id: 'u1', name: 'قطعة')],
+        fileName: 'أصناف.csv',
+      );
+
+      expect(result.added, 1);
+      expect(result.failed, 1);
+      expect(result.failures.single.rowNumber, 3);
+      // الاتنين اتخلقوا، والتاني اتشال: مفيش صنف سايب بلا كمية.
+      expect(products.created, <String>['شاي', 'زيت']);
+      expect(products.deleted, <String>['new-2']);
+      expect(products.rows.map((Product p) => p.name), <String>['شاي']);
+      expect(inventory.movements.length, 1);
+    });
+
+    test('إعادة المحاولة بعد فشل جزئي مش بتكرر اللي اتسجل', () async {
+      final List<Unit> units = <Unit>[_unit(id: 'u1', name: 'قطعة')];
+      final ParsedTable table = _table(
+        'الاسم,الوحدة,سعر البيع,التكلفة,الباركود,الكمية\n'
+        'شاي,قطعة,20,15,111,10\n'
+        'زيت,قطعة,60,50,222,2\n'
+        'سكر,قطعة,30,25,333,5\n',
+      );
+
+      // المحاولة الأولى: الصف التالت بيفشل في الحركة.
+      final _RecordingProducts products = _RecordingProducts();
+      final _RecordingInventory failing = _RecordingInventory(failOnCall: 3);
+      final SupabaseProductImportExecutor first =
+          SupabaseProductImportExecutor(
+        products: products,
+        units: _RecordingUnits(existing: units),
+        inventory: failing,
+      );
+      final ImportPlan planA = const ProductImportPlanner().buildPlan(
+        table: table,
+        mapping: guessMapping(table.headers),
+        existingProducts: const <Product>[],
+        existingUnits: units,
+        updateExisting: false,
+      );
+      final ImportExecutionResult runA = await first.execute(
+        companyId: 'co1',
+        branchId: 'b1',
+        warehouseId: 'w1',
+        plan: planA,
+        existingUnits: units,
+        fileName: 'أصناف.csv',
+      );
+      expect(runA.added, 2);
+      expect(runA.failed, 1);
+      expect(products.rows.length, 2);
+
+      // المحاولة التانية: نفس الملف على نفس الأصناف اللي اتسجلت.
+      final ImportPlan planB = const ProductImportPlanner().buildPlan(
+        table: table,
+        mapping: guessMapping(table.headers),
+        existingProducts: products.rows,
+        existingUnits: units,
+        updateExisting: true,
+      );
+      expect(planB.addCount, 1);
+      expect(planB.duplicateCount, 0);
+      expect(planB.updateCount, 2);
+      // الموجود مش بيتكتب عليه مخزون تاني.
+      expect(planB.movementCount, 1);
+
+      final _RecordingInventory second = _RecordingInventory();
+      final SupabaseProductImportExecutor retry =
+          SupabaseProductImportExecutor(
+        products: products,
+        units: _RecordingUnits(existing: units),
+        inventory: second,
+      );
+      final ImportExecutionResult runB = await retry.execute(
+        companyId: 'co1',
+        branchId: 'b1',
+        warehouseId: 'w1',
+        plan: planB,
+        existingUnits: units,
+        fileName: 'أصناف.csv',
+      );
+
+      expect(runB.added, 1);
+      expect(runB.updated, 2);
+      expect(runB.failed, 0);
+      // حركة واحدة بس في المحاولة التانية، للصف اللي كان ناقص.
+      expect(second.movements.length, 1);
+      // ومجموع الحركات على الصنفين الأولانيين فضل واحدة لكل واحد.
+      expect(
+        failing.movements.length + second.movements.length,
+        3,
+      );
+      expect(products.rows.length, 3);
+    });
+
     test('بيضيف الأصناف ويكتب حركة افتتاحية في المخزن المختار', () async {
       final _RecordingProducts products = _RecordingProducts();
       final _RecordingUnits unitsRepo = _RecordingUnits(
@@ -398,6 +548,8 @@ void main() {
 class _RecordingProducts implements ProductRepository {
   final List<String> created = <String>[];
   final List<String> updated = <String>[];
+  final List<String> deleted = <String>[];
+  final List<Product> rows = <Product>[];
 
   @override
   Future<Product> createProduct({
@@ -414,7 +566,7 @@ class _RecordingProducts implements ProductRepository {
     double? taxRate,
   }) async {
     created.add(name);
-    return _product(
+    final Product product = _product(
       id: 'new-${created.length}',
       name: name,
       barcode: barcode,
@@ -422,6 +574,14 @@ class _RecordingProducts implements ProductRepository {
       sale: sellingPrice,
       unitId: defaultUnitId,
     );
+    rows.add(product);
+    return product;
+  }
+
+  @override
+  Future<void> deleteProduct(String productId) async {
+    deleted.add(productId);
+    rows.removeWhere((Product product) => product.id == productId);
   }
 
   @override
@@ -493,6 +653,11 @@ class _RecordingMovement {
 }
 
 class _RecordingInventory implements InventoryRepository {
+  _RecordingInventory({this.failOnCall});
+
+  /// رقم الاستدعاء اللي بيفشل (يبدأ من 1)، عشان نجرّب فشل في نص الاستيراد.
+  final int? failOnCall;
+  int calls = 0;
   final List<_RecordingMovement> movements = <_RecordingMovement>[];
 
   @override
@@ -509,6 +674,10 @@ class _RecordingInventory implements InventoryRepository {
     String? referenceId,
     String? notes,
   }) async {
+    calls++;
+    if (failOnCall == calls) {
+      throw const InventoryException(type: InventoryFailureType.network);
+    }
     movements.add(_RecordingMovement(
       productId: productId,
       movementType: movementType,
@@ -529,4 +698,65 @@ class _RecordingInventory implements InventoryRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+
+/// xlsx مصغّر بيتولد هنا، عشان نجرّب الشكلين اللي بيطلعوا من برامج مختلفة:
+/// مسار شيت مطلق (openpyxl) أو نسبي (Excel)، ونصوص inline أو sharedStrings.
+Uint8List _buildXlsx({
+  required bool absoluteTarget,
+  required bool inlineStrings,
+}) {
+  const String ns =
+      'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const String relNs =
+      'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+  final String workbook = '<workbook xmlns="$ns" '
+      'xmlns:r="$relNs"><sheets>'
+      '<sheet name="S1" sheetId="1" state="visible" r:id="rId1"/>'
+      '</sheets></workbook>';
+  final String rels = '<Relationships xmlns="http://schemas.openxmlformats.org/'
+      'package/2006/relationships">'
+      '<Relationship Id="rId1" Type="$relNs/worksheet" '
+      'Target="${absoluteTarget ? '/xl/worksheets/sheet1.xml' : 'worksheets/sheet1.xml'}"/>'
+      '</Relationships>';
+
+  String cell(String ref, String text, {int sharedIndex = 0}) {
+    if (inlineStrings) {
+      return '<c r="$ref" t="inlineStr"><is><t>$text</t></is></c>';
+    }
+    return '<c r="$ref" t="s"><v>$sharedIndex</v></c>';
+  }
+
+  String number(String ref, String value) =>
+      '<c r="$ref"><v>$value</v></c>';
+
+  final String sheet = '<worksheet xmlns="$ns"><sheetData>'
+      '<row r="1">${cell('A1', 'الاسم', sharedIndex: 0)}'
+      '${cell('B1', 'الوحدة', sharedIndex: 1)}'
+      '${cell('C1', 'سعر البيع', sharedIndex: 2)}</row>'
+      '<row r="2">${cell('A2', 'شاي العروسة', sharedIndex: 3)}'
+      '${cell('B2', 'قطعة', sharedIndex: 4)}'
+      '${number('C2', '25.5')}</row>'
+      '</sheetData></worksheet>';
+
+  final String shared = '<sst xmlns="$ns" count="5" uniqueCount="5">'
+      '<si><t>الاسم</t></si><si><t>الوحدة</t></si><si><t>سعر البيع</t></si>'
+      '<si><t>شاي العروسة</t></si><si><t>قطعة</t></si></sst>';
+
+  final Archive archive = Archive();
+  void add(String name, String content) {
+    final List<int> bytes = utf8.encode(content);
+    archive.addFile(ArchiveFile(name, bytes.length, bytes));
+  }
+
+  add('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/'
+      'package/2006/content-types"/>');
+  add('xl/workbook.xml', workbook);
+  add('xl/_rels/workbook.xml.rels', rels);
+  add('xl/worksheets/sheet1.xml', sheet);
+  if (!inlineStrings) add('xl/sharedStrings.xml', shared);
+
+  return Uint8List.fromList(ZipEncoder().encode(archive)!);
 }
