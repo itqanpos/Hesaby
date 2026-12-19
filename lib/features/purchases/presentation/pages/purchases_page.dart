@@ -268,6 +268,12 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                                             purchase,
                                           )
                                       : null,
+                                  onDeleteDraft: purchase.isDraft
+                                      ? () => _confirmDeleteDraft(
+                                            context,
+                                            purchase,
+                                          )
+                                      : null,
                                 );
                               },
                             ),
@@ -520,6 +526,48 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تأكيد الفاتورة')),
+      );
+    } on PurchaseException catch (error) {
+      if (!context.mounted) return;
+      _showError(context, error);
+    }
+  }
+
+  /// حذف مسودة نهائيًا. المؤكدة مالهاش حذف (بتتلغي وكمياتها تترجع).
+  Future<void> _confirmDeleteDraft(
+    BuildContext context,
+    Purchase purchase,
+  ) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('حذف المسودة'),
+        content: const Text(
+          'المسودة هتتحذف نهائيًا ومش هتظهر في القائمة تاني. '
+          'ده مش إلغاء فاتورة — مفيش كميات ولا حركات مخزون مرتبطة بيها.',
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: 'رجوع',
+            variant: AppButtonVariant.text,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          AppButton(
+            label: 'حذف',
+            variant: AppButtonVariant.danger,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref.read(purchasesProvider.notifier).deleteDraft(purchase.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('المسودة اتحذفت')),
       );
     } on PurchaseException catch (error) {
       if (!context.mounted) return;
@@ -815,6 +863,7 @@ class _PurchaseCard extends StatelessWidget {
     required this.onConfirm,
     required this.onCancel,
     this.onReturn,
+    this.onDeleteDraft,
   });
 
   final Purchase purchase;
@@ -824,6 +873,7 @@ class _PurchaseCard extends StatelessWidget {
   final VoidCallback? onConfirm;
   final VoidCallback? onCancel;
   final VoidCallback? onReturn;
+  final VoidCallback? onDeleteDraft;
 
   @override
   Widget build(BuildContext context) {
@@ -971,6 +1021,13 @@ class _PurchaseCard extends StatelessWidget {
           label: 'إلغاء الفاتورة',
           isDestructive: true,
           onSelected: () => onCancel!.call(),
+        ),
+      if (onDeleteDraft != null)
+        PageAction(
+          icon: Icons.delete_outline,
+          label: 'حذف المسودة',
+          isDestructive: true,
+          onSelected: () => onDeleteDraft!.call(),
         ),
     ];
 

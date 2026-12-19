@@ -398,6 +398,21 @@ class PurchaseRemoteDataSource {
     return PurchaseModel.fromMap(row);
   }
 
+  /// بيمسح مسودة شراء. بيرجّع false لو الصف مش موجود/مش مسودة — الحذف من
+  /// غير قراءة راجعة كان هيبان نجاح وهو مامسحش.
+  Future<bool> deleteDraftPurchase(String purchaseId) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> rows = await client
+        .from('purchases')
+        .delete()
+        .eq('id', purchaseId)
+        .eq('status', 'draft')
+        .select('id');
+
+    return rows.isNotEmpty;
+  }
+
   /// Creates a paid purchase through `create_purchase_with_payment`, which
   /// writes the header, items, payment and cash movement in one transaction
   /// and confirms the invoice.

@@ -174,6 +174,14 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
     return cancelled;
   }
 
+  /// حذف مسودة نهائيًا. المؤكدة مالهاش حذف — بتتلغي بس.
+  Future<void> deleteDraft(String purchaseId) async {
+    await ref.read(purchaseRepositoryProvider).deleteDraft(purchaseId);
+    ref.invalidate(purchaseItemsProvider(purchaseId));
+    DataInvalidation.afterPurchaseFromNotifier(ref);
+    await _reload();
+  }
+
   String _requireCurrentCompanyId() {
     final CompanyContextState context = ref.read(companyContextProvider);
     final String? companyId = context.currentCompany?.id;

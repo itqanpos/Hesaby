@@ -29,6 +29,10 @@ class _FakePurchaseRepository implements PurchaseRepository {
       throw UnimplementedError();
 
   @override
+  Future<void> deleteDraft(String purchaseId) async =>
+      throw UnimplementedError();
+
+  @override
   Future<List<PurchaseItem>> listPurchaseItems(String purchaseId) async =>
       const <PurchaseItem>[];
 
