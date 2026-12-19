@@ -46,10 +46,15 @@ dependencies:
   http: ^1.6.0
   google_sign_in: ^7.2.0
   fl_chart: ^1.3.2
+  file_picker: ^11.0.3
+  xml: ^6.6.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # بيستخدم في الاختبارات بس لتوليد ملفات xlsx؛ القراءة نفسها في
+  # lib/features/product_import/data/services/xlsx_table_reader.dart.
+  excel: ^4.0.6
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.14.1
   flutter_native_splash: ^2.4.3

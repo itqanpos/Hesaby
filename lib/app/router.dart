@@ -87,6 +87,7 @@ import '../features/settings/presentation/providers/user_profile_providers.dart'
 import '../features/suppliers/presentation/pages/suppliers_page.dart';
 import '../features/targets/presentation/pages/targets_page.dart';
 import '../features/backup/presentation/pages/restore_page.dart';
+import '../features/product_import/presentation/pages/product_import_page.dart';
 import '../features/employees/presentation/pages/attendance_page.dart';
 import '../core/network/presentation/pending_operations_page.dart';
 import '../l10n/app_localizations.dart';
@@ -244,6 +245,9 @@ abstract final class AppRouter {
   // ✅ مسار تقرير الوردية
   static const String restorePath = '/settings/backup/restore';
   static const String restoreName = 'restore-backup';
+
+  static const String productImportPath = '/settings/backup/import';
+  static const String productImportName = 'product-import';
 
   static const String attendancePath = '/employees/attendance';
   static const String attendanceName = 'attendance';
@@ -536,6 +540,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.restoreName,
         builder: (BuildContext context, GoRouterState state) =>
             const RestorePage(),
+      ),
+      GoRoute(
+        path: AppRouter.productImportPath,
+        name: AppRouter.productImportName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ProductImportPage(),
       ),
       GoRoute(
         path: AppRouter.attendancePath,
