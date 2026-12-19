@@ -265,6 +265,34 @@ jobs:
           print(f'Android build files patched: {patched}')
           PY
 
+      - name: Make file_picker compile its Kotlin under AGP 9
+        # file_picker 11.0.3 skips applying the Kotlin Gradle Plugin when it
+        # detects AGP 9, expecting AGP's Built-in Kotlin to compile its Kotlin
+        # sources. This project's generated android/ does not enable Built-in
+        # Kotlin, so FilePickerPlugin.kt never gets compiled and the app's
+        # javac fails on GeneratedPluginRegistrant with
+        # "cannot find symbol: class FilePickerPlugin".
+        # Forcing its own AGP-8 path back on (as every other Kotlin plugin here
+        # does, e.g. mobile_scanner) makes it apply KGP and compile its Kotlin.
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys, os
+          root = pathlib.Path(os.environ.get('PUB_CACHE') or (pathlib.Path.home() / '.pub-cache'))
+          root = root / 'hosted' / 'pub.dev'
+          pkgs = sorted(root.glob('file_picker-*')) if root.is_dir() else []
+          if not pkgs:
+              print(f'::error::file_picker not found under {root}')
+              sys.exit(1)
+          target = pkgs[-1] / 'android' / 'build.gradle'
+          text = target.read_text()
+          patched, n = re.subn(r'def isAgp9OrAbove = .*', 'def isAgp9OrAbove = false', text)
+          if n == 0:
+              print(f'::error::could not find the isAgp9OrAbove guard in {target}')
+              sys.exit(1)
+          target.write_text(patched)
+          print(f'patched {target}: isAgp9OrAbove = false')
+          PY
+
       - name: Add Android permissions and Disable Impeller
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
