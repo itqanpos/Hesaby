@@ -60,6 +60,8 @@ class CompanyMembersRemoteDataSource {
     String? role,
     bool? isActive,
     List<String>? deniedPermissions,
+    int? restWeekday,
+    bool clearRestWeekday = false,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -67,6 +69,8 @@ class CompanyMembersRemoteDataSource {
       if (role != null) 'role': role,
       if (isActive != null) 'is_active': isActive,
       if (deniedPermissions != null) 'denied_permissions': deniedPermissions,
+      if (restWeekday != null) 'rest_weekday': restWeekday,
+      if (clearRestWeekday) 'rest_weekday': null,
     };
 
     if (payload.isEmpty) {

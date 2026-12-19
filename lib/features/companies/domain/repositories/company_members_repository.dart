@@ -76,5 +76,9 @@ abstract interface class CompanyMembersRepository {
     String? role,
     bool? isActive,
     List<String>? deniedPermissions,
+    /// يوم الراحة الأسبوعي للعضو (1 = الاثنين … 7 = الأحد).
+    int? restWeekday,
+    /// مسح يوم الراحة (يرجّع العضو لـ«مفيش»).
+    bool clearRestWeekday = false,
   });
 }

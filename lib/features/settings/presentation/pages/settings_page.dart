@@ -135,9 +135,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final String footer = settings.receiptFooter.trim();
     final String fontLabel =
         '×${settings.printFontScale.toStringAsFixed(1)} · ${settings.printFontWeight.label}';
-    final String restLabel = settings.restWeekday == null
-        ? 'مفيش'
-        : (kWeekdayNames[settings.restWeekday] ?? '—');
 
     Future<void> save({
       bool? allowSaleWithoutStock,
@@ -206,7 +203,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               icon: Icons.percent,
               aliases: <String>['ضريبة', 'tax'],
               value: pct(settings.defaultTaxRate),
-              onTap: () => context.goNamed(AppRouter.companySettingsName),
+              // الحقل واحد، فبيتعدّل هنا بدل ما نفتح إعدادات الشركة كلها.
+              onTap: () => _editPercent(
+                title: 'نسبة الضريبة الافتراضية',
+                helper: 'بتتطبق تلقائيًا على كل فاتورة بيع جديدة. 0 = الضريبة مقفولة.',
+                current: settings.defaultTaxRate,
+                onSave: (double v) =>
+                    _saveSettings(defaultTaxRate: v),
+              ),
             ),
           if (can(MemberPermission.settingsCompany))
             _SettingRow(
@@ -214,7 +218,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               icon: Icons.sell_outlined,
               aliases: <String>['خصم', 'discount'],
               value: pct(settings.maxDiscountPercent),
-              onTap: () => context.goNamed(AppRouter.companySettingsName),
+              onTap: () => _editPercent(
+                title: 'الحد الأقصى للخصم',
+                helper: 'أعلى نسبة خصم يقدر الكاشير يطبقها. 0 = مفيش خصومات.',
+                current: settings.maxDiscountPercent,
+                onSave: (double v) =>
+                    _saveSettings(maxDiscountPercent: v),
+              ),
             ),
           if (can(MemberPermission.settingsCompany))
             _SettingRow(
@@ -307,42 +317,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               aliases: <String>['خط', 'حجم'],
               value: fontLabel,
               onTap: () => context.goNamed(AppRouter.printerSettingsName),
-            ),
-        ],
-      ),
-      _SettingSection(
-        title: 'الموظفين والصلاحيات',
-        icon: Icons.group_outlined,
-        rows: <_SettingRow>[
-          _SettingRow(
-            title: 'الأعضاء والصلاحيات',
-            icon: Icons.group_outlined,
-            aliases: <String>['أعضاء', 'صلاحيات', 'فريق', 'موظفين'],
-            value: _countLabel(membersCount),
-            onTap: () => context.goNamed(AppRouter.membersName),
-          ),
-          if (can(MemberPermission.payrollView))
-            _SettingRow(
-              title: 'السلف',
-              icon: Icons.payments_outlined,
-              aliases: <String>['سلف', 'سلفة'],
-              onTap: () => context.goNamed(AppRouter.advancesName),
-            ),
-          if (can(MemberPermission.payrollView))
-            _SettingRow(
-              title: 'الرواتب',
-              icon: Icons.account_balance_outlined,
-              aliases: <String>['راتب', 'مرتب', 'رواتب'],
-              onTap: () => context.goNamed(AppRouter.salariesName),
-            ),
-          // يوم الراحة الأسبوعي: قاعدة حضور، مكانها الطبيعي مع الموظفين.
-          if (can(MemberPermission.settingsCompany))
-            _SettingRow(
-              title: 'يوم الراحة الأسبوعي',
-              icon: Icons.event_available_outlined,
-              aliases: <String>['راحة', 'إجازة', 'حضور', 'غياب'],
-              value: restLabel,
-              onTap: () => context.goNamed(AppRouter.companySettingsName),
             ),
         ],
       ),
@@ -445,6 +419,52 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   // الموبايل
   // ---------------------------------------------------------------------------
 
+  // ---------------------------------------------------------------------------
+  // تعديل حقل واحد من غير ما نفتح «إعدادات الشركة» كلها
+  // ---------------------------------------------------------------------------
+
+  Future<void> _saveSettings({
+    double? defaultTaxRate,
+    double? maxDiscountPercent,
+    int? restWeekday,
+    bool clearRestWeekday = false,
+  }) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(companySettingsProvider.notifier).updateSettings(
+            defaultTaxRate: defaultTaxRate,
+            maxDiscountPercent: maxDiscountPercent,
+            restWeekday: restWeekday,
+            clearRestWeekday: clearRestWeekday,
+          );
+    } on Object {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('تعذّر الحفظ — جرّب تاني')),
+        );
+    }
+  }
+
+  /// ديالوج نسبة مئوية واحدة (ضريبة/خصم) بدل صفحة الإعدادات كلها.
+  Future<void> _editPercent({
+    required String title,
+    required String helper,
+    required double current,
+    required Future<void> Function(double value) onSave,
+  }) async {
+    final double? value = await showDialog<double>(
+      context: context,
+      builder: (BuildContext dialogContext) => _PercentDialog(
+        title: title,
+        helper: helper,
+        current: current,
+      ),
+    );
+    if (value == null) return;
+    await onSave(value);
+  }
+
   Widget _phoneBody(
     BuildContext context,
     List<_SettingSection> sections,
@@ -518,8 +538,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         if (byTitle('الكتالوج') != null) byTitle('الكتالوج')!,
       ],
       <_SettingSection>[
-        if (byTitle('الموظفين والصلاحيات') != null)
-          byTitle('الموظفين والصلاحيات')!,
+
         if (byTitle('المظهر واللغة') != null) byTitle('المظهر واللغة')!,
         if (byTitle('الحساب والنظام') != null) byTitle('الحساب والنظام')!,
       ],
@@ -872,6 +891,92 @@ class _SearchField extends StatelessWidget {
           borderSide: BorderSide(color: scheme.outlineVariant),
         ),
       ),
+    );
+  }
+}
+
+/// ديالوج نسبة واحدة. StatefulWidget لوحده عشان يملك الـcontroller
+/// ويتخلص منه بعد ما الديالوج يتقفل بالكامل (مش قبل أنيميشن الخروج).
+class _PercentDialog extends StatefulWidget {
+  const _PercentDialog({
+    required this.title,
+    required this.helper,
+    required this.current,
+  });
+
+  final String title;
+  final String helper;
+  final double current;
+
+  @override
+  State<_PercentDialog> createState() => _PercentDialogState();
+}
+
+class _PercentDialogState extends State<_PercentDialog> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.current == widget.current.roundToDouble()
+        ? widget.current.toInt().toString()
+        : widget.current.toString(),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            TextFormField(
+              controller: _controller,
+              autofocus: true,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'النسبة %',
+                border: OutlineInputBorder(),
+              ),
+              validator: (String? raw) {
+                final String trimmed = raw?.trim() ?? '';
+                if (trimmed.isEmpty) return 'الرجاء إدخال قيمة';
+                final double? parsed = double.tryParse(trimmed);
+                if (parsed == null) return 'الرجاء إدخال رقم صحيح';
+                if (parsed < 0) return 'لا يمكن أن تكون القيمة سالبة';
+                if (parsed > 100) return 'القيمة يجب ألا تتجاوز 100';
+                return null;
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.helper,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState?.validate() != true) return;
+            Navigator.of(context)
+                .pop(double.parse(_controller.text.trim()));
+          },
+          child: const Text('حفظ'),
+        ),
+      ],
     );
   }
 }

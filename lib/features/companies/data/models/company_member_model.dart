@@ -19,6 +19,7 @@ class CompanyMemberModel extends Equatable {
     this.displayName,
     this.phone,
     this.email,
+    this.restWeekday,
   });
 
   factory CompanyMemberModel.fromMap(
@@ -40,6 +41,7 @@ class CompanyMemberModel extends Equatable {
           : _optionalString(profile, 'full_name'),
       phone: profile == null ? null : _optionalString(profile, 'phone'),
       email: email,
+      restWeekday: map['rest_weekday'] is int ? map['rest_weekday'] as int : null,
     );
   }
 
@@ -55,6 +57,9 @@ class CompanyMemberModel extends Equatable {
   final String? phone;
   final String? email;
 
+  /// يوم الراحة الأسبوعي للعضو (1..7) أو null.
+  final int? restWeekday;
+
   CompanyMember toEntity() => CompanyMember(
         id: id,
         companyId: companyId,
@@ -65,6 +70,7 @@ class CompanyMemberModel extends Equatable {
         displayName: displayName,
         phone: phone,
         email: email,
+        restWeekday: restWeekday,
         createdAt: createdAt,
         updatedAt: updatedAt,
       );
