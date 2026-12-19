@@ -32,6 +32,8 @@ import '../../domain/entities/inventory_balance.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../../../warehouse_transfer/presentation/dialogs/warehouse_transfer_dialog.dart';
 import '../providers/inventory_providers.dart';
+import '../../../reports/domain/entities/inventory_reports.dart';
+import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../pos/presentation/widgets/pos_warehouse_chip.dart';
 
@@ -594,27 +596,30 @@ class _FilterChip extends StatelessWidget {
 // Summary Dashboard
 // -----------------------------------------------------------------------------
 
-class _SummaryRow extends StatelessWidget {
+class _SummaryRow extends ConsumerWidget {
   const _SummaryRow({required this.balances});
 
   final List<InventoryBalance> balances;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     int itemCount = 0;
-    int outOfStock = 0;
-    int lowStock = 0;
     double totalValue = 0;
 
     for (final InventoryBalance b in balances) {
       itemCount++;
-      if (b.quantityOnHand <= 0) {
-        outOfStock++;
-      } else if (b.quantityOnHand <= 10) {
-        lowStock++;
-      }
       totalValue += b.totalValue;
     }
+
+    // النواقص والنفد من نفس مصدر تقرير المخزون المنخفض (`min_stock` بتاع كل
+    // صنف)، مش من رقم ثابت في الشاشة. الرقم الثابت (<= 10) كان بيعدّ كل
+    // صنف رصيده أقل من عشرة على إنه «ناقص» حتى لو مفيش له حد أدنى متسجل،
+    // فالشاشة كانت بتقول 1114 والتقرير صفر.
+    final List<LowStockItem> lowStockItems =
+        ref.watch(lowStockProvider).valueOrNull ?? const <LowStockItem>[];
+    final int outOfStock =
+        lowStockItems.where((LowStockItem i) => i.isOutOfStock).length;
+    final int lowStock = lowStockItems.length - outOfStock;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
