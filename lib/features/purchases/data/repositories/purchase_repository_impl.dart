@@ -234,6 +234,28 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     }
   }
 
+  @override
+  Future<void> deleteDraft(String purchaseId) async {
+    try {
+      final bool deleted =
+          await _remoteDataSource.deleteDraftPurchase(purchaseId);
+      if (!deleted) {
+        throw const PurchaseException(
+          type: PurchaseFailureType.notFound,
+          cause: 'المسودة مش موجودة أو مش مسموح تحذفها.',
+        );
+      }
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(error, stackTrace, operation: 'deleteDraft');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'deleteDraft');
+    } on PurchaseException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'deleteDraft');
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Purchase returns (مرتجع شراء)
   // ---------------------------------------------------------------------------

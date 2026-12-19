@@ -194,4 +194,7 @@ abstract interface class PurchaseRepository {
   Future<Purchase> confirmPurchase(String purchaseId);
 
   Future<Purchase> cancelPurchase(String purchaseId);
+
+  /// حذف مسودة نهائيًا (المؤكدة تتلغي مش بتتحذف).
+  Future<void> deleteDraft(String purchaseId);
 }
