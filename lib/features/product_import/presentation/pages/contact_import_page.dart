@@ -64,7 +64,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
   void _back() {
     switch (_step) {
       case _Step.pick:
-        context.go(AppRouter.backupName);
+        context.goNamed(AppRouter.backupName);
       case _Step.mapping:
         setState(() => _step = _Step.pick);
       case _Step.preview:
@@ -703,7 +703,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
           label: 'رجوع',
           expanded: true,
           variant: AppButtonVariant.outline,
-          onPressed: () => context.go(AppRouter.backupName),
+          onPressed: () => context.goNamed(AppRouter.backupName),
         ),
       ],
     );
