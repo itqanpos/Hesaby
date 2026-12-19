@@ -539,9 +539,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         title: const Text('إلغاء الفاتورة'),
         content: Text(
           wasConfirmed
-              ? 'سيتم إلغاء الفاتورة وعكس كميات المخزون. '
+              ? 'سيتم إلغاء الفاتورة وإرجاع كمياتها إلى المخزون. '
                   'قد يفشل الإلغاء إذا استُهلكت الكميات.'
-              : 'سيتم إلغاء الفاتورة. لا يمكن التراجع عن هذا الإجراء.',
+              : 'سيتم إلغاء المسودة. لا يمكن التراجع عن هذا الإجراء.',
         ),
         actions: <Widget>[
           AppButton(
