@@ -60,7 +60,7 @@ class BranchesPage extends ConsumerWidget {
       return AppShell(
         appBar: AppBar(
         leading: BackButton(
-          onPressed: () => context.go(AppRouter.settingsName),
+          onPressed: () => context.goNamed(AppRouter.settingsName),
         ),
         title: const Text('الفروع')),
         body: contextState.isLoadingCompanies
@@ -88,7 +88,7 @@ class BranchesPage extends ConsumerWidget {
       ],
       appBar: desk ? null : AppBar(
         leading: BackButton(
-          onPressed: () => context.go(AppRouter.settingsName),
+          onPressed: () => context.goNamed(AppRouter.settingsName),
         ),
         title: const Text('الفروع')),
       body: PullToRefresh(

@@ -217,7 +217,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
         title: const Text('استرجاع نسخة'),
         // راوت حقيقي: رجوع صريح لصفحة النسخ الاحتياطي.
         leading: BackButton(
-          onPressed: () => context.go(AppRouter.backupName),
+          onPressed: () => context.goNamed(AppRouter.backupName),
         ),
       ),
       body: desk

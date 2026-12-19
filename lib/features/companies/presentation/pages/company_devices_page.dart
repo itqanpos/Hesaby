@@ -45,7 +45,7 @@ class CompanyDevicesPage extends ConsumerWidget {
       ],
       appBar: AppBar(
         leading: BackButton(
-          onPressed: () => context.go(AppRouter.settingsName),
+          onPressed: () => context.goNamed(AppRouter.settingsName),
         ),
         title: const Text('الأجهزة')),
       body: RefreshIndicator(

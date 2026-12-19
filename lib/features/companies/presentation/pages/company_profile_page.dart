@@ -319,7 +319,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
       ],
       appBar: AppBar(
         leading: BackButton(
-          onPressed: () => context.go(AppRouter.settingsName),
+          onPressed: () => context.goNamed(AppRouter.settingsName),
         ),
         title: const Text('بيانات الشركة')),
       body: _buildBody(contextState, company),

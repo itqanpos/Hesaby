@@ -55,7 +55,7 @@ class _MyAccountPageState extends ConsumerState<MyAccountPage> {
     return AppShell(
       appBar: AppBar(
         leading: BackButton(
-          onPressed: () => context.go(AppRouter.settingsName),
+          onPressed: () => context.goNamed(AppRouter.settingsName),
         ),
         title: const Text('حسابي')),
       body: ListView(
