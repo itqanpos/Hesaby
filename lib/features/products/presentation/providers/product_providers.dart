@@ -27,10 +27,10 @@ class ProductsNotifier extends AsyncNotifier<List<Product>> {
     return ref.read(productRepositoryProvider).listProducts(companyId);
   }
 
-  Future<Product> createProduct({required String name, required String defaultUnitId, required double costPrice, required double sellingPrice, String? categoryId, String? sku, String? barcode, String? description, double? minSellingPrice, double? taxRate}) async {
+  Future<Product> createProduct({required String name, required String defaultUnitId, required double costPrice, required double sellingPrice, String? categoryId, String? sku, String? barcode, String? description, double? minSellingPrice, double? taxRate, double? minStock}) async {
     final String companyId = _requireCurrentCompanyId();
     final Product created = await ref.read(productRepositoryProvider).createProduct(
-      companyId: companyId, name: name, defaultUnitId: defaultUnitId, costPrice: costPrice, sellingPrice: sellingPrice, categoryId: categoryId, sku: sku, barcode: barcode, description: description, minSellingPrice: minSellingPrice, taxRate: taxRate,
+      companyId: companyId, name: name, defaultUnitId: defaultUnitId, costPrice: costPrice, sellingPrice: sellingPrice, categoryId: categoryId, sku: sku, barcode: barcode, description: description, minSellingPrice: minSellingPrice, taxRate: taxRate, minStock: minStock,
     );
     await _reload();
     ref.invalidate(productCountsProvider);
@@ -38,9 +38,9 @@ class ProductsNotifier extends AsyncNotifier<List<Product>> {
     return created;
   }
 
-  Future<Product> updateProduct({required String productId, String? name, String? defaultUnitId, String? categoryId, bool clearCategory = false, String? sku, bool clearSku = false, String? barcode, bool clearBarcode = false, String? description, bool clearDescription = false, double? costPrice, double? sellingPrice, double? minSellingPrice, bool clearMinSellingPrice = false, double? taxRate, bool clearTaxRate = false, bool? isActive}) async {
+  Future<Product> updateProduct({required String productId, String? name, String? defaultUnitId, String? categoryId, bool clearCategory = false, String? sku, bool clearSku = false, String? barcode, bool clearBarcode = false, String? description, bool clearDescription = false, double? costPrice, double? sellingPrice, double? minSellingPrice, bool clearMinSellingPrice = false, double? taxRate, bool clearTaxRate = false, double? minStock, bool clearMinStock = false, bool? isActive}) async {
     final Product updated = await ref.read(productRepositoryProvider).updateProduct(
-      productId: productId, name: name, defaultUnitId: defaultUnitId, categoryId: categoryId, clearCategory: clearCategory, sku: sku, clearSku: clearSku, barcode: barcode, clearBarcode: clearBarcode, description: description, clearDescription: clearDescription, costPrice: costPrice, sellingPrice: sellingPrice, minSellingPrice: minSellingPrice, clearMinSellingPrice: clearMinSellingPrice, taxRate: taxRate, clearTaxRate: clearTaxRate, isActive: isActive,
+      productId: productId, name: name, defaultUnitId: defaultUnitId, categoryId: categoryId, clearCategory: clearCategory, sku: sku, clearSku: clearSku, barcode: barcode, clearBarcode: clearBarcode, description: description, clearDescription: clearDescription, costPrice: costPrice, sellingPrice: sellingPrice, minSellingPrice: minSellingPrice, clearMinSellingPrice: clearMinSellingPrice, taxRate: taxRate, clearTaxRate: clearTaxRate, minStock: minStock, clearMinStock: clearMinStock, isActive: isActive,
     );
     await _reload();
     ref.invalidate(productCountsProvider);

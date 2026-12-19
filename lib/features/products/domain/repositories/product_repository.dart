@@ -177,6 +177,7 @@ abstract interface class ProductRepository {
     String? description,
     double? minSellingPrice,
     double? taxRate,
+    double? minStock,
   });
 
   Future<Product> updateProduct({
@@ -197,6 +198,8 @@ abstract interface class ProductRepository {
     bool clearMinSellingPrice = false,
     double? taxRate,
     bool clearTaxRate = false,
+    double? minStock,
+    bool clearMinStock = false,
     bool? isActive,
   });
 

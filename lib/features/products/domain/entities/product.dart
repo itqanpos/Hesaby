@@ -36,6 +36,7 @@ class Product extends Equatable {
     this.minSellingPrice,
     this.maxSellingPrice,
     this.taxRate,
+    this.minStock,
   });
 
   /// Unique identifier of the product (uuid).
@@ -82,6 +83,10 @@ class Product extends Equatable {
 
   /// Optional tax percentage, 0–100.
   final double? taxRate;
+
+  /// الحد الأدنى للمخزون: لما الكمية توصله بيظهر الصنف في «المخزون
+  /// المنخفض». null أو صفر = مفيش تنبيه.
+  final double? minStock;
 
   /// Whether the product is currently active.
   final bool isActive;
@@ -134,6 +139,7 @@ class Product extends Equatable {
         minSellingPrice,
         maxSellingPrice,
         taxRate,
+        minStock,
         isActive,
         createdAt,
         updatedAt,
