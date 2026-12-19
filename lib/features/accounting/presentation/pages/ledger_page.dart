@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
 import '../../domain/entities/gl_account.dart';
@@ -95,7 +96,20 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
       errorMessage: ledgerAsync.hasError ? 'تعذّر تحميل حركة الحساب.' : null,
       onRetry: () => ref.invalidate(glAccountsProvider),
       emptyMessage: 'مفيش حركة على الحساب في الفترة دي.',
-      desktopFilters: <Widget>[_accountPicker(postable, code)],
+      // الديسكتوب بيرسم `desktopDocument` مش `body`؛ من غيره الشاشة كانت
+      // بتطلع «مفيش حركة» على ويندوز حتى وفيه حركة (اتلقط في رندر 1366).
+      desktopDocument: _buildDocument(
+        ledger,
+        '$code — ${_accountName(postable, code)}',
+      ),
+      // الشريط على الديسكتوب بيدّي كل فلتر عرضه من عنده؛ من غير عرض ثابت
+      // الـdropdown بيطلع بعرض صفر (اتشاف في رندر 1366).
+      desktopFilters: <Widget>[
+        SizedBox(
+          width: 280,
+          child: _accountPicker(postable, code, compact: true),
+        ),
+      ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -142,12 +156,78 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
     );
   }
 
-  Widget _accountPicker(List<GlAccount> accounts, String code) {
+  static String _accountName(List<GlAccount> accounts, String code) {
+    for (final GlAccount account in accounts) {
+      if (account.code == code) return account.name;
+    }
+    return '';
+  }
+
+  /// مستند التقرير اللي الديسكتوب بيرسمه: نفس أرقام وترتيب شاشة الموبايل.
+  ReportDocument? _buildDocument(Ledger? ledger, String accountLabel) {
+    if (ledger == null || ledger.rows.isEmpty) return null;
+    String money(Money value) => AppFormatters.money(value.toDouble());
+    return ReportDocument(
+      title: 'دفتر الأستاذ',
+      companyName: '—',
+      generatedAt: DateTime.now(),
+      periodLabel: _period.label,
+      sections: <ReportSection>[
+        ReportSection(
+          kpis: <ReportKpi>[
+            ReportKpi(label: 'رصيد افتتاحي', value: money(ledger.opening)),
+            ReportKpi(label: 'إجمالي مدين', value: money(ledger.totalDebit)),
+            ReportKpi(label: 'إجمالي دائن', value: money(ledger.totalCredit)),
+            ReportKpi(
+              label: 'الرصيد الختامي',
+              value: money(ledger.closing),
+              emphasized: true,
+            ),
+          ],
+        ),
+        ReportSection(
+          title: accountLabel,
+          table: ReportTable(
+            headers: <String>[
+              'التاريخ',
+              'قيد',
+              'البيان',
+              'مدين',
+              'دائن',
+              'الرصيد',
+            ],
+            flex: <double>[1.1, 0.7, 2.6, 1, 1, 1.1],
+            leftAlignedColumns: const <int>[3, 4, 5],
+            rows: <List<String>>[
+              for (final LedgerRow row in ledger.rows)
+                <String>[
+                  AppFormatters.date(row.date),
+                  '#${row.entryNo}',
+                  row.memo ?? row.sourceType,
+                  row.debit.isZero ? '' : money(row.debit),
+                  row.credit.isZero ? '' : money(row.credit),
+                  money(row.running),
+                ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _accountPicker(
+    List<GlAccount> accounts,
+    String code, {
+    bool compact = false,
+  }) {
     return DropdownButtonFormField<String>(
       initialValue: code,
       isExpanded: true,
-      decoration: const InputDecoration(
-        labelText: 'الحساب',
+      decoration: InputDecoration(
+        // في شريط الديسكتوب مفيش مكان لعنوان عايم فوق الخانة (بيتقص)؛
+        // بنستخدم hint جواها بدله.
+        labelText: compact ? null : 'الحساب',
+        hintText: compact ? 'الحساب' : null,
         isDense: true,
       ),
       items: <DropdownMenuItem<String>>[
