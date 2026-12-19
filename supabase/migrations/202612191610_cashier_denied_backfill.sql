@@ -58,6 +58,7 @@ set denied_permissions = (
       'products.delete',
       'products.manage_units',
       'customers.manage',
+      'customers.view',
       'cash.manage_accounts',
       'cash.manage_categories',
       'sales.edit',
