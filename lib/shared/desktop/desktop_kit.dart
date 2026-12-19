@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/responsive/responsive_helper.dart';
+import '../../app/config/app_constants.dart';
 import '../../core/utils/formatters.dart';
 
 /// Numbers used by every dense desktop table. The approved design is built on
@@ -28,12 +28,11 @@ abstract final class Desk {
   static const double pagePadding = 10;
 }
 
-/// هل نعرض شكل الديسكتوب؟ نفس قاعدة شاشات الكاشير: عرض النافذة يدخل في
-/// تصنيف desktop أو wideDesktop. الموبايل والتابلت بيفضلوا على شكلهم.
-bool isDeskLayout(BuildContext context) {
-  final DeviceType type = ResponsiveHelper.deviceTypeOfContext(context);
-  return type == DeviceType.desktop || type == DeviceType.wideDesktop;
-}
+/// هل نعرض شكل الديسكتوب؟ بعرض النافذة نفسه: 1280 وأكبر = ديسكتوب، وأقل من
+/// كده (1024 و900 مثلاً) = شكل الموبايل. قبل كده كان 1024، فكان بيقلب على
+/// 1024–1279 وكان بيغيب على 1280 في المتصفح.
+bool isDeskLayout(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= AppConstants.deskMinWindowWidth;
 
 /// زخرفة اللوحة البيضاء بحد رفيع — للاستخدام مع الحاويات المخصّصة.
 BoxDecoration deskPanelDecoration(BuildContext context) {
