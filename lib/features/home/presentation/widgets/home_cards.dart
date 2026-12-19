@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../shared/permissions/route_access.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -289,11 +290,15 @@ class HomeGreetingCard extends ConsumerWidget {
 // POS hero
 // ============================================================================
 
-class HomePosHeroBanner extends StatelessWidget {
+class HomePosHeroBanner extends ConsumerWidget {
   const HomePosHeroBanner();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // بانر نقطة البيع بيختفي لو نقطة البيع نفسها محجوبة.
+    if (!ref.watch(canOpenPathProvider(AppRouter.posPath))) {
+      return const SizedBox.shrink();
+    }
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 

@@ -15,6 +15,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
+import '../../../../shared/permissions/route_access.dart';
 
 // ============================================================================
 // KPI grid
@@ -103,16 +104,18 @@ class HomeKpiGrid extends ConsumerWidget {
         const SizedBox(height: 8),
         Row(
           children: <Widget>[
-            Expanded(
-              child: HomeKpiCard(
-                icon: Icons.warning_amber_outlined,
-                color: const Color(0xFFE65100),
-                label: 'مخزون منخفض',
-                value: '$lowStockCount',
-                emphasize: lowStockCount > 0,
-                onTap: () => context.pushNamed(AppRouter.reportLowStockName),
+            // كارت «مخزون منخفض» بيفتح تقرير، فاللي ممنوع من التقارير مايشوفهوش.
+            if (ref.watch(canOpenPathProvider(AppRouter.reportsPath)))
+              Expanded(
+                child: HomeKpiCard(
+                  icon: Icons.warning_amber_outlined,
+                  color: const Color(0xFFE65100),
+                  label: 'مخزون منخفض',
+                  value: '$lowStockCount',
+                  emphasize: lowStockCount > 0,
+                  onTap: () => context.pushNamed(AppRouter.reportLowStockName),
+                ),
               ),
-            ),
             const SizedBox(width: 8),
             if (ref.watch(canSeeReceivablesProvider))
               Expanded(
@@ -222,60 +225,74 @@ class HomeKpiCard extends StatelessWidget {
 // Quick actions
 // ============================================================================
 
-class HomeQuickActionsGrid extends StatelessWidget {
+class HomeQuickActionsGrid extends ConsumerWidget {
   const HomeQuickActionsGrid();
 
+  /// البلاطات وأبوابها. البلاطة بتختفي لو مسارها محجوب بنفس الصلاحية اللي
+  /// بتحجبه في الراوتر، بدل ما تدوس عليها وترجع للرئيسية.
+  static const List<(IconData, Color, String, String, String)> _tiles =
+      <(IconData, Color, String, String, String)>[
+    (
+      Icons.point_of_sale_outlined,
+      Color(0xFF0F7B6C),
+      'بيع جديد',
+      AppRouter.posName,
+      AppRouter.posPath,
+    ),
+    (
+      Icons.shopping_bag_outlined,
+      Color(0xFF0288D1),
+      'شراء جديد',
+      AppRouter.purchaseNewName,
+      AppRouter.purchasesPath,
+    ),
+    (
+      Icons.people_outline,
+      Color(0xFFEF6C00),
+      'العملاء',
+      AppRouter.customersName,
+      AppRouter.customersPath,
+    ),
+    (
+      Icons.analytics_outlined,
+      Color(0xFF6A1B9A),
+      'التقارير',
+      AppRouter.reportsName,
+      AppRouter.reportsPath,
+    ),
+  ];
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final List<(IconData, Color, String, String, String)> visible = _tiles
+        .where(((IconData, Color, String, String, String) t) =>
+            ref.watch(canOpenPathProvider(t.$5)))
+        .toList(growable: false);
+    if (visible.isEmpty) return const SizedBox.shrink();
+
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         const double spacing = 8;
         final double available = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width - 32;
-        final double width = (available - spacing * 3) / 4;
+        final double width =
+            (available - spacing * (visible.length - 1)) / visible.length;
 
         return Row(
           children: <Widget>[
-            SizedBox(
-              width: width,
-              child: const HomeQuickTile(
-                icon: Icons.point_of_sale_outlined,
-                color: Color(0xFF0F7B6C),
-                title: 'بيع جديد',
-                routeName: AppRouter.posName,
+            for (int i = 0; i < visible.length; i++) ...<Widget>[
+              if (i > 0) const SizedBox(width: spacing),
+              SizedBox(
+                width: width,
+                child: HomeQuickTile(
+                  icon: visible[i].$1,
+                  color: visible[i].$2,
+                  title: visible[i].$3,
+                  routeName: visible[i].$4,
+                ),
               ),
-            ),
-            const SizedBox(width: spacing),
-            SizedBox(
-              width: width,
-              child: const HomeQuickTile(
-                icon: Icons.shopping_bag_outlined,
-                color: Color(0xFF0288D1),
-                title: 'شراء جديد',
-                routeName: AppRouter.purchaseNewName,
-              ),
-            ),
-            const SizedBox(width: spacing),
-            SizedBox(
-              width: width,
-              child: const HomeQuickTile(
-                icon: Icons.people_outline,
-                color: Color(0xFFEF6C00),
-                title: 'العملاء',
-                routeName: AppRouter.customersName,
-              ),
-            ),
-            const SizedBox(width: spacing),
-            SizedBox(
-              width: width,
-              child: const HomeQuickTile(
-                icon: Icons.analytics_outlined,
-                color: Color(0xFF6A1B9A),
-                title: 'التقارير',
-                routeName: AppRouter.reportsName,
-              ),
-            ),
+            ],
           ],
         );
       },
@@ -359,6 +376,10 @@ class HomeLowStockSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // الكارت ده تقرير مخزون: اللي ممنوع من المخزون مايشوفهوش خالص.
+    if (!ref.watch(canOpenPathProvider(AppRouter.inventoryPath))) {
+      return const SizedBox.shrink();
+    }
     final AsyncValue<List<LowStockItem>> async = ref.watch(lowStockProvider);
 
     return async.when(

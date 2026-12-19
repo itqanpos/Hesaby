@@ -10,7 +10,9 @@ import '../../../../core/utils/formatters.dart';
 import '../../../companies/domain/entities/branch.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/domain/entities/member_permission.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
+import '../../../../shared/permissions/route_access.dart';
 import '../../../notifications/presentation/widgets/notifications_bell.dart';
 import '../../domain/entities/dashboard_models.dart';
 import '../providers/dashboard_providers.dart';
@@ -357,6 +359,15 @@ class DashboardTopBar extends ConsumerWidget {
     final List<CompanyMember> members =
         ref.watch(membersProvider).valueOrNull ?? const <CompanyMember>[];
 
+    // أزرار الشريط العلوي بتخضع لنفس الصلاحيات: إعدادات الشركة للشاشة
+    // نفسها، وتصدير PDF لصلاحية تصدير التقارير.
+    final CompanyMember? member = ref.watch(currentMemberProvider).valueOrNull;
+    final bool canOpenSettings =
+        ref.watch(canOpenPathProvider(AppRouter.settingsPath));
+    final bool canExport = member == null ||
+        member.isOwner ||
+        member.hasPermission(MemberPermission.reportsExport);
+
     String branchLabel = 'كل الفروع';
     for (final Branch b in branches) {
       if (b.id == filter.branchId) {
@@ -416,13 +427,15 @@ class DashboardTopBar extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
           const NotificationsBell(),
-          IconButton(
-            tooltip: 'الإعدادات',
-            iconSize: 17,
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.settings_outlined, color: Color(0xFF41534F)),
-            onPressed: () => context.goNamed(AppRouter.settingsName),
-          ),
+          if (canOpenSettings)
+            IconButton(
+              tooltip: 'الإعدادات',
+              iconSize: 17,
+              visualDensity: VisualDensity.compact,
+              icon:
+                  const Icon(Icons.settings_outlined, color: Color(0xFF41534F)),
+              onPressed: () => context.goNamed(AppRouter.settingsName),
+            ),
           IconButton(
             tooltip: 'تحديث',
             iconSize: 17,
@@ -431,37 +444,39 @@ class DashboardTopBar extends ConsumerWidget {
             onPressed: () => onRefresh(),
           ),
           const SizedBox(width: 4),
-          OutlinedButton.icon(
-            onPressed: exporting ? null : () => onExport(),
-            icon: exporting
-                ? const SizedBox(
-                    width: 12,
-                    height: 12,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.ios_share, size: 14),
-            label: const Text('تصدير'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF263633),
-              side: const BorderSide(color: DashColors.border),
-              minimumSize: const Size(0, 29),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              textStyle:
-                  const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+          if (canExport)
+            OutlinedButton.icon(
+              onPressed: exporting ? null : () => onExport(),
+              icon: exporting
+                  ? const SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.ios_share, size: 14),
+              label: const Text('تصدير'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF263633),
+                side: const BorderSide(color: DashColors.border),
+                minimumSize: const Size(0, 29),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                textStyle:
+                    const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+              ),
             ),
-          ),
           const SizedBox(width: 6),
-          FilledButton.icon(
-            onPressed: () => context.goNamed(AppRouter.posName),
-            icon: const Icon(Icons.point_of_sale, size: 14),
-            label: const Text('نقطة البيع'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.brandPrimary,
-              minimumSize: const Size(0, 29),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              textStyle:
-                  const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+          if (ref.watch(canOpenPathProvider(AppRouter.posPath)))
+            FilledButton.icon(
+              onPressed: () => context.goNamed(AppRouter.posName),
+              icon: const Icon(Icons.point_of_sale, size: 14),
+              label: const Text('نقطة البيع'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.brandPrimary,
+                minimumSize: const Size(0, 29),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                textStyle:
+                    const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+              ),
             ),
-          ),
         ],
       ),
     );
