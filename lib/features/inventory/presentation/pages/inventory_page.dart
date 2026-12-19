@@ -35,6 +35,8 @@ import '../../domain/entities/stock_movement.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../../../warehouse_transfer/presentation/dialogs/warehouse_transfer_dialog.dart';
 import '../providers/inventory_providers.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
+import '../../../pos/presentation/widgets/pos_warehouse_chip.dart';
 
 /// Inventory page: current stock levels for the selected branch.
 class InventoryPage extends ConsumerStatefulWidget {
@@ -157,6 +159,24 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
             ? false
             : member.hasPermission(MemberPermission.inventoryAdjust));
 
+    // المخزن: كل مخزن رصيده لوحده. الشريحة بتظهر بس لو الفرع فيه أكتر من
+    // مخزن رئيسي (نفس قاعدة نقطة البيع)؛ فرع بمخزن واحد بيفضل زي ما هو.
+    final String? companyId = contextState.currentCompany?.id;
+    final PosWarehouseState? warehouseState = companyId == null
+        ? null
+        : ref
+            .watch(
+              posWarehouseProvider(
+                PosWarehouseScope(companyId: companyId, branchId: branchId),
+              ),
+            )
+            .valueOrNull;
+    final String? warehouseId =
+        (warehouseState?.showSelector ?? false) ? warehouseState?.selected?.id : null;
+    final Map<String, double>? warehouseStock = warehouseId == null
+        ? null
+        : ref.watch(warehouseStockProvider(warehouseId)).valueOrNull;
+
     final bool anyLoading =
         balancesAsync.isLoading || productsAsync.isLoading;
     final Object? firstError = balancesAsync.error ?? productsAsync.error;
@@ -200,6 +220,8 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               balancesAsync: balancesAsync,
               productsAsync: productsAsync,
               canAdjust: canAdjust,
+              warehouseId: warehouseId,
+              warehouseStock: warehouseStock,
             )
           : PullToRefresh(
         onRefresh: () async {
@@ -255,8 +277,10 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
             for (final Product product in products) product.id: product,
           };
 
+          final List<InventoryBalance> shown =
+              _applyWarehouse(balances, warehouseStock);
           final List<InventoryBalance> filtered =
-              _filter(balances, productsById, _searchQuery, _filterType);
+              _filter(shown, productsById, _searchQuery, _filterType);
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -264,7 +288,26 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               // ---- Dashboard KPIs ----
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 12),
-                child: _SummaryRow(balances: balances),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (warehouseId != null) ...<Widget>[
+                      const Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Padding(
+                          padding: EdgeInsets.only(bottom: 8),
+                          child: PosWarehouseChip(),
+                        ),
+                      ),
+                    ],
+                    _SummaryRow(balances: shown),
+                    if (warehouseId != null)
+                      _WarehouseTotals(
+                        warehouseTotal: _totalValue(shown),
+                        branchTotal: _totalValue(balances),
+                      ),
+                  ],
+                ),
               ),
 
               // ---- Search + filter in one row (مواصفات v2، قسم ٦) ----
@@ -350,6 +393,8 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     required AsyncValue<List<InventoryBalance>> balancesAsync,
     required AsyncValue<List<Product>> productsAsync,
     required bool canAdjust,
+    required String? warehouseId,
+    required Map<String, double>? warehouseStock,
   }) {
     if (balancesAsync.isLoading || productsAsync.isLoading) {
       return const DeskLoading();
@@ -399,9 +444,31 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     final List<ProductCategory> categories =
         ref.watch(categoriesProvider).valueOrNull ?? const <ProductCategory>[];
 
-    return InventoryDesktopLayout(
+    final List<InventoryBalance> shown = _applyWarehouse(balances, warehouseStock);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (warehouseId != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: <Widget>[
+                const PosWarehouseChip(),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _WarehouseTotals(
+                    warehouseTotal: _totalValue(shown),
+                    branchTotal: _totalValue(balances),
+                    inline: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: InventoryDesktopLayout(
       branchName: ref.watch(companyContextProvider).currentBranch?.name ?? '—',
-      balances: balances,
+      balances: shown,
       productsById: <String, Product>{
         for (final Product product in products) product.id: product,
       },
@@ -430,7 +497,40 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
       onTransfer: () => _openTransfer(context, branchId),
       onQuote: () => context.goNamed(AppRouter.inventoryQuoteName),
       onStockCount: () => _openStockCount(context),
+          ),
+        ),
+      ],
     );
+  }
+
+  /// رصيد المخزن المختار بدل رصيد الفرع، مع نفس بيانات الصنف.
+  List<InventoryBalance> _applyWarehouse(
+    List<InventoryBalance> rows,
+    Map<String, double>? stock,
+  ) {
+    if (stock == null) return rows;
+    return <InventoryBalance>[
+      for (final InventoryBalance row in rows)
+        InventoryBalance(
+          id: row.id,
+          companyId: row.companyId,
+          branchId: row.branchId,
+          productId: row.productId,
+          quantityOnHand: stock[row.productId] ?? 0,
+          averageCost: row.averageCost,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+          lastMovementAt: row.lastMovementAt,
+        ),
+    ];
+  }
+
+  static double _totalValue(List<InventoryBalance> rows) {
+    double total = 0;
+    for (final InventoryBalance row in rows) {
+      total += row.totalValue;
+    }
+    return total;
   }
 
   List<InventoryBalance> _filter(
@@ -1416,6 +1516,58 @@ class _InventoryStartView extends StatelessWidget {
         label: 'بدء جرد افتتاحي',
         icon: Icons.fact_check_outlined,
         onPressed: onStartCount,
+      ),
+    );
+  }
+}
+
+/// سطرين تحت الجدول: اللي فوق جزء من الكل مش رقم تاني.
+class _WarehouseTotals extends StatelessWidget {
+  const _WarehouseTotals({
+    required this.warehouseTotal,
+    required this.branchTotal,
+    this.inline = false,
+  });
+
+  final double warehouseTotal;
+  final double branchTotal;
+  final bool inline;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final TextStyle? style = theme.textTheme.bodySmall
+        ?.copyWith(color: scheme.onSurfaceVariant);
+    final Widget warehouse = Text(
+      'إجمالي المخزن: ${AppFormatters.money(warehouseTotal)}',
+      style: style?.copyWith(
+        color: scheme.onSurface,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    final Widget branch = Text(
+      'إجمالي الفرع: ${AppFormatters.money(branchTotal)}',
+      style: style,
+    );
+
+    if (inline) {
+      return Row(
+        children: <Widget>[
+          warehouse,
+          const SizedBox(width: 16),
+          branch,
+        ],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: Row(
+        children: <Widget>[
+          warehouse,
+          const SizedBox(width: 16),
+          branch,
+        ],
       ),
     );
   }
