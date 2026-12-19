@@ -354,6 +354,9 @@ abstract interface class ReturnsRepository {
 
   Future<SaleReturn> cancelReturn(String returnId);
 
+  /// حذف مسودة مرتجع نهائيًا (المؤكد بيتلغي مش بيتحذف).
+  Future<void> deleteDraftReturn(String returnId);
+
   /// How much of each product can still be returned: sold on confirmed
   /// invoices minus what already came back on confirmed returns.
   ///

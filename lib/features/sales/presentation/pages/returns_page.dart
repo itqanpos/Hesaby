@@ -331,6 +331,9 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                                   saleInvoiceLabel: saleInvoiceLabel,
                                   onTap: () => _openDetail(context, r),
                                   onPrint: () => _printReturn(context, r),
+                                  onDelete: r.isDraft
+                                      ? () => _confirmDeleteDraft(context, r)
+                                      : null,
                                 );
                               },
                             ),
@@ -351,6 +354,50 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       showDragHandle: true,
       builder: (BuildContext sheetContext) => _ReturnDetailSheet(saleReturn: r),
     );
+  }
+
+  /// حذف مسودة مرتجع نهائيًا. المؤكد بيتلغي (وبيرجّع الكميات) مش بيتحذف.
+  Future<void> _confirmDeleteDraft(
+    BuildContext context,
+    SaleReturn saleReturn,
+  ) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('حذف المسودة'),
+        content: const Text(
+          'المسودة هتتحذف نهائيًا ومش هتظهر في القائمة تاني. '
+          'المرتجع المؤكد بيتلغي بدل ما يتحذف.',
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: 'رجوع',
+            variant: AppButtonVariant.text,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          AppButton(
+            label: 'حذف',
+            variant: AppButtonVariant.danger,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref
+          .read(returnsProvider.notifier)
+          .deleteDraftReturn(saleReturn.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('المسودة اتحذفت')),
+      );
+    } on ReturnException catch (error) {
+      if (!context.mounted) return;
+      showAppError(context, _failureMessage(error.type));
+    }
   }
 
   Future<void> _printReturn(
@@ -758,6 +805,7 @@ class _ReturnCard extends StatelessWidget {
     required this.saleInvoiceLabel,
     required this.onTap,
     required this.onPrint,
+    this.onDelete,
   });
 
   final SaleReturn saleReturn;
@@ -765,6 +813,7 @@ class _ReturnCard extends StatelessWidget {
   final String saleInvoiceLabel;
   final VoidCallback onTap;
   final VoidCallback onPrint;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -882,6 +931,13 @@ class _ReturnCard extends StatelessWidget {
                 color: scheme.primary,
                 onPressed: onPrint,
               ),
+              if (onDelete != null)
+                IconButton(
+                  tooltip: 'حذف المسودة',
+                  icon: const Icon(Icons.delete_outline),
+                  color: scheme.error,
+                  onPressed: onDelete,
+                ),
             ],
           ),
         ),

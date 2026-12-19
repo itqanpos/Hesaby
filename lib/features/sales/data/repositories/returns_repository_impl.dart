@@ -268,6 +268,35 @@ class ReturnsRepositoryImpl implements ReturnsRepository {
     }
   }
   @override
+  Future<void> deleteDraftReturn(String returnId) async {
+    try {
+      final bool deleted = await _remoteDataSource.deleteDraftReturn(returnId);
+      if (!deleted) {
+        throw const ReturnException(
+          type: ReturnFailureType.unauthorized,
+          cause: 'المسودة مش موجودة أو مش مسموح تحذفها.',
+        );
+      }
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapReturnPostgrest(
+        error,
+        stackTrace,
+        operation: 'deleteDraftReturn',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapReturnAuth(error, stackTrace, operation: 'deleteDraftReturn');
+    } on ReturnException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapReturnUnknown(
+        error,
+        stackTrace,
+        operation: 'deleteDraftReturn',
+      );
+    }
+  }
+
+  @override
   Future<Map<String, double>> returnableQuantities({
     required String companyId,
     required List<String> productIds,
