@@ -2,6 +2,7 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import '../../sales/domain/entities/customer_adjustment.dart';
 import '../../sales/domain/repositories/sales_repository.dart';
 import '../../suppliers/domain/repositories/supplier_repository.dart';
 import '../domain/entities/contact_import.dart';
@@ -38,7 +39,12 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
   final SupplierRepository _suppliers;
   final ContactBalanceWriter _balances;
 
-  static const String _balanceReason = 'رصيد افتتاحي';
+  /// لازم يكون الكود الإنجليزي: على الجدول قيد
+  /// `customer_balance_adjustments_reason_valid` بيقبل
+  /// (opening_balance, correction, discount, penalty, other) بس — النص
+  /// العربي كان بيترفض بـ23514 والاستيراد يقول «الرصيد ما اتسجلش».
+  /// العرض على الشاشة بيفضل «رصيد افتتاحي» عن طريق `_reasonLabel`.
+  static const String _balanceReason = AdjustmentReason.openingBalance;
 
   @override
   Future<ContactImportResult> execute({
