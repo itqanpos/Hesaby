@@ -52,11 +52,14 @@ void main() {
 
   group('مفتاح التليفون', () {
     test('نفس الرقم بأشكال مختلفة', () {
-      expect(phoneMatchKey('01001234567'), '1001234567'.substring(1));
+      expect(phoneMatchKey('01001234567'), '1001234567');
       expect(phoneMatchKey('+201001234567'), phoneMatchKey('01001234567'));
       expect(phoneMatchKey('00201001234567'), phoneMatchKey('01001234567'));
       expect(phoneMatchKey('0100 123 4567'), phoneMatchKey('01001234567'));
       expect(phoneMatchKey('٠١٠٠١٢٣٤٥٦٧'), phoneMatchKey('01001234567'));
+      // رقمين مختلفين مش بيتطابقوا لمجرد إن آخر ٩ أرقام زي بعض
+      expect(phoneMatchKey('01555667788'),
+          isNot(phoneMatchKey('01155667788')));
     });
   });
 

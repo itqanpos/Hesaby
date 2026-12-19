@@ -107,11 +107,20 @@ String normalizePhoneDigits(String raw) {
   return latin.replaceAll(RegExp(r'[^0-9]'), '');
 }
 
-/// مفتاح مطابقة التليفون: آخر ٩ أرقام، عشان ٠١٠… و+٢٠١٠… و002٠١٠… يتطابقوا.
+/// مفتاح مطابقة التليفون: الرقم نفسه من غير كود الدولة ولا الصفر.
+///
+/// ٠١٠٠١٢٣٤٥٦٧ و+٢٠١٠٠١٢٣٤٥٦٧ و002٠١٠٠١٢٣٤٥٦٧ كلهم 1001234567.
+/// الأرقام القصيرة (أرضي بدون كود) بتفضل زي ما هي.
 String phoneMatchKey(String raw) {
-  final String digits = normalizePhoneDigits(raw);
-  if (digits.length <= 9) return digits;
-  return digits.substring(digits.length - 9);
+  String digits = normalizePhoneDigits(raw);
+  if (digits.startsWith('00')) digits = digits.substring(2);
+  if (digits.startsWith('20') && digits.length > 10) {
+    digits = digits.substring(2);
+  }
+  if (digits.startsWith('0') && digits.length > 1) {
+    digits = digits.substring(1);
+  }
+  return digits;
 }
 
 /// بيبني خطة استيراد العملاء/الموردين قبل أي كتابة.
