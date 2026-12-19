@@ -119,10 +119,14 @@ class ProductImportPlanner {
 
       final String cleanName = name.replaceAll(RegExp(r'\s+'), ' ').trim();
       final String nameKey = normalizeProductKey(cleanName);
+      // التكرار جوه نفس الملف تحذير مش خطأ: الصف بيتجاهل ومفيش حاجة غلط
+      // في بياناته. رسالة «سطر 2» على الصف التالت كانت بتتقري كأن رقم
+      // السطر غلط، فبقى الكلام صريح: الصف ده مكرر لسطر كذا.
+      int? duplicateOfRow;
       if (cleanName.isEmpty) {
         problems.add('الاسم فاضي');
       } else if (seenNames.containsKey(nameKey)) {
-        problems.add('الاسم مكرر في الملف — سطر ${seenNames[nameKey]}');
+        duplicateOfRow = seenNames[nameKey];
       } else {
         seenNames[nameKey] = rowNumber;
       }
@@ -151,9 +155,10 @@ class ProductImportPlanner {
       }
 
       final String? barcode = readBarcode(barcodeRaw);
+      int? duplicateBarcodeRow;
       if (barcode != null) {
         if (seenBarcodes.containsKey(barcode)) {
-          problems.add('باركود مكرر في الملف — سطر ${seenBarcodes[barcode]}');
+          duplicateBarcodeRow = seenBarcodes[barcode];
         } else {
           seenBarcodes[barcode] = rowNumber;
         }
@@ -171,6 +176,8 @@ class ProductImportPlanner {
       ImportRowStatus status;
       if (problems.isNotEmpty) {
         status = ImportRowStatus.error;
+      } else if (duplicateOfRow != null || duplicateBarcodeRow != null) {
+        status = ImportRowStatus.duplicate;
       } else if (existing != null) {
         status = updateExisting
             ? ImportRowStatus.update
@@ -205,9 +212,18 @@ class ProductImportPlanner {
           case ImportQuantityMode.ignore:
             notes.add('الصنف موجود — الكمية مش هتتسجل (اخترت تجاهل)');
         }
-      } else if (status == ImportRowStatus.duplicate && openingQuantity > 0) {
-        notes.add('الصنف موجود — مش هيتحدث، وكميته مش هتتسجل. '
-            'شغّل «تحديث الأصناف الموجودة» لو عايز تسجلها');
+      } else if (status == ImportRowStatus.duplicate) {
+        if (duplicateOfRow != null) {
+          notes.add('الصف ده مكرر لسطر $duplicateOfRow في نفس الملف — '
+              'مش هيتضاف تاني');
+        } else if (duplicateBarcodeRow != null) {
+          notes.add('الباركود ده مكرر لسطر $duplicateBarcodeRow في نفس '
+              'الملف — الصف مش هيتضاف');
+        }
+        if (existing != null && openingQuantity > 0) {
+          notes.add('الصنف موجود — مش هيتحدث، وكميته مش هتتسجل. '
+              'شغّل «تحديث الأصناف الموجودة» لو عايز تسجلها');
+        }
       }
 
       if (status != ImportRowStatus.error && cleanUnit.isNotEmpty) {

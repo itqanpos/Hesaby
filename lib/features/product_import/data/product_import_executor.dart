@@ -1,5 +1,7 @@
 // lib/features/product_import/data/product_import_executor.dart
 
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
 import '../../inventory/domain/entities/stock_movement.dart';
 import '../../inventory/domain/repositories/inventory_repository.dart';
 import '../../products/domain/entities/product.dart';
@@ -204,15 +206,29 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
     }
   }
 
+  /// كود الخطأ في آخر الرسالة، عشان أي فشل جديد يتشخّص من الشاشة نفسها.
+  String _codeOf(Object? cause) {
+    if (cause is PostgrestException) {
+      final String? code = cause.code;
+      return code == null ? '' : ' ($code)';
+    }
+    return '';
+  }
+
   String _shortMessage(Object error) {
     if (error is ImportException) return error.message;
+    // خطأ سيرفر مش متصنّف: من غير الكود اللي جاي منه مفيش طريقة نعرف سببه
+    // من على الجهاز، و«خطأ من السيرفر» لوحدها مش بتقول حاجة.
+    if (error is PostgrestException) {
+      return 'خطأ من السيرفر (${error.code ?? '?'})';
+    }
     if (error is ProductException) {
       return switch (error.type) {
         ProductFailureType.barcodeConflict => 'الباركود مستخدم عند صنف تاني',
         ProductFailureType.skuConflict => 'الكود مستخدم عند صنف تاني',
         ProductFailureType.unauthorized => 'مالكش صلاحية تضيف صنف',
         ProductFailureType.network => 'الشبكة قطعت',
-        _ => 'خطأ من السيرفر',
+        _ => 'خطأ من السيرفر${_codeOf(error.cause)}',
       };
     }
     if (error is UnitException) {
