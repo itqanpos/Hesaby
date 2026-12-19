@@ -327,7 +327,7 @@ begin
     raise exception 'النسخة الاحتياطية الكاملة للمالك بس' using errcode = '42501';
   end if;
 
-  perform set_config('statement_timeout', '120s', true);
+  perform set_config('statement_timeout', '300s', true);
 
   select c.name into v_name from public.companies c where c.id = p_company_id;
   if v_name is null then
@@ -417,7 +417,7 @@ begin
     raise exception 'الاسترجاع للمالك بس' using errcode = '42501';
   end if;
 
-  perform set_config('statement_timeout', '120s', true);
+  perform set_config('statement_timeout', '300s', true);
 
   if p_payload is null or p_payload -> 'manifest' is null then
     raise exception 'الملف مفيهوش بيانات النسخة' using errcode = '22023';
@@ -560,7 +560,7 @@ begin
     raise exception 'الاسترجاع للمالك بس' using errcode = '42501';
   end if;
 
-  perform set_config('statement_timeout', '600s', true);
+  perform set_config('statement_timeout', '300s', true);
 
   v_file_co := p_payload -> 'manifest' ->> 'company_id';
   if v_file_co is null or v_file_co <> p_company_id::text then
