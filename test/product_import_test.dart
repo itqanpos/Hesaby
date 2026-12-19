@@ -8,6 +8,7 @@ import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show PostgrestException;
+import 'package:hesabi/features/product_import/data/import_error_text.dart';
 
 import 'package:hesabi/features/inventory/domain/entities/stock_movement.dart';
 import 'package:hesabi/features/inventory/domain/repositories/inventory_repository.dart';
@@ -768,6 +769,35 @@ void main() {
       expect(inventory.movements.last.movementType,
           StockMovementType.openingBalance);
       expect(inventory.movements.last.quantity, 10);
+    });
+
+    test('سقف الباقة من غير hint: الرسالة بتتبني من الكود والنص', () {
+      final PlanLimitError? byCode = PlanLimitError.from(
+        const PostgrestException(
+          message: 'باقة basic تسمح بحد أقصى 500 منتجًا، ولديك 1122 بالفعل.',
+          code: '23514',
+        ),
+      );
+      expect(byCode, isNotNull);
+      expect(byCode!.message, contains('500'));
+
+      // العلامة في details بدل hint.
+      final PlanLimitError? byDetails = PlanLimitError.from(
+        const PostgrestException(
+          message: 'check_violation',
+          code: '23514',
+          details: 'PLAN_LIMIT:products usage=1122 limit=500',
+        ),
+      );
+      expect(byDetails?.kind, 'products');
+
+      // رفض عادي مش سقف باقة.
+      expect(
+        PlanLimitError.from(
+          const PostgrestException(message: 'duplicate key', code: '23505'),
+        ),
+        isNull,
+      );
     });
 
     test('سقف الباقة: الاستيراد بيوقف برسالة السيرفر بدل فشل صف صف', () async {

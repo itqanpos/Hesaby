@@ -212,6 +212,18 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
     });
   }
 
+  /// لو رفض السيرفر بسبب سقف الباقة من غير ما يبعت النص العربي، بنكمّل
+  /// الرسالة بالأرقام اللي عندنا من الفحص المسبق بدل «وصلت للحد».
+  String _withLimitNumbers(String message, String companyId) {
+    if (!message.contains('باقة')) return message;
+    if (RegExp(r'\d').hasMatch(message)) return message;
+    final PlanLimitSnapshot? limits =
+        ref.read(importPlanLimitProvider(companyId)).valueOrNull;
+    final int? limit = limits?.limit;
+    if (limit == null) return message;
+    return 'باقتك تسمح بـ$limit صنف، وعندك ${limits!.usage} بالفعل. $message';
+  }
+
   Future<void> _run({
     required String companyId,
     required String branchId,
@@ -251,7 +263,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
     } on ImportException catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = error.message;
+        _error = _withLimitNumbers(error.message, companyId);
         _step = _Step.confirm;
       });
     } catch (_) {
