@@ -71,28 +71,20 @@ class ProductImportSection extends StatelessWidget {
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 6),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: AppButton(
-                  label: 'استيراد عملاء',
-                  icon: Icons.people_outline,
-                  variant: AppButtonVariant.outline,
-                  onPressed: () =>
-                      context.pushNamed(AppRouter.customerImportName),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: AppButton(
-                  label: 'استيراد موردين',
-                  icon: Icons.local_shipping_outlined,
-                  variant: AppButtonVariant.outline,
-                  onPressed: () =>
-                      context.pushNamed(AppRouter.supplierImportName),
-                ),
-              ),
-            ],
+          AppButton(
+            label: 'استيراد عملاء',
+            icon: Icons.people_outline,
+            variant: AppButtonVariant.outline,
+            expanded: true,
+            onPressed: () => context.pushNamed(AppRouter.customerImportName),
+          ),
+          const SizedBox(height: 8),
+          AppButton(
+            label: 'استيراد موردين',
+            icon: Icons.local_shipping_outlined,
+            variant: AppButtonVariant.outline,
+            expanded: true,
+            onPressed: () => context.pushNamed(AppRouter.supplierImportName),
           ),
         ],
       ),
