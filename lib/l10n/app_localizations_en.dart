@@ -80,6 +80,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aConfirmedReturnCannotBeEdited => 'A confirmed return cannot be edited.';
   @override
   String get aCreditSaleNeedsASavedCustomer => 'A credit sale needs a saved customer.';
+
+  @override
+  String get creditSaleDisabled => 'Credit sales are turned off in the company settings.';
   @override
   String get aPartialPaymentNeedsASavedCustomer => 'A partial payment needs a saved customer.';
   @override
