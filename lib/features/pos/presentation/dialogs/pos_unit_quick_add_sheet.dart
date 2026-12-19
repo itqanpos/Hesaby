@@ -12,8 +12,8 @@ import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/pos_cart_line.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../state/pos_providers.dart';
-import '../widgets/pos_results_list.dart' show posStockMapProvider;
 import 'pos_duplicate_line_dialog.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_feedback.dart';
@@ -270,6 +270,7 @@ class _UnitsList extends ConsumerWidget {
           unitPrice: choice.unitPrice,
           minSellingPrice: choice.minSellingPrice,
           maxSellingPrice: choice.maxSellingPrice,
+          unitCost: _unitCost(ref, product, choice.conversionFactor),
           availableStock: stock, // ⬅️ تمرير المخزون
         );
 
@@ -488,4 +489,21 @@ class _UnitCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// تكلفة الوحدة المختارة: متوسط التكلفة في الفرع × معامل التحويل، وإلا
+/// `products.cost_price` — نفس ترتيب الباك-إند في `sale_items.unit_cost`.
+double? _unitCost(WidgetRef ref, Product product, double conversionFactor) {
+  final String? branchId = ref.read(
+    companyContextProvider.select(
+      (CompanyContextState s) => s.currentBranch?.id,
+    ),
+  );
+  if (branchId == null) return null;
+  final Map<String, double>? costs =
+      ref.read(posCostMapProvider(branchId)).valueOrNull;
+  final double? base = costs?[product.id];
+  if (base != null && base > 0) return base * conversionFactor;
+  if (product.costPrice > 0) return product.costPrice * conversionFactor;
+  return null;
 }

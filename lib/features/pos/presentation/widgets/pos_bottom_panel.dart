@@ -58,6 +58,17 @@ class PosBottomPanel extends ConsumerWidget {
                 const SizedBox(height: 2),
                 _SummaryLine(label: L10n.current.total, value: cart.subtotal),
               ],
+              // الخصم فوق سقف الشركة: الرقم بيتقصّ، والرسالة بتقول الحد.
+              if (ref.watch(posDiscountInputProvider).overCap) ...<Widget>[
+                const SizedBox(height: 2),
+                Text(
+                  'الحد الأقصى للخصم ${maxDiscountPercent == maxDiscountPercent.roundToDouble() ? maxDiscountPercent.toInt() : maxDiscountPercent}%',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.error,
+                  ),
+                  textAlign: TextAlign.end,
+                ),
+              ],
               if (cart.discount > cart.subtotal) ...<Widget>[
                 const SizedBox(height: 2),
                 Text(
@@ -416,13 +427,12 @@ class _DiscountFieldState extends State<_DiscountField> {
       if (capped != parsed) {
         _controller.text = _formatDiscount(capped);
       }
-      widget.onPercent(capped);
+      // بنبلّغ بالرقم اللي الكاشير كتبه (مش المقصوص) عشان الشاشة تعرف
+      // تقول «الحد الأقصى للخصم 20%» — القص نفسه بيحصل في الـnotifier.
+      widget.onPercent(parsed);
       return;
     }
-    final double accepted = parsed > widget.maxAllowed
-        ? widget.maxAllowed
-        : (parsed < 0 ? 0 : parsed);
-    widget.onAmount(accepted);
+    widget.onAmount(parsed < 0 ? 0 : parsed);
   }
 
   static String _formatDiscount(double value) {

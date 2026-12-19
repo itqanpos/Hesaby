@@ -33,6 +33,7 @@ class PosCartLine extends Equatable {
     required this.unitPrice,
     this.minSellingPrice,
     this.maxSellingPrice,
+    this.unitCost,
     this.availableStock,
     this.notes,
   });
@@ -63,6 +64,25 @@ class PosCartLine extends Equatable {
   /// Optional lower bound for [unitPrice]. When `null`, unbounded below.
   final double? minSellingPrice;
 
+  /// تكلفة الوحدة وقت الإضافة — نفس اللي التطبيق بيحسب بيها الربح:
+  /// `coalesce(nullif(inventory_balances.average_cost, 0), products.cost_price, 0)`
+  /// للفرع الحالي (ميجريشن 202612120023/24).
+  final double? unitCost;
+
+  /// الأرضية الفعلية للسعر: أعلى قيمة من حد الصنف الأدنى والتكلفة.
+  ///
+  /// التكلفة حماية أخيرة: صنف ملوش `min_price` مايتبيعش بأقل من تكلفته،
+  /// وصنف `min_price` بتاعه أقل من التكلفة الأرضية بتبقى التكلفة.
+  double get priceFloor {
+    final double min = minSellingPrice ?? 0;
+    final double cost = unitCost ?? 0;
+    return cost > min ? cost : min;
+  }
+
+  /// هل الأرضية جاية من التكلفة (مش من حد الصنف)؟ بتحدد نص رسالة الرفض.
+  bool get floorIsCost =>
+      (unitCost ?? 0) > (minSellingPrice ?? 0);
+
   /// Optional upper bound for [unitPrice]. When `null`, unbounded above.
   final double? maxSellingPrice;
 
@@ -89,12 +109,38 @@ class PosCartLine extends Equatable {
   bool get hasNotes => notes != null && notes!.trim().isNotEmpty;
 
   /// Whether an explicit price range is enforced.
+  /// التعديل مسموح بس لو الصنف له حد مسجّل (min أو max). التكلفة أرضية
+  /// للحماية مش إذن تعديل: صنف ملوش حدود سعره يفضل مقفول في نقطة البيع.
   bool get hasPriceRange =>
       minSellingPrice != null || maxSellingPrice != null;
 
+  /// رسالة الحدود اللي الكاشير بيشوفها لما يكتب سعر برّه المسموح.
+  ///
+  /// بتقول الحد نفسه («أقل سعر 28.00 وأعلى سعر 36.00») بدل «خارج النطاق»
+  /// اللي مكانش بيقول له يكتب كام.
+  String get priceRangeMessage {
+    final double? max = maxSellingPrice;
+    final double floor = priceFloor;
+    String fmt(double v) => v == v.roundToDouble()
+        ? v.toInt().toString()
+        : v.toStringAsFixed(2);
+    final String floorText = floor <= 0
+        ? ''
+        : floorIsCost
+            ? 'ممنوع البيع بأقل من التكلفة ${fmt(floor)}'
+            : 'أقل سعر ${fmt(floor)}';
+    if (floorText.isEmpty) {
+      return max == null ? '' : 'أعلى سعر ${fmt(max)}';
+    }
+    if (max == null) return floorText;
+    return floorIsCost
+        ? '$floorText وأعلى سعر ${fmt(max)}'
+        : '$floorText وأعلى سعر ${fmt(max)}';
+  }
+
   /// Whether the current [unitPrice] is within the allowed range.
   bool get isPriceValid {
-    if (minSellingPrice != null && unitPrice < minSellingPrice!) {
+    if (priceFloor > 0 && unitPrice < priceFloor) {
       return false;
     }
     if (maxSellingPrice != null && unitPrice > maxSellingPrice!) {
@@ -133,6 +179,8 @@ class PosCartLine extends Equatable {
     bool clearMaxSellingPrice = false,
     double? availableStock,
     bool clearAvailableStock = false,
+    double? unitCost,
+    bool clearUnitCost = false,
     String? notes,
     bool clearNotes = false,
   }) {
@@ -150,6 +198,7 @@ class PosCartLine extends Equatable {
       maxSellingPrice: clearMaxSellingPrice
           ? null
           : (maxSellingPrice ?? this.maxSellingPrice),
+      unitCost: clearUnitCost ? null : (unitCost ?? this.unitCost),
       availableStock : clearAvailableStock
           ? null
           : (availableStock ?? this.availableStock),
@@ -168,6 +217,7 @@ class PosCartLine extends Equatable {
         unitPrice,
         minSellingPrice,
         maxSellingPrice,
+        unitCost,
         availableStock,
         notes,
       ];

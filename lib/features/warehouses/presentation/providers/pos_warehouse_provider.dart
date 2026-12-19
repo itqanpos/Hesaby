@@ -162,6 +162,26 @@ final warehouseStockProvider =
 /// بتلغي الـprovider صح لكن الخريطة بتفضل مخزّنة نسختها القديمة، والبادج
 /// يفضل برقم قديم لحد reload كامل. بـ`watch` الخريطة بقت مشتقة، فأي إبطال
 /// للمخزون بيعيد حسابها والبادج يتحدث فورًا.
+/// تكلفة الوحدة لكل صنف في الفرع — نفس مصدر الربح في التطبيق:
+/// `inventory_balances.average_cost` (اللي الباك-إند بيستخدمه في
+/// `sale_items.unit_cost`، ميجريشن 202612120023/24).
+///
+/// نقطة البيع بتستخدمها كأرضية سعر: صنف ملوش `min_price` مايتبيعش بأقل من
+/// تكلفته (قرار محمد 19 ديسمبر). الأصناف اللي تكلفتها صفر بتتشال من الخريطة،
+/// فمفيش أرضية تكلفة وهمية.
+final posCostMapProvider =
+    FutureProvider.family<Map<String, double>, String>((ref, branchId) async {
+  final List<dynamic> balances =
+      await ref.watch(inventoryBalancesProvider(branchId).future);
+  return <String, double>{
+    for (final dynamic b in balances)
+      if (b.productId is String &&
+          b.averageCost is num &&
+          (b.averageCost as num) > 0)
+        b.productId as String: (b.averageCost as num).toDouble(),
+  };
+});
+
 final posStockMapProvider = FutureProvider.family<Map<String, double>, String>(
   (ref, branchId) async {
     try {
