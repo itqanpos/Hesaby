@@ -238,7 +238,7 @@ void main() {
       expect(customers.created.length, 2);
       expect(customers.created.first.phone, '01001234567');
       expect(balances.written.single.amount, 150);
-      expect(balances.written.single.reason, 'رصيد افتتاحي');
+      expect(balances.written.single.reason, 'opening_balance');
 
       final ContactImportPlan supplierPlan = planner.buildPlan(
         table: _table('اسم المورد,الموبايل,الرصيد الافتتاحي\n'
