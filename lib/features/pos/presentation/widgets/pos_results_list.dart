@@ -20,11 +20,18 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// ✅ Provider: مخزون كل المنتجات في الفرع الحالي (مفتاح = productId)
+///
+/// **`watch` مش `read`:** البادج على كارت الصنف كان بيفضل برقم قبل الفاتورة
+/// لحد ما التطبيق يتعمل له reload كامل (باج طارق على 804). السبب إن الخريطة
+/// دي كانت بتقرا `inventoryBalancesProvider` بـ`read`، فمفيش أي ارتباط بينهم:
+/// فاتورة الشراء/البيع بتلغي `inventoryBalancesProvider` صح، لكن الخريطة
+/// بتفضل مخزّنة نسختها القديمة. بـ`watch` الخريطة بقت مشتقة — أي إبطال
+/// للمخزون بيعيد حسابها، فالبادج بيتحدث فورًا من غير reload.
 final posStockMapProvider = FutureProvider.family<Map<String, double>, String>(
   (ref, branchId) async {
     try {
       final List<dynamic> balances =
-          await ref.read(inventoryBalancesProvider(branchId).future);
+          await ref.watch(inventoryBalancesProvider(branchId).future);
       return <String, double>{
         for (final dynamic b in balances)
           if (b.productId is String && b.quantityOnHand is num)

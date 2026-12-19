@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/desktop/desktop_kit.dart' show DeskColors;
 import '../../../../shared/widgets/app_button.dart';
+import '../../../settings/domain/entities/company_settings.dart';
+import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../providers/cash_providers.dart';
 import 'close_shift_dialog.dart';
@@ -29,6 +33,29 @@ const String kShiftPreviousDayMessage =
 /// Returns true only when a shift of today is open and the caller may write
 /// the movement. Nothing here closes a shift on its own.
 Future<bool> ensureShiftReadyForCash(BuildContext context, WidgetRef ref) async {
+  // «إلزام إغلاق الوردية» مقفول (الافتراضي من 19 ديسمبر): البيع مش بيتوقف
+  // على وردية. الحماية اتنقلت للقاعدة نفسها — الحركة النقدية بتفتح وردية
+  // للكاشير تلقائيًا لو مفيش وردية، وبتتربط بالمفتوحة لو فيه، والكاش عمره ما
+  // بيتوه. اللي بيفضل على الشاشة تنبيه (مش حاجب) للوردية اللي من يوم سابق.
+  //
+  // الشركة اللي بتعوز الضبط المشدّد بتشغّل الإعداد، وساعتها المسار ده بيرجع
+  // لسلوكه القديم بالحرف.
+  // بنقرا الإعداد من الـfuture مش من القيمة الجاهزة: لحظة الضغط على «دفع»
+  // ممكن الإعدادات تكون لسه بتحمّل، و`valueOrNull` ساعتها بترجّع الافتراضي
+  // (مرن) — يعني شركة مشغّلة الإلزام كانت هتعدّي أول فاتورة. لو التحميل
+  // فشل بنرجع للافتراضي (مرن) بدل ما نقفل البيع.
+  bool requireShiftClose = false;
+  try {
+    final CompanySettings settings =
+        await ref.read(companySettingsProvider.future);
+    requireShiftClose = settings.requireShiftClose;
+  } on Object {
+    requireShiftClose = false;
+  }
+  if (!requireShiftClose) {
+    return true;
+  }
+
   final Shift? shift = await ref.read(activeShiftProvider.future);
   if (!context.mounted) {
     return false;
@@ -188,4 +215,72 @@ void showShiftRequiredSnackBar(BuildContext context) {
         ),
       ),
     );
+}
+
+
+/// وردية مفتوحة من يوم سابق: الشريط الثابت اتشال بقرار محمد (19 ديسمبر —
+/// «مش عايز الرسالة ثابتة تحذير وتختفي»). بقى تنبيه بيظهر ويختفي لوحده،
+/// وزرار القفل في مكان صغير دائم في شريط الوردية.
+const String kShiftPreviousDayToast =
+    'وردية مفتوحة من يوم سابق — البيع شغال عادي. اقفلها بالمبلغ المعدود لما تفضى.';
+
+/// بيوري تنبيه الوردية القديمة مرة واحدة، ويختفي لوحده بعد 6 ثواني.
+///
+/// [messenger] بيتاخد من اللي بينادي قبل أي await عشان السياق يفضل سليم.
+void showShiftPreviousDayToast(
+  ScaffoldMessengerState messenger,
+  BuildContext context,
+  Shift shift,
+) {
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        // عايم وبهامش سفلي: التنبيه ميقعدش فوق شريط الدفع ويغطّي زرار
+        // «الدفع» في الست ثواني اللي هو ظاهر فيها.
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 104),
+        content: const Text(kShiftPreviousDayToast),
+        action: SnackBarAction(
+          label: 'اقفل الوردية',
+          onPressed: () => showCloseShiftDialog(context: context, shift: shift),
+        ),
+      ),
+    );
+}
+
+/// الشيب الصغير الدائم في شريط الوردية — بيظهر بس لو فيه وردية من يوم سابق،
+/// وبيعمل نفس اللي كان الزرار الثابت بيعمله من غير ما ياخد مساحة.
+class ShiftPreviousDayChip extends ConsumerWidget {
+  const ShiftPreviousDayChip({super.key, this.dense = false});
+
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(requireShiftCloseProvider)) {
+      return const SizedBox.shrink();
+    }
+    final Shift? shift = ref.watch(activeShiftProvider).valueOrNull;
+    if (shift == null || !shift.isFromPreviousDay(DateTime.now())) {
+      return const SizedBox.shrink();
+    }
+    return TextButton.icon(
+      onPressed: () => showCloseShiftDialog(context: context, shift: shift),
+      icon: const Icon(Icons.lock_clock, size: 15, color: AppColors.warning),
+      label: const Text(
+        'اقفل وردية أمس',
+        style: TextStyle(fontSize: 12, color: AppColors.warning),
+      ),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.warning,
+        padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 10),
+        minimumSize: const Size(0, 30),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: DeskColors.warningBg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
 }

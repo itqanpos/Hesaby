@@ -441,12 +441,20 @@ class DeskChip extends StatelessWidget {
                 Icon(icon, size: 14, color: fg),
                 const SizedBox(width: 5),
               ],
-              Text(
-                label,
-                style: deskText(
-                  size: Desk.smallFontSize,
-                  weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: fg,
+              // الشيب بيقعد في صفوف ضيقة (زي سطر الخصم في نقطة البيع)، والنص
+              // العربي أطول من المساحة أحيانًا فيطفح الـRow بخطوط حمرا.
+              // Flexible + ellipsis بيخلّي الشيب يقصر بدل ما يطفح.
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: deskText(
+                    size: Desk.smallFontSize,
+                    weight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: fg,
+                  ),
                 ),
               ),
             ],

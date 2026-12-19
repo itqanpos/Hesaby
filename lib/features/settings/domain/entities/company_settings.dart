@@ -39,6 +39,7 @@ class CompanySettings extends Equatable {
     required this.allowSaleWithoutStock,
     required this.allowCreditSale,
     required this.receiptFooter,
+    this.requireShiftClose = false,
     required this.printFontScale,
     required this.printFontWeight,
     required this.printFontScaleA4,
@@ -58,6 +59,7 @@ class CompanySettings extends Equatable {
         maxDiscountPercent: 100,
         allowSaleWithoutStock: false,
         allowCreditSale: true,
+        requireShiftClose: false,
         receiptFooter: 'شكرًا لتعاملكم معنا',
         printFontScale: 1.0,
         printFontWeight: PrintFontWeight.normal,
@@ -77,6 +79,15 @@ class CompanySettings extends Equatable {
   final double maxDiscountPercent;
   final bool allowSaleWithoutStock;
   final bool allowCreditSale;
+
+  /// «إلزام إغلاق الوردية» (`company_settings.require_shift_close`).
+  ///
+  /// مقفول (الافتراضي): البيع مش بيتوقف على وردية — لو مفيش وردية بتتفتح
+  /// تلقائيًا مع أول حركة كاش، ولو فيه وردية من يوم سابق الحركة بتتربط بيها
+  /// والشاشة بتنبه تقفلها.
+  /// مشغّل: سلوك ما قبل 19 ديسمبر — أي حركة كاش محتاجة وردية مفتوحة النهاردة.
+  final bool requireShiftClose;
+
   final String receiptFooter;
 
   final String? logoUrl;
@@ -112,6 +123,7 @@ class CompanySettings extends Equatable {
         maxDiscountPercent,
         allowSaleWithoutStock,
         allowCreditSale,
+        requireShiftClose,
         receiptFooter,
         logoUrl,
         printFontScale,
@@ -131,6 +143,7 @@ class CompanySettings extends Equatable {
     double? maxDiscountPercent,
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
+    bool? requireShiftClose,
     String? receiptFooter,
     String? logoUrl,
     bool clearLogo = false,
@@ -151,6 +164,7 @@ class CompanySettings extends Equatable {
       allowSaleWithoutStock:
           allowSaleWithoutStock ?? this.allowSaleWithoutStock,
       allowCreditSale: allowCreditSale ?? this.allowCreditSale,
+      requireShiftClose: requireShiftClose ?? this.requireShiftClose,
       receiptFooter: receiptFooter ?? this.receiptFooter,
       logoUrl: clearLogo ? null : (logoUrl ?? this.logoUrl),
       printFontScale: printFontScale ?? this.printFontScale,
@@ -176,5 +190,6 @@ class CompanySettings extends Equatable {
       'hasLogo: $hasLogo, '
       'showTaxNumberOnPrint: $showTaxNumberOnPrint, '
       'showCommercialRegisterOnPrint: $showCommercialRegisterOnPrint, '
-      'showCurrencySymbol: $showCurrencySymbol, showQrOnPrint: $showQrOnPrint)';
+      'showCurrencySymbol: $showCurrencySymbol, showQrOnPrint: $showQrOnPrint, '
+      'requireShiftClose: $requireShiftClose)';
 }

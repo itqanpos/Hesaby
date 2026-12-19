@@ -60,6 +60,7 @@ abstract interface class CompanySettingsRepository {
     double? maxDiscountPercent,
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
+    bool? requireShiftClose,
     String? receiptFooter,
     String? logoUrl,
     bool clearLogo = false,

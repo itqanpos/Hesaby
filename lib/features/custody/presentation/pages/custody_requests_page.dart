@@ -190,8 +190,13 @@ class _CustodyRequestsPageState extends ConsumerState<CustodyRequestsPage> {
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(width: 10),
+                      // العدد هنا = **قيد الانتظار** مش إجمالي الطلبات.
+                      // طارق على 804 قارن الشيب ببادج السايدبار ولقى 2 مقابل 1:
+                      // الاتنين كانوا صح بس بيعدّوا حاجتين مختلفين. الشيب بقى
+                      // بنفس رقم البادج (الشغل المتبقي)، والتفصيل الكامل
+                      // (الطلبات/تمت الموافقة/مرفوض) في شريط الملخص تحت.
                       DeskChip(
-                        label: '${reqs.length} طلب',
+                        label: '${reqs.where((StockRequest r) => r.status == 'pending').length} قيد الانتظار',
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ],

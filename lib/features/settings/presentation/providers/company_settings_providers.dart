@@ -57,6 +57,7 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
     double? maxDiscountPercent,
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
+    bool? requireShiftClose,
     String? receiptFooter,
     String? logoUrl,
     bool clearLogo = false,
@@ -85,6 +86,7 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
           maxDiscountPercent: maxDiscountPercent,
           allowSaleWithoutStock: allowSaleWithoutStock,
           allowCreditSale: allowCreditSale,
+          requireShiftClose: requireShiftClose,
           receiptFooter: receiptFooter,
           logoUrl: logoUrl,
           clearLogo: clearLogo,
@@ -109,6 +111,7 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
             maxDiscountPercent: maxDiscountPercent,
             allowSaleWithoutStock: allowSaleWithoutStock,
             allowCreditSale: allowCreditSale,
+            requireShiftClose: requireShiftClose,
             receiptFooter: receiptFooter,
             logoUrl: logoUrl,
             clearLogo: clearLogo,
@@ -179,6 +182,14 @@ final Provider<bool> allowCreditSaleProvider = Provider<bool>((ref) {
       ref.watch(companySettingsProvider).valueOrNull ??
           CompanySettings.defaults('');
   return settings.allowCreditSale;
+});
+
+/// «إلزام إغلاق الوردية» — الافتراضي مقفول: البيع مش بيتوقف على وردية.
+final Provider<bool> requireShiftCloseProvider = Provider<bool>((ref) {
+  final CompanySettings settings =
+      ref.watch(companySettingsProvider).valueOrNull ??
+          CompanySettings.defaults('');
+  return settings.requireShiftClose;
 });
 
 final Provider<String> receiptFooterProvider = Provider<String>((ref) {
