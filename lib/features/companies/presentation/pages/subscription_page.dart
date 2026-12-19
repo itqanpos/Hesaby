@@ -555,6 +555,8 @@ class _PriceTag extends StatelessWidget {
                 ),
                 const SizedBox(width: 3),
                 Text(
+                  // أسعار الباقات فلوس بتتدفع للمنصة، مش مبلغ تشغيلي في
+                  // الشركة: الرمز بيفضل ظاهر مهما كان إعداد عرض العملة.
                   AppFormatters.currencySymbol,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,

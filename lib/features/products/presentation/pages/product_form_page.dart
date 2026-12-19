@@ -1151,7 +1151,7 @@ class _MarginIndicator extends StatelessWidget {
 
     final String sign = isProfit ? '+' : '';
     final String profitLabel =
-        '$sign${AppFormatters.moneyPlain(profit)} ${AppFormatters.currencySymbol}';
+        '$sign${AppFormatters.moneyPlain(profit)}${AppFormatters.amountSuffix}';
     final String percentLabel =
         percent == null ? '—' : '$sign${percent.toStringAsFixed(1)}%';
 

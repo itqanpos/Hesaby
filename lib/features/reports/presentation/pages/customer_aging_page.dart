@@ -28,7 +28,7 @@ class CustomerAgingPage extends ConsumerWidget {
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'ar_EG',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 

@@ -29,24 +29,58 @@ abstract final class AppFormatters {
   /// «ج.م» مكتوب بالإيد في كل شاشة.
   static String _currencyCode = AppCurrency.fallbackCode;
   static String get currencyCode => _currencyCode;
+
+  /// رمز العملة الخام (`ج.م`) — بيتستخدم في اللابلات اللي بتسمّي الوحدة،
+  /// زي «الهدف الشهري (ج.م)»، وبيظهر دايمًا مهما كان إعداد العرض.
   static String get currencySymbol => AppCurrency.symbolOf(_currencyCode);
 
   static void setCurrencyCode(String? code) {
     _currencyCode = AppCurrency.normalize(code);
   }
 
+  // ---------------------------------------------------------------------------
+  // إظهار رمز العملة (إعداد الشركة)
+  // ---------------------------------------------------------------------------
+
+  /// إعداد «رمز العملة» في «إعدادات الشركة». لما يكون مقفول، المبالغ
+  /// بتتعرض أرقام بس في الشاشات والطباعة. القيمة المحفوظة في القاعدة ما
+  /// بتتغيّرش؛ اللي بيتغيّر هو العرض.
+  static bool _showCurrencySymbol = true;
+  static bool get showCurrencySymbol => _showCurrencySymbol;
+
+  static void setShowCurrencySymbol(bool? value) {
+    _showCurrencySymbol = value ?? true;
+  }
+
+  /// الرمز لما الإعداد مفعّل، وفاضي لما يكون مقفول — للحقول اللي بتاخد
+  /// الرمز لوحده (زي `suffixText` في حقول المبالغ).
+  static String get amountSymbol => _showCurrencySymbol ? currencySymbol : '';
+
+  /// لاحقة المبلغ: « ج.م» أو فاضي — للنصوص اللي بتتكتب بالإيد.
+  static String get amountSuffix => _showCurrencySymbol ? ' $currencySymbol' : '';
+
+  /// الرمز بالشكل اللي `NumberFormat.currency` بياخده: الرمز ومسافة بعده،
+  /// أو فاضي لما الإعداد مقفول. (نمط en_US بيحط الرمز قبل الرقم.)
+  static String get amountPrefix => _showCurrencySymbol ? '$currencySymbol ' : '';
+
+  /// لابل بيسمّي الوحدة: «المبلغ (ج.م)» أو «المبلغ» لما الرمز مقفول.
+  static String withCurrencyUnit(String label) =>
+      _showCurrencySymbol ? '$label ($currencySymbol)' : label;
+
   static String? _moneySymbol;
+  static bool? _moneyShowSymbol;
   static NumberFormat? _moneyFormat;
 
-  /// `NumberFormat` مبني على رمز العملة الحالية، وبيتعاد بناؤه لما الرمز
-  /// يتغيّر بس.
+  /// `NumberFormat` مبني على رمز العملة الحالية وحالة إظهاره، وبيتعاد
+  /// بناؤه لما أي واحد فيهم يتغيّر.
   static NumberFormat get _money {
     final String symbol = currencySymbol;
-    if (_moneySymbol != symbol) {
+    if (_moneySymbol != symbol || _moneyShowSymbol != _showCurrencySymbol) {
       _moneySymbol = symbol;
+      _moneyShowSymbol = _showCurrencySymbol;
       _moneyFormat = NumberFormat.currency(
         locale: 'en_US',
-        symbol: '$symbol ',
+        symbol: amountPrefix,
         decimalDigits: 2,
       );
     }
@@ -80,9 +114,9 @@ abstract final class AppFormatters {
   /// Uses a real Unicode minus (U+2212) for better readability in Arabic
   /// contexts.
   static String signedMoney(double value) {
-    if (value < 0) return '− ${_moneyPlain.format(-value)} $currencySymbol';
-    if (value > 0) return '+ ${_moneyPlain.format(value)} $currencySymbol';
-    return '0.00 $currencySymbol';
+    if (value < 0) return '− ${_moneyPlain.format(-value)}$amountSuffix';
+    if (value > 0) return '+ ${_moneyPlain.format(value)}$amountSuffix';
+    return '0.00$amountSuffix';
   }
 
   // ---------------------------------------------------------------------------

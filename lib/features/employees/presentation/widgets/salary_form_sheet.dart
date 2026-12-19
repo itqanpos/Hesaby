@@ -480,7 +480,7 @@ class _MoneyField extends StatelessWidget {
         labelText: label,
         hintText: '0',
         border: const OutlineInputBorder(),
-        suffixText: '${AppFormatters.currencySymbol}',
+        suffixText: AppFormatters.amountSymbol,
         helperText: helperText,
       ),
       validator: validator ??

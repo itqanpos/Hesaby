@@ -21,7 +21,6 @@ import '../../data/services/printer_service.dart';
 import '../../domain/entities/printer_device.dart';
 import '../providers/printer_providers.dart';
 import '../widgets/printer_scan_sheet.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 
 /// Printer settings page.
@@ -171,7 +170,6 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
   Future<void> _savePrintOption({
     bool? showTaxNumberOnPrint,
     bool? showCommercialRegisterOnPrint,
-    bool? showCurrencySymbol,
   }) async {
     if (_isSavingPrintOption) return;
     setState(() => _isSavingPrintOption = true);
@@ -180,7 +178,6 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
       await ref.read(companySettingsProvider.notifier).updateSettings(
             showTaxNumberOnPrint: showTaxNumberOnPrint,
             showCommercialRegisterOnPrint: showCommercialRegisterOnPrint,
-            showCurrencySymbol: showCurrencySymbol,
           );
     } on CompanySettingsException catch (e) {
       if (!mounted) return;
@@ -535,7 +532,6 @@ class _PrintOptionsSection extends ConsumerWidget {
   final void Function({
     bool? showTaxNumberOnPrint,
     bool? showCommercialRegisterOnPrint,
-    bool? showCurrencySymbol,
   }) onChanged;
 
   @override
@@ -607,26 +603,6 @@ class _PrintOptionsSection extends ConsumerWidget {
                   ? Icons.check_circle_outline
                   : Icons.circle_outlined,
               color: settings.showCommercialRegisterOnPrint
-                  ? scheme.primary
-                  : scheme.onSurfaceVariant,
-            ),
-          ),
-          const Divider(height: 1),
-          SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-            title: Text('إظهار رمز العملة (${AppFormatters.currencySymbol})'),
-            subtitle: const Text(
-              'عند التعطيل تُطبع المبالغ أرقامًا فقط بدون رمز العملة.',
-            ),
-            value: settings.showCurrencySymbol,
-            onChanged: isSaving
-                ? null
-                : (bool v) => onChanged(showCurrencySymbol: v),
-            secondary: Icon(
-              settings.showCurrencySymbol
-                  ? Icons.check_circle_outline
-                  : Icons.circle_outlined,
-              color: settings.showCurrencySymbol
                   ? scheme.primary
                   : scheme.onSurfaceVariant,
             ),

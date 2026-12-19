@@ -80,7 +80,7 @@ class _CustomerPaymentSheetState
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 
@@ -563,7 +563,7 @@ class _AmountField extends StatelessWidget {
       ],
       decoration: InputDecoration(
         hintText: '0',
-        suffixText: '${AppFormatters.currencySymbol}',
+        suffixText: AppFormatters.amountSymbol,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 18,

@@ -39,7 +39,7 @@ class PosCartLineTile extends ConsumerStatefulWidget {
 class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 

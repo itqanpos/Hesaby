@@ -30,7 +30,7 @@ class PosPayButton extends ConsumerWidget {
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 

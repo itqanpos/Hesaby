@@ -165,11 +165,11 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
           table: ReportTable(
             // العملة في رأس العمود مش في كل خلية: العمود ضيق على 80 مم،
             // و«ج.م» جنب كل رقم بتنزل سطر لوحدها.
-            headers: const [
+            headers: [
               'النوع',
               'الحساب',
-              'وارد (ج.م)',
-              'صادر (ج.م)',
+              AppFormatters.withCurrencyUnit('وارد'),
+              AppFormatters.withCurrencyUnit('صادر'),
             ],
             flex: const [2, 2, 1, 1],
             rows: [

@@ -940,13 +940,13 @@ class _ProductCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
                       _PriceCell(
-                        label: 'سعر البيع (ج.م)',
+                        label: AppFormatters.withCurrencyUnit('سعر البيع'),
                         value: AppFormatters.moneyPlain(product.sellingPrice),
                         emphasized: true,
                       ),
                       const SizedBox(width: 18),
                       _PriceCell(
-                        label: 'التكلفة (ج.م)',
+                        label: AppFormatters.withCurrencyUnit('التكلفة'),
                         value: AppFormatters.moneyPlain(product.costPrice),
                       ),
                     ],

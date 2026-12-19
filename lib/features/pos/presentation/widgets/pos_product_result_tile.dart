@@ -46,7 +46,7 @@ class PosProductResultTile extends ConsumerWidget {
     final ColorScheme scheme = theme.colorScheme;
     final NumberFormat money = NumberFormat.currency(
       locale: 'en_US',
-      symbol: '${AppFormatters.currencySymbol} ',
+      symbol: AppFormatters.amountPrefix,
       decimalDigits: 2,
     );
     final NumberFormat number = NumberFormat.decimalPattern('en_US');

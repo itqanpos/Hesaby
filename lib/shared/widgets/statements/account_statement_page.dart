@@ -431,8 +431,8 @@ class _AccountStatementPageState<T>
     // العملة بعد الكلمة زي باقي الشاشات: «لينا عنده 580.00 ج.م»، مش
     // «لينا عنده ج.م 580.00».
     String balanceWithCurrency(double value) => isSupplier
-        ? '${supplierBalanceTextOf(value, DeskFormat.amount)} '
-            '${AppFormatters.currencySymbol}'
+        ? '${supplierBalanceTextOf(value, DeskFormat.amount)}'
+            '${AppFormatters.amountSuffix}'
         : DeskFormat.money(value);
 
     return DeskShortcuts(

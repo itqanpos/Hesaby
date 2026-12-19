@@ -143,7 +143,7 @@ class _TopRow extends ConsumerWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          '${AppFormatters.currencySymbol}',
+          AppFormatters.amountSymbol,
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
@@ -162,7 +162,7 @@ class _SummaryLine extends StatelessWidget {
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 
@@ -201,7 +201,7 @@ class _TaxRow extends StatelessWidget {
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 
@@ -238,7 +238,7 @@ class _TotalRow extends StatelessWidget {
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 

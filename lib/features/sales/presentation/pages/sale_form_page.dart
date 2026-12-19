@@ -750,7 +750,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
     final ThemeData theme = Theme.of(context);
     final NumberFormat moneyFormat = NumberFormat.currency(
       locale: 'ar_EG',
-      symbol: '${AppFormatters.currencySymbol} ',
+      symbol: AppFormatters.amountPrefix,
       decimalDigits: 2,
     );
 
@@ -1038,7 +1038,7 @@ class _ItemRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final NumberFormat moneyFormat = NumberFormat.currency(
       locale: 'ar_EG',
-      symbol: '${AppFormatters.currencySymbol} ',
+      symbol: AppFormatters.amountPrefix,
       decimalDigits: 2,
     );
 

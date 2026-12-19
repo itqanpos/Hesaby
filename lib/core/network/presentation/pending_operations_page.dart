@@ -503,11 +503,12 @@ String _relativeTime(DateTime dateTime) {
   return fmt.format(dateTime);
 }
 
-final NumberFormat _moneyFormat = NumberFormat.currency(
-  locale: 'en_US',
-  symbol: '${AppFormatters.currencySymbol} ',
-  decimalDigits: 2,
-);
+/// بيتعاد بناؤه مع كل استخدام عشان يتبع إعداد إظهار رمز العملة لحظيًا.
+NumberFormat get _moneyFormat => NumberFormat.currency(
+      locale: 'en_US',
+      symbol: AppFormatters.amountPrefix,
+      decimalDigits: 2,
+    );
 
 String _money(double value) => _moneyFormat.format(value);
 

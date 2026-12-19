@@ -266,7 +266,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   ),
                 ),
                 Text(
-                  '${netTotal.toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
+                  '${netTotal.toStringAsFixed(2)}${AppFormatters.amountSuffix}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
@@ -344,7 +344,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           title: Text((m['day'] ?? '').toString()),
           subtitle: Text('$invoices فاتورة'),
           trailing: Text(
-            '${total.toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
+            '${total.toStringAsFixed(2)}${AppFormatters.amountSuffix}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         );
@@ -367,7 +367,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           title: Text(name),
           subtitle: Text('الكمية: ${qty.toStringAsFixed(2)}'),
           trailing: Text(
-            '${total.toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
+            '${total.toStringAsFixed(2)}${AppFormatters.amountSuffix}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         );
@@ -387,7 +387,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           title: Text((m['customer_name'] ?? '').toString()),
           subtitle: Text('${_int(m['invoices'])} فاتورة'),
           trailing: Text(
-            '${_num(m['total']).toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
+            '${_num(m['total']).toStringAsFixed(2)}${AppFormatters.amountSuffix}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         );
@@ -407,7 +407,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           title: Text((m['customer_name'] ?? '').toString()),
           subtitle: Text((m['phone'] ?? '').toString()),
           trailing: Text(
-            '${_num(m['balance']).toStringAsFixed(2)} ${AppFormatters.currencySymbol}',
+            '${_num(m['balance']).toStringAsFixed(2)}${AppFormatters.amountSuffix}',
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               color: Colors.red,

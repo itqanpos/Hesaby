@@ -91,7 +91,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'ar_EG',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
   static final DateFormat _dateFormat = DateFormat.yMd('ar_EG');

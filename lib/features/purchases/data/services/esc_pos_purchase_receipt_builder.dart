@@ -736,7 +736,7 @@ class _Painter {
     } else {
       number = value.toStringAsFixed(2);
     }
-    return '$number ${AppFormatters.currencySymbol}';
+    return '$number${AppFormatters.amountSuffix}';
   }
 
   static String _qty(double value) {

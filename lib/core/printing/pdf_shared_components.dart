@@ -169,7 +169,7 @@ abstract final class PdfSharedFormat {
   static String money(
     double value, {
     String? currency,
-    bool showCurrency = true,
+    bool? showCurrency,
   }) {
     // ⚠️ متحطّش علامات عزل اتجاه (U+2066/U+2069) هنا: خط الـPDF بيرسمها
     // مربعات ظاهرة. الاتجاه بيتظبط على `pw.Text` نفسه بـ`textDirection: ltr`

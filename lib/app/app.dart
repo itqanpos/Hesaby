@@ -1,5 +1,7 @@
 // lib/app/app.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,8 @@ import '../core/telemetry/telemetry.dart';
 import '../core/utils/formatters.dart';
 import '../features/companies/presentation/providers/company_context_provider.dart';
 import '../features/companies/presentation/providers/company_context_state.dart';
+import '../features/settings/domain/entities/company_settings.dart';
+import '../features/settings/presentation/providers/company_settings_providers.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/app_localizations_ar.dart';
 import 'config/app_constants.dart';
@@ -38,6 +42,28 @@ class HesabiApp extends ConsumerWidget {
     // الشركة الحالية بتبعت مع أي خطأ أو قياس عشان اللوحة تجمّعهم.
     Telemetry.setCompanyId(companyContext.currentCompany?.id);
     AppFormatters.setCurrencyCode(companyContext.currentCompany?.currency);
+
+    // إظهار رمز العملة: إعداد الشركة بيحكم كل الشاشات والطباعة. قبل ما
+    // الإعدادات توصل بنقرأ آخر قيمة محفوظة محليًا، عشان أول فريم ما يظهرش
+    // الرمز ثم يختفي.
+    final CompanySettings? companySettings =
+        ref.watch(companySettingsProvider).valueOrNull;
+    final bool cachedShowCurrency =
+        ref.watch(cachedShowCurrencySymbolProvider).valueOrNull ?? true;
+    AppFormatters.setShowCurrencySymbol(
+      companySettings?.showCurrencySymbol ?? cachedShowCurrency,
+    );
+    ref.listen<AsyncValue<CompanySettings>>(companySettingsProvider,
+        (AsyncValue<CompanySettings>? previous,
+            AsyncValue<CompanySettings> next) {
+      final CompanySettings? fresh = next.valueOrNull;
+      if (fresh == null) return;
+      if (previous?.valueOrNull?.showCurrencySymbol ==
+          fresh.showCurrencySymbol) {
+        return;
+      }
+      unawaited(cacheShowCurrencySymbol(ref, fresh.showCurrencySymbol));
+    });
 
     // الإنجليزي لسه مش موجود: نصوص التطبيق عربي، فاختيار en بيقلب الاتجاه
     // لـLTR والنص يفضل عربي. القيمة المحفوظة بتتساب زي ما هي، بس مش بتتطبق

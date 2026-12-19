@@ -68,11 +68,11 @@ abstract final class DeskColors {
 
 /// Money and quantity formatting with tabular figures.
 abstract final class DeskFormat {
-  static final NumberFormat _money = NumberFormat.currency(
-    locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
-    decimalDigits: 2,
-  );
+  static NumberFormat get _money => NumberFormat.currency(
+        locale: 'en_US',
+        symbol: AppFormatters.amountPrefix,
+        decimalDigits: 2,
+      );
 
   static final NumberFormat _plainMoney = NumberFormat('#,##0.00', 'en_US');
 

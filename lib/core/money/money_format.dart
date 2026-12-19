@@ -1,5 +1,7 @@
 // lib/core/money/money_format.dart
 
+import '../utils/formatters.dart';
+
 /// الشكل الواحد الوحيد لأي مبلغ بيتطبع في مستند أو إيصال.
 ///
 /// **ليه الملف ده موجود**
@@ -9,7 +11,8 @@
 /// بتطلع بشكلين مختلفين حسب المستند. هنا بقى فيه مصدر واحد:
 ///
 /// * **دايماً منزلتين عشريتين** — `32.00` مش `32`.
-/// * **رمز العملة بيتطبع** إلا لو الشاشة/الإعداد طلب غير كده صريح.
+/// * **رمز العملة بيتطبع** إلا لو إعداد الشركة «رمز العملة» مقفول، أو
+///   الشاشة/المستند طلب غير كده صريح.
 /// * فاصل الآلاف في الجزء الصحيح بس.
 /// * مبلغ بيتقرّب لصفر ما يطلعش `-0.00`.
 ///
@@ -21,13 +24,17 @@ abstract final class MoneyFormat {
   ///
   /// [currency] افتراضياً فاضي؛ اللي بيستخدم الملف بيحدد الرمز بنفسه
   /// (المستندات بتقرأه من `AppFormatters.currencySymbol`).
+  ///
+  /// [showCurrency] لو ما اتحطش، بيتبع إعداد «رمز العملة» في إعدادات
+  /// الشركة ([AppFormatters.showCurrencySymbol]) — عشان كل مستند يتبع
+  /// الإعداد من غير ما كل باني يمرّره بنفسه.
   static String money(
     double value, {
     String currency = '',
-    bool showCurrency = true,
+    bool? showCurrency,
   }) {
     final String num = plain(value);
-    if (!showCurrency) return num;
+    if (!(showCurrency ?? AppFormatters.showCurrencySymbol)) return num;
     final String symbol = currency.trim();
     return symbol.isEmpty ? num : '$num $symbol';
   }

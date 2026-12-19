@@ -113,6 +113,35 @@ class LocaleNotifier extends AsyncNotifier<Locale?> {
   }
 }
 
+// ============================================================================
+// Currency symbol visibility (cached copy of the company setting)
+// ============================================================================
+
+/// آخر قيمة معروفة لإعداد «رمز العملة» من إعدادات الشركة.
+///
+/// `AppFormatters` بيقرأ منها عشان أول فريم بعد فتح التطبيق يطلع صح، قبل
+/// ما `companySettingsProvider` يخلّص تحميل.
+final FutureProvider<bool> cachedShowCurrencySymbolProvider =
+    FutureProvider<bool>((ref) async {
+  final PreferencesStorage storage =
+      await ref.watch(preferencesStorageProvider.future);
+  return await storage.readBool(key: AppPreferences.showCurrencySymbolKey) ??
+      true;
+});
+
+/// بيحفظ قيمة الإعداد محليًا بعد ما توصل من القاعدة.
+Future<void> cacheShowCurrencySymbol(
+  WidgetRef ref,
+  bool value,
+) async {
+  final PreferencesStorage storage =
+      await ref.read(preferencesStorageProvider.future);
+  await storage.writeBool(
+    key: AppPreferences.showCurrencySymbolKey,
+    value: value,
+  );
+}
+
 /// Async holder of the current preferred locale (`null` = follow system).
 final localeProvider =
     AsyncNotifierProvider<LocaleNotifier, Locale?>(

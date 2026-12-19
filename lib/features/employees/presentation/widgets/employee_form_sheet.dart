@@ -310,7 +310,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                     labelText: 'الراتب الأساسي *',
                     hintText: '0',
                     border: OutlineInputBorder(),
-                    suffixText: '${AppFormatters.currencySymbol}',
+                    suffixText: AppFormatters.amountSymbol,
                   ),
                   validator: (String? v) {
                     final String t = (v ?? '').trim();

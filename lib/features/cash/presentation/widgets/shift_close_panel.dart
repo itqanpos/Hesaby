@@ -224,7 +224,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
             decoration: InputDecoration(
               isDense: true,
               hintText: '0.00',
-              suffixText: AppFormatters.currencySymbol,
+              suffixText: AppFormatters.amountSymbol,
               border: const OutlineInputBorder(),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 10, vertical: 10),

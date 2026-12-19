@@ -245,13 +245,13 @@ abstract final class PdfPurchaseReceiptBuilder {
       pw.TableRow(
         decoration: PdfSharedTable.headerDecoration,
         children: <pw.Widget>[
-          _cell(s.thermal ? 'الإجمالي (ج.م)' : 'الإجمالي',
+          _cell(s.thermal ? AppFormatters.withCurrencyUnit('الإجمالي') : 'الإجمالي',
               fontSize: s.tableHeader,
               emphasized: true,
               center: true,
               s: s,
               style: style),
-          _cell(s.thermal ? 'التكلفة (ج.م)' : 'التكلفة',
+          _cell(s.thermal ? AppFormatters.withCurrencyUnit('التكلفة') : 'التكلفة',
               fontSize: s.tableHeader,
               emphasized: true,
               center: true,
