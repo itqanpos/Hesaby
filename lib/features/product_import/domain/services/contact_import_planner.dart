@@ -178,22 +178,26 @@ class ContactImportPlanner {
       final List<String> problems = <String>[];
       final List<String> notes = <String>[];
 
+      // التكرار جوه نفس الملف تحذير مش خطأ (نفس قاعدة الأصناف في #442):
+      // الصف بيتستبعد بملاحظة بتقول هو مكرر لسطر كام، ومش بيتحسب في «أخطاء».
+      int? duplicateOfRow;
       final String nameKey = normalizeArabicKey(name);
       if (name.isEmpty) {
         problems.add('الاسم فاضي');
       } else if (seenNames.containsKey(nameKey)) {
-        problems.add('الاسم مكرر في الملف — سطر ${seenNames[nameKey]}');
+        duplicateOfRow = seenNames[nameKey];
       } else {
         seenNames[nameKey] = rowNumber;
       }
 
       String? phoneKey;
+      int? duplicatePhoneRow;
       if (phone.isNotEmpty) {
         phoneKey = phoneMatchKey(phone);
         if (phoneKey.length < 6) {
           problems.add('رقم التليفون ناقص');
         } else if (seenPhones.containsKey(phoneKey)) {
-          problems.add('التليفون مكرر في الملف — سطر ${seenPhones[phoneKey]}');
+          duplicatePhoneRow = seenPhones[phoneKey];
         } else {
           seenPhones[phoneKey] = rowNumber;
         }
@@ -218,12 +222,24 @@ class ContactImportPlanner {
       ImportRowStatus status;
       if (problems.isNotEmpty) {
         status = ImportRowStatus.error;
+      } else if (duplicateOfRow != null || duplicatePhoneRow != null) {
+        status = ImportRowStatus.duplicate;
       } else if (match != null) {
         status = updateExisting
             ? ImportRowStatus.update
             : ImportRowStatus.duplicate;
       } else {
         status = ImportRowStatus.add;
+      }
+
+      if (status == ImportRowStatus.duplicate) {
+        if (duplicateOfRow != null) {
+          notes.add('الصف ده مكرر لسطر $duplicateOfRow في نفس الملف — '
+              'مش هيتضاف تاني');
+        } else if (duplicatePhoneRow != null) {
+          notes.add('التليفون ده مكرر لسطر $duplicatePhoneRow في نفس الملف — '
+              'الصف مش هيتضاف');
+        }
       }
 
       final double currentBalance = match?.balance ?? 0;

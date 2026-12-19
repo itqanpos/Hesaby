@@ -111,12 +111,15 @@ void main() {
       expect(plan.rows[2].status, ImportRowStatus.update);
       expect(plan.rows[2].existingId, 'c2');
       expect(plan.rows[2].balanceToWrite, 75.5);
-      expect(plan.rows[3].status, ImportRowStatus.error);
-      expect(plan.rows[3].problems.join(' '), contains('مكرر'));
+      // المكرر جوه الملف تحذير (صف مستبعد) مش خطأ.
+      expect(plan.rows[3].status, ImportRowStatus.duplicate);
+      expect(plan.rows[3].problems, isEmpty);
+      expect(plan.rows[3].notes.join(' '), contains('مكرر لسطر'));
       expect(plan.rows[4].status, ImportRowStatus.error);
       expect(plan.addCount, 1);
       expect(plan.updateCount, 2);
-      expect(plan.errorCount, 2);
+      expect(plan.duplicateCount, 1);
+      expect(plan.errorCount, 1);
     });
 
     test('من غير تحديث: الموجود هيتخطى ورصيده مش هيتسجل', () {
