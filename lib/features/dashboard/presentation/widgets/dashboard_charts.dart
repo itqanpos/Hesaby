@@ -30,12 +30,17 @@ class DashSalesChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<DailySalesPoint> daily = snapshot.daily;
     if (daily.isEmpty) {
-      return const DashCard(
+      return DashCard(
         padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            DashCardHeader(title: 'مبيعات آخر 7 أيام', sub: 'إجمالي · ج.م'),
+            DashCardHeader(
+              title: 'مبيعات آخر 7 أيام',
+              sub: AppFormatters.showCurrencySymbol
+                  ? 'إجمالي · ${AppFormatters.currencySymbol}'
+                  : 'إجمالي',
+            ),
             Expanded(
               child: Center(
                 child: Text('مفيش بيانات', style: TextStyle(fontSize: 11.5, color: DashColors.muted)),
@@ -58,7 +63,12 @@ class DashSalesChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const DashCardHeader(title: 'مبيعات آخر 7 أيام', sub: 'إجمالي · ج.م'),
+          DashCardHeader(
+            title: 'مبيعات آخر 7 أيام',
+            sub: AppFormatters.showCurrencySymbol
+                  ? 'إجمالي · ${AppFormatters.currencySymbol}'
+                  : 'إجمالي',
+          ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
@@ -77,9 +87,11 @@ class DashSalesChart extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Text(
-                        'ج.م / 7 أيام',
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: DashColors.mutedSoft),
+                      Text(
+                        AppFormatters.showCurrencySymbol
+                            ? '${AppFormatters.currencySymbol} / 7 أيام'
+                            : 'آخر 7 أيام',
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: DashColors.mutedSoft),
                       ),
                       const SizedBox(width: 8),
                       if (change != null)

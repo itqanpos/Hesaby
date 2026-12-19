@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:hesabi/app/theme/app_theme.dart';
+import 'package:hesabi/core/utils/formatters.dart';
 import 'package:hesabi/features/pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import 'package:hesabi/features/sales/data/services/pdf_statement_builder.dart';
@@ -27,6 +28,8 @@ import 'package:hesabi/features/sales/domain/entities/sale_entities.dart';
 import 'package:hesabi/shared/widgets/statements/account_statement_page.dart';
 import 'package:hesabi/shared/widgets/statements/adapters/statement_adapter.dart';
 import 'package:hesabi/shared/widgets/statements/models/statement_models.dart';
+
+final String _symbolMode = Platform.environment['SHOW_SYMBOL'] ?? 'on';
 
 const String _companyName = 'شركة اختبار — Instinct';
 const String _branchName = 'الفرع الرئيسي';
@@ -129,10 +132,15 @@ CustomerStatement _creditStatement() {
 }
 
 void main() {
+  setUp(() {
+    AppFormatters.setShowCurrencySymbol(_symbolMode != 'off');
+  });
+
   Future<void> loadFonts() async {
     GoogleFonts.config.allowRuntimeFetching = false;
+    final String home = Platform.environment['HOME'] ?? '/home/sandbox';
     final File icons = File(
-      '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      '$home/flutter-sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     );
     if (icons.existsSync()) {
       final FontLoader iconLoader = FontLoader('MaterialIcons')
@@ -141,17 +149,18 @@ void main() {
         ));
       await iconLoader.load();
     }
-    for (final String weight in <String>['400', '600', '700']) {
-      final File file = File('assets/fonts/cairo-$weight.ttf');
-      if (!file.existsSync()) {
-        continue;
-      }
-      final FontLoader loader = FontLoader('Cairo')
-        ..addFont(Future<ByteData>.value(
-          ByteData.view(file.readAsBytesSync().buffer),
-        ));
-      await loader.load();
+    final FontLoader cairo = FontLoader('Cairo');
+    for (final String path in <String>[
+      'assets/fonts/Cairo-Regular.ttf',
+      'assets/fonts/Cairo-Bold.ttf',
+    ]) {
+      final File file = File(path);
+      if (!file.existsSync()) continue;
+      cairo.addFont(
+        file.readAsBytes().then((Uint8List b) => ByteData.sublistView(b)),
+      );
     }
+    await cairo.load();
   }
 
   testWidgets('statement screen', (WidgetTester tester) async {
@@ -194,7 +203,7 @@ void main() {
 
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('goldens/statement-screen-phone.png'),
+      matchesGoldenFile('goldens/statement_phone_$_symbolMode.png'),
     );
 
     tester.view.physicalSize = const Size(1536, 1152);
@@ -203,7 +212,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('goldens/statement-screen-tablet.png'),
+      matchesGoldenFile('goldens/statement_tablet_$_symbolMode.png'),
     );
 
     // Desktop: 1280 logical px is where the balance column used to be cut.
@@ -213,7 +222,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('goldens/statement-screen-1280.png'),
+      matchesGoldenFile('goldens/statement_1280_$_symbolMode.png'),
+    );
+
+    // لابتوب ويندوز 1366×768 — نفس المقاس اللي بنراجع عليه شاشات الديسكتوب.
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/statement_1366_$_symbolMode.png'),
     );
   });
 
@@ -257,7 +276,7 @@ void main() {
 
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('goldens/statement-screen-credit.png'),
+      matchesGoldenFile('goldens/statement_credit_$_symbolMode.png'),
     );
   });
 

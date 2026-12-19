@@ -191,7 +191,12 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   /// الزيادة عن المطلوب كله (مش عن الفاتورة لوحدها).
   double get _overpay => _split.excess;
 
-  bool get _isCredit => _payments.isEmpty;
+  /// البيع الآجل = مفيش دفعات. ومش بيتفعّل غير لو الإعداد مفتوح وفيه عميل
+  /// محفوظ (مفيش رصيد يتحمّل عليه المبلغ غير كده).
+  bool get _isCredit =>
+      _payments.isEmpty &&
+      ref.read(allowCreditSaleProvider) &&
+      _cart.hasCustomer;
 
   /// لا يوجد مبلغ مطلوب (الرصيد الدائن يغطي)
   bool get _hasNoDue => _settlementTotal <= 0.001;
@@ -397,6 +402,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               unitId: line.unitId,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
+              // ملاحظة السطر بتتحفظ مع بند الفاتورة (`sale_items.notes`).
+              notes: line.notes,
             ),
         ],
         discount: _cart.discount,
@@ -962,6 +969,18 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       Divider(height: 1, thickness: 1, color: scheme.outlineVariant);
 
   Widget _modeSwitch() {
+    // «آجل» مش بيظهر لو الإعداد مقفول أو مفيش عميل محفوظ: الزر اللي بيضغط
+    // ويترفض أسوأ من زر مش ظاهر مع سبب مكتوب.
+    final bool creditEnabled = ref.watch(allowCreditSaleProvider);
+    if (!creditEnabled || !_cart.hasCustomer) {
+      return PosInfoBanner(
+        icon: Icons.info_outline,
+        message: creditEnabled
+            ? L10n.current.aCreditSaleNeedsASavedCustomer
+            : L10n.current.creditSaleDisabled,
+      );
+    }
+
     return SegmentedButton<bool>(
       segments: <ButtonSegment<bool>>[
         ButtonSegment<bool>(
@@ -989,11 +1008,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   }
 
   Widget _paymentsSection(ThemeData theme) {
+    // آجل: مفيش طرق دفع ومفيش شرح. محمد: «النصوص الأساسية فقط» — الكاشير
+    // عارف إن الآجل على حساب العميل، والمبلغ ظاهر قدامه فوق.
     if (_isCredit) {
-      return PosInfoBanner(
-        icon: Icons.info_outline,
-        message: L10n.current.theFullInvoiceAmountGoesOntoTheCustomerSBalance,
-      );
+      return const SizedBox.shrink();
     }
 
     return Column(

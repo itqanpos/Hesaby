@@ -47,7 +47,7 @@ double? liveExpectedCash(WidgetRef ref, Shift? shift) {
 }
 
 class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
-  static NumberFormat get _money => NumberFormat.currency(locale: 'en_US', symbol: '${AppFormatters.currencySymbol} ', decimalDigits: 2);
+  static NumberFormat get _money => NumberFormat.currency(locale: 'en_US', symbol: AppFormatters.amountPrefix, decimalDigits: 2);
   static final DateFormat _dateTime = DateFormat('yyyy/MM/dd HH:mm');
 
   Future<void> _refresh() async {

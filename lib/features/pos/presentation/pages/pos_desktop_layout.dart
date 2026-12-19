@@ -126,7 +126,9 @@ class _PosShiftStrip extends ConsumerWidget {
         // زرار قفل وردية أمس في مكان دائم صغير (بيظهر بس لما تكون فيه).
         const ShiftPreviousDayChip(dense: true),
         Text(
-          'الأسعار بالـ${AppFormatters.currencySymbol} · بدون ضريبة العرض',
+          AppFormatters.showCurrencySymbol
+              ? 'الأسعار بالـ${AppFormatters.currencySymbol} · بدون ضريبة العرض'
+              : 'الأسعار بدون ضريبة العرض',
           style: deskText(size: Desk.smallFontSize, color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],

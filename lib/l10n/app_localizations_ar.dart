@@ -79,6 +79,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aConfirmedReturnCannotBeEdited => 'المرتجع المؤكد غير قابل للتعديل.';
   @override
   String get aCreditSaleNeedsASavedCustomer => 'البيع الآجل يتطلب اختيار عميل مسجل.';
+
+  @override
+  String get creditSaleDisabled => 'البيع الآجل مقفول من إعدادات الشركة.';
   @override
   String get aPartialPaymentNeedsASavedCustomer => 'الدفع الجزئي يتطلب اختيار عميل مسجل.';
   @override

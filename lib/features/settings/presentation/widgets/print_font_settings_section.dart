@@ -328,7 +328,7 @@ class _ThermalPreview extends StatelessWidget {
               children: <Widget>[
                 Text('سكر 1 كجم', style: TextStyle(fontSize: base)),
                 const Spacer(),
-                Text('200 ${AppFormatters.currencySymbol}', style: TextStyle(fontSize: base)),
+                Text('200${AppFormatters.amountSuffix}', style: TextStyle(fontSize: base)),
               ],
             ),
             const SizedBox(height: 4),
@@ -336,7 +336,7 @@ class _ThermalPreview extends StatelessWidget {
               children: <Widget>[
                 Text('زيت 1 لتر', style: TextStyle(fontSize: base)),
                 const Spacer(),
-                Text('80 ${AppFormatters.currencySymbol}', style: TextStyle(fontSize: base)),
+                Text('80${AppFormatters.amountSuffix}', style: TextStyle(fontSize: base)),
               ],
             ),
             const Divider(height: 16),
@@ -348,7 +348,7 @@ class _ThermalPreview extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  '280 ${AppFormatters.currencySymbol}',
+                  '280${AppFormatters.amountSuffix}',
                   style: TextStyle(fontSize: base * 1.1, fontWeight: w),
                 ),
               ],
@@ -413,17 +413,17 @@ class _A4Preview extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             _A4Row(
-              cells: <String>['01/10', 'أحمد محمد', '1,200 ${AppFormatters.currencySymbol}'],
+              cells: <String>['01/10', 'أحمد محمد', '1,200${AppFormatters.amountSuffix}'],
               fontSize: base,
               weight: FontWeight.w400,
             ),
             _A4Row(
-              cells: <String>['02/10', 'سارة علي', '850 ${AppFormatters.currencySymbol}'],
+              cells: <String>['02/10', 'سارة علي', '850${AppFormatters.amountSuffix}'],
               fontSize: base,
               weight: FontWeight.w400,
             ),
             _A4Row(
-              cells: <String>['03/10', 'خالد حسن', '2,400 ${AppFormatters.currencySymbol}'],
+              cells: <String>['03/10', 'خالد حسن', '2,400${AppFormatters.amountSuffix}'],
               fontSize: base,
               weight: FontWeight.w400,
             ),

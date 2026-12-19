@@ -249,7 +249,7 @@ class _ProductList extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Text(
-                  '${_formatPrice(product.sellingPrice)} ${AppFormatters.currencySymbol}',
+                  '${_formatPrice(product.sellingPrice)}${AppFormatters.amountSuffix}',
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: scheme.primary,
                     fontWeight: FontWeight.w800,
@@ -351,7 +351,7 @@ class _ProductGridCardState extends State<_ProductGridCard> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${widget.product.sellingPrice} ${AppFormatters.currencySymbol}',
+                      '${widget.product.sellingPrice}${AppFormatters.amountSuffix}',
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: scheme.primary,
                         fontWeight: FontWeight.w800,

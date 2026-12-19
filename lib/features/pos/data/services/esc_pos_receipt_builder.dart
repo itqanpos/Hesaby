@@ -215,7 +215,7 @@ class _Painter {
     required this.baseWeight,
   }) : _scale = paperWidthDots / 576.0;
 
-  String _currencyLabel = '${AppFormatters.currencySymbol}';
+  String _currencyLabel = AppFormatters.currencySymbol;
 
   final ui.Canvas canvas;
   final int paperWidthDots;
@@ -255,7 +255,7 @@ class _Painter {
   double get totalHeight => _y + _paddingBottom;
 
   Future<void> paint(Receipt r, Uint8List? logoBytes) async {
-    _currencyLabel = r.showCurrencySymbol ? '${AppFormatters.currencySymbol}' : '';
+    _currencyLabel = r.showCurrencySymbol ? AppFormatters.currencySymbol : '';
     canvas.drawRect(
       Rect.fromLTWH(0, 0, paperWidthDots.toDouble(), 100000),
       Paint()..color = const Color(0xFFFFFFFF),

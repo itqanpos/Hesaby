@@ -244,7 +244,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
               border: const OutlineInputBorder(),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              suffixText: AppFormatters.currencySymbol,
+              suffixText: AppFormatters.amountSymbol,
             ),
             validator: (String? v) {
               final double? d = double.tryParse(
@@ -270,9 +270,11 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
             controller: _notesController,
             enabled: !_isSubmitting,
             maxLines: 2,
-            decoration: const InputDecoration(
-              hintText: 'مثال: فرق فكة 18 ج.م',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              hintText: AppFormatters.showCurrencySymbol
+                  ? 'مثال: فرق فكة 18 ${AppFormatters.currencySymbol}'
+                  : 'مثال: فرق فكة 18',
+              border: const OutlineInputBorder(),
             ),
           ),
           if (summaryAsync.hasError || _error != null) ...<Widget>[

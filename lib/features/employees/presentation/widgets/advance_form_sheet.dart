@@ -229,7 +229,7 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
                     labelText: 'المبلغ',
                     hintText: '0',
                     border: OutlineInputBorder(),
-                    suffixText: '${AppFormatters.currencySymbol}',
+                    suffixText: AppFormatters.amountSymbol,
                   ),
                   validator: (String? v) {
                     final double? d = double.tryParse((v ?? '').trim());

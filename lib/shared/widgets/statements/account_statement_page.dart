@@ -431,8 +431,8 @@ class _AccountStatementPageState<T>
     // العملة بعد الكلمة زي باقي الشاشات: «لينا عنده 580.00 ج.م»، مش
     // «لينا عنده ج.م 580.00».
     String balanceWithCurrency(double value) => isSupplier
-        ? '${supplierBalanceTextOf(value, DeskFormat.amount)} '
-            '${AppFormatters.currencySymbol}'
+        ? '${supplierBalanceTextOf(value, DeskFormat.amount)}'
+            '${AppFormatters.amountSuffix}'
         : DeskFormat.money(value);
 
     return DeskShortcuts(
@@ -515,19 +515,27 @@ class _AccountStatementPageState<T>
                     onTap: _clearRange,
                   ),
                 const Spacer(),
+                // الذيل مرن: على 1366 كان بيطفح 167 بكسل، فبقى يقصّ بنقط
+                // بدل ما يخرج بره الشريط.
                 if (mismatch)
-                  DeskBadge(
-                    label: 'الرصيد المخزّن ${DeskFormat.amount(storedBalance)} '
-                        'مختلف عن الكشف',
-                    foreground: DeskColors.warning,
-                    background: DeskColors.warningBg,
+                  Flexible(
+                    child: DeskBadge(
+                      label: 'الرصيد المخزّن ${DeskFormat.amount(storedBalance)} '
+                          'مختلف عن الكشف',
+                      foreground: DeskColors.warning,
+                      background: DeskColors.warningBg,
+                    ),
                   ),
-                Text(
-                  '${DeskFormat.count(display.length)} من '
-                  '${DeskFormat.count(view.entryCount)} حركة',
-                  style: deskText(
-                    size: Desk.smallFontSize,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                Flexible(
+                  child: Text(
+                    '${DeskFormat.count(display.length)} من '
+                    '${DeskFormat.count(view.entryCount)} حركة',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: deskText(
+                      size: Desk.smallFontSize,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 DeskIconAction(

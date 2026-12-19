@@ -401,7 +401,7 @@ class _RepRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     _active
-                        ? AppFormatters.currencySymbol
+                        ? AppFormatters.amountSymbol
                         : 'مفيش خزنة',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,

@@ -63,7 +63,7 @@ class SalesKpiRow extends StatelessWidget {
     final String monthSubtitle;
     // المبلغ بيتعرض من غير «ج.م» جوه نفس النص: الوحدة عنصر تاني أصغر جنبه،
     // فالكارت بيقدر يعرض رقم أكبر بدل ما يقصّه بـ«…».
-    const String moneyUnit = 'ج.م';
+    final String moneyUnit = AppFormatters.amountSymbol;
     if (dayMonthFailed) {
       monthValue = '—';
       monthSubtitle = 'تعذّر التحميل';

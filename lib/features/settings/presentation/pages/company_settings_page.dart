@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -28,6 +29,7 @@ import '../providers/company_settings_providers.dart';
 /// 1. **الشعار** — upload / preview / delete the company logo.
 /// 2. **البيع والضرائب** — tax rate, max discount.
 /// 3. **قواعد البيع** — allow-sale-without-stock, allow-credit-sale.
+/// 4. **العرض** — إظهار/إخفاء رمز العملة في كل الشاشات والطباعة.
 ///
 /// Print-related settings (footer text, tax number, commercial register,
 /// currency symbol, font size/weight) have moved to "إعدادات الطابعة".
@@ -48,6 +50,8 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
   bool _allowSaleWithoutStock = false;
   bool _allowCreditSale = true;
   bool _requireShiftClose = false;
+  bool _showCurrencySymbol = true;
+  bool _isSavingCurrencySymbol = false;
 
   bool _initialized = false;
   bool _isSaving = false;
@@ -79,6 +83,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
     _allowSaleWithoutStock = settings.allowSaleWithoutStock;
     _allowCreditSale = settings.allowCreditSale;
     _requireShiftClose = settings.requireShiftClose;
+    _showCurrencySymbol = settings.showCurrencySymbol;
   }
 
   static String _formatNumber(double value) {
@@ -137,6 +142,40 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
     }
   }
 
+  /// رمز العملة بيتحفظ فورًا (مش مع زرار «حفظ التعديلات»): محمد عايز
+  /// يشوف أثره على طول وهو بيقلّب الشاشات.
+  Future<void> _toggleShowCurrencySymbol(bool value) async {
+    if (_isSavingCurrencySymbol) return;
+    final bool previous = _showCurrencySymbol;
+    setState(() {
+      _showCurrencySymbol = value;
+      _isSavingCurrencySymbol = true;
+      _saveFailure = null;
+    });
+
+    try {
+      await ref
+          .read(companySettingsProvider.notifier)
+          .updateSettings(showCurrencySymbol: value);
+    } on CompanySettingsException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _showCurrencySymbol = previous;
+        _saveFailure = error.type;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _showCurrencySymbol = previous;
+        _saveFailure = CompanySettingsFailureType.unknown;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSavingCurrencySymbol = false);
+      }
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Build
   // ---------------------------------------------------------------------------
@@ -189,6 +228,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
       children: <Widget>[
         ..._logoSection(),
         ..._salesSection(),
+        ..._displaySection(),
         ..._rulesSection(),
         ..._shiftSection(),
         ..._failureBanner(),
@@ -399,6 +439,40 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
             ),
           ),
         ],
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  List<Widget> _displaySection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'العرض',
+        icon: Icons.currency_exchange_outlined,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        padding: EdgeInsets.zero,
+        children: <Widget>[
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: const Text('رمز العملة في المبالغ'),
+              subtitle: Text(
+                'عند التعطيل تظهر المبالغ أرقامًا فقط بدون '
+                '«${AppFormatters.currencySymbol}»، في الشاشات والطباعة.',
+              ),
+              value: _showCurrencySymbol,
+              onChanged:
+                  _isSavingCurrencySymbol ? null : _toggleShowCurrencySymbol,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      const _HelperText(
+        'الأرقام نفسها ما تتغيّرش — الإعداد بيغيّر طريقة العرض بس.',
       ),
       const SizedBox(height: 16),
     ];

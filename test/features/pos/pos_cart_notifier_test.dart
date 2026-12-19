@@ -6,6 +6,7 @@ import 'package:hesabi/features/pos/domain/entities/pos_cart.dart';
 import 'package:hesabi/features/pos/domain/entities/pos_cart_line.dart';
 import 'package:hesabi/features/pos/presentation/state/pos_cart_notifier.dart';
 import 'package:hesabi/features/pos/presentation/state/pos_providers.dart';
+import 'package:hesabi/features/pos/presentation/widgets/pos_cart_line_tile.dart';
 
 void main() {
   late ProviderContainer container;
@@ -131,6 +132,39 @@ void main() {
       // 2 كرتونة = 24 قطعة؛ كرتونة تالتة = 36 > 30.
       expect(notifier.incrementLine(productId: 'p1', unitId: 'carton'), isFalse);
       expect(notifier.state.lines.single.quantity, 2);
+    });
+
+    test('setLineNote بيسجّل تأكيد السعر صفر وبيشيله لما السعر يرجع', () {
+      notifier.addLine(
+        productId: 'p1',
+        productName: 'زيت',
+        unitId: 'u1',
+        unitName: 'زجاجة',
+        conversionFactor: 1,
+        quantity: 1,
+        unitPrice: 32,
+      );
+
+      notifier.setLineNote(
+        productId: 'p1',
+        unitId: 'u1',
+        note: kZeroPriceConfirmedNote,
+      );
+      expect(notifier.state.lines.single.notes, kZeroPriceConfirmedNote);
+
+      // سطر تاني مايتأثرش
+      notifier.addLine(
+        productId: 'p2',
+        productName: 'أرز',
+        unitId: 'u1',
+        unitName: 'كيس',
+        conversionFactor: 1,
+        quantity: 1,
+        unitPrice: 10,
+      );
+      notifier.setLineNote(productId: 'p1', unitId: 'u1', note: null);
+      expect(notifier.state.lines.first.notes, isNull);
+      expect(notifier.state.lines.length, 2);
     });
 
     test('الوحدة الأساسية بتتقارن بالرقم الخام', () {

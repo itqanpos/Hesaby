@@ -413,7 +413,7 @@ class _AddCashTransactionSheetState
                     labelText: 'المبلغ',
                     hintText: '0.00',
                     border: OutlineInputBorder(),
-                    suffixText: '${AppFormatters.currencySymbol}',
+                    suffixText: AppFormatters.amountSymbol,
                   ),
                   validator: (String? v) {
                     final double? d = double.tryParse((v ?? '').trim());

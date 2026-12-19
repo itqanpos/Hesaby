@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/pos_discount_input.dart';
 
 /// شريحة `ج.م | %` جنب خانة الخصم في نقطة البيع.
@@ -47,7 +48,9 @@ class PosDiscountModeToggle extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               _Cell(
-                label: 'ج.م',
+                label: AppFormatters.showCurrencySymbol
+                    ? AppFormatters.currencySymbol
+                    : 'مبلغ',
                 selected: mode == PosDiscountMode.amount,
                 width: cellWidth,
                 onTap: () => onChanged(PosDiscountMode.amount),

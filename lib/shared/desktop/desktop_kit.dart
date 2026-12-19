@@ -68,11 +68,11 @@ abstract final class DeskColors {
 
 /// Money and quantity formatting with tabular figures.
 abstract final class DeskFormat {
-  static final NumberFormat _money = NumberFormat.currency(
-    locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
-    decimalDigits: 2,
-  );
+  static NumberFormat get _money => NumberFormat.currency(
+        locale: 'en_US',
+        symbol: AppFormatters.amountPrefix,
+        decimalDigits: 2,
+      );
 
   static final NumberFormat _plainMoney = NumberFormat('#,##0.00', 'en_US');
 
@@ -1469,18 +1469,27 @@ class DeskFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final List<Widget> row = <Widget>[
+      for (int i = 0; i < children.length; i++) ...<Widget>[
+        if (i > 0) const SizedBox(width: 6),
+        children[i],
+      ],
+    ];
+
+    // `Spacer` محتاج عرض محدود، فمينفعش جوّه صف بيتزحلق. الشاشة اللي
+    // بتحتاجه مسؤولة إنها تضغط اللي بعده بنفسها.
+    final bool hasSpacer = children.any((Widget w) => w is Spacer);
+
     return Container(
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: deskPanelDecoration(context),
-      child: Row(
-        children: <Widget>[
-          for (int i = 0; i < children.length; i++) ...<Widget>[
-            if (i > 0) const SizedBox(width: 6),
-            children[i],
-          ],
-        ],
-      ),
+      child: hasSpacer
+          ? Row(children: row)
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(mainAxisSize: MainAxisSize.min, children: row),
+            ),
     );
   }
 }

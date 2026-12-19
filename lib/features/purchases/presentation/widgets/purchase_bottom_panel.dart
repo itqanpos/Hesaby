@@ -184,7 +184,7 @@ class _PurchaseBottomPanelState
                             )
                           : null,
                       helperMaxLines: 2,
-                      suffixText: '${AppFormatters.currencySymbol}',
+                      suffixText: AppFormatters.amountSymbol,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 10,

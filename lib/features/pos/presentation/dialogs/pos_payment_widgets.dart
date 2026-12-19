@@ -133,7 +133,7 @@ class PosPaymentEntryCard extends StatelessWidget {
                 // والخلفية والحشو وارتفاع 46 زي أي خانة في التطبيق.
                 decoration: AppInputs.decoration(
                   label: L10n.current.paymentAmount,
-                  suffixText: AppFormatters.currencySymbol,
+                  suffixText: AppFormatters.amountSymbol,
                   helper: amountHelper,
                 ),
                 onChanged: onAmountChanged,

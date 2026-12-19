@@ -362,6 +362,6 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
 
   static String _formatMoney(double value) {
     final String fixed = value.toStringAsFixed(2);
-    return '$fixed ${AppFormatters.currencySymbol}';
+    return '$fixed${AppFormatters.amountSuffix}';
   }
 }

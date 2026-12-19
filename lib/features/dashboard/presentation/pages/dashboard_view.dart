@@ -223,7 +223,7 @@ class _KpiStrip extends ConsumerWidget {
       DashKpiTile(
         label: snapshot.period.salesLabel,
         value: AppFormatters.moneyPlain(snapshot.salesTotal),
-        unit: 'ج.م',
+        unit: AppFormatters.amountSymbol,
         delta: change == null
             ? '—'
             : '${change >= 0 ? '+' : '-'}${AppFormatters.percent(change.abs() * 100)}',
@@ -251,7 +251,7 @@ class _KpiStrip extends ConsumerWidget {
         // بيلبّسوا).
         label: 'المتوقع في الدرج',
         value: drawer == null ? '—' : AppFormatters.moneyPlain(drawer.expected),
-        unit: drawer == null ? '' : 'ج.م',
+        unit: drawer == null ? '' : AppFormatters.amountSymbol,
         delta: drawer == null ? '—' : (drawer.isOpen ? 'مفتوحة' : 'مقفولة'),
         deltaTone: drawer == null ? 'flat' : (drawer.isOpen ? 'up' : 'flat'),
         vs: drawer == null ? 'مفيش وردية' : 'المتوقع في الدرج',
@@ -277,7 +277,7 @@ class _KpiStrip extends ConsumerWidget {
             value: receivablesKnown
                 ? AppFormatters.moneyPlain(snapshot.receivables)
                 : '—',
-            unit: receivablesKnown ? 'ج.م' : '',
+            unit: receivablesKnown ? AppFormatters.amountSymbol : '',
             delta: receivablesKnown ? '${snapshot.receivablesCustomers}' : '—',
             deltaTone: 'flat',
             vs: receivablesKnown

@@ -526,7 +526,7 @@ class _AmountField extends StatelessWidget {
       ],
       decoration: InputDecoration(
         hintText: '0',
-        suffixText: '${AppFormatters.currencySymbol}',
+        suffixText: AppFormatters.amountSymbol,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 18,

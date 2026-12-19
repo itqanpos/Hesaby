@@ -358,7 +358,7 @@ class _MovementCard extends StatelessWidget {
     final NumberFormat numberFormat = NumberFormat.decimalPattern('en_US');
     final NumberFormat moneyFormat = NumberFormat.currency(
       locale: 'en_US',
-      symbol: '${AppFormatters.currencySymbol} ',
+      symbol: AppFormatters.amountPrefix,
       decimalDigits: 2,
     );
 

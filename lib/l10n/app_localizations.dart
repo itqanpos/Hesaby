@@ -89,6 +89,9 @@ abstract class AppLocalizations {
   // ---- POS, invoices and printing (phase 1 catalog) ----
   String get aConfirmedReturnCannotBeEdited;
   String get aCreditSaleNeedsASavedCustomer;
+
+  /// البيع الآجل مقفول من إعدادات الشركة.
+  String get creditSaleDisabled;
   String get aPartialPaymentNeedsASavedCustomer;
   String get aSaleNeedsAtLeastOneLine;
   String get aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou;

@@ -215,6 +215,27 @@ class PosCartNotifier extends Notifier<PosCart> {
     return false;
   }
 
+  /// ملاحظة على السطر. بتستخدم لتسجيل تأكيد الكاشير إن سعر السطر صفر
+  /// («سعر صفر — تأكيد الكاشير»)، والملاحظة بتتحفظ مع بند الفاتورة
+  /// (`sale_items.notes`) فالسجل بيقول إن الصفر كان مقصود مش غلطة إدخال.
+  void setLineNote({
+    required String productId,
+    required String unitId,
+    required String? note,
+  }) {
+    final String key = '$productId::$unitId';
+    state = state.copyWith(lines: <PosCartLine>[
+      for (final PosCartLine line in state.lines)
+        if (line.key != key)
+          line
+        else
+          line.copyWith(
+            notes: note,
+            clearNotes: note == null || note.trim().isEmpty,
+          ),
+    ]);
+  }
+
   void removeLine({
     required String productId,
     required String unitId,

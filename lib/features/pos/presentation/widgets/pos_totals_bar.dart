@@ -17,7 +17,7 @@ class PosTotalsBar extends ConsumerWidget {
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 
@@ -255,7 +255,7 @@ class _DiscountRowState extends State<_DiscountRow> {
           ),
         ),
         const SizedBox(width: 6),
-        Text('${AppFormatters.currencySymbol}', style: theme.textTheme.bodyMedium),
+        Text(AppFormatters.amountSymbol, style: theme.textTheme.bodyMedium),
       ],
     );
   }

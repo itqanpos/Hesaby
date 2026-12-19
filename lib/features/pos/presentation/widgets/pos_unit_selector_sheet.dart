@@ -70,7 +70,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
 
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 
@@ -542,7 +542,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                               vertical: 14,
                               horizontal: 12,
                             ),
-                            suffixText: AppFormatters.currencySymbol,
+                            suffixText: AppFormatters.amountSymbol,
                             errorText: priceValid
                                 ? null
                                 : L10n.current.thePriceIsOutOfTheAllowedRange,

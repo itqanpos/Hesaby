@@ -17,6 +17,9 @@ import '../../../../core/money/pasted_number.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 
+/// الملاحظة اللي بتتحفظ على بند الفاتورة لما الكاشير يأكد سعر صفر.
+const String kZeroPriceConfirmedNote = 'سعر صفر — تأكيد الكاشير';
+
 /// A single line in the POS cart — **single row layout**.
 class PosCartLineTile extends ConsumerStatefulWidget {
   const PosCartLineTile({
@@ -39,7 +42,7 @@ class PosCartLineTile extends ConsumerStatefulWidget {
 class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   static NumberFormat get _money => NumberFormat.currency(
     locale: 'en_US',
-    symbol: '${AppFormatters.currencySymbol} ',
+    symbol: AppFormatters.amountPrefix,
     decimalDigits: 2,
   );
 
@@ -50,6 +53,10 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
 
   String? _quantityError;
   String? _priceError;
+
+  /// دايلوج «السعر صفر» مفتوح دلوقتي. الحاجز بيمنع دايلوجين فوق بعض لما
+  /// الـcommit يتنادى مرتين لنفس القيمة (زر «تم» + فقدان التركيز).
+  bool _zeroPricePromptOpen = false;
 
   // آخر قيمة وصلت للسلة فعلًا. الضغط على «تم» بيسيب الخانة، وساعتها بيتنادى
   // الـcommit تاني بنفس الرقم — من غير الحاجز ده السلة بتستقبل نفس القيمة
@@ -295,6 +302,26 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       return;
     }
 
+    // سعر صفر مش ممنوع، بس مش بيدخل بالسكوت: الكاشير بيأكد مرة واحدة على
+    // السطر، والتأكيد بيتسجل على بند الفاتورة.
+    if (parsed == 0 && widget.line.unitPrice != 0) {
+      // ممكن الدالة تتنادى مرتين لنفس الصفر: مرة من زر «تم» ومرة من فقدان
+      // التركيز بعدها. من غير الحاجز ده بيطلع دايلوجين فوق بعض.
+      if (_zeroPricePromptOpen) return;
+      _zeroPricePromptOpen = true;
+      _confirmZeroPrice(parsed);
+      return;
+    }
+
+    // سعر بقى موجب تاني: علامة «تأكيد الصفر» مبقاش لها معنى.
+    if (parsed > 0 && widget.line.notes == kZeroPriceConfirmedNote) {
+      ref.read(posCartProvider.notifier).setLineNote(
+            productId: widget.line.productId,
+            unitId: widget.line.unitId,
+            note: null,
+          );
+    }
+
     final bool accepted = widget.onSetPrice(parsed);
     if (!accepted) {
       if (mounted) setState(() => _priceError = L10n.current.outOfRange);
@@ -346,6 +373,51 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     if (_quantityError != null && mounted) {
       setState(() => _quantityError = null);
     }
+  }
+
+  /// «السعر صفر، متأكد؟» — بيوقف الحفظ لحد ما الكاشير يقرر.
+  Future<void> _confirmZeroPrice(double parsed) async {
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('السعر صفر، متأكد؟'),
+        content: Text(
+          'السطر «${widget.line.productName}» هيتسجل بسعر صفر. '
+          'لو ده مقصود (هدية أو عيّنة) كمّل، ولو مش مقصود اكتب السعر الصح.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('أرجع أكتب السعر'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('متأكد، سعر صفر'),
+          ),
+        ],
+      ),
+    );
+    _zeroPricePromptOpen = false;
+    if (!mounted) return;
+    if (ok != true) {
+      // رجّع الرقم اللي كان، والسطر يفضل بلا تغيير.
+      _priceController.text = _formatNumber(widget.line.unitPrice);
+      setState(() => _priceError = null);
+      return;
+    }
+    widget.onSetPrice(parsed);
+    // التسجيل: الملاحظة بتتحفظ مع بند الفاتورة (`sale_items.notes`)، فالسجل
+    // بيقول إن الصفر كان تأكيد مقصود.
+    ref.read(posCartProvider.notifier).setLineNote(
+          productId: widget.line.productId,
+          unitId: widget.line.unitId,
+          note: kZeroPriceConfirmedNote,
+        );
+    _lastCommittedPrice = parsed;
+    setState(() {
+      _priceError = null;
+      _priceController.text = _formatNumber(parsed);
+    });
   }
 
   void _resetPrice() {
