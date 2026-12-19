@@ -199,9 +199,25 @@ void main() {
       // السطر الفاضي بيتشال وقت القراءة نفسها، مش بيتحسب صف في الخطة.
       expect(plan.totalRows, 246);
       expect(plan.emptyCount, 0);
-      // سعر مش رقم + اسم مكرر + باركود مكرر
-      expect(plan.errorCount, 3);
+      // سعر مش رقم = خطأ. الاسم المكرر والباركود المكرر تحذير (الصف بيتجاهل)
+      // مش خطأ: بيانات الصف نفسه سليمة.
+      expect(plan.errorCount, 1);
+      expect(plan.duplicateCount, 2);
       expect(plan.addCount, 243);
+
+      // الصف المكرر بيقول هو مكرر لسطر كام، ومش بيتحسب خطأ.
+      final List<ImportRow> duplicates = plan.rows
+          .where((ImportRow row) => row.status == ImportRowStatus.duplicate)
+          .toList();
+      expect(duplicates, hasLength(2));
+      for (final ImportRow row in duplicates) {
+        expect(row.problems, isEmpty);
+        expect(
+          row.notes.any((String note) => note.contains('مكرر لسطر')),
+          isTrue,
+          reason: row.notes.join(' | '),
+        );
+      }
       expect(plan.newUnits, <String>['جالون']);
       // «خل» مفيش لها كمية افتتاحية، فمفيش حركة مخزون
       expect(plan.movementCount, 242);
@@ -222,12 +238,16 @@ void main() {
       final ImportRow duplicateName = plan.rows.lastWhere(
         (ImportRow row) => row.name == 'صنف رقم 1',
       );
-      expect(duplicateName.problems.first, contains('الاسم مكرر في الملف'));
+      expect(duplicateName.status, ImportRowStatus.duplicate);
+      expect(duplicateName.problems, isEmpty);
+      expect(duplicateName.notes.first, contains('مكرر لسطر'));
 
       final ImportRow duplicateBarcode = plan.rows.firstWhere(
         (ImportRow row) => row.name == 'بهارات',
       );
-      expect(duplicateBarcode.problems.first, contains('باركود مكرر في الملف'));
+      expect(duplicateBarcode.status, ImportRowStatus.duplicate);
+      expect(duplicateBarcode.problems, isEmpty);
+      expect(duplicateBarcode.notes.first, contains('مكرر لسطر'));
 
       final ImportRow vinegar = plan.rows.firstWhere(
         (ImportRow row) => row.name == 'خل',

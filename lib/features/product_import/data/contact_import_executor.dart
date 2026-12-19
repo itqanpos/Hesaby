@@ -1,5 +1,7 @@
 // lib/features/product_import/data/contact_import_executor.dart
 
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
 import '../../sales/domain/repositories/sales_repository.dart';
 import '../../suppliers/domain/repositories/supplier_repository.dart';
 import '../domain/entities/contact_import.dart';
@@ -113,15 +115,28 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
     );
   }
 
+  String _codeOf(Object? cause) {
+    if (cause is PostgrestException) {
+      final String? code = cause.code;
+      return code == null ? '' : ' ($code)';
+    }
+    return '';
+  }
+
   String _short(Object error) {
     if (error is ImportException) return error.message;
+    // تسوية الرصيد بترمي PostgrestException خام (مش CustomerException)،
+    // وكانت بتطلع «خطأ غير متوقع» من غير أي تفصيل.
+    if (error is PostgrestException) {
+      return 'خطأ من السيرفر (${error.code ?? '?'})';
+    }
     if (error is CustomerException) {
       return switch (error.type) {
         CustomerFailureType.nameConflict => 'الاسم موجود عند عميل تاني',
         CustomerFailureType.phoneConflict => 'التليفون مستخدم عند عميل تاني',
         CustomerFailureType.unauthorized => 'مالكش صلاحية تضيف عميل',
         CustomerFailureType.network => 'الشبكة قطعت',
-        _ => 'خطأ من السيرفر',
+        _ => 'خطأ من السيرفر${_codeOf(error.cause)}',
       };
     }
     if (error is SupplierException) {
