@@ -128,6 +128,11 @@ abstract class AppLocalizations {
   String get cart;
   String get cash;
   String get cashCannotBeRecordedWithoutAnOpenShiftOpenAShift;
+  /// شريط مخزن نقطة البيع.
+  String get posSellingFrom;
+  String get posChooseWarehouse;
+  String get posWarehouseDefault;
+
   String get cashCustomer;
   String get cashier;
   String get change;

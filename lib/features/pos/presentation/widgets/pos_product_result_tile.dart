@@ -6,8 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
-import '../../../inventory/domain/entities/inventory_balance.dart';
-import '../../../inventory/presentation/providers/inventory_providers.dart';
+import 'pos_results_list.dart' show posStockMapProvider;
 import '../../../products/domain/entities/product.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -62,19 +61,12 @@ class PosProductResultTile extends ConsumerWidget {
     double? available;
     bool stockFailed = false;
     if (branchId != null) {
-      final AsyncValue<List<InventoryBalance>> balancesAsync = ref.watch(
-        inventoryBalancesProvider(branchId),
-      );
-      stockFailed = balancesAsync.hasError && !balancesAsync.hasValue;
-      available = balancesAsync.maybeWhen(
-        data: (List<InventoryBalance> balances) {
-          for (final InventoryBalance balance in balances) {
-            if (balance.productId == product.id) {
-              return balance.quantityOnHand;
-            }
-          }
-          return 0.0;
-        },
+      // رصيد المخزن اللي نقطة البيع شغالة عليه، مش مجموع مخازن الفرع.
+      final AsyncValue<Map<String, double>> stockAsync =
+          ref.watch(posStockMapProvider(branchId));
+      stockFailed = stockAsync.hasError && !stockAsync.hasValue;
+      available = stockAsync.maybeWhen(
+        data: (Map<String, double> stock) => stock[product.id] ?? 0.0,
         orElse: () => null,
       );
     }

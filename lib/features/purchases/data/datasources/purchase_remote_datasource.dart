@@ -1,8 +1,10 @@
 // lib/features/purchases/data/datasources/purchase_remote_datasource.dart
 
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show SupabaseClient, PostgrestException;
 
 import '../../../../core/network/paged_fetch.dart';
+import '../../../../core/utils/logger.dart';
 
 import '../../domain/entities/purchase_return.dart';
 import '../../domain/purchase_paid_totals.dart';
@@ -98,6 +100,7 @@ class PurchaseRemoteDataSource {
     required double paidAmount,
     required String paymentMethod,
     String? notes,
+    String? warehouseId,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -120,6 +123,7 @@ class PurchaseRemoteDataSource {
         paidAmount: paidAmount,
         paymentMethod: paymentMethod,
         notes: notes,
+        warehouseId: warehouseId,
       );
     }
 
@@ -142,13 +146,33 @@ class PurchaseRemoteDataSource {
       'status': 'draft',
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       if (createdBy != null) 'created_by': createdBy,
+      // مخزن الفاتورة: كل مخزن رصيده لوحده، فالشراء بيتعمّر في المخزن
+      // اللي الكاشير شايفه. لو القاعدة لسه ما فيهاش العمود، بنكتب من غيره.
+      if (warehouseId != null && warehouseId.isNotEmpty)
+        'warehouse_id': warehouseId,
     };
 
-    final Map<String, dynamic> headerRow = await client
-        .from('purchases')
-        .insert(headerPayload)
-        .select()
-        .single();
+    Map<String, dynamic> headerRow;
+    try {
+      headerRow = await client
+          .from('purchases')
+          .insert(headerPayload)
+          .select()
+          .single();
+    } on PostgrestException catch (error) {
+      if (!_isMissingColumn(error)) rethrow;
+      AppLogger.warning(
+        'purchases.warehouse_id is not deployed yet (${error.code}); '
+        'the purchase keeps the branch default warehouse.',
+      );
+      final Map<String, dynamic> fallback =
+          Map<String, dynamic>.from(headerPayload)..remove('warehouse_id');
+      headerRow = await client
+          .from('purchases')
+          .insert(fallback)
+          .select()
+          .single();
+    }
 
     final Object? rawId = headerRow['id'];
     if (rawId is! String || rawId.isEmpty) {
@@ -390,6 +414,7 @@ class PurchaseRemoteDataSource {
     required double paidAmount,
     required String paymentMethod,
     String? notes,
+    String? warehouseId,
   }) async {
     final dynamic id = await client.rpc(
       'create_purchase_with_payment',
@@ -416,6 +441,8 @@ class PurchaseRemoteDataSource {
         if (notes != null && notes.trim().isNotEmpty) 'p_notes': notes.trim(),
         if (invoiceNumber != null && invoiceNumber.trim().isNotEmpty)
           'p_invoice_number': invoiceNumber.trim(),
+        if (warehouseId != null && warehouseId.isNotEmpty)
+          'p_warehouse_id': warehouseId,
       },
     );
 
@@ -712,4 +739,11 @@ class PurchaseRemoteDataSource {
 
   static const String _supabaseUnavailableMessage =
       'Supabase client is not initialised.';
+
+  /// القاعدة القديمة ما فيهاش العمود (PGRST204 / 42703).
+  bool _isMissingColumn(PostgrestException error) {
+    if (error.code == 'PGRST204' || error.code == '42703') return true;
+    final String text = error.message.toLowerCase();
+    return text.contains('column') && text.contains('does not exist');
+  }
 }

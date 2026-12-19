@@ -13,9 +13,9 @@ import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
-import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/pos_available_label.dart';
+import 'pos_results_list.dart' show posStockMapProvider;
 import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
@@ -211,17 +211,11 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
       );
       if (branchId == null) return null;
 
-      final List<dynamic> balances =
-          await ref.read(inventoryBalancesProvider(branchId).future);
-      for (final dynamic b in balances) {
-        if ((b.productId as String?) != productId) continue;
-        final dynamic qty = b.quantityOnHand;
-        if (qty is num) return qty.toDouble();
-        if (qty is String) return double.tryParse(qty);
-        return null;
-      }
-      // المنتج مش في الأرصدة → صفر.
-      return 0;
+      // رصيد المخزن اللي نقطة البيع شغالة عليه، مش مجموع مخازن الفرع:
+      // البيع بيتخصم من مخزن واحد، فالمتاح لازم يكون بتاعه.
+      final Map<String, double> stock =
+          await ref.read(posStockMapProvider(branchId).future);
+      return stock[productId] ?? 0;
     } on Object {
       return null;
     }
@@ -284,7 +278,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
       if (neededBase > available) {
         showSheetError(
           available <= 0
-              ? 'مفيش رصيد من «${widget.product.name}» في الفرع ده.'
+              ? 'مفيش رصيد من «${widget.product.name}» في المخزن اللي بتفتح منه.'
               : 'المتاح من «${widget.product.name}» '
                   '${availableLabel(available: available, conversionFactor: conversionFactor, unitName: selectedUnit.name)} بس.',
         );

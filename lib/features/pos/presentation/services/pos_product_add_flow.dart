@@ -12,6 +12,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/product_unit.dart';
 import '../../../products/domain/entities/unit.dart';
@@ -164,10 +165,19 @@ void posShowMessage(
     );
 }
 
-/// Stock on hand for [productId] in the current branch, or null when the
-/// balance could not be read (unknown is not the same as zero).
+/// رصيد [productId] في المخزن اللي نقطة البيع بتشتغل عليه، أو null لو
+/// الرصيد مش معروف (مش معروف ≠ صفر).
+///
+/// كل مخزن رصيده لوحده: البضاعة اللي في مخزن تاني مش متاحة للبيع من هنا.
+/// لو `warehouse_balances` لسه مش موجودة على القاعدة (نشر التطبيق قبل
+/// الميجريشن) بنرجع لرصيد الفرع، عشان الشاشة تفضل شغالة.
 Future<double?> posStockFor(WidgetRef ref, String productId) async {
   try {
+    final String? companyId = ref.read(
+      companyContextProvider.select(
+        (CompanyContextState s) => s.currentCompany?.id,
+      ),
+    );
     final String? branchId = ref.read(
       companyContextProvider.select(
         (CompanyContextState s) => s.currentBranch?.id,
@@ -175,6 +185,25 @@ Future<double?> posStockFor(WidgetRef ref, String productId) async {
     );
     if (branchId == null) return null;
 
+    String? warehouseId;
+    if (companyId != null) {
+      final PosWarehouseState? state = await ref.read(
+        posWarehouseProvider(
+          PosWarehouseScope(companyId: companyId, branchId: branchId),
+        ).future,
+      );
+      warehouseId = state?.selected?.id;
+    }
+
+    if (warehouseId != null) {
+      final Map<String, double>? stock =
+          await ref.read(warehouseStockProvider(warehouseId).future);
+      if (stock != null) {
+        return stock[productId] ?? 0;
+      }
+    }
+
+    // قاعدة قديمة: رصيد الفرع زي الأول.
     final List<dynamic> balances =
         await ref.read(inventoryBalancesProvider(branchId).future);
     for (final dynamic b in balances) {

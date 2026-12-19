@@ -172,6 +172,7 @@ abstract interface class PurchaseRepository {
     double paidAmount,
     String paymentMethod,
     String? notes,
+    String? warehouseId,
   });
 
   // ⬇️ إضافة paidAmount و paymentMethod

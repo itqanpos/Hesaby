@@ -21,6 +21,7 @@ import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/domain/entities/sale_payment.dart';
 import '../../../sales/domain/repositories/sales_repository.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../settings/data/services/company_logo_loader.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
@@ -405,6 +406,31 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         clientUuid: _clientUuid,
       );
       createdSale = sale;
+
+      // مخزن البيعة: كل مخزن رصيده لوحده، فالمسودة بتتعلّم المخزن اللي
+      // الكاشير شايفه قبل التأكيد — الحركة بتتكتب وقت التأكيد وبتاخد مخزنها
+      // من الفاتورة. لو الدالة لسه مش على القاعدة، البيعة بتكمل على الافتراضي.
+      final String? companyIdForWarehouse = contextState.currentCompany?.id;
+      final String? warehouseId = companyIdForWarehouse == null
+          ? null
+          : ref
+              .read(
+                posWarehouseProvider(
+                  PosWarehouseScope(
+                    companyId: companyIdForWarehouse,
+                    branchId: branchId,
+                  ),
+                ),
+              )
+              .valueOrNull
+              ?.selected
+              ?.id;
+      if (warehouseId != null) {
+        await ref.read(posWarehouseRepositoryProvider).setSaleWarehouse(
+              saleId: sale.id,
+              warehouseId: warehouseId,
+            );
+      }
 
       final Sale confirmed = await notifier.confirmSale(sale.id);
       _confirmedSale = confirmed;

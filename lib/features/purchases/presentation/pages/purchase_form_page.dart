@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
@@ -326,6 +327,7 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
       } else {
         saved = await notifier.createPurchase(
           branchId: branchId,
+          warehouseId: await _currentWarehouseId(branchId),
           supplierId: cart.supplierId!,
           purchaseDate: DateTime.now(), // ✅ التاريخ تلقائي
           items: items,
@@ -456,6 +458,22 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
         ),
       ),
     );
+  }
+
+  /// مخزن الشراء الحالي للفرع (الافتراضي أو اللي الكاشير اختاره).
+  Future<String?> _currentWarehouseId(String branchId) async {
+    final String? companyId = ref.read(
+      companyContextProvider.select(
+        (CompanyContextState s) => s.currentCompany?.id,
+      ),
+    );
+    if (companyId == null) return null;
+    final PosWarehouseState? state = await ref.read(
+      posWarehouseProvider(
+        PosWarehouseScope(companyId: companyId, branchId: branchId),
+      ).future,
+    );
+    return state?.selected?.id;
   }
 }
 

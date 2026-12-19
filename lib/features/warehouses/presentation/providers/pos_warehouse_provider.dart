@@ -1,0 +1,203 @@
+// lib/features/warehouses/presentation/providers/pos_warehouse_provider.dart
+
+import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/utils/logger.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../inventory/presentation/providers/inventory_providers.dart';
+import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
+import '../../data/pos_warehouse_repository.dart';
+
+final Provider<PosWarehouseRepository> posWarehouseRepositoryProvider =
+    Provider<PosWarehouseRepository>((ref) {
+  return PosWarehouseRepository(Supabase.instance.client);
+});
+
+/// الفرع اللي بنسأل عن مخزنه.
+@immutable
+class PosWarehouseScope extends Equatable {
+  const PosWarehouseScope({required this.companyId, required this.branchId});
+
+  final String companyId;
+  final String branchId;
+
+  @override
+  List<Object?> get props => <Object?>[companyId, branchId];
+}
+
+/// المخازن المتاحة للفرع والمخزن المختار.
+@immutable
+class PosWarehouseState extends Equatable {
+  const PosWarehouseState({
+    this.warehouses = const <WarehouseOption>[],
+    this.selected,
+  });
+
+  final List<WarehouseOption> warehouses;
+  final WarehouseOption? selected;
+
+  /// فرع بمخزن رئيسي واحد مش محتاج شريط اختيار خالص.
+  bool get showSelector => warehouses.length > 1;
+
+  PosWarehouseState copyWith({
+    List<WarehouseOption>? warehouses,
+    WarehouseOption? selected,
+    bool clearSelected = false,
+  }) {
+    return PosWarehouseState(
+      warehouses: warehouses ?? this.warehouses,
+      selected: clearSelected ? null : (selected ?? this.selected),
+    );
+  }
+
+  @override
+  List<Object?> get props => <Object?>[warehouses, selected];
+}
+
+/// مخزن نقطة البيع الحالي.
+///
+/// القاعدة: المخزن المختار آخر مرة على الجهاز لو لسه موجود، وإلا المخزن
+/// الافتراضي للفرع، وإلا الأقدم. الاختيار بيفضل لحد ما الكاشير يغيّره،
+/// ومش بيتأثر بتغيير الوردية.
+class PosWarehouseController
+    extends FamilyAsyncNotifier<PosWarehouseState, PosWarehouseScope> {
+  static const String _prefsPrefix = 'pos_warehouse_';
+
+  PosWarehouseScope? _scope;
+
+  String _key(PosWarehouseScope scope) =>
+      '$_prefsPrefix${scope.companyId}_${scope.branchId}';
+
+  @override
+  Future<PosWarehouseState> build(PosWarehouseScope arg) async {
+    _scope = arg;
+
+    final List<WarehouseOption> warehouses = await ref
+        .read(posWarehouseRepositoryProvider)
+        .listBranchWarehouses(
+          companyId: arg.companyId,
+          branchId: arg.branchId,
+        );
+
+    if (warehouses.isEmpty) {
+      return const PosWarehouseState();
+    }
+
+    String? saved;
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      saved = prefs.getString(_key(arg));
+    } on Object catch (error, stackTrace) {
+      AppLogger.warning('تعذّر قراءة المخزن المحفوظ: $error');
+      AppLogger.error('prefs', error, stackTrace);
+    }
+
+    final WarehouseOption selected = warehouses.firstWhere(
+      (WarehouseOption w) => w.id == saved,
+      orElse: () => warehouses.firstWhere(
+        (WarehouseOption w) => w.isDefault,
+        orElse: () => warehouses.first,
+      ),
+    );
+
+    return PosWarehouseState(warehouses: warehouses, selected: selected);
+  }
+
+  /// يغيّر مخزن الشاشة ويثبّته على الجهاز.
+  Future<void> select(WarehouseOption warehouse) async {
+    final PosWarehouseScope? scope = _scope;
+    final PosWarehouseState? current = state.valueOrNull;
+    if (scope == null || current == null) return;
+    if (current.selected?.id == warehouse.id) return;
+
+    state = AsyncData<PosWarehouseState>(
+      current.copyWith(selected: warehouse),
+    );
+
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key(scope), warehouse.id);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('تعذّر حفظ المخزن المختار', error, stackTrace);
+    }
+  }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+}
+
+final posWarehouseProvider = AsyncNotifierProvider.family<PosWarehouseController,
+    PosWarehouseState, PosWarehouseScope>(PosWarehouseController.new);
+
+/// رصيد المخزن لكل صنف. `null` يعني الجدول لسه مش موجود — الشاشة ترجع
+/// لرصيد الفرع بدل ما تعرض صفر.
+final warehouseStockProvider =
+    FutureProvider.autoDispose.family<Map<String, double>?, String>(
+  (ref, String warehouseId) {
+    if (warehouseId.isEmpty) return Future<Map<String, double>?>.value(null);
+    return ref.read(posWarehouseRepositoryProvider).stockMap(warehouseId);
+  },
+);
+
+/// مخزون كل منتجات **المخزن اللي نقطة البيع شغالة عليه** (مفتاح = productId).
+///
+/// البادج على كارت الصنف بيقرا من هنا. قبل كده كان بيقرا `inventory_balances`
+/// للفرع، فالرقم كان مجموع المخازن الرئيسية — كاشير يشوف ٢٦٩٧٠ ومش قادر
+/// يبيع غير اللي في مخزنه. دلوقتي:
+///   * `ref.watch` على المخزن المختار، فالبادج بيتحدّث لحظة ما الكاشير يغيّر
+///     المخزن؛
+///   * الكمية من `warehouse_balances` بتاع المخزن ده (view على دفتر الحركات)؛
+///   * لو الـview لسه مش موجودة (قاعدة قديمة) بنرجع لرصيد
+///     الفرع عشان الشاشة ما تفضاش.
+///
+/// **`watch` مش `read`** (باج طارق على 804): الخريطة دي كانت بتقرا
+/// `inventoryBalancesProvider` بـ`read`، فمفيش أي ارتباط بينهم — الفاتورة
+/// بتلغي الـprovider صح لكن الخريطة بتفضل مخزّنة نسختها القديمة، والبادج
+/// يفضل برقم قديم لحد reload كامل. بـ`watch` الخريطة بقت مشتقة، فأي إبطال
+/// للمخزون بيعيد حسابها والبادج يتحدث فورًا.
+final posStockMapProvider = FutureProvider.family<Map<String, double>, String>(
+  (ref, branchId) async {
+    try {
+      final String? companyId = ref.watch(
+        companyContextProvider.select(
+          (CompanyContextState s) => s.currentCompany?.id,
+        ),
+      );
+
+      if (companyId != null) {
+        final PosWarehouseState? warehouseState = await ref.watch(
+          posWarehouseProvider(
+            PosWarehouseScope(companyId: companyId, branchId: branchId),
+          ).future,
+        );
+        final String? warehouseId = warehouseState?.selected?.id;
+
+        if (warehouseId != null) {
+          final Map<String, double>? warehouseStock =
+              await ref.watch(warehouseStockProvider(warehouseId).future);
+          if (warehouseStock != null) {
+            return warehouseStock;
+          }
+        }
+      }
+
+      final List<dynamic> balances =
+          await ref.watch(inventoryBalancesProvider(branchId).future);
+      return <String, double>{
+        for (final dynamic b in balances)
+          if (b.productId is String && b.quantityOnHand is num)
+            b.productId as String: (b.quantityOnHand as num).toDouble(),
+      };
+    } on Object {
+      return <String, double>{};
+    }
+  },
+);
+

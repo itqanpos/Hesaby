@@ -113,6 +113,7 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     double paidAmount = 0,
     String paymentMethod = 'cash',
     String? notes,
+    String? warehouseId,
   }) async {
     try {
       final PurchaseModel model = await _remoteDataSource.createPurchase(
@@ -127,6 +128,7 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
         paidAmount: paidAmount,
         paymentMethod: paymentMethod,
         notes: notes,
+        warehouseId: warehouseId,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {

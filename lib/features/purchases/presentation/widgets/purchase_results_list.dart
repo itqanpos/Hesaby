@@ -8,13 +8,13 @@ import 'package:intl/intl.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
-import '../../../inventory/domain/entities/inventory_balance.dart';
-import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/product_unit.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart'
+    show posStockMapProvider;
 import '../state/purchase_providers.dart';
 
 /// Renders the filtered products for the current purchase search query.
@@ -336,21 +336,16 @@ class _ProductGridCardState extends ConsumerState<_ProductGridCard> {
       ),
     );
 
+    // رصيد المخزن اللي الفاتورة هتتسجل عليه، مش مجموع مخازن الفرع:
+    // رقم واحد في الكارت، وبيوصف المكان اللي البضاعة هتخشه.
     double? available;
     bool stockFailed = false;
     if (branchId != null) {
-      final AsyncValue<List<InventoryBalance>> balancesAsync =
-          ref.watch(inventoryBalancesProvider(branchId));
-      stockFailed = balancesAsync.hasError && !balancesAsync.hasValue;
-      available = balancesAsync.maybeWhen(
-        data: (List<InventoryBalance> balances) {
-          for (final InventoryBalance balance in balances) {
-            if (balance.productId == product.id) {
-              return balance.quantityOnHand;
-            }
-          }
-          return 0.0;
-        },
+      final AsyncValue<Map<String, double>> stockAsync =
+          ref.watch(posStockMapProvider(branchId));
+      stockFailed = stockAsync.hasError && !stockAsync.hasValue;
+      available = stockAsync.maybeWhen(
+        data: (Map<String, double> stock) => stock[product.id] ?? 0.0,
         orElse: () => null,
       );
     }
