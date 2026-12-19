@@ -11,6 +11,7 @@ class AccountingHubEntry {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.group,
   });
 
   final IconData icon;
@@ -18,6 +19,10 @@ class AccountingHubEntry {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+
+  /// اسم المجموعة اللي الكارت تحتها («المصاريف»، «دفاتر وإعدادات»). أول
+  /// كارت في كل مجموعة بيطلع فوقه عنوان المجموعة.
+  final String? group;
 }
 
 /// مدخل المحاسبة على الديسكتوب: كروت الشاشات في شبكة + كارت السنة المالية.
@@ -119,11 +124,18 @@ class AccountingHubDesktopLayout extends StatelessWidget {
                     spacing: gap,
                     runSpacing: gap,
                     children: <Widget>[
-                      for (final AccountingHubEntry entry in entries)
+                      for (int i = 0; i < entries.length; i++) ...<Widget>[
+                        if (entries[i].group != null &&
+                            (i == 0 || entries[i - 1].group != entries[i].group))
+                          SizedBox(
+                            width: constraints.maxWidth,
+                            child: _GroupHeader(title: entries[i].group!),
+                          ),
                         SizedBox(
                           width: width,
-                          child: _HubCard(entry: entry),
+                          child: _HubCard(entry: entries[i]),
                         ),
+                      ],
                     ],
                   ),
                 );
@@ -131,6 +143,28 @@ class AccountingHubDesktopLayout extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// عنوان مجموعة فوق كروت الديسكتوب.
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 2),
+      child: Text(
+        title,
+        style: theme.textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

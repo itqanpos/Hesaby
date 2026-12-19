@@ -18,4 +18,31 @@ void main() {
       expect(settings.showCurrencySymbol, isTrue); // الأصل لم يتغير
     });
   });
+
+  _restWeekdayTests();
+}
+
+// ---------------------------------------------------------------------------
+// يوم الراحة الأسبوعي (19 ديسمبر)
+// ---------------------------------------------------------------------------
+
+void _restWeekdayTests() {
+  test('isRestWeekday بيطابق يوم الأسبوع الصح', () {
+    // 18 ديسمبر 2026 = الجمعة (DateTime.weekday = 5)
+    expect(DateTime(2026, 12, 18).weekday, 5);
+    expect(isRestWeekday(DateTime(2026, 12, 18), 5), isTrue);
+    expect(isRestWeekday(DateTime(2026, 12, 18), 6), isFalse);
+    expect(isRestWeekday(DateTime(2026, 12, 18), null), isFalse);
+  });
+
+  test('copyWith بيحط اليوم وبيشيله', () {
+    final CompanySettings base = CompanySettings.defaults('c1');
+    expect(base.restWeekday, isNull, reason: 'الافتراضي مفيش يوم راحة');
+
+    final CompanySettings friday = base.copyWith(restWeekday: 5);
+    expect(friday.restWeekday, 5);
+
+    final CompanySettings none = friday.copyWith(clearRestWeekday: true);
+    expect(none.restWeekday, isNull);
+  });
 }

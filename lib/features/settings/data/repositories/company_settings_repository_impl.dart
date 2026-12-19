@@ -58,6 +58,8 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
     bool? requireShiftClose,
+    int? restWeekday,
+    bool clearRestWeekday = false,
     String? receiptFooter,
     String? logoUrl,
     bool clearLogo = false,
@@ -85,6 +87,11 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       }
       if (allowCreditSale != null) {
         payload['allow_credit_sale'] = allowCreditSale;
+      }
+      if (clearRestWeekday) {
+        payload['rest_weekday'] = null;
+      } else if (restWeekday != null) {
+        payload['rest_weekday'] = restWeekday;
       }
       if (requireShiftClose != null) {
         payload['require_shift_close'] = requireShiftClose;
@@ -161,6 +168,7 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       // عمود جديد: الشركات اللي لسه ما اتنفذتش عليها الميجريشن بترجع null،
       // والافتراضي «مش مشدّد» زي قرار 19 ديسمبر.
       requireShiftClose: _optionalBool(map, 'require_shift_close') ?? false,
+      restWeekday: (map['rest_weekday'] as num?)?.toInt(),
       receiptFooter: _requireString(map, 'receipt_footer'),
       logoUrl: _optionalString(map, 'logo_url'),
       printFontScale: _optionalDouble(map, 'print_font_scale') ?? 1.0,

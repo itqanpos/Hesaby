@@ -52,6 +52,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
   bool _requireShiftClose = false;
   bool _showCurrencySymbol = true;
   bool _isSavingCurrencySymbol = false;
+  int? _restWeekday;
 
   bool _initialized = false;
   bool _isSaving = false;
@@ -84,6 +85,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
     _allowCreditSale = settings.allowCreditSale;
     _requireShiftClose = settings.requireShiftClose;
     _showCurrencySymbol = settings.showCurrencySymbol;
+    _restWeekday = settings.restWeekday;
   }
 
   static String _formatNumber(double value) {
@@ -121,6 +123,8 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
             allowSaleWithoutStock: _allowSaleWithoutStock,
             allowCreditSale: _allowCreditSale,
             requireShiftClose: _requireShiftClose,
+            restWeekday: _restWeekday,
+            clearRestWeekday: _restWeekday == null,
           );
 
       if (!mounted) return;
@@ -231,6 +235,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         ..._displaySection(),
         ..._rulesSection(),
         ..._shiftSection(),
+        ..._attendanceSection(),
         ..._failureBanner(),
         const SizedBox(height: 24),
         AppButton(
@@ -314,6 +319,9 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
                     children: <Widget>[
                       ..._logoSection(),
                       ..._salesSection(),
+                      // «العرض» كان على الموبايل بس في باتش العملة؛ من غيره
+                      // مفتاح رمز العملة مالوش طريق على الديسكتوب.
+                      ..._displaySection(),
                     ],
                   ),
                 ),
@@ -324,6 +332,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
                     children: <Widget>[
                       ..._rulesSection(),
                       ..._shiftSection(),
+                      ..._attendanceSection(),
                     ],
                   ),
                 ),
@@ -473,6 +482,58 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
       const SizedBox(height: 6),
       const _HelperText(
         'الأرقام نفسها ما تتغيّرش — الإعداد بيغيّر طريقة العرض بس.',
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  /// الحضور: يوم الراحة الأسبوعي.
+  ///
+  /// محمد (19 ديسمبر): لكل شركة يوم راحة أسبوعي، والافتراضي **مفيش**. شاشة
+  /// الحضور مش بتحسبه غياب.
+  List<Widget> _attendanceSection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'الحضور',
+        icon: Icons.event_available_outlined,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        padding: EdgeInsets.zero,
+        children: <Widget>[
+          Material(
+            type: MaterialType.transparency,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: const Text('يوم الراحة الأسبوعي'),
+              subtitle: const Text(
+                'اليوم اللي الشركة بتقفل فيه كل أسبوع. شاشة الحضور مش بتحسبه '
+                'غياب. الافتراضي: مفيش.',
+              ),
+              trailing: DropdownButton<int>(
+                value: _restWeekday ?? 0,
+                underline: const SizedBox.shrink(),
+                onChanged: _isSaving
+                    ? null
+                    : (int? value) => setState(
+                          () => _restWeekday =
+                              (value == null || value == 0) ? null : value,
+                        ),
+                items: <DropdownMenuItem<int>>[
+                  const DropdownMenuItem<int>(
+                    value: 0,
+                    child: Text('مفيش'),
+                  ),
+                  for (final int day in kWeekdayNames.keys)
+                    DropdownMenuItem<int>(
+                      value: day,
+                      child: Text(kWeekdayNames[day]!),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
       const SizedBox(height: 16),
     ];

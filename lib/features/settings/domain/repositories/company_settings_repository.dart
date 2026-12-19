@@ -61,6 +61,8 @@ abstract interface class CompanySettingsRepository {
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
     bool? requireShiftClose,
+    int? restWeekday,
+    bool clearRestWeekday = false,
     String? receiptFooter,
     String? logoUrl,
     bool clearLogo = false,

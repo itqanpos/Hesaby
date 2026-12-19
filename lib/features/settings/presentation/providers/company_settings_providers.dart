@@ -58,6 +58,8 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
     bool? requireShiftClose,
+    int? restWeekday,
+    bool clearRestWeekday = false,
     String? receiptFooter,
     String? logoUrl,
     bool clearLogo = false,
@@ -87,6 +89,8 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
           allowSaleWithoutStock: allowSaleWithoutStock,
           allowCreditSale: allowCreditSale,
           requireShiftClose: requireShiftClose,
+          restWeekday: restWeekday,
+          clearRestWeekday: clearRestWeekday,
           receiptFooter: receiptFooter,
           logoUrl: logoUrl,
           clearLogo: clearLogo,
@@ -112,6 +116,8 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
             allowSaleWithoutStock: allowSaleWithoutStock,
             allowCreditSale: allowCreditSale,
             requireShiftClose: requireShiftClose,
+            restWeekday: restWeekday,
+            clearRestWeekday: clearRestWeekday,
             receiptFooter: receiptFooter,
             logoUrl: logoUrl,
             clearLogo: clearLogo,
@@ -185,6 +191,14 @@ final Provider<bool> allowCreditSaleProvider = Provider<bool>((ref) {
 });
 
 /// «إلزام إغلاق الوردية» — الافتراضي مقفول: البيع مش بيتوقف على وردية.
+/// يوم الراحة الأسبوعي للشركة (1 = الاثنين … 7 = الأحد)، أو null = مفيش.
+final Provider<int?> restWeekdayProvider = Provider<int?>((ref) {
+  final CompanySettings settings =
+      ref.watch(companySettingsProvider).valueOrNull ??
+          CompanySettings.defaults('');
+  return settings.restWeekday;
+});
+
 final Provider<bool> requireShiftCloseProvider = Provider<bool>((ref) {
   final CompanySettings settings =
       ref.watch(companySettingsProvider).valueOrNull ??
