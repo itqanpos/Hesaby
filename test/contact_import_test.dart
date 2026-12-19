@@ -122,6 +122,25 @@ void main() {
       expect(plan.errorCount, 1);
     });
 
+    test('المكرر في الملف بيتعلّم كـfileDuplicate مش موجود عندك', () {
+      final ContactImportPlan plan = planner.buildPlan(
+        table: _table('اسم العميل,الموبايل,الرصيد الافتتاحي\n'
+            'أحمد علي,01001234567,0\n'
+            'أحمد علي,01009999999,0\n'),
+        mapping: guessContactMapping(
+          <String>['اسم العميل', 'الموبايل', 'الرصيد الافتتاحي'],
+        ),
+        existing: const <ExistingContact>[],
+        updateExisting: true,
+      );
+
+      expect(plan.rows[0].status, ImportRowStatus.add);
+      expect(plan.rows[0].fileDuplicate, isFalse);
+      expect(plan.rows[1].status, ImportRowStatus.duplicate);
+      expect(plan.rows[1].fileDuplicate, isTrue);
+      expect(plan.rows[1].notes.join(' '), contains('مكرر لسطر'));
+    });
+
     test('من غير تحديث: الموجود هيتخطى ورصيده مش هيتسجل', () {
       final ContactImportPlan plan = planner.buildPlan(
         table: table(),

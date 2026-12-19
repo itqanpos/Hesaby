@@ -1027,7 +1027,9 @@ class _PreviewRow extends StatelessWidget {
     final String state = switch (row.status) {
       ImportRowStatus.add => 'جديد',
       ImportRowStatus.update => 'موجود — هيتحدث',
-      ImportRowStatus.duplicate => 'موجود — هيتخطى',
+      ImportRowStatus.duplicate => row.fileDuplicate
+          ? 'مكرر في الملف — هيتخطى'
+          : 'موجود عندك — هيتخطى',
       ImportRowStatus.error => 'خطأ',
       ImportRowStatus.empty => 'فاضي',
     };
@@ -1059,8 +1061,13 @@ class _PreviewRow extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 state,
-                style: theme.textTheme.labelSmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: row.fileDuplicate
+                      ? AppColors.warning
+                      : theme.colorScheme.onSurfaceVariant,
+                  fontWeight:
+                      row.fileDuplicate ? FontWeight.w700 : FontWeight.w400,
+                ),
               ),
             ],
           ),

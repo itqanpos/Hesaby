@@ -62,6 +62,7 @@ class ContactImportRow extends Equatable {
     this.existingId,
     this.existingBalance = 0,
     this.balanceToWrite = 0,
+    this.fileDuplicate = false,
   });
 
   final int rowNumber;
@@ -74,6 +75,10 @@ class ContactImportRow extends Equatable {
   final String? existingId;
   final double existingBalance;
   final double balanceToWrite;
+
+  /// الصف مكرر جوه نفس الملف (مش موجود في النظام) — بيتعرض بلون وحالة
+  /// مختلفين عشان ما يتلبسش بـ«موجود عندك».
+  final bool fileDuplicate;
 
   bool get isWritable =>
       status == ImportRowStatus.add || status == ImportRowStatus.update;
@@ -90,6 +95,7 @@ class ContactImportRow extends Equatable {
         existingId,
         existingBalance,
         balanceToWrite,
+        fileDuplicate,
       ];
 }
 
