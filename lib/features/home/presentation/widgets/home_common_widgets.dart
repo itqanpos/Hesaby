@@ -4,16 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/config/app_config.dart';
 import '../../../../app/router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../shared/permissions/route_access.dart';
 
 // ============================================================================
 // Reports banner
 // ============================================================================
 
-class HomeReportsBanner extends StatelessWidget {
+class HomeReportsBanner extends ConsumerWidget {
   const HomeReportsBanner();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // البانر ده مدخل التقارير، فبيختفي مع صلاحية التقارير.
+    if (!ref.watch(canOpenPathProvider(AppRouter.reportsPath))) {
+      return const SizedBox.shrink();
+    }
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
