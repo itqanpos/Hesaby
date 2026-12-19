@@ -29,7 +29,7 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
   @override
   Future<RestorePreview> preview({
     required String companyId,
-    required Map<String, dynamic> payload,
+    required Map<String, dynamic> manifest,
   }) async {
     final dynamic result;
     try {
@@ -37,7 +37,8 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
         'company_backup_restore_preview',
         params: <String, dynamic>{
           'p_company_id': companyId,
-          'p_payload': payload,
+          // الـmanifest بس: الملف كامل بيتبعت مرة واحدة وقت الاسترجاع.
+          'p_payload': <String, dynamic>{'manifest': manifest},
         },
       );
     } on supabase.PostgrestException catch (error) {
@@ -47,12 +48,13 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
   }
 
   @override
-  Future<void> restore({
+  Future<RestoreResult> restore({
     required String companyId,
     required Map<String, dynamic> payload,
   }) async {
+    final dynamic result;
     try {
-      await _requireClient.rpc(
+      result = await _requireClient.rpc(
         'company_backup_restore',
         params: <String, dynamic>{
           'p_company_id': companyId,
@@ -62,6 +64,25 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
     } on supabase.PostgrestException catch (error) {
       throw _mapError(error);
     }
+    return _parseResult(result);
+  }
+
+  RestoreResult _parseResult(dynamic result) {
+    if (result is! Map) return const RestoreResult(rowsInserted: 0);
+    int total = 0;
+    final Object? inserted = result['inserted'];
+    if (inserted is Map) {
+      for (final Object? value in inserted.values) {
+        if (value is num) total += value.toInt();
+      }
+    }
+    final Object? extra = result['extra_tables_in_file'];
+    return RestoreResult(
+      rowsInserted: total,
+      extraTablesInFile: extra is List
+          ? extra.map((Object? e) => '$e').toList(growable: false)
+          : const <String>[],
+    );
   }
 
   RestorePreview _parse(dynamic result) {
@@ -82,6 +103,7 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
           table: '${row['table']}',
           inFile: (row['in_file'] as num?)?.toInt() ?? 0,
           inDb: (row['in_db'] as num?)?.toInt() ?? 0,
+          role: '${row['role'] ?? 'source'}',
         ));
       }
     }
@@ -94,6 +116,13 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
       tables: tables,
       rebuilds: strings(map['rebuilds']),
       warnings: strings(map['warnings']),
+      rowsInFile: (map['rows_in_file'] as num?)?.toInt() ??
+          tables.fold<int>(0, (int sum, RestoreTableCount t) => sum + t.inFile),
+      rowsInDb: (map['rows_in_db'] as num?)?.toInt() ??
+          tables.fold<int>(0, (int sum, RestoreTableCount t) => sum + t.inDb),
+      missingTables: strings(map['missing_tables']),
+      extraTables: strings(map['extra_tables']),
+      blocked: map['blocked'] == true,
       exportedAt: map['exported_at'] as String?,
     );
   }
@@ -107,7 +136,7 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
     if (text.contains('PGRST202') || text.contains('Could not find')) {
       return const BackupException(
         BackupFailureType.serverUnavailable,
-        'الاسترجاع مش مفعّل على قاعدة البيانات بعد. لازم تتشغّل migration 108.',
+        'الاسترجاع مش مفعّل على قاعدة البيانات بعد. لازم تتشغّل migration التغطية الكاملة.',
       );
     }
     if (error.code == '22023') {
