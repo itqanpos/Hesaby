@@ -9,6 +9,7 @@ import '../../products/domain/entities/unit.dart';
 import '../../products/domain/repositories/product_repository.dart';
 import '../../products/domain/repositories/unit_repository.dart';
 import '../domain/entities/import_mapping.dart';
+import 'import_error_text.dart';
 import '../domain/entities/import_plan.dart';
 
 /// كتابة الخطة على القاعدة بعد تأكيد المستخدم.
@@ -150,6 +151,12 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
           added++;
         }
       } catch (error) {
+        // سقف الباقة مش خطأ في صف واحد: كل الصفوف هتفشل بنفس السبب، فبنوقف
+        // الاستيراد كله ونعرض رسالة السيرفر العربية بدل ما نكررها 100 مرة.
+        final PlanLimitError? limit = PlanLimitError.from(_causeOf(error));
+        if (limit != null) {
+          throw ImportException(limit.message);
+        }
         failures.add(ImportFailure(
           rowNumber: row.rowNumber,
           message: 'مش قادر أحفظ الصف: ${_shortMessage(error)}',
@@ -204,6 +211,14 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
       }
       rethrow;
     }
+  }
+
+  /// الخطأ الأصلي جوه استثناء الطبقة اللي فوق.
+  Object? _causeOf(Object error) {
+    if (error is ProductException) return error.cause;
+    if (error is InventoryException) return error.cause;
+    if (error is UnitException) return error.cause;
+    return error;
   }
 
   /// كود الخطأ في آخر الرسالة، عشان أي فشل جديد يتشخّص من الشاشة نفسها.

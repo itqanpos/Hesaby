@@ -7,6 +7,7 @@ import '../../suppliers/domain/repositories/supplier_repository.dart';
 import '../domain/entities/contact_import.dart';
 import '../domain/entities/import_plan.dart';
 import '../domain/services/contact_match_source.dart';
+import 'import_error_text.dart';
 
 /// كتابة خطة العملاء/الموردين على القاعدة بعد تأكيد المستخدم.
 abstract interface class ContactImportExecutor {
@@ -99,6 +100,11 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
           }
         }
       } catch (error) {
+        // سقف الباقة: وقوف فوري برسالة السيرفر بدل تكرار نفس الفشل.
+        final PlanLimitError? limit = PlanLimitError.from(_causeOf(error));
+        if (limit != null) {
+          throw ImportException(limit.message);
+        }
         failures.add(ImportFailure(
           rowNumber: row.rowNumber,
           message: 'مش قادر أحفظ الصف: ${_short(error)}',
@@ -113,6 +119,12 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
       balances: balances,
       failures: failures,
     );
+  }
+
+  Object? _causeOf(Object error) {
+    if (error is CustomerException) return error.cause;
+    if (error is SupplierException) return error.cause;
+    return error;
   }
 
   String _codeOf(Object? cause) {

@@ -741,9 +741,28 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
   }) {
     final ImportPlan? plan = _plan;
     if (plan == null) return const SizedBox.shrink();
+
+    // الفحص المسبق لسقف الباقة: (الموجود + اللي هيتضاف) عدّى السقف؟
+    final String companyId =
+        ref.read(companyContextProvider).currentCompany?.id ?? '';
+    final PlanLimitSnapshot? limits =
+        ref.watch(importPlanLimitProvider(companyId)).valueOrNull;
+    final int? limit = limits?.limit;
+    final bool limitBlocked = limit != null &&
+        limit > 0 &&
+        (limits!.usage + plan.addCount) > limit;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (limitBlocked) ...<Widget>[
+          _ErrorBanner(
+            message: 'باقتك تسمح بـ$limit صنف، وعندك ${limits.usage} بالفعل، '
+                'والملف بيضيف ${plan.addCount}. مش هينفع نستورد — احذف أصناف '
+                'أو رقّي الباقة.',
+          ),
+          const SizedBox(height: 10),
+        ],
         if (_previousRuns > 0) ...<Widget>[
           _ErrorBanner(
             message: 'الملف ده اتستورد قبل كده — فيه '
@@ -894,7 +913,10 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
           )}',
           icon: Icons.check,
           expanded: true,
-          onPressed: (plan.canImport && branchId != null && hasWarehouse)
+          onPressed: (plan.canImport &&
+                  branchId != null &&
+                  hasWarehouse &&
+                  !limitBlocked)
               ? () => _run(
                     companyId: ref
                             .read(companyContextProvider)
