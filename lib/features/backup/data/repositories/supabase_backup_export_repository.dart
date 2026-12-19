@@ -18,8 +18,9 @@ class SupabaseBackupExportRepository implements BackupExportRepository {
 
   final supabase.SupabaseClient? _client;
 
-  /// أقصى عدد صفوف في الدفعة الواحدة.
-  static const int _chunkRowLimit = 120000;
+  /// أقصى عدد صفوف في النداء الواحد. كل نداء لازم يخلص في ثواني: مهلة
+  /// PostgREST بتقطع النداء الطويل مهما كانت مهلة القاعدة.
+  static const int _pageSize = 5000;
 
   @override
   Future<CompanyBackup> export({
@@ -40,7 +41,7 @@ class SupabaseBackupExportRepository implements BackupExportRepository {
     });
     final int total = (plan['total_rows'] as num?)?.toInt() ?? 0;
 
-    if (total <= _chunkRowLimit) {
+    if (total <= _pageSize) {
       final Map<String, dynamic> full = await _rpcMap(
         client,
         'company_backup_export',
@@ -72,50 +73,52 @@ class SupabaseBackupExportRepository implements BackupExportRepository {
       );
     }
 
-    // تقسيم على دفعات: الجدول اللي أكبر من الحد بيتاخد لوحده.
-    final List<List<String>> batches = <List<String>>[];
-    List<String> batch = <String>[];
-    int batchRows = 0;
-    for (final Map<String, dynamic> t in tables) {
-      final String name = '${t['table']}';
-      final int count = (t['rows'] as num?)?.toInt() ?? 0;
-      if (batch.isNotEmpty && batchRows + count > _chunkRowLimit) {
-        batches.add(batch);
-        batch = <String>[];
-        batchRows = 0;
-      }
-      batch.add(name);
-      batchRows += count;
-    }
-    if (batch.isNotEmpty) batches.add(batch);
-
     final Map<String, dynamic> mergedTables = <String, dynamic>{};
     final Map<String, dynamic> mergedCounts = <String, dynamic>{};
     Map<String, dynamic> fingerprint = <String, dynamic>{};
 
-    for (final List<String> names in batches) {
-      final Map<String, dynamic> chunk = await _rpcMap(
-        client,
-        'company_backup_export',
-        <String, dynamic>{'p_company_id': companyId, 'p_tables': names},
-      );
-      final Object? chunkTables = chunk['tables'];
-      if (chunkTables is Map) {
-        for (final MapEntry<Object?, Object?> e in chunkTables.entries) {
-          mergedTables['${e.key}'] = e.value;
-        }
+    for (final Map<String, dynamic> t in tables) {
+      final String name = '${t['table']}';
+      final int expected = (t['rows'] as num?)?.toInt() ?? 0;
+      final List<dynamic> acc = <dynamic>[];
+
+      if (expected == 0) {
+        // الجداول الفاضية لازم تفضل في الملف كقايمة فاضية، وإلا الاسترجاع
+        // بيعتبرها ناقصة.
+        mergedTables[name] = acc;
+        mergedCounts[name] = 0;
+        continue;
       }
-      final Object? chunkCounts = chunk['row_counts'];
-      if (chunkCounts is Map) {
-        for (final MapEntry<Object?, Object?> e in chunkCounts.entries) {
-          mergedCounts['${e.key}'] = e.value;
+
+      int offset = 0;
+      while (offset < expected) {
+        final Map<String, dynamic> chunk = await _rpcMap(
+          client,
+          'company_backup_export',
+          <String, dynamic>{
+            'p_company_id': companyId,
+            'p_tables': <String>[name],
+            'p_offset': offset,
+            'p_limit': _pageSize,
+          },
+        );
+        final Object? chunkTables = chunk['tables'];
+        final Object? page = chunkTables is Map ? chunkTables[name] : null;
+        final int got = page is List ? page.length : 0;
+        if (page is List) acc.addAll(page);
+        if (fingerprint.isEmpty) {
+          final Object? fp = chunk['fingerprint'];
+          if (fp is Map) fingerprint = Map<String, dynamic>.from(fp);
         }
+        if (got == 0) break; // حماية من حلقة لا نهائية لو الجدول بيتغيّر
+        offset += got;
       }
-      final Object? fp = chunk['fingerprint'];
-      if (fp is Map) fingerprint = Map<String, dynamic>.from(fp);
+
+      mergedTables[name] = acc;
+      mergedCounts[name] = acc.length;
     }
 
-    // أعداد الدفعات لازم تطابق الخطة: اختلافها معناه البيانات اتغيرت أثناء
+    // أعداد الصفحات لازم تطابق الخطة: اختلافها معناه البيانات اتغيرت أثناء
     // النسخ، والملف مش صورة واحدة.
     final List<String> drifted = <String>[];
     for (final Map<String, dynamic> t in tables) {
@@ -138,7 +141,7 @@ class SupabaseBackupExportRepository implements BackupExportRepository {
         'coverage_version': 1,
         'coverage_source': 'catalog',
         'registry_version': 1,
-        'mode': 'chunked',
+        'mode': 'paged',
         'company_id': companyId,
         'company_name': plan['company_name'],
         'exported_at': DateTime.now().toUtc().toIso8601String(),
