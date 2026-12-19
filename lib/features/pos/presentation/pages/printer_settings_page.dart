@@ -33,6 +33,7 @@ class PrinterSettingsPage extends ConsumerStatefulWidget {
 }
 
 class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
+  PrintPaperKind _paperKind = PrintPaperKind.thermal;
   bool _isConnecting = false;
   bool _isConnected = false;
   bool _isTesting = false;
@@ -281,7 +282,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
             onForget: _forgetPrinter,
           ),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
 
         // ---- Direct print toggle ----
         Padding(
@@ -293,15 +294,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
           ),
         ),
 
-        const SizedBox(height: 24),
-
-        // ---- Paper size ----
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: const _PaperSizeSection(),
-        ),
-
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
 
         // ---- Print options ----
         Padding(
@@ -312,7 +305,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
           ),
         ),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
 
         // ---- Receipt footer ----
         const Padding(
@@ -320,12 +313,21 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
           child: _ReceiptFooterSection(),
         ),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
 
-        // ---- Font settings ----
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
-          child: PrintFontSettingsSection(),
+        // ---- نوع الورق + إعدادات خطه ----
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: _PaperKindSelector(
+            selected: _paperKind,
+            onChanged: (PrintPaperKind kind) =>
+                setState(() => _paperKind = kind),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: PrintFontSettingsSection(only: _paperKind),
         ),
       ],
     );
@@ -460,6 +462,8 @@ class _PaperSizeSection extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
+    // 58 مم متقاعد بقرار محمد (2026-12-10): كل الإيصالات 80 مم. الصف هنا
+    // بيقول الحجم مرة واحدة بدل كارت كامل بنفس النص مكرر.
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -467,52 +471,102 @@ class _PaperSizeSection extends ConsumerWidget {
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(Icons.straighten_outlined, color: scheme.primary),
-                const SizedBox(width: 10),
-                Text(
-                  'حجم الورق',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+            Icon(Icons.straighten_outlined, size: 20, color: scheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'حجم الورق',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'الإيصالات تُطبع على ورق 80 مم فقط.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                Icon(Icons.check_circle, size: 18, color: scheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  '80 mm',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.primary,
-                  ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '80 mm',
+                textDirection: TextDirection.ltr,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.primary,
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'يُحفظ على هذا الجهاز فقط — أي تفضيل قديم على 58 مم يتحوّل تلقائيًا إلى 80 مم.',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// اختيار نوع الورق: 80 مم (حراري) أو A4 / PDF. الاختيار بيحدد إعدادات
+/// الخط اللي بتظهر تحته.
+class _PaperKindSelector extends StatelessWidget {
+  const _PaperKindSelector({required this.selected, required this.onChanged});
+
+  final PrintPaperKind selected;
+  final ValueChanged<PrintPaperKind> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    Widget option(PrintPaperKind kind, String label, IconData icon) {
+      final bool on = selected == kind;
+      return Expanded(
+        child: Material(
+          color: on ? scheme.primary.withValues(alpha: 0.10) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => onChanged(kind),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(
+                    icon,
+                    size: 18,
+                    color: on ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: on ? FontWeight.w800 : FontWeight.w500,
+                      color: on ? scheme.primary : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: <Widget>[
+          option(PrintPaperKind.thermal, '80 مم (حراري)', Icons.receipt_long_outlined),
+          const SizedBox(width: 4),
+          option(PrintPaperKind.a4, 'A4 / PDF', Icons.description_outlined),
+        ],
       ),
     );
   }
@@ -569,9 +623,6 @@ class _PrintOptionsSection extends ConsumerWidget {
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 14),
             title: const Text('الرقم الضريبي في الفاتورة'),
-            subtitle: const Text(
-              'يُطبع الرقم الضريبي للشركة أسفل اسم الفرع.',
-            ),
             value: settings.showTaxNumberOnPrint,
             onChanged: isSaving
                 ? null
@@ -590,9 +641,6 @@ class _PrintOptionsSection extends ConsumerWidget {
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 14),
             title: const Text('السجل التجاري في الفاتورة'),
-            subtitle: const Text(
-              'يُطبع السجل التجاري للشركة أسفل اسم الفرع.',
-            ),
             value: settings.showCommercialRegisterOnPrint,
             onChanged: isSaving
                 ? null
@@ -776,9 +824,17 @@ class _ReceiptFooterSectionState
               ),
             ),
             const SizedBox(height: 12),
+            // العنوان بره الحقل: الحقل متعدد السطور وlabel جواه كان بيركب
+            // على النص (باين في الرندر).
+            Text(
+              'النص أسفل الإيصال',
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
             AppTextField(
               controller: _controller,
-              label: 'النص أسفل الإيصال',
               hint: 'شكرًا لتعاملكم معنا',
               enabled: !_isSaving,
               maxLines: 3,
@@ -791,8 +847,6 @@ class _ReceiptFooterSectionState
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 10),
-            _FooterPreview(controller: _controller),
             if (_errorMessage != null) ...<Widget>[
               const SizedBox(height: 10),
               _InlineError(message: _errorMessage!),
@@ -809,86 +863,6 @@ class _ReceiptFooterSectionState
           ],
         ),
       ),
-    );
-  }
-}
-
-// ============================================================================
-// Footer preview
-// ============================================================================
-
-class _FooterPreview extends StatelessWidget {
-  const _FooterPreview({required this.controller});
-
-  final TextEditingController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: controller,
-      builder: (
-        BuildContext context,
-        TextEditingValue value,
-        Widget? _,
-      ) {
-        final String text = value.text.trim();
-        final String display = text.isEmpty ? '—' : text;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: scheme.outlineVariant),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 10,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.visibility_outlined,
-                      size: 14,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'معاينة',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Center(
-                  child: Text(
-                    display,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: text.isEmpty
-                          ? scheme.onSurfaceVariant
-                          : scheme.onSurface,
-                      fontStyle: text.isEmpty
-                          ? FontStyle.italic
-                          : FontStyle.normal,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
@@ -971,8 +945,8 @@ class _DirectPrintToggle extends ConsumerWidget {
         title: const Text('الطباعة المباشرة'),
         subtitle: Text(
           isDesktop
-              ? 'تجاوز حوار المعاينة واطبع فورًا على طابعة USB المتصلة.'
-              : 'تجاوز حوار المعاينة واطبع فورًا على طابعة Bluetooth المتصلة.',
+              ? 'بدون حوار معاينة — USB.'
+              : 'بدون حوار معاينة — Bluetooth.',
         ),
         value: enabled,
         onChanged: isSaving ? null : onChanged,
@@ -1020,8 +994,8 @@ class _NoPrinterBody extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           isDesktop
-              ? 'اختر طابعة حرارية متصلة بكابل USB لطباعة الإيصالات.'
-              : 'اختر طابعة حرارية لطباعة إيصالات نقطة البيع مباشرة.',
+              ? 'طابعة حرارية على USB.'
+              : 'طابعة حرارية على Bluetooth.',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
@@ -1126,13 +1100,6 @@ class _SavedPrinterBody extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _typeLabel(saved.connectionType),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -1185,33 +1152,10 @@ class _SavedPrinterBody extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
-            isDesktop
-                ? 'ملاحظة: تأكد من توصيل الطابعة بالكمبيوتر عبر كابل USB وتعريفها في إعدادات ويندوز.'
-                : 'ملاحظة: الاتصال بالطابعة يبقى نشطًا أثناء استخدام التطبيق فقط. عند إعادة فتح التطبيق، سيُعاد الاتصال تلقائيًا بالطابعة المحفوظة.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
       ],
     );
   }
 
-  static String _typeLabel(PrinterConnectionType type) {
-    switch (type) {
-      case PrinterConnectionType.bluetoothClassic:
-        return 'بلوتوث (Classic)';
-      case PrinterConnectionType.bluetoothBle:
-        return 'بلوتوث (BLE)';
-      case PrinterConnectionType.usb:
-        return 'USB (كابل)';
-      case PrinterConnectionType.network:
-        return 'شبكة';
-    }
-  }
 }
 
 // ============================================================================
