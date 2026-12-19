@@ -18,15 +18,34 @@ class PlanLimitError {
   /// بيقرا خطأ سيرفر ويرجّع تفاصيل سقف الباقة، أو `null` لو الخطأ مش سقف.
   static PlanLimitError? from(Object? error) {
     if (error is! PostgrestException) return null;
-    final String? hint = error.hint;
-    if (hint == null || !hint.startsWith('PLAN_LIMIT:')) return null;
-    final String kind = hint.substring('PLAN_LIMIT:'.length).trim();
+
+    // العلامة ممكن توصل في `hint` (زي ما التريجر بيرفعها) أو في `details`.
+    final String hint = (error.hint ?? '').trim();
+    final String details = (error.details ?? '').toString().trim();
     final String message = error.message.trim();
-    return PlanLimitError(
-      kind: kind,
-      message: message.isEmpty
-          ? 'وصلت للحد الأقصى في باقتك — احذف عناصر أو رقّي الباقة.'
-          : message,
-    );
+    final String haystack = '$hint\n$details\n$message';
+
+    String? kind;
+    if (hint.startsWith('PLAN_LIMIT:')) {
+      kind = hint.substring('PLAN_LIMIT:'.length).trim();
+    } else if (haystack.contains('PLAN_LIMIT:')) {
+      final int at = haystack.indexOf('PLAN_LIMIT:');
+      kind = haystack
+          .substring(at + 'PLAN_LIMIT:'.length)
+          .split(RegExp(r'[^a-z_]'))
+          .first
+          .trim();
+    } else if (error.code == '23514' && message.contains('باقة')) {
+      // نفس القيد من غير العلامة: النص العربي بيقول «باقة».
+      kind = 'products';
+    }
+    if (kind == null) return null;
+
+    // النص العربي الجاهز من السيرفر هو الأفضل. لو مش راجع، بنقول الرسالة
+    // العامة والواجهة بتضيف الأرقام اللي عندها من الفحص المسبق.
+    final String text = message.isEmpty || message.contains('check constraint')
+        ? 'وصلت للحد الأقصى في باقتك — احذف عناصر أو رقّي الباقة.'
+        : message;
+    return PlanLimitError(kind: kind, message: text);
   }
 }
