@@ -63,6 +63,7 @@ class CompanyMember extends Equatable {
     this.displayName,
     this.email,
     this.phone,
+    this.restWeekday,
   });
 
   final String id;
@@ -76,6 +77,11 @@ class CompanyMember extends Equatable {
 
   /// Optional display name read from `profiles.full_name`.
   final String? displayName;
+
+  /// يوم الراحة الأسبوعي للعضو (1 = الاثنين … 7 = الأحد)، `null` = مفيش.
+  ///
+  /// بقى على مستوى العضو مش الشركة: المحل شغال كل يوم وكل واحد ليه يومه.
+  final int? restWeekday;
 
   /// Optional email address read from the auth session (never from
   /// `profiles`, which does not store emails).
@@ -138,6 +144,8 @@ class CompanyMember extends Equatable {
     bool? isActive,
     List<String>? deniedPermissions,
     DateTime? updatedAt,
+    int? restWeekday,
+    bool clearRestWeekday = false,
   }) {
     return CompanyMember(
       id: id,
@@ -149,6 +157,7 @@ class CompanyMember extends Equatable {
       displayName: displayName,
       email: email,
       phone: phone,
+      restWeekday: clearRestWeekday ? null : (restWeekday ?? this.restWeekday),
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -165,6 +174,7 @@ class CompanyMember extends Equatable {
         displayName,
         email,
         phone,
+        restWeekday,
         createdAt,
         updatedAt,
       ];

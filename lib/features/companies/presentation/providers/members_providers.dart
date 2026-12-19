@@ -60,6 +60,8 @@ class MembersNotifier extends AsyncNotifier<List<CompanyMember>> {
     String? role,
     bool? isActive,
     List<String>? deniedPermissions,
+    int? restWeekday,
+    bool clearRestWeekday = false,
   }) async {
     final CompanyMember updated =
         await ref.read(membersRepositoryProvider).updateMember(
@@ -67,6 +69,8 @@ class MembersNotifier extends AsyncNotifier<List<CompanyMember>> {
               role: role,
               isActive: isActive,
               deniedPermissions: deniedPermissions,
+              restWeekday: restWeekday,
+              clearRestWeekday: clearRestWeekday,
             );
 
     if (!_isDisposed) {

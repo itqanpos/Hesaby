@@ -69,6 +69,8 @@ class CompanyMembersRepositoryImpl implements CompanyMembersRepository {
     String? role,
     bool? isActive,
     List<String>? deniedPermissions,
+    int? restWeekday,
+    bool clearRestWeekday = false,
   }) async {
     try {
       final CompanyMemberModel model = await _dataSource.updateMember(
@@ -76,6 +78,8 @@ class CompanyMembersRepositoryImpl implements CompanyMembersRepository {
         role: role,
         isActive: isActive,
         deniedPermissions: deniedPermissions,
+        restWeekday: restWeekday,
+        clearRestWeekday: clearRestWeekday,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {

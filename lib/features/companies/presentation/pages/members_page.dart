@@ -18,18 +18,43 @@ import '../providers/members_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
+import '../../../employees/domain/entities/employee.dart';
+import '../../../employees/domain/entities/sales_rep.dart';
+import '../../../employees/presentation/providers/employee_providers.dart';
+import '../../../employees/presentation/providers/sales_rep_providers.dart';
+import '../../../settings/domain/entities/company_settings.dart';
 
 /// Members management page.
 class MembersPage extends ConsumerStatefulWidget {
-  const MembersPage({super.key});
+  const MembersPage({
+    super.key,
+    this.embedded = false,
+    this.employeeCardBuilder,
+    this.repCardBuilder,
+  });
+
+  /// جوّه تاب في صفحة «الفريق»: من غير AppShell (هيدر وقايمة).
+  final bool embedded;
+
+  /// كروت الموظف/المندوب جاية من صفحة «الفريق» (هي اللي عندها شيتات
+  /// التعديل والإيقاف)، فاللستة الموحّدة بتعرضها زي ما هي.
+  final Widget Function(Employee employee)? employeeCardBuilder;
+  final Widget Function(SalesRep rep)? repCardBuilder;
 
   @override
   ConsumerState<MembersPage> createState() => _MembersPageState();
 }
 
 class _MembersPageState extends ConsumerState<MembersPage> {
+  static const String _allPeople = 'all';
+  static const String _employeesOnly = 'employee';
+  static const String _repsOnly = 'rep';
+
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+
+  /// فلتر نوع الشخص في تاب «الأعضاء»: الكل / موظف / مندوب.
+  String _typeFilter = _allPeople;
 
   @override
   void dispose() {
@@ -70,16 +95,13 @@ class _MembersPageState extends ConsumerState<MembersPage> {
   Widget build(BuildContext context) {
     final AsyncValue<List<CompanyMember>> membersAsync =
         ref.watch(membersProvider);
+    // الموظفون والمناديب بقوا في نفس اللستة، كل واحد بنوعه.
+    final AsyncValue<List<Employee>> employeesAsync =
+        ref.watch(employeesProvider);
+    final AsyncValue<List<SalesRep>> repsAsync = ref.watch(salesRepsProvider);
     final bool desk = isDeskLayout(context);
 
-    return AppShell(
-      hideAppBar: desk,
-      constrainContentWidth: !desk,
-      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
-      appBar: AppBar(
-        title: const Text('الأعضاء والصلاحيات'),
-      ),
-      body: PullToRefresh(
+    final Widget content = PullToRefresh(
         onRefresh: () async {
           await ref.read(membersProvider.notifier).refresh();
         },
@@ -93,6 +115,12 @@ class _MembersPageState extends ConsumerState<MembersPage> {
         ),
         data: (List<CompanyMember> members) {
           final List<CompanyMember> visible = _filter(members);
+          // كل الناس في لستة واحدة: الأعضاء + الموظفون + المناديب.
+          final List<_PersonRow> people = _people(
+            members: visible,
+            employees: employeesAsync.valueOrNull ?? const <Employee>[],
+            reps: repsAsync.valueOrNull ?? const <SalesRep>[],
+          );
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,7 +165,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                 const SizedBox(height: 8),
               ],
               const SizedBox(height: 8),
-              _KpiRow(members: members),
+              _KpiRow(people: people),
               const SizedBox(height: 12),
               AppTextField(
                 controller: _searchController,
@@ -154,6 +182,24 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                         },
                       ),
                 onChanged: (String v) => setState(() => _query = v),
+              ),
+              const SizedBox(height: 10),
+              // فلتر نوع الشخص: الكل / موظف / مندوب.
+              Wrap(
+                spacing: 8,
+                children: <Widget>[
+                  for (final (String value, String label) in <(String, String)>[
+                    (_allPeople, 'الكل'),
+                    (_employeesOnly, 'موظف'),
+                    (_repsOnly, 'مندوب'),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _typeFilter == value,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _typeFilter = value),
+                    ),
+                ],
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -184,21 +230,37 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                               )
                             : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.only(bottom: 24),
-                            itemCount: visible.length,
+                            itemCount: people.length,
                             separatorBuilder: (_, __) =>
                                 const SizedBox(height: 8),
                             itemBuilder: (BuildContext context, int index) {
-                              final CompanyMember member = visible[index];
-                              return _MemberCard(
-                                member: member,
-                                onEditPermissions: () => context.pushNamed(
-                                  AppRouter.memberPermissionsName,
-                                  pathParameters: <String, String>{
-                                    'id': member.id,
-                                  },
-                                ),
-                                onToggleActive: () => _toggleActive(context, member),
-                              );
+                              final _PersonRow person = people[index];
+                              final CompanyMember? member = person.member;
+                              if (member != null) {
+                                return _MemberCard(
+                                  member: member,
+                                  onEditRestDay: () =>
+                                      _editRestDay(context, member),
+                                  onEditPermissions: () => context.pushNamed(
+                                    AppRouter.memberPermissionsName,
+                                    pathParameters: <String, String>{
+                                      'id': member.id,
+                                    },
+                                  ),
+                                  onToggleActive: () =>
+                                      _toggleActive(context, member),
+                                );
+                              }
+                              final Employee? employee = person.employee;
+                              if (employee != null &&
+                                  widget.employeeCardBuilder != null) {
+                                return widget.employeeCardBuilder!(employee);
+                              }
+                              final SalesRep? rep = person.rep;
+                              if (rep != null && widget.repCardBuilder != null) {
+                                return widget.repCardBuilder!(rep);
+                              }
+                              return _PersonCard(person: person);
                             },
                           ),
               ),
@@ -206,8 +268,111 @@ class _MembersPageState extends ConsumerState<MembersPage> {
           );
         },
       ),
+      );
+
+    if (widget.embedded) return content;
+
+    return AppShell(
+      hideAppBar: desk,
+      constrainContentWidth: !desk,
+      backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
+      appBar: AppBar(
+        title: const Text('الأعضاء والصلاحيات'),
       ),
+      body: content,
     );
+  }
+
+  /// لستة الناس الموحّدة: الأعضاء أولًا، وبعدهم الموظفون والمناديب.
+  List<_PersonRow> _people({
+    required List<CompanyMember> members,
+    required List<Employee> employees,
+    required List<SalesRep> reps,
+  }) {
+    final String q = _query.trim().toLowerCase();
+    bool match(String? text) =>
+        q.isEmpty || (text ?? '').toLowerCase().contains(q);
+
+    final List<_PersonRow> rows = <_PersonRow>[];
+    if (_typeFilter != _repsOnly) {
+      for (final CompanyMember m in members) {
+        rows.add(_PersonRow.member(m));
+      }
+      for (final Employee e in employees) {
+        if (match(e.fullName) || match(e.phone)) rows.add(_PersonRow.employee(e));
+      }
+    }
+    if (_typeFilter != _employeesOnly) {
+      for (final SalesRep r in reps) {
+        if (match(r.fullName) || match(r.phone)) rows.add(_PersonRow.rep(r));
+      }
+    }
+    return rows;
+  }
+
+  /// شيت اختيار يوم راحة العضو — نفس شيت الإعدادات بس على مستوى العضو.
+  Future<void> _editRestDay(BuildContext context, CompanyMember member) async {
+    final Object? picked = await showModalBottomSheet<Object>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) {
+        final ThemeData theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'يوم راحة ${member.displayName ?? member.email ?? ''}',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    ChoiceChip(
+                      label: const Text('مفيش'),
+                      selected: member.restWeekday == null,
+                      showCheckmark: false,
+                      onSelected: (_) => Navigator.of(sheetContext).pop(0),
+                    ),
+                    for (final MapEntry<int, String> day in kWeekdayNames.entries)
+                      ChoiceChip(
+                        label: Text(day.value),
+                        selected: member.restWeekday == day.key,
+                        showCheckmark: false,
+                        onSelected: (_) => Navigator.of(sheetContext).pop(day.key),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (picked is! int) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(membersProvider.notifier).updateMember(
+            memberId: member.id,
+            restWeekday: picked == 0 ? null : picked,
+            clearRestWeekday: picked == 0,
+          );
+    } on Object {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('تعذّر حفظ يوم الراحة — جرّب تاني')),
+        );
+    }
   }
 
   static String _errorMessage(Object error) {
@@ -467,16 +632,17 @@ class _MembersTableRow extends StatelessWidget {
 // ============================================================================
 
 class _KpiRow extends StatelessWidget {
-  const _KpiRow({required this.members});
+  const _KpiRow({required this.people});
 
-  final List<CompanyMember> members;
+  /// اللستة الموحّدة بعد الفلتر — الأرقام بتتحسب عليها كلها.
+  final List<_PersonRow> people;
 
   @override
   Widget build(BuildContext context) {
     int active = 0;
     int inactive = 0;
-    for (final CompanyMember m in members) {
-      if (m.isActive) {
+    for (final _PersonRow p in people) {
+      if (p.isActive) {
         active++;
       } else {
         inactive++;
@@ -490,7 +656,7 @@ class _KpiRow extends StatelessWidget {
             icon: Icons.groups_outlined,
             color: const Color(0xFF0288D1),
             label: 'الإجمالي',
-            value: members.length.toString(),
+            value: people.length.toString(),
           ),
         ),
         const SizedBox(width: 8),
@@ -598,11 +764,13 @@ class _MemberCard extends StatelessWidget {
   const _MemberCard({
     required this.member,
     required this.onEditPermissions,
+    required this.onEditRestDay,
     required this.onToggleActive,
   });
 
   final CompanyMember member;
   final VoidCallback onEditPermissions;
+  final VoidCallback onEditRestDay;
   final VoidCallback onToggleActive;
 
   @override
@@ -698,6 +866,16 @@ class _MemberCard extends StatelessWidget {
                               foreground: scheme.onErrorContainer,
                             ),
                           ],
+                          const SizedBox(width: 6),
+                          // يوم راحة العضو: ظاهر على الكارت عشان تعرف مين
+                          // ناقص امتى من غير ما تفتح كل واحد.
+                          _Chip(
+                            label: member.restWeekday == null
+                                ? 'راحة: مفيش'
+                                : 'راحة: ${kWeekdayNames[member.restWeekday] ?? '—'}',
+                            background: scheme.surfaceContainerHighest,
+                            foreground: scheme.onSurfaceVariant,
+                          ),
                         ],
                       ),
                     ],
@@ -711,6 +889,11 @@ class _MemberCard extends StatelessWidget {
                       icon: Icons.security,
                       label: 'الصلاحيات',
                       onSelected: onEditPermissions,
+                    ),
+                    PageAction(
+                      icon: Icons.event_available_outlined,
+                      label: 'يوم الراحة',
+                      onSelected: onEditRestDay,
                     ),
                     // المالك مايتعطّلش: تريجر في القاعدة بيمنعه، فالبند كان
                     // بيوعد بحاجة السيرفر بيرفضها.
@@ -778,6 +961,135 @@ class _Chip extends StatelessWidget {
           label,
           style: theme.textTheme.labelSmall?.copyWith(color: foreground, fontWeight: FontWeight.w700),
         ),
+      ),
+    );
+  }
+}
+
+/// صف واحد في لستة «الأعضاء» الموحّدة.
+class _PersonRow {
+  const _PersonRow.member(CompanyMember this.member)
+      : employee = null,
+        rep = null;
+  const _PersonRow.employee(Employee this.employee)
+      : member = null,
+        rep = null;
+  const _PersonRow.rep(SalesRep this.rep)
+      : member = null,
+        employee = null;
+
+  final CompanyMember? member;
+  final Employee? employee;
+  final SalesRep? rep;
+
+  String get name =>
+      member?.displayName ??
+      employee?.fullName ??
+      rep?.fullName ??
+      'بدون اسم';
+
+  String get subtitle {
+    final Employee? e = employee;
+    if (e != null) {
+      final String? position = e.position;
+      if (position != null && position.trim().isNotEmpty) return position;
+      return e.phone ?? 'موظف';
+    }
+    final SalesRep? r = rep;
+    if (r != null) {
+      final String region = r.region?.trim() ?? '';
+      return region.isEmpty ? r.branchName : '${r.branchName} · $region';
+    }
+    return member?.email ?? '';
+  }
+
+  String get typeLabel {
+    if (member != null) return MemberRole.label(member!.role);
+    if (employee != null) return 'موظف';
+    return 'مندوب';
+  }
+
+  int? get restWeekday => member?.restWeekday;
+
+  bool get isActive =>
+      member?.isActive ?? employee?.isActive ?? rep?.isActive ?? false;
+}
+
+/// كارت مختصر للموظف/المندوب في اللستة الموحّدة (الأعضاء ليهم كارتهم).
+class _PersonCard extends StatelessWidget {
+  const _PersonCard({required this.person});
+
+  final _PersonRow person;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final int? rest = person.restWeekday;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: <Widget>[
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: scheme.surfaceContainerHighest,
+            foregroundColor: scheme.onSurfaceVariant,
+            child: Text(
+              person.name.characters.first.toUpperCase(),
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  person.name,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  person.subtitle,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: <Widget>[
+                    _Chip(
+                      label: person.typeLabel,
+                      background: scheme.surfaceContainerHighest,
+                      foreground: scheme.onSurfaceVariant,
+                    ),
+                    _Chip(
+                      label: rest == null
+                          ? 'راحة: مفيش'
+                          : 'راحة: ${kWeekdayNames[rest] ?? '—'}',
+                      background: scheme.surfaceContainerHighest,
+                      foreground: scheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
