@@ -20,7 +20,6 @@ class InventoryDesktopLayout extends StatefulWidget {
     required this.categoryNames,
     required this.canAdjust,
     required this.onRefresh,
-    required this.onAdjust,
     required this.onMovements,
     required this.onTransfer,
     required this.onQuote,
@@ -34,7 +33,6 @@ class InventoryDesktopLayout extends StatefulWidget {
   final Map<String, String> categoryNames;
   final bool canAdjust;
   final Future<void> Function() onRefresh;
-  final void Function(InventoryBalance balance, Product? product) onAdjust;
   final void Function(String? productId) onMovements;
   final VoidCallback onTransfer;
   final VoidCallback onQuote;
@@ -420,12 +418,6 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
           tooltip: 'حركات الصنف',
           onPressed: () => widget.onMovements(balance.productId),
         ),
-        if (widget.canAdjust)
-          DeskIconAction(
-            icon: Icons.edit_note,
-            tooltip: 'تسجيل حركة',
-            onPressed: () => widget.onAdjust(balance, product),
-          ),
       ],
       children: <Widget>[
         DeskDetailRow(
