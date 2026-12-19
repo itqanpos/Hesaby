@@ -25,4 +25,8 @@ abstract final class AppConstants {
 
   /// Upper bound (exclusive) of the desktop breakpoint.
   static const double breakpointDesktop = 1440;
+
+  /// أقل عرض نافذة بيشغّل شكل الديسكتوب (ويندوز). أقل من كده بياخد شكل
+  /// الموبايل. كان 1024، ومحمد طلب إن الشكل يظهر على 1280 كمان.
+  static const double deskMinWindowWidth = 1280;
 }

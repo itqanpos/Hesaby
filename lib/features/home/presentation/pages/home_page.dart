@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/config/app_config.dart';
+import '../../../../app/config/app_constants.dart';
 import '../../../../shared/layouts/app_navigation.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -37,9 +38,11 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppConfig config = ref.watch(appConfigProvider);
     final CompanyContextState ctx = ref.watch(companyContextProvider);
+    // القرار بعرض النافذة نفسه، مش بعرض المحتوى بعد السايد بار: عرض
+    // المحتوى على نافذة 1280 بيبقى ~968 فيقلب على شكل الموبايل.
     final bool desktopDashboard = ctx.currentCompany != null &&
         HomeDashboardContent.shouldShowDesktop(
-          HomeDashboardContent.contentWidthFor(context),
+          MediaQuery.sizeOf(context).width,
         );
 
     return AppShell(
@@ -137,8 +140,8 @@ class HomeDashboardContent extends StatelessWidget {
   const HomeDashboardContent();
 
   /// أقل من كده (موبايل/تابلت) = الشاشة الرئيسية القديمة زي ما كانت بالحرف.
-  /// لوحة التحكم v3 للويندوز بس.
-  static const double desktopBreakpoint = 1024;
+  /// لوحة التحكم v3 للويندوز بس. بعرض النافذة نفسه: 1280 وأكبر.
+  static const double desktopBreakpoint = AppConstants.deskMinWindowWidth;
 
   /// سطح المكتب بس: ويندوز/لينكس/ماك (أصلية أو في المتصفح).
   /// أي أندرويد أو iOS بياخد الشاشة القديمة مهما كان العرض.
@@ -174,14 +177,10 @@ class HomeDashboardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        if (!shouldShowDesktop(constraints.maxWidth)) {
-          return const _LegacyHomeContent();
-        }
-        return const DashboardView();
-      },
-    );
+    if (!shouldShowDesktop(MediaQuery.sizeOf(context).width)) {
+      return const _LegacyHomeContent();
+    }
+    return const DashboardView();
   }
 }
 
