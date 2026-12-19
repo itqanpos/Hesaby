@@ -790,7 +790,9 @@ String _authFailureMessage(AuthFailureType type) {
       return 'كلمة المرور الحالية غير صحيحة أو انتهت الجلسة. '
           'حاول تسجيل الدخول مجددًا.';
     case AuthFailureType.emailNotConfirmed:
-      return 'البريد الإلكتروني غير مؤكد.';
+      return 'أكّد بريدك الأول من اللينك اللي بعتناه.';
+    case AuthFailureType.googleOnlySignup:
+      return 'الحساب ده بيتعمل بحساب جوجل — سجّل الدخول بجوجل.';
     case AuthFailureType.userNotFound:
       return 'تعذّر العثور على حسابك.';
     case AuthFailureType.tooManyRequests:

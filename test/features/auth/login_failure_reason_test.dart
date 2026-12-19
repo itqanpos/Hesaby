@@ -18,6 +18,7 @@ void main() {
       AuthFailureType.emailAlreadyInUse: 'email_already_in_use',
       AuthFailureType.network: 'network',
       AuthFailureType.serverError: 'server_error',
+      AuthFailureType.googleOnlySignup: 'google_only_signup',
       AuthFailureType.unknown: 'unknown',
     };
 

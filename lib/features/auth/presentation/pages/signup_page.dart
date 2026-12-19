@@ -150,7 +150,9 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       AuthFailureType.tooManyRequests =>
         'محاولات كثيرة. يرجى الانتظار دقيقة والمحاولة مجدداً.',
       AuthFailureType.emailNotConfirmed =>
-        'البريد الإلكتروني محتاج تأكيد. راجع بريدك.',
+        'أكّد بريدك الأول من اللينك اللي بعتناه.',
+      AuthFailureType.googleOnlySignup =>
+        'الحساب ده بيتعمل بحساب جوجل — سجّل الدخول بجوجل.',
       AuthFailureType.network =>
         'تعذّر الاتصال. تحقّق من الإنترنت وحاول مرة أخرى.',
       AuthFailureType.invalidCredentials ||
