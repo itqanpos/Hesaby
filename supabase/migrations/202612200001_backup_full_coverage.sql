@@ -132,10 +132,13 @@ comment on table public.backup_registry is
 -- التوقيع الجديد بيضيف بارامتر، وcreate or replace مش بيستبدل دالة بتوقيع
 -- مختلف: كان بيخلي في القاعدة نسختين والنداء القديم يبقى غامض.
 drop function if exists public.company_backup_export(uuid);
+drop function if exists public.company_backup_export(uuid, text[]);
 
 create or replace function public.company_backup_export(
   p_company_id uuid,
-  p_tables     text[] default null
+  p_tables     text[] default null,
+  p_offset     int    default 0,
+  p_limit      int    default null
 )
 returns jsonb
 language plpgsql
@@ -152,6 +155,7 @@ declare
   v_skipped  jsonb  := '{}'::jsonb;
   v_gaps     jsonb  := '{}'::jsonb;
   v_rec      record;
+  v_order    text;
   v_result   jsonb;
 begin
   if not public.has_company_role(p_company_id, array['owner']) then
@@ -216,6 +220,25 @@ begin
         v_rec.table_name, v_rec.table_name, v_rec.child_column,
         v_rec.parent_table);
 
+    elsif p_limit is not null then
+      -- صفحة من جدول واحد: كل نداء لازم يخلص في ثواني، مش 30.
+      -- id لو موجود (ترتيب ثابت)، وإلا ctid.
+      v_order := case when exists (
+        select 1 from pg_attribute a
+         where a.attrelid = ('public.' || v_rec.table_name)::regclass
+           and a.attname = 'id' and a.attnum > 0 and not a.attisdropped)
+        then 'id' else 'ctid' end;
+
+      v_parts := v_parts || format(
+        'select %L as k, coalesce((select jsonb_agg(to_jsonb(x)) from '
+        '(select * from public.%I t where t.company_id = $1 '
+        'order by %s limit %s offset %s) x), ''[]''::jsonb) as v',
+        v_rec.table_name, v_rec.table_name, v_order, p_limit, p_offset);
+      v_counts := v_counts || format(
+        'select %L as k, to_jsonb((select count(*) from '
+        '(select 1 from public.%I t where t.company_id = $1 '
+        'limit %s offset %s) s)) as v',
+        v_rec.table_name, v_rec.table_name, p_limit, p_offset);
     else
       v_parts := v_parts || format(
         'select %L as k, coalesce((select jsonb_agg(to_jsonb(t)) from public.%I t '
@@ -296,12 +319,12 @@ begin
 end;
 $function$;
 
-comment on function public.company_backup_export(uuid, text[]) is
+comment on function public.company_backup_export(uuid, text[], int, int) is
   'نسخة كاملة لشركة واحدة في بيان واحد: كل جدول فيه company_id + الجداول '
   'التابعة + بيانات هوية الشركة. المالك بس.';
 
-revoke all on function public.company_backup_export(uuid, text[]) from public, anon;
-grant execute on function public.company_backup_export(uuid, text[]) to authenticated, service_role;
+revoke all on function public.company_backup_export(uuid, text[], int, int) from public, anon;
+grant execute on function public.company_backup_export(uuid, text[], int, int) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 2ب) خطة النسخة: أعداد الصفوف لكل جدول قبل التصدير
@@ -867,15 +890,99 @@ revoke all on function public.company_backup_restore(uuid, jsonb) from public, a
 grant execute on function public.company_backup_restore(uuid, jsonb)
   to authenticated, service_role;
 
+
+-- ---------------------------------------------------------------------------
+-- 5ب) فهرس ناقص: notification_deliveries
+-- ---------------------------------------------------------------------------
+do $$
+begin
+  if to_regclass('public.notification_deliveries') is not null then
+    execute 'create index if not exists notification_deliveries_company_id_idx '
+            'on public.notification_deliveries (company_id)';
+  end if;
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- 5) تحقق
 -- ---------------------------------------------------------------------------
+-- كل دالة لازم تكون موجودة بالتوقيع اللي الملف بيستخدمه، وصلاحياتها متظبطة.
+-- أي عدم تطابق بيوقف التنفيذ هنا بدل ما يظهر على الإنتاج.
 do $$
 declare
-  v_n int;
-  v_src int;
+  v_n     int;
+  v_src   int;
+  v_missing text[] := array[]::text[];
+  v_fn    record;
 begin
-  -- الاسترجاع بيوقف triggers المستخدم، وده محتاج إن الدور مالك الجداول.
+  -- (أ) وجود كل دالة بالتوقيع الصح
+  for v_fn in
+    select * from (values
+      ('public.backup_company_tables()'),
+      ('public.company_backup_plan(uuid)'),
+      ('public.company_backup_export(uuid,text[],integer,integer)'),
+      ('public.company_backup_restore_preview(uuid,jsonb)'),
+      ('public.company_backup_restore(uuid,jsonb)')
+    ) as f(sig)
+  loop
+    if to_regprocedure(v_fn.sig) is null then
+      v_missing := v_missing || v_fn.sig;
+    end if;
+  end loop;
+
+  if array_length(v_missing, 1) > 0 then
+    raise exception 'دوال ناقصة أو بتوقيع مختلف: %',
+      array_to_string(v_missing, ', ');
+  end if;
+
+  -- (ب) مفيش نسخة قديمة من التصدير بالتوقيع القديم
+  if to_regprocedure('public.company_backup_export(uuid)') is not null
+     or to_regprocedure('public.company_backup_export(uuid,text[])') is not null then
+    raise exception 'لسه فيه نسخة قديمة من company_backup_export';
+  end if;
+
+  -- (ج) الصلاحيات
+  if has_function_privilege('anon',
+       'public.company_backup_restore(uuid,jsonb)', 'execute') then
+    raise exception 'anon يقدر ينفّذ company_backup_restore';
+  end if;
+  if has_function_privilege('anon',
+       'public.company_backup_export(uuid,text[],integer,integer)', 'execute') then
+    raise exception 'anon يقدر ينفّذ company_backup_export';
+  end if;
+  if has_function_privilege('anon',
+       'public.company_backup_plan(uuid)', 'execute') then
+    raise exception 'anon يقدر ينفّذ company_backup_plan';
+  end if;
+  if not has_function_privilege('authenticated',
+       'public.company_backup_export(uuid,text[],integer,integer)', 'execute') then
+    raise exception 'authenticated مش قادر ينفّذ company_backup_export';
+  end if;
+
+  -- (د) التغطية
+  select count(*) into v_src from public.backup_company_tables() where role = 'source';
+  if v_src < 40 then
+    raise exception 'التغطية شكلها ناقصة: % جدول بس', v_src;
+  end if;
+
+  select count(*) into v_n from public.backup_company_tables() where role = 'tenant';
+  if v_n <> 1 then
+    raise exception 'صف الشركة لازم يكون واحد في التغطية، لقيت %', v_n;
+  end if;
+
+  -- (هـ) كل الدوال اللي بتاخد set_config لازم تكون volatile
+  for v_fn in
+    select p.proname, p.provolatile
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and p.proname in ('company_backup_export', 'company_backup_plan',
+                         'company_backup_restore', 'company_backup_restore_preview')
+  loop
+    if v_fn.provolatile <> 'v' then
+      raise exception 'الدالة % مش volatile', v_fn.proname;
+    end if;
+  end loop;
+
+  -- (و) الاسترجاع بيوقف triggers، فالدور لازم يكون مالك الجداول
   select count(*) into v_n
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
@@ -887,21 +994,6 @@ begin
                     and a.attnum > 0 and not a.attisdropped);
   if v_n > 0 then
     raise exception 'فيه % جدول شركة مش مملوك للدور اللي بينفّذ الملف: الاسترجاع مش هيقدر يوقف الـtriggers', v_n;
-  end if;
-
-  select count(*) into v_src from public.backup_company_tables() where role = 'source';
-  if v_src < 40 then
-    raise exception 'التغطية شكلها ناقصة: % جدول بس', v_src;
-  end if;
-
-  select count(*) into v_n from public.backup_company_tables() where role = 'tenant';
-  if v_n <> 1 then
-    raise exception 'صف الشركة لازم يكون واحد في التغطية، لقيت %', v_n;
-  end if;
-
-  if has_function_privilege('anon',
-       'public.company_backup_restore(uuid,jsonb)', 'execute') then
-    raise exception 'anon يقدر ينفّذ company_backup_restore';
   end if;
 
   raise notice 'backup coverage ready: % source tables', v_src;
