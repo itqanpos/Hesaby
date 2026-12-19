@@ -20,6 +20,8 @@ import '../../domain/entities/employee.dart';
 import '../../domain/repositories/attendance_repository.dart';
 import '../providers/attendance_providers.dart';
 import '../providers/employee_providers.dart';
+import '../../../settings/domain/entities/company_settings.dart';
+import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 
 class AttendancePage extends ConsumerStatefulWidget {
@@ -95,6 +97,9 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
   @override
   Widget build(BuildContext context) {
     final DateTime selectedDate = ref.watch(attendanceDateProvider);
+    // يوم الراحة الأسبوعي للشركة: اليوم ده مش غياب.
+    final bool restDay =
+        isRestWeekday(selectedDate, ref.watch(restWeekdayProvider));
     final AsyncValue<List<AttendanceRecord>> attendanceAsync =
         ref.watch(attendanceProvider);
     final AsyncValue<List<Employee>> employeesAsync =
@@ -216,6 +221,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                     present: presentCount,
                     late: lateCount,
                     leave: leaveCount,
+                    restDay: restDay,
                   ),
                 ),
                 Expanded(
@@ -295,6 +301,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                   leave: records
                       .where((r) => r.status == AttendanceStatus.leave)
                       .length,
+                  restDay: restDay,
                 ),
               ),
 
@@ -392,12 +399,16 @@ class _KpiRow extends StatelessWidget {
     required this.present,
     required this.late,
     required this.leave,
+    this.restDay = false,
   });
 
   final int total;
   final int present;
   final int late;
   final int leave;
+
+  /// النهاردة يوم الراحة الأسبوعي للشركة: اللي مالوش سجل **راحة** مش غايب.
+  final bool restDay;
 
   /// «غائب» هنا = كل اللي مش حاضر ولا متأخر ولا إجازة — **بما فيهم الموظف
   /// اللي مالوش سجل خالص في اليوم**. قبل كده كان بيعدّ `status == absent`
@@ -426,6 +437,28 @@ class _KpiRow extends StatelessWidget {
             ),
           ),
         ),
+        if (restDay)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 2, bottom: 8),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.beach_access_outlined,
+                  size: 14,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'يوم راحة أسبوعي — الغياب مش بيتحسب النهاردة.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         Row(
           children: <Widget>[
             Expanded(
@@ -457,10 +490,14 @@ class _KpiRow extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: _KpiCard(
-                icon: Icons.cancel_outlined,
-                label: 'غائب',
+                icon: restDay
+                    ? Icons.beach_access_outlined
+                    : Icons.cancel_outlined,
+                label: restDay ? 'راحة' : 'غائب',
                 value: absent.toString(),
-                color: const Color(0xFFC62828),
+                color: restDay
+                    ? const Color(0xFF6B7280)
+                    : const Color(0xFFC62828),
               ),
             ),
           ],

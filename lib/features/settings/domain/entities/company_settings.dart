@@ -40,6 +40,7 @@ class CompanySettings extends Equatable {
     required this.allowCreditSale,
     required this.receiptFooter,
     this.requireShiftClose = false,
+    this.restWeekday,
     required this.printFontScale,
     required this.printFontWeight,
     required this.printFontScaleA4,
@@ -109,6 +110,10 @@ class CompanySettings extends Equatable {
   /// هل يطبع QR أسفل الإيصالات؟ (`company_settings.show_qr_on_print`)
   final bool showQrOnPrint;
 
+  /// يوم الراحة الأسبوعي: 1 = الاثنين … 7 = الأحد (نفس ترقيم
+  /// `DateTime.weekday`). `null` = مفيش يوم راحة (الافتراضي).
+  final int? restWeekday;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -124,6 +129,7 @@ class CompanySettings extends Equatable {
         allowSaleWithoutStock,
         allowCreditSale,
         requireShiftClose,
+        restWeekday,
         receiptFooter,
         logoUrl,
         printFontScale,
@@ -144,6 +150,8 @@ class CompanySettings extends Equatable {
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
     bool? requireShiftClose,
+    int? restWeekday,
+    bool clearRestWeekday = false,
     String? receiptFooter,
     String? logoUrl,
     bool clearLogo = false,
@@ -165,6 +173,7 @@ class CompanySettings extends Equatable {
           allowSaleWithoutStock ?? this.allowSaleWithoutStock,
       allowCreditSale: allowCreditSale ?? this.allowCreditSale,
       requireShiftClose: requireShiftClose ?? this.requireShiftClose,
+      restWeekday: clearRestWeekday ? null : (restWeekday ?? this.restWeekday),
       receiptFooter: receiptFooter ?? this.receiptFooter,
       logoUrl: clearLogo ? null : (logoUrl ?? this.logoUrl),
       printFontScale: printFontScale ?? this.printFontScale,
@@ -193,3 +202,20 @@ class CompanySettings extends Equatable {
       'showCurrencySymbol: $showCurrencySymbol, showQrOnPrint: $showQrOnPrint, '
       'requireShiftClose: $requireShiftClose)';
 }
+
+/// أيام الأسبوع بترقيم `DateTime.weekday` (1 = الاثنين … 7 = الأحد).
+const Map<int, String> kWeekdayNames = <int, String>{
+  1: 'الاثنين',
+  2: 'الثلاثاء',
+  3: 'الأربعاء',
+  4: 'الخميس',
+  5: 'الجمعة',
+  6: 'السبت',
+  7: 'الأحد',
+};
+
+/// هل [date] هو يوم الراحة الأسبوعي للشركة؟
+///
+/// [restWeekday] بترقيم `DateTime.weekday`؛ `null` معناه مفيش يوم راحة.
+bool isRestWeekday(DateTime date, int? restWeekday) =>
+    restWeekday != null && date.weekday == restWeekday;
