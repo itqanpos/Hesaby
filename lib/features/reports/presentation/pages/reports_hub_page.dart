@@ -62,7 +62,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
     routeName: AppRouter.reportTopProductsName,
   ),
   _ReportEntry(
-    section: 'المبيعات',
+    section: 'العملاء والموردون',
     icon: Icons.star_outline,
     color: Color(0xFF0288D1),
     title: 'العملاء الأكثر شراءً',
@@ -94,7 +94,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
     routeName: AppRouter.reportDeadStockName,
   ),
   _ReportEntry(
-    section: 'مالي',
+    section: 'الأرباح',
     icon: Icons.trending_up_outlined,
     color: Color(0xFF2E7D32),
     title: 'الأرباح والخسائر',
@@ -102,7 +102,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
     routeName: AppRouter.reportProfitLossName,
   ),
   _ReportEntry(
-    section: 'مالي',
+    section: 'الأرباح',
     icon: Icons.savings_outlined,
     color: Color(0xFF0F7B6C),
     title: 'الربح من كل منتج',
@@ -110,7 +110,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
     routeName: AppRouter.reportProfitByProductName,
   ),
   _ReportEntry(
-    section: 'مالي',
+    section: 'العملاء والموردون',
     icon: Icons.account_balance_wallet_outlined,
     color: Color(0xFFEF6C00),
     title: 'المدينون',
@@ -118,7 +118,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
     routeName: AppRouter.reportReceivablesName,
   ),
   _ReportEntry(
-    section: 'مالي',
+    section: 'العملاء والموردون',
     icon: Icons.local_shipping_outlined,
     color: Color(0xFF00838F),
     title: 'الموردون',
@@ -164,13 +164,20 @@ class ReportsHubPage extends StatelessWidget {
   }
 }
 
-List<String> get _sections {
-  final List<String> sections = <String>[];
-  for (final _ReportEntry entry in _entries) {
-    if (!sections.contains(entry.section)) sections.add(entry.section);
-  }
-  return sections;
-}
+/// ترتيب المجموعات زي ما محمد طلبه: المبيعات، الأرباح، المخزون، العملاء
+/// والموردون، الخزنة. الترتيب هنا مش من ترتيب القايمة، عشان لو تقرير اتحرك
+/// بين مجموعتين الترتيب ما يتلخبطش.
+const List<String> _sectionOrder = <String>[
+  'المبيعات',
+  'الأرباح',
+  'المخزون',
+  'العملاء والموردون',
+  'الخزنة',
+];
+
+List<String> get _sections => _sectionOrder
+    .where((String s) => _entries.any((_ReportEntry e) => e.section == s))
+    .toList(growable: false);
 
 // ============================================================================
 // Desktop
