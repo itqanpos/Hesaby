@@ -102,12 +102,17 @@ mixin InventoryReportQueries on ReportsQueriesBase implements ReportsRepository 
         if (pid.isEmpty) continue;
         final String fallbackName = reportAsString(row['product_name']);
         final String name = productNames[pid] ?? fallbackName;
+        final double minStock = reportAsDouble(row['min_stock']);
+        // الصنف اللي مالوش حد أدنى (null أو صفر) مش «مخزون منخفض»: مفيش حد
+        // اتعداه. الدالة على السيرفر بترجّعه لأنه رصيده صفر، فالفلتر هنا
+        // عشان التقرير والعدّاد في اللوحة يقولا حاجة لها معنى.
+        if (minStock <= 0) continue;
         items.add(
           LowStockItem(
             productId: pid,
             productName: name.isNotEmpty ? name : 'منتج محذوف',
             quantityOnHand: reportAsDouble(row['quantity_on_hand']),
-            minStock: reportAsDouble(row['min_stock']),
+            minStock: minStock,
             unitName: unitNames[pid],
           ),
         );
