@@ -135,25 +135,66 @@ abstract final class MemberPermission {
   /// What a newly created cashier is denied by default.
   ///
   /// The model is a deny-list, so a fresh member starts with everything. A
-  /// cashier has no business seeing payroll, managing members, editing company
-  /// or branch settings, reading financial reports or exporting them, managing
-  /// customers' credit, or opening/closing cash accounts — so those are
-  /// revoked up front instead of being left on by accident.
+  /// cashier's day is selling, taking payment, returns, opening and closing a
+  /// shift, and searching for an item — so everything else is revoked up
+  /// front instead of being left on by accident.
   ///
   /// This is a starting point the owner can change per member; it is not
-  /// enforced anywhere except through `denied_permissions`.
+  /// enforced anywhere except through `denied_permissions`. The same list is
+  /// in `supabase/migrations/*_cashier_defaults_scope.sql` (the trigger that
+  /// applies it on the server) — keep the two in step.
   static const List<String> cashierDefaults = <String>[
+    // الفريق والرواتب
+    employeesView,
+    employeesManage,
     payrollView,
     payrollManage,
-    employeesManage,
     membersView,
     membersManage,
+    // الإعدادات (الطابعة كمان: الكاشير بيطبع بالإعدادات المحفوظة، مش بيعدّلها)
     settingsCompany,
     settingsBranches,
+    settingsPrinter,
+    // التقارير
+    reportsView,
+    reportsSales,
+    reportsInventory,
     reportsFinancial,
+    reportsCash,
     reportsExport,
+    // المخزون والمشتريات والموردين
+    inventoryView,
+    inventoryAdjust,
+    purchasesView,
+    purchasesCreate,
+    purchasesConfirm,
+    purchasesCancel,
+    paymentsRecord,
+    suppliersView,
+    suppliersManage,
+    // المصروفات والمحاسبة
+    expensesView,
+    expensesManage,
+    accountingView,
+    accountingManage,
+    // الأصناف: البحث والاختيار من نقطة البيع نفسها، مفيش صفحة أصناف
+    productsView,
+    productsCreate,
+    productsEdit,
+    productsDelete,
+    productsManageUnits,
+    // العملاء: بيختار عميل ويضيف واحد وقت البيع من نفس شاشة البيع،
+    // مفيش صفحة عملاء ولا تعديل بيانات ولا حدود ائتمان
+    customersView,
     customersManage,
+    // الخزنة: ورديته بس، مش حسابات الخزنة وتصنيفاتها
     cashManageAccounts,
+    cashManageCategories,
+    // الفواتير: ينشئ ويطبع ويلغي فاتورته (قرار 2026-12-14: الإلغاء بيتسجل
+    // باسم الكاشير وبيوصل إشعار للمدير والمالك)، لكن مفيش تعديل بنود فاتورة
+    // قديمة ولا حذف
+    salesEdit,
+    salesDelete,
   ];
 
   /// Every permission the app recognises.

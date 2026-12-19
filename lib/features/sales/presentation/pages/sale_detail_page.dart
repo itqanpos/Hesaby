@@ -14,6 +14,9 @@ import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../companies/domain/entities/company_member.dart';
+import '../../../companies/domain/entities/member_permission.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
@@ -231,6 +234,14 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
             : ref.watch(customerByIdProvider(sale.customerId!)).valueOrNull);
     final String customerName = customer?.name ?? L10n.current.cashCustomer;
 
+    // «تعديل» و«إلغاء الفاتورة» بيختفوا لو الصلاحية مسحوبة، بدل ما الزرار
+    // يفضل ظاهر والعملية تترفض بعد كده.
+    final CompanyMember? member = ref.watch(currentMemberProvider).valueOrNull;
+    bool allowed(String code) =>
+        member == null || member.isOwner || member.hasPermission(code);
+    final bool canEdit = allowed(MemberPermission.salesEdit);
+    final bool canCancel = allowed(MemberPermission.salesCancel);
+
     final Map<String, String> productNames = <String, String>{
       for (final Product product in products) product.id: product.name,
     };
@@ -294,7 +305,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
               ),
             ),
             // «تعديل» إجراء ثانوي، مكانه في القائمة مش في كارت لوحده.
-            if (sale.canEdit)
+            if (sale.canEdit && canEdit)
               PageAction(
                 icon: Icons.edit_outlined,
                 label: L10n.current.edit,
@@ -303,7 +314,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
               ),
             // «إلغاء الفاتورة» آخر عنصر في نفس القائمة، بالأحمر، وبيعِد على
             // نفس تأكيد الإلغاء (مش دوسة واحدة).
-            if (sale.canTransition)
+            if (sale.canTransition && canCancel)
               PageAction(
                 icon: Icons.cancel_outlined,
                 label: L10n.current.cancelInvoice,

@@ -41,7 +41,10 @@ import '../features/custody/presentation/pages/my_custody_page.dart';
 import '../features/custody/presentation/pages/custody_requests_page.dart';
 import '../features/employees/presentation/pages/advances_page.dart';
 import '../features/employees/presentation/pages/employees_page.dart';
+import '../features/companies/domain/entities/company_member.dart';
 import '../features/companies/domain/entities/member_permission.dart';
+import '../shared/permissions/route_access.dart';
+import '../features/companies/presentation/providers/members_providers.dart';
 import '../shared/widgets/role_gate.dart';
 import '../features/employees/presentation/pages/salaries_page.dart';
 import '../features/expenses/presentation/pages/expenses_page.dart';
@@ -388,6 +391,19 @@ abstract final class AppRouter {
     '/low-stock': '/reports/low-stock',
   };
 
+  /// الصلاحية اللي بتحمي كل مسار. أول تطابق بيفوز (الأطول الأول)، والمسارات
+  /// اللي مش في القايمة مفتوحة لأي عضو نشط (زي الملف الشخصي والإشعارات).
+  ///
+  /// المصدر الوحيد للحقيقة هو `company_members.denied_permissions`: نفس
+  /// الصلاحية اللي بتخفي البند من السايد بار هي اللي بتحجب الراوت، فأول ما
+  /// المالك يدّي الصلاحية الصفحة ترجع تظهر وتفتح.
+  /// الصلاحية المطلوبة لمسار، أو `null` لو المسار مفتوح لكل عضو نشط.
+  ///
+  /// الجدول نفسه في `shared/permissions/route_access.dart` عشان السايد بار
+  /// والراوتر يقروا منه الاتنين.
+  static String? permissionForPath(String path) =>
+      routePermissionsFor(path)?.first;
+
   static String? _featureFlagForPath(String path) {
     if (path.startsWith(posPath)) return 'pos';
     if (path.startsWith(inventoryPath)) return 'inventory';
@@ -467,6 +483,15 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
             ref.read(userProfileProvider);
         if (profileAsync.hasValue) return AppRouter.homePath;
         return _profileGateRedirect(ref.read(profileGateProvider), location);
+      }
+
+      // بوابة الصلاحيات: نفس اللي بيخفي البند من السايد بار بيحجب المسار
+      // نفسه، فحد يعرف الرابط مايدخلش. العضو اللي لسه بيتحمّل بيمرّ (مفيش
+      // وميض «ممنوع»)، والمالك بيمرّ دايمًا.
+      final CompanyMember? member =
+          ref.read(currentMemberProvider).valueOrNull;
+      if (!memberCanOpenPath(member, location)) {
+        return AppRouter.homePath;
       }
 
       final String? flagKey = AppRouter._featureFlagForPath(location);
@@ -1143,6 +1168,11 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       unawaited(ref.read(pushStatusProvider.notifier).autoRegister());
     }
   });
+
+  // الصلاحيات بتتغيّر من غير تنقّل (المدير يشيل صلاحية والكاشير واقف على
+  // شاشة)، فالراوتر بيعيد حساب قراره أول ما العضو أو صلاحياته تتغيّر —
+  // البند يختفي من السايد بار والشاشة المفتوحة تترمي على الرئيسية فورًا.
+  ref.listen(currentMemberProvider, (_, __) => router.refresh());
 
   ref.listen(userProfileProvider, (prev, next) {
     final bool wasLoaded = prev?.hasValue ?? false;

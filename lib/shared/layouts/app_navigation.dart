@@ -8,9 +8,10 @@ import '../../core/version/app_version_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../permissions/route_access.dart';
+
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/companies/domain/entities/company_member.dart';
-import '../../features/companies/domain/entities/member_permission.dart';
 import '../../features/companies/presentation/providers/company_context_provider.dart';
 import '../../features/companies/presentation/providers/company_context_state.dart';
 import '../../features/companies/presentation/providers/members_providers.dart';
@@ -57,7 +58,6 @@ class _NavDestination {
     required this.path,
     required this.icon,
     required this.color,
-    this.requiredPermission,
     this.requiredRoles,
     this.featureFlagKey,
     this.countsPendingRequests = false,
@@ -67,7 +67,6 @@ class _NavDestination {
   final String path;
   final IconData icon;
   final Color color;
-  final String? requiredPermission;
 
   /// أدوار مسموح لها بالعنصر ده. المالك بيمرّ دايمًا.
   final List<String>? requiredRoles;
@@ -100,7 +99,6 @@ const List<_NavSection> _sections = <_NavSection>[
         path: '/pos',
         icon: Icons.point_of_sale_outlined,
         color: AppColors.accent,
-        requiredPermission: MemberPermission.posUse,
         featureFlagKey: 'pos',
       ),
       // عهدتي اتشالت من السايد بار: نفس الصفحة موجودة كتبويب في صفحة الفريق،
@@ -115,14 +113,12 @@ const List<_NavSection> _sections = <_NavSection>[
         path: '/products',
         icon: Icons.inventory_2_outlined,
         color: AppColors.accent,
-        requiredPermission: MemberPermission.productsView,
       ),
       _NavDestination(
         label: 'المخزون',
         path: '/inventory',
         icon: Icons.warehouse_outlined,
         color: Color(0xFF5E35B1),
-        requiredPermission: MemberPermission.inventoryView,
         featureFlagKey: 'inventory',
       ),
       _NavDestination(
@@ -130,14 +126,12 @@ const List<_NavSection> _sections = <_NavSection>[
         path: '/sales',
         icon: Icons.receipt_long_outlined,
         color: Color(0xFF6A1B9A),
-        requiredPermission: MemberPermission.salesView,
       ),
       _NavDestination(
         label: 'المشتريات',
         path: '/purchases',
         icon: Icons.shopping_bag_outlined,
         color: Color(0xFF0288D1),
-        requiredPermission: MemberPermission.purchasesView,
         featureFlagKey: 'purchases',
       ),
       _NavDestination(
@@ -154,7 +148,6 @@ const List<_NavSection> _sections = <_NavSection>[
         path: '/returns',
         icon: Icons.assignment_return_outlined,
         color: Color(0xFF00838F),
-        requiredPermission: MemberPermission.returnsView,
       ),
       _NavDestination(
         label: 'الخزنة',
@@ -172,14 +165,12 @@ const List<_NavSection> _sections = <_NavSection>[
         path: '/customers',
         icon: Icons.people_outline,
         color: Color(0xFFEF6C00),
-        requiredPermission: MemberPermission.customersView,
       ),
       _NavDestination(
         label: 'الموردون',
         path: '/suppliers',
         icon: Icons.local_shipping_outlined,
         color: Color(0xFF00838F),
-        requiredPermission: MemberPermission.suppliersView,
       ),
       // الفريق جنب العملاء والموردين: كلهم ناس الشركة بتتعامل معاهم، وصاحب
       // المحل بيدوّر على مناديبه في نفس المكان. الصفحة نفسها مالهاش بوابة
@@ -190,7 +181,6 @@ const List<_NavSection> _sections = <_NavSection>[
         path: '/employees',
         icon: Icons.groups_outlined,
         color: Color(0xFF6A1B9A),
-        requiredPermission: MemberPermission.employeesView,
         requiredRoles: teamPageRoles,
       ),
       _NavDestination(
@@ -198,14 +188,12 @@ const List<_NavSection> _sections = <_NavSection>[
         path: '/accounting',
         icon: Icons.calculate_outlined,
         color: Color(0xFF00695C),
-        requiredPermission: MemberPermission.accountingView,
       ),
       _NavDestination(
         label: 'التقارير',
         path: '/reports',
         icon: Icons.analytics_outlined,
         color: Color(0xFFB71C1C),
-        requiredPermission: MemberPermission.reportsView,
         featureFlagKey: 'reports',
       ),
       // الأهداف والعمولات بقت تبويب في صفحة الفريق (لكل مندوب على حدة).
@@ -277,11 +265,10 @@ List<_NavSection> _visibleSections(WidgetRef ref) {
     
     for (final _NavSection section in _sections) {
       final List<_NavDestination> visible = section.items.where((d) {
-        // المالك بيمرّ دايمًا: صلاحية مسحوبة ما تقدرش تقفل عليه شركته.
-        if (d.requiredPermission != null &&
-            member != null &&
-            !member.isOwner &&
-            !member.hasPermission(d.requiredPermission!)) {
+        // البند بيختفي بنفس الصلاحية اللي بتحجب المسار في الراوتر
+        // (`shared/permissions/route_access.dart`)، فمفيش قايمة تانية
+        // بتتزامن معاه. المالك بيمرّ دايمًا.
+        if (!memberCanOpenPath(member, d.path)) {
           return false;
         }
         if (d.requiredRoles != null &&
