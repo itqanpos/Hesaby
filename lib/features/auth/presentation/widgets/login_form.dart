@@ -192,7 +192,9 @@ String _failureMessage(AuthFailureType type) => switch (type) {
       AuthFailureType.invalidCredentials =>
         'البيانات غير صحيحة. تحقق من الكود أو البريد وكلمة السر.',
       AuthFailureType.emailNotConfirmed =>
-        'الحساب غير مؤكد. تواصل مع مدير الشركة.',
+        'أكّد بريدك الأول من اللينك اللي بعتناه.',
+      AuthFailureType.googleOnlySignup =>
+        'الحساب ده بيتعمل بحساب جوجل — سجّل الدخول بجوجل.',
       AuthFailureType.userNotFound =>
         'لا يوجد حساب مرتبط بهذا الكود أو البريد.',
       AuthFailureType.tooManyRequests =>

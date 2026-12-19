@@ -64,6 +64,14 @@ class AuthRemoteDataSource {
     }
   }
 
+  /// Redirect target for links Supabase sends by email (confirmation /
+  /// recovery). Same target as the Google flow: on web the current page, on
+  /// mobile the app's deep link — so the session comes back into the app
+  /// instead of landing on a web page the phone cannot use.
+  String get _emailRedirectTo => kIsWeb
+      ? '${Uri.base.scheme}://${Uri.base.host}${Uri.base.path}'
+      : 'io.supabase.hesabi://login-callback';
+
   Future<AuthSessionModel> signInWithPassword({
     required String email,
     required String password,
@@ -130,6 +138,7 @@ class AuthRemoteDataSource {
       email: email,
       password: password,
       data: metadata.isEmpty ? null : metadata,
+      emailRedirectTo: _emailRedirectTo,
     );
 
     final Session? session = response.session;
@@ -159,14 +168,31 @@ class AuthRemoteDataSource {
       );
     }
 
-    final String redirectTo = kIsWeb
-        ? '${Uri.base.scheme}://${Uri.base.host}${Uri.base.path}'
-        : 'io.supabase.hesabi://login-callback';
-
     await client.auth.signInWithOAuth(
       OAuthProvider.google,
-      redirectTo: redirectTo,
+      redirectTo: _emailRedirectTo,
       authScreenLaunchMode: LaunchMode.externalApplication,
+    );
+  }
+
+  /// Re-sends the sign-up confirmation email.
+  ///
+  /// Used from the «اتأكد من بريدك» screen so a user whose mail never
+  /// arrived is not stuck. Supabase rate-limits this per user (60s window),
+  /// and the send itself is limited by the project's SMTP quota.
+  Future<void> resendConfirmationEmail({required String email}) async {
+    final SupabaseClient? client = _client;
+    if (client == null) {
+      throw const AuthException(
+        type: AuthFailureType.unknown,
+        cause: _supabaseUnavailableMessage,
+      );
+    }
+
+    await client.auth.resend(
+      email: email,
+      type: OtpType.signup,
+      emailRedirectTo: _emailRedirectTo,
     );
   }
 

@@ -18,6 +18,9 @@ enum AuthFailureType {
 
   /// خدمة المصادقة نفسها رجّعت 5xx (مش خطأ في بيانات المستخدم).
   serverError,
+
+  /// السيرفر رفض إنشاء شركة بحساب إيميل: التسجيل بحساب جوجل بس.
+  googleOnlySignup,
   unknown,
 }
 
@@ -32,6 +35,7 @@ String loginFailureReason(AuthFailureType type) => switch (type) {
       AuthFailureType.emailAlreadyInUse => 'email_already_in_use',
       AuthFailureType.network => 'network',
       AuthFailureType.serverError => 'server_error',
+      AuthFailureType.googleOnlySignup => 'google_only_signup',
       AuthFailureType.unknown => 'unknown',
     };
 
@@ -92,4 +96,8 @@ abstract interface class AuthRepository {
   /// session, and no error surfaces here — the app remains in its
   /// previous authentication state.
   Future<void> signInWithGoogle();
+
+  /// Re-sends the sign-up confirmation email for an account that has not
+  /// been confirmed yet.
+  Future<void> resendConfirmationEmail({required String email});
 }

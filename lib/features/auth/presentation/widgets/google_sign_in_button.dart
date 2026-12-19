@@ -18,7 +18,14 @@ import '../../../../shared/widgets/app_feedback.dart';
 /// SnackBar shows a translated message, and the app stays on the current
 /// screen.
 class GoogleSignInButton extends ConsumerStatefulWidget {
-  const GoogleSignInButton({super.key});
+  const GoogleSignInButton({
+    super.key,
+    this.label = 'الدخول باستخدام Google',
+  });
+
+  /// نص الزرار. شاشة الدخول بتستخدم الافتراضي، وشاشة تسجيل الشركة بتقول
+  /// «كمّل بحساب جوجل» — نفس الشكل ونفس السلوك.
+  final String label;
 
   @override
   ConsumerState<GoogleSignInButton> createState() =>
@@ -48,7 +55,9 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
         AuthFailureType.invalidCredentials =>
           'تعذّر بدء تسجيل الدخول. حاول مرة أخرى.',
         AuthFailureType.emailNotConfirmed =>
-          'البريد الإلكتروني غير مؤكد.',
+          'أكّد بريدك الأول من اللينك اللي بعتناه.',
+        AuthFailureType.googleOnlySignup =>
+          'الحساب ده بيتعمل بحساب جوجل — سجّل الدخول بجوجل.',
         AuthFailureType.userNotFound => 'الحساب غير موجود.',
         AuthFailureType.tooManyRequests =>
           'محاولات كثيرة. يرجى المحاولة بعد قليل.',
@@ -93,7 +102,7 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
             const _GoogleGlyph(size: 22),
           const SizedBox(width: 12),
           Text(
-            'الدخول باستخدام Google',
+            widget.label,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),

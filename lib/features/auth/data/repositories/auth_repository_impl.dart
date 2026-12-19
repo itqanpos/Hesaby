@@ -103,6 +103,23 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> resendConfirmationEmail({required String email}) async {
+    try {
+      await _remoteDataSource.resendConfirmationEmail(email: email);
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapSupabaseAuthException(error, stackTrace);
+    } on AuthException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknownException(
+        error,
+        stackTrace,
+        operation: 'resendConfirmationEmail',
+      );
+    }
+  }
+
+  @override
   Future<void> changePassword({required String newPassword}) async {
     try {
       await _remoteDataSource.updatePassword(newPassword: newPassword);
@@ -136,6 +153,13 @@ class AuthRepositoryImpl implements AuthRepository {
     StackTrace stackTrace, {
     required String operation,
   }) {
+    // رسايل السيرفر ممكن تيجي من RPC مش من AuthException (زي رفض التسجيل
+    // بحساب إيميل)، فبنفحص نص الخطأ قبل ما نرميه على «غير متوقع».
+    final AuthFailureType? fromServerText =
+        classifyAuthServerMessage(error.toString());
+    if (fromServerText != null) {
+      return AuthException(type: fromServerText, cause: error, stackTrace: stackTrace);
+    }
     final AuthFailureType type = _looksLikeNetworkFailure(error)
         ? AuthFailureType.network
         : AuthFailureType.unknown;
@@ -161,6 +185,13 @@ class AuthRepositoryImpl implements AuthRepository {
     // «البيانات غلط» ولا «حسابك موقوف» من غير دليل.
     if (isAuthServerError(statusCode: rawStatus)) {
       return AuthFailureType.serverError;
+    }
+
+    // رسايل السيرفر اللي بتيجي كنص مش ككود (زي رفض التسجيل بحساب إيميل).
+    final AuthFailureType? fromServerText =
+        classifyAuthServerMessage('$code\n$message');
+    if (fromServerText != null) {
+      return fromServerText;
     }
 
     switch (code) {
@@ -228,6 +259,24 @@ class AuthRepositoryImpl implements AuthRepository {
         value.contains('failed host lookup') ||
         value.contains('clientexception');
   }
+}
+
+/// رسايل السيرفر المعروفة اللي بتوصل كنص: رفض التسجيل بحساب إيميل
+/// (`company_signup_google_only`)، وبريد لسه ما اتأكدش.
+///
+/// عام عشان يتختبر من غير شبكة.
+@visibleForTesting
+AuthFailureType? classifyAuthServerMessage(String raw) {
+  final String value = raw.toLowerCase();
+  if (value.contains('company_signup_google_only')) {
+    return AuthFailureType.googleOnlySignup;
+  }
+  if (value.contains('email is not confirmed') ||
+      value.contains('email not confirmed') ||
+      value.contains('not confirmed yet')) {
+    return AuthFailureType.emailNotConfirmed;
+  }
+  return null;
 }
 
 /// 5xx من خدمة المصادقة: السيرفر نفسه، مش بيانات المستخدم.
