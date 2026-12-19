@@ -1242,6 +1242,20 @@ class SalesRemoteDataSource {
     return SaleReturnModel.fromMap(updated.first);
   }
 
+  /// بيمسح مسودة مرتجع. بيرجّع false لو الصف مش موجود/مش مسودة.
+  Future<bool> deleteDraftReturn(String returnId) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> deleted = await client
+        .from('sale_returns')
+        .delete()
+        .eq('id', returnId)
+        .eq('status', 'draft')
+        .select('id');
+
+    return deleted.isNotEmpty;
+  }
+
   /// How much of each product can still be returned.
   ///
   /// Sold on confirmed invoices, minus what already came back on confirmed

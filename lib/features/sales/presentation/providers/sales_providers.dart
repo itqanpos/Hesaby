@@ -771,6 +771,14 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     return cancelled;
   }
 
+  /// حذف مسودة مرتجع نهائيًا.
+  Future<void> deleteDraftReturn(String returnId) async {
+    await ref.read(returnsRepositoryProvider).deleteDraftReturn(returnId);
+    ref.invalidate(returnItemsProvider(returnId));
+    ref.invalidate(saleReturnsProvider);
+    await _reload();
+  }
+
   String _requireCurrentCompanyId() {
     final CompanyContextState context = ref.read(companyContextProvider);
     final String? companyId = context.currentCompany?.id;
