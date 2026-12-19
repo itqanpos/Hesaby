@@ -96,4 +96,8 @@ abstract interface class AuthRepository {
   /// session, and no error surfaces here — the app remains in its
   /// previous authentication state.
   Future<void> signInWithGoogle();
+
+  /// Re-sends the sign-up confirmation email for an account that has not
+  /// been confirmed yet.
+  Future<void> resendConfirmationEmail({required String email});
 }

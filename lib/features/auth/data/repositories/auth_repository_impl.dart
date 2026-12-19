@@ -103,6 +103,23 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> resendConfirmationEmail({required String email}) async {
+    try {
+      await _remoteDataSource.resendConfirmationEmail(email: email);
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapSupabaseAuthException(error, stackTrace);
+    } on AuthException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknownException(
+        error,
+        stackTrace,
+        operation: 'resendConfirmationEmail',
+      );
+    }
+  }
+
+  @override
   Future<void> changePassword({required String newPassword}) async {
     try {
       await _remoteDataSource.updatePassword(newPassword: newPassword);
