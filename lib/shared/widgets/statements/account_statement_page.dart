@@ -515,19 +515,27 @@ class _AccountStatementPageState<T>
                     onTap: _clearRange,
                   ),
                 const Spacer(),
+                // الذيل مرن: على 1366 كان بيطفح 167 بكسل، فبقى يقصّ بنقط
+                // بدل ما يخرج بره الشريط.
                 if (mismatch)
-                  DeskBadge(
-                    label: 'الرصيد المخزّن ${DeskFormat.amount(storedBalance)} '
-                        'مختلف عن الكشف',
-                    foreground: DeskColors.warning,
-                    background: DeskColors.warningBg,
+                  Flexible(
+                    child: DeskBadge(
+                      label: 'الرصيد المخزّن ${DeskFormat.amount(storedBalance)} '
+                          'مختلف عن الكشف',
+                      foreground: DeskColors.warning,
+                      background: DeskColors.warningBg,
+                    ),
                   ),
-                Text(
-                  '${DeskFormat.count(display.length)} من '
-                  '${DeskFormat.count(view.entryCount)} حركة',
-                  style: deskText(
-                    size: Desk.smallFontSize,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                Flexible(
+                  child: Text(
+                    '${DeskFormat.count(display.length)} من '
+                    '${DeskFormat.count(view.entryCount)} حركة',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: deskText(
+                      size: Desk.smallFontSize,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 DeskIconAction(
