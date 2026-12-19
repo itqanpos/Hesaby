@@ -95,6 +95,16 @@ abstract final class AppFormatters {
   /// `12,345.67` (no currency symbol).
   static String moneyPlain(double value) => _moneyPlain.format(value);
 
+  /// تكلفة الوحدة بأربع خانات عشرية (`10.0050`).
+  ///
+  /// المتوسط بيتخزن بـ4 خانات، وعرضه بخانتين كان بيخلي العملية الحسابية
+  /// المرئية غلط: 26,981 × 10.01 = 269,961.09 المعروض، بينما الرقم الحقيقي
+  /// 10.005 ضرب الكمية = 270,079.81. الرقم المعروض لازم يضرب صح.
+  static final NumberFormat _unitCost = NumberFormat('#,##0.0000', 'en_US');
+
+  /// `10.0050` — تكلفة الوحدة بدقة التخزين.
+  static String unitCost(double value) => _unitCost.format(value);
+
   /// Balance as a human reads it: a credit balance (the customer is owed) is
   /// shown as `له 200.00`, a debit balance as a plain number. The signed value
   /// stays untouched in the data layer — this is display only.

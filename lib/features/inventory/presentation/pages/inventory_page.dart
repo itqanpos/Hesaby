@@ -861,7 +861,7 @@ class _BalanceCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'متوسط التكلفة: ${AppFormatters.money(balance.averageCost)}',
+                          'متوسط التكلفة: ${AppFormatters.unitCost(balance.averageCost)}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
