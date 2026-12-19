@@ -48,7 +48,9 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
         AuthFailureType.invalidCredentials =>
           'تعذّر بدء تسجيل الدخول. حاول مرة أخرى.',
         AuthFailureType.emailNotConfirmed =>
-          'البريد الإلكتروني غير مؤكد.',
+          'أكّد بريدك الأول من اللينك اللي بعتناه.',
+        AuthFailureType.googleOnlySignup =>
+          'الحساب ده بيتعمل بحساب جوجل — سجّل الدخول بجوجل.',
         AuthFailureType.userNotFound => 'الحساب غير موجود.',
         AuthFailureType.tooManyRequests =>
           'محاولات كثيرة. يرجى المحاولة بعد قليل.',
