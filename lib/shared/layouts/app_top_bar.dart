@@ -105,7 +105,8 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       ],
       bottom: bar.bottom,
       centerTitle: bar.centerTitle ?? false,
-      toolbarHeight: 56,
+      // سطرين (عنوان + فرع/وردية) محتاجين 64، وإلا الفرع بيتداخل مع العنوان.
+      toolbarHeight: subtitleForBar == null ? 56 : 64,
       showMenuButton: showMenuButton,
       foregroundColor: bar.foregroundColor,
       pageActions: pageActions,
@@ -116,6 +117,15 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final CompanyContextState ctx = ref.watch(companyContextProvider);
     final String? branch = ctx.currentBranch?.name;
+    // سلسلة فاضية معناها «مفيش سطر تحت العنوان» (مش «استخدم الفرع»).
+    final String? effectiveSubtitle = subtitle != null
+        ? (subtitle!.trim().isEmpty ? null : subtitle)
+        : branch;
+    // سطرين (عنوان + فرع) محتاجين ارتفاع أكبر من 56، وإلا الفرع بيتداخل
+    // مع العنوان. الارتفاع بيزيد بس لما فيه سطر تاني فعلاً.
+    final double barHeight = effectiveSubtitle == null
+        ? toolbarHeight
+        : (toolbarHeight < 64 ? 64 : toolbarHeight);
 
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final Color barBackground =
@@ -130,7 +140,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
         MediaQuery.sizeOf(context).width < AppConstants.breakpointTablet;
 
     return AppBar(
-      toolbarHeight: toolbarHeight,
+      toolbarHeight: barHeight,
       // الهيدر الفاتح: سطح الصفحة نفسه، بلا ظل، وبخط فاصل رفيع واحد تحته.
       // الكحلي: زي ما هو (خلفية navy وظل خفيف).
       backgroundColor: barBackground,
@@ -173,7 +183,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: false,
       title: _BarTitle(
         title: title,
-        subtitle: subtitle ?? branch,
+        subtitle: effectiveSubtitle,
         light: lightHeader,
       ),
       actions: <Widget>[
@@ -243,8 +253,11 @@ class _BarTitle extends ConsumerWidget {
 
     // الارتفاع ثابت 56 والعمود في النص بالظبط، والـline-height مضبوط عشان
     // نازل الخط العربي (زي «مفتوحة») ما يتقطعش من تحت.
+    // الارتفاع كان مثبّت على 56، فأي سطر تاني (الفرع/الوردية) كان بيتداخل
+    // مع العنوان. بقى بياخد ارتفاعه من محتواه، والـAppBar هو اللي بيحدد
+    // الارتفاع الكلي (64 لو فيه سطر تاني).
     return SizedBox(
-      height: AppTopBar._barHeight,
+      height: subtitle == null ? AppTopBar._barHeight : null,
       // 2px فوق و2px تحت: نزلة الخط العربي بتخلّي الحبر تحت المركز، فالدفعة
       // دي بتخلي الكتلة في نص الشريط بالظبط (11..44 جوه 56).
       child: Padding(
