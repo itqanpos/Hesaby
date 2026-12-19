@@ -12,12 +12,20 @@ class WarehouseOption extends Equatable {
     required this.name,
     required this.kind,
     this.branchId,
+    this.isDefault = false,
   });
 
   final String id;
   final String name;
   final String kind;
   final String? branchId;
+
+  /// المخزن الافتراضي للفرع (`warehouses.is_default`).
+  ///
+  /// القاعدة القديمة كانت بتعتبر الأقدم افتراضي؛ العمود ده بيخلي الاختيار
+  /// صريح. لو القاعدة لسه ما فيهاش العمود، القيمة بتفضل false وترتيب
+  /// `created_at` هو اللي بيحكم.
+  final bool isDefault;
 
   bool get isMain => kind == 'main';
 
@@ -27,6 +35,7 @@ class WarehouseOption extends Equatable {
       name: (map['name'] as String?) ?? '',
       kind: (map['kind'] as String?) ?? '',
       branchId: map['branch_id'] as String?,
+      isDefault: (map['is_default'] as bool?) ?? false,
     );
   }
 
@@ -41,5 +50,5 @@ class WarehouseOption extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[id, name, kind, branchId];
+  List<Object?> get props => <Object?>[id, name, kind, branchId, isDefault];
 }

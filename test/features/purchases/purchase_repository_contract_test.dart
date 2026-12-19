@@ -85,6 +85,7 @@ class _FakePurchaseRepository implements PurchaseRepository {
     double paidAmount = 0,
     String paymentMethod = 'cash',
     String? notes,
+    String? warehouseId,
   }) async =>
       throw UnimplementedError();
 

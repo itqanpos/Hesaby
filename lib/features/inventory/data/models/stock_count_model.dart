@@ -26,6 +26,7 @@ class StockCountSessionModel {
     this.createdBy,
     this.createdAt,
     this.updatedAt,
+    this.warehouseId,
   });
 
   factory StockCountSessionModel.fromMap(Map<String, dynamic> map) {
@@ -41,6 +42,7 @@ class StockCountSessionModel {
       createdBy: _optionalString(map['created_by']),
       createdAt: _optionalDate(map['created_at']),
       updatedAt: _optionalDate(map['updated_at']),
+      warehouseId: _optionalString(map['warehouse_id']),
     );
   }
 
@@ -54,6 +56,7 @@ class StockCountSessionModel {
   final DateTime? cancelledAt;
   final String? createdBy;
   final DateTime? createdAt;
+  final String? warehouseId;
   final DateTime? updatedAt;
 
   StockCountSession toEntity({
@@ -73,6 +76,7 @@ class StockCountSessionModel {
       createdBy: createdBy,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      warehouseId: warehouseId,
       itemCount: itemCount,
       countedItemCount: countedItemCount,
       varianceItemCount: varianceItemCount,

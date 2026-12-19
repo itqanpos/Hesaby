@@ -8,7 +8,7 @@ import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
-import '../../../inventory/presentation/providers/inventory_providers.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
@@ -19,29 +19,8 @@ import '../state/pos_search_notifier.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 
-/// ✅ Provider: مخزون كل المنتجات في الفرع الحالي (مفتاح = productId)
-///
-/// **`watch` مش `read`:** البادج على كارت الصنف كان بيفضل برقم قبل الفاتورة
-/// لحد ما التطبيق يتعمل له reload كامل (باج طارق على 804). السبب إن الخريطة
-/// دي كانت بتقرا `inventoryBalancesProvider` بـ`read`، فمفيش أي ارتباط بينهم:
-/// فاتورة الشراء/البيع بتلغي `inventoryBalancesProvider` صح، لكن الخريطة
-/// بتفضل مخزّنة نسختها القديمة. بـ`watch` الخريطة بقت مشتقة — أي إبطال
-/// للمخزون بيعيد حسابها، فالبادج بيتحدث فورًا من غير reload.
-final posStockMapProvider = FutureProvider.family<Map<String, double>, String>(
-  (ref, branchId) async {
-    try {
-      final List<dynamic> balances =
-          await ref.watch(inventoryBalancesProvider(branchId).future);
-      return <String, double>{
-        for (final dynamic b in balances)
-          if (b.productId is String && b.quantityOnHand is num)
-            b.productId as String: (b.quantityOnHand as num).toDouble(),
-      };
-    } on Object {
-      return <String, double>{};
-    }
-  },
-);
+export '../../../warehouses/presentation/providers/pos_warehouse_provider.dart'
+    show posStockMapProvider;
 
 /// POS search results.
 class PosResultsList extends ConsumerWidget {

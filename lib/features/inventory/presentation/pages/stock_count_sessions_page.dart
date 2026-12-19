@@ -16,9 +16,13 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'stock_count_sessions_desktop_layout.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../domain/entities/stock_count.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
+import '../../../warehouses/presentation/providers/warehouse_providers.dart';
+import '../../../warehouses/presentation/widgets/pos_warehouse_picker.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
 
@@ -62,6 +66,16 @@ class _StockCountSessionsPageState
     );
     final AsyncValue<List<StockCountSession>> sessionsAsync =
         ref.watch(stockCountSessionsProvider(args));
+
+    // أسماء المخازن: الجلسة لازم تقول بوضوح بتجرد أنهي مخزن.
+    final String? companyIdForNames = contextState.currentCompany?.id;
+    final Map<String, String> warehouseNames = <String, String>{
+      if (companyIdForNames != null)
+        for (final WarehouseOption w
+            in ref.watch(companyWarehousesProvider(companyIdForNames)).valueOrNull ??
+                const <WarehouseOption>[])
+          w.id: w.name,
+    };
 
     final bool desktop = isDeskLayout(context);
 
@@ -134,6 +148,7 @@ class _StockCountSessionsPageState
                     final StockCountSession session = sessions[index];
                     return _SessionCard(
                       session: session,
+                      warehouseName: warehouseNames[session.warehouseId],
                       onTap: () => _openSession(context, session),
                     );
                   },
@@ -211,6 +226,72 @@ class _StockCountSessionsPageState
     // `null` from the dialog means cancelled.
     if (notes == null) return;
 
+    // الجرد بقى لمخزن واحد: لو الفرع فيه أكتر من مخزن بنسأل على أنهي واحد
+    // قبل ما نعمل الجلسة — جلسة على رصيد الفرع كانت بتعيد جرد المخازن
+    // التانية بالغلط.
+    final String? companyId = ref.read(
+      companyContextProvider.select(
+        (CompanyContextState s) => s.currentCompany?.id,
+      ),
+    );
+    String? warehouseId;
+    if (companyId != null) {
+      final PosWarehouseScope scope =
+          PosWarehouseScope(companyId: companyId, branchId: branchId);
+      final PosWarehouseState? warehouseState =
+          await ref.read(posWarehouseProvider(scope).future);
+      if (!context.mounted) return;
+
+      if (warehouseState != null && warehouseState.warehouses.isNotEmpty) {
+        final WarehouseOption? picked = warehouseState.showSelector
+            ? await showPosWarehousePicker(
+                context,
+                warehouses: warehouseState.warehouses,
+                selected: warehouseState.selected,
+                title: 'المخزن اللي بيتجرد',
+              )
+            : warehouseState.selected;
+        if (!context.mounted) return;
+        if (picked == null) return;
+        warehouseId = picked.id;
+      }
+    }
+
+    // جلسة مفتوحة بالفعل على نفس المخزن؟ ما بنفتحش تانية — بنقول له ونديله
+    // طريق مباشر للجلسة القائمة. الجردين المتوازيين على نفس البضاعة بيتخانقوا
+    // على نفس الرصيد، والتاني بيمسح شغل الأول.
+    if (warehouseId != null) {
+      final StockCountSession? open =
+          _openSessionFor(branchId, warehouseId);
+      if (open != null) {
+        if (!context.mounted) return;
+        final bool? go = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext dialogContext) => AlertDialog(
+            title: const Text('في جلسة جرد مفتوحة'),
+            content: Text(
+              'المخزن ده عليه جلسة جرد مفتوحة من '
+              '${AppFormatters.dateTime(open.startedAt.toLocal())}. '
+              'تقفلها الأول، أو تكمّل فيها؟',
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('افتح الجلسة'),
+              ),
+            ],
+          ),
+        );
+        if (!context.mounted) return;
+        if (go == true) _openSession(context, open);
+        return;
+      }
+    }
+
     final StockCountSessionsArgs args = StockCountSessionsArgs(
       branchId: branchId,
       status: _statusFilter,
@@ -222,6 +303,7 @@ class _StockCountSessionsPageState
           .createSession(
             branchId: branchId,
             notes: notes.isEmpty ? null : notes,
+            warehouseId: warehouseId,
           );
 
       if (!context.mounted) return;
@@ -232,6 +314,23 @@ class _StockCountSessionsPageState
         SnackBar(content: Text(_failureMessage(error.type))),
       );
     }
+  }
+
+  /// جلسة مسودة على [warehouseId] في الفرع الحالي، لو موجودة.
+  StockCountSession? _openSessionFor(String branchId, String warehouseId) {
+    final StockCountSessionsArgs args = StockCountSessionsArgs(
+      branchId: branchId,
+      status: null,
+    );
+    final List<StockCountSession> sessions =
+        ref.read(stockCountSessionsProvider(args)).valueOrNull ??
+            const <StockCountSession>[];
+    for (final StockCountSession session in sessions) {
+      if (session.isDraft && session.warehouseId == warehouseId) {
+        return session;
+      }
+    }
+    return null;
   }
 
   void _openSession(
@@ -279,9 +378,11 @@ class _SessionCard extends StatelessWidget {
   const _SessionCard({
     required this.session,
     required this.onTap,
+    this.warehouseName,
   });
 
   final StockCountSession session;
+  final String? warehouseName;
   final VoidCallback onTap;
 
   @override
@@ -338,6 +439,30 @@ class _SessionCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                        if (warehouseName != null) ...<Widget>[
+                          const SizedBox(height: 2),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(
+                                Icons.warehouse_outlined,
+                                size: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  warehouseName!,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),

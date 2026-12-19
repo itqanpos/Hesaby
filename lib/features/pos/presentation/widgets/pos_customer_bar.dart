@@ -9,6 +9,7 @@ import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../state/pos_providers.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'pos_warehouse_chip.dart';
 
 /// Compact bar showing the customer attached to the POS cart.
 ///
@@ -37,9 +38,15 @@ class PosCustomerBar extends ConsumerWidget {
 
     final bool hasCustomer = cart.hasCustomer;
 
+    // حقلين منفصلين جنب بعض: العميل (بياخد المساحة) والمخزن (بحجم اسمه).
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-      child: Material(
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              child: Material(
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
@@ -115,6 +122,13 @@ class PosCustomerBar extends ConsumerWidget {
               ],
             ),
           ),
+        ),
+              ),
+            ),
+            // مخزن البيع: حقل تاني لوحده جانب اختيار العميل.
+            const SizedBox(width: 8),
+            const PosWarehouseChip(),
+          ],
         ),
       ),
     );

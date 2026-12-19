@@ -160,6 +160,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cashCannotBeRecordedWithoutAnOpenShiftOpenAShift => 'Cash cannot be recorded without an open shift. Open a shift and continue.';
   @override
+  String get posSellingFrom => 'Selling from';
+  @override
+  String get posChooseWarehouse => 'Warehouse you are selling from';
+  @override
+  String get posWarehouseDefault => 'Branch default';
+
+  @override
   String get cashCustomer => 'Cash customer';
   @override
   String get cashier => 'Cashier';

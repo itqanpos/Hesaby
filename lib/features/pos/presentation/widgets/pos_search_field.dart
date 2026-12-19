@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
-import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/domain/entities/product_unit.dart';
@@ -18,6 +17,7 @@ import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../widgets/pos_unit_selector_sheet.dart';
 import '../services/mobile_scanner_service.dart';
 import '../state/pos_focus_providers.dart';
+import 'pos_results_list.dart' show posStockMapProvider;
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -392,22 +392,10 @@ Future<double?> _fetchStockFor(WidgetRef ref, String productId) async {
     );
     if (branchId == null) return null;
 
-    final List<dynamic> balances =
-        await ref.read(inventoryBalancesProvider(branchId).future);
-    for (final dynamic b in balances) {
-      try {
-        if ((b.productId as String?) == productId) {
-          final dynamic qty = b.quantityOnHand;
-          if (qty is num) return qty.toDouble();
-          if (qty is String) return double.tryParse(qty);
-          return null;
-        }
-      } on Object {
-        continue;
-      }
-    }
-    // المنتج غير موجود في الأرصدة → افتراض صفر.
-    return 0;
+    // رصيد المخزن اللي نقطة البيع شغالة عليه.
+    final Map<String, double> stock =
+        await ref.read(posStockMapProvider(branchId).future);
+    return stock[productId] ?? 0;
   } on Object {
     return null;
   }

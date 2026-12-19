@@ -44,6 +44,7 @@ class StockCountSession extends Equatable {
     this.createdBy,
     this.createdAt,
     this.updatedAt,
+    this.warehouseId,
     this.itemCount = 0,
     this.countedItemCount = 0,
     this.varianceItemCount = 0,
@@ -60,6 +61,10 @@ class StockCountSession extends Equatable {
   final String? createdBy;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  /// المخزن اللي الجلسة بتجرده. null على الجلسات القديمة اللي اتعملت قبل
+  /// ما الجرد يبقى لمخزن واحد.
+  final String? warehouseId;
 
   /// Total number of items in the session (aggregated by the query).
   final int itemCount;
@@ -95,6 +100,7 @@ class StockCountSession extends Equatable {
         createdBy,
         createdAt,
         updatedAt,
+        warehouseId,
         itemCount,
         countedItemCount,
         varianceItemCount,

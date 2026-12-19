@@ -2,7 +2,8 @@
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show SupabaseClient, PostgrestException;
 
 import '../../../../core/network/supabase_client_provider.dart';
 
@@ -16,6 +17,7 @@ import '../../data/datasources/inventory_remote_datasource.dart';
 import '../../data/repositories/inventory_repository_impl.dart';
 import '../../domain/entities/inventory_balance.dart';
 import '../../domain/entities/stock_count.dart';
+import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../domain/entities/stock_movement.dart';
 import '../../domain/repositories/inventory_repository.dart';
 
@@ -208,9 +210,13 @@ class StockCountSessionsNotifier
   }
 
   /// Creates a new draft session for [branchId] and refreshes the list.
+  ///
+  /// [warehouseId] بيحدد المخزن اللي بيتجرد. الجرد بقى لمخزن واحد، مش للفرع،
+  /// عشان ما يعيدش جرد مخزن تاني بالغلط.
   Future<String> createSession({
     required String branchId,
     String? notes,
+    String? warehouseId,
   }) async {
     final String? companyId = ref.read(
       companyContextProvider.select(
@@ -230,6 +236,34 @@ class StockCountSessionsNotifier
               branchId: branchId,
               notes: notes,
             );
+
+    // تثبيت المخزن على الجلسة وإعادة بناء البنود من رصيده. لو الدالة لسه
+    // مش على القاعدة، الجلسة بتفضل على رصيد الفرع زي الأول.
+    if (warehouseId != null && warehouseId.isNotEmpty) {
+      try {
+        await ref.read(posWarehouseRepositoryProvider).setStockCountWarehouse(
+              sessionId: sessionId,
+              warehouseId: warehouseId,
+            );
+      } on PostgrestException catch (error) {
+        // القاعدة رفضت: فيه جلسة مفتوحة على نفس المخزن (23505). بنلغي
+        // المسودة اللي لسه اتولدت عشان ما نسيبهاش معلّقة، وبنقول السبب.
+        if (error.code == '23505') {
+          try {
+            await ref
+                .read(inventoryRepositoryProvider)
+                .cancelStockCountSession(sessionId);
+          } on Object {
+            // لو الإلغاء نفسه فشل، المسودة هتفضل مسودة عادية — مش كارثة.
+          }
+          throw const InventoryException(
+            type: InventoryFailureType.invalidMovement,
+            cause: 'open_session_exists',
+          );
+        }
+        rethrow;
+      }
+    }
 
     await _reload();
     return sessionId;

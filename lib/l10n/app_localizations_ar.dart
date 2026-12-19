@@ -159,6 +159,13 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get cashCannotBeRecordedWithoutAnOpenShiftOpenAShift => 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
   @override
+  String get posSellingFrom => 'البيع من';
+  @override
+  String get posChooseWarehouse => 'المخزن اللي بتبيع منه';
+  @override
+  String get posWarehouseDefault => 'الافتراضي للفرع';
+
+  @override
   String get cashCustomer => 'عميل نقدي';
   @override
   String get cashier => 'الكاشير';
