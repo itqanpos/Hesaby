@@ -256,6 +256,8 @@ class ProductRepositoryImpl implements ProductRepository {
         clearMinSellingPrice: clearMinSellingPrice,
         taxRate: taxRate,
         clearTaxRate: clearTaxRate,
+        minStock: minStock,
+        clearMinStock: clearMinStock,
         isActive: isActive,
       );
       return model.toEntity();

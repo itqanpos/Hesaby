@@ -145,6 +145,16 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
           isEnabled: !(anyLoading || _isActing),
           onSelected: () => _print(context),
         ),
+        // المسودة بس: حذف نهائي. المؤكدة بتتلغي (وكمياتها ترجع للمخزون)
+        // مش بتتحذف — عشان كده البند ده مش بيظهر غير للمسودة.
+        if (actionPurchase != null && actionPurchase.isDraft)
+          PageAction(
+            icon: Icons.delete_outline,
+            label: 'حذف المسودة',
+            isDestructive: true,
+            isEnabled: !(anyLoading || _isActing),
+            onSelected: () => _deleteDraft(context, actionPurchase),
+          ),
         // «تسجيل دفعة» و«مرتجع شراء» كانوا تحت الطي في آخر صفحة طويلة،
         // والمستخدم مش المفروض يدوّر عليهم. الاتنين في القائمة كمان.
         if (actionPurchase != null && actionPurchase.isConfirmed) ...<PageAction>[
@@ -283,6 +293,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                 remaining: remaining,
               ),
               onReturn: () => _openReturn(context, purchase),
+              onDeleteDraft: () => _deleteDraft(context, purchase),
             );
           }
 
@@ -329,6 +340,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                   onConfirm: () => _confirm(context, purchase),
                   onCancel: () => _cancel(context, purchase),
                   onReturn: () => _openReturn(context, purchase),
+                  onDeleteDraft: () => _deleteDraft(context, purchase),
                 ),
               ],
             ),
@@ -481,6 +493,67 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
     );
     if (saved == true && context.mounted) {
       ref.invalidate(supplierPaymentsForPurchaseProvider(purchase.id));
+    }
+  }
+
+  /// حذف مسودة نهائيًا. المؤكدة مالهاش حذف — بتتلغي وكمياتها تترجع.
+  Future<void> _deleteDraft(BuildContext context, Purchase purchase) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('حذف المسودة'),
+        content: const Text(
+          'المسودة هتتحذف نهائيًا ومش هتظهر في القائمة تاني. '
+          'ده مش إلغاء فاتورة — مفيش كميات ولا حركات مخزون مرتبطة بيها.',
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: 'رجوع',
+            variant: AppButtonVariant.text,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          AppButton(
+            label: 'حذف',
+            variant: AppButtonVariant.danger,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    setState(() => _isActing = true);
+    try {
+      await ref.read(purchasesProvider.notifier).deleteDraft(purchase.id);
+      if (!context.mounted) {
+        return;
+      }
+      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+      // الصفحة دي بتعرض مسودة مش موجودة بعد الحذف، فالرجوع للقائمة أنضف.
+      context.pop();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('المسودة اتحذفت')));
+    } on PurchaseException catch (error) {
+      if (!context.mounted) {
+        return;
+      }
+      showPurchaseError(context, error);
+    } on Object {
+      if (!context.mounted) {
+        return;
+      }
+      showPurchaseError(
+        context,
+        const PurchaseException(type: PurchaseFailureType.unknown),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isActing = false);
+      }
     }
   }
 
@@ -655,6 +728,7 @@ class PurchaseActionsSection extends StatelessWidget {
     required this.onConfirm,
     required this.onCancel,
     this.onReturn,
+    this.onDeleteDraft,
   });
 
   final Purchase purchase;
@@ -665,6 +739,9 @@ class PurchaseActionsSection extends StatelessWidget {
 
   /// تسجيل مرتجع شراء على الفاتورة. متاح للفواتير المؤكدة فقط.
   final VoidCallback? onReturn;
+
+  /// حذف المسودة نهائيًا. متاح للمسودة فقط.
+  final VoidCallback? onDeleteDraft;
 
   @override
   Widget build(BuildContext context) {
@@ -715,6 +792,22 @@ class PurchaseActionsSection extends StatelessWidget {
       );
     }
 
+    if (purchase.isDraft && onDeleteDraft != null) {
+      if (buttons.isNotEmpty) {
+        buttons.add(const SizedBox(width: 12));
+      }
+      buttons.add(
+        Expanded(
+          child: AppButton(
+            label: 'حذف المسودة',
+            icon: Icons.delete_outline,
+            variant: AppButtonVariant.danger,
+            onPressed: isBusy ? null : onDeleteDraft,
+          ),
+        ),
+      );
+    }
+
     if (purchase.canTransition) {
       if (buttons.isNotEmpty) {
         buttons.add(const SizedBox(width: 12));
@@ -735,6 +828,35 @@ class PurchaseActionsSection extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Row(children: buttons);
+    // لحد ٣ زراير في صف واحد. المسودة بقت ٤ (تعديل، تأكيد، حذف، إلغاء)،
+    // والموبايل ما بيستوعبش أربعة في صف — فبتتقسم صفّين.
+    // `buttons` فيه فواصل `SizedBox` بين الزراير، فبنسقطها قبل التقسيم
+    // وبنحط الفواصل من جديد جوه كل صف.
+    final List<Widget> items = buttons
+        .where((Widget w) => w is! SizedBox)
+        .toList(growable: false);
+    if (items.length <= 3) {
+      return Row(children: buttons);
+    }
+    final List<Widget> rows = <Widget>[];
+    for (int i = 0; i < items.length; i += 2) {
+      final bool hasSecond = i + 1 < items.length;
+      if (i > 0) {
+        rows.add(const SizedBox(height: 12));
+      }
+      rows.add(
+        Row(
+          children: <Widget>[
+            items[i],
+            if (hasSecond) ...<Widget>[
+              const SizedBox(width: 12),
+              items[i + 1],
+            ],
+            if (!hasSecond) const Spacer(),
+          ],
+        ),
+      );
+    }
+    return Column(children: rows);
   }
 }

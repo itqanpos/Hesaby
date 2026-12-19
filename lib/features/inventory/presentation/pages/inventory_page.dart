@@ -107,7 +107,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                 children: <Widget>[
                   for (final (String value, String label) in <(String, String)>[
                     ('all', 'الكل'),
-                    ('low', 'نواقص (1–10)'),
+                    ('low', 'نواقص'),
                     ('out', 'نفد المخزون'),
                   ])
                     _FilterChip(
@@ -364,6 +364,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                                 balance: balance,
                                 productName: product?.name ?? 'منتج محذوف',
                                 sku: product?.sku,
+                                minStock: product?.minStock,
                                 onOpenMovements: () => _openMovements(
                                   context,
                                   branchId: branchId,
@@ -545,7 +546,10 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
       // 2. Status Filter
       if (filterType == 'out') return balance.quantityOnHand <= 0;
       if (filterType == 'low') {
-        return balance.quantityOnHand > 0 && balance.quantityOnHand <= 10;
+        return _isLowStock(
+          balance.quantityOnHand,
+          productsById[balance.productId]?.minStock,
+        );
       }
       return true;
     }).toList(growable: false);
@@ -738,6 +742,12 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
+/// «نواقص» = صنف له حد أدنى متسجل (أكبر من صفر)، ورصيده أكبر من صفر
+/// وأقل من أو يساوي الحد الأدنى. صنف مالوش حد أدنى مش «ناقص» — مفيش حد
+/// اتعداه، فمش بيظهر في عدّاد ولا في فلتر.
+bool _isLowStock(double quantity, double? minStock) =>
+    minStock != null && minStock > 0 && quantity > 0 && quantity <= minStock;
+
 // -----------------------------------------------------------------------------
 // Enterprise Balance Card
 // -----------------------------------------------------------------------------
@@ -747,11 +757,13 @@ class _BalanceCard extends StatelessWidget {
     required this.balance,
     required this.productName,
     required this.sku,
+    required this.minStock,
     required this.onOpenMovements,
   });
 
   final InventoryBalance balance;
   final String productName;
+  final double? minStock;
   final String? sku;
   final VoidCallback onOpenMovements;
 
@@ -761,7 +773,7 @@ class _BalanceCard extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     final bool isOutOfStock = balance.quantityOnHand <= 0;
-    final bool isLowStock = balance.quantityOnHand > 0 && balance.quantityOnHand <= 10;
+    final bool isLowStock = _isLowStock(balance.quantityOnHand, minStock);
 
     final Color statusColor = isOutOfStock
         ? scheme.error

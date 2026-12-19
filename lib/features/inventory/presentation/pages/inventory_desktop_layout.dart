@@ -1,11 +1,14 @@
 // lib/features/inventory/presentation/pages/inventory_desktop_layout.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/desktop/desktop_kit.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../products/domain/entities/product.dart';
+import '../../../reports/domain/entities/inventory_reports.dart';
+import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../domain/entities/inventory_balance.dart';
 
 /// المخزون على الديسكتوب: شريط فلتر واحد + أرقام مضغوطة + جدول كثيف
@@ -62,8 +65,7 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
         .where((InventoryBalance balance) {
       final Product? product = widget.productsById[balance.productId];
       if (_status == 'out' && balance.quantityOnHand > 0) return false;
-      if (_status == 'low' &&
-          (balance.quantityOnHand <= 0 || balance.quantityOnHand > 10)) {
+      if (_status == 'low' && !_isLowStock(balance, product?.minStock)) {
         return false;
       }
       if (query.isEmpty) return true;
@@ -174,11 +176,12 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
           align: TextAlign.end,
           sortValue: (InventoryBalance b) => b.quantityOnHand,
           cell: (BuildContext context, InventoryBalance b) =>
-              _statusBadge(b.quantityOnHand),
+              _statusBadge(b),
         ),
       ];
 
-  Widget _statusBadge(double quantity) {
+  Widget _statusBadge(InventoryBalance balance) {
+    final double quantity = balance.quantityOnHand;
     if (quantity <= 0) {
       return const DeskBadge(
         label: 'نفد',
@@ -186,7 +189,10 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
         background: DeskColors.dangerBg,
       );
     }
-    if (quantity <= 10) {
+    if (_isLowStock(
+      balance,
+      widget.productsById[balance.productId]?.minStock,
+    )) {
       return const DeskBadge(
         label: 'نواقص',
         foreground: DeskColors.warning,
@@ -207,15 +213,8 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
   @override
   Widget build(BuildContext context) {
     final List<InventoryBalance> rows = _filtered;
-    int out = 0;
-    int low = 0;
     double value = 0;
     for (final InventoryBalance balance in widget.balances) {
-      if (balance.quantityOnHand <= 0) {
-        out++;
-      } else if (balance.quantityOnHand <= 10) {
-        low++;
-      }
       value += balance.quantityOnHand * balance.averageCost;
     }
 
@@ -312,23 +311,38 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
               ],
             ),
             const SizedBox(height: Desk.gap),
-            DesktopKpiStrip(
-              items: <DeskKpi>[
-                DeskKpi('أصناف', AppFormatters.integer(widget.balances.length),
-                  icon: Icons.inventory_2_outlined,
-                ),
-                DeskKpi('قيمة المخزون', AppFormatters.money(value),
-                  icon: Icons.payments_outlined,
-                ),
-                DeskKpi('نواقص', AppFormatters.integer(low),
-                  color: DeskColors.warning,
-                  icon: Icons.trending_down,
-                ),
-                DeskKpi('نفد', AppFormatters.integer(out),
-                  color: DeskColors.danger,
-                  icon: Icons.block,
-                ),
-              ],
+            // «نواقص» و«نفد» من نفس مصدر تقرير المخزون المنخفض (`min_stock`
+            // بتاع كل صنف) — مش من رقم ثابت في الشاشة، عشان الأرقام هنا
+            // تطابق التقرير وكارت الداشبورد.
+            Consumer(
+              builder: (BuildContext context, WidgetRef ref, Widget? _) {
+                final List<LowStockItem> lowItems =
+                    ref.watch(lowStockProvider).valueOrNull ??
+                        const <LowStockItem>[];
+                final int out = lowItems
+                    .where((LowStockItem i) => i.isOutOfStock)
+                    .length;
+                final int low = lowItems.length - out;
+                return DesktopKpiStrip(
+                  items: <DeskKpi>[
+                    DeskKpi('أصناف',
+                      AppFormatters.integer(widget.balances.length),
+                      icon: Icons.inventory_2_outlined,
+                    ),
+                    DeskKpi('قيمة المخزون', AppFormatters.money(value),
+                      icon: Icons.payments_outlined,
+                    ),
+                    DeskKpi('نواقص', AppFormatters.integer(low),
+                      color: DeskColors.warning,
+                      icon: Icons.trending_down,
+                    ),
+                    DeskKpi('نفد', AppFormatters.integer(out),
+                      color: DeskColors.danger,
+                      icon: Icons.block,
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: Desk.gap),
             Expanded(
@@ -411,7 +425,7 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
         if (product != null && product.hasSku) 'SKU ${product.sku}',
         if (product != null && product.hasBarcode) product.barcode,
       ].whereType<String>().join(' · '),
-      badges: <Widget>[_statusBadge(balance.quantityOnHand)],
+      badges: <Widget>[_statusBadge(balance)],
       actions: <Widget>[
         DeskIconAction(
           icon: Icons.history,
@@ -459,3 +473,11 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
     );
   }
 }
+
+/// «نواقص» = صنف له حد أدنى متسجل (أكبر من صفر)، ورصيده أكبر من صفر
+/// وأقل من أو يساوي الحد الأدنى.
+bool _isLowStock(InventoryBalance balance, double? minStock) =>
+    minStock != null &&
+    minStock > 0 &&
+    balance.quantityOnHand > 0 &&
+    balance.quantityOnHand <= minStock;

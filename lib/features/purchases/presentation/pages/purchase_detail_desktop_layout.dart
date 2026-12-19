@@ -32,6 +32,7 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
     required this.onEdit,
     required this.onConfirm,
     required this.onCancel,
+    this.onDeleteDraft,
     required this.onAddPayment,
     this.onReturn,
   });
@@ -54,6 +55,9 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
+
+  /// حذف المسودة نهائيًا (المسودة بس).
+  final VoidCallback? onDeleteDraft;
   final VoidCallback onAddPayment;
 
   /// تسجيل مرتجع شراء على الفاتورة. بيظهر للفواتير المؤكدة بس — والودجت
@@ -126,6 +130,13 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
                   tooltip: 'تسجيل مرتجع شراء',
                   label: 'مرتجع شراء',
                   onPressed: isBusy ? null : onReturn,
+                ),
+              if (purchase.isDraft && onDeleteDraft != null)
+                DeskIconAction(
+                  icon: Icons.delete_outline,
+                  tooltip: 'حذف المسودة',
+                  label: 'حذف',
+                  onPressed: isBusy ? null : onDeleteDraft,
                 ),
               if (purchase.canTransition)
                 DeskIconAction(
