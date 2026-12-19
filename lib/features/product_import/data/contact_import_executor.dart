@@ -16,6 +16,10 @@ abstract interface class ContactImportExecutor {
     required ContactImportKind kind,
     required ContactImportPlan plan,
     required String fileName,
+    /// هل العضو الحالي معاه `customers.manage`؟ سياسة الإدخال على
+    /// `customer_balance_adjustments` بتشترطها، فمن غيرها الصف بيتكتب
+    /// والرصيد بيتخطى بتحذير واضح بدل ما الفشل يتبلع.
+    bool canWriteBalances = true,
     void Function(int done, int total)? onProgress,
   });
 }
@@ -42,6 +46,7 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
     required ContactImportKind kind,
     required ContactImportPlan plan,
     required String fileName,
+    bool canWriteBalances = true,
     void Function(int done, int total)? onProgress,
   }) async {
     final List<ContactImportRow> writable =
@@ -51,6 +56,7 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
     int added = 0;
     int updated = 0;
     int balances = 0;
+    int balancesSkipped = 0;
 
     for (int index = 0; index < writable.length; index++) {
       final ContactImportRow row = writable[index];
@@ -83,6 +89,12 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
         }
 
         if (kind == ContactImportKind.customer && row.balanceToWrite != 0) {
+          if (!canWriteBalances) {
+            // مفيش صلاحية أرصدة: السجل نفسه بيتحفظ، والرصيد بيتخطى ويتقال.
+            balancesSkipped++;
+            onProgress?.call(index + 1, writable.length);
+            continue;
+          }
           try {
             await _balances.addCustomerBalance(
               companyId: companyId,
@@ -117,6 +129,7 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
       added: added,
       updated: updated,
       balances: balances,
+      balancesSkipped: balancesSkipped,
       failures: failures,
     );
   }
@@ -140,6 +153,7 @@ class SupabaseContactImportExecutor implements ContactImportExecutor {
     // تسوية الرصيد بترمي PostgrestException خام (مش CustomerException)،
     // وكانت بتطلع «خطأ غير متوقع» من غير أي تفصيل.
     if (error is PostgrestException) {
+      if (error.code == '42501') return 'مش مسموح بإضافة تسوية رصيد';
       return 'خطأ من السيرفر (${error.code ?? '?'})';
     }
     if (error is CustomerException) {
