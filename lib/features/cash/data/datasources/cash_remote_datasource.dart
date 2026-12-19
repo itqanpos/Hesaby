@@ -222,17 +222,23 @@ class CashRemoteDataSource {
         .limit(200);
   }
 
-  /// Every shift opened during one working day, open and closed.
+  /// كل وردية ليها علاقة بيوم العمل ده: **اتفتحت** فيه أو **اتقفلت** فيه.
+  ///
+  /// الفلتر كان على `opened_at` بس، فوردية اتفتحت 16/12 واتقفلت النهاردة
+  /// كانت بتختفي من «اتقفلت النهاردة» بعد القفل (باج طارق على 804). اللي
+  /// بيهم شاشة القفل هو يوم **القفل**، واللي بيهم تبويب «من يوم سابق» هو يوم
+  /// الفتح — فبنجيب الاتنين والواجهة بتقسّم.
   Future<List<Map<String, dynamic>>> fetchShiftsSince({
     required String companyId,
     required DateTime since,
   }) async {
     final client = _requireClient();
+    final String iso = since.toUtc().toIso8601String();
     return await client
         .from('shifts')
         .select()
         .eq('company_id', companyId)
-        .gte('opened_at', since.toUtc().toIso8601String())
+        .or('opened_at.gte.$iso,closed_at.gte.$iso')
         .order('opened_at', ascending: false)
         .limit(200);
   }

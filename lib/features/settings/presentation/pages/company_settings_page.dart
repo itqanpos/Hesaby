@@ -47,6 +47,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
 
   bool _allowSaleWithoutStock = false;
   bool _allowCreditSale = true;
+  bool _requireShiftClose = false;
 
   bool _initialized = false;
   bool _isSaving = false;
@@ -77,6 +78,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
     _maxDiscountController.text = _formatNumber(settings.maxDiscountPercent);
     _allowSaleWithoutStock = settings.allowSaleWithoutStock;
     _allowCreditSale = settings.allowCreditSale;
+    _requireShiftClose = settings.requireShiftClose;
   }
 
   static String _formatNumber(double value) {
@@ -113,6 +115,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
             maxDiscountPercent: maxDiscount,
             allowSaleWithoutStock: _allowSaleWithoutStock,
             allowCreditSale: _allowCreditSale,
+            requireShiftClose: _requireShiftClose,
           );
 
       if (!mounted) return;
@@ -187,6 +190,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         ..._logoSection(),
         ..._salesSection(),
         ..._rulesSection(),
+        ..._shiftSection(),
         ..._failureBanner(),
         const SizedBox(height: 24),
         AppButton(
@@ -279,6 +283,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       ..._rulesSection(),
+                      ..._shiftSection(),
                     ],
                   ),
                 ),
@@ -353,6 +358,45 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           const SizedBox(height: 6),
           const _HelperText(
             'أعلى نسبة خصم يمكن للكاشير تطبيقها على فاتورة. 0 = لا خصومات مسموحة.',
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  /// الوردية: إعداد واحد — هل الحركة الكاش محتاجة وردية مفتوحة النهاردة؟
+  ///
+  /// مقفول (الافتراضي): البيع مش بيتوقف على وردية. أول حركة كاش بتفتح وردية
+  /// للكاشير تلقائيًا، والوردية اللي من يوم سابق بتنبه بس.
+  /// مشغّل: سلوك ما قبل 19 ديسمبر — مفيش حركة كاش من غير وردية مفتوحة.
+  List<Widget> _shiftSection() {
+    return <Widget>[
+      const _SectionHeader(
+        title: 'الوردية',
+        icon: Icons.point_of_sale_outlined,
+      ),
+      const SizedBox(height: 10),
+      _Card(
+        padding: EdgeInsets.zero,
+        children: <Widget>[
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: const Text('إلزام إغلاق الوردية'),
+              subtitle: const Text(
+                'لما يتقفل: البيع شغال من غير وردية، وأول حركة كاش بتفتح وردية '
+                'للكاشير تلقائيًا. لما يتشغّل: أي حركة كاش محتاجة وردية مفتوحة '
+                'النهاردة، ومفيش بيع قبل ما تتفتح.',
+              ),
+              value: _requireShiftClose,
+              onChanged: _isSaving
+                  ? null
+                  : (bool value) {
+                      setState(() => _requireShiftClose = value);
+                    },
+            ),
           ),
         ],
       ),

@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../cash/domain/entities/cash_entities.dart';
+import '../../../cash/presentation/providers/cash_providers.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
+import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../companies/presentation/widgets/subscription_guard.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_payment_dialog.dart';
@@ -17,6 +21,45 @@ import '../widgets/pos_header.dart';
 import 'pos_desktop_layout.dart';
 import 'pos_mobile_layout.dart';
 import 'pos_tablet_layout.dart';
+
+/// بيوري تنبيه «وردية من يوم سابق» مرة واحدة أول ما نقطة البيع تتفتح،
+/// وبعدها يختفي لوحده. مفيش شريط ثابت واخد مساحة من الشاشة.
+class _ShiftToastOnOpen extends ConsumerStatefulWidget {
+  const _ShiftToastOnOpen({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_ShiftToastOnOpen> createState() => _ShiftToastOnOpenState();
+}
+
+class _ShiftToastOnOpenState extends ConsumerState<_ShiftToastOnOpen> {
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShow());
+  }
+
+  Future<void> _maybeShow() async {
+    if (_shown || !mounted) return;
+    if (ref.read(requireShiftCloseProvider)) return;
+    Shift? shift = ref.read(activeShiftProvider).valueOrNull;
+    shift ??= await ref.read(activeShiftProvider.future);
+    if (!mounted || shift == null) return;
+    if (!shift.isFromPreviousDay(DateTime.now())) return;
+    _shown = true;
+    showShiftPreviousDayToast(
+      ScaffoldMessenger.of(context),
+      context,
+      shift,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 /// POS main page — responsive shell + keyboard shortcuts.
 ///
@@ -60,7 +103,10 @@ class PosPage extends ConsumerWidget {
         },
         child: Focus(
           autofocus: true,
-          child: LayoutBuilder(
+          // تنبيه الوردية القديمة بقى toast بيظهر ويختفي (قرار محمد)،
+          // والزرار الدائم بقى شيب صغير جوه شريط الوردية نفسه.
+          child: _ShiftToastOnOpen(
+            child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
               final double width = constraints.maxWidth.isFinite
                   ? constraints.maxWidth
@@ -76,6 +122,7 @@ class PosPage extends ConsumerWidget {
                   const PosDesktopLayout(),
               };
             },
+            ),
           ),
         ),
       ),

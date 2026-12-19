@@ -28,6 +28,7 @@ import '../../domain/entities/pos_cart.dart';
 import '../dialogs/pos_payment_entry.dart' show PosPaymentMethod;
 import '../services/pos_product_add_flow.dart';
 import '../state/pos_catalog_view.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../widgets/pos_cart_list.dart';
@@ -122,6 +123,8 @@ class _PosShiftStrip extends ConsumerWidget {
         DeskKpi('الفرع', contextState.currentBranch?.name ?? '—'),
       ],
       trailing: <Widget>[
+        // زرار قفل وردية أمس في مكان دائم صغير (بيظهر بس لما تكون فيه).
+        const ShiftPreviousDayChip(dense: true),
         Text(
           'الأسعار بالـ${AppFormatters.currencySymbol} · بدون ضريبة العرض',
           style: deskText(size: Desk.smallFontSize, color: Theme.of(context).colorScheme.onSurfaceVariant),
@@ -612,23 +615,23 @@ class _PosCartPanel extends ConsumerWidget {
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6))),
             ),
-            child: Row(
+            // Wrap مش Row: عمود السلة عرضه محدود، و5 طرق دفع بأسمائها
+            // العربية مش بتدخل في سطر واحد. الـRow كان بيعمل Expanded لكل
+            // شيب فيطفح النص (خطوط حمرا في الرندر)؛ الـWrap بينزلهم سطرين
+            // والأسماء تفضل كاملة.
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
               children: <Widget>[
-                for (final String method in PosPaymentMethod.all) ...<Widget>[
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 4),
-                      child: DeskChip(
-                        label: PosPaymentMethod.label(method),
-                        icon: PosPaymentMethod.icon(method),
-                        selected: preferredMethod == method,
-                        dense: false,
-                        onTap: () =>
-                            ref.read(posPreferredPaymentMethodProvider.notifier).state = method,
-                      ),
-                    ),
+                for (final String method in PosPaymentMethod.all)
+                  DeskChip(
+                    label: PosPaymentMethod.label(method),
+                    icon: PosPaymentMethod.icon(method),
+                    selected: preferredMethod == method,
+                    dense: false,
+                    onTap: () =>
+                        ref.read(posPreferredPaymentMethodProvider.notifier).state = method,
                   ),
-                ],
               ],
             ),
           ),

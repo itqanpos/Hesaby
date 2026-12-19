@@ -57,6 +57,7 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
     double? maxDiscountPercent,
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
+    bool? requireShiftClose,
     String? receiptFooter,
     String? logoUrl,
     bool clearLogo = false,
@@ -84,6 +85,9 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       }
       if (allowCreditSale != null) {
         payload['allow_credit_sale'] = allowCreditSale;
+      }
+      if (requireShiftClose != null) {
+        payload['require_shift_close'] = requireShiftClose;
       }
       if (receiptFooter != null) {
         payload['receipt_footer'] = receiptFooter;
@@ -154,6 +158,9 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       allowSaleWithoutStock:
           _requireBool(map, 'allow_sale_without_stock'),
       allowCreditSale: _requireBool(map, 'allow_credit_sale'),
+      // عمود جديد: الشركات اللي لسه ما اتنفذتش عليها الميجريشن بترجع null،
+      // والافتراضي «مش مشدّد» زي قرار 19 ديسمبر.
+      requireShiftClose: _optionalBool(map, 'require_shift_close') ?? false,
       receiptFooter: _requireString(map, 'receipt_footer'),
       logoUrl: _optionalString(map, 'logo_url'),
       printFontScale: _optionalDouble(map, 'print_font_scale') ?? 1.0,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../../app/router.dart';
 import '../../../../core/responsive/responsive_helper.dart';
@@ -975,6 +976,10 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                                 columns: const <DesktopTableColumn>[
                                   DesktopTableColumn(
                                       label: 'الوردية', flex: 4),
+                                  // الفتح والقفل الاتنين: الوردية اللي اتقفلت
+                                  // النهاردة ممكن تكون اتفتحت يوم تاني، فلو
+                                  // الفتح مش معروض الرقم بيبقى ناقص.
+                                  DesktopTableColumn(label: 'فتح', flex: 3),
                                   DesktopTableColumn(label: 'قفل', flex: 3),
                                   DesktopTableColumn(
                                     label: 'المتوقع',
@@ -1058,12 +1063,20 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
     final double? difference = shift.variance ??
         (counted == null || expected == null ? null : counted - expected);
     final ShiftDifferenceKind? kind = shiftDifferenceKindOf(difference);
+    // يوم/شهر + الساعة بس: التاريخ الكامل («2026/12/16 04:04 م») بيتقص في
+    // عمودين جنب بعض على 1366.
+    final DateFormat dayTime = DateFormat('dd/MM HH:mm', 'en_US');
     return <String>[
       '${person.name} · ${person.role}',
-      shift.closedAt == null ? '—' : AppFormatters.dateTime(shift.closedAt!),
-      expected == null ? '—' : AppFormatters.money(expected),
-      counted == null ? '—' : AppFormatters.money(counted),
-      difference == null ? '—' : AppFormatters.money(difference),
+      dayTime.format(shift.openedAt.toLocal()),
+      shift.closedAt == null
+          ? '—'
+          : dayTime.format(shift.closedAt!.toLocal()),
+      // أرقام من غير رمز العملة: العمود ضاق بعد ما زاد «فتح»، والعملة
+      // مكتوبة في عنوان الشاشة وفي باقي الجداول.
+      expected == null ? '—' : AppFormatters.moneyPlain(expected),
+      counted == null ? '—' : AppFormatters.moneyPlain(counted),
+      difference == null ? '—' : AppFormatters.moneyPlain(difference),
       shiftDifferenceLabel(kind),
     ];
   }

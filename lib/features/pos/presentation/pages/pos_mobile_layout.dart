@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../widgets/pos_bottom_panel.dart';
@@ -36,6 +37,14 @@ class PosMobileLayout extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // شيب «اقفل وردية أمس» — بيظهر بس لما تكون فيه وردية من يوم سابق.
+        const Padding(
+          padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ShiftPreviousDayChip(),
+          ),
+        ),
         const PosCustomerBar(),
         const PosSearchField(),
         Expanded(
