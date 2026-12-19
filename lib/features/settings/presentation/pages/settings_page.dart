@@ -10,6 +10,7 @@ import '../../../../core/version/app_version_text.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../assistant/presentation/widgets/assistant_section.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/domain/entities/company_subscription.dart';
@@ -419,6 +420,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             isDestructive: true,
             onTap: () => _confirmLogout(context),
           ),
+          _SettingRow(
+            title: 'المساعد',
+            icon: Icons.help_outline,
+            aliases: <String>['مساعدة', 'شرح', 'أسئلة', 'دليل'],
+            onTap: () => _openAssistant(context),
+          ),
           const _SettingRow(
             title: 'الإصدار',
             icon: Icons.info_outline,
@@ -729,6 +736,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final String day = date.day.toString().padLeft(2, '0');
     final String month = date.month.toString().padLeft(2, '0');
     return '$day/$month/${date.year}';
+  }
+
+  /// «المساعد» كان قسم في آخر الصفحة؛ بقى سطر بيفتح نفس المحتوى في شيت.
+  Future<void> _openAssistant(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (BuildContext ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.92,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        builder: (BuildContext c, ScrollController controller) =>
+            SingleChildScrollView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+          child: const AssistantSection(initiallyExpanded: true),
+        ),
+      ),
+    );
   }
 
   Future<void> _confirmLogout(BuildContext context) async {
