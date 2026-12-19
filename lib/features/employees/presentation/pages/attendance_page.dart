@@ -114,7 +114,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
           : AppBar(
               title: const Text('سجل الحضور'),
               leading: BackButton(
-                onPressed: () => context.go(AppRouter.employeesName),
+                onPressed: () => context.goNamed(AppRouter.employeesName),
               ),
             ),
       floatingActionButton: desk || employeesAsync.valueOrNull == null

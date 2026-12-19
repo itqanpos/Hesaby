@@ -44,7 +44,7 @@ class UnitsPage extends ConsumerWidget {
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         leading: BackButton(
-          onPressed: () => context.go(AppRouter.settingsName),
+          onPressed: () => context.goNamed(AppRouter.settingsName),
         ),
 
         title: const Text('الوحدات'),

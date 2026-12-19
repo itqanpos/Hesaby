@@ -66,7 +66,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
   void _back() {
     switch (_step) {
       case _Step.pick:
-        context.go(AppRouter.backupName);
+        context.goNamed(AppRouter.backupName);
       case _Step.mapping:
         setState(() => _step = _Step.pick);
       case _Step.preview:
@@ -883,7 +883,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
         AppButton(
           label: 'رجوع للنسخ الاحتياطي',
           expanded: true,
-          onPressed: () => context.go(AppRouter.backupName),
+          onPressed: () => context.goNamed(AppRouter.backupName),
         ),
       ],
     );
