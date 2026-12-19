@@ -3,14 +3,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../inventory/presentation/providers/inventory_providers.dart';
-import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../../warehouses/presentation/providers/warehouse_providers.dart';
 import '../../data/product_import_executor.dart';
+import '../../data/services/supabase_import_match_source.dart';
 import '../../data/services/table_file_reader.dart';
+import '../../domain/services/import_match_source.dart';
 
 /// منتقي الملفات. الاختبارات بتبدّله بمنتقي وهمي.
 final Provider<ImportFilePicker> importFilePickerProvider =
@@ -28,14 +29,11 @@ final Provider<ProductImportExecutor> productImportExecutorProvider =
   );
 });
 
-/// أصناف الشركة الحالية — بتتقارن بيها صفوف الملف عشان نعرف الموجود.
-final importExistingProductsProvider =
-    FutureProvider.autoDispose.family<List<Product>, String>(
-  (Ref ref, String companyId) async {
-    if (companyId.isEmpty) return const <Product>[];
-    return ref.watch(productRepositoryProvider).listProducts(companyId);
-  },
-);
+/// مطابقة الأصناف الموجودة: بتسأل عن مفاتيح الملف بس، مش كتالوج الشركة.
+final Provider<ImportMatchSource> importMatchSourceProvider =
+    Provider<ImportMatchSource>((Ref ref) {
+  return const SupabaseImportMatchSource();
+});
 
 /// وحدات الشركة الحالية.
 final importUnitsProvider =

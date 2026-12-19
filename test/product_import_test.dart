@@ -17,6 +17,7 @@ import 'package:hesabi/features/product_import/domain/entities/import_plan.dart'
 import 'package:hesabi/features/product_import/domain/entities/parsed_table.dart';
 import 'package:hesabi/features/product_import/domain/services/delimited_text_reader.dart';
 import 'package:hesabi/features/product_import/domain/services/import_cell_reader.dart';
+import 'package:hesabi/features/product_import/domain/services/import_match_source.dart';
 import 'package:hesabi/features/product_import/domain/services/product_import_planner.dart';
 import 'package:hesabi/features/products/domain/entities/product.dart';
 import 'package:hesabi/features/products/domain/entities/unit.dart';
@@ -539,11 +540,144 @@ void main() {
       expect(inventory.movements.first.unitCost, 15);
     });
   });
+
+  group('مطابقة الأصناف على كتالوج كبير', () {
+    const ImportMapping mapping = ImportMapping.empty();
+    final ImportMapping shopMapping = guessMapping(<String>[
+      'الاسم',
+      'الوحدة',
+      'سعر البيع',
+      'التكلفة',
+      'الباركود',
+      'الكمية',
+    ]);
+
+    test('المطابقة بتسأل عن مفاتيح الملف بس، مش كتالوج الشركة', () async {
+      final _BigCatalogue catalogue = _BigCatalogue(count: 10000);
+      final ParsedTable table = _table(
+        'الاسم,الوحدة,سعر البيع,التكلفة,الباركود,الكمية\n'
+        'صنف 5000,قطعة,20,15,bc-005000,0\n'
+        'صنف جديد,قطعة,20,15,bc-999999,0\n'
+        'صنف 7000,قطعة,20,15,,0\n',
+      );
+
+      final ({List<String> barcodes, List<String> names}) keys =
+          collectMatchKeys(table: table, mapping: shopMapping);
+      expect(keys.barcodes, <String>['bc-005000', 'bc-999999']);
+      expect(keys.names, <String>['صنف 5000', 'صنف جديد', 'صنف 7000']);
+
+      final List<Product> matches = await catalogue.findMatches(
+        companyId: 'co1',
+        barcodes: keys.barcodes,
+        names: keys.names,
+      );
+
+      // اللي اتسأل عنه: مفاتيح الملف بس، وطلب واحد.
+      expect(catalogue.askedBarcodes, <String>['bc-005000', 'bc-999999']);
+      expect(catalogue.askedNames, <String>['صنف 5000', 'صنف جديد', 'صنف 7000']);
+      expect(catalogue.requestCount, 1);
+      expect(catalogue.count, 10000);
+
+      expect(matches.length, 2);
+      expect(matches.map((Product p) => p.name).toList(),
+          <String>['صنف 5000', 'صنف 7000']);
+
+      final ImportPlan plan = const ProductImportPlanner().buildPlan(
+        table: table,
+        mapping: shopMapping,
+        existingProducts: matches,
+        existingUnits: <Unit>[_unit(id: 'u1', name: 'قطعة')],
+        updateExisting: false,
+      );
+      expect(
+        plan.rows.map((ImportRow row) => row.status).toList(),
+        <ImportRowStatus>[
+          ImportRowStatus.duplicate,
+          ImportRowStatus.add,
+          ImportRowStatus.duplicate,
+        ],
+      );
+      expect(plan.writeCount, 1);
+    });
+
+    test('ملف ١٨٠٠ صف: المفاتيح بعدد الصفوف وبس', () {
+      final StringBuffer csv = StringBuffer('الاسم,الوحدة,سعر البيع,التكلفة,الباركود,الكمية\n');
+      for (int i = 1; i <= 1800; i++) {
+        csv.writeln('صنف $i,قطعة,10,7,bc-${i.toString().padLeft(6, '0')},0');
+      }
+      final ParsedTable table = _table(csv.toString());
+      final ({List<String> barcodes, List<String> names}) keys =
+          collectMatchKeys(table: table, mapping: shopMapping);
+      expect(keys.barcodes.length, 1800);
+      expect(keys.names.length, 1800);
+      expect(table.rows.length, 1800);
+    });
+
+    test('مفاتيح المطابقة بتتكرر مرة واحدة لو الاسم مكرر', () {
+      final ParsedTable table = _table(
+        'الاسم,الوحدة,سعر البيع,التكلفة,الباركود,الكمية\n'
+        'شاي,قطعة,20,15,111,0\n'
+        'شاي ,قطعة,20,15,111,0\n',
+      );
+      final ({List<String> barcodes, List<String> names}) keys =
+          collectMatchKeys(table: table, mapping: shopMapping);
+      expect(keys.barcodes, <String>['111']);
+      expect(keys.names, <String>['شاي']);
+    });
+
+    test('ربط ناقص من غير عمود اسم أو باركود مش بيكسر', () {
+      final ParsedTable table = _table('الوحدة,سعر البيع\nقطعة,20\n');
+      final ({List<String> barcodes, List<String> names}) keys =
+          collectMatchKeys(table: table, mapping: mapping);
+      expect(keys.barcodes, isEmpty);
+      expect(keys.names, isEmpty);
+    });
+  });
+
 }
 
 // -----------------------------------------------------------------------------
 // بدائل تسجيل: بتسجّل اللي اتحفظ بدل ما تكلّم Supabase
 // -----------------------------------------------------------------------------
+
+/// كتالوج كبير في الذاكرة بيرجّع بس اللي بيتسأل عنه — زي القاعدة.
+class _BigCatalogue implements ImportMatchSource {
+  _BigCatalogue({required this.count}) {
+    for (int i = 1; i <= count; i++) {
+      _rows.add(_product(
+        id: 'p$i',
+        name: 'صنف $i',
+        barcode: 'bc-${i.toString().padLeft(6, '0')}',
+      ));
+    }
+  }
+
+  final int count;
+  final List<Product> _rows = <Product>[];
+  final List<String> askedBarcodes = <String>[];
+  final List<String> askedNames = <String>[];
+  int requestCount = 0;
+
+  @override
+  Future<List<Product>> findMatches({
+    required String companyId,
+    required Iterable<String> barcodes,
+    required Iterable<String> names,
+  }) async {
+    requestCount++;
+    final List<String> barcodeKeys = barcodes.toList(growable: false);
+    final List<String> nameKeys = names.toList(growable: false);
+    askedBarcodes.addAll(barcodeKeys);
+    askedNames.addAll(nameKeys);
+    final Set<String> barcodeSet = barcodeKeys.toSet();
+    final Set<String> nameSet = nameKeys.toSet();
+    return _rows
+        .where((Product product) =>
+            (product.barcode != null && barcodeSet.contains(product.barcode)) ||
+            nameSet.contains(product.name))
+        .toList(growable: false);
+  }
+}
 
 class _RecordingProducts implements ProductRepository {
   final List<String> created = <String>[];

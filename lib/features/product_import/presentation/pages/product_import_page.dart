@@ -41,11 +41,13 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
   ParsedTable? _table;
   ImportMapping _mapping = const ImportMapping.empty();
   ImportPlan? _plan;
+  List<Product> _matches = const <Product>[];
   bool _updateExisting = false;
   String? _branchId;
   String? _warehouseId;
   String? _error;
   bool _reading = false;
+  bool _matching = false;
   int _progressDone = 0;
   int _progressTotal = 0;
   ImportExecutionResult? _result;
@@ -114,37 +116,63 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
     }
   }
 
-  void _toPreview({
-    required List<Product> products,
-    required List<Unit> units,
-  }) {
+  /// بتبني المعاينة: بتسأل عن أصناف الملف بس (باركود/اسم) وبعد كده بتحكم
+  /// على كل صف. مفيش سحب لكتالوج الشركة كله.
+  Future<void> _toPreview({required List<Unit> units}) async {
     final ParsedTable? table = _table;
     if (table == null) return;
+    final String? companyId =
+        ref.read(companyContextProvider).currentCompany?.id;
+    if (companyId == null) {
+      setState(() => _error = 'اختار شركة الأول');
+      return;
+    }
+    setState(() {
+      _matching = true;
+      _error = null;
+    });
+    List<Product> matches;
+    try {
+      final ({List<String> barcodes, List<String> names}) keys =
+          collectMatchKeys(table: table, mapping: _mapping);
+      matches = await ref.read(importMatchSourceProvider).findMatches(
+            companyId: companyId,
+            barcodes: keys.barcodes,
+            names: keys.names,
+          );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _matching = false;
+        _error = 'مش قادر أتأكد من أصناف الشركة.\n${_failureDetail(error)}';
+      });
+      return;
+    }
+    if (!mounted) return;
+    _matches = matches;
     final ImportPlan plan = _planner.buildPlan(
       table: table,
       mapping: _mapping,
-      existingProducts: products,
+      existingProducts: matches,
       existingUnits: units,
       updateExisting: _updateExisting,
     );
     setState(() {
       _plan = plan;
+      _matching = false;
       _error = null;
       _step = _Step.preview;
     });
   }
 
-  void _rebuildPlan({
-    required List<Product> products,
-    required List<Unit> units,
-  }) {
+  void _rebuildPlan({required List<Unit> units}) {
     final ParsedTable? table = _table;
     if (table == null) return;
     setState(() {
       _plan = _planner.buildPlan(
         table: table,
         mapping: _mapping,
-        existingProducts: products,
+        existingProducts: _matches,
         existingUnits: units,
         updateExisting: _updateExisting,
       );
@@ -210,17 +238,12 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
     final List<Branch> branches = ctx.branches;
     final bool desk = isDeskLayout(context);
 
-    final AsyncValue<List<Product>>? productsAsync = companyId == null
-        ? null
-        : ref.watch(importExistingProductsProvider(companyId));
     final AsyncValue<List<Unit>>? unitsAsync =
         companyId == null ? null : ref.watch(importUnitsProvider(companyId));
     final AsyncValue<List<WarehouseOption>>? warehousesAsync = companyId == null
         ? null
         : ref.watch(importWarehousesProvider(companyId));
 
-    final List<Product> products =
-        productsAsync?.valueOrNull ?? const <Product>[];
     final List<Unit> units = unitsAsync?.valueOrNull ?? const <Unit>[];
     final List<WarehouseOption> warehouses =
         warehousesAsync?.valueOrNull ?? const <WarehouseOption>[];
@@ -242,17 +265,20 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
       }
     }
 
-    final bool companyReady = productsAsync != null &&
-        productsAsync.hasValue &&
-        unitsAsync != null &&
+    final bool companyReady = unitsAsync != null &&
         unitsAsync.hasValue &&
         warehousesAsync != null &&
         warehousesAsync.hasValue;
-    // لو قراءة أصناف الشركة فشلت، كل صف في الملف هيبان «جديد» — وده بالظبط
-    // اللي بيعمل أصناف مكررة. الاستيراد بيقف هنا بدل ما يخمّن.
-    final bool companyFailed = (productsAsync?.hasError ?? false) ||
-        (unitsAsync?.hasError ?? false) ||
-        (warehousesAsync?.hasError ?? false);
+    // كل قراءة ليها رسالتها، وبنعرض نص الخطأ نفسه — عشان لو حصل في الإنتاج
+    // نعرف أنهي قراءة وقفت وليه بدل رسالة عامة تخفي السبب.
+    final Object? companyError = (unitsAsync?.hasError ?? false)
+        ? unitsAsync?.error
+        : ((warehousesAsync?.hasError ?? false)
+            ? warehousesAsync?.error
+            : null);
+    final String companyFailureMessage = (unitsAsync?.hasError ?? false)
+        ? 'مش قادر أقرا وحدات الشركة.'
+        : 'مش قادر أقرا مخازن الفرع.';
 
     final Widget body = ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
@@ -260,19 +286,19 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
         if (_error != null) _ErrorBanner(message: _error!),
         if (companyId == null)
           const _ErrorBanner(message: 'اختار شركة الأول')
-        else if (companyFailed)
+        else if (companyError != null)
           _Card(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const _ErrorBanner(message: 'مش قادر أقرا أصناف الشركة.'),
+                _ErrorBanner(message: companyFailureMessage),
+                _FailureDetail(error: companyError),
                 const SizedBox(height: 8),
                 AppButton(
                   label: 'إعادة المحاولة',
                   icon: Icons.refresh,
                   variant: AppButtonVariant.outline,
                   onPressed: () {
-                    ref.invalidate(importExistingProductsProvider(companyId));
                     ref.invalidate(importUnitsProvider(companyId));
                     ref.invalidate(importWarehousesProvider(companyId));
                   },
@@ -290,12 +316,10 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
             _Step.pick => _pickStep(theme),
             _Step.mapping => _mappingStep(
                 theme: theme,
-                products: products,
                 units: units,
               ),
             _Step.preview => _previewStep(
                 theme: theme,
-                products: products,
                 units: units,
                 branchId: branchId,
                 branches: branches,
@@ -418,7 +442,6 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
 
   Widget _mappingStep({
     required ThemeData theme,
-    required List<Product> products,
     required List<Unit> units,
   }) {
     final ParsedTable table = _table!;
@@ -473,8 +496,9 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
         AppButton(
           label: 'التالي',
           expanded: true,
-          onPressed: _mapping.isComplete
-              ? () => _toPreview(products: products, units: units)
+          isLoading: _matching,
+          onPressed: _mapping.isComplete && !_matching
+              ? () => _toPreview(units: units)
               : null,
         ),
       ],
@@ -487,7 +511,6 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
 
   Widget _previewStep({
     required ThemeData theme,
-    required List<Product> products,
     required List<Unit> units,
     required String? branchId,
     required List<Branch> branches,
@@ -544,7 +567,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                     value: _updateExisting,
                     onChanged: (bool value) {
                       _updateExisting = value;
-                      _rebuildPlan(products: products, units: units);
+                      _rebuildPlan(units: units);
                     },
                   ),
                 ],
@@ -989,6 +1012,41 @@ class _ErrorBanner extends StatelessWidget {
       child: Text(
         message,
         style: TextStyle(color: scheme.onErrorContainer),
+      ),
+    );
+  }
+}
+
+/// وصف قصير للخطأ نفسه (كود + رسالة) عشان الشاشة تقول السبب.
+String _failureDetail(Object? error) {
+  if (error == null) return '';
+  String text = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  const String prefix = 'Exception: ';
+  if (text.startsWith(prefix)) text = text.substring(prefix.length);
+  if (text.length > 180) text = '${text.substring(0, 180)}…';
+  return text;
+}
+
+/// سطر صغير تحت البانر: نص الخطأ زي ما رجع من الطبقة اللي فشلت.
+class _FailureDetail extends StatelessWidget {
+  const _FailureDetail({required this.error});
+
+  final Object? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final String text = _failureDetail(error);
+    if (text.isEmpty) return const SizedBox.shrink();
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Text(
+          text,
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
       ),
     );
   }

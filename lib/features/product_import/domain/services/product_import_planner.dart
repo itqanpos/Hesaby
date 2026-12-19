@@ -14,6 +14,31 @@ import 'import_cell_reader.dart';
 /// للمطابقة بس.
 String normalizeProductKey(String name) => normalizeArabicKey(name);
 
+/// مفاتيح المطابقة اللي الملف بيسأل عنها: الباركود والاسم بعد التنضيف.
+///
+/// الاستيراد بيسأل القاعدة عن الأصناف دي بس — مش بيسحب كتالوج الشركة كله.
+({List<String> barcodes, List<String> names}) collectMatchKeys({
+  required ParsedTable table,
+  required ImportMapping mapping,
+}) {
+  final Set<String> barcodes = <String>{};
+  final Set<String> names = <String>{};
+  final int? nameColumn = mapping.columnFor(ImportField.name);
+  final int? barcodeColumn = mapping.columnFor(ImportField.barcode);
+  for (int index = 0; index < table.rows.length; index++) {
+    final List<String> raw = table.rows[index];
+    final String? barcode = readBarcode(table.cell(raw, barcodeColumn));
+    if (barcode != null) barcodes.add(barcode);
+    final String name =
+        table.cell(raw, nameColumn).replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (name.isNotEmpty) names.add(name);
+  }
+  return (
+    barcodes: barcodes.toList(growable: false),
+    names: names.toList(growable: false),
+  );
+}
+
 /// بيحوّل ملف + ربط أعمدة لخطة كاملة قبل أي كتابة.
 ///
 /// كل حكم على صف بيتاخد هنا، والشاشة بتعرضه قبل التأكيد. مفيش أي كتابة في
