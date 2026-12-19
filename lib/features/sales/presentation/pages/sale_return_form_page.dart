@@ -550,7 +550,10 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                           label: 'حفظ كمسودة',
                           icon: Icons.save_outlined,
                           variant: AppButtonVariant.secondary,
-                          onPressed: _isSubmitting || _cart.isEmpty
+                          // الزرار مش بيتقفل غير وقت الحفظ: لو السلة فاضية
+                          // `_submit` بيقول السبب بدل ما الزرار يبقى ميت
+                          // من غير رسالة.
+                          onPressed: _isSubmitting
                               ? null
                               : () => _submit(andConfirm: false),
                         ),
@@ -834,7 +837,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                                   label: 'حفظ كمسودة',
                                   icon: Icons.save_outlined,
                                   variant: AppButtonVariant.secondary,
-                                  onPressed: _isSubmitting || _cart.isEmpty
+                                  onPressed: _isSubmitting
                                       ? null
                                       : () => _submit(andConfirm: false),
                                 ),
