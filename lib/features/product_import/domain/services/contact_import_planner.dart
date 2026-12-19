@@ -283,6 +283,7 @@ class ContactImportPlanner {
         existingId: match?.id,
         existingBalance: currentBalance,
         balanceToWrite: balanceToWrite,
+        fileDuplicate: duplicateOfRow != null || duplicatePhoneRow != null,
       ));
     }
 
