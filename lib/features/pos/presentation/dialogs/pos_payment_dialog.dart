@@ -1008,11 +1008,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   }
 
   Widget _paymentsSection(ThemeData theme) {
+    // آجل: مفيش طرق دفع ومفيش شرح. محمد: «النصوص الأساسية فقط» — الكاشير
+    // عارف إن الآجل على حساب العميل، والمبلغ ظاهر قدامه فوق.
     if (_isCredit) {
-      return PosInfoBanner(
-        icon: Icons.info_outline,
-        message: L10n.current.theFullInvoiceAmountGoesOntoTheCustomerSBalance,
-      );
+      return const SizedBox.shrink();
     }
 
     return Column(
