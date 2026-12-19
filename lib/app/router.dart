@@ -87,6 +87,8 @@ import '../features/settings/presentation/providers/user_profile_providers.dart'
 import '../features/suppliers/presentation/pages/suppliers_page.dart';
 import '../features/targets/presentation/pages/targets_page.dart';
 import '../features/backup/presentation/pages/restore_page.dart';
+import '../features/product_import/domain/entities/contact_import.dart';
+import '../features/product_import/presentation/pages/contact_import_page.dart';
 import '../features/product_import/presentation/pages/product_import_page.dart';
 import '../features/employees/presentation/pages/attendance_page.dart';
 import '../core/network/presentation/pending_operations_page.dart';
@@ -248,6 +250,12 @@ abstract final class AppRouter {
 
   static const String productImportPath = '/settings/backup/import';
   static const String productImportName = 'product-import';
+
+  static const String customerImportPath = '/settings/backup/import/customers';
+  static const String customerImportName = 'customer-import';
+
+  static const String supplierImportPath = '/settings/backup/import/suppliers';
+  static const String supplierImportName = 'supplier-import';
 
   static const String attendancePath = '/employees/attendance';
   static const String attendanceName = 'attendance';
@@ -546,6 +554,18 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.productImportName,
         builder: (BuildContext context, GoRouterState state) =>
             const ProductImportPage(),
+      ),
+      GoRoute(
+        path: AppRouter.customerImportPath,
+        name: AppRouter.customerImportName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ContactImportPage(kind: ContactImportKind.customer),
+      ),
+      GoRoute(
+        path: AppRouter.supplierImportPath,
+        name: AppRouter.supplierImportName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const ContactImportPage(kind: ContactImportKind.supplier),
       ),
       GoRoute(
         path: AppRouter.attendancePath,

@@ -13,4 +13,18 @@ abstract interface class ImportMatchSource {
     required Iterable<String> barcodes,
     required Iterable<String> names,
   });
+
+  /// رصيد الأصناف دي في الفرع، عشان شاشة التأكيد تحسب فرق «رصيد فعلي».
+  /// الأصناف اللي مالهاش رصيد مش بترجع.
+  Future<Map<String, double>> findStockQuantities({
+    required String companyId,
+    required String branchId,
+    required Iterable<String> productIds,
+  });
+
+  /// عدد حركات المخزون اللي اتكتبت قبل كده لنفس اسم الملف — حارس التكرار.
+  Future<int> countPreviousRuns({
+    required String companyId,
+    required String fileName,
+  });
 }

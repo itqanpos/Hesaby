@@ -7,10 +7,10 @@ import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 
-/// قسم «استيراد أصناف من ملف» جوّه صفحة النسخ الاحتياطي.
+/// قسم «استيراد من ملف» جوّه صفحة النسخ الاحتياطي: أصناف، عملاء، موردين.
 ///
-/// نفس الصفحة اللي فيها النسخة والاسترجاع: محل عنده ملف أصناف جاهز بيدخل
-/// من هنا بدل ما يكتب الأصناف واحدة واحدة.
+/// نفس الصفحة اللي فيها النسخة والاسترجاع: محل عنده ملفات جاهزة بيدخلها
+/// من هنا بدل ما يكتب كل حاجة بإيده.
 class ProductImportSection extends StatelessWidget {
   const ProductImportSection({super.key});
 
@@ -36,7 +36,7 @@ class ProductImportSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'استيراد أصناف من ملف',
+                  'استيراد من ملف',
                   style: theme.textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
@@ -52,10 +52,39 @@ class ProductImportSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          Text(
+            'أصناف',
+            style: theme.textTheme.labelLarge
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 6),
           AppButton(
-            label: 'اختيار ملف',
-            icon: Icons.file_open_outlined,
+            label: 'استيراد أصناف',
+            icon: Icons.inventory_2_outlined,
+            expanded: true,
             onPressed: () => context.pushNamed(AppRouter.productImportName),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'عملاء وموردين',
+            style: theme.textTheme.labelLarge
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 6),
+          AppButton(
+            label: 'استيراد عملاء',
+            icon: Icons.people_outline,
+            variant: AppButtonVariant.outline,
+            expanded: true,
+            onPressed: () => context.pushNamed(AppRouter.customerImportName),
+          ),
+          const SizedBox(height: 8),
+          AppButton(
+            label: 'استيراد موردين',
+            icon: Icons.local_shipping_outlined,
+            variant: AppButtonVariant.outline,
+            expanded: true,
+            onPressed: () => context.pushNamed(AppRouter.supplierImportName),
           ),
         ],
       ),

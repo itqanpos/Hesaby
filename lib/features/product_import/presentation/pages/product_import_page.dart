@@ -20,6 +20,7 @@ import '../../domain/entities/import_field.dart';
 import '../../domain/entities/import_mapping.dart';
 import '../../domain/entities/import_plan.dart';
 import '../../domain/entities/parsed_table.dart';
+import '../../domain/services/import_match_source.dart';
 import '../../domain/services/product_import_planner.dart';
 import '../providers/product_import_providers.dart';
 
@@ -42,6 +43,9 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
   ImportMapping _mapping = const ImportMapping.empty();
   ImportPlan? _plan;
   List<Product> _matches = const <Product>[];
+  Map<String, double> _existingQuantities = const <String, double>{};
+  ImportQuantityMode _quantityMode = ImportQuantityMode.setActual;
+  int _previousRuns = 0;
   bool _updateExisting = false;
   String? _branchId;
   String? _warehouseId;
@@ -53,6 +57,14 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
   ImportExecutionResult? _result;
 
   static const ProductImportPlanner _planner = ProductImportPlanner();
+
+  /// الفرع اللي الكمية هتتسجل فيه — نفس اللي الشاشة بتختاره.
+  String? _activeBranchId() {
+    final CompanyContextState ctx = ref.read(companyContextProvider);
+    return _branchId ??
+        ctx.currentBranch?.id ??
+        (ctx.branches.isEmpty ? null : ctx.branches.first.id);
+  }
 
   String get _title => switch (_step) {
         _Step.pick => 'استيراد أصناف',
@@ -132,14 +144,29 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
       _error = null;
     });
     List<Product> matches;
+    Map<String, double> quantities = const <String, double>{};
+    int previousRuns = 0;
     try {
+      final ImportMatchSource source = ref.read(importMatchSourceProvider);
       final ({List<String> barcodes, List<String> names}) keys =
           collectMatchKeys(table: table, mapping: _mapping);
-      matches = await ref.read(importMatchSourceProvider).findMatches(
-            companyId: companyId,
-            barcodes: keys.barcodes,
-            names: keys.names,
-          );
+      matches = await source.findMatches(
+        companyId: companyId,
+        barcodes: keys.barcodes,
+        names: keys.names,
+      );
+      final String? branchId = _activeBranchId();
+      if (matches.isNotEmpty && branchId != null) {
+        quantities = await source.findStockQuantities(
+          companyId: companyId,
+          branchId: branchId,
+          productIds: matches.map((Product p) => p.id),
+        );
+      }
+      previousRuns = await source.countPreviousRuns(
+        companyId: companyId,
+        fileName: table.fileName,
+      );
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -150,12 +177,16 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
     }
     if (!mounted) return;
     _matches = matches;
+    _existingQuantities = quantities;
+    _previousRuns = previousRuns;
     final ImportPlan plan = _planner.buildPlan(
       table: table,
       mapping: _mapping,
       existingProducts: matches,
       existingUnits: units,
       updateExisting: _updateExisting,
+      existingQuantities: quantities,
+      quantityMode: _quantityMode,
     );
     setState(() {
       _plan = plan;
@@ -175,6 +206,8 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
         existingProducts: _matches,
         existingUnits: units,
         updateExisting: _updateExisting,
+        existingQuantities: _existingQuantities,
+        quantityMode: _quantityMode,
       );
     });
   }
@@ -509,6 +542,72 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
   // 3) المعاينة
   // ---------------------------------------------------------------------------
 
+  /// قرار كمية الأصناف الموجودة: إضافة، رصيد فعلي، أو تجاهل — بالأرقام.
+  Widget _quantityCard({
+    required ThemeData theme,
+    required ImportPlan plan,
+    required List<Unit> units,
+  }) {
+    final int count = plan.existingWithQuantityCount;
+    if (count == 0) return const SizedBox.shrink();
+    final double target = plan.existingTargetTotal;
+    final double current = plan.existingCurrentTotal;
+    final double delta = plan.existingDeltaTotal;
+    void choose(ImportQuantityMode mode) {
+      setState(() {
+        _quantityMode = mode;
+        // اختيار الكمية معناه إن الأصناف الموجودة هتتلمس — فالبرنامج بيشغّل
+        // مفتاح التحديث معاه بدل ما الاختيار يضيع على مفتاح مقفول.
+        _updateExisting = true;
+        _rebuildPlan(units: units);
+      });
+    }
+
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('كمية الأصناف الموجودة', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 4),
+          Text(
+            '${_plural(count, one: 'صنف واحد موجود', two: 'صنفين موجودين', few: 'أصناف موجودة', many: 'صنف موجود')}'
+            ' في الملف ومعاهم كمية. اختار يتعمل فيهم إيه:',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          _QuantityOption(
+            label: 'أضف الكمية للمخزون',
+            detail: '+${_qty(target)} وحدة تتحرك داخل المخزن',
+            selected: _quantityMode == ImportQuantityMode.addToStock,
+            onTap: () => choose(ImportQuantityMode.addToStock),
+          ),
+          _QuantityOption(
+            label: 'سجّلها كرصيد فعلي',
+            detail: 'الرصيد دلوقتي ${_qty(current)}، والملف بيقول '
+                '${_qty(target)}، الحركة ${_qtySigned(delta)} وحدة',
+            selected: _quantityMode == ImportQuantityMode.setActual,
+            onTap: () => choose(ImportQuantityMode.setActual),
+          ),
+          _QuantityOption(
+            label: 'تجاهل الكميات',
+            detail: 'الأصناف تتحدث من غير كمية (0 وحدة)',
+            selected: _quantityMode == ImportQuantityMode.ignore,
+            onTap: () => choose(ImportQuantityMode.ignore),
+          ),
+          if (!_updateExisting) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              'دوس على أي اختيار وهو بيشغّل «تحديث الأصناف الموجودة» لوحده.',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _previewStep({
     required ThemeData theme,
     required List<Unit> units,
@@ -575,7 +674,16 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
             ],
           ),
         ),
+        if (_previousRuns > 0) ...<Widget>[
+          const SizedBox(height: 10),
+          _ErrorBanner(
+            message: 'الملف ده اتستورد قبل كده — فيه '
+                '${_plural(_previousRuns, one: 'حركة مخزون واحدة', two: 'حركتين مخزون', few: 'حركات مخزون', many: 'حركة مخزون')} '
+                'بنفس اسم الملف. لو كملت، الكميات هتتضاعف.',
+          ),
+        ],
         const SizedBox(height: 10),
+        _quantityCard(theme: theme, plan: plan, units: units),
         _Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,6 +744,14 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (_previousRuns > 0) ...<Widget>[
+          _ErrorBanner(
+            message: 'الملف ده اتستورد قبل كده — فيه '
+                '${_plural(_previousRuns, one: 'حركة مخزون واحدة', two: 'حركتين مخزون', few: 'حركات مخزون', many: 'حركة مخزون')} '
+                'بنفس اسم الملف. لو كملت، الكميات هتتضاعف.',
+          ),
+          const SizedBox(height: 10),
+        ],
         _Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -680,6 +796,23 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                   many: 'حركة مخزون افتتاحية',
                 )} في $warehouseName',
               ),
+              if (plan.existingWithQuantityCount > 0 && _updateExisting)
+                _SummaryLine(
+                  icon: Icons.tune,
+                  color: AppColors.info,
+                  text: switch (_quantityMode) {
+                    ImportQuantityMode.addToStock =>
+                      '+${_qty(plan.existingTargetTotal)} وحدة هتتضاف لـ '
+                          '${_plural(plan.existingWithQuantityCount, one: 'صنف موجود واحد', two: 'صنفين موجودين', few: 'أصناف موجودة', many: 'صنف موجود')}',
+                    ImportQuantityMode.setActual =>
+                      'رصيد ${_plural(plan.existingWithQuantityCount, one: 'صنف موجود واحد', two: 'صنفين موجودين', few: 'أصناف موجودة', many: 'صنف موجود')} '
+                          'هيتسجل: ${_qty(plan.existingTargetTotal)} '
+                          '(دلوقتي ${_qty(plan.existingCurrentTotal)}، '
+                          'الفرق ${_qtySigned(plan.existingDeltaTotal)})',
+                    ImportQuantityMode.ignore =>
+                      'كمية ${_plural(plan.existingWithQuantityCount, one: 'صنف موجود واحد', two: 'صنفين موجودين', few: 'أصناف موجودة', many: 'صنف موجود')} مش هتتسجل',
+                  },
+                ),
               if (plan.newUnits.isNotEmpty)
                 _SummaryLine(
                   icon: Icons.straighten,
@@ -696,13 +829,14 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 _SummaryLine(
                   icon: Icons.copy_all_outlined,
                   color: AppColors.meta,
-                  text: _plural(
+                  text: '${_plural(
                     plan.duplicateCount,
                     one: 'صنف موجود هيتخطى',
                     two: 'صنفين موجودين هيتخطوا',
                     few: 'أصناف موجودة هتتخطى',
                     many: 'صنف موجود هيتخطى',
-                  ),
+                  )}'
+                      '${plan.existingWithQuantityCount > 0 ? ' — وكميتهم مش هتتسجل. شغّل «تحديث الأصناف الموجودة» لو عايز تسجلها' : ''}',
                 ),
               if (plan.errorCount > 0)
                 _SummaryLine(
@@ -1012,6 +1146,82 @@ class _ErrorBanner extends StatelessWidget {
       child: Text(
         message,
         style: TextStyle(color: scheme.onErrorContainer),
+      ),
+    );
+  }
+}
+
+/// رقم كمية من غير كسور زايدة: 12 بدل 12.0.
+String _qty(double value) {
+  if (value == value.roundToDouble()) return value.toInt().toString();
+  return value.toStringAsFixed(2);
+}
+
+/// رقم بإشارة: +5 / -3 / 0.
+String _qtySigned(double value) => value > 0 ? '+${_qty(value)}' : _qty(value);
+
+/// خيار واحد في قرار كمية الأصناف الموجودة.
+class _QuantityOption extends StatelessWidget {
+  const _QuantityOption({
+    required this.label,
+    required this.detail,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String detail;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 20,
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    label,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    detail,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

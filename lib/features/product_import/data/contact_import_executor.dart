@@ -1,0 +1,138 @@
+// lib/features/product_import/data/contact_import_executor.dart
+
+import '../../sales/domain/repositories/sales_repository.dart';
+import '../../suppliers/domain/repositories/supplier_repository.dart';
+import '../domain/entities/contact_import.dart';
+import '../domain/entities/import_plan.dart';
+import '../domain/services/contact_match_source.dart';
+
+/// كتابة خطة العملاء/الموردين على القاعدة بعد تأكيد المستخدم.
+abstract interface class ContactImportExecutor {
+  Future<ContactImportResult> execute({
+    required String companyId,
+    required ContactImportKind kind,
+    required ContactImportPlan plan,
+    required String fileName,
+    void Function(int done, int total)? onProgress,
+  });
+}
+
+/// التنفيذ على Supabase: السجل الأول، وبعده رصيده الافتتاحي (للعملاء).
+class SupabaseContactImportExecutor implements ContactImportExecutor {
+  SupabaseContactImportExecutor({
+    required CustomerRepository customers,
+    required SupplierRepository suppliers,
+    required ContactBalanceWriter balances,
+  })  : _customers = customers,
+        _suppliers = suppliers,
+        _balances = balances;
+
+  final CustomerRepository _customers;
+  final SupplierRepository _suppliers;
+  final ContactBalanceWriter _balances;
+
+  static const String _balanceReason = 'رصيد افتتاحي';
+
+  @override
+  Future<ContactImportResult> execute({
+    required String companyId,
+    required ContactImportKind kind,
+    required ContactImportPlan plan,
+    required String fileName,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final List<ContactImportRow> writable =
+        plan.rows.where((ContactImportRow row) => row.isWritable).toList();
+    final List<ImportFailure> failures = <ImportFailure>[];
+    final String stamp = 'استيراد من $fileName';
+    int added = 0;
+    int updated = 0;
+    int balances = 0;
+
+    for (int index = 0; index < writable.length; index++) {
+      final ContactImportRow row = writable[index];
+      try {
+        String contactId;
+        if (row.status == ImportRowStatus.update) {
+          final String? id = row.existingId;
+          if (id == null) {
+            throw const ImportException('السجل الموجود مش معروف.');
+          }
+          contactId = id;
+          updated++;
+        } else {
+          contactId = kind == ContactImportKind.customer
+              ? (await _customers.createCustomer(
+                  companyId: companyId,
+                  name: row.name,
+                  phone: row.phone.isEmpty ? null : row.phone,
+                  notes: stamp,
+                ))
+                  .id
+              : (await _suppliers.createSupplier(
+                  companyId: companyId,
+                  name: row.name,
+                  phone: row.phone.isEmpty ? null : row.phone,
+                  notes: stamp,
+                ))
+                  .id;
+          added++;
+        }
+
+        if (kind == ContactImportKind.customer && row.balanceToWrite != 0) {
+          try {
+            await _balances.addCustomerBalance(
+              companyId: companyId,
+              customerId: contactId,
+              amount: row.balanceToWrite,
+              reason: _balanceReason,
+              notes: stamp,
+            );
+            balances++;
+          } catch (error) {
+            failures.add(ImportFailure(
+              rowNumber: row.rowNumber,
+              message: 'السجل اتكتب بس الرصيد ما اتسجلش: ${_short(error)}',
+            ));
+          }
+        }
+      } catch (error) {
+        failures.add(ImportFailure(
+          rowNumber: row.rowNumber,
+          message: 'مش قادر أحفظ الصف: ${_short(error)}',
+        ));
+      }
+      onProgress?.call(index + 1, writable.length);
+    }
+
+    return ContactImportResult(
+      added: added,
+      updated: updated,
+      balances: balances,
+      failures: failures,
+    );
+  }
+
+  String _short(Object error) {
+    if (error is ImportException) return error.message;
+    if (error is CustomerException) {
+      return switch (error.type) {
+        CustomerFailureType.nameConflict => 'الاسم موجود عند عميل تاني',
+        CustomerFailureType.phoneConflict => 'التليفون مستخدم عند عميل تاني',
+        CustomerFailureType.unauthorized => 'مالكش صلاحية تضيف عميل',
+        CustomerFailureType.network => 'الشبكة قطعت',
+        _ => 'خطأ من السيرفر',
+      };
+    }
+    if (error is SupplierException) {
+      return switch (error.type) {
+        SupplierFailureType.nameConflict => 'الاسم موجود عند مورد تاني',
+        SupplierFailureType.phoneConflict => 'التليفون مستخدم عند مورد تاني',
+        SupplierFailureType.unauthorized => 'مالكش صلاحية تضيف مورد',
+        SupplierFailureType.network => 'الشبكة قطعت',
+        _ => 'خطأ من السيرفر',
+      };
+    }
+    return 'خطأ غير متوقع';
+  }
+}

@@ -24,12 +24,20 @@ class CellAmount {
   bool get isValid => value != null;
 }
 
-CellAmount readCellAmount(String raw, {required String label}) {
+CellAmount readCellAmount(
+  String raw, {
+  required String label,
+  bool allowNegative = false,
+}) {
   final String trimmed = raw.trim();
   if (trimmed.isEmpty) return const CellAmount.blank();
 
   final String latin = toLatinDigits(trimmed);
-  if (latin.contains('-')) {
+  final bool negative = allowNegative &&
+      (latin.contains('-') ||
+          trimmed.startsWith('(') ||
+          latin.trim().startsWith('−'));
+  if (latin.contains('-') && !allowNegative) {
     return CellAmount.problem('$label سالب');
   }
 
@@ -54,7 +62,8 @@ CellAmount readCellAmount(String raw, {required String label}) {
     return CellAmount.problem('$label مش رقم');
   }
 
-  final double? value = double.tryParse(cleaned);
+  double? value = double.tryParse(cleaned);
+  if (value != null && negative) value = -value;
   if (value == null) return CellAmount.problem('$label مش رقم');
   return CellAmount.value(value);
 }
