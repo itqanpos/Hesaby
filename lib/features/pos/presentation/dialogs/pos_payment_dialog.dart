@@ -397,6 +397,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               unitId: line.unitId,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
+              // ملاحظة السطر بتتحفظ مع بند الفاتورة (`sale_items.notes`).
+              notes: line.notes,
             ),
         ],
         discount: _cart.discount,
