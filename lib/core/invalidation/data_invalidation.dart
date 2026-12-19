@@ -10,6 +10,7 @@ import '../../features/reports/presentation/providers/reports_providers.dart';
 import '../../features/purchases/presentation/providers/purchase_providers.dart';
 import '../../features/sales/presentation/providers/sales_providers.dart';
 import '../../features/suppliers/presentation/providers/supplier_stats_providers.dart';
+import '../../features/warehouses/presentation/providers/pos_warehouse_provider.dart';
 
 /// Central invalidation helpers.
 ///
@@ -130,9 +131,11 @@ abstract final class DataInvalidation {
     // The sale wrote a stock movement, so the balances the POS tiles read are
     // stale until these are refetched. Without this the tile keeps showing the
     // pre-sale quantity until a full reload, and a product that just sold out
-    // still looks available.
-    ref.invalidate(inventoryBalancesProvider);
-    ref.invalidate(stockMovementsProvider);
+    // still looks available. القايمة كلها (مش رصيد الفرع بس) عشان شارة
+    // المخزن المختار تتنفّض كمان.
+    for (final ProviderOrFamily provider in _stockProviders) {
+      ref.invalidate(provider);
+    }
 
     // ---- Reports feature ----
     ref.invalidate(lowStockProvider);
@@ -162,6 +165,10 @@ abstract final class DataInvalidation {
       // inside itself is what Riverpod forbids ("a provider cannot depend on
       // itself") and it asserts in debug; the caller reloads the list itself.
       if (provider == salesProvider) continue;
+      ref.invalidate(provider);
+    }
+    // نفس قايمة المخزون: رصيد المخزن المختار وشارة نقطة البيع.
+    for (final ProviderOrFamily provider in _stockProviders) {
       ref.invalidate(provider);
     }
     for (final ProviderOrFamily provider in _cashProviders) {
@@ -268,6 +275,13 @@ abstract final class DataInvalidation {
   static final List<ProviderOrFamily> _stockProviders = <ProviderOrFamily>[
     inventoryBalancesProvider,
     stockMovementsProvider,
+    // رصيد المخزن المختار وشارة الكارت في نقطة البيع: البادج بيقرا من
+    // `warehouse_balances` مش من `inventory_balances` بتاع الفرع، فالحركة
+    // كانت بتنفّض رصيد الفرع وتسيب شارة المخزن على رقم قبل البيع لحد reload
+    // كامل (باج طارق على 815: 26960 → 26959 والشارة واقفة). الاتنين لازم
+    // يتنفّضوا مع بعض.
+    warehouseStockProvider,
+    posStockMapProvider,
     lowStockProvider,
     stockValuationProvider,
     deadStockProvider,

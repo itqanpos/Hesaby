@@ -10,7 +10,6 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../../core/utils/logger.dart';
-import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../data/datasources/sales_remote_datasource.dart';
@@ -750,10 +749,9 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     ref.invalidate(saleReturnsProvider(saleId));
     ref.invalidate(customerStatementProvider);
     ref.invalidate(customersProvider);
-    // المرتجع بيكتب حركة مخزون عكسية، فرصيد الأصناف وحركات المخزون بيبقوا
-    // قدام المستخدم بأرقام قديمة لحد ما يتنفضّوا.
-    ref.invalidate(inventoryBalancesProvider);
-    ref.invalidate(stockMovementsProvider);
+    // المرتجع بيكتب حركة مخزون عكسية، فرصيد الأصناف وحركات المخزون وشارة
+    // المخزن في نقطة البيع بيبقوا قدام المستخدم بأرقام قديمة لحد ما يتنفضّوا.
+    DataInvalidation.afterStockMovementFromNotifier(ref);
     ref.invalidate(saleByIdProvider(saleId));
     await _reload();
     return confirmed;
@@ -767,8 +765,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     ref.invalidate(saleReturnsProvider(saleId));
     ref.invalidate(customerStatementProvider);
     ref.invalidate(customersProvider);
-    ref.invalidate(inventoryBalancesProvider);
-    ref.invalidate(stockMovementsProvider);
+    DataInvalidation.afterStockMovementFromNotifier(ref);
     ref.invalidate(saleByIdProvider(saleId));
     await _reload();
     return cancelled;
