@@ -969,6 +969,7 @@ class _RecordingProducts implements ProductRepository {
     String? description,
     double? minSellingPrice,
     double? taxRate,
+    double? minStock,
   }) async {
     created.add(name);
     final Product product = _product(
@@ -1008,6 +1009,8 @@ class _RecordingProducts implements ProductRepository {
     bool clearMinSellingPrice = false,
     double? taxRate,
     bool clearTaxRate = false,
+    double? minStock,
+    bool clearMinStock = false,
     bool? isActive,
   }) async {
     updated.add(productId);
@@ -1205,6 +1208,7 @@ class _PlanLimitProducts extends _RecordingProducts {
     String? description,
     double? minSellingPrice,
     double? taxRate,
+    double? minStock,
   }) async {
     attempts++;
     throw ProductException(

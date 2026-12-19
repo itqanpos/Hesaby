@@ -67,6 +67,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   late final TextEditingController _sellingPriceController;
   late final TextEditingController _costPriceController;
   late final TextEditingController _minSellingPriceController;
+  late final TextEditingController _minStockController;
   late final TextEditingController _taxRateController;
   late final TextEditingController _descriptionController;
 
@@ -112,6 +113,15 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     _costPriceController = TextEditingController(
       text: existing == null ? '' : _formatNumber(existing.costPrice),
     );
+    // الصنف الجديد بيبدأ بحد أدنى 5 (قرار محمد): التاجر يعدّله أو يمسحه.
+    // الأصناف الموجودة بتظهر بقيمتها المحفوظة، ومفيش باك-فل عليها.
+    _minStockController = TextEditingController(
+      text: existing == null
+          ? '5'
+          : (existing.minStock == null
+              ? ''
+              : _formatNumber(existing.minStock!)),
+    );
     _minSellingPriceController = TextEditingController(
       text: existing?.minSellingPrice == null
           ? ''
@@ -143,6 +153,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     _sellingPriceController.dispose();
     _costPriceController.dispose();
     _minSellingPriceController.dispose();
+    _minStockController.dispose();
     _taxRateController.dispose();
     _descriptionController.dispose();
     super.dispose();
@@ -278,6 +289,9 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     final double? taxRate = _emptyToNull(_taxRateController.text) == null
         ? null
         : _parseDouble(_taxRateController.text);
+    final double? minStock = _emptyToNull(_minStockController.text) == null
+        ? null
+        : _parseDouble(_minStockController.text);
 
     setState(() => _isSubmitting = true);
 
@@ -302,6 +316,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           description: description,
           minSellingPrice: minSellingPrice,
           taxRate: taxRate,
+          minStock: minStock,
         );
       } else {
         saved = await notifier.updateProduct(
@@ -322,6 +337,8 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           clearMinSellingPrice: minSellingPrice == null,
           taxRate: taxRate,
           clearTaxRate: taxRate == null,
+          minStock: minStock,
+          clearMinStock: minStock == null,
           isActive: _isActive,
         );
       }
@@ -505,6 +522,25 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               Text(
                 'الحد الأدنى: أقل سعر يمكن للكاشير إدخاله. '
                 'الضريبة: تُطبَّق على هذا المنتج تحديدًا.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                controller: _minStockController,
+                label: 'الحد الأدنى للمخزون',
+                hint: 'اختياري',
+                enabled: !_isSubmitting,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                validator: _validateOptionalPrice,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'لو الكمية وصلت للرقم ده هيظهر في «المخزون المنخفض». '
+                'سيبه فاضي لو مش عايز تنبيه.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
