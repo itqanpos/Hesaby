@@ -34,26 +34,31 @@ class PosMobileLayout extends ConsumerWidget {
     final PosSearchState search = ref.watch(posSearchProvider);
     final bool isSearching = search.isNotEmpty;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        // شيب «اقفل وردية أمس» — بيظهر بس لما تكون فيه وردية من يوم سابق.
-        const Padding(
-          padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: ShiftPreviousDayChip(),
+    // الشاشة (`resizeToAvoidBottomInset: false`) مش بتتصغّر لوحدها مع
+    // الكيبور، فاللستة كانت بتفضل بنفس الطول وآخر صف يختفي تحت الكيبور.
+    // بنطرح ارتفاع الكيبور من مساحة الشاشة، فالسلة (Expanded) بتتصغّر
+    // وبانل الإجمالي بيفضل فوق الكيبور.
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // شيب «اقفل وردية أمس» — بيظهر بس لما تكون فيه وردية من يوم سابق.
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ShiftPreviousDayChip(),
+            ),
           ),
-        ),
-        const PosCustomerBar(),
-        const PosSearchField(),
-        Expanded(
-          child: isSearching
-              ? const _SplitView()
-              : const PosCartList(),
-        ),
-        const PosBottomPanel(),
-      ],
+          const PosCustomerBar(),
+          const PosSearchField(),
+          Expanded(
+            child: isSearching ? const _SplitView() : const PosCartList(),
+          ),
+          const PosBottomPanel(),
+        ],
+      ),
     );
   }
 }
