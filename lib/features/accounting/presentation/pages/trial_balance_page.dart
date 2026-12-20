@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../reports/domain/entities/report_document.dart';
@@ -149,7 +150,7 @@ class _TrialBalanceView extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 const Icon(Icons.error_outline, size: 18, color: ReportPalette.red),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(
                     '${AppFormatters.moneyPlain(balance.totalClosingDebit.toDouble())}'
@@ -195,7 +196,7 @@ class _TrialBalanceView extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -230,14 +231,14 @@ class _SummaryCell extends StatelessWidget {
             color: ReportPalette.gray,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
             AppFormatters.moneyPlain(amount),
             textDirection: ui.TextDirection.ltr,
             style: const TextStyle(
-              fontSize: 15,
+              fontSize: AppFontSize.f15,
               fontWeight: FontWeight.w800,
               color: ReportPalette.ink,
             ),
@@ -272,11 +273,11 @@ class _BalanceRow extends StatelessWidget {
                   Text(
                     debit ? 'مدين' : 'دائن',
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: AppFontSize.f10_5,
                       color: ReportPalette.gray,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     AppFormatters.moneyPlain(amount),
                     textDirection: ui.TextDirection.ltr,
@@ -288,7 +289,7 @@ class _BalanceRow extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -305,7 +306,7 @@ class _BalanceRow extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.s6),
                     Text(
                       row.code,
                       style: const TextStyle(

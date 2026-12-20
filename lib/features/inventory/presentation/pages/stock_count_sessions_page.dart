@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -143,7 +144,7 @@ class _StockCountSessionsPageState
                 return ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                   itemCount: sessions.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
                   itemBuilder: (BuildContext context, int index) {
                     final StockCountSession session = sessions[index];
                     return _SessionCard(
@@ -419,7 +420,7 @@ class _SessionCard extends StatelessWidget {
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,7 +432,7 @@ class _SessionCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.s2),
                         Text(
                           appearance.label,
                           style: theme.textTheme.labelSmall?.copyWith(
@@ -440,7 +441,7 @@ class _SessionCard extends StatelessWidget {
                           ),
                         ),
                         if (warehouseName != null) ...<Widget>[
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpacing.s2),
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
@@ -449,7 +450,7 @@ class _SessionCard extends StatelessWidget {
                                 size: 12,
                                 color: scheme.onSurfaceVariant,
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: AppSpacing.s4),
                               Flexible(
                                 child: Text(
                                   warehouseName!,
@@ -473,7 +474,7 @@ class _SessionCard extends StatelessWidget {
                 ],
               ),
               if (session.hasNotes) ...<Widget>[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Text(
                   session.notes!,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -526,7 +527,7 @@ class _NewSessionDialogState extends State<_NewSessionDialog> {
               'مع أرصدتها الحالية. أدخل الكميات الفعلية بعد ذلك.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             TextField(
               controller: _notesController,
               maxLines: 2,

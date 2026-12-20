@@ -387,7 +387,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                     _note!,
                     style: TextStyle(
                         color: Theme.of(context).colorScheme.onErrorContainer,
-                        fontSize: 12),
+                        fontSize: AppFontSize.f12),
                   ),
                 ),
               const Divider(),
@@ -397,7 +397,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                   children: <Widget>[
                     Expanded(flex: 3, child: Text('الحساب')),
                     Expanded(flex: 2, child: Text('مدين', textAlign: TextAlign.end)),
-                    SizedBox(width: 8),
+                    SizedBox(width: AppSpacing.s8),
                     Expanded(flex: 2, child: Text('دائن', textAlign: TextAlign.end)),
                   ],
                 ),
@@ -432,7 +432,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                           onChanged: (_) => setState(() {}),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                       Expanded(
                         flex: 2,
                         child: TextField(
@@ -521,10 +521,10 @@ class _PostedView extends ConsumerWidget {
               children: <Widget>[
                 Text('الأرصدة الافتتاحية مرحّلة',
                     style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Text('قيد #${opening.entryNo} — '
                     '${DateFormat('yyyy-MM-dd').format(opening.entryDate.toLocal())}'),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text('مدين ${AppFormatters.money(opening.debitTotal.toDouble())} · '
                     'دائن ${AppFormatters.money(opening.creditTotal.toDouble())}'),
                 if (opening.debitTotal != opening.creditTotal)
@@ -539,12 +539,12 @@ class _PostedView extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Text(
           'لتعديل الأرصدة: اعكس القيد الأول، وبعدها الشاشة هترجع للنموذج من جديد.',
           style: theme.textTheme.bodySmall,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
         OutlinedButton.icon(
           onPressed: () async {
             try {
@@ -628,7 +628,7 @@ class _ImbalanceHint extends StatelessWidget {
                 size: 18,
                 color: AppColors.warning,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   suggested == null

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../app/router.dart';
 import '../../features/companies/domain/entities/company_subscription.dart';
 import '../../features/companies/presentation/providers/company_status_provider.dart';
@@ -34,7 +35,7 @@ class CompanyStatusBanner extends ConsumerWidget {
       child: Row(
         children: <Widget>[
           Icon(visual.icon, color: visual.foreground, size: 22),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -44,18 +45,18 @@ class CompanyStatusBanner extends ConsumerWidget {
                   visual.title,
                   style: TextStyle(
                     color: visual.foreground,
-                    fontSize: 13,
+                    fontSize: AppFontSize.f13,
                     fontWeight: FontWeight.w800,
                     height: 1.3,
                   ),
                 ),
                 if (visual.subtitle != null) ...<Widget>[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     visual.subtitle!,
                     style: TextStyle(
                       color: visual.foreground.withValues(alpha: 0.85),
-                      fontSize: 11,
+                      fontSize: AppFontSize.f11,
                       height: 1.4,
                     ),
                   ),
@@ -64,16 +65,16 @@ class CompanyStatusBanner extends ConsumerWidget {
             ),
           ),
           if (visual.actionLabel != null) ...<Widget>[
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Text(
               visual.actionLabel!,
               style: TextStyle(
                 color: visual.foreground,
                 fontWeight: FontWeight.w800,
-                fontSize: 12,
+                fontSize: AppFontSize.f12,
               ),
             ),
-            const SizedBox(width: 2),
+            const SizedBox(width: AppSpacing.s2),
             Icon(Icons.chevron_left, color: visual.foreground, size: 18),
           ],
         ],

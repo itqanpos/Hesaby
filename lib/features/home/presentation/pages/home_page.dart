@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/config/app_config.dart';
 import '../../../../app/config/app_constants.dart';
 import '../../../../shared/layouts/app_navigation.dart';
@@ -69,9 +70,9 @@ class HomePage extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 8, bottom: 32),
                 children: <Widget>[
                   const HomeGreetingCard(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   HomeContextArea(state: ctx),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: AppSpacing.s32),
                   HomeInfrastructureFooter(config: config),
                 ],
               ),
@@ -194,20 +195,20 @@ class _LegacyHomeContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         HomePosHeroBanner(),
-        SizedBox(height: 20),
+        SizedBox(height: AppSpacing.s20),
         HomeKpiGrid(),
-        SizedBox(height: 24),
+        SizedBox(height: AppSpacing.s24),
         HomeSectionHeader(
           title: 'إجراءات سريعة',
           icon: Icons.flash_on_outlined,
         ),
-        SizedBox(height: 10),
+        SizedBox(height: AppSpacing.s10),
         HomeQuickActionsGrid(),
-        SizedBox(height: 24),
+        SizedBox(height: AppSpacing.s24),
         HomeLowStockSection(),
-        SizedBox(height: 16),
+        SizedBox(height: AppSpacing.s16),
         HomeReceivablesSection(),
-        SizedBox(height: 24),
+        SizedBox(height: AppSpacing.s24),
         HomeReportsBanner(),
       ],
     );

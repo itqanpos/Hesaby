@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../data/assistant_content.dart';
 import '../../domain/entities/assistant_entry.dart';
@@ -86,9 +87,9 @@ class _AssistantSectionState extends State<AssistantSection> {
                         setState(() => _query = value);
                       },
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.s12),
                     _buildCategoryChips(scheme),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.s10),
                     Text(
                       '${_results.length} سؤال',
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -131,7 +132,7 @@ class _AssistantSectionState extends State<AssistantSection> {
                 size: 22,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,7 +143,7 @@ class _AssistantSectionState extends State<AssistantSection> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     'الأسئلة والأجوبة وشرح التطبيق',
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -211,7 +212,7 @@ class _AssistantSectionState extends State<AssistantSection> {
                 size: 16,
                 color: scheme.primary,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Text(
                 category.label,
                 style: theme.textTheme.labelLarge?.copyWith(
@@ -282,13 +283,13 @@ class _AssistantSectionState extends State<AssistantSection> {
       child: Column(
         children: <Widget>[
           Icon(Icons.search_off, size: 40, color: scheme.outline),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Text(
             'مفيش سؤال بالكلمة دي',
             style: theme.textTheme.titleSmall,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             'جرّب كلمة تانية، أو اختار «الكل» واتفرج على الأقسام.',
             style: theme.textTheme.bodySmall?.copyWith(

@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -95,7 +96,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           SizedBox(
             height: 36,
             child: TextField(
@@ -110,7 +111,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
             ),
           ),
           if (error != null) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
@@ -123,7 +124,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Expanded(
             child: Container(
               decoration: BoxDecoration(
@@ -158,7 +159,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
                               style: theme.textTheme.bodySmall
                                   ?.copyWith(fontWeight: FontWeight.bold)),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.s12),
                         SizedBox(
                           width: 90,
                           child: Text('النوع',
@@ -211,7 +212,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
                                       onSelectAccount(index, value),
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.s8),
                               SizedBox(
                                 width: 140,
                                 height: 30,
@@ -235,7 +236,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
                                   onChanged: (_) => onChanged(),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: AppSpacing.s12),
                               SizedBox(
                                 width: 90,
                                 child: TextButton(
@@ -293,7 +294,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
                                 const <FontFeature>[FontFeature.tabularFigures()],
                           ),
                         ),
-                        const SizedBox(width: 14),
+                        const SizedBox(width: AppSpacing.s14),
                         Text(
                           'دائن ${AppFormatters.money(creditTotal.toDouble())}',
                           style: theme.textTheme.bodySmall?.copyWith(
