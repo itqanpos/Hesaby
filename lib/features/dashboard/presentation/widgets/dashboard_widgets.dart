@@ -627,7 +627,7 @@ class DashboardPeriodBar extends ConsumerWidget {
             style: const TextStyle(fontSize: 11, color: DashColors.mutedSoft),
           ),
           const Spacer(),
-          if (snapshot.lowStockCount > 0)
+          if (snapshot.lowStockKnown && snapshot.lowStockCount > 0)
             Row(
               children: <Widget>[
                 const Icon(Icons.warning_amber_rounded,
@@ -1059,13 +1059,45 @@ class _ProductBar extends StatelessWidget {
 
 /// كارت «مخزون منخفض».
 class DashLowStockList extends StatelessWidget {
-  const DashLowStockList({super.key, required this.items, required this.total});
+  const DashLowStockList({
+    super.key,
+    required this.items,
+    required this.total,
+    this.known = true,
+  });
 
   final List<LowStockRow> items;
   final int total;
 
+  /// `false` = التقرير لسه بيحمّل أو فشل. ساعتها مفيش «كل الأصناف فوق الحد».
+  final bool known;
+
   @override
   Widget build(BuildContext context) {
+    if (!known) {
+      return const DashCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DashCardHeader(title: 'مخزون منخفض'),
+            Flexible(
+              child: Align(
+                alignment: AlignmentDirectional.topCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(top: 18),
+                  child: Text(
+                    'مش متاح دلوقتي',
+                    style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     if (items.isEmpty) {
       return const DashCard(
         padding: EdgeInsets.zero,
