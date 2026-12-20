@@ -100,6 +100,11 @@ abstract final class AppColors {
   /// مربع الـ⋮ ومربع الـ+ داخل الكارت.
   static const Color softBtn = Color(0xFFF1F3FF);
   static const Color border = Color(0xFFDDE2F0);
+  /// اللون اللي بيتكتب فوق خلفية البراند (نص/أيقونة).
+  static const Color onBrand = Color(0xFFFFFFFF);
+
+  /// شفاف — للخلفيات اللي عايزة تختفي من غير ما تغيّر التخطيط.
+  static const Color transparent = Color(0x00000000);
 
   /// حد السطح على خلفية بيضا — الكروت بيضا برضه فلازم خط يفصلها.
   static const Color cardBorder = Color(0xFFE6E9F2);
