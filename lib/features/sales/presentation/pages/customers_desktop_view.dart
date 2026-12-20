@@ -12,6 +12,7 @@ import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../../../app/theme/app_colors.dart';
 
 class CustomersDesktopView extends ConsumerStatefulWidget {
   const CustomersDesktopView({
@@ -93,7 +94,7 @@ class _CustomersDesktopViewState extends ConsumerState<CustomersDesktopView> {
           Desk.pagePadding,
           Desk.gap,
           Desk.pagePadding,
-          0,
+          AppSpacing.s0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -209,7 +210,7 @@ class _CustomersDesktopViewState extends ConsumerState<CustomersDesktopView> {
                     ? Theme.of(context).colorScheme.primary
                     : Theme.of(context).colorScheme.outline,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Flexible(
                 child: Text(
                   c.name,
