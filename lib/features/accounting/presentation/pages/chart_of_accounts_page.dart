@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/app_button.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,12 +61,6 @@ class ChartOfAccountsPage extends ConsumerWidget {
       ),
       // الهيدر: رجوع + إشعارات + ⋮ بس. «تحديث» و«حساب جديد» بقوا بنود جوه ⋮.
       pageActions: <PageAction>[
-        if (canManage)
-          PageAction(
-            icon: Icons.add,
-            label: 'حساب جديد',
-            onSelected: () => showAccountFormDialog(context, ref),
-          ),
         PageAction(
           icon: Icons.refresh,
           label: 'تحديث',
@@ -79,16 +75,22 @@ class ChartOfAccountsPage extends ConsumerWidget {
             child: Text('$error', textAlign: TextAlign.center),
           ),
         ),
-        data: (List<GlAccount> accounts) => _ChartList(accounts: accounts),
+        data: (List<GlAccount> accounts) => _ChartList(
+          accounts: accounts,
+          onAdd: canManage ? () => showAccountFormDialog(context, ref) : null,
+        ),
       ),
     );
   }
 }
 
 class _ChartList extends ConsumerWidget {
-  const _ChartList({required this.accounts});
+  const _ChartList({required this.accounts, this.onAdd});
 
   final List<GlAccount> accounts;
+
+  /// فتح فورم «حساب جديد». null = المستخدم مش عنده صلاحية، فالزرار مايظهرش.
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -99,8 +101,26 @@ class _ChartList extends ConsumerWidget {
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 88),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // صف الفلتر: الإضافة الأساسية فوق القايمة، مش مدفونة في ⋮.
+        if (onAdd != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, 0),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: AppButton(
+                label: 'حساب جديد',
+                icon: Icons.add,
+                onPressed: onAdd,
+              ),
+            ),
+          ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.only(bottom: 88),
       itemCount: accounts.length,
       itemBuilder: (BuildContext context, int index) {
         final GlAccount account = accounts[index];
@@ -146,6 +166,9 @@ class _ChartList extends ConsumerWidget {
           ],
         );
       },
+          ),
+        ),
+      ],
     );
   }
 }
