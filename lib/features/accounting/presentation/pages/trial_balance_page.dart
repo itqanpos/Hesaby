@@ -3,6 +3,8 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -128,11 +130,9 @@ class _TrialBalanceView extends StatelessWidget {
     final List<TrialBalanceRow> rows = balance.visibleRows;
 
     if (rows.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('مفيش حركة في الفترة دي.', textAlign: TextAlign.center),
-        ),
+      return const AppEmptyView(
+        icon: Icons.account_balance_outlined,
+        message: 'مفيش حركة في الفترة دي.',
       );
     }
 

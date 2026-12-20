@@ -1,6 +1,8 @@
 // lib/features/reports/presentation/pages/low_stock_page.dart
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
@@ -247,24 +249,9 @@ class _AllGoodState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(Icons.check_circle_outline, size: 48, color: scheme.primary),
-            const SizedBox(height: 12),
-            Text(
-              'كل المنتجات فوق حد الطلب',
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
+    return const AppEmptyView(
+      icon: Icons.check_circle_outline,
+      message: 'كل المنتجات فوق حد الطلب',
     );
   }
 }
