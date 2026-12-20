@@ -26,7 +26,11 @@ import '../../../../shared/widgets/app_feedback.dart';
 
 /// Salaries management page.
 class SalariesPage extends ConsumerWidget {
-  const SalariesPage({super.key});
+  const SalariesPage({super.key, this.embedded = false});
+
+  /// متضمّنة جوّه تابات «الفريق»: الهيدر وزر الإجراء بيتعملوا في صفحة
+  /// الفريق، فالصفحة هنا مابترسمش شل ولا FAB تاني.
+  final bool embedded;
 
   static const List<String> _arabicMonths = <String>[
     'يناير',
@@ -194,12 +198,12 @@ class SalariesPage extends ConsumerWidget {
         salariesAsync.isLoading || employeesAsync.isLoading;
     final Object? firstError = salariesAsync.error ?? employeesAsync.error;
 
-    final bool desk = isDeskLayout(context);
+    final bool desk = !embedded && isDeskLayout(context);
     return AppShell(
-      hideAppBar: desk,
+      hideAppBar: desk || embedded,
       constrainContentWidth: !desk,
       applyHorizontalPadding: !desk,
-      appBar: desk
+      appBar: desk || embedded
           ? null
           : AppBar(
         leading: BackButton(
@@ -208,7 +212,7 @@ class SalariesPage extends ConsumerWidget {
 
               title: const Text('الرواتب'),
             ),
-      floatingActionButton: desk
+      floatingActionButton: desk || embedded
           ? null
           : FloatingActionButton.extended(
               onPressed: anyLoading
@@ -359,6 +363,21 @@ class SalariesPage extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              if (embedded)
+                // زر الإجراء الوحيد في وضع التابات (مفيش FAB ولا هيدر).
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: FilledButton.icon(
+                      onPressed: anyLoading
+                          ? null
+                          : () => _generateDrafts(context, ref),
+                      icon: const Icon(Icons.auto_awesome, size: 18),
+                      label: const Text('توليد المسودات'),
+                    ),
+                  ),
+                ),
               // ---- Month selector ----
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 12),
