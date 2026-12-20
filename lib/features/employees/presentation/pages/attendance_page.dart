@@ -122,17 +122,6 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                 onPressed: () => context.goNamed(AppRouter.employeesName),
               ),
             ),
-      floatingActionButton: desk || employeesAsync.valueOrNull == null
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _markAllPresent(
-                employeesAsync.valueOrNull!
-                    .where((Employee e) => e.isActive)
-                    .toList(),
-              ),
-              icon: const Icon(Icons.done_all),
-              label: const Text('تحضير الجميع'),
-            ),
       body: PullToRefresh(
         onRefresh: () async {
           await ref.read(attendanceProvider.notifier).refresh();
@@ -305,6 +294,20 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                 ),
               ),
 
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: employees.isEmpty
+                        ? null
+                        : () => _markAllPresent(employees),
+                    icon: const Icon(Icons.done_all, size: 18),
+                    label: const Text('تحضير الجميع'),
+                  ),
+                ],
+              ),
+
               // ---- List ----
               Expanded(
                 child: employees.isEmpty
@@ -314,7 +317,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                         message: 'قم بإضافة موظفين أولاً من صفحة الفريق.',
                       )
                     : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 90),
+                        padding: const EdgeInsets.only(bottom: 20),
                         itemCount: employees.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (BuildContext _, int i) {
