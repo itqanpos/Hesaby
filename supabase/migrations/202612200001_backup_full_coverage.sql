@@ -9,7 +9,7 @@
 --   1) backup_company_tables(): مصدر التغطية بقى الكتالوج وقت التشغيل، مش
 --      جدول backup_registry. أي جدول public فيه company_id داخل تلقائيًا،
 --      والجداول التابعة (notification_reads, ticket_replies) معرّفة صريح،
---      وinventory_balances مشتق بيتبني مش بيتنسخ، وcompanies بيتصدّر منه
+--      وcompanies بيتصدّر منه
 --      بيانات الهوية بس.
 --   2) company_backup_export: بتتصدّر كل الجداول دي في بيان واحد (snapshot
 --      واحد)، والmanifest بيسجّل قايمة الجداول وأعداد الصفوف.
@@ -21,7 +21,9 @@
 --      العملاء من المستندات، وتتحقق من سلامة المفاتيح الأجنبية قبل الـcommit.
 --
 -- اللي بره النسخة عن قصد (ومكتوب في الmanifest):
---   * inventory_balances: مشتق من stock_movements، بيتبني من جديد.
+--   * inventory_balances: بيتصدّر ويتسترجع زي ما هو. average_cost بيتحسب
+--     لحظة كل حركة، فأي إعادة حساب بترتيب مختلف بتدي رقم مختلف — الملف هو
+--     مصدر الحقيقة.
 --   * companies: بيانات الهوية بس. حالة الاشتراك والخطة والتجميد بتتدار من
 --     لوحة المنصة، ونسخة قديمة ترجّعها معناه إن عميل دافع يخسر اشتراكه.
 --   * audit_logs: مفيهوش ربط بشركة (actor/entity بس)، مش بيانات شركة.
@@ -64,7 +66,6 @@ as $$
    where n.nspname = 'public'
      and c.relkind = 'r'                      -- جداول بس: الـviews ليها
                                               -- company_id في الكتالوج ومش جداول
-     and c.relname <> 'inventory_balances'
      -- جداول نسخ يدوية اتعملت مرة ومش بيانات شركة
      and c.relname !~ '_backup_[0-9]{8}$'
      -- telemetry: مش بيانات شركة، وبتكبّر الملف من غير فايدة
@@ -101,12 +102,6 @@ as $$
       ('push_dispatch_log', 'سجل إرسال إشعارات، مش بيانات شركة')
     ) as v(t, why)
    where to_regclass('public.' || v.t) is not null
-
-  union all
-
-  -- مشتق: بيتبني من الحركات
-  select 'inventory_balances', 'derived', 'company_id', null, null, null,
-         'بيتبني من stock_movements، مش بيتنسخ'
 
   union all
 
@@ -155,7 +150,7 @@ declare
   v_skipped  jsonb  := '{}'::jsonb;
   v_gaps     jsonb  := '{}'::jsonb;
   v_rec      record;
-  v_order    text;
+  v_order_col text;
   v_result   jsonb;
 begin
   if not public.has_company_role(p_company_id, array['owner']) then
@@ -223,7 +218,7 @@ begin
     elsif p_limit is not null then
       -- صفحة من جدول واحد: كل نداء لازم يخلص في ثواني، مش 30.
       -- id لو موجود (ترتيب ثابت)، وإلا ctid.
-      v_order := case when exists (
+      v_order_col := case when exists (
         select 1 from pg_attribute a
          where a.attrelid = ('public.' || v_rec.table_name)::regclass
            and a.attname = 'id' and a.attnum > 0 and not a.attisdropped)
@@ -233,7 +228,7 @@ begin
         'select %L as k, coalesce((select jsonb_agg(to_jsonb(x)) from '
         '(select * from public.%I t where t.company_id = $1 '
         'order by %s limit %s offset %s) x), ''[]''::jsonb) as v',
-        v_rec.table_name, v_rec.table_name, v_order, p_limit, p_offset);
+        v_rec.table_name, v_rec.table_name, v_order_col, p_limit, p_offset);
       v_counts := v_counts || format(
         'select %L as k, to_jsonb((select count(*) from '
         '(select 1 from public.%I t where t.company_id = $1 '
@@ -454,13 +449,23 @@ begin
     raise exception 'النسخة دي لشركة تانية: %', v_file_co using errcode = '22023';
   end if;
 
-  -- الجداول بتتقرا من الملف نفسه (مفاتيح tables)، مش من الـmanifest: ملفات
-  -- كتير اتكتبت من التطبيق والـmanifest بتاعها مش فيه قايمة جداول، وكانت
-  -- بتتقري كأنها فاضية وكل الجداول تطلع ناقصة.
-  v_file_tabs := coalesce(
-    (select jsonb_agg(k order by k)
-       from jsonb_object_keys(coalesce(p_payload -> 'tables', '{}'::jsonb)) k),
-    '[]'::jsonb);
+  -- قايمة جداول الملف = اتحاد (مفاتيح tables) و(مفاتيح row_counts) و
+  -- (عناصر manifest.tables). التطبيق بيبعت للـpreview الـmanifest بس
+  -- (عشان الملف كامل يترفع مرة واحدة وقت الاسترجاع)، فالاعتماد على
+  -- p_payload->'tables' لوحده كان بيطلع كل الجداول ناقصة.
+  v_file_tabs := coalesce((
+    select jsonb_agg(k order by k)
+      from (
+        select jsonb_object_keys(coalesce(p_payload -> 'tables', '{}'::jsonb)) as k
+        union
+        select jsonb_object_keys(coalesce(p_payload -> 'manifest' -> 'row_counts',
+                                          '{}'::jsonb))
+        union
+        select jsonb_array_elements_text(
+                 coalesce(p_payload -> 'manifest' -> 'tables', '[]'::jsonb))
+      ) u
+     where k is not null
+  ), '[]'::jsonb);
   v_counts    := coalesce(p_payload -> 'manifest' -> 'row_counts', '{}'::jsonb);
 
   for v_rec in select * from public.backup_company_tables() order by table_name
@@ -525,7 +530,7 @@ begin
   end if;
 
   v_warn := v_warn || to_jsonb(
-    'أرصدة المخزون هتتبني من حركات المخزون، وأرصدة العملاء هتتحسب من المستندات.'::text);
+    'أرصدة المخزون بترجع زي ما هي من الملف، وأرصدة العملاء بتتحسب من المستندات.'::text);
   v_warn := v_warn || to_jsonb(
     'الاشتراك والخطة وحالة التجميد مش هتترجع؛ بيانات هوية الشركة بس.'::text);
 
@@ -539,7 +544,7 @@ begin
     'extra_tables',   to_jsonb(v_extra),
     'rows_in_file',   v_rows_file,
     'rows_in_db',     v_rows_db,
-    'rebuilds',       jsonb_build_array('inventory_balances', 'customers.balance'),
+    'rebuilds',       jsonb_build_array('customers.balance'),
     'warnings',       v_warn,
     'blocked',        array_length(v_missing, 1) > 0);
 end;
@@ -557,9 +562,12 @@ grant execute on function public.company_backup_restore_preview(uuid, jsonb)
 -- ---------------------------------------------------------------------------
 -- 4) الاسترجاع
 -- ---------------------------------------------------------------------------
+drop function if exists public.company_backup_restore(uuid, jsonb);
+
 create or replace function public.company_backup_restore(
   p_company_id uuid,
-  p_payload    jsonb
+  p_payload    jsonb,
+  p_debug      boolean default false
 )
 returns jsonb
 language plpgsql
@@ -574,20 +582,34 @@ declare
   v_extra    text[] := array[]::text[];
   v_tables   text[] := array[]::text[];
   v_left     text[] := array[]::text[];
+  v_order    text[] := array[]::text[];
+  v_cyclic   text[] := array[]::text[];
   v_pass     text[] := array[]::text[];
   v_disabled text[] := array[]::text[];
   v_deferred text[] := array[]::text[];
+  v_col_type text;
+  v_last_err text := '';
+  v_done     text[] := array[]::text[];
+  v_try      int;
+  v_try_map  jsonb := '{}'::jsonb;
+  v_attempts int := 0;
   v_t        text;
+  v_tg       text;
+  v_tg_list  text;
   v_col      text;
   v_cols     text;
   v_progress boolean;
   v_broke    boolean;
   v_guard    int := 0;
   v_defer    jsonb  := '{}'::jsonb;
+  v_nodefer  jsonb  := '{}'::jsonb;
+  v_tbl_ts   timestamptz := clock_timestamp();
   v_count    int;
   v_inserted jsonb  := '{}'::jsonb;
   v_file_co  text;
   v_profile  jsonb;
+  v_t0       timestamptz := clock_timestamp();
+  v_ts       timestamptz := clock_timestamp();
 begin
   if not public.has_company_role(p_company_id, array['owner']) then
     raise exception 'الاسترجاع للمالك بس' using errcode = '42501';
@@ -618,9 +640,49 @@ begin
    where not exists (
      select 1 from public.backup_company_tables() t where t.table_name = k);
 
-  select coalesce(array_agg(t.table_name order by t.table_name), array[]::text[])
+  select coalesce(array_agg(distinct t.table_name order by t.table_name),
+                  array[]::text[])
     into v_tables
     from public.backup_company_tables() t where t.role in ('source', 'indirect');
+
+  -- أعمدة ممنوع تأجيلها: تأجيلها بيصفّر العمود، وده بيكسر قيد بدل ما يصلّحه.
+  --   1. عمود FK داخل unique index شرطه «<العمود> is null» — تصفيره بيدخّل
+  --      صفوف زيادة في الفهرس فتصطدم بأصلها (gl_journal_entries.reversal_of:
+  --      الفهرس الجزئي بيستثني صفوف العكس بـ«reversal_of is null»، فتصفير
+  --      العمود كان بيدخّل العكس والقيد يشتكي duplicate key).
+  --   2. عمود FK داخل تعبير فريد زي COALESCE(عمود, sentinel) — تصفيره
+  --      بيجمّع صفوف مختلفة على نفس القيمة (rep_target_settings.sales_rep_id).
+  -- ملاحظة: تصفير عمود FK بيشاور على نفس الجدول آمن (العمود مش في الفهرس)،
+  -- فبيتأجل عادي وترجع قيمته في مرحلة التحديث المؤجل.
+  select coalesce(jsonb_object_agg(x.tbl, x.cols), '{}'::jsonb) into v_nodefer
+    from (
+      select c.conrelid::regclass::text as tbl,
+             array_agg(distinct a.attname) as cols
+        from pg_constraint c
+        join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+       where c.contype = 'f'
+         and array_length(c.conkey, 1) = 1
+         and not a.attnotnull
+         and c.conrelid::regclass::text = any (v_tables)
+         and exists (
+             select 1 from pg_index i
+              where i.indrelid = c.conrelid
+                and i.indisunique
+                and (
+                  (i.indpred is not null
+                   and pg_get_expr(i.indpred, i.indrelid)
+                       ~* ('\m' || a.attname || '\M\s+IS\s+NULL'))
+                  or (i.indexprs is not null
+                      and pg_get_expr(i.indexprs, i.indrelid)
+                          ~* ('\m' || a.attname || '\M'))
+                )
+         )
+       group by 1
+    ) x;
+
+  if p_debug and v_nodefer <> '{}'::jsonb then
+    raise notice 'no-defer columns: %', v_nodefer;
+  end if;
 
   -- triggers المستخدم بتتوقف مرة واحدة على كل الجداول: من غير كده كل دفعة
   -- بتولّد حركة خزنة وإشعار من جديد، والأرصدة تتعدّل مرتين. قيود المفاتيح
@@ -712,18 +774,158 @@ begin
     end if;
   end loop;
 
+  if p_debug then
+    raise notice 'restore: delete phase % ms', round(extract(epoch from clock_timestamp() - v_ts) * 1000);
+  end if;
+  v_ts := clock_timestamp();
+
+
+  if p_debug then
+    raise notice 'restore: delete loop done, tables %', array_length(v_tables, 1);
+  end if;
+
+  -- (أ-٢) مسحة تحقق: أي صف فضل بعد المسح بيتشال بتفريغ أعمدة self-FK الأول،
+  -- ولو فضل برضه بنرفض — الاستمرار معناه مفاتيح مكررة عند الإدخال.
+  declare
+    v_n bigint;
+    v_selfcol text;
+  begin
+    foreach v_t in array v_tables loop
+      if exists (select 1 from public.backup_company_tables() b
+                  where b.table_name = v_t and b.role = 'indirect') then
+        select * into v_rec from public.backup_company_tables() b
+         where b.table_name = v_t;
+        execute format(
+          'select count(*) from public.%I t where t.%I in '
+          '(select p.id from public.%I p where p.company_id = $1)',
+          v_t, v_rec.child_column, v_rec.parent_table)
+          into v_n using p_company_id;
+      else
+        execute format('select count(*) from public.%I where company_id = $1', v_t)
+          into v_n using p_company_id;
+      end if;
+
+      continue when v_n = 0;
+
+      if p_debug then
+        raise notice 'leftover after delete: % = %', v_t, v_n;
+      end if;
+
+      -- تفريغ أي عمود self-FK اختياري قبل المحاولة التانية.
+      for v_selfcol in
+        select a.attname
+          from pg_constraint c
+          join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+         where c.contype = 'f'
+           and c.conrelid = c.confrelid
+           and c.conrelid::regclass::text = v_t
+           and not a.attnotnull
+      loop
+        begin
+          execute format('update public.%I set %I = null where company_id = $1',
+                         v_t, v_selfcol)
+            using p_company_id;
+        exception when others then null;
+        end;
+      end loop;
+
+      begin
+        if exists (select 1 from public.backup_company_tables() b
+                    where b.table_name = v_t and b.role = 'indirect') then
+          select * into v_rec from public.backup_company_tables() b
+           where b.table_name = v_t;
+          execute format(
+            'delete from public.%I t where t.%I in '
+            '(select p.id from public.%I p where p.company_id = $1)',
+            v_t, v_rec.child_column, v_rec.parent_table)
+            using p_company_id;
+        else
+          execute format('delete from public.%I where company_id = $1', v_t)
+            using p_company_id;
+        end if;
+      exception when others then null;
+      end;
+
+      if exists (select 1 from public.backup_company_tables() b
+                  where b.table_name = v_t and b.role = 'indirect') then
+        select * into v_rec from public.backup_company_tables() b
+         where b.table_name = v_t;
+        execute format(
+          'select count(*) from public.%I t where t.%I in '
+          '(select p.id from public.%I p where p.company_id = $1)',
+          v_t, v_rec.child_column, v_rec.parent_table)
+          into v_n using p_company_id;
+      else
+        execute format('select count(*) from public.%I where company_id = $1', v_t)
+          into v_n using p_company_id;
+      end if;
+      if v_n > 0 then
+        raise exception 'جدول ما اتمسحش (% صف): %', v_n, v_t
+          using errcode = '23503';
+      end if;
+    end loop;
+  end;
+
   -- (ب) الإدخال: الأساسيات قبل المستندات، وحركات المخزون آخر حاجة.
+  -- ترتيب محسوب مرة واحدة: الأب قبل الابن.
   v_left := array_remove(v_tables, 'stock_movements');
+  v_order := public.backup_table_order(v_left);
+
+  -- جداول الدورات بتتعالج من الأول: أعمدة الربط الاختيارية بتتأجل قبل
+  -- الإدخال، فالصف بيدخل من غير ما يحاول ويفشل. القيم بترجع بعد كل الجداول.
+  v_cyclic := public.backup_cyclic_tables(v_left);
+  if coalesce(array_length(v_cyclic, 1), 0) > 0 then
+    for v_edge in
+      select c.conrelid::regclass::text as child, a.attname as col
+        from pg_constraint c
+        join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+       where c.contype = 'f'
+         and array_length(c.conkey, 1) = 1
+         and not a.attnotnull
+         and c.conrelid::regclass::text = any (v_cyclic)
+         and c.confrelid::regclass::text = any (v_cyclic)
+         and not exists (
+           select 1 from jsonb_array_elements_text(
+                  coalesce(v_nodefer -> c.conrelid::regclass::text, '[]'::jsonb)) nd
+            where nd = a.attname)
+         and not exists (
+           select 1 from pg_constraint cc
+            where cc.conrelid = c.conrelid
+              and cc.contype = 'c'
+              and pg_get_constraintdef(cc.oid) like '%' || a.attname || '%')
+    loop
+      v_defer := jsonb_set(
+        v_defer,
+        array[v_edge.child],
+        coalesce(v_defer -> v_edge.child, '[]'::jsonb) || to_jsonb(v_edge.col));
+      if p_debug then
+        raise notice 'cycle: defer % . %', v_edge.child, v_edge.col;
+      end if;
+    end loop;
+  end if;
+
+  v_left := array[]::text[];
   v_guard := 0;
-  while coalesce(array_length(v_left, 1), 0) > 0 loop
+  while coalesce(array_length(v_order, 1), 0) > 0 loop
     v_guard := v_guard + 1;
     if v_guard > 200 then
       raise exception 'الإدخال مش بيتقدم بعد 200 دورة. الجداول الفاضلة: %',
-        array_to_string(v_left, ', ') using errcode = '23503';
+        array_to_string(v_order, ', ') using errcode = '23503';
     end if;
     v_progress := false;
-    v_pass := v_left;
+    v_pass := v_order;
     foreach v_t in array v_pass loop
+      -- الجدول اللي دخل خلاص مايتحاولش تاني، مهما حصل في الترتيب.
+      continue when v_t = any (v_done);
+
+      v_attempts := v_attempts + 1;
+      v_try := coalesce((v_try_map ->> v_t)::int, 0) + 1;
+      v_try_map := jsonb_set(v_try_map, array[v_t], to_jsonb(v_try));
+      if v_try > 2 then
+        raise exception 'الجدول % اتحاول % مرات: %', v_t, v_try, v_last_err
+          using errcode = '23503';
+      end if;
+
       select coalesce(array_agg(x), array[]::text[]) into v_deferred
         from jsonb_array_elements_text(coalesce(v_defer -> v_t, '[]'::jsonb)) x;
 
@@ -738,9 +940,10 @@ begin
              coalesce(p_payload -> 'tables' -> v_t -> 0, '{}'::jsonb)))
          and not (a.attname = any (v_deferred));
 
+      v_tbl_ts := clock_timestamp();
       begin
         if v_cols is null then
-          v_left := array_remove(v_left, v_t);
+          v_order := array_remove(v_order, v_t);
           v_progress := true;
           continue;
         end if;
@@ -752,15 +955,32 @@ begin
           using coalesce(p_payload -> 'tables' -> v_t, '[]'::jsonb);
         get diagnostics v_count = row_count;
         v_inserted := v_inserted || jsonb_build_object(v_t, v_count);
-        v_left := array_remove(v_left, v_t);
+        if p_debug and v_count > 0 then
+          raise notice 'insert %: % rows % ms', v_t, v_count,
+            round(extract(epoch from clock_timestamp() - v_tbl_ts) * 1000);
+        end if;
+        v_done := v_done || v_t;
+        v_order := array_remove(v_order, v_t);
         v_progress := true;
       exception when integrity_constraint_violation then
-        -- الأب لسه ما دخلش، أو قيد بيمنع الصف زي ما هو. الجدول بيتأجل.
-        null;
+        -- جدول في دورة أو قيد بيمنع الصف زي ما هو: بيروح لقايمة الإعادة.
+        v_last_err := v_last_err || format('%s: %s; ', v_t, sqlerrm);
+        if p_debug then
+          raise notice 'insert % failed: %', v_t, sqlerrm;
+        end if;
+        v_left := v_left || v_t;
+        v_order := array_remove(v_order, v_t);
       end;
     end loop;
 
-    exit when coalesce(array_length(v_left, 1), 0) = 0;
+    if coalesce(array_length(v_order, 1), 0) = 0
+       and coalesce(array_length(v_left, 1), 0) > 0 then
+      -- اللي فشل في الترتيب المحسوب بيرجع للدورة العادية بتاعة التأجيل.
+      v_order := array(select x from unnest(v_left) as x where x <> all (v_done));
+      v_left := array[]::text[];
+    end if;
+
+    exit when coalesce(array_length(v_order, 1), 0) = 0;
 
     if not v_progress then
       -- دورة في الإدخال: بنأجّل عمود اختياري (nullable) ونحدّثه بعدين.
@@ -768,15 +988,17 @@ begin
         into v_edge
         from pg_constraint c
         join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
-        join pg_type ty on ty.oid = a.atttypid
        where c.contype = 'f'
          and array_length(c.conkey, 1) = 1
          and not a.attnotnull
-         and ty.typname = 'uuid'
-         and c.conrelid::regclass::text = any (v_left)
-         and c.confrelid::regclass::text = any (v_left)
+         and c.conrelid::regclass::text = any (v_order)
+         and c.confrelid::regclass::text = any (v_order)
          and not (coalesce(v_defer -> c.conrelid::regclass::text,
                            '[]'::jsonb) ? a.attname)
+           and not exists (
+             select 1 from jsonb_array_elements_text(
+                    coalesce(v_nodefer -> c.conrelid::regclass::text, '[]'::jsonb)) nd
+              where nd = a.attname)
            and not exists (
              select 1 from pg_constraint cc
               where cc.conrelid = c.conrelid
@@ -787,8 +1009,8 @@ begin
        limit 1;
 
       if v_edge.child is null then
-        raise exception 'دورة تبعية مش قابلة للتأجيل: %',
-          array_to_string(v_left, ', ') using errcode = '23503';
+        raise exception 'دورة تبعية مش قابلة للتأجيل: %. الأخطاء: %',
+          array_to_string(v_order, ', '), v_last_err using errcode = '23503';
       end if;
 
       -- الجدول الواحد ممكن يحتاج أكتر من عمود مؤجّل (الدورة الثلاثية
@@ -800,17 +1022,34 @@ begin
     end if;
   end loop;
 
+  if p_debug then
+    raise notice 'restore: insert phase % ms', round(extract(epoch from clock_timestamp() - v_ts) * 1000);
+  end if;
+  v_ts := clock_timestamp();
+
   -- الأعمدة اللي اتأجلت بترجع لقيمها من الملف.
   for v_rec in select key as tbl, value as cols from jsonb_each(v_defer) loop
     for v_col in select jsonb_array_elements_text(v_rec.cols) loop
+      -- النوع بيتقري من العمود نفسه، مش مفترض uuid.
+      select format_type(a.atttypid, a.atttypmod) into v_col_type
+        from pg_attribute a
+       where a.attrelid = ('public.' || v_rec.tbl)::regclass
+         and a.attname = v_col
+         and a.attnum > 0 and not a.attisdropped;
+
       execute format(
-        'update public.%I t set %I = (r ->> %L)::uuid '
+        'update public.%I t set %I = (r ->> %L)::%s '
         'from jsonb_array_elements($1) r '
         'where t.id = (r ->> ''id'')::uuid',
-        v_rec.tbl, v_col, v_col)
+        v_rec.tbl, v_col, v_col, coalesce(v_col_type, 'text'))
         using coalesce(p_payload -> 'tables' -> v_rec.tbl, '[]'::jsonb);
     end loop;
   end loop;
+
+  if p_debug then
+    raise notice 'restore: deferred updates % ms', round(extract(epoch from clock_timestamp() - v_ts) * 1000);
+  end if;
+  v_ts := clock_timestamp();
 
   -- هوية الشركة: الحقول دي بس.
   v_profile := p_payload -> 'tables' -> 'companies' -> 0;
@@ -830,14 +1069,6 @@ begin
      where c.id = p_company_id;
   end if;
 
-  -- (ج) الـtriggers ترجع.
-  foreach v_t in array v_disabled loop
-    execute format('alter table public.%I enable trigger user', v_t);
-  end loop;
-  if to_regclass('public.inventory_balances') is not null then
-    execute 'alter table public.inventory_balances enable trigger user';
-  end if;
-
   -- (د) حركات المخزون بالترتيب الزمني، وتريجر المخزون يبني الأرصدة زي أي
   --     حركة حقيقية. تنبيهات النواقص بتتوقف وقتها عشان الاسترجاع ما يبعتش
   --     إشعار لكل صنف تحت الحد.
@@ -853,11 +1084,40 @@ begin
            coalesce(p_payload -> 'tables' -> 'stock_movements' -> 0,
                     '{}'::jsonb)));
 
-    if exists (select 1 from pg_trigger
-                where tgname = 'notify_stock_threshold'
-                  and tgrelid = 'public.inventory_balances'::regclass
-                  and not tgisinternal) then
-      execute 'alter table public.inventory_balances disable trigger notify_stock_threshold';
+    -- كل triggers الحركات بتتأكد إنها متوقفة قبل الإدخال، بالاسم الحقيقي من
+    -- الكتالوج (اسم التريجر مش اسم الدالة: trg_stock_movements_apply بتشغّل
+    -- apply_stock_movement). لو اشتغلت، كل حركة بتضيف على الأرصدة المسترجعة
+    -- فبتتضاعف، وset_stock_movement_cost_from_average بيكتب unit_cost من
+    -- المتوسط الحالي بدل القيمة المسترجعة.
+    for v_tg in
+      select t.tgname
+        from pg_trigger t
+       where t.tgrelid = 'public.stock_movements'::regclass
+         and not t.tgisinternal
+         and t.tgenabled <> 'D'
+    loop
+      execute format('alter table public.stock_movements disable trigger %I', v_tg);
+    end loop;
+    if to_regclass('public.inventory_balances') is not null then
+      for v_tg in
+        select t.tgname
+          from pg_trigger t
+         where t.tgrelid = 'public.inventory_balances'::regclass
+           and not t.tgisinternal
+           and t.tgenabled <> 'D'
+      loop
+        execute format('alter table public.inventory_balances disable trigger %I', v_tg);
+      end loop;
+    end if;
+
+    if p_debug then
+      select string_agg(format('%s=%s', t.tgname, t.tgenabled), ', ')
+        into v_tg_list
+        from pg_trigger t
+       where t.tgrelid = 'public.stock_movements'::regclass
+         and not t.tgisinternal;
+      raise notice 'stock_movements triggers before insert: % (D = متوقف)',
+        coalesce(v_tg_list, '(none)');
     end if;
 
     execute format(
@@ -869,18 +1129,38 @@ begin
     get diagnostics v_count = row_count;
     v_inserted := v_inserted || jsonb_build_object('stock_movements', v_count);
 
-    if exists (select 1 from pg_trigger
-                where tgname = 'notify_stock_threshold'
-                  and tgrelid = 'public.inventory_balances'::regclass
-                  and not tgisinternal) then
-      execute 'alter table public.inventory_balances enable trigger notify_stock_threshold';
-    end if;
+    -- الأرصدة بترجع من الملف زي ما هي (مش بتتحسب): average_cost بيتحسب
+    -- لحظة كل حركة، فأي إعادة حساب بترتيب تاني بتدي رقم مختلف. التريجر
+    -- بيفضل متوقف وقت إدخال الحركات عشان ما يعدّل الأرصدة المسترجعة.
+
   end if;
+
+  if p_debug then
+    raise notice 'restore: stock movements % ms', round(extract(epoch from clock_timestamp() - v_ts) * 1000);
+  end if;
+  v_ts := clock_timestamp();
 
   -- (هـ) أرصدة العملاء من المستندات، مش من العمود المنسوخ.
   update public.customers c
      set balance = public.customer_balance_expected(c.id)
    where c.company_id = p_company_id;
+
+  if p_debug then
+    raise notice 'restore: customer balances % ms', round(extract(epoch from clock_timestamp() - v_ts) * 1000);
+  end if;
+
+  -- (و) الـtriggers ترجع آخر حاجة، بعد كل الكتابة. أي تريجر يشتغل قبل كده
+  --     بيعدّل الأرصدة أو المستندات المسترجعة (ده اللي ضاعف quantity_on_hand).
+  foreach v_t in array v_disabled loop
+    execute format('alter table public.%I enable trigger user', v_t);
+  end loop;
+  if to_regclass('public.inventory_balances') is not null then
+    execute 'alter table public.inventory_balances enable trigger user';
+  end if;
+
+  if p_debug then
+    raise notice 'restore: TOTAL % ms', round(extract(epoch from clock_timestamp() - v_t0) * 1000);
+  end if;
 
   return jsonb_build_object(
     'company_id', p_company_id,
@@ -890,14 +1170,14 @@ begin
 end;
 $function$;
 
-comment on function public.company_backup_restore(uuid, jsonb) is
+comment on function public.company_backup_restore(uuid, jsonb, boolean) is
   'استرجاع نسخة كاملة على نفس الشركة، في معاملة واحدة. المالك بس. بترفض لو '
   'الملف ناقص جدول. triggers المستخدم بتتوقف على كل الجداول، والمسح والإدخال '
   'بيمشوا بترتيب التبعية من شبكة المفاتيح الأجنبية، والدورات بتتفك بعمود '
   'اختياري بيتحدّث بعدين. بعدها الأرصدة بتتبني من الحركات والمستندات.';
 
-revoke all on function public.company_backup_restore(uuid, jsonb) from public, anon;
-grant execute on function public.company_backup_restore(uuid, jsonb)
+revoke all on function public.company_backup_restore(uuid, jsonb, boolean) from public, anon;
+grant execute on function public.company_backup_restore(uuid, jsonb, boolean)
   to authenticated, service_role;
 
 
@@ -911,6 +1191,207 @@ begin
             'on public.notification_deliveries (company_id)';
   end if;
 end $$;
+
+
+-- ---------------------------------------------------------------------------
+-- 4ب) إعادة بناء أرصدة المخزون ببيان واحد
+-- ---------------------------------------------------------------------------
+-- نفس حساب تريجر apply_stock_movement بالظبط (متوسط متحرك: الخروج ما
+-- بيغيّرش المتوسط، والدخول بيعمل متوسط مرجّح)، لكن من غير صف-صف على الجدول:
+-- الحركات بتتقرا مرتبة بـ(الفرع، الصنف، التاريخ)، والحساب في متغيرات، وصف
+-- واحد لكل (فرع، صنف) في الآخر. مخازن العهدة مش داخلة (التريجر بيتخطاها).
+create or replace function public.rebuild_inventory_balances(p_company_id uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = public, pg_catalog
+as $function$
+declare
+  v_branch  uuid;
+  v_product uuid;
+  v_qty     numeric := 0;
+  v_avg     numeric := 0;
+  v_in_cost numeric;
+  v_new_qty numeric;
+  v_rec     record;
+  v_rows    int := 0;
+begin
+  delete from public.inventory_balances where company_id = p_company_id;
+
+  for v_rec in
+    select m.branch_id, m.product_id, m.quantity, m.unit_cost
+      from public.stock_movements m
+      left join public.warehouses w on w.id = m.warehouse_id
+     where m.company_id = p_company_id
+       and coalesce(w.kind, '') <> 'rep_custody'
+     order by m.branch_id, m.product_id, m.created_at nulls last, m.id
+  loop
+    if v_branch is distinct from v_rec.branch_id
+       or v_product is distinct from v_rec.product_id then
+      if v_product is not null then
+        insert into public.inventory_balances
+          (company_id, branch_id, product_id, quantity_on_hand, average_cost,
+           last_movement_at)
+        values (p_company_id, v_branch, v_product, v_qty, v_avg, now());
+      end if;
+      v_branch  := v_rec.branch_id;
+      v_product := v_rec.product_id;
+      v_qty     := 0;
+      v_avg     := 0;
+    end if;
+
+    if v_rec.quantity < 0 then
+      -- الخروج: المتوسط ثابت. التقريب 4 خانات زي عمود numeric(15,4) في
+      -- inventory_balances — من غيره النتيجة بتفرق في آخر خانة.
+      v_qty := round(v_qty + v_rec.quantity, 4);
+    else
+      v_in_cost := coalesce(v_rec.unit_cost, nullif(v_avg, 0), 0);
+      v_new_qty := v_qty + v_rec.quantity;
+      v_avg := case when v_new_qty = 0 then 0
+                    else round((v_qty * v_avg + v_rec.quantity * v_in_cost)
+                               / v_new_qty, 4)
+               end;
+      v_qty := round(v_new_qty, 4);
+    end if;
+
+    v_rows := v_rows + 1;
+  end loop;
+
+  if v_product is not null then
+    insert into public.inventory_balances
+      (company_id, branch_id, product_id, quantity_on_hand, average_cost,
+       last_movement_at)
+    values (p_company_id, v_branch, v_product, v_qty, v_avg, now());
+  end if;
+end;
+$function$;
+
+comment on function public.rebuild_inventory_balances(uuid) is
+  'أداة فحص: بتبني أرصدة المخزون من الحركات بنفس حساب apply_stock_movement. '
+  'مش جزء من الاسترجاع — الأرصدة بترجع من الملف، والدالة دي بتتقارن بيها '
+  'الكميات كفحص سلامة.';
+
+revoke all on function public.rebuild_inventory_balances(uuid) from public, anon;
+grant execute on function public.rebuild_inventory_balances(uuid)
+  to authenticated, service_role;
+
+
+-- ---------------------------------------------------------------------------
+-- 4ج) ترتيب التبعية: مرة واحدة، قبل الإدخال
+-- ---------------------------------------------------------------------------
+-- المسح والإدخال كانوا بيعيدوا المحاولة لحد ما يلاقوا ترتيب شغال، وده كان
+-- بيكلّف عشرات الثواني في محاولات فاشلة. الترتيب هنا بيتحسب مرة واحدة من
+-- شبكة المفاتيح الأجنبية (Kahn): الأب قبل الابن. الجداول اللي في دورات
+-- بتتحط في الآخر وبعدها مسار التأجيل بيتعامل معاها.
+create or replace function public.backup_table_order(p_tables text[])
+returns text[]
+language plpgsql
+stable
+security definer
+set search_path = public, pg_catalog
+as $function$
+declare
+  v_order text[] := array[]::text[];
+  v_left  text[] := p_tables;
+  v_ready text[];
+  v_round int := 0;
+begin
+  -- مدخلات فاضية من التكرار: تكرار جدول في الترتيب معناه إدخاله مرتين.
+  v_left := array(select distinct x from unnest(v_left) as x);
+
+  while coalesce(array_length(v_left, 1), 0) > 0 and v_round < 200 loop
+    v_round := v_round + 1;
+
+    select array_agg(distinct t order by t) into v_ready
+      from unnest(v_left) as t
+     where not exists (
+       select 1
+         from pg_constraint c
+        where c.contype = 'f'
+          and c.conrelid::regclass::text  = t
+          and c.confrelid::regclass::text = any (v_left)
+          and c.confrelid::regclass::text <> t);
+
+    exit when v_ready is null;
+
+    v_order := v_order || v_ready;
+    v_left  := array(select x from unnest(v_left) as x where x <> all (v_ready));
+  end loop;
+
+  -- الباقي في دورات: بيتحط في الآخر، ومسار التأجيل بيتعامل معاه.
+  if coalesce(array_length(v_left, 1), 0) > 0 then
+    v_order := v_order || v_left;
+  end if;
+
+  return v_order;
+end;
+$function$;
+
+comment on function public.backup_table_order(text[]) is
+  'ترتيب إدخال الجداول: الأب قبل الابن، من شبكة المفاتيح الأجنبية. جداول '
+  'الدورات بترجع في آخر القايمة.';
+
+revoke all on function public.backup_table_order(text[]) from public, anon;
+grant execute on function public.backup_table_order(text[]) to authenticated, service_role;
+
+
+-- ---------------------------------------------------------------------------
+-- 4د) جداول الدورات: بتتعرف قبل الإدخال
+-- ---------------------------------------------------------------------------
+-- الجداول اللي بتفضل بعد الترتيب التوبولوجي هي اللي في دورات (أو بتشاور على
+-- نفسها). دي بتدخل بمسار التأجيل من الأول بدل ما تحاول وتفشل وتتعاد.
+create or replace function public.backup_cyclic_tables(p_tables text[])
+returns text[]
+language plpgsql
+stable
+security definer
+set search_path = public, pg_catalog
+as $function$
+declare
+  v_left  text[] := p_tables;
+  v_ready text[];
+  v_round int := 0;
+begin
+  v_left := array(select distinct x from unnest(v_left) as x);
+
+  while coalesce(array_length(v_left, 1), 0) > 0 and v_round < 200 loop
+    v_round := v_round + 1;
+
+    select array_agg(distinct t) into v_ready
+      from unnest(v_left) as t
+     where not exists (
+       select 1
+         from pg_constraint c
+        where c.contype = 'f'
+          and c.conrelid::regclass::text  = t
+          and c.confrelid::regclass::text = any (v_left)
+          and c.confrelid::regclass::text <> t);
+
+    exit when v_ready is null;
+    v_left := array(select x from unnest(v_left) as x where x <> all (v_ready));
+  end loop;
+
+  -- جدول بيشاور على نفسه كمان بيتعامل كدورة: صفوفه ممكن تشاور على صفوف لاحقة
+  -- في نفس البيان.
+  return coalesce(v_left, array[]::text[]) || coalesce((
+    select array_agg(t.table_name order by t.table_name)
+      from public.backup_company_tables() t
+     where t.table_name = any (p_tables)
+       and exists (select 1 from pg_constraint c
+                    where c.contype = 'f'
+                      and c.conrelid::regclass::text = t.table_name
+                      and c.confrelid::regclass::text = t.table_name)
+  ), array[]::text[]);
+end;
+$function$;
+
+comment on function public.backup_cyclic_tables(text[]) is
+  'الجداول اللي في دورات مفاتيح أجنبية (أو بتشاور على نفسها) — بتدخل بمسار '
+  'التأجيل من الأول.';
+
+revoke all on function public.backup_cyclic_tables(text[]) from public, anon;
+grant execute on function public.backup_cyclic_tables(text[]) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 5) تحقق
@@ -931,7 +1412,10 @@ begin
       ('public.company_backup_plan(uuid)'),
       ('public.company_backup_export(uuid,text[],integer,integer)'),
       ('public.company_backup_restore_preview(uuid,jsonb)'),
-      ('public.company_backup_restore(uuid,jsonb)')
+      ('public.company_backup_restore(uuid,jsonb,boolean)'),
+      ('public.rebuild_inventory_balances(uuid)'),
+      ('public.backup_table_order(text[])'),
+      ('public.backup_cyclic_tables(text[])')
     ) as f(sig)
   loop
     if to_regprocedure(v_fn.sig) is null then
@@ -952,7 +1436,7 @@ begin
 
   -- (ج) الصلاحيات
   if has_function_privilege('anon',
-       'public.company_backup_restore(uuid,jsonb)', 'execute') then
+       'public.company_backup_restore(uuid,jsonb,boolean)', 'execute') then
     raise exception 'anon يقدر ينفّذ company_backup_restore';
   end if;
   if has_function_privilege('anon',
