@@ -760,9 +760,17 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
     final PlanLimitSnapshot? limits =
         ref.watch(importPlanLimitProvider(companyId)).valueOrNull;
     final int? limit = limits?.limit;
-    final bool limitBlocked = limit != null &&
+    // لسه بنقرا سقف الباقة: الزرار مايتفتحش قبل ما نعرف، وإلا الضغط بيوصل
+    // للسيرفر والرفض بيبان كأنه «مفيش حاجة بتحصل».
+    final bool limitKnown = limits != null;
+    final bool limitBlocked = limitKnown &&
+        limit != null &&
         limit > 0 &&
-        (limits!.usage + plan.addCount) > limit;
+        (limits.usage + plan.addCount) > limit;
+    final String? blockReason = limitBlocked
+        ? 'باقتك تسمح بـ$limit صنف، وعندك ${limits.usage} بالفعل، '
+            'والملف بيضيف ${plan.addCount} — مش هينفع تستورد.'
+        : (!limitKnown ? 'بنتأكد من سقف الباقة…' : null);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -928,6 +936,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
           onPressed: (plan.canImport &&
                   branchId != null &&
                   hasWarehouse &&
+                  limitKnown &&
                   !limitBlocked)
               ? () => _run(
                     companyId: ref
@@ -940,6 +949,19 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                   )
               : null,
         ),
+        // السبب جنب الزرار نفسه: البانر فوق الصفحة بعيد عن الإبهام.
+        if (blockReason != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              blockReason,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.danger,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         const SizedBox(height: 6),
         AppButton(
           label: 'رجوع',
