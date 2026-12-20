@@ -21,7 +21,7 @@ import '../models/statement_models.dart';
 import 'statement_table_header.dart';
 
 /// Red: the customer owes more. Green: the customer owes less.
-const Color kStatementDebitColor = Color(0xFFC0392B);
+const Color kStatementDebitColor = AppColors.danger;
 const Color kStatementCreditColor = Color(0xFF1E8E63);
 
 class StatementEntryRow extends StatelessWidget {

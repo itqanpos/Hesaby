@@ -485,7 +485,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.beach_access_outlined,
                 label: 'إجازة',
                 value: leave.toString(),
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
               ),
             ),
             const SizedBox(width: AppSpacing.s6),
@@ -497,7 +497,7 @@ class _KpiRow extends StatelessWidget {
                 label: restDay ? 'راحة' : 'غائب',
                 value: absent.toString(),
                 color: restDay
-                    ? const Color(0xFF6B7280)
+                    ? AppColors.meta
                     : const Color(0xFFC62828),
               ),
             ),
@@ -590,7 +590,7 @@ class _AttendanceCard extends StatelessWidget {
         case AttendanceStatus.late:
           return const Color(0xFFE65100);
         case AttendanceStatus.leave:
-          return const Color(0xFF0288D1);
+          return AppColors.info;
       }
     }
 

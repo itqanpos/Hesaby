@@ -593,7 +593,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.people_outline,
                 label: 'عدد السجلات',
                 value: AppFormatters.integer(count),
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
               ),
             ),
             const SizedBox(width: AppSpacing.s8),
@@ -615,7 +615,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.check_circle_outline,
                 label: 'مدفوع',
                 value: AppFormatters.money(paid),
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.tealAction,
               ),
             ),
             const SizedBox(width: AppSpacing.s8),
@@ -805,7 +805,7 @@ class _SalaryCard extends StatelessWidget {
                   if (salary.bonuses > 0)
                     _Badge(
                       label: '+${AppFormatters.money(salary.bonuses)}',
-                      color: const Color(0xFF0F7B6C),
+                      color: AppColors.tealAction,
                     ),
                   if (salary.deductions > 0)
                     _Badge(

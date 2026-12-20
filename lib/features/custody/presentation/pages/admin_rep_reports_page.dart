@@ -199,7 +199,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   title: 'إجمالي المبيعات',
                   value: salesTotal.toStringAsFixed(2),
                   subtitle: '$salesCount فاتورة',
-                  color: const Color(0xFF0F7B6C),
+                  color: AppColors.tealAction,
                 ),
               ),
               const SizedBox(width: AppSpacing.s8),
@@ -209,7 +209,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   title: 'إجمالي التحصيلات',
                   value: collectionsTotal.toStringAsFixed(2),
                   subtitle: '$collectionsCount عملية',
-                  color: const Color(0xFF0288D1),
+                  color: AppColors.info,
                 ),
               ),
             ],
@@ -245,7 +245,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: <Color>[Color(0xFF0F7B6C), Color(0xFF00695C)],
+                colors: <Color>[AppColors.tealAction, Color(0xFF00695C)],
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
               ),

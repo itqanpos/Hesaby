@@ -91,7 +91,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'لوحة التحكم',
         path: '/',
         icon: Icons.space_dashboard_outlined,
-        color: Color(0xFF0288D1),
+        color: AppColors.info,
       ),
       // الإشعارات اتشالت من السايد بار: الصفحة موجودة ووصلها من أيقونة الجرس.
       _NavDestination(
@@ -131,7 +131,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'المشتريات',
         path: '/purchases',
         icon: Icons.shopping_bag_outlined,
-        color: Color(0xFF0288D1),
+        color: AppColors.info,
         featureFlagKey: 'purchases',
       ),
       _NavDestination(

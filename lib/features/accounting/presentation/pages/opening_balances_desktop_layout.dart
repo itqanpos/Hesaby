@@ -92,7 +92,7 @@ class _OpeningBalancesDesktopLayoutState
                     ? 'متوازن'
                     : 'مدين ${AppFormatters.money(widget.debitTotal.toDouble())} · '
                         'دائن ${AppFormatters.money(widget.creditTotal.toDouble())}',
-                color: balanced ? const Color(0xFF0F7B6C) : scheme.error,
+                color: balanced ? AppColors.tealAction : scheme.error,
               ),
             ],
             actions: <Widget>[
@@ -294,7 +294,7 @@ class _OpeningBalancesDesktopLayoutState
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: balanced
-                                  ? const Color(0xFF0F7B6C)
+                                  ? AppColors.tealAction
                                   : scheme.error,
                               fontFeatures: const <FontFeature>[
                                 FontFeature.tabularFigures(),
@@ -311,7 +311,7 @@ class _OpeningBalancesDesktopLayoutState
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: balanced
-                                  ? const Color(0xFF0F7B6C)
+                                  ? AppColors.tealAction
                                   : scheme.error,
                               fontFeatures: const <FontFeature>[
                                 FontFeature.tabularFigures(),

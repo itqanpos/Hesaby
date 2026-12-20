@@ -147,7 +147,7 @@ class _CashBalanceCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final bool positive = balance >= 0;
     final Color color =
-        positive ? const Color(0xFF0F7B6C) : theme.colorScheme.error;
+        positive ? AppColors.tealAction : theme.colorScheme.error;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -320,7 +320,7 @@ class _OwnLedgerTile extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final Color color =
-        entry.isIncoming ? const Color(0xFF0F7B6C) : scheme.error;
+        entry.isIncoming ? AppColors.tealAction : scheme.error;
     final String sign = entry.isIncoming ? '+' : '-';
     final String dateStr =
         DateFormat('yyyy/MM/dd HH:mm').format(entry.transactionDate.toLocal());

@@ -46,7 +46,7 @@ class SyncStatusIndicator extends ConsumerWidget {
     if (isOnline && pending > 0) {
       return _SyncBanner(
         icon: Icons.sync,
-        background: const Color(0xFF0288D1),
+        background: AppColors.info,
         foreground: Colors.white,
         title: 'جاري مزامنة $pending عملية...',
         subtitle: 'لا تغلق التطبيق',
@@ -260,7 +260,7 @@ class _SyncCenterSheet extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 48),
                     child: Column(
                       children: <Widget>[
-                        Icon(Icons.check_circle_outline, size: 64, color: const Color(0xFF0F7B6C).withValues(alpha: 0.6)),
+                        Icon(Icons.check_circle_outline, size: 64, color: AppColors.tealAction.withValues(alpha: 0.6)),
                         const SizedBox(height: AppSpacing.s16),
                         Text('كل شيء متزامن', style: theme.textTheme.titleMedium?.copyWith(color: scheme.onSurfaceVariant)),
                       ],

@@ -644,7 +644,7 @@ class _SummaryRow extends ConsumerWidget {
               icon: Icons.inventory_2_outlined,
               label: 'منتجات',
               value: AppFormatters.integer(itemCount),
-              color: const Color(0xFF0288D1),
+              color: AppColors.info,
             ),
           ),
           const SizedBox(width: AppSpacing.s8),
@@ -653,7 +653,7 @@ class _SummaryRow extends ConsumerWidget {
               icon: Icons.attach_money_outlined,
               label: 'القيمة',
               value: AppFormatters.money(totalValue),
-              color: const Color(0xFF0F7B6C),
+              color: AppColors.tealAction,
             ),
           ),
           const SizedBox(width: AppSpacing.s8),
@@ -793,7 +793,7 @@ class _BalanceCard extends StatelessWidget {
 
     final Color statusColor = isOutOfStock
         ? scheme.error
-        : (isLowStock ? Colors.orange.shade800 : const Color(0xFF0F7B6C));
+        : (isLowStock ? Colors.orange.shade800 : AppColors.tealAction);
 
     return Material(
       color: scheme.surface,
