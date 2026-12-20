@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/journal_entry.dart';
@@ -168,7 +169,7 @@ class _UnclassifiedBanner extends StatelessWidget {
         children: <Widget>[
           Icon(Icons.report_problem_outlined,
               color: scheme.onTertiaryContainer),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               'حركات خزنة غير مصنفة: '

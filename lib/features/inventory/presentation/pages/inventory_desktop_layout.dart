@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 
 import '../../../../core/utils/formatters.dart';
@@ -118,7 +119,7 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
                   ),
                 ),
                 if (product != null && product.hasSku) ...<Widget>[
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   Text(product.sku!, style: deskText(size: Desk.smallFontSize, color: DeskColors.neutral)),
                 ],
               ],

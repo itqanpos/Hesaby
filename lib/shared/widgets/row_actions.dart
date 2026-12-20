@@ -98,7 +98,7 @@ class RowActionsButton extends StatelessWidget {
                         : AppColors.navy,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Text(
                   actions[i].label,
                   style: TextStyle(

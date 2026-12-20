@@ -1,6 +1,7 @@
 // lib/shared/widgets/desktop/desktop_table.dart
 
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// One column of a [DesktopTable].
 ///
@@ -318,7 +319,7 @@ class _HeaderCell extends StatelessWidget {
           ),
         ),
         if (active) ...<Widget>[
-          const SizedBox(width: 2),
+          const SizedBox(width: AppSpacing.s2),
           Icon(
             ascending ? Icons.arrow_upward : Icons.arrow_downward,
             size: 11,

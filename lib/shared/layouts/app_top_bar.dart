@@ -273,7 +273,7 @@ class _BarTitle extends ConsumerWidget {
         mainAxisSize: MainAxisSize.max,
         children: <Widget>[
           DefaultTextStyle.merge(style: titleStyle, child: titleWidget),
-          const SizedBox(height: 3),
+          const SizedBox(height: AppSpacing.s3),
           Text(
             sub,
             maxLines: 1,
