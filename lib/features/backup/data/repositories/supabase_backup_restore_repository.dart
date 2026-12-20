@@ -5,35 +5,34 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../domain/repositories/backup_restore_repository.dart';
 import '../../domain/services/backup_exception.dart';
 
-/// Calls `company_backup_restore_preview` and the staged restore
-/// (`begin` → `delete_chunk` × N → `chunk` × N → `finish`).
+/// Calls `company_backup_restore_preview` and the asynchronous restore
+/// (`stage_begin` → `stage_upload` × N → `restore_start` → `restore_status`).
 ///
-/// The app only ever passes its own company id; every function re-checks the
-/// caller is the restore's owner on the server side.
+/// The restore does not run inside the app's request: the app uploads the file
+/// into staging rows in small pieces (the company is not touched at all while
+/// this happens), then a server-side job applies everything in one transaction
+/// (pg_cron every minute, `company_backup_restore_apply_tick`). The app only
+/// watches `company_backup_restore_status`.
 ///
-/// The restore is staged because one call cannot hold a big company: the
-/// server cuts any request that runs too long (57014). `begin` stops the
-/// triggers, opens a job and works out which columns have to be deferred for
-/// the whole file; each `delete_chunk` clears a group of tables; each `chunk`
-/// inserts one group of tables, or one slice of rows from a big table, in its
-/// own transaction; `finish` restores the deferred columns, recomputes customer
-/// balances, puts the triggers back and checks the row counts against the file.
-/// A chunk that is sent twice does nothing the second time, so a retry after a
-/// dropped connection is safe.
+/// That split exists because the server cuts any request after 8-10 seconds. A
+/// restore driven by the browser could be cut halfway and leave the company
+/// without its data; here the destructive part is one transaction that either
+/// lands completely or rolls back, so a failure leaves the company as it was.
 class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
   const SupabaseBackupRestoreRepository(this._client);
 
   final supabase.SupabaseClient? _client;
 
-  /// Rows per chunk. The server cuts a request at 8 seconds, so 1000 rows per
-  /// call keeps every request far from the limit even on a slow day.
-  static const int _rowsPerChunk = 1000;
+  /// Rows per upload call. Uploading is a plain insert into staging, so a
+  /// thousand rows is a second or two even on a slow connection.
+  static const int _uploadChunk = 1000;
 
-  /// Tables per chunk, so a company with many tiny tables still splits.
-  static const int _tablesPerChunk = 8;
+  /// How often the app asks for the restore's progress.
+  static const Duration _pollEvery = Duration(seconds: 3);
 
-  /// Tables per delete call. Deleting is fast; the limit keeps one call small.
-  static const int _tablesPerDelete = 6;
+  /// How long the app waits for the server-side apply before giving up on
+  /// watching. The apply keeps running on the server either way.
+  static const Duration _applyTimeout = Duration(minutes: 15);
 
   supabase.SupabaseClient get _requireClient {
     final supabase.SupabaseClient? client = _client;
@@ -57,7 +56,7 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
         'company_backup_restore_preview',
         params: <String, dynamic>{
           'p_company_id': companyId,
-          // الـmanifest بس: الملف كامل بيتبعت على مراحل وقت الاسترجاع.
+          // الـmanifest بس: الملف كامل بيترفع أجزاء وقت الاسترجاع.
           'p_payload': <String, dynamic>{'manifest': manifest},
         },
       );
@@ -71,59 +70,8 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
   Future<RestoreResult> restore({
     required String companyId,
     required Map<String, dynamic> payload,
-    Map<String, dynamic>? safetyPayload,
+    void Function(RestoreProgress)? onProgress,
   }) async {
-    try {
-      return await _restoreOnce(companyId, payload);
-    } on BackupException catch (first) {
-      // خطأ في الملف نفسه أو في الصلاحية: الشركة ما اتمسحتش (التحقق بيحصل
-      // قبل أي مسح)، فإعادة المحاولة مش هتفرق.
-      if (first.type != BackupFailureType.serverUnavailable) rethrow;
-      return _retryThenSafety(companyId, payload, safetyPayload);
-    } on Object {
-      return _retryThenSafety(companyId, payload, safetyPayload);
-    }
-  }
-
-  /// محاولة تانية كاملة، ولو فشلت كمان بنرجّع الشركة لنسخة الأمان اللي
-  /// التطبيق خدها قبل ما يبدأ — بدل ما تسيب الشركة ناقصة بيانات.
-  Future<RestoreResult> _retryThenSafety(
-    String companyId,
-    Map<String, dynamic> payload,
-    Map<String, dynamic>? safetyPayload,
-  ) async {
-    try {
-      return await _restoreOnce(companyId, payload);
-    } on Object {
-      if (safetyPayload == null) {
-        throw const BackupException(
-          BackupFailureType.serverUnavailable,
-          'الاسترجاع اتقطع في النص والشركة ناقصة بيانات. اضغط استرجاع تاني بنفس الملف.',
-        );
-      }
-
-      bool restored = false;
-      try {
-        // نفس التسلسل، بملف الأمان مش ملف المستخدم.
-        await _restoreOnce(companyId, safetyPayload);
-        restored = true;
-      } on Object {
-        restored = false;
-      }
-
-      throw BackupException(
-        BackupFailureType.serverUnavailable,
-        restored
-            ? 'الاسترجاع ما كملش، ورجّعنا الشركة لحالتها قبل المحاولة. جرّب تاني بعد شوية.'
-            : 'الشركة ناقصة بيانات ونسخة الأمان ما اترجعتش. متبعتش أي شغل من التطبيق وكلّمني.',
-      );
-    }
-  }
-
-  Future<RestoreResult> _restoreOnce(
-    String companyId,
-    Map<String, dynamic> payload,
-  ) async {
     final Map<String, dynamic> manifest =
         (payload['manifest'] as Map?)?.cast<String, dynamic>() ??
             <String, dynamic>{};
@@ -131,9 +79,9 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
         (payload['tables'] as Map?)?.cast<String, dynamic>() ??
             <String, dynamic>{};
 
-    // 1) البداية: تحقق من الملف، توقيف التريجرات، فتح job، وحساب التأجيل.
+    // 1) فتح job. الشركة ما بتتلمسش خالص في المرحلة دي.
     final Map<String, dynamic> begin = await _call(
-      'company_backup_restore_begin',
+      'company_backup_stage_begin',
       <String, dynamic>{
         'p_company_id': companyId,
         'p_manifest': manifest,
@@ -148,209 +96,93 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
       );
     }
 
-    // ترتيب السيرفر: الإدخال (الأب قبل الابن)، والمسح بالعكس.
+    // صف الشركة (هوية) الأول، وبعده ترتيب السيرفر للجداول.
     final List<String> order = <String>[
+      if (tables.containsKey('companies')) 'companies',
       for (final Object? name in (begin['tables'] as List? ?? const <Object?>[]))
-        '$name',
-    ];
-    final List<String> deleteOrder = <String>[
-      for (final Object? name
-          in (begin['delete_order'] as List? ?? const <Object?>[]))
-        '$name',
+        if ('$name' != 'companies') '$name',
     ];
 
-    int rowsInserted = 0;
+    int totalRows = 0;
+    for (final String table in order) {
+      final Object? value = tables[table];
+      if (value is List) totalRows += value.length;
+    }
+
     try {
-      // 2) المسح على نداءات: الأبناء قبل الآباء.
-      List<List<String>> pendingDeletes = <List<String>>[];
-      for (final List<String> batch
-          in _groups(deleteOrder, _tablesPerDelete)) {
-        final Map<String, dynamic> res =
-            await _deleteChunk(jobId, companyId, batch);
-        final List<String> pending = _strings(res['pending']);
-        if (pending.isNotEmpty) pendingDeletes.add(pending);
-      }
-      for (int round = 0; round < 5 && pendingDeletes.isNotEmpty; round++) {
-        final List<List<String>> again = List<List<String>>.of(pendingDeletes);
-        pendingDeletes = <List<String>>[];
-        for (final List<String> batch in again) {
-          final Map<String, dynamic> res =
-              await _deleteChunk(jobId, companyId, batch);
-          final List<String> pending = _strings(res['pending']);
-          if (pending.isNotEmpty) pendingDeletes.add(pending);
+      // 2) الرفع أجزاء: أي فشل هنا والشركة سليمة تمامًا.
+      int uploaded = 0;
+      for (final String table in order) {
+        final Object? value = tables[table];
+        final List<dynamic> rows = value is List ? value : const <dynamic>[];
+        for (int offset = 0; offset < rows.length; offset += _uploadChunk) {
+          final int end = offset + _uploadChunk > rows.length
+              ? rows.length
+              : offset + _uploadChunk;
+          await _call('company_backup_stage_upload', <String, dynamic>{
+            'p_job_id': jobId,
+            'p_table': table,
+            'p_rows': rows.sublist(offset, end),
+            'p_offset': offset,
+          });
+          uploaded += end - offset;
+          onProgress?.call(RestoreProgress(
+            phase: RestorePhase.uploading,
+            done: uploaded,
+            total: totalRows,
+          ));
         }
       }
-      if (pendingDeletes.isNotEmpty) {
-        final String names = pendingDeletes.map((List<String> t) => t.join('، ')).join('، ');
-        throw BackupException(
-          BackupFailureType.serverUnavailable,
-          'ما قدرناش نمسح: $names. جرّب تاني.',
+
+      // 3) قفل الرفع: السيرفر بيتأكد إن كل جدول اترفع بعدده في الملف.
+      await _call('company_backup_restore_start', <String, dynamic>{
+        'p_job_id': jobId,
+      });
+      onProgress?.call(RestoreProgress(
+        phase: RestorePhase.applying,
+        done: totalRows,
+        total: totalRows,
+      ));
+
+      // 4) متابعة التنفيذ: بيحصل على السيرفر في معاملة واحدة.
+      final DateTime deadline = DateTime.now().add(_applyTimeout);
+      while (true) {
+        await Future<void>.delayed(_pollEvery);
+        final Map<String, dynamic> status = await _call(
+          'company_backup_restore_status',
+          <String, dynamic>{'p_job_id': jobId},
         );
-      }
+        final String phase = '${status['phase']}';
 
-      // 3) الإدخال على نداءات.
-      List<_ChunkCall> retry = <_ChunkCall>[];
-      for (final _ChunkCall call in _calls(order, tables)) {
-        final Map<String, dynamic> chunk =
-            await _chunk(jobId, companyId, call, tables);
-        rowsInserted += _sumInserted(chunk['inserted']);
-        final List<String> pending = _strings(chunk['pending']);
-        if (pending.isNotEmpty) retry.add(_ChunkCall(tables: pending));
-      }
-
-      // جداول استنت نداء تاني (أبوها كان في نفس النداء أو لسه ما دخلش).
-      for (int round = 0; round < 5 && retry.isNotEmpty; round++) {
-        final List<_ChunkCall> again = List<_ChunkCall>.of(retry);
-        retry = <_ChunkCall>[];
-        for (final _ChunkCall call in again) {
-          final Map<String, dynamic> chunk =
-              await _chunk(jobId, companyId, call, tables);
-          rowsInserted += _sumInserted(chunk['inserted']);
-          final List<String> pending = _strings(chunk['pending']);
-          if (pending.isNotEmpty) retry.add(_ChunkCall(tables: pending));
+        if (phase == 'done') {
+          onProgress?.call(RestoreProgress(
+            phase: RestorePhase.done,
+            done: totalRows,
+            total: totalRows,
+          ));
+          return RestoreResult(rowsInserted: _sumInserted(status['applied']));
         }
-      }
-      if (retry.isNotEmpty) {
-        final String names =
-            retry.map((_ChunkCall c) => c.tables.join('، ')).join('، ');
-        throw BackupException(
-          BackupFailureType.serverUnavailable,
-          'الاسترجاع ما كملش: $names. جرّب تاني.',
-        );
-      }
-
-      // 4) الإنهاء: الأعمدة المؤجلة، أرصدة العملاء، التريجرات، ومطابقة الأعداد.
-      final Map<String, dynamic> finish = await _call(
-        'company_backup_restore_finish',
-        <String, dynamic>{
-          'p_job_id': jobId,
-          'p_company_id': companyId,
-        },
-      );
-
-      if (finish['counts_ok'] == false) {
-        throw BackupException(
-          BackupFailureType.serverUnavailable,
-          'الاسترجاع خلص بس الأعداد مش مطابقة للملف: '
-          '${_mismatchText(finish['mismatches'])}. جرّب ترجّع النسخة تاني.',
-        );
+        if (phase == 'failed' || phase == 'canceled') {
+          final String detail = '${status['error'] ?? ''}'.trim();
+          throw BackupException(
+            BackupFailureType.serverUnavailable,
+            detail.isEmpty
+                ? 'الاسترجاع ما كملش والشركة زي ما كانت. جرّب تاني.'
+                : 'الاسترجاع ما كملش والشركة زي ما كانت: $detail',
+          );
+        }
+        if (DateTime.now().isAfter(deadline)) {
+          throw const BackupException(
+            BackupFailureType.serverUnavailable,
+            'الاسترجاع لسه بيتنفذ على السيرفر. الشركة مقفولة لحد ما يخلص — افتح الشاشة تاني بعد شوية.',
+          );
+        }
       }
     } on Object {
-      // أي فشل في النص: نقفل الـjob عشان تريجرات الشركة ترجع.
+      // قبل التنفيذ: بنلغي الـjob عشان الشركة ما تفضلش مربوطة باسترجاع مفتوح.
       await _cancelQuietly(jobId);
       rethrow;
     }
-
-    return RestoreResult(rowsInserted: rowsInserted);
-  }
-
-  Future<Map<String, dynamic>> _deleteChunk(
-    String jobId,
-    String companyId,
-    List<String> tables,
-  ) {
-    return _call('company_backup_restore_delete_chunk', <String, dynamic>{
-      'p_job_id': jobId,
-      'p_company_id': companyId,
-      'p_tables': tables,
-    });
-  }
-
-  Future<Map<String, dynamic>> _chunk(
-    String jobId,
-    String companyId,
-    _ChunkCall call,
-    Map<String, dynamic> payloadTables,
-  ) {
-    // كل نداء بيبعت صفوفه بس. الجدول الكبير بيتقسم شرائح، والشريحة هي اللي
-    // بتتبعت — مش الجدول كله في كل نداء: الـ20 ميجا كانت بتتفك في السيرفر
-    // قبل ما الدالة تبدأ، فتضيع 6-10 ثواني في كل نداء.
-    final Map<String, dynamic> body = <String, dynamic>{};
-    int rows = 0;
-    for (final String table in call.tables) {
-      final Object? value = payloadTables[table];
-      final List<dynamic> all = value is List ? value : const <dynamic>[];
-      if (call.limit == null) {
-        body[table] = all;
-        rows += all.length;
-        continue;
-      }
-      final int start = call.offset ?? 0;
-      final int end = start + call.limit! > all.length
-          ? all.length
-          : start + call.limit!;
-      final List<dynamic> slice =
-          start >= all.length ? const <dynamic>[] : all.sublist(start, end);
-      body[table] = slice;
-      rows += slice.length;
-    }
-    return _call('company_backup_restore_chunk', <String, dynamic>{
-      'p_job_id': jobId,
-      'p_company_id': companyId,
-      // الشريحة بتتبعت كاملة من أولها، فـoffset صفر وlimit طول الشريحة.
-      'p_limit': call.limit == null ? null : rows,
-      'p_offset': call.limit == null ? null : 0,
-      'p_tables': body,
-    });
-  }
-
-  /// يقسم الشغل على نداءات: كل نداء تحت [_rowsPerChunk] صف و
-  /// [_tablesPerChunk] جدول، والترتيب زي ما السيرفر رجّعه. الجدول الأكبر من
-  /// [_rowsPerChunk] بيتقسم شرائح صفوف لوحده (p_limit / p_offset).
-  List<_ChunkCall> _calls(
-    List<String> order,
-    Map<String, dynamic> tables,
-  ) {
-    final List<String> queue = <String>[
-      if (tables.containsKey('companies')) 'companies',
-      ...order.where((String t) => t != 'companies'),
-    ];
-
-    final List<_ChunkCall> calls = <_ChunkCall>[];
-    List<String> small = <String>[];
-    int smallRows = 0;
-
-    void flush() {
-      if (small.isEmpty) return;
-      calls.add(_ChunkCall(tables: List<String>.of(small)));
-      small = <String>[];
-      smallRows = 0;
-    }
-
-    for (final String table in queue) {
-      final Object? value = tables[table];
-      final int n = value is List ? value.length : 0;
-      if (n > _rowsPerChunk) {
-        flush();
-        for (int offset = 0; offset < n; offset += _rowsPerChunk) {
-          calls.add(_ChunkCall(
-            tables: <String>[table],
-            offset: offset,
-            limit: _rowsPerChunk,
-          ));
-        }
-        continue;
-      }
-      if (small.isNotEmpty &&
-          (smallRows + n > _rowsPerChunk || small.length >= _tablesPerChunk)) {
-        flush();
-      }
-      small.add(table);
-      smallRows += n;
-    }
-    flush();
-    return calls;
-  }
-
-  List<List<String>> _groups(List<String> tables, int size) {
-    final List<List<String>> groups = <List<String>>[];
-    for (int i = 0; i < tables.length; i += size) {
-      groups.add(tables.sublist(
-        i,
-        i + size > tables.length ? tables.length : i + size,
-      ));
-    }
-    return groups;
   }
 
   Future<void> _cancelQuietly(String jobId) async {
@@ -360,7 +192,7 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
         params: <String, dynamic>{'p_job_id': jobId},
       );
     } on Object {
-      // الإلغاء محاولة: لو فشل، التريجرات بترجع في الاسترجاع الجاي.
+      // الإلغاء محاولة: لو فشل، الـjob بيتنضّف بعد 24 ساعة.
     }
   }
 
@@ -385,21 +217,6 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
       if (value is num) total += value.toInt();
     }
     return total;
-  }
-
-  List<String> _strings(Object? value) => value is List
-      ? value.map((Object? e) => '$e').toList(growable: false)
-      : const <String>[];
-
-  String _mismatchText(Object? mismatches) {
-    if (mismatches is! Map || mismatches.isEmpty) return 'مفيش تفاصيل';
-    return mismatches.entries
-        .map((MapEntry<Object?, Object?> e) {
-          final Object? v = e.value;
-          if (v is Map) return '${e.key} (الملف ${v['file']}، القاعدة ${v['db']})';
-          return '${e.key}';
-        })
-        .join('، ');
   }
 
   RestorePreview _parse(dynamic result) {
@@ -468,14 +285,4 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
     }
     return BackupException(BackupFailureType.serverUnavailable, text);
   }
-}
-
-/// One call to `company_backup_restore_chunk`: a group of tables, or a slice of
-/// one big table (`offset` / `limit`).
-class _ChunkCall {
-  const _ChunkCall({required this.tables, this.offset, this.limit});
-
-  final List<String> tables;
-  final int? offset;
-  final int? limit;
 }

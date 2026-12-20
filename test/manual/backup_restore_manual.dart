@@ -94,7 +94,7 @@ class _FakeRestore implements BackupRestoreRepository {
   Future<RestoreResult> restore({
     required String companyId,
     required Map<String, dynamic> payload,
-    Map<String, dynamic>? safetyPayload,
+    void Function(RestoreProgress progress)? onProgress,
   }) async =>
       const RestoreResult(rowsInserted: 10968);
 }

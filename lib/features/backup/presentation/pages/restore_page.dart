@@ -47,6 +47,9 @@ class _RestorePageState extends ConsumerState<RestorePage> {
   String? _error;
   bool _busy = false;
   String? _busyLabel;
+
+  /// 0..1 وقت الاسترجاع، عشان الشريط يتحرك فعلاً.
+  double? _progress;
   bool _showAllTables = false;
 
   @override
@@ -247,6 +250,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
 
     setState(() {
       _busy = true;
+      _progress = null;
       _busyLabel = 'بنجهّز نسخة أمان...';
       _error = null;
     });
@@ -277,9 +281,17 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           .restore(
             companyId: companyId,
             payload: _payload(backup),
-            // نسخة الأمان اللي خدناها فوق: لو الاسترجاع فشل مرتين، الشركة
-            // بترجع بيها تلقائي.
-            safetyPayload: _payload(safety),
+            onProgress: (RestoreProgress progress) {
+              if (!mounted) return;
+              setState(() {
+                _progress = progress.fraction;
+                _busyLabel = progress.phase == RestorePhase.uploading
+                    ? 'بنرفع الملف... ${(progress.fraction * 100).round()}%'
+                    : progress.phase == RestorePhase.applying
+                        ? 'بنرجّع البيانات... الشركة مقفولة لحد ما يخلص'
+                        : 'خلص';
+              });
+            },
           )
           .timeout(_restoreTimeout);
 
@@ -287,6 +299,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
       setState(() {
         _busy = false;
         _busyLabel = null;
+        _progress = null;
       });
 
       // كل الشاشات كانت شايلة بيانات قبل الاسترجاع: بنصفّر مزوّدات الشركة
@@ -305,6 +318,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
       setState(() {
         _busy = false;
         _busyLabel = null;
+        _progress = null;
         _error = _message(e);
       });
       // الاسترجاع ممكن يتقطع في النص والشركة ناقصة بيانات: زرار واحد
@@ -435,6 +449,18 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           if (_busy) ...<Widget>[
             const SizedBox(height: 20),
             Center(child: Text(_busyLabel ?? '')),
+            if (_progress != null) ...<Widget>[
+              const SizedBox(height: 10),
+              Center(
+                child: SizedBox(
+                  width: 220,
+                  child: LinearProgressIndicator(
+                    value: _progress,
+                    minHeight: 6,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             const Center(child: CircularProgressIndicator()),
           ],
@@ -1209,6 +1235,15 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
             'هيتمسح ${fmt.format(widget.rowsInDb)} صف · '
             'هيرجع ${fmt.format(widget.rowsInFile)} صف',
             style: const TextStyle(fontSize: 12, color: AppColors.meta),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'الشركة هتتقفل دقايق لحد ما الاسترجاع يخلص',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.danger,
+            ),
           ),
           const SizedBox(height: 12),
           const Text(
