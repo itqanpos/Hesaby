@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -126,23 +127,19 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         ),
 
               title: const Text('المصروفات'),
-              actions: <Widget>[
-                if (!filter.isEmpty)
-                  IconButton(
-                    tooltip: 'مسح الفلاتر',
-                    icon: const Icon(Icons.filter_alt_off_outlined),
-                    onPressed: () =>
-                        ref.read(expenseFilterProvider.notifier).clear(),
-                  ),
-              ],
             ),
-      floatingActionButton: desk
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _openForm(),
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('مصروف جديد'),
-            ),
+      // الهيدر: رجوع + عنوان + ⋮ بس. «مسح الفلاتر» بقى بند جوه ⋮،
+      // وزر «مصروف جديد» طلع فوق القايمة بدل الزرار العائم.
+      pageActions: desk || filter.isEmpty
+          ? const <PageAction>[]
+          : <PageAction>[
+              PageAction(
+                icon: Icons.filter_alt_off_outlined,
+                label: 'مسح الفلاتر',
+                onSelected: () =>
+                    ref.read(expenseFilterProvider.notifier).clear(),
+              ),
+            ],
       body: PullToRefresh(
         onRefresh: () async {
           await ref.read(expensesProvider.notifier).refresh();
@@ -311,6 +308,17 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     ref.read(expenseSearchProvider.notifier).state = v,
               ),
               const SizedBox(height: 8),
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () => _openForm(),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('مصروف جديد'),
+                  ),
+                ],
+              ),
               Expanded(
                 child: filtered.isEmpty
                     ? AppEmptyView(
@@ -330,7 +338,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             : null,
                       )
                     : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 90),
+                        padding: const EdgeInsets.only(bottom: 20),
                         itemCount: filtered.length,
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: 8),

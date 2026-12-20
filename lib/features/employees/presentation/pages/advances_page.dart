@@ -19,7 +19,6 @@ import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../providers/payroll_providers.dart';
 import '../widgets/advance_form_sheet.dart';
-import '../../../../shared/layouts/page_action.dart';
 
 /// Advances management page.
 class AdvancesPage extends ConsumerWidget {
@@ -104,24 +103,6 @@ class AdvancesPage extends ConsumerWidget {
 
               title: const Text('سلف الموظفين'),
             ),
-      // التبديل بقى بند جوه ⋮ — الهيدر: رجوع + إشعارات + ⋮ بس.
-      pageActions: embedded ? const <PageAction>[] : <PageAction>[
-        PageAction(
-          icon: onlyOpen
-              ? Icons.visibility_outlined
-              : Icons.visibility_off_outlined,
-          label: onlyOpen ? 'إظهار الكل' : 'إظهار غير المخصوم فقط',
-          onSelected: () =>
-              ref.read(onlyOpenAdvancesProvider.notifier).toggle(),
-        ),
-      ],
-      floatingActionButton: desk || embedded
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _openForm(context),
-              icon: const Icon(Icons.add),
-              label: const Text('سلفة جديدة'),
-            ),
       body: PullToRefresh(
         onRefresh: () async {
           await ref.read(advancesProvider.notifier).refresh();
@@ -129,9 +110,10 @@ class AdvancesPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (embedded)
-              // الفلتر كان في قايمة ⋮ بتاعة الهيدر؛ الهيدر بيتخفي في وضع
-              // التابات، فالفلتر لازم يبقى له مكان ظاهر.
+            if (!desk)
+              // صف الفلتر: الفلتر على الشمال وزر «سلفة جديدة» على اليمين.
+              // ده بديل الزرار العائم، وبديل بند ⋮ في وضع التابات (الهيدر
+              // بيتخفي فيه).
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                 child: Row(
