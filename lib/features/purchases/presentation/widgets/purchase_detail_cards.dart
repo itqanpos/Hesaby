@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
+import '../../domain/entities/purchase_return.dart';
 import 'purchase_support.dart';
 
 // Header card
@@ -13,10 +14,14 @@ class PurchaseHeaderCard extends StatelessWidget {
   const PurchaseHeaderCard({
     required this.purchase,
     required this.supplierName,
+    this.embedded = false,
   });
 
   final Purchase purchase;
   final String supplierName;
+
+  /// جوه كارت الفاتورة الموحّد: من غير إطار ولا حواف خارجية.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -29,26 +34,31 @@ class PurchaseHeaderCard extends StatelessWidget {
     );
 
     final String? invoice = purchase.invoiceNumber;
+    final String title = (invoice != null && invoice.isNotEmpty)
+        ? invoice
+        : 'بدون رقم فاتورة';
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+    return _CardBox(
+      embedded: embedded,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            // زي فاتورة المبيعات: رقم الفاتورة هو العنوان، والحالة شارتها جنبه.
             Row(
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    'بيانات الفاتورة',
-                    style: theme.textTheme.titleMedium,
+                    title,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                const SizedBox(width: 8),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: badgeBg,
@@ -69,104 +79,84 @@ class PurchaseHeaderCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            _row(
-              theme,
-              label: 'رقم الفاتورة',
-              value: (invoice != null && invoice.isNotEmpty)
-                  ? invoice
-                  : '—',
-            ),
-            _row(theme, label: 'المورد', value: supplierName),
-            _row(
-              theme,
-              label: 'تاريخ الفاتورة',
-              value: AppFormatters.date(purchase.purchaseDate),
+            const SizedBox(height: 10),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    supplierName,
+                    style: theme.textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  AppFormatters.date(purchase.purchaseDate),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
             if (purchase.wasConfirmed && purchase.confirmedAt != null)
-              _row(
-                theme,
-                label: 'تم التأكيد في',
-                value: AppFormatters.dateTime(purchase.confirmedAt!),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  'اتأكدت ${AppFormatters.dateTime(purchase.confirmedAt!)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             if (purchase.wasCancelled && purchase.cancelledAt != null)
-              _row(
-                theme,
-                label: 'تم الإلغاء في',
-                value: AppFormatters.dateTime(purchase.cancelledAt!),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  'اتلغت ${AppFormatters.dateTime(purchase.cancelledAt!)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.error,
+                  ),
+                ),
               ),
-            if (purchase.hasNotes)
-              _row(
-                theme,
-                label: 'ملاحظات',
-                value: purchase.notes!,
-                multiline: true,
+            if (purchase.hasNotes) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                purchase.notes!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
+            ],
           ],
         ),
       ),
     );
   }
-
-  Widget _row(
-    ThemeData theme, {
-    required String label,
-    required String value,
-    bool multiline = false,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment:
-            multiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-        children: <Widget>[
-          SizedBox(
-            width: 120,
-            child: Text(
-              '$label:',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: theme.textTheme.bodyMedium,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
-
-// -----------------------------------------------------------------------------
-// Items card (Converted to DataTable)
-// -----------------------------------------------------------------------------
 
 class PurchaseItemsCard extends StatelessWidget {
   const PurchaseItemsCard({
     required this.items,
     required this.productNames,
     required this.unitNames,
+    this.embedded = false,
   });
 
   final List<PurchaseItem> items;
   final Map<String, String> productNames;
   final Map<String, String> unitNames;
 
+  /// جوه كارت الفاتورة الموحّد: من غير إطار.
+  final bool embedded;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+    return _CardBox(
+      embedded: embedded,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -281,50 +271,128 @@ class PurchaseItemsCard extends StatelessWidget {
 // -----------------------------------------------------------------------------
 
 class PurchaseTotalsCard extends StatelessWidget {
-  const PurchaseTotalsCard({required this.purchase});
+  const PurchaseTotalsCard({
+    required this.purchase,
+    this.embedded = false,
+    this.paidTotal,
+    this.remaining,
+    this.returns = 0,
+  });
 
   final Purchase purchase;
+
+  /// جوه كارت الفاتورة الموحّد: من غير إطار.
+  final bool embedded;
+
+  /// المدفوع على الفاتورة (الدفعة الأولى + الدفعات اليدوية). `null` معناها
+  /// الشاشة مش حاسبة المدفوع، فالسطر مايظهرش.
+  final double? paidTotal;
+
+  /// المتبقي للمورد بعد المدفوع والمرتجعات. `null` = السطر مايظهرش.
+  final double? remaining;
+
+  /// مرتجعات الشراء المؤكدة على الفاتورة.
+  final double returns;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
+    final double? paid = paidTotal;
+    final double? rest = remaining;
+    const Color green = Color(0xFF1B7F3B);
+    final Color remainingColor = rest == null
+        ? scheme.onSurface
+        : (rest > 0.005
+            ? scheme.error
+            : (rest < -0.005 ? const Color(0xFF8A5A00) : green));
+
+    return _CardBox(
+      embedded: embedded,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text('الإجماليات', style: theme.textTheme.titleMedium),
+            Text(
+              'الإجماليات',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 12),
-            _line(
-              theme,
-              'المجموع الفرعي',
-              AppFormatters.money(purchase.subtotal),
-            ),
-            const SizedBox(height: 4),
-            _line(
-              theme,
-              'الخصم',
-              AppFormatters.money(purchase.discount),
-            ),
-            const SizedBox(height: 4),
-            _line(
-              theme,
-              'الضريبة',
-              AppFormatters.money(purchase.taxAmount),
-            ),
-            const Divider(height: 20),
-            _line(
-              theme,
-              'الإجمالي',
-              AppFormatters.money(purchase.total),
-              emphasized: true,
+            // نفس ترتيب وألوان صندوق فاتورة المبيعات: الصفوف اللي قيمتها
+            // صفر مش بتظهر، والإجمالي بارز، وبعده المدفوع والمتبقي.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: scheme.outline),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: <Widget>[
+                    // زي فاتورة المبيعات: المجموع الفرعي بيظهر بس لما فيه
+                    // حاجة بتغيّر الإجمالي (خصم/ضريبة) — غير كده بيتكرر مع
+                    // «الإجمالي» بنفس الرقم.
+                    if (purchase.discount > 0 ||
+                        purchase.taxAmount > 0 ||
+                        (purchase.subtotal - purchase.total).abs() > 0.005)
+                      _line(
+                        theme,
+                        'المجموع الفرعي',
+                        AppFormatters.money(purchase.subtotal),
+                      ),
+                    if (purchase.discount > 0)
+                      _line(
+                        theme,
+                        'الخصم',
+                        AppFormatters.money(-purchase.discount),
+                        color: green,
+                      ),
+                    if (purchase.taxAmount > 0)
+                      _line(
+                        theme,
+                        'الضريبة',
+                        AppFormatters.money(purchase.taxAmount),
+                      ),
+                    const Divider(height: 20),
+                    _line(
+                      theme,
+                      'الإجمالي',
+                      AppFormatters.money(purchase.total),
+                      emphasized: true,
+                    ),
+                    if (returns > 0) ...<Widget>[
+                      const Divider(height: 20),
+                      _line(
+                        theme,
+                        'مرتجعات الشراء',
+                        AppFormatters.money(-returns),
+                        color: green,
+                      ),
+                    ],
+                    if (paid != null) ...<Widget>[
+                      const Divider(height: 20),
+                      _line(
+                        theme,
+                        'المدفوع',
+                        AppFormatters.money(paid),
+                        color: green,
+                      ),
+                    ],
+                    if (rest != null)
+                      _line(
+                        theme,
+                        'المتبقي للمورد',
+                        AppFormatters.money(rest),
+                        color: remainingColor,
+                        emphasized: true,
+                      ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -337,21 +405,135 @@ class PurchaseTotalsCard extends StatelessWidget {
     String label,
     String value, {
     bool emphasized = false,
+    Color? color,
   }) {
-    return Row(
-      children: <Widget>[
-        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-        Text(
-          value,
-          style: emphasized
-              ? theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.primary,
-                )
-              : theme.textTheme.bodyMedium,
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: emphasized ? FontWeight.w700 : FontWeight.w400,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: (emphasized
+                    ? theme.textTheme.titleMedium
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
+              color: color ?? theme.colorScheme.onSurface,
+              fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
+// -----------------------------------------------------------------------------
+// مرتجعات الشراء على الفاتورة
+// -----------------------------------------------------------------------------
+
+/// مرتجعات الشراء المؤكدة على الفاتورة — نفس مكان كارت المرتجعات في
+/// فاتورة المبيعات. بيظهر بس لما يكون فيه مرتجع.
+class PurchaseReturnsCard extends StatelessWidget {
+  const PurchaseReturnsCard({super.key, required this.returns});
+
+  final List<PurchaseReturn> returns;
+
+  @override
+  Widget build(BuildContext context) {
+    if (returns.isEmpty) return const SizedBox.shrink();
+
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return _CardBox(
+      embedded: false,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(
+                  Icons.assignment_return_outlined,
+                  size: 20,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'المرتجعات (${AppFormatters.integer(returns.length)})',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final PurchaseReturn ret in returns)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            ret.returnNumber,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${AppFormatters.date(ret.returnDate)} · '
+                            '${PurchaseRefundMethod.label(ret.refundMethod)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      AppFormatters.money(ret.total),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CardBox extends StatelessWidget {
+  const _CardBox({required this.embedded, required this.child});
+
+  final bool embedded;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (embedded) return child;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: child,
+      ),
+    );
+  }
+}
