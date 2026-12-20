@@ -6,19 +6,20 @@ import '../../domain/repositories/backup_restore_repository.dart';
 import '../../domain/services/backup_exception.dart';
 
 /// Calls `company_backup_restore_preview` and the staged restore
-/// (`company_backup_restore_begin` → `chunk` × N → `finish`).
+/// (`begin` → `delete_chunk` × N → `chunk` × N → `finish`).
 ///
 /// The app only ever passes its own company id; every function re-checks the
 /// caller is the restore's owner on the server side.
 ///
 /// The restore is staged because one call cannot hold a big company: the
 /// server cuts any request that runs too long (57014). `begin` stops the
-/// triggers, deletes the company's rows and opens a job; each `chunk` inserts
-/// one group of tables, or one slice of rows from a big table, in its own
-/// transaction; `finish` restores the deferred columns, recomputes customer
+/// triggers, opens a job and works out which columns have to be deferred for
+/// the whole file; each `delete_chunk` clears a group of tables; each `chunk`
+/// inserts one group of tables, or one slice of rows from a big table, in its
+/// own transaction; `finish` restores the deferred columns, recomputes customer
 /// balances, puts the triggers back and checks the row counts against the file.
-/// A chunk that is sent twice inserts nothing the second time, so a retry after
-/// a dropped connection is safe.
+/// A chunk that is sent twice does nothing the second time, so a retry after a
+/// dropped connection is safe.
 class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
   const SupabaseBackupRestoreRepository(this._client);
 
@@ -30,6 +31,9 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
 
   /// Tables per chunk, so a company with many tiny tables still splits.
   static const int _tablesPerChunk = 8;
+
+  /// Tables per delete call. Deleting is fast; the limit keeps one call small.
+  static const int _tablesPerDelete = 6;
 
   supabase.SupabaseClient get _requireClient {
     final supabase.SupabaseClient? client = _client;
@@ -75,7 +79,7 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
         (payload['tables'] as Map?)?.cast<String, dynamic>() ??
             <String, dynamic>{};
 
-    // 1) البداية: تحقق من الملف، توقيف التريجرات، مسح بيانات الشركة، فتح job.
+    // 1) البداية: تحقق من الملف، توقيف التريجرات، فتح job، وحساب التأجيل.
     final Map<String, dynamic> begin = await _call(
       'company_backup_restore_begin',
       <String, dynamic>{
@@ -92,15 +96,47 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
       );
     }
 
-    // ترتيب السيرفر للجداول (الأب قبل الابن). بنبعته كله حتى لو فاضي، عشان
-    // السيرفر يعتبره خلص؛ الجدول اللي مش هيتبعت بيمنع الإنهاء.
+    // ترتيب السيرفر: الإدخال (الأب قبل الابن)، والمسح بالعكس.
     final List<String> order = <String>[
       for (final Object? name in (begin['tables'] as List? ?? const <Object?>[]))
+        '$name',
+    ];
+    final List<String> deleteOrder = <String>[
+      for (final Object? name
+          in (begin['delete_order'] as List? ?? const <Object?>[]))
         '$name',
     ];
 
     int rowsInserted = 0;
     try {
+      // 2) المسح على نداءات: الأبناء قبل الآباء.
+      List<List<String>> pendingDeletes = <List<String>>[];
+      for (final List<String> batch
+          in _groups(deleteOrder, _tablesPerDelete)) {
+        final Map<String, dynamic> res =
+            await _deleteChunk(jobId, companyId, batch);
+        final List<String> pending = _strings(res['pending']);
+        if (pending.isNotEmpty) pendingDeletes.add(pending);
+      }
+      for (int round = 0; round < 3 && pendingDeletes.isNotEmpty; round++) {
+        final List<List<String>> again = List<List<String>>.of(pendingDeletes);
+        pendingDeletes = <List<String>>[];
+        for (final List<String> batch in again) {
+          final Map<String, dynamic> res =
+              await _deleteChunk(jobId, companyId, batch);
+          final List<String> pending = _strings(res['pending']);
+          if (pending.isNotEmpty) pendingDeletes.add(pending);
+        }
+      }
+      if (pendingDeletes.isNotEmpty) {
+        final String names = pendingDeletes.map((List<String> t) => t.join('، ')).join('، ');
+        throw BackupException(
+          BackupFailureType.serverUnavailable,
+          'ما قدرناش نمسح: $names. جرّب تاني.',
+        );
+      }
+
+      // 3) الإدخال على نداءات.
       List<_ChunkCall> retry = <_ChunkCall>[];
       for (final _ChunkCall call in _calls(order, tables)) {
         final Map<String, dynamic> chunk =
@@ -123,16 +159,15 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
         }
       }
       if (retry.isNotEmpty) {
-        final String names = retry
-            .map((_ChunkCall c) => c.tables.join('، '))
-            .join('، ');
+        final String names =
+            retry.map((_ChunkCall c) => c.tables.join('، ')).join('، ');
         throw BackupException(
           BackupFailureType.serverUnavailable,
           'الاسترجاع ما كملش: $names. جرّب تاني.',
         );
       }
 
-      // 2) الإنهاء: الأعمدة المؤجلة، أرصدة العملاء، التريجرات، ومطابقة الأعداد.
+      // 4) الإنهاء: الأعمدة المؤجلة، أرصدة العملاء، التريجرات، ومطابقة الأعداد.
       final Map<String, dynamic> finish = await _call(
         'company_backup_restore_finish',
         <String, dynamic>{
@@ -155,6 +190,18 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
     }
 
     return RestoreResult(rowsInserted: rowsInserted);
+  }
+
+  Future<Map<String, dynamic>> _deleteChunk(
+    String jobId,
+    String companyId,
+    List<String> tables,
+  ) {
+    return _call('company_backup_restore_delete_chunk', <String, dynamic>{
+      'p_job_id': jobId,
+      'p_company_id': companyId,
+      'p_tables': tables,
+    });
   }
 
   Future<Map<String, dynamic>> _chunk(
@@ -221,6 +268,17 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
     }
     flush();
     return calls;
+  }
+
+  List<List<String>> _groups(List<String> tables, int size) {
+    final List<List<String>> groups = <List<String>>[];
+    for (int i = 0; i < tables.length; i += size) {
+      groups.add(tables.sublist(
+        i,
+        i + size > tables.length ? tables.length : i + size,
+      ));
+    }
+    return groups;
   }
 
   Future<void> _cancelQuietly(String jobId) async {

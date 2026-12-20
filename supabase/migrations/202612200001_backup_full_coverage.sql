@@ -1183,38 +1183,44 @@ grant execute on function public.company_backup_restore(uuid, jsonb, boolean)
 
 
 -- ---------------------------------------------------------------------------
--- 4ب) استرجاع على مراحل: begin → chunk × N → finish
+-- 4ب) استرجاع على مراحل: begin → delete × N → chunk × N → finish
 -- ---------------------------------------------------------------------------
 -- PostgREST بيقطع أي نداء طويل (57014 statement timeout)، و
 -- set_config('statement_timeout') جوه الدالة مش بيعيد تسليح تايمر الاستعلام
 -- الحالي. فبنقسّم الاسترجاع لنداءات قصيرة، وحالته في جدول:
---   begin  : تحقق من الملف، توقيف التريجرات، مسح بيانات الشركة، فتح job.
---   chunk  : إدخال مجموعة جداول، أو شريحة صفوف من جدول واحد كبير.
---   finish : الأعمدة المؤجلة، أرصدة العملاء، التريجرات، ومطابقة الأعداد.
+--   begin         : تحقق من الملف، توقيف التريجرات، فتح job، وحساب التأجيل
+--                   لكل جداول الاسترجاع مرة واحدة.
+--   delete_chunk  : مسح مجموعة جداول (الأبناء قبل الآباء).
+--   chunk         : إدخال مجموعة جداول، أو شريحة صفوف من جدول واحد كبير.
+--   finish        : الأعمدة المؤجلة، أرصدة العملاء، التريجرات، ومطابقة الأعداد.
 -- كل نداء معاملة لوحده، فأي قطع (timeout) بيلغي النداء بس.
 
 create table if not exists public.backup_restore_jobs (
-  id           uuid primary key default gen_random_uuid(),
-  company_id   uuid not null references public.companies(id) on delete cascade,
-  owner_id     uuid,
-  created_by   uuid,
-  started_at   timestamptz not null default now(),
-  updated_at   timestamptz not null default now(),
-  status       text not null default 'running',
-  tables_total text[] not null default '{}'::text[],
-  tables_done  text[] not null default '{}'::text[],
-  deferred     jsonb  not null default '{}'::jsonb,
-  progress     jsonb  not null default '{}'::jsonb,
-  row_counts   jsonb  not null default '{}'::jsonb,
-  stats        jsonb  not null default '{}'::jsonb,
-  error        text,
+  id              uuid primary key default gen_random_uuid(),
+  company_id      uuid not null references public.companies(id) on delete cascade,
+  owner_id        uuid,
+  created_by      uuid,
+  started_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  status          text not null default 'running',
+  tables_total    text[] not null default '{}'::text[],
+  tables_deleted  text[] not null default '{}'::text[],
+  tables_done     text[] not null default '{}'::text[],
+  deferred        jsonb  not null default '{}'::jsonb,
+  defer           jsonb  not null default '{}'::jsonb,
+  progress        jsonb  not null default '{}'::jsonb,
+  row_counts      jsonb  not null default '{}'::jsonb,
+  stats           jsonb  not null default '{}'::jsonb,
+  error           text,
   constraint backup_restore_jobs_status_chk
     check (status in ('running', 'done', 'failed', 'canceled'))
 );
 
--- نسخة v30 اشتغلت على القاعدة قبل كده: الأعمدة الجديدة تتضاف.
+-- نسخ v30/v31 اشتغلت على القاعدة قبل كده: الأعمدة الجديدة تتضاف.
 alter table public.backup_restore_jobs
   add column if not exists owner_id uuid,
+  add column if not exists tables_deleted text[] not null default '{}'::text[],
+  add column if not exists defer jsonb not null default '{}'::jsonb,
   add column if not exists progress jsonb not null default '{}'::jsonb,
   add column if not exists row_counts jsonb not null default '{}'::jsonb;
 
@@ -1225,9 +1231,9 @@ alter table public.backup_restore_jobs enable row level security;
 revoke all on public.backup_restore_jobs from public, anon, authenticated;
 
 comment on table public.backup_restore_jobs is
-  'حالة استرجاع جارٍ: الجداول اللي خلصت، تقدّم كل جدول، والأعمدة المؤجلة وقيمها. '
-  'owner_id لقطة مالك وقت البداية — التحقق في النداءات الجاية عليه، لأن '
-  'company_members نفسها بتتمسح في البداية.';
+  'حالة استرجاع جارٍ: الجداول اللي اتمسحت ودخلت، تقدّم كل جدول، وخريطة الأعمدة '
+  'المؤجلة وقيمها. owner_id لقطة مالك وقت البداية — التحقق في النداءات الجاية '
+  'عليه، لأن company_members نفسها بتتمسح في البداية.';
 
 -- ترجيع تريجرات الشركة. آمن لو اتنادى أكتر من مرة.
 create or replace function public.backup_restore_triggers_on()
@@ -1256,7 +1262,7 @@ revoke all on function public.backup_restore_triggers_on() from public, anon;
 grant execute on function public.backup_restore_triggers_on() to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
--- begin: تجهيز الاسترجاع ومسح بيانات الشركة
+-- begin: تجهيز الاسترجاع (من غير مسح — المسح على نداءات)
 -- ---------------------------------------------------------------------------
 create or replace function public.company_backup_restore_begin(
   p_company_id uuid,
@@ -1270,21 +1276,17 @@ security definer
 set search_path = public, auth, pg_catalog
 as $function$
 declare
-  v_rec      record;
   v_edge     record;
   v_missing  text[] := array[]::text[];
   v_tables   text[] := array[]::text[];
-  v_left     text[] := array[]::text[];
-  v_pass     text[] := array[]::text[];
   v_t        text;
-  v_selfcol  text;
-  v_n        bigint;
-  v_progress boolean;
-  v_broke    boolean;
-  v_guard    int := 0;
   v_job      uuid;
   v_order    text[];
+  v_del      text[];
   v_old      record;
+  v_cyclic   text[] := array[]::text[];
+  v_nodefer  jsonb := '{}'::jsonb;
+  v_defer    jsonb := '{}'::jsonb;
   v_uid      uuid := auth.uid();
   v_ts       timestamptz := clock_timestamp();
 begin
@@ -1333,17 +1335,163 @@ begin
     execute 'alter table public.inventory_balances disable trigger user';
   end if;
 
-  -- المسح: المستندات قبل الأساسيات، والجدول اللي عليه طفل بيتأجل دورة.
-  if to_regclass('public.inventory_balances') is not null then
-    delete from public.inventory_balances where company_id = p_company_id;
+  -- أعمدة ممنوع تأجيلها: تصفيرها بيكسر unique index بدل ما يصلّحه
+  -- (شرط الفهرس «<العمود> is null» أو تعبير فريد زي COALESCE).
+  select coalesce(jsonb_object_agg(x.tbl, x.cols), '{}'::jsonb) into v_nodefer
+    from (
+      select c.conrelid::regclass::text as tbl,
+             array_agg(distinct a.attname) as cols
+        from pg_constraint c
+        join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+       where c.contype = 'f'
+         and array_length(c.conkey, 1) = 1
+         and not a.attnotnull
+         and c.conrelid::regclass::text = any (v_tables)
+         and exists (
+           select 1 from pg_index i
+            where i.indrelid = c.conrelid
+              and i.indisunique
+              and (
+                (i.indpred is not null
+                 and pg_get_expr(i.indpred, i.indrelid)
+                     ~* ('\m' || a.attname || '\M\s+IS\s+NULL'))
+                or (i.indexprs is not null
+                    and pg_get_expr(i.indexprs, i.indrelid)
+                        ~* ('\m' || a.attname || '\M'))
+              )
+         )
+       group by 1
+    ) x;
+
+  -- التأجيل بيتحسب على **كل** جداول الاسترجاع، مش على جداول النداء: دورة
+  -- زي sales_reps ↔ warehouses بتتقطع لو الجدولين في نداءين مختلفين، لأن
+  -- العمود لازم يتأجل قبل ما الجدول يتدخل من الأول.
+  v_cyclic := public.backup_cyclic_tables(v_tables);
+  if coalesce(array_length(v_cyclic, 1), 0) > 0 then
+    for v_edge in
+      select c.conrelid::regclass::text as child, a.attname as col
+        from pg_constraint c
+        join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+       where c.contype = 'f'
+         and array_length(c.conkey, 1) = 1
+         and not a.attnotnull
+         and c.conrelid::regclass::text = any (v_cyclic)
+         and c.confrelid::regclass::text = any (v_cyclic)
+         and not exists (
+           select 1 from jsonb_array_elements_text(
+                  coalesce(v_nodefer -> c.conrelid::regclass::text, '[]'::jsonb)) nd
+            where nd = a.attname)
+         and not exists (
+           select 1 from pg_constraint cc
+            where cc.conrelid = c.conrelid
+              and cc.contype = 'c'
+              and pg_get_constraintdef(cc.oid) like '%' || a.attname || '%')
+    loop
+      v_defer := jsonb_set(
+        v_defer,
+        array[v_edge.child],
+        coalesce(v_defer -> v_edge.child, '[]'::jsonb) || to_jsonb(v_edge.col));
+      if p_debug then
+        raise notice 'begin: defer % . %', v_edge.child, v_edge.col;
+      end if;
+    end loop;
   end if;
+
+  v_order := public.backup_table_order(v_tables);
+  -- المسح بالعكس: الأبناء قبل الآباء.
+  v_del := array(select x from unnest(v_order) with ordinality as t(x, i)
+                  order by t.i desc);
+
+  insert into public.backup_restore_jobs (company_id, owner_id, created_by,
+                                          tables_total, row_counts, defer, stats)
+  values (p_company_id, v_uid, v_uid, v_tables,
+          coalesce(p_manifest -> 'row_counts', '{}'::jsonb), v_defer,
+          jsonb_build_object('began_at', now()))
+  returning id into v_job;
+
+  if p_debug then
+    raise notice 'restore begin: % ms, tables %, defer %',
+      round(extract(epoch from clock_timestamp() - v_ts) * 1000),
+      array_length(v_tables, 1), v_defer;
+  end if;
+
+  return jsonb_build_object(
+    'job_id',       v_job,
+    'company_id',   p_company_id,
+    'tables',       to_jsonb(v_order),
+    'delete_order', to_jsonb(v_del),
+    'deferred',     v_defer,
+    'row_counts',   coalesce(p_manifest -> 'row_counts', '{}'::jsonb),
+    'ms',           round(extract(epoch from clock_timestamp() - v_ts) * 1000));
+end;
+$function$;
+
+comment on function public.company_backup_restore_begin(uuid, jsonb, boolean) is
+  'بداية استرجاع: تحقق من الملف، توقيف التريجرات، وفتح job. بترجع job_id '
+  'وترتيب الإدخال وترتيب المسح وخريطة الأعمدة المؤجلة (محسوبة على كل الجداول).';
+
+revoke all on function public.company_backup_restore_begin(uuid, jsonb, boolean) from public, anon;
+grant execute on function public.company_backup_restore_begin(uuid, jsonb, boolean)
+  to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- delete_chunk: مسح مجموعة جداول
+-- ---------------------------------------------------------------------------
+create or replace function public.company_backup_restore_delete_chunk(
+  p_job_id     uuid,
+  p_tables     text[],
+  p_company_id uuid default null,
+  p_debug      boolean default false
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = public, auth, pg_catalog
+as $function$
+declare
+  v_job      record;
+  v_rec      record;
+  v_edge     record;
+  v_tables   text[] := array[]::text[];
+  v_left     text[] := array[]::text[];
+  v_pass     text[] := array[]::text[];
+  v_done     text[] := array[]::text[];
+  v_t        text;
+  v_n        bigint;
+  v_progress boolean;
+  v_broke    boolean;
+  v_guard    int := 0;
+  v_ts       timestamptz := clock_timestamp();
+begin
+  select * into v_job from public.backup_restore_jobs j where j.id = p_job_id for update;
+  if not found then
+    raise exception 'الاسترجاع مش موجود' using errcode = '22023';
+  end if;
+  if v_job.owner_id is not null and auth.uid() is not null
+     and v_job.owner_id <> auth.uid() then
+    raise exception 'الاسترجاع ده مش بتاعك' using errcode = '42501';
+  end if;
+  if v_job.status <> 'running' then
+    raise exception 'الاسترجاع خلص أو اتقفل (%)', v_job.status using errcode = '22023';
+  end if;
+  if p_company_id is not null and p_company_id <> v_job.company_id then
+    raise exception 'الاسترجاع ده لشركة تانية (%)', v_job.company_id
+      using errcode = '22023';
+  end if;
+
+  v_done := v_job.tables_deleted;
+  v_tables := array(
+    select x
+      from unnest(coalesce(p_tables, array[]::text[])) x
+     where x = any (v_job.tables_total)
+       and not (x = any (v_done)));
 
   v_left := v_tables;
   while coalesce(array_length(v_left, 1), 0) > 0 loop
     v_guard := v_guard + 1;
-    if v_guard > 200 then
-      raise exception 'المسح مش بيتقدم بعد 200 دورة. الجداول الفاضلة: %',
-        array_to_string(v_left, ', ') using errcode = '23503';
+    if v_guard > 30 then
+      exit;
     end if;
     v_progress := false;
     v_pass := v_left;
@@ -1357,12 +1505,13 @@ begin
             'delete from public.%I t where t.%I in '
             '(select p.id from public.%I p where p.company_id = $1)',
             v_t, v_rec.child_column, v_rec.parent_table)
-            using p_company_id;
+            using v_job.company_id;
         else
           execute format('delete from public.%I where company_id = $1', v_t)
-            using p_company_id;
+            using v_job.company_id;
         end if;
         v_left := array_remove(v_left, v_t);
+        v_done := v_done || v_t;
         v_progress := true;
       exception when integrity_constraint_violation then
         null;  -- لسه فيه صف تابع: بيتأجل للدورة اللي بعدها
@@ -1372,6 +1521,7 @@ begin
     exit when coalesce(array_length(v_left, 1), 0) = 0;
 
     if not v_progress then
+      -- دورة حقيقية: بنفكها بصف عمود اختياري بيشاور على جدول لسه فيه صفوف.
       v_broke := false;
       for v_edge in
         select c.conrelid::regclass::text as child, a.attname as col
@@ -1390,7 +1540,7 @@ begin
         begin
           execute format('update public.%I set %I = null where company_id = $1',
                          v_edge.child, v_edge.col)
-            using p_company_id;
+            using v_job.company_id;
           v_broke := true;
         exception when others then
           null;
@@ -1398,105 +1548,37 @@ begin
       end loop;
 
       if not v_broke then
-        raise exception 'دورة تبعية مش قابلة للكسر: %',
-          array_to_string(v_left, ', ') using errcode = '23503';
+        exit;  -- مفيش تقدم: الجداول دي تروح لنداء تاني
       end if;
     end if;
   end loop;
 
-  -- مسحة تحقق: أي صف فضل بعد المسح بيتمسح بعد تفريغ أعمدة self-FK.
-  foreach v_t in array v_tables loop
-    if exists (select 1 from public.backup_company_tables() b
-                where b.table_name = v_t and b.role = 'indirect') then
-      select * into v_rec from public.backup_company_tables() b
-       where b.table_name = v_t;
-      execute format(
-        'select count(*) from public.%I t where t.%I in '
-        '(select p.id from public.%I p where p.company_id = $1)',
-        v_t, v_rec.child_column, v_rec.parent_table)
-        into v_n using p_company_id;
-    else
-      execute format('select count(*) from public.%I where company_id = $1', v_t)
-        into v_n using p_company_id;
-    end if;
-
-    continue when v_n = 0;
-
-    if p_debug then
-      raise notice 'leftover after delete: % = %', v_t, v_n;
-    end if;
-
-    for v_selfcol in
-      select a.attname
-        from pg_constraint c
-        join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
-       where c.contype = 'f'
-         and c.conrelid = c.confrelid
-         and c.conrelid::regclass::text = v_t
-         and not a.attnotnull
-    loop
-      begin
-        execute format('update public.%I set %I = null where company_id = $1',
-                       v_t, v_selfcol)
-          using p_company_id;
-      exception when others then null;
-      end;
-    end loop;
-
-    begin
-      if exists (select 1 from public.backup_company_tables() b
-                  where b.table_name = v_t and b.role = 'indirect') then
-        select * into v_rec from public.backup_company_tables() b
-         where b.table_name = v_t;
-        execute format(
-          'delete from public.%I t where t.%I in '
-          '(select p.id from public.%I p where p.company_id = $1)',
-          v_t, v_rec.child_column, v_rec.parent_table)
-          using p_company_id;
-      else
-        execute format('delete from public.%I where company_id = $1', v_t)
-          using p_company_id;
-      end if;
-      execute format('select count(*) from public.%I where company_id = $1', v_t)
-        into v_n using p_company_id;
-      if v_n > 0 then
-        raise exception 'جدول ما اتمسحش (% صف): %', v_n, v_t
-          using errcode = '23503';
-      end if;
-    exception when others then
-      raise exception 'جدول ما اتمسحش: % (%)', v_t, sqlerrm using errcode = '23503';
-    end;
-  end loop;
-
-  v_order := public.backup_table_order(v_tables);
-
-  insert into public.backup_restore_jobs (company_id, owner_id, created_by,
-                                          tables_total, row_counts, stats)
-  values (p_company_id, v_uid, v_uid, v_tables,
-          coalesce(p_manifest -> 'row_counts', '{}'::jsonb),
-          jsonb_build_object('deleted_at', now()))
-  returning id into v_job;
+  update public.backup_restore_jobs j
+     set tables_deleted = (select coalesce(array_agg(distinct x), array[]::text[])
+                             from unnest(j.tables_deleted || v_done) x),
+         updated_at = now()
+   where j.id = p_job_id;
 
   if p_debug then
-    raise notice 'restore begin: delete % ms, tables %',
-      round(extract(epoch from clock_timestamp() - v_ts) * 1000), array_length(v_tables, 1);
+    raise notice 'delete chunk: done %, pending %, % ms',
+      array_length(v_done, 1), array_length(v_left, 1),
+      round(extract(epoch from clock_timestamp() - v_ts) * 1000);
   end if;
 
   return jsonb_build_object(
-    'job_id',     v_job,
-    'company_id', p_company_id,
-    'tables',     to_jsonb(v_order),
-    'row_counts', coalesce(p_manifest -> 'row_counts', '{}'::jsonb),
-    'delete_ms',  round(extract(epoch from clock_timestamp() - v_ts) * 1000));
+    'job_id',  p_job_id,
+    'done',    to_jsonb(v_done),
+    'pending', to_jsonb(v_left),
+    'ms',      round(extract(epoch from clock_timestamp() - v_ts) * 1000));
 end;
 $function$;
 
-comment on function public.company_backup_restore_begin(uuid, jsonb, boolean) is
-  'بداية استرجاع: تحقق من الملف، توقيف التريجرات، مسح بيانات الشركة، وفتح job. '
-  'بترجع job_id وترتيب الجداول اللي التطبيق بيقسّم عليه النداءات.';
+comment on function public.company_backup_restore_delete_chunk(uuid, text[], uuid, boolean) is
+  'مسح مجموعة جداول من بيانات الشركة في نداء واحد (الأبناء قبل الآباء). '
+  'بترجع اللي اتمسح واللي مستني نداء تاني (pending).';
 
-revoke all on function public.company_backup_restore_begin(uuid, jsonb, boolean) from public, anon;
-grant execute on function public.company_backup_restore_begin(uuid, jsonb, boolean)
+revoke all on function public.company_backup_restore_delete_chunk(uuid, text[], uuid, boolean) from public, anon;
+grant execute on function public.company_backup_restore_delete_chunk(uuid, text[], uuid, boolean)
   to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
@@ -1528,7 +1610,6 @@ declare
   v_done     text[] := array[]::text[];
   v_pending  text[] := array[]::text[];
   v_deferred text[] := array[]::text[];
-  v_cyclic   text[] := array[]::text[];
   v_t        text;
   v_col      text;
   v_cols     text;
@@ -1551,8 +1632,6 @@ begin
   if not found then
     raise exception 'الاسترجاع مش موجود' using errcode = '22023';
   end if;
-  -- التحقق على لقطة المالك في الـjob: company_members بتتمسح في البداية،
-  -- فالدور الحقيقي مش موجود وقت النداءات اللي بعدها.
   if v_job.owner_id is not null and auth.uid() is not null
      and v_job.owner_id <> auth.uid() then
     raise exception 'الاسترجاع ده مش بتاعك' using errcode = '42501';
@@ -1566,8 +1645,9 @@ begin
   end if;
 
   v_done := v_job.tables_done;
+  -- خريطة التأجيل محسوبة على كل جداول الاسترجاع وقت begin.
+  v_defer := coalesce(v_job.defer, '{}'::jsonb);
 
-  -- الجداول المطلوبة: من الملف، وضمن الاسترجاع، ومش خلصت.
   v_tables := array(
     select k
       from jsonb_object_keys(coalesce(p_tables, '{}'::jsonb)) k
@@ -1579,8 +1659,7 @@ begin
   end if;
 
   if coalesce(array_length(v_tables, 1), 0) > 0 then
-    -- أعمدة ممنوع تأجيلها: تصفيرها بيكسر unique index بدل ما يصلّحه
-    -- (شرط الفهرس «<العمود> is null» أو تعبير فريد زي COALESCE).
+    -- أعمدة ممنوع تأجيلها (نفس حساب begin، للاحتياط في التأجيل الديناميكي).
     select coalesce(jsonb_object_agg(x.tbl, x.cols), '{}'::jsonb) into v_nodefer
       from (
         select c.conrelid::regclass::text as tbl,
@@ -1590,7 +1669,7 @@ begin
          where c.contype = 'f'
            and array_length(c.conkey, 1) = 1
            and not a.attnotnull
-           and c.conrelid::regclass::text = any (v_tables)
+           and c.conrelid::regclass::text = any (v_job.tables_total)
            and exists (
              select 1 from pg_index i
               where i.indrelid = c.conrelid
@@ -1607,45 +1686,9 @@ begin
          group by 1
       ) x;
 
-    if p_debug and v_nodefer <> '{}'::jsonb then
-      raise notice 'no-defer columns: %', v_nodefer;
-    end if;
-
     v_order := public.backup_table_order(v_tables);
-
-    -- جداول الدورات: أعمدة الربط الاختيارية بتتأجل قبل الإدخال.
-    v_cyclic := public.backup_cyclic_tables(v_tables);
-    if coalesce(array_length(v_cyclic, 1), 0) > 0 then
-      for v_edge in
-        select c.conrelid::regclass::text as child, a.attname as col
-          from pg_constraint c
-          join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
-         where c.contype = 'f'
-           and array_length(c.conkey, 1) = 1
-           and not a.attnotnull
-           and c.conrelid::regclass::text = any (v_cyclic)
-           and c.confrelid::regclass::text = any (v_cyclic)
-           and not exists (
-             select 1 from jsonb_array_elements_text(
-                    coalesce(v_nodefer -> c.conrelid::regclass::text, '[]'::jsonb)) nd
-              where nd = a.attname)
-           and not exists (
-             select 1 from pg_constraint cc
-              where cc.conrelid = c.conrelid
-                and cc.contype = 'c'
-                and pg_get_constraintdef(cc.oid) like '%' || a.attname || '%')
-      loop
-        v_defer := jsonb_set(
-          v_defer,
-          array[v_edge.child],
-          coalesce(v_defer -> v_edge.child, '[]'::jsonb) || to_jsonb(v_edge.col));
-        if p_debug then
-          raise notice 'cycle: defer % . %', v_edge.child, v_edge.col;
-        end if;
-      end loop;
-    end if;
-
     v_left := v_order;
+
     while coalesce(array_length(v_left, 1), 0) > 0 loop
       v_guard := v_guard + 1;
       if v_guard > 60 then
@@ -1723,7 +1766,6 @@ begin
             end loop;
           end if;
 
-          -- العدد المتوقع من الـmanifest، ولو مش موجود من طول الملف نفسه.
           v_expected := coalesce(nullif((v_job.row_counts ->> v_t)::int, 0),
                                  jsonb_array_length(
                                    coalesce(p_tables -> v_t, '[]'::jsonb)));
@@ -1739,7 +1781,6 @@ begin
           end if;
           v_progress := true;
         exception when integrity_constraint_violation then
-          -- أبو الجدول لسه ما دخلش (في نداء جاي) أو دورة: يفضل للدور الجاي.
           v_last_err := v_last_err || format('%s: %s; ', v_t, sqlerrm);
           if p_debug then
             raise notice 'insert % failed: %', v_t, sqlerrm;
@@ -1750,7 +1791,7 @@ begin
       exit when coalesce(array_length(v_left, 1), 0) = 0;
 
       if not v_progress then
-        -- دورة: نأجّل عمود اختياري واحد ونعيد.
+        -- دورة: نأجّل عمود اختياري واحد ونعيد (وبيتسجل في الـjob).
         select c.conrelid::regclass::text as child, a.attname as col
           into v_edge
           from pg_constraint c
@@ -1759,7 +1800,7 @@ begin
            and array_length(c.conkey, 1) = 1
            and not a.attnotnull
            and c.conrelid::regclass::text = any (v_left)
-           and c.confrelid::regclass::text = any (v_left)
+           and c.confrelid::regclass::text = any (v_job.tables_total)
            and not (coalesce(v_defer -> c.conrelid::regclass::text,
                              '[]'::jsonb) ? a.attname)
            and not exists (
@@ -1817,6 +1858,7 @@ begin
      set tables_done = (select coalesce(array_agg(distinct x), array[]::text[])
                           from unnest(j.tables_done || v_done) x),
          deferred    = coalesce(v_job.deferred, '{}'::jsonb),
+         defer       = coalesce(v_defer, '{}'::jsonb),
          progress    = coalesce(v_job.progress, '{}'::jsonb),
          stats       = j.stats || v_inserted,
          updated_at  = now(),
@@ -1880,6 +1922,14 @@ begin
   if p_company_id is not null and p_company_id <> v_job.company_id then
     raise exception 'الاسترجاع ده لشركة تانية (%)', v_job.company_id
       using errcode = '22023';
+  end if;
+
+  select coalesce(array_agg(x), array[]::text[]) into v_missing
+    from unnest(v_job.tables_total) x
+   where not (x = any (v_job.tables_deleted));
+  if coalesce(array_length(v_missing, 1), 0) > 0 then
+    raise exception 'فاضل جداول ما اتمسحتش: %',
+      array_to_string(v_missing, ', ') using errcode = '22023';
   end if;
 
   select coalesce(array_agg(x), array[]::text[]) into v_missing
@@ -2275,6 +2325,7 @@ begin
       ('public.company_backup_restore(uuid,jsonb,boolean)'),
       ('public.company_backup_restore_begin(uuid,jsonb,boolean)'),
       ('public.company_backup_restore_chunk(uuid,jsonb,uuid,integer,integer,boolean)'),
+      ('public.company_backup_restore_delete_chunk(uuid,text[],uuid,boolean)'),
       ('public.company_backup_restore_finish(uuid,uuid,boolean)'),
       ('public.company_backup_restore_cancel(uuid)'),
       ('public.backup_restore_triggers_on()'),
@@ -2316,6 +2367,8 @@ begin
        'public.company_backup_restore_begin(uuid,jsonb,boolean)', 'execute')
      or has_function_privilege('anon',
        'public.company_backup_restore_chunk(uuid,jsonb,uuid,integer,integer,boolean)', 'execute')
+     or has_function_privilege('anon',
+       'public.company_backup_restore_delete_chunk(uuid,text[],uuid,boolean)', 'execute')
      or has_function_privilege('anon',
        'public.company_backup_restore_finish(uuid,uuid,boolean)', 'execute')
      or has_function_privilege('anon',
