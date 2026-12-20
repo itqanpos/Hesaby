@@ -219,8 +219,15 @@ abstract final class DataInvalidation {
   /// `supplierBalancesProvider` is the one that used to be missed: confirming
   /// a purchase left the supplier list showing the old balance (100 instead of
   /// 110) until a full reload, which reads as "the supplier balance is wrong".
+  ///
+  /// **`purchasesProvider` آخر القايمة عن قصد.** الـnotifier اللي بينادي
+  /// [afterPurchaseFromNotifier] هو نفسه `purchasesProvider`، وإبطال المزوّد
+  /// من جوه نفسه مش مسموح في Riverpod («a provider cannot depend on itself»).
+  /// لو حصل قبل الباقي بيمنع الحلقة كلها من إنها تكمل، فمزوّدات المخزون
+  /// (رصيد المخزن وشارة نقطة البيع) ماكانتش بتتنفّض وشارة الكمية تفضل على
+  /// رقم قبل الشراء لحد reload كامل. الترتيب ده + التخطي في الدالة تحت
+  /// بيضمنوا إن أي رمي محتمل يحصل بعد ما الباقي اتنفّض.
   static final List<ProviderOrFamily> _purchaseProviders = <ProviderOrFamily>[
-    purchasesProvider,
     supplierBalancesProvider,
     lowStockProvider,
     stockValuationProvider,
@@ -239,6 +246,8 @@ abstract final class DataInvalidation {
     // كامل — نفس باج طارق على 815 بس جاي من مسار الشراء بدل التحويل.
     warehouseStockProvider,
     posStockMapProvider,
+    // الأخير عن قصد — شوف التعليق فوق القايمة.
+    purchasesProvider,
   ];
 
   /// After a purchase is created, updated, deleted, or a supplier payment
@@ -256,6 +265,12 @@ abstract final class DataInvalidation {
   static void afterPurchaseFromNotifier(Ref ref) {
     _afterAccountingChangeFromNotifier(ref);
     for (final ProviderOrFamily provider in _purchaseProviders) {
+      // الـnotifier اللي بينادي الدالة دي *هو* `purchasesProvider`: إبطاله من
+      // جوه نفسه بيرمي «a provider cannot depend on itself» في أي بناء فيه
+      // assertions (debug/profile وكل التستات)، وبيمنع باقي القايمة من إنها
+      // تتنفّض. الشاشة بتعمل `_reload()` بنفسها بعد كده، فمفيش داعي نبطله
+      // من هنا. نفس الحماية موجودة في [afterSaleFromNotifier].
+      if (provider == purchasesProvider) continue;
       ref.invalidate(provider);
     }
     for (final ProviderOrFamily provider in _cashProviders) {
