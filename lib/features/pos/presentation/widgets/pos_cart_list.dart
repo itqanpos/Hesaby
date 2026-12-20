@@ -25,12 +25,47 @@ import '../../../../l10n/app_localizations.dart';
 /// and the price bounds respectively. When a value is rejected, the tile
 /// resets its field and shows a small inline hint — no snack bar is
 /// involved.
-class PosCartList extends ConsumerWidget {
+class PosCartList extends ConsumerStatefulWidget {
   const PosCartList({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PosCartList> createState() => _PosCartListState();
+}
+
+class _PosCartListState extends ConsumerState<PosCartList> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// السلة بقت تتحرك لوحدها لآخر صف لما يتضاف صنف: الصنف الجديد كان
+  /// بيتضاف تحت الشاشة (وتحت الكيبور)، فالكاشير ما كانش شايف اللي ضافه.
+  void _scrollToLastLine() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final PosCart cart = ref.watch(posCartProvider);
+
+    // عدد السطور زاد = صنف جديد اتضاف. تعديل كمية سطر موجود مش بيعمل سكرول
+    // عشان ما يزقّش الشاشة وانت بتكتب.
+    ref.listen<PosCart>(posCartProvider, (PosCart? previous, PosCart next) {
+      final int before = previous?.lines.length ?? 0;
+      if (next.lines.length > before) {
+        _scrollToLastLine();
+      }
+    });
 
     if (cart.isEmpty) {
       return AppEmptyView(
@@ -41,6 +76,7 @@ class PosCartList extends ConsumerWidget {
     }
 
     return ListView.separated(
+      controller: _scroll,
       padding: const EdgeInsets.symmetric(vertical: 4),
       itemCount: cart.lines.length,
       separatorBuilder: (_, __) => const Divider(height: 1),
