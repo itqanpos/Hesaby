@@ -25,9 +25,10 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
 
   final supabase.SupabaseClient? _client;
 
-  /// Rows per chunk. A big company inserts at a few thousand rows a second, so
-  /// 5000 rows stays well under the server's per-request cutoff.
-  static const int _rowsPerChunk = 5000;
+  /// Rows per chunk. The server cuts a request at 8 seconds and a big table
+  /// inserts at roughly a thousand rows a second, so 2500 rows keeps every
+  /// call around two seconds with margin.
+  static const int _rowsPerChunk = 2500;
 
   /// Tables per chunk, so a company with many tiny tables still splits.
   static const int _tablesPerChunk = 8;
@@ -118,7 +119,7 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
         final List<String> pending = _strings(res['pending']);
         if (pending.isNotEmpty) pendingDeletes.add(pending);
       }
-      for (int round = 0; round < 3 && pendingDeletes.isNotEmpty; round++) {
+      for (int round = 0; round < 5 && pendingDeletes.isNotEmpty; round++) {
         final List<List<String>> again = List<List<String>>.of(pendingDeletes);
         pendingDeletes = <List<String>>[];
         for (final List<String> batch in again) {
@@ -147,7 +148,7 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
       }
 
       // جداول استنت نداء تاني (أبوها كان في نفس النداء أو لسه ما دخلش).
-      for (int round = 0; round < 3 && retry.isNotEmpty; round++) {
+      for (int round = 0; round < 5 && retry.isNotEmpty; round++) {
         final List<_ChunkCall> again = List<_ChunkCall>.of(retry);
         retry = <_ChunkCall>[];
         for (final _ChunkCall call in again) {

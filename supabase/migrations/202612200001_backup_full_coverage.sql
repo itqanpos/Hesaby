@@ -1398,9 +1398,8 @@ begin
   end if;
 
   v_order := public.backup_table_order(v_tables);
-  -- المسح بالعكس: الأبناء قبل الآباء.
-  v_del := array(select x from unnest(v_order) with ordinality as t(x, i)
-                  order by t.i desc);
+  -- المسح بترتيب محسوب من الـFK: الأبناء قبل الآباء.
+  v_del := public.backup_delete_order(v_tables);
 
   insert into public.backup_restore_jobs (company_id, owner_id, created_by,
                                           tables_total, row_counts, defer, stats)
@@ -1496,6 +1495,8 @@ begin
     v_progress := false;
     v_pass := v_left;
     foreach v_t in array v_pass loop
+      -- ميزانية وقت للنداء: الباقي يرجع pending لنداء تاني.
+      exit when clock_timestamp() - v_ts > interval '3 seconds';
       begin
         if exists (select 1 from public.backup_company_tables() b
                     where b.table_name = v_t and b.role = 'indirect') then
@@ -1519,6 +1520,7 @@ begin
     end loop;
 
     exit when coalesce(array_length(v_left, 1), 0) = 0;
+    exit when clock_timestamp() - v_ts > interval '3 seconds';
 
     if not v_progress then
       -- دورة حقيقية: بنفكها بصف عمود اختياري بيشاور على جدول لسه فيه صفوف.
@@ -1697,6 +1699,8 @@ begin
       v_progress := false;
       v_pass := v_left;
       foreach v_t in array v_pass loop
+        -- ميزانية وقت للنداء: الباقي يرجع pending لنداء تاني.
+        exit when clock_timestamp() - v_ts > interval '3 seconds';
         select coalesce(array_agg(x), array[]::text[]) into v_deferred
           from jsonb_array_elements_text(coalesce(v_defer -> v_t, '[]'::jsonb)) x;
 
@@ -1789,6 +1793,7 @@ begin
       end loop;
 
       exit when coalesce(array_length(v_left, 1), 0) = 0;
+      exit when clock_timestamp() - v_ts > interval '3 seconds';
 
       if not v_progress then
         -- دورة: نأجّل عمود اختياري واحد ونعيد (وبيتسجل في الـjob).
@@ -2303,6 +2308,66 @@ comment on function public.backup_cyclic_tables(text[]) is
 revoke all on function public.backup_cyclic_tables(text[]) from public, anon;
 grant execute on function public.backup_cyclic_tables(text[]) to authenticated, service_role;
 
+
+-- ---------------------------------------------------------------------------
+-- 4هـ) ترتيب المسح: الأبناء قبل الآباء (من الـFK، مش عكس ترتيب الإدخال)
+-- ---------------------------------------------------------------------------
+-- عكس ترتيب الإدخال بيحط جداول الدورات في مكان غلط: warehouses قبل
+-- stock_movements، فمسح warehouses بيعمل update على كل حركة (ON DELETE SET
+-- NULL) وبياخد ثواني. الترتيب هنا: الجدول ما يتمسحش غير لما كل جدول لسه
+-- بيشاور عليه يكون اتمسح. القيود الاختيارية (عمود واحد + nullable) بتتعدى
+-- الأولوية دايمًا للابن: الجدول ما يتمسحش غير لما كل اللي بيشاور عليه يتمسح،
+-- والقيد الاختياري بيتصفّر بس لما تكون دورة مقفولة فعلاً.
+create or replace function public.backup_delete_order(p_tables text[])
+returns text[]
+language plpgsql
+stable
+security definer
+set search_path = public, pg_catalog
+as $function$
+declare
+  v_left  text[] := array(select distinct x from unnest(coalesce(p_tables, array[]::text[])) x);
+  v_out   text[] := array[]::text[];
+  v_ready text[];
+  v_pick  text;
+  v_round int := 0;
+begin
+  while coalesce(array_length(v_left, 1), 0) > 0 and v_round < 200 loop
+    v_round := v_round + 1;
+
+    -- جاهز للمسح: مفيش جدول فاضل بيشاور عليه بقيد مش قابل للكسر.
+    select array_agg(t order by t) into v_ready
+      from unnest(v_left) t
+     where not exists (
+       select 1
+         from pg_constraint c
+         join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+        where c.contype = 'f'
+          and c.confrelid = ('public.' || t)::regclass
+          and c.conrelid::regclass::text = any (v_left)
+          and c.conrelid::regclass::text <> t);
+
+    if coalesce(array_length(v_ready, 1), 0) = 0 then
+      -- دورة مقفولة: بنكسرها بأول جدول، وقيده الاختياري بيتصفّر وقت المسح.
+      select t into v_pick from unnest(v_left) t order by t limit 1;
+      v_ready := array[v_pick];
+    end if;
+
+    v_out := v_out || v_ready;
+    v_left := array(select x from unnest(v_left) x where not (x = any (v_ready)));
+  end loop;
+
+  return v_out;
+end;
+$function$;
+
+comment on function public.backup_delete_order(text[]) is
+  'ترتيب مسح بيانات الشركة: الأبناء قبل الآباء، محسوب من المفاتيح الأجنبية. '
+  'بيمنع مسح جدول أب قبل ابنه فيتولّد update ضخم على صفوف الابن.';
+
+revoke all on function public.backup_delete_order(text[]) from public, anon;
+grant execute on function public.backup_delete_order(text[]) to authenticated, service_role;
+
 -- ---------------------------------------------------------------------------
 -- 5) تحقق
 -- ---------------------------------------------------------------------------
@@ -2331,7 +2396,8 @@ begin
       ('public.backup_restore_triggers_on()'),
       ('public.rebuild_inventory_balances(uuid)'),
       ('public.backup_table_order(text[])'),
-      ('public.backup_cyclic_tables(text[])')
+      ('public.backup_cyclic_tables(text[])'),
+      ('public.backup_delete_order(text[])')
     ) as f(sig)
   loop
     if to_regprocedure(v_fn.sig) is null then
