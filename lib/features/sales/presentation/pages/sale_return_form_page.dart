@@ -26,6 +26,7 @@ import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// صفحة إنشاء مرتجع مستقل (Standalone Return).
 class SaleReturnFormPage extends ConsumerStatefulWidget {
@@ -380,7 +381,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s8),
             child: AppTextField(
               controller: _searchController,
               hint: 'ابحث عن صنف بالاسم أو الباركود',
@@ -401,7 +402,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
 
           if (trimmed.isNotEmpty && suggestions.isNotEmpty)
             Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
+              margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               constraints: const BoxConstraints(maxHeight: 240),
               decoration: BoxDecoration(
                 color: scheme.surface,
@@ -426,7 +427,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
               ),
             )),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
 
           Expanded(
             child: _cart.isEmpty
@@ -436,7 +437,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                     message: 'ابحث عن صنف في الأعلى لإضافته إلى المرتجع.',
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
                     itemCount: _cart.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (BuildContext context, int index) {
@@ -454,7 +455,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
           ),
 
           Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s12),
             decoration: BoxDecoration(
               color: scheme.surface,
               border: Border(top: BorderSide(color: scheme.outlineVariant)),
@@ -490,9 +491,9 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                         : (String? v) =>
                             setState(() => _selectedCustomerId = v),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   const StandaloneReturnHint(),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
 
                   DropdownButtonFormField<String>(
                     initialValue: _refundMethod,
@@ -517,24 +518,24 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                             }
                           },
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   const Text(
                     'المرتجع بدون فاتورة يُضاف رصيدًا فقط: مفيش كاش ومفيش بطاقة.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF5B6770)),
+                    style: TextStyle(fontSize: AppFontSize.f12, color: Color(0xFF5B6770)),
                   ),
                   if (_needsCustomer) ...<Widget>[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.s6),
                     Text(
                       'اختار عميل الأول — الاسترداد بالرصيد بيتقيّد على حساب '
                       'العميل، ومن غيره مفيش حاجة تتحفظ.',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppFontSize.f12,
                         fontWeight: FontWeight.w700,
                         color: scheme.error,
                       ),
                     ),
                   ],
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
 
                   TextField(
                     controller: _notesController,
@@ -546,7 +547,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                       border: OutlineInputBorder(),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
 
                   // «إجمالي المرتجع» + المبلغ: اللابل في Expanded عشان الصف
                   // ما يطفحش على عرض 390 (كان بيعمل overflow 46 بكسل).
@@ -561,7 +562,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                       Text(
                         AppFormatters.money(_totalAmount),
                         maxLines: 1,
@@ -572,7 +573,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
 
                   Row(
                     children: <Widget>[
@@ -589,7 +590,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                               : () => _submit(andConfirm: false),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.s12),
                       Expanded(
                         child: AppButton(
                           label: 'حفظ وتأكيد',
@@ -623,7 +624,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
     final ColorScheme scheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -634,7 +635,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                 style: theme.textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpacing.s16),
               SizedBox(
                 width: 420,
                 child: AppTextField(
@@ -660,7 +661,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 AppFormatters.money(_totalAmount),
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -672,7 +673,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -731,7 +732,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                                 )
                               : ListView.separated(
                                   padding:
-                                      const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                                      const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s12),
                                   itemCount: _cart.length,
                                   separatorBuilder: (_, __) =>
                                       const Divider(height: 1),
@@ -757,7 +758,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 SizedBox(
                   width: 360,
                   child: Container(
@@ -767,7 +768,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
@@ -797,9 +798,9 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                                 : (String? v) =>
                                     setState(() => _selectedCustomerId = v),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.s8),
                           const StandaloneReturnHint(),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.s8),
                           DropdownButtonFormField<String>(
                             initialValue: _refundMethod,
                             isExpanded: true,
@@ -824,15 +825,15 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                                     }
                                   },
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.s4),
                           const Text(
                             'المرتجع بدون فاتورة يُضاف رصيدًا فقط: مفيش كاش ومفيش بطاقة.',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppFontSize.f12,
                               color: Color(0xFF5B6770),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.s8),
                           TextField(
                             controller: _notesController,
                             enabled: !_isSubmitting,
@@ -843,7 +844,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                               border: OutlineInputBorder(),
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpacing.s12),
                           // نفس صف الموبايل: لابل في Expanded بدل Spacer.
                           Row(
                             children: <Widget>[
@@ -856,7 +857,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                                       ?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.s8),
                               Text(
                                 AppFormatters.money(_totalAmount),
                                 maxLines: 1,
@@ -867,7 +868,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpacing.s12),
                           Row(
                             children: <Widget>[
                               Expanded(
@@ -880,7 +881,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                                       : () => _submit(andConfirm: false),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: AppSpacing.s12),
                               Expanded(
                                 child: AppButton(
                                   label: 'حفظ وتأكيد',
@@ -998,7 +999,7 @@ class _ReturnLineTileState extends State<_ReturnLineTile> {
     final _ReturnCartLine line = widget.line;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -1022,18 +1023,18 @@ class _ReturnLineTileState extends State<_ReturnLineTile> {
           ),
           if (widget.available != null)
             Padding(
-              padding: const EdgeInsets.only(top: 2, right: 2),
+              padding: const EdgeInsets.only(top: AppSpacing.s2, right: AppSpacing.s2),
               child: Text(
                 'المتاح للإرجاع: ${AppFormatters.quantity(widget.available!)}',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppFontSize.f11,
                   color: line.quantity > widget.available!
                       ? scheme.error
                       : scheme.onSurfaceVariant,
                 ),
               ),
             ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Row(
             children: <Widget>[
               SizedBox(
@@ -1047,12 +1048,12 @@ class _ReturnLineTileState extends State<_ReturnLineTile> {
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: AppFontSize.f13),
                   decoration: const InputDecoration(
                     isDense: true,
                     labelText: 'الكمية',
                     contentPadding:
-                        EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                        EdgeInsets.symmetric(horizontal: AppSpacing.s6, vertical: AppSpacing.s10),
                     border: OutlineInputBorder(),
                   ),
                   onChanged: (String v) {
@@ -1061,12 +1062,12 @@ class _ReturnLineTileState extends State<_ReturnLineTile> {
                   },
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Text(
                 widget.unitName,
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                style: TextStyle(fontSize: AppFontSize.f12, color: scheme.onSurfaceVariant),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               SizedBox(
                 width: 92,
                 child: TextField(
@@ -1078,12 +1079,12 @@ class _ReturnLineTileState extends State<_ReturnLineTile> {
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: AppFontSize.f13),
                   decoration: const InputDecoration(
                     isDense: true,
                     labelText: 'السعر',
                     contentPadding:
-                        EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                        EdgeInsets.symmetric(horizontal: AppSpacing.s6, vertical: AppSpacing.s10),
                     border: OutlineInputBorder(),
                   ),
                   onChanged: (String v) {
@@ -1098,7 +1099,7 @@ class _ReturnLineTileState extends State<_ReturnLineTile> {
                 style: TextStyle(
                   color: scheme.primary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 13,
+                  fontSize: AppFontSize.f13,
                 ),
               ),
             ],

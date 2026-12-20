@@ -16,6 +16,7 @@ import '../seller_names.dart';
 import 'sale_detail_page.dart';
 import '../widgets/cancelled_by_row.dart';
 import '../widgets/sales_payment_badge.dart';
+import '../../../../app/theme/app_colors.dart';
 
 class SalesDesktopView extends StatelessWidget {
   const SalesDesktopView({
@@ -99,7 +100,7 @@ class SalesDesktopView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _FilterBar(
           filter: filter,
           searchController: searchController,
@@ -110,7 +111,7 @@ class SalesDesktopView extends StatelessWidget {
           onRefresh: onRefresh,
           onNewSale: onNewSale,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _KpiRow(
           day: dayTotals,
           uncollected: uncollected,
@@ -118,7 +119,7 @@ class SalesDesktopView extends StatelessWidget {
           onRetryUncollected: onRetryUncollected,
           periodLabel: _periodLabel(filter),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,7 +147,7 @@ class SalesDesktopView extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               SizedBox(
                 width: 382,
                 child: Container(
@@ -167,7 +168,7 @@ class SalesDesktopView extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
         DesktopShortcutBar(
           items: const <(String, String)>[
             ('F2', 'بحث'),
@@ -228,7 +229,7 @@ class _FilterBar extends StatelessWidget {
             SalesFilter(dateFilter: SalesDateFilter.today, status: filter.status, payment: filter.payment),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'هذا الأسبوع',
           selected: filter.dateFilter == SalesDateFilter.thisWeek,
@@ -236,7 +237,7 @@ class _FilterBar extends StatelessWidget {
             SalesFilter(dateFilter: SalesDateFilter.thisWeek, status: filter.status, payment: filter.payment),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'هذا الشهر',
           selected: filter.dateFilter == SalesDateFilter.thisMonth,
@@ -244,7 +245,7 @@ class _FilterBar extends StatelessWidget {
             SalesFilter(dateFilter: SalesDateFilter.thisMonth, status: filter.status, payment: filter.payment),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'كل الفترات',
           selected: filter.dateFilter == SalesDateFilter.all,
@@ -255,7 +256,7 @@ class _FilterBar extends StatelessWidget {
         Container(
           width: 1,
           height: 18,
-          margin: const EdgeInsets.symmetric(horizontal: 10),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
           color: Theme.of(context).colorScheme.outlineVariant,
         ),
         DeskChip(
@@ -267,7 +268,7 @@ class _FilterBar extends StatelessWidget {
             status: filter.status,
           )),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'مدفوع',
           selected: filter.payment == PaymentStatus.paid,
@@ -278,7 +279,7 @@ class _FilterBar extends StatelessWidget {
             payment: PaymentStatus.paid,
           )),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'جزئي',
           selected: filter.payment == PaymentStatus.partial,
@@ -289,7 +290,7 @@ class _FilterBar extends StatelessWidget {
             payment: PaymentStatus.partial,
           )),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'غير مدفوع',
           selected: filter.payment == PaymentStatus.unpaid,
@@ -314,35 +315,35 @@ class _FilterBar extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         DeskIconButton(
           icon: Icons.filter_alt_outlined,
           tooltip: 'كل الفلاتر',
           onPressed: onOpenFilterSheet,
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         DeskIconButton(
           icon: Icons.refresh,
           tooltip: 'تحديث',
           onPressed: () => onRefresh(),
         ),
         if (filter.isNotEmpty) ...<Widget>[
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           DeskIconButton(
             icon: Icons.filter_alt_off_outlined,
             tooltip: 'مسح الفلاتر',
             onPressed: onClearAllFilters,
           ),
         ],
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         SizedBox(
           height: 30,
           child: FilledButton.icon(
             onPressed: onNewSale,
             icon: const Icon(Icons.add, size: 16),
-            label: const Text('فاتورة جديدة', style: TextStyle(fontSize: 12)),
+            label: const Text('فاتورة جديدة', style: TextStyle(fontSize: AppFontSize.f12)),
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
               visualDensity: VisualDensity.compact,
             ),
           ),
@@ -592,7 +593,7 @@ class _SalesTable extends StatelessWidget {
         ),
         Container(
           height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
           decoration: BoxDecoration(
             color: DeskColors.headerBg,
             border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6))),
@@ -608,11 +609,11 @@ class _SalesTable extends StatelessWidget {
                 TextButton.icon(
                   onPressed: loadingMore ? null : onLoadMore,
                   icon: loadingMore
-                      ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(width: AppSpacing.s12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.expand_more, size: 16),
-                  label: const Text('تحميل المزيد', style: TextStyle(fontSize: 11.5)),
+                  label: const Text('تحميل المزيد', style: TextStyle(fontSize: AppFontSize.f11_5)),
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
                     minimumSize: const Size(0, 24),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),

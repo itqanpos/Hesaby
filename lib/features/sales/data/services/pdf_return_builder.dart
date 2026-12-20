@@ -9,6 +9,7 @@ import '../../../../core/printing/pdf_shared_components.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/return_receipt.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Builds a PDF document from a [ReturnReceipt].
 ///
@@ -122,9 +123,9 @@ abstract final class PdfReturnBuilder {
         titleFontSize: isThermal ? 11 : 16,
       ),
       
-      pw.SizedBox(height: 6),
+      pw.SizedBox(height: AppSpacing.s6),
       _divider(),
-      pw.SizedBox(height: 6),
+      pw.SizedBox(height: AppSpacing.s6),
 
       // ---- Meta ----
       _keyValue(
@@ -147,9 +148,9 @@ abstract final class PdfReturnBuilder {
       if (receipt.hasCashier)
         _keyValue('الكاشير', receipt.cashierName!, baseFont, style),
 
-      pw.SizedBox(height: 6),
+      pw.SizedBox(height: AppSpacing.s6),
       _divider(),
-      pw.SizedBox(height: 6),
+      pw.SizedBox(height: AppSpacing.s6),
 
       // ---- Items ----
       pw.Text(
@@ -160,13 +161,13 @@ abstract final class PdfReturnBuilder {
               PdfSharedStyle.weight(style, emphasized: true),
         ),
       ),
-      pw.SizedBox(height: 4),
+      pw.SizedBox(height: AppSpacing.s4),
       for (final ReturnReceiptLine line in receipt.lines)
         _buildLine(line, isThermal, baseFont, smallFont, style),
 
-      pw.SizedBox(height: 6),
+      pw.SizedBox(height: AppSpacing.s6),
       _divider(),
-      pw.SizedBox(height: 6),
+      pw.SizedBox(height: AppSpacing.s6),
 
       // ---- Total ----
       _keyValue(
@@ -176,7 +177,7 @@ abstract final class PdfReturnBuilder {
         style,
       ),
       if (receipt.hasTax) ...<pw.Widget>[
-        pw.SizedBox(height: 2),
+        pw.SizedBox(height: AppSpacing.s2),
         _keyValue(
           'الصافي قبل الضريبة',
           PdfSharedFormat.money(receipt.netAmount),
@@ -190,7 +191,7 @@ abstract final class PdfReturnBuilder {
           style,
         ),
       ],
-      pw.SizedBox(height: 2),
+      pw.SizedBox(height: AppSpacing.s2),
       _keyValue(
         'إجمالي المرتجع',
         PdfSharedFormat.money(receipt.total),
@@ -199,7 +200,7 @@ abstract final class PdfReturnBuilder {
         emphasized: true,
       ),
       if (receipt.isSplitRefund) ...<pw.Widget>[
-        pw.SizedBox(height: 2),
+        pw.SizedBox(height: AppSpacing.s2),
         _keyValue(
           'نقدي الآن',
           PdfSharedFormat.money(receipt.cashRefundAmount),
@@ -215,9 +216,9 @@ abstract final class PdfReturnBuilder {
       ],
 
       if (receipt.hasNotes) ...<pw.Widget>[
-        pw.SizedBox(height: 6),
+        pw.SizedBox(height: AppSpacing.s6),
         _divider(),
-        pw.SizedBox(height: 4),
+        pw.SizedBox(height: AppSpacing.s4),
         pw.Text(
           'ملاحظات:',
           style: pw.TextStyle(
@@ -226,7 +227,7 @@ abstract final class PdfReturnBuilder {
                 PdfSharedStyle.weight(style, emphasized: true),
           ),
         ),
-        pw.SizedBox(height: 2),
+        pw.SizedBox(height: AppSpacing.s2),
         pw.Text(
           PdfSharedFormat.norm(receipt.notes!),
           style: pw.TextStyle(
@@ -237,7 +238,7 @@ abstract final class PdfReturnBuilder {
         ),
       ],
 
-      pw.SizedBox(height: 10),
+      pw.SizedBox(height: AppSpacing.s10),
 
       // ---- Footer ----
       pw.Center(
@@ -276,7 +277,7 @@ abstract final class PdfReturnBuilder {
   ) {
     if (isThermal) {
       return pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 2),
+        padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s2),
         child: pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: <pw.Widget>[
@@ -289,7 +290,7 @@ abstract final class PdfReturnBuilder {
               ),
               softWrap: true,
             ),
-            pw.SizedBox(height: 2),
+            pw.SizedBox(height: AppSpacing.s2),
             pw.Row(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: <pw.Widget>[
@@ -305,7 +306,7 @@ abstract final class PdfReturnBuilder {
                     softWrap: true,
                   ),
                 ),
-                pw.SizedBox(width: 4),
+                pw.SizedBox(width: AppSpacing.s4),
                 pw.Text(
                   PdfSharedFormat.money(line.lineTotal),
                   style: pw.TextStyle(
@@ -322,7 +323,7 @@ abstract final class PdfReturnBuilder {
     }
 
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+      padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: <pw.Widget>[
@@ -417,7 +418,7 @@ abstract final class PdfReturnBuilder {
               softWrap: true,
             ),
           ),
-          pw.SizedBox(width: 8),
+          pw.SizedBox(width: AppSpacing.s8),
           pw.Text(
             PdfSharedFormat.norm(value),
             style: pw.TextStyle(

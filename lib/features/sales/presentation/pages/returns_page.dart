@@ -36,6 +36,7 @@ import '../../../../core/utils/formatters.dart';
 import '../widgets/cancelled_by_row.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Returns list page.
 class ReturnsPage extends ConsumerStatefulWidget {
@@ -251,11 +252,11 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 8),
+                  padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s8),
                   child: _ReturnsKpiRow(returns: allReturns),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s8),
                   child: Row(
                     children: <Widget>[
                       Expanded(
@@ -277,7 +278,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                               setState(() => _searchQuery = v),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                       AppFilterButton(
                         count: _filter.activeCount,
                         onPressed: _openFilterSheet,
@@ -287,7 +288,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                 ),
                 if (_filter.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s8),
                     child: _ActiveChips(
                       filter: _filter,
                       onClearAll: _clearAllFilters,
@@ -312,10 +313,10 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                             )
                           : ListView.separated(
                               physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.only(bottom: 24),
+                              padding: const EdgeInsets.only(bottom: AppSpacing.s24),
                               itemCount: filtered.length,
                               separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: AppSpacing.s8),
                               itemBuilder: (BuildContext context, int index) {
                                 final SaleReturn r = filtered[index];
                                 final String? saleId = r.saleId;
@@ -569,7 +570,7 @@ class _ReturnsKpiRow extends StatelessWidget {
                 subtitle: '$monthCount مرتجع',
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.edit_note_outlined,
@@ -582,7 +583,7 @@ class _ReturnsKpiRow extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Row(
           children: <Widget>[
             Expanded(
@@ -594,7 +595,7 @@ class _ReturnsKpiRow extends StatelessWidget {
                 subtitle: 'مرتجع',
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.cancel_outlined,
@@ -645,7 +646,7 @@ class _KpiCard extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -660,7 +661,7 @@ class _KpiCard extends StatelessWidget {
                   ),
                   child: Icon(icon, size: 15, color: iconColor),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(
                     label,
@@ -673,7 +674,7 @@ class _KpiCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               value,
               style: theme.textTheme.titleMedium?.copyWith(
@@ -683,7 +684,7 @@ class _KpiCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             Text(
               subtitle,
               style: theme.textTheme.bodySmall?.copyWith(
@@ -744,9 +745,9 @@ class _ActiveChips extends StatelessWidget {
         children: <Widget>[
           for (int i = 0; i < chips.length; i++) ...<Widget>[
             chips[i],
-            if (i < chips.length - 1) const SizedBox(width: 6),
+            if (i < chips.length - 1) const SizedBox(width: AppSpacing.s6),
           ],
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           ActionChip(
             avatar: const Icon(Icons.filter_alt_off_outlined, size: 16),
             label: const Text('مسح'),
@@ -839,7 +840,7 @@ class _ReturnCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -848,7 +849,7 @@ class _ReturnCard extends StatelessWidget {
                 foregroundColor: badgeFg,
                 child: const Icon(Icons.assignment_return_outlined),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -870,8 +871,8 @@ class _ReturnCard extends StatelessWidget {
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 2,
+                              horizontal: AppSpacing.s10,
+                              vertical: AppSpacing.s2,
                             ),
                             child: Text(
                               _returnStatusLabel(saleReturn.status),
@@ -884,13 +885,13 @@ class _ReturnCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Text(
                       customerName,
                       style: theme.textTheme.bodyMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       saleInvoiceLabel,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -898,14 +899,14 @@ class _ReturnCard extends StatelessWidget {
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Row(
                       children: <Widget>[
                         Text(
                           date.format(saleReturn.returnDate.toLocal()),
                           style: theme.textTheme.bodySmall,
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.s12),
                         Text(
                           money.format(saleReturn.total),
                           style: theme.textTheme.titleSmall?.copyWith(
@@ -913,7 +914,7 @@ class _ReturnCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.s8),
                         Text(
                           '· ${_refundMethodLabel(saleReturn.refundMethod)}',
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -993,7 +994,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
           maxHeight: MediaQuery.sizeOf(context).height * 0.9,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1010,7 +1011,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
                             Icons.assignment_return_outlined,
                             color: scheme.primary,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           Expanded(
                             child: Text(
                               saleReturn.returnNumber ?? 'تفاصيل المرتجع',
@@ -1021,7 +1022,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.s12),
                       Row(
                         children: <Widget>[
                           Text(
@@ -1039,7 +1040,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
                       ),
                       if (saleReturn.isCancelled &&
                           saleReturn.cancelledBy != null) ...<Widget>[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: AppSpacing.s6),
                         CancelledByRow(
                           label: saleSellerLabel(
                             createdBy: saleReturn.cancelledBy,
@@ -1049,9 +1050,9 @@ class _ReturnDetailSheet extends ConsumerWidget {
                           at: saleReturn.cancelledAt,
                         ),
                       ],
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.s12),
                       const Divider(height: 1),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.s12),
                       itemsAsync.when(
                         loading: () => const SizedBox(
                           height: 100,
@@ -1075,7 +1076,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
                             children: <Widget>[
                               for (final SaleReturnItem it in items)
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
+                                  padding: const EdgeInsets.only(bottom: AppSpacing.s6),
                                   child: DecoratedBox(
                                     decoration: BoxDecoration(
                                       color: scheme.surfaceContainerHighest,
@@ -1083,8 +1084,8 @@ class _ReturnDetailSheet extends ConsumerWidget {
                                     ),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 8,
+                                        horizontal: AppSpacing.s12,
+                                        vertical: AppSpacing.s8,
                                       ),
                                       child: Row(
                                         children: <Widget>[
@@ -1102,7 +1103,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                 ),
-                                                const SizedBox(height: 2),
+                                                const SizedBox(height: AppSpacing.s2),
                                                 Text(
                                                   '${qty.format(it.quantity)} '
                                                   '${unitNames[it.unitId] ?? 'وحدة'} × '
@@ -1117,7 +1118,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
                                               ],
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
+                                          const SizedBox(width: AppSpacing.s8),
                                           Text(
                                             money.format(it.lineTotal),
                                             style: theme.textTheme.titleSmall
@@ -1135,9 +1136,9 @@ class _ReturnDetailSheet extends ConsumerWidget {
                           );
                         },
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.s12),
                       const Divider(height: 1),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.s12),
                       Row(
                         children: <Widget>[
                           Text(
@@ -1163,7 +1164,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
               // A draft had no way to be confirmed after the creation sheet was
               // closed; this is that way.
               if (saleReturn.status == ReturnStatus.draft) ...<Widget>[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppButton(
                   label: 'تأكيد المرتجع',
                   icon: Icons.check_circle_outline,

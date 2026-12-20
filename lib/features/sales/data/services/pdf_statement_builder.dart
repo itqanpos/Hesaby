@@ -10,6 +10,7 @@ import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/customer_statement.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Builds a PDF document from a [CustomerStatement].
 ///
@@ -69,7 +70,7 @@ abstract final class PdfStatementBuilder {
             heightMm * PdfPageFormat.mm,
             marginAll: 0,
           ),
-          margin: const pw.EdgeInsets.fromLTRB(6, 8, 6, 10),
+          margin: const pw.EdgeInsets.fromLTRB(AppSpacing.s6, AppSpacing.s8, AppSpacing.s6, AppSpacing.s10),
           textDirection: pw.TextDirection.rtl,
           build: (pw.Context ctx) => _buildThermalContent(
             statement: statement,
@@ -85,7 +86,7 @@ abstract final class PdfStatementBuilder {
       document.addPage(
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4,
-          margin: const pw.EdgeInsets.fromLTRB(24, 24, 24, 28),
+          margin: const pw.EdgeInsets.fromLTRB(AppSpacing.s24, AppSpacing.s24, AppSpacing.s24, AppSpacing.s28),
           textDirection: pw.TextDirection.rtl,
           header: (pw.Context context) => PdfSharedHeader.build(
             title: 'كشف حساب عميل',
@@ -121,11 +122,11 @@ abstract final class PdfStatementBuilder {
     PrintStyleSettings style,
   ) {
     return <pw.Widget>[
-      pw.SizedBox(height: 10),
+      pw.SizedBox(height: AppSpacing.s10),
       _customerBlockA4(statement, style),
-      pw.SizedBox(height: 10),
+      pw.SizedBox(height: AppSpacing.s10),
       _tableA4(statement, style),
-      pw.SizedBox(height: 12),
+      pw.SizedBox(height: AppSpacing.s12),
       _totalsA4(statement, style),
       pw.SizedBox(height: 22),
       _signatureBlockA4(style),
@@ -141,7 +142,7 @@ abstract final class PdfStatementBuilder {
     final double closing = statement.closingBalance.toDouble();
 
     return pw.Container(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      padding: const pw.EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: 7),
       decoration: pw.BoxDecoration(
         color: _softBg,
         border: pw.Border.all(color: _lineColor, width: 0.6),
@@ -173,7 +174,7 @@ abstract final class PdfStatementBuilder {
               ),
             ],
           ),
-          pw.SizedBox(height: 6),
+          pw.SizedBox(height: AppSpacing.s6),
           pw.Row(
             children: <pw.Widget>[
               _kvA4('الفترة', _period(statement), labelSize, valueSize,
@@ -351,7 +352,7 @@ abstract final class PdfStatementBuilder {
     PdfColor? color,
   }) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: AppSpacing.s4),
       child: pw.Text(
         PdfSharedFormat.norm(text),
         style: pw.TextStyle(
@@ -373,10 +374,10 @@ abstract final class PdfStatementBuilder {
       children: <pw.Widget>[
         _totalBoxA4('إجمالي مدين', _money(statement.totalDebit), style,
             color: _debitColor),
-        pw.SizedBox(width: 8),
+        pw.SizedBox(width: AppSpacing.s8),
         _totalBoxA4('إجمالي دائن', _money(statement.totalCredit), style,
             color: _creditColor),
-        pw.SizedBox(width: 8),
+        pw.SizedBox(width: AppSpacing.s8),
         _totalBoxA4('الرصيد الختامي', _balanceText(closing), style,
             color: _balanceColor(closing)),
       ],
@@ -391,7 +392,7 @@ abstract final class PdfStatementBuilder {
   }) {
     return pw.Expanded(
       child: pw.Container(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: AppSpacing.s6),
         decoration: pw.BoxDecoration(
           border: pw.Border.all(color: _lineColor, width: 0.6),
           borderRadius: const pw.BorderRadius.all(pw.Radius.circular(5)),
@@ -406,7 +407,7 @@ abstract final class PdfStatementBuilder {
                 color: _muted,
               ),
             ),
-            pw.SizedBox(height: 2),
+            pw.SizedBox(height: AppSpacing.s2),
             pw.Text(
               PdfSharedFormat.norm(value),
               style: pw.TextStyle(
@@ -450,7 +451,7 @@ abstract final class PdfStatementBuilder {
       crossAxisAlignment: pw.CrossAxisAlignment.end,
       children: <pw.Widget>[
         column('توقيع المحاسب'),
-        pw.SizedBox(width: 18),
+        pw.SizedBox(width: AppSpacing.s18),
         pw.Expanded(
           child: pw.Column(
             children: <pw.Widget>[
@@ -470,7 +471,7 @@ abstract final class PdfStatementBuilder {
             ],
           ),
         ),
-        pw.SizedBox(width: 18),
+        pw.SizedBox(width: AppSpacing.s18),
         column('توقيع العميل'),
       ],
     );
@@ -483,7 +484,7 @@ abstract final class PdfStatementBuilder {
   ) {
     final double size = PdfSharedStyle.size(style, 8).clamp(6.0, 10.0);
     return pw.Container(
-      margin: const pw.EdgeInsets.only(top: 10),
+      margin: const pw.EdgeInsets.only(top: AppSpacing.s10),
       padding: const pw.EdgeInsets.only(top: 5),
       decoration: const pw.BoxDecoration(
         border: pw.Border(
@@ -530,7 +531,7 @@ abstract final class PdfStatementBuilder {
           children: <pw.Widget>[
             if (logoBytes != null && logoBytes.isNotEmpty) ...<pw.Widget>[
               pw.Image(pw.MemoryImage(logoBytes), width: 60),
-              pw.SizedBox(height: 4),
+              pw.SizedBox(height: AppSpacing.s4),
             ],
             if (companyName != null && companyName.trim().isNotEmpty)
               pw.Text(
@@ -551,7 +552,7 @@ abstract final class PdfStatementBuilder {
               textAlign: pw.TextAlign.center,
               style: pw.TextStyle(fontSize: base - 0.5, color: _muted),
             ),
-            pw.SizedBox(height: 4),
+            pw.SizedBox(height: AppSpacing.s4),
             pw.Text(
               PdfSharedFormat.norm('كشف حساب عميل'),
               style: pw.TextStyle(
@@ -573,15 +574,15 @@ abstract final class PdfStatementBuilder {
       _thermRow('رصيد افتتاحي', _balanceText(statement.openingBalance), base),
       _thermRow('إجمالي مدين', _money(statement.totalDebit), base),
       _thermRow('إجمالي دائن', _money(statement.totalCredit), base),
-      pw.SizedBox(height: 6),
+      pw.SizedBox(height: AppSpacing.s6),
       _thermalClosingBox(statement, base),
-      pw.SizedBox(height: 8),
+      pw.SizedBox(height: AppSpacing.s8),
       pw.Text(
         PdfSharedFormat.norm('شكراً لتعاملكم معنا'),
         textAlign: pw.TextAlign.center,
         style: pw.TextStyle(fontSize: base - 0.5, color: _muted),
       ),
-      pw.SizedBox(height: 2),
+      pw.SizedBox(height: AppSpacing.s2),
       pw.Text(
         PdfSharedFormat.norm('طُبع في ${_stamp(statement.generatedAt)}'),
         textAlign: pw.TextAlign.center,
@@ -654,7 +655,7 @@ abstract final class PdfStatementBuilder {
         !description.contains(reference);
 
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 2.5, horizontal: 3),
+      padding: const pw.EdgeInsets.symmetric(vertical: 2.5, horizontal: AppSpacing.s3),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         mainAxisSize: pw.MainAxisSize.min,
@@ -700,7 +701,7 @@ abstract final class PdfStatementBuilder {
     bool ltr = false,
   }) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 2.5, horizontal: 3),
+      padding: const pw.EdgeInsets.symmetric(vertical: 2.5, horizontal: AppSpacing.s3),
       child: pw.Text(
         PdfSharedFormat.norm(text),
         textAlign: alignLeft ? pw.TextAlign.left : pw.TextAlign.right,
@@ -721,7 +722,7 @@ abstract final class PdfStatementBuilder {
   ) {
     final double closing = statement.closingBalance.toDouble();
     return pw.Container(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      padding: const pw.EdgeInsets.symmetric(horizontal: AppSpacing.s6, vertical: AppSpacing.s6),
       decoration: pw.BoxDecoration(
         border: pw.Border(
           top: pw.BorderSide(color: PdfColors.black, width: 0.8),
@@ -763,7 +764,7 @@ abstract final class PdfStatementBuilder {
             PdfSharedFormat.norm(label),
             style: pw.TextStyle(fontSize: base - 0.5, color: _muted),
           ),
-          pw.SizedBox(width: 6),
+          pw.SizedBox(width: AppSpacing.s6),
           pw.Expanded(
             child: pw.Text(
               PdfSharedFormat.norm(value),
@@ -781,7 +782,7 @@ abstract final class PdfStatementBuilder {
 
   static pw.Widget _dashedRule() {
     return pw.Container(
-      margin: const pw.EdgeInsets.symmetric(vertical: 4),
+      margin: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s4),
       decoration: const pw.BoxDecoration(
         border: pw.Border(
           top: pw.BorderSide(color: PdfColors.grey600, width: 0.5),

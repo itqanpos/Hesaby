@@ -18,6 +18,7 @@ import '../../domain/entities/sale_return.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../app/theme/app_colors.dart';
 
 class ReturnsDesktopView extends StatelessWidget {
   const ReturnsDesktopView({
@@ -70,7 +71,7 @@ class ReturnsDesktopView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _FilterBar(
           filter: filter,
           searchController: searchController,
@@ -81,9 +82,9 @@ class ReturnsDesktopView extends StatelessWidget {
           onRefresh: onRefresh,
           onNewReturn: onNewReturn,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _KpiRow(returns: returns),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,7 +102,7 @@ class ReturnsDesktopView extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               SizedBox(
                 width: 382,
                 child: Container(
@@ -131,7 +132,7 @@ class ReturnsDesktopView extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
         DesktopShortcutBar(
           items: const <(String, String)>[
             ('F2', 'بحث'),
@@ -184,7 +185,7 @@ class _FilterBar extends StatelessWidget {
             payment: filter.payment,
           )),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'هذا الأسبوع',
           selected: filter.dateFilter == SalesDateFilter.thisWeek,
@@ -194,7 +195,7 @@ class _FilterBar extends StatelessWidget {
             payment: filter.payment,
           )),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'هذا الشهر',
           selected: filter.dateFilter == SalesDateFilter.thisMonth,
@@ -204,7 +205,7 @@ class _FilterBar extends StatelessWidget {
             payment: filter.payment,
           )),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'كل الفترات',
           selected: filter.dateFilter == SalesDateFilter.all,
@@ -213,7 +214,7 @@ class _FilterBar extends StatelessWidget {
         Container(
           width: 1,
           height: 18,
-          margin: const EdgeInsets.symmetric(horizontal: 10),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
           color: Theme.of(context).colorScheme.outlineVariant,
         ),
         DeskChip(
@@ -225,7 +226,7 @@ class _FilterBar extends StatelessWidget {
             payment: filter.payment,
           )),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'مؤكد',
           selected: filter.status == ReturnStatus.confirmed,
@@ -236,7 +237,7 @@ class _FilterBar extends StatelessWidget {
             status: ReturnStatus.confirmed,
           )),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'مسودة',
           selected: filter.status == ReturnStatus.draft,
@@ -247,7 +248,7 @@ class _FilterBar extends StatelessWidget {
             status: ReturnStatus.draft,
           )),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         DeskChip(
           label: 'ملغى',
           selected: filter.status == ReturnStatus.cancelled,
@@ -272,23 +273,23 @@ class _FilterBar extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         DeskIconButton(icon: Icons.filter_alt_outlined, tooltip: 'كل الفلاتر', onPressed: onOpenFilterSheet),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         DeskIconButton(icon: Icons.refresh, tooltip: 'تحديث', onPressed: () => onRefresh()),
         if (filter.isNotEmpty) ...<Widget>[
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           DeskIconButton(icon: Icons.filter_alt_off_outlined, tooltip: 'مسح الفلاتر', onPressed: onClearAllFilters),
         ],
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         SizedBox(
           height: 30,
           child: FilledButton.icon(
             onPressed: onNewReturn,
             icon: const Icon(Icons.add, size: 16),
-            label: const Text('مرتجع جديد', style: TextStyle(fontSize: 12)),
+            label: const Text('مرتجع جديد', style: TextStyle(fontSize: AppFontSize.f12)),
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
               visualDensity: VisualDensity.compact,
             ),
           ),
@@ -446,7 +447,7 @@ class _ReturnsTable extends StatelessWidget {
         ),
         Container(
           height: 26,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
           decoration: BoxDecoration(
             color: DeskColors.headerBg,
             border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6))),
@@ -512,7 +513,7 @@ class _ReturnPanel extends ConsumerWidget {
       children: <Widget>[
         Container(
           height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
           decoration: BoxDecoration(
             color: DeskColors.headerBg,
             border: Border(bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7))),
@@ -523,7 +524,7 @@ class _ReturnPanel extends ConsumerWidget {
                 saleReturn.returnNumber ?? 'تفاصيل المرتجع',
                 style: deskText(size: Desk.titleFontSize, weight: FontWeight.w700),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               _statusChip(saleReturn.status),
               const Spacer(),
               DeskIconButton(icon: Icons.print_outlined, tooltip: 'طباعة', onPressed: onPrint),
@@ -532,7 +533,7 @@ class _ReturnPanel extends ConsumerWidget {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s10, AppSpacing.s8, AppSpacing.s10, AppSpacing.s12),
             children: <Widget>[
               _row('العميل', customerName),
               _row('الفاتورة', invoiceNumber ?? 'مرتجع مستقل'),
@@ -540,11 +541,11 @@ class _ReturnPanel extends ConsumerWidget {
               _row('طريقة الاسترداد', _refundMethodLabel(saleReturn.refundMethod)),
               const Divider(height: 16),
               Text('الأصناف', style: deskText(size: Desk.smallFontSize, weight: FontWeight.w700, color: scheme.onSurfaceVariant)),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               itemsAsync.when(
                 loading: () => const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+                  padding: EdgeInsets.all(AppSpacing.s12),
+                  child: Center(child: SizedBox(width: AppSpacing.s18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
                 ),
                 error: (Object _, StackTrace __) => Text(
                   'تعذّر تحميل بنود المرتجع',
@@ -594,7 +595,7 @@ class _ReturnPanel extends ConsumerWidget {
               _total('المجموع', saleReturn.subtotal),
               if (saleReturn.discount > 0) _total('الخصم', -saleReturn.discount),
               if (saleReturn.taxAmount > 0) _total('الضريبة', saleReturn.taxAmount),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Row(
                 children: <Widget>[
                   Text('إجمالي المرتجع', style: deskText(size: Desk.fontSize, weight: FontWeight.w700)),
@@ -605,19 +606,19 @@ class _ReturnPanel extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               if (saleReturn.cashRefundAmount > 0) _row('استرداد نقدي', DeskFormat.money(saleReturn.cashRefundAmount)),
               if (saleReturn.creditAmount > 0) _row('استرداد رصيد', DeskFormat.money(saleReturn.creditAmount)),
               // المرتجع المسودة مالوش طريق للتأكيد من اللوحة، وكان لازم يتفتح
               // الشيت القديم. الزر ده بيكمّل نفس اللي الشيت بيعمله.
               if (saleReturn.status == ReturnStatus.draft) ...<Widget>[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
                 SizedBox(
-                  height: 32,
+                  height: AppSpacing.s32,
                   child: FilledButton.icon(
                     onPressed: () => _confirmDraft(context, ref),
                     icon: const Icon(Icons.check_circle_outline, size: 16),
-                    label: const Text('تأكيد المرتجع', style: TextStyle(fontSize: 12)),
+                    label: const Text('تأكيد المرتجع', style: TextStyle(fontSize: AppFontSize.f12)),
                     style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
                   ),
                 ),
@@ -652,7 +653,7 @@ class _ReturnPanel extends ConsumerWidget {
 
   Widget _row(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
       child: Row(
         children: <Widget>[
           Text(label, style: deskText(size: Desk.smallFontSize, color: DeskColors.neutral)),
