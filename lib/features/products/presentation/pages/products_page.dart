@@ -151,12 +151,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         title: const Text('المنتجات'),
       ),
       pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'إضافة منتج',
-          isEnabled: !(anyLoading || firstError != null),
-          onSelected: () => _openProductForm(context),
-        ),
       ],
       body: desktop
           ? _buildDesktopBody(
@@ -238,6 +232,17 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               ),
 
               const SizedBox(height: AppSpacing.s8),
+
+              // صف الفلتر: الإضافة الأساسية فوق القايمة.
+              if (pagedAsync.valueOrNull?.items.isNotEmpty ?? false)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AppButton(
+                    label: 'إضافة منتج',
+                    icon: Icons.add,
+                    onPressed: () => _openProductForm(context),
+                  ),
+                ),
 
               Expanded(
                 child: Builder(
