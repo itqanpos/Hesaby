@@ -23,6 +23,7 @@ import '../../../suppliers/domain/entities/supplier.dart';
 import '../../../suppliers/presentation/providers/supplier_providers.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
+import '../../domain/entities/purchase_return.dart';
 import '../../domain/entities/purchase_receipt.dart';
 import '../../domain/entities/supplier_payment.dart';
 import '../../domain/repositories/purchase_repository.dart';
@@ -297,25 +298,59 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
             );
           }
 
+          final List<PurchaseReturn> returns =
+              ref.watch(purchaseReturnsProvider(id)).valueOrNull ??
+                  const <PurchaseReturn>[];
+
           return SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                PurchaseHeaderCard(
+                // كارت واحد متصل زي فاتورة المبيعات: بيانات الفاتورة + البنود
+                // + الإجماليات، والفصل بينهم بخط رفيع بدل جبايات كروت.
+                _PurchaseInvoiceCard(
+                  children: <Widget>[
+                    PurchaseHeaderCard(
+                      embedded: true,
+                      purchase: purchase,
+                      supplierName: supplierName,
+                    ),
+                    PurchaseItemsCard(
+                      embedded: true,
+                      items: items,
+                      productNames: productNames,
+                      unitNames: unitNames,
+                    ),
+                    PurchaseTotalsCard(
+                      embedded: true,
+                      purchase: purchase,
+                      paidTotal: totalPaid,
+                      remaining: remaining,
+                      returns: returnsTotal,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // الأزرار تحت الكارت على طول، والباقي (تعديل/إلغاء/حذف
+                // مسودة/طباعة) في قائمة ⋮ فوق.
+                _PrimaryActionsRow(
                   purchase: purchase,
-                  supplierName: supplierName,
+                  isBusy: _isActing,
+                  onConfirm: () => _confirm(context, purchase),
+                  onEdit: () => _openEdit(context, purchase),
+                  onAddPayment: () => _recordPayment(
+                    context,
+                    purchase: purchase,
+                    supplierName: supplierName,
+                    remaining: remaining,
+                  ),
+                  onReturn: () => _openReturn(context, purchase),
                 ),
-                const SizedBox(height: 16),
-                PurchaseItemsCard(
-                  items: items,
-                  productNames: productNames,
-                  unitNames: unitNames,
-                ),
-                const SizedBox(height: 16),
-                PurchaseTotalsCard(purchase: purchase),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                // سجل الدفعات بس — الأرقام بقت في صندوق الإجماليات فوق.
                 PurchasePaymentsCard(
+                  showTotals: false,
                   supplierName: supplierName,
                   purchaseTotal: purchase.total,
                   initialPaidAmount: purchase.paidAmount,
@@ -332,16 +367,8 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                     remaining: remaining,
                   ),
                 ),
-                const SizedBox(height: 24),
-                PurchaseActionsSection(
-                  purchase: purchase,
-                  isBusy: _isActing,
-                  onEdit: () => _openEdit(context, purchase),
-                  onConfirm: () => _confirm(context, purchase),
-                  onCancel: () => _cancel(context, purchase),
-                  onReturn: () => _openReturn(context, purchase),
-                  onDeleteDraft: () => _deleteDraft(context, purchase),
-                ),
+                const SizedBox(height: 12),
+                PurchaseReturnsCard(returns: returns),
               ],
             ),
           );
@@ -858,5 +885,113 @@ class PurchaseActionsSection extends StatelessWidget {
       );
     }
     return Column(children: rows);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// كارت الفاتورة الموحّد + الأزرار الأساسية
+// -----------------------------------------------------------------------------
+
+/// كارت الفاتورة: بيانات + بنود + إجماليات في إطار واحد، مفصولين بخط رفيع.
+class _PurchaseInvoiceCard extends StatelessWidget {
+  const _PurchaseInvoiceCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < children.length; i++) ...<Widget>[
+              if (i > 0) Divider(height: 1, color: scheme.outlineVariant),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// الأزرار اللي المستخدم محتاجها من غير سكرول. الباقي في قائمة ⋮.
+class _PrimaryActionsRow extends StatelessWidget {
+  const _PrimaryActionsRow({
+    required this.purchase,
+    required this.isBusy,
+    required this.onConfirm,
+    required this.onEdit,
+    required this.onAddPayment,
+    required this.onReturn,
+  });
+
+  final Purchase purchase;
+  final bool isBusy;
+  final VoidCallback onConfirm;
+  final VoidCallback onEdit;
+  final VoidCallback onAddPayment;
+  final VoidCallback onReturn;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Widget> buttons = <Widget>[];
+
+    if (purchase.isDraft) {
+      buttons.add(
+        Expanded(
+          child: AppButton(
+            label: 'تأكيد',
+            icon: Icons.check_circle_outline,
+            isLoading: isBusy,
+            onPressed: isBusy ? null : onConfirm,
+          ),
+        ),
+      );
+      buttons.add(const SizedBox(width: 8));
+      buttons.add(
+        Expanded(
+          child: AppButton(
+            label: 'تعديل',
+            variant: AppButtonVariant.secondary,
+            onPressed: isBusy ? null : onEdit,
+          ),
+        ),
+      );
+    } else if (purchase.isConfirmed) {
+      buttons.add(
+        Expanded(
+          child: AppButton(
+            label: 'تسجيل دفعة',
+            icon: Icons.payments_outlined,
+            onPressed: isBusy ? null : onAddPayment,
+          ),
+        ),
+      );
+      buttons.add(const SizedBox(width: 8));
+      buttons.add(
+        Expanded(
+          child: AppButton(
+            label: 'مرتجع شراء',
+            variant: AppButtonVariant.secondary,
+            onPressed: isBusy ? null : onReturn,
+          ),
+        ),
+      );
+    }
+
+    if (buttons.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(children: buttons),
+    );
   }
 }

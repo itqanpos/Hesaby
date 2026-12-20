@@ -21,6 +21,7 @@ class PurchasePaymentsCard extends StatelessWidget {
     required this.canPay,
     required this.onAddPayment,
     this.returns = 0,
+    this.showTotals = true,
   });
 
   final String supplierName;
@@ -37,6 +38,10 @@ class PurchasePaymentsCard extends StatelessWidget {
 
   final bool canPay;
   final VoidCallback onAddPayment;
+
+  /// `false` = سجل دفعات بس. الأرقام (إجمالي/مدفوع/متبقي) بتظهر في صندوق
+  /// الإجماليات فوق، فالكارت هنا مايكرّرهاش.
+  final bool showTotals;
 
   /// صندوق ملاحظة صغير تحت الأرقام (نفس شكل شارة «مدفوعة بالكامل»).
   Widget _noteBox(
@@ -98,11 +103,11 @@ class PurchasePaymentsCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    'الدفعات للمورد',
+                    showTotals ? 'الدفعات للمورد' : 'سجل الدفعات',
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
-                if (canPay && remaining > 0)
+                if (showTotals && canPay && remaining > 0)
                   AppButton(
                     label: 'تسجيل دفعة',
                     icon: Icons.add,
@@ -115,6 +120,7 @@ class PurchasePaymentsCard extends StatelessWidget {
 
             const SizedBox(height: 12),
 
+            if (showTotals) ...<Widget>[
             _summaryRow(
               theme,
               label: 'إجمالي الفاتورة',
@@ -195,6 +201,7 @@ class PurchasePaymentsCard extends StatelessWidget {
             ],
 
             const Divider(height: 24),
+            ],
 
             if (!hasAnyPayment)
               Text(
