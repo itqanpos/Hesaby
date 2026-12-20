@@ -391,7 +391,7 @@ class _ViewToggle extends ConsumerWidget {
             width: 26,
             height: 26,
             decoration: BoxDecoration(
-              color: selected ? scheme.primary.withValues(alpha: 0.12) : Colors.transparent,
+              color: selected ? scheme.primary.withValues(alpha: 0.12) : AppColors.transparent,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: selected ? scheme.primary.withValues(alpha: 0.5) : scheme.outlineVariant,

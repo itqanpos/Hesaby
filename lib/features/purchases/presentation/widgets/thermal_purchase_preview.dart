@@ -149,7 +149,7 @@ class _ThermalPurchasePreviewState
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.onBrand,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outlineVariant),
         boxShadow: <BoxShadow>[

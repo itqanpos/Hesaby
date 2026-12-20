@@ -89,7 +89,7 @@ class _Cell extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     return Material(
-      color: selected ? AppColors.accent : Colors.transparent,
+      color: selected ? AppColors.accent : AppColors.transparent,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
@@ -100,7 +100,7 @@ class _Cell extends StatelessWidget {
               maxLines: 1,
               style: theme.textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : scheme.onSurfaceVariant,
+                color: selected ? AppColors.onBrand : scheme.onSurfaceVariant,
               ),
             ),
           ),

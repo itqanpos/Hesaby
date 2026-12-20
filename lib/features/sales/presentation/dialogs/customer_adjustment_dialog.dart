@@ -34,7 +34,7 @@ Future<Customer?> showCustomerAdjustmentDialog({
     isScrollControlled: true,
     useSafeArea: true,
     enableDrag: false,
-    backgroundColor: Colors.transparent,
+    backgroundColor: AppColors.transparent,
     builder: (BuildContext sheetContext) => _CustomerAdjustmentSheet(
       customerId: customerId,
       customerName: customerName,
@@ -464,7 +464,7 @@ class _DirectionTile extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     final Color selectedBackground = color;
-    final Color selectedForeground = Colors.white;
+    final Color selectedForeground = AppColors.onBrand;
 
     return Material(
       color: selected ? selectedBackground : scheme.surfaceContainerHighest,

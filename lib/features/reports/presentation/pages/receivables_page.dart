@@ -54,6 +54,7 @@ class _ReceivablesPageState extends ConsumerState<ReceivablesPage> {
         ReportSection(
           title: 'التفاصيل',
           table: ReportTable(
+            showHeaders: true,
             headers: <String>[
               '#',
               'العميل',
@@ -139,6 +140,7 @@ class _Body extends StatelessWidget {
         _HeroCard(report: report),
         const SizedBox(height: 16),
         ReportRowsView(
+          showHeaders: true,
           headers: const <String>['#', 'العميل', 'الهاتف', 'الرصيد'],
           flex: const <double>[0.4, 2.6, 1.4, 1.4],
           priorities: const <int>[1, 4, 1, 9],

@@ -328,47 +328,24 @@
     "lib/features/pos/data/services/pdf_receipt_builder.dart": {
       "spacing": 1
     },
-    "lib/features/pos/presentation/dialogs/pos_barcode_scanner_dialog.dart": {
-      "color": 10
-    },
     "lib/features/pos/presentation/dialogs/pos_payment_dialog.dart": {
-      "color": 1,
       "spacing": 1
     },
     "lib/features/pos/presentation/dialogs/pos_quick_create_product_dialog.dart": {
       "spacing": 1
-    },
-    "lib/features/pos/presentation/dialogs/pos_receipt_dialog.dart": {
-      "color": 1
     },
     "lib/features/pos/presentation/dialogs/pos_unit_quick_add_sheet.dart": {
       "spacing": 1
     },
     "lib/features/pos/presentation/pages/pos_desktop_layout.dart": {
       "size": 3,
-      "spacing": 1,
-      "color": 1
-    },
-    "lib/features/pos/presentation/pages/printer_settings_page.dart": {
-      "color": 1
-    },
-    "lib/features/pos/presentation/widgets/pos_discount_mode_toggle.dart": {
-      "color": 2
-    },
-    "lib/features/pos/presentation/widgets/pos_unit_selector_sheet.dart": {
-      "color": 1
+      "spacing": 1
     },
     "lib/features/pos/presentation/widgets/printer_scan_sheet.dart": {
       "spacing": 1
     },
-    "lib/features/pos/presentation/widgets/thermal_receipt_preview.dart": {
-      "color": 1
-    },
     "lib/features/product_import/presentation/pages/product_import_page.dart": {
       "size": 3
-    },
-    "lib/features/products/presentation/pages/product_form_page.dart": {
-      "color": 1
     },
     "lib/features/products/presentation/pages/products_page.dart": {
       "size": 1
@@ -383,14 +360,8 @@
     "lib/features/purchases/data/services/pdf_purchase_return_builder.dart": {
       "spacing": 2
     },
-    "lib/features/purchases/presentation/dialogs/supplier_payment_dialog.dart": {
-      "color": 1
-    },
     "lib/features/purchases/presentation/widgets/purchase_bottom_panel.dart": {
       "spacing": 1
-    },
-    "lib/features/purchases/presentation/widgets/thermal_purchase_preview.dart": {
-      "color": 1
     },
     "lib/features/reports/data/services/pdf_report_builder.dart": {
       "spacing": 9,
@@ -478,12 +449,6 @@
       "size": 2,
       "spacing": 9
     },
-    "lib/features/sales/presentation/dialogs/customer_adjustment_dialog.dart": {
-      "color": 2
-    },
-    "lib/features/sales/presentation/dialogs/customer_payment_dialog.dart": {
-      "color": 1
-    },
     "lib/features/sales/presentation/pages/returns_desktop_view.dart": {
       "spacing": 1
     },
@@ -492,9 +457,6 @@
     },
     "lib/features/sales/presentation/widgets/sales_kpi_row.dart": {
       "spacing": 1
-    },
-    "lib/features/sales/presentation/widgets/thermal_return_preview.dart": {
-      "color": 1
     },
     "lib/features/settings/presentation/pages/settings_page.dart": {
       "spacing": 2,

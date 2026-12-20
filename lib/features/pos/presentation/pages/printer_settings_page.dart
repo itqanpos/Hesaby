@@ -524,7 +524,7 @@ class _PaperKindSelector extends StatelessWidget {
       final bool on = selected == kind;
       return Expanded(
         child: Material(
-          color: on ? scheme.primary.withValues(alpha: 0.10) : Colors.transparent,
+          color: on ? scheme.primary.withValues(alpha: 0.10) : AppColors.transparent,
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),

@@ -21,6 +21,7 @@ class ReportRowList extends StatelessWidget {
     this.primaryColumn,
     this.onRowTap,
     this.inlineMeta = false,
+    this.showHeaders = false,
     this.emptyMessage = 'لا توجد بيانات في هذه الفترة.',
   });
 
@@ -36,6 +37,13 @@ class ReportRowList extends StatelessWidget {
 
   /// على الشاشات العريضة السطر الثانوي بيقعد جنب الاسم بدل ما ياخد سطر لوحده.
   final bool inlineMeta;
+
+  /// صف رؤوس فوق الصفوف: عنوان عمود الاسم وعنوان عمود الرقم.
+  ///
+  /// افتراضيًا مقفول: فيه تقارير الشكل القديم فيها مظبوط. التقارير اللي
+  /// بيعرض فيها رقم لوحده من غير لافتة (المدينون، الأكثر شراءً، تقييم
+  /// المخزون) بتفتحه.
+  final bool showHeaders;
 
   final String emptyMessage;
 
@@ -68,6 +76,11 @@ class ReportRowList extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          if (showHeaders)
+            _ReportHeaderRow(
+              nameLabel: headers[_nameColumn(primary)],
+              amountLabel: headers[primary],
+            ),
           for (int i = 0; i < rows.length; i++)
             _ReportRow(
               name: _name(rows[i], primary),
@@ -138,6 +151,45 @@ class ReportRowList extends StatelessWidget {
     final String symbol = AppFormatters.currencySymbol;
     if (symbol.isEmpty || !text.contains(symbol)) return text;
     return text.replaceAll(symbol, '').trim();
+  }
+}
+
+/// صف رؤوس بسيط بنفس شكل رؤوس جداول الديسكتوب: نفس الحجم (11.5) ونفس
+/// اللون (onSurfaceVariant) ونفس الوزن (w600)، ومن غير أي حدود خلايا.
+class _ReportHeaderRow extends StatelessWidget {
+  const _ReportHeaderRow({
+    required this.nameLabel,
+    required this.amountLabel,
+  });
+
+  final String nameLabel;
+  final String amountLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final TextStyle? style = theme.textTheme.labelSmall?.copyWith(
+      fontWeight: FontWeight.w600,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: <Widget>[
+          Flexible(
+            child: Text(
+              nameLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s10),
+          Text(amountLabel, style: style),
+        ],
+      ),
+    );
   }
 }
 

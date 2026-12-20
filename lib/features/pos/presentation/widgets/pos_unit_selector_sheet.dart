@@ -39,7 +39,7 @@ Future<bool?> showPosUnitSelectorSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.transparent,
+    backgroundColor: AppColors.transparent,
     builder: (BuildContext sheetContext) => _PosUnitSelectorSheet(
       product: product,
     ),
