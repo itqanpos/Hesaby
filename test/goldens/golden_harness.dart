@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hesabi/app/theme/app_theme.dart';
 
 /// مقاس الشاشة المرجعي لكل goldens.
 const Size kGoldenSize = Size(390, 844);
@@ -91,7 +92,11 @@ Future<void> pumpGolden(
       overrides: overrides,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(fontFamily: 'Cairo'),
+        // ثيم التطبيق الحقيقي مش ThemeData افتراضي: الافتراضي بياخد بنفسجي
+        // Material، فأي رندر بيورّي لون زرار مش اللي المستخدم بيشوفه.
+        theme: AppTheme.light().copyWith(
+          textTheme: AppTheme.light().textTheme.apply(fontFamily: 'Cairo'),
+        ),
         locale: const Locale('ar', 'EG'),
         supportedLocales: const <Locale>[Locale('ar', 'EG')],
         localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
