@@ -478,6 +478,28 @@ class SalesRemoteDataSource {
     return rows.map(SaleModel.fromMap).toList(growable: false);
   }
 
+  /// أول مسودة بنفس رقم الفاتورة، أو null. بيستخدمها منع التكرار:
+  /// مسودتين بنفس الرقم = نفس الفاتورة مرتين.
+  Future<SaleModel?> findDraftByInvoiceNumber({
+    required String companyId,
+    required String invoiceNumber,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    final String number = invoiceNumber.trim();
+    if (number.isEmpty) return null;
+
+    final List<Map<String, dynamic>> rows = await client
+        .from('sales')
+        .select()
+        .eq('company_id', companyId)
+        .eq('status', 'draft')
+        .eq('invoice_number', number)
+        .limit(1);
+
+    if (rows.isEmpty) return null;
+    return SaleModel.fromMap(rows.first);
+  }
+
   Future<SaleModel> getSale(String saleId) async {
     final SupabaseClient client = _requireClient();
 
@@ -1245,6 +1267,21 @@ class SalesRemoteDataSource {
     }
 
     return SaleReturnModel.fromMap(updated.first);
+  }
+
+  /// بيمسح مسودة فاتورة. بيرجّع false لو الصف مش موجود/مش مسودة
+  /// (المؤكدة بتتلغي مش بتتحذف).
+  Future<bool> deleteDraftSale(String saleId) async {
+    final SupabaseClient client = _requireClient();
+
+    final List<Map<String, dynamic>> deleted = await client
+        .from('sales')
+        .delete()
+        .eq('id', saleId)
+        .eq('status', 'draft')
+        .select('id');
+
+    return deleted.isNotEmpty;
   }
 
   /// بيمسح مسودة مرتجع. بيرجّع false لو الصف مش موجود/مش مسودة.

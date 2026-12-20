@@ -1,9 +1,11 @@
 // lib/features/sales/presentation/pages/sale_form_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/router.dart';
 import '../../../../core/money/money.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -360,6 +362,50 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
     final SalesNotifier notifier = ref.read(salesProvider.notifier);
     final String invoiceNumber = _invoiceNumberController.text.trim();
     final String notes = _notesController.text.trim();
+
+    // منع التكرار: مسودتين بنفس رقم الفاتورة = نفس الفاتورة مرتين. بنرفض
+    // الحفظ وبنوري المستخدم المسودة الموجودة يفتحها ويعدّلها.
+    if (!_isEditMode && invoiceNumber.isNotEmpty) {
+      Sale? existing;
+      try {
+        existing = await notifier.findDraftByInvoiceNumber(invoiceNumber);
+      } on Object {
+        existing = null;
+      }
+      if (!mounted) return;
+      if (existing != null) {
+        final bool? open = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext dialogContext) => AlertDialog(
+            title: const Text('فيه مسودة بالرقم ده'),
+            content: Text(
+              'الفاتورة رقم $invoiceNumber محفوظة كمسودة. افتحها وعدّل '
+              'بدل ما تعمل مسودة تانية بنفس الرقم.',
+            ),
+            actions: <Widget>[
+              AppButton(
+                label: 'رجوع',
+                variant: AppButtonVariant.text,
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+              ),
+              AppButton(
+                label: 'افتح المسودة',
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        if (open == true && mounted) {
+          await context.pushNamed(
+            AppRouter.saleDetailName,
+            pathParameters: <String, String>{'id': existing.id},
+          );
+        }
+        return;
+      }
+    }
 
     try {
       Sale saved;

@@ -182,6 +182,34 @@ class _FakeSalesRepository implements SalesRepository {
   @override
   Future<Sale> cancelSale(String saleId) async => _sale(confirmed: false);
 
+  int deleteDraftCalls = 0;
+  String? lastDeletedDraftId;
+
+  /// لما تكون true، الحذف بيرمي زي القاعدة لما الصف مش مسودة.
+  bool failDeleteDraft = false;
+
+  /// المسودة اللي المستودع بيرجّعها لمنع التكرار.
+  Sale? draftToReturn;
+
+  @override
+  Future<void> deleteDraft(String saleId) async {
+    deleteDraftCalls++;
+    lastDeletedDraftId = saleId;
+    if (failDeleteDraft) {
+      throw const SaleException(
+        type: SalesFailureType.unauthorized,
+        cause: 'المسودة مش موجودة أو مش مسموح تحذفها.',
+      );
+    }
+  }
+
+  @override
+  Future<Sale?> findDraftByInvoiceNumber({
+    required String companyId,
+    required String invoiceNumber,
+  }) async =>
+      draftToReturn;
+
   @override
   Future<Sale> updateDraft({
     required String saleId,
@@ -391,5 +419,47 @@ void main() {
         reason: 'الرصيد الجديد من نفس الـsnapshot');
     expect(find.text('طريقة الدفع غير مسجّلة'), findsNothing);
     expect(find.text('آجل'), findsNothing);
+  });
+
+  test('حذف المسودة بينادي المستودع بالمعرّف الصح', () async {
+    final _FakeSalesRepository repo = _FakeSalesRepository();
+    final ProviderContainer container =
+        ProviderContainer(overrides: _overrides(repo));
+    addTearDown(container.dispose);
+    await container.read(salesProvider.future);
+
+    await container.read(salesProvider.notifier).deleteDraft('sale-9');
+
+    expect(repo.deleteDraftCalls, 1);
+    expect(repo.lastDeletedDraftId, 'sale-9');
+  });
+
+  test('لو الحذف اترفض (فاتورة مش مسودة) الخطأ بيوصل للمستخدم', () async {
+    final _FakeSalesRepository repo = _FakeSalesRepository()
+      ..failDeleteDraft = true;
+    final ProviderContainer container =
+        ProviderContainer(overrides: _overrides(repo));
+    addTearDown(container.dispose);
+    await container.read(salesProvider.future);
+
+    await expectLater(
+      container.read(salesProvider.notifier).deleteDraft('sale-1'),
+      throwsA(isA<SaleException>()),
+    );
+  });
+
+  test('رقم فاتورة موجود في مسودة: المستودع بيرجّعها عشان تفتح', () async {
+    final _FakeSalesRepository repo = _FakeSalesRepository()
+      ..draftToReturn = _sale(confirmed: false);
+    final ProviderContainer container =
+        ProviderContainer(overrides: _overrides(repo));
+    addTearDown(container.dispose);
+    await container.read(salesProvider.future);
+
+    final Sale? existing = await container
+        .read(salesProvider.notifier)
+        .findDraftByInvoiceNumber('INV-77');
+
+    expect(existing?.id, 'sale-1');
   });
 }

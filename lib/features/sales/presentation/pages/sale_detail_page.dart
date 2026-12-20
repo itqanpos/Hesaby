@@ -313,6 +313,16 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
                 isEnabled: !_isBusy,
                 onSelected: () => _editSale(sale),
               ),
+            // «حذف المسودة» للمسودة بس: المسودة مالهاش حركة مخزون ولا نقد،
+            // فحذفها مش بيلمس أي رصيد — والمؤكدة بتتلغي مش بتتحذف.
+            if (sale.isDraft && canEdit)
+              PageAction(
+                icon: Icons.delete_outline,
+                label: 'حذف المسودة',
+                isDestructive: true,
+                isEnabled: !_isBusy,
+                onSelected: () => _deleteDraft(sale),
+              ),
             // «إلغاء الفاتورة» آخر عنصر في نفس القائمة، بالأحمر، وبيعِد على
             // نفس تأكيد الإلغاء (مش دوسة واحدة).
             if (sale.canTransition && canCancel)
@@ -490,6 +500,54 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
       _showError(context, const SaleException(type: SalesFailureType.unknown));
     } finally {
       if (mounted) setState(() => _isActing = false);
+    }
+  }
+
+  /// حذف مسودة فاتورة نهائيًا — بتأكيد، وبرجوع للقايمة بعد الحذف.
+  Future<void> _deleteDraft(Sale sale) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('حذف المسودة؟'),
+        content: const Text(
+          'المسودة هتتحذف نهائيًا. مفيش بنود ولا حركات اترحلت عليها، '
+          'فمفيش أي رصيد هيتأثر.',
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: L10n.current.back2,
+            variant: AppButtonVariant.text,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          AppButton(
+            label: 'حذف',
+            variant: AppButtonVariant.danger,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isActing = true);
+    try {
+      await ref.read(salesProvider.notifier).deleteDraft(sale.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('المسودة اتحذفت')),
+      );
+      if (!widget.embedded) {
+        Navigator.of(context).maybePop();
+      }
+    } on SaleException catch (error) {
+      if (!mounted) return;
+      setState(() => _isActing = false);
+      _showError(context, error);
+    } on Object {
+      if (!mounted) return;
+      setState(() => _isActing = false);
+      _showError(context, const SaleException(type: SalesFailureType.unknown));
     }
   }
 
