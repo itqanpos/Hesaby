@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import '../../inventory/domain/entities/stock_movement.dart';
 import '../../inventory/domain/repositories/inventory_repository.dart';
 import '../../products/domain/entities/product.dart';
+import '../../products/domain/entities/product_unit.dart';
 import '../../products/domain/entities/unit.dart';
 import '../../products/domain/repositories/product_repository.dart';
 import '../../products/domain/repositories/unit_repository.dart';
@@ -76,12 +77,21 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
           if (productId == null) {
             throw const ImportException('الصنف الموجود مش معروف.');
           }
-          await _products.updateProduct(
+          final Product updatedProduct = await _products.updateProduct(
             productId: productId,
             defaultUnitId: unit.id,
             costPrice: row.costPrice,
             sellingPrice: row.salePrice,
             barcode: row.barcode,
+          );
+          // وحدات الصنف: بتتقرأ الحالية وتتحدث بدل ما تتكرر.
+          await _syncUnits(
+            companyId: companyId,
+            product: updatedProduct,
+            baseUnit: unit,
+            row: row,
+            unitCache: unitCache,
+            failures: failures,
           );
           updated++;
           // كمية الصنف الموجود: المستخدم اختار في شاشة التأكيد، فبنكتب الحركة
@@ -117,6 +127,15 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
             costPrice: row.costPrice,
             sellingPrice: row.salePrice,
             barcode: row.barcode,
+          );
+          // وحدات الصنف الإضافية — بعد ما الصنف اتخلق.
+          await _syncUnits(
+            companyId: companyId,
+            product: product,
+            baseUnit: unit,
+            row: row,
+            unitCache: unitCache,
+            failures: failures,
           );
           if (row.quantityToWrite > 0) {
             try {
@@ -170,6 +189,89 @@ class SupabaseProductImportExecutor implements ProductImportExecutor {
       updated: updated,
       failures: failures,
     );
+  }
+
+  /// بيسجّل وحدات الصنف الإضافية في `product_units`.
+  ///
+  /// للتحديث: بيقرا وحدات الصنف الحالية ويحدّث المعامل/السعر بدل ما يضيف
+  /// صفوف مكررة (القاعدة بترفض التكرار بـ`product_units_product_unit_unique`).
+  /// الوحدة الأساسية بتتخطى دايمًا — التريجر `trg_product_units_check_not_base`
+  /// بيرفض أي صف ليها.
+  Future<void> _syncUnits({
+    required String companyId,
+    required Product product,
+    required Unit baseUnit,
+    required ImportRow row,
+    required Map<String, Unit> unitCache,
+    required List<ImportFailure> failures,
+  }) async {
+    final List<ImportUnitLine> lines = row.writableExtraUnits;
+    if (lines.isEmpty) return;
+
+    Map<String, ProductUnit> existingByUnit = <String, ProductUnit>{};
+    if (row.status == ImportRowStatus.update) {
+      try {
+        final List<ProductUnit> current =
+            await _products.listProductUnits(product.id);
+        existingByUnit = <String, ProductUnit>{
+          for (final ProductUnit pu in current) pu.unitId: pu,
+        };
+      } catch (error) {
+        failures.add(ImportFailure(
+          rowNumber: row.rowNumber,
+          message: 'الصنف اتحدث بس ما قدرتش أقرا وحداته الحالية: '
+              '${_shortMessage(error)}',
+        ));
+        return;
+      }
+    }
+
+    for (final ImportUnitLine line in lines) {
+      try {
+        final Unit unit = await _resolveUnit(
+          companyId: companyId,
+          name: line.unitName,
+          cache: unitCache,
+        );
+        if (unit.id == baseUnit.id) continue;
+        final double? price =
+            line.sellingPrice > 0 ? line.sellingPrice : null;
+        final ProductUnit? current = existingByUnit[unit.id];
+        if (current != null) {
+          await _products.updateProductUnit(
+            productUnitId: current.id,
+            conversionFactor: line.conversionFactor,
+            sellingPrice: price,
+          );
+        } else {
+          await _products.addProductUnit(
+            productId: product.id,
+            unitId: unit.id,
+            conversionFactor: line.conversionFactor,
+            sellingPrice: price,
+          );
+        }
+      } catch (error) {
+        final bool forbidden = _isPermissionError(error);
+        failures.add(ImportFailure(
+          rowNumber: line.rowNumber,
+          message: forbidden
+              ? 'مالكش صلاحية تسجيل وحدات الصنف — الاستيراد محتاج صلاحية '
+                  'مدير أو أعلى.'
+              : 'وحدة «${line.unitName}» ما اتسجلتش: ${_shortMessage(error)}',
+        ));
+      }
+    }
+  }
+
+  /// خطأ صلاحيات من RLS (`product_units` لـowner/admin/manager بس).
+  bool _isPermissionError(Object error) {
+    if (error is PostgrestException) {
+      if (error.code == '42501') return true;
+      final String text = '${error.message} ${error.details ?? ''}';
+      if (text.contains('row-level security')) return true;
+    }
+    return false;
   }
 
   /// بيمسح صنف لسه اتخلق في نفس الصف. بيرجع false لو المسح فشل.

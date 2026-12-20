@@ -1546,10 +1546,25 @@ class _PreviewTable extends StatelessWidget {
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(
-                    row.unitName,
-                    style: cell,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        row.unitName,
+                        style: cell,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      // الوحدات الإضافية بتظهر تحت الوحدة الأساسية في نفس
+                      // صف الصنف: «+ كرتونة ×12 · شيكارة ×24».
+                      if (row.extraUnits.isNotEmpty)
+                        Text(
+                          '+ ${row.extraUnits.map((ImportUnitLine u) => u.isValid ? '${u.unitName} ×${_amount(u.conversionFactor)}' : '${u.unitName} ✗').join(' · ')}',
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: AppColors.meta),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
                   ),
                 ),
                 SizedBox(

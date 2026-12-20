@@ -35,6 +35,47 @@ enum ImportQuantityMode {
   ignore,
 }
 
+/// وحدة إضافية للصنف: صف تاني في الملف بنفس اسم الصنف ووحدة مختلفة.
+///
+/// الصف الأول للصنف هو وحدته الأساسية، وكل صف بعده بنفس الاسم بيبقى وحدة
+/// إضافية بمعامل تحويل (كام وحدة أساسية في الوحدة دي).
+class ImportUnitLine extends Equatable {
+  const ImportUnitLine({
+    required this.rowNumber,
+    required this.unitName,
+    required this.conversionFactor,
+    required this.sellingPrice,
+    this.problem,
+  });
+
+  /// رقم الصف في الملف.
+  final int rowNumber;
+  final String unitName;
+
+  /// كام وحدة أساسية في الوحدة دي. لازم > 0.
+  final double conversionFactor;
+
+  /// سعر بيع الوحدة دي. صفر = يتحسب من سعر الوحدة الأساسية × المعامل.
+  final double sellingPrice;
+
+  /// سبب استبعاد الوحدة (وحدة مكررة، معامل غلط…). null = الوحدة هتتسجل.
+  final String? problem;
+
+  bool get isValid => problem == null;
+
+  ImportUnitLine copyWith({String? problem}) => ImportUnitLine(
+        rowNumber: rowNumber,
+        unitName: unitName,
+        conversionFactor: conversionFactor,
+        sellingPrice: sellingPrice,
+        problem: problem ?? this.problem,
+      );
+
+  @override
+  List<Object?> get props =>
+      <Object?>[rowNumber, unitName, conversionFactor, sellingPrice, problem];
+}
+
 /// صف واحد بعد التفسير والتحقق.
 class ImportRow extends Equatable {
   const ImportRow({
@@ -52,6 +93,7 @@ class ImportRow extends Equatable {
     this.existingQuantity = 0,
     this.quantityToWrite = 0,
     this.quantityIsOpening = false,
+    this.extraUnits = const <ImportUnitLine>[],
   });
 
   /// رقم الصف زي ما هو في Excel (العناوين سطر 1).
@@ -84,6 +126,34 @@ class ImportRow extends Equatable {
   /// true لو الحركة رصيد افتتاحي لصنف جديد، false لو تسوية لصنف موجود.
   final bool quantityIsOpening;
 
+  /// وحدات إضافية للصنف (غير الوحدة الأساسية). بتتسجل في `product_units`.
+  final List<ImportUnitLine> extraUnits;
+
+  /// الوحدات الإضافية السليمة بس — اللي هتتكتب فعلًا.
+  List<ImportUnitLine> get writableExtraUnits =>
+      extraUnits.where((ImportUnitLine u) => u.isValid).toList(growable: false);
+
+  ImportRow copyWith({
+    List<String>? notes,
+    List<ImportUnitLine>? extraUnits,
+  }) => ImportRow(
+        rowNumber: rowNumber,
+        status: status,
+        name: name,
+        unitName: unitName,
+        salePrice: salePrice,
+        costPrice: costPrice,
+        openingQuantity: openingQuantity,
+        problems: problems,
+        notes: notes ?? this.notes,
+        barcode: barcode,
+        existingProductId: existingProductId,
+        existingQuantity: existingQuantity,
+        quantityToWrite: quantityToWrite,
+        quantityIsOpening: quantityIsOpening,
+        extraUnits: extraUnits ?? this.extraUnits,
+      );
+
   bool get isWritable =>
       status == ImportRowStatus.add || status == ImportRowStatus.update;
 
@@ -105,6 +175,7 @@ class ImportRow extends Equatable {
         existingQuantity,
         quantityToWrite,
         quantityIsOpening,
+        extraUnits,
       ];
 }
 
