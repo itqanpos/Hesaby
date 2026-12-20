@@ -226,7 +226,7 @@ class _PosBarcodeScannerDialogState extends State<PosBarcodeScannerDialog>
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
         backgroundColor: AppColors.ink,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.onBrand,
         elevation: 0,
         title: const Text('مسح الباركود'),
         actions: <Widget>[
@@ -303,8 +303,8 @@ class _PosBarcodeScannerDialogState extends State<PosBarcodeScannerDialog>
                         child: Center(
                           child: TextButton.icon(
                             onPressed: _manualEntry,
-                            icon: const Icon(Icons.keyboard, color: Colors.white),
-                            label: const Text('إدخال يدوي', style: TextStyle(color: Colors.white)),
+                            icon: const Icon(Icons.keyboard, color: AppColors.onBrand),
+                            label: const Text('إدخال يدوي', style: TextStyle(color: AppColors.onBrand)),
                           ),
                         ),
                       ),
@@ -337,7 +337,7 @@ class _BottomHint extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
               child: Text(
                 'وجّه الكاميرا نحو الباركود',
-                style: TextStyle(color: Colors.white, fontSize: AppFontSize.f14, fontWeight: FontWeight.w600),
+                style: TextStyle(color: AppColors.onBrand, fontSize: AppFontSize.f14, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -354,9 +354,9 @@ class _FramePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final RRect hole = RRect.fromRectAndRadius(rect, const Radius.circular(16));
     canvas.drawDRRect(RRect.fromRectXY(Offset.zero & size, 0, 0), hole, Paint()..color = AppColors.scrim);
-    canvas.drawRRect(hole, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5..color = Colors.white.withValues(alpha: 0.5));
+    canvas.drawRRect(hole, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5..color = AppColors.onBrand.withValues(alpha: 0.5));
     const double c = 26;
-    final Paint p = Paint()..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round..color = Colors.white;
+    final Paint p = Paint()..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round..color = AppColors.onBrand;
     final Path corners = Path()
       ..moveTo(rect.left, rect.top + c)..lineTo(rect.left, rect.top)..lineTo(rect.left + c, rect.top)
       ..moveTo(rect.right, rect.top + c)..lineTo(rect.right, rect.top)..lineTo(rect.right - c, rect.top)
@@ -408,7 +408,7 @@ class _CameraErrorView extends StatelessWidget {
             children: <Widget>[
               const Icon(Icons.no_photography_outlined, color: AppColors.onBrandMuted, size: 64),
               const SizedBox(height: AppSpacing.s16),
-              Text(title, style: const TextStyle(color: Colors.white, fontSize: AppFontSize.f16, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+              Text(title, style: const TextStyle(color: AppColors.onBrand, fontSize: AppFontSize.f16, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.s8),
               Text(hint, style: const TextStyle(color: AppColors.onBrandMuted, fontSize: AppFontSize.f13, height: 1.6), textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.s24),
@@ -419,14 +419,14 @@ class _CameraErrorView extends StatelessWidget {
                 children: <Widget>[
                   FilledButton.icon(
                     onPressed: isRetrying ? null : onRetry,
-                    icon: isRetrying ? const SizedBox(width: AppSpacing.s18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white))) : const Icon(Icons.refresh),
+                    icon: isRetrying ? const SizedBox(width: AppSpacing.s18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(AppColors.onBrand))) : const Icon(Icons.refresh),
                     label: const Text('إعادة المحاولة'),
                   ),
                   OutlinedButton.icon(
                     onPressed: onManualEntry,
                     icon: const Icon(Icons.keyboard),
                     label: const Text('إدخال يدوي'),
-                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: AppColors.onBrandSubtle)),
+                    style: OutlinedButton.styleFrom(foregroundColor: AppColors.onBrand, side: const BorderSide(color: AppColors.onBrandSubtle)),
                   ),
                 ],
               ),
@@ -454,7 +454,7 @@ class _LoadingView extends StatelessWidget {
   const _LoadingView();
   @override
   Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.white)));
+    return const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(AppColors.onBrand)));
   }
 }
 

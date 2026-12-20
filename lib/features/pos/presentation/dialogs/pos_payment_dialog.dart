@@ -73,7 +73,7 @@ Future<bool?> showPosPaymentDialog({required BuildContext context}) {
     isScrollControlled: true,
     useSafeArea: true,
     enableDrag: false,
-    backgroundColor: Colors.transparent,
+    backgroundColor: AppColors.transparent,
     builder: (BuildContext sheetContext) => const _PosPaymentSheet(),
   );
 }

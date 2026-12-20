@@ -1067,7 +1067,7 @@ class _CollapsibleHeader extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: onToggle,
