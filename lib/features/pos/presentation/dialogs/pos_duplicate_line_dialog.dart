@@ -8,7 +8,8 @@ import '../../domain/entities/pos_cart_line.dart';
 /// Returns the cart line that already holds [productId] in [unitId], if any.
 ///
 /// Lines are unique per (product, unit): adding the same product in the same
-/// unit merges into the existing line, so the cashier should be told first.
+/// unit merges into the existing line, so the cashier is told that it happened
+/// (`posShowDuplicateNotice`) instead of being asked to confirm it.
 PosCartLine? findExistingCartLine(
   PosCart cart,
   String productId,
@@ -22,35 +23,29 @@ PosCartLine? findExistingCartLine(
   return null;
 }
 
-/// Asks the cashier whether to increase the quantity of a product that is
-/// already in the cart. Returns `true` only if they confirm.
-Future<bool> confirmIncreaseExistingLine(
+/// تنبيه غير حاجب بعد ما صنف موجود في السلة أصلًا تتزوّد كميته.
+///
+/// الكاشير بيمسح نفس الباركود عشر مرات في الدقيقة، فسؤال «تزوّد الكمية؟» كل
+/// مرة بيوقف الطابور. التنبيه بيقول اللي حصل (الصنف كان موجود والكمية بقت
+/// كام) وبيسيبه يكمّل.
+void posShowDuplicateNotice(
   BuildContext context, {
   required String productName,
-  required double currentQuantity,
-}) async {
-  final bool? confirmed = await showDialog<bool>(
-    context: context,
-    builder: (BuildContext dialogContext) => AlertDialog(
-      title: const Text('المنتج موجود في السلة'),
-      content: Text(
-        '«$productName» موجود بالفعل بكمية '
-        '${_formatQuantity(currentQuantity)}.\n'
-        'هل تريد زيادة الكمية بمقدار 1؟',
+  required double newQuantity,
+  required String unitName,
+}) {
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          '«$productName» موجود في السلة — الكمية بقت '
+          '${_formatQuantity(newQuantity)} $unitName',
+        ),
+        duration: const Duration(seconds: 3),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('زيادة الكمية'),
-        ),
-      ],
-    ),
-  );
-  return confirmed ?? false;
+    );
 }
 
 String _formatQuantity(double value) {

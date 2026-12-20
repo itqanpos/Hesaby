@@ -232,24 +232,19 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       }
     }
 
-    if (existing != null) {
-      final bool confirmed = await confirmIncreaseExistingLine(
-        context,
-        productName: product.name,
-        currentQuantity: existing.quantity,
-      );
-      if (!mounted) {
-        return;
-      }
-      if (!confirmed) {
-        _finishQuickAdd();
-        return;
-      }
-    }
-
     switch (posQuickAddProduct(ref, product, availableStock: stock)) {
       case PosQuickAddResult.success:
         _finishQuickAdd();
+        // صنف كان موجود في السلة: الكمية اتزادت، وبنقول للكاشير كام — من غير
+        // ما نوقف المسح بدايلوج زي الأول.
+        if (existing != null) {
+          posShowDuplicateNotice(
+            context,
+            productName: product.name,
+            newQuantity: existing.quantity + 1,
+            unitName: existing.unitName,
+          );
+        }
       case PosQuickAddResult.noBranch:
         _showMessage(L10n.current.chooseTheBranchBeforeAddingProducts);
       case PosQuickAddResult.unitsNotLoaded:
