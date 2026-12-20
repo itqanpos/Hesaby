@@ -486,6 +486,10 @@ class _DocumentBody extends StatelessWidget {
               table.rows,
               sectionIndex,
               tappable: true,
+              // رؤوس الأعمدة كانت بتضيع هنا: الجدول بيقول `showHeaders: true`
+              // ووضع الصفوف على الديسكتوب ماكانش بينقلها، فالرؤوس كانت تظهر
+              // في الـgolden (اللي بيرسم الودجت مباشرة) وتغيب في الشاشة.
+              showHeaders: table.showHeaders,
             ),
           ),
         );
