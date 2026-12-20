@@ -406,11 +406,11 @@ class _CameraErrorView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              const Icon(Icons.no_photography_outlined, color: Colors.white70, size: 64),
+              const Icon(Icons.no_photography_outlined, color: AppColors.onBrandMuted, size: 64),
               const SizedBox(height: AppSpacing.s16),
               Text(title, style: const TextStyle(color: Colors.white, fontSize: AppFontSize.f16, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.s8),
-              Text(hint, style: const TextStyle(color: Colors.white70, fontSize: AppFontSize.f13, height: 1.6), textAlign: TextAlign.center),
+              Text(hint, style: const TextStyle(color: AppColors.onBrandMuted, fontSize: AppFontSize.f13, height: 1.6), textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.s24),
               Wrap(
                 spacing: 12,
@@ -426,7 +426,7 @@ class _CameraErrorView extends StatelessWidget {
                     onPressed: onManualEntry,
                     icon: const Icon(Icons.keyboard),
                     label: const Text('إدخال يدوي'),
-                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: AppColors.onBrandSubtle)),
                   ),
                 ],
               ),

@@ -116,6 +116,12 @@ abstract final class AppColors {
   /// شعاع الليزر في شاشة مسح الباركود.
   static const Color laser = Color(0xFFFF3D00);
 
+  /// أبيض 70% — نص/أيقونات فوق كاميرا أو ميديا متغيرة.
+  static const Color onBrandMuted = Color(0xB3FFFFFF);
+
+  /// أبيض 54% — حدود وعناصر ثانوية فوق نفس الخلفية.
+  static const Color onBrandSubtle = Color(0x8AFFFFFF);
+
   /// التوكنز الرقمية (نصف القطر · المقاسات · المسافات · الخطوط) — نفس المصدر.
 
   static const double radiusHeader = 26;
