@@ -272,7 +272,9 @@ class _CustomerAdjustmentSheetState
                           icon: Icons.arrow_upward,
                           selected: _mode == _AdjustmentMode.increase,
                           enabled: !_isSubmitting,
-                          color: scheme.error,
+                          // أحمر التطبيق من التوكنز، مش `scheme.error` القديم
+                          // (#C0392B) — الاتنين كانوا بيبانوا لونين مختلفين.
+                          color: AppColors.danger,
                           onTap: () =>
                               _selectMode(_AdjustmentMode.increase),
                         ),
