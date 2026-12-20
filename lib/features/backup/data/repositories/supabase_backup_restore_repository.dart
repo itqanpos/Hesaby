@@ -73,6 +73,38 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
     required String companyId,
     required Map<String, dynamic> payload,
   }) async {
+    try {
+      return await _restoreOnce(companyId, payload);
+    } on BackupException catch (first) {
+      // خطأ في الملف نفسه أو في الصلاحية: الشركة ما اتمسحتش (التحقق بيحصل
+      // قبل أي مسح)، فإعادة المحاولة مش هتفرق.
+      if (first.type != BackupFailureType.serverUnavailable) rethrow;
+      return _retryOnce(companyId, payload);
+    } on Object {
+      return _retryOnce(companyId, payload);
+    }
+  }
+
+  /// محاولة تانية كاملة من الأول: الشركة أصلاً ممسوحة، فإعادة التسلسل
+  /// (begin → مسح → إدخال → finish) مش بتخسر حاجة وبتنقذ الاسترجاع.
+  Future<RestoreResult> _retryOnce(
+    String companyId,
+    Map<String, dynamic> payload,
+  ) async {
+    try {
+      return await _restoreOnce(companyId, payload);
+    } on Object {
+      throw const BackupException(
+        BackupFailureType.serverUnavailable,
+        'الاسترجاع اتقطع في النص والشركة ناقصة بيانات. اضغط استرجاع تاني بنفس الملف.',
+      );
+    }
+  }
+
+  Future<RestoreResult> _restoreOnce(
+    String companyId,
+    Map<String, dynamic> payload,
+  ) async {
     final Map<String, dynamic> manifest =
         (payload['manifest'] as Map?)?.cast<String, dynamic>() ??
             <String, dynamic>{};

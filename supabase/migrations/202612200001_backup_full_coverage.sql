@@ -1290,7 +1290,14 @@ declare
   v_uid      uuid := auth.uid();
   v_ts       timestamptz := clock_timestamp();
 begin
-  if not public.has_company_role(p_company_id, array['owner']) then
+  -- المالك بس. ولو company_members نفسها ناقصة من استرجاع سابق اتقطع،
+  -- صاحب الاسترجاع اللي قبله يقدر يكمّل — وإلا الشركة بتقفل على نفسها.
+  if not public.has_company_role(p_company_id, array['owner'])
+     and not exists (
+       select 1 from public.backup_restore_jobs j
+        where j.company_id = p_company_id
+          and j.owner_id = auth.uid()
+          and j.owner_id is not null) then
     raise exception 'الاسترجاع للمالك بس' using errcode = '42501';
   end if;
 

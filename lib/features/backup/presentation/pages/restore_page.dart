@@ -301,6 +301,18 @@ class _RestorePageState extends ConsumerState<RestorePage> {
         _busyLabel = null;
         _error = _message(e);
       });
+      // الاسترجاع ممكن يتقطع في النص والشركة ناقصة بيانات: زرار واحد
+      // واضح يعيد المحاولة بنفس الملف.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_message(e)),
+          duration: const Duration(seconds: 12),
+          action: SnackBarAction(
+            label: 'استرجاع تاني',
+            onPressed: _confirmAndRestore,
+          ),
+        ),
+      );
     }
   }
 
