@@ -169,7 +169,6 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
           icon: Icons.add,
           label: 'مرتجع جديد',
           onSelected: _openNewReturn,
-          isPrimary: true,
         ),
       ],
       body: PullToRefresh(
@@ -284,6 +283,18 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                       ),
                     ],
                   ),
+                ),
+                // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في
+                // الهيدر — الهيدر: رجوع + عنوان + ⋮ بس.
+                Row(
+                  children: <Widget>[
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: _openNewReturn,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('مرتجع جديد'),
+                    ),
+                  ],
                 ),
                 if (_filter.isNotEmpty)
                   Padding(

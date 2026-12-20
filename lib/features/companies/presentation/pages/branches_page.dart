@@ -82,7 +82,6 @@ class BranchesPage extends ConsumerWidget {
         PageAction(
           icon: Icons.add,
           label: 'إضافة فرع',
-          isPrimary: true,
           onSelected: () => context.pushNamed(AppRouter.branchNewName),
         ),
       ],
@@ -199,42 +198,61 @@ class BranchesPage extends ConsumerWidget {
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.only(
-              top: 8,
-              bottom: 96,
-            ),
-            itemCount: branches.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (BuildContext itemContext, int index) {
-              final Branch branch = branches[index];
-              final List<WarehouseOption> branchWarehouses =
-                  AddWarehouseDialog.inBranch(warehouses, branch.id);
-              return BranchCard(
-                branch: branch,
-                warehouses: branchWarehouses,
-                canAddWarehouse: canAddWarehouse,
-                onAddWarehouse: companyId == null
-                    ? null
-                    : () => _addWarehouse(
-                          context,
-                          ref,
-                          companyId,
-                          branch,
-                          branchWarehouses,
-                        ),
-                onEdit: () => context.pushNamed(
-                  AppRouter.branchEditName,
-                  pathParameters: <String, String>{'id': branch.id},
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        context.pushNamed(AppRouter.branchNewName),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('إضافة فرع'),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.only(
+                    top: 8,
+                    bottom: 20,
+                  ),
+                  itemCount: branches.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (BuildContext itemContext, int index) {
+                    final Branch branch = branches[index];
+                    final List<WarehouseOption> branchWarehouses =
+                        AddWarehouseDialog.inBranch(warehouses, branch.id);
+                    return BranchCard(
+                      branch: branch,
+                      warehouses: branchWarehouses,
+                      canAddWarehouse: canAddWarehouse,
+                      onAddWarehouse: companyId == null
+                          ? null
+                          : () => _addWarehouse(
+                                context,
+                                ref,
+                                companyId,
+                                branch,
+                                branchWarehouses,
+                              ),
+                      onEdit: () => context.pushNamed(
+                        AppRouter.branchEditName,
+                        pathParameters: <String, String>{'id': branch.id},
+                      ),
+                      onToggleActive: () => _toggleActive(
+                        context,
+                        ref,
+                        branches,
+                        branch,
+                      ),
+                    );
+                  },
                 ),
-                onToggleActive: () => _toggleActive(
-                  context,
-                  ref,
-                  branches,
-                  branch,
-                ),
-              );
-            },
+              ),
+            ],
           );
         },
       ),
