@@ -213,15 +213,6 @@ class SalariesPage extends ConsumerWidget {
 
               title: const Text('الرواتب'),
             ),
-      floatingActionButton: desk || embedded
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: anyLoading
-                  ? null
-                  : () => _generateDrafts(context, ref),
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('توليد المسودات'),
-            ),
       body: PullToRefresh(
         onRefresh: () async {
           await ref.read(salariesProvider.notifier).refresh();
@@ -364,8 +355,8 @@ class SalariesPage extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              if (embedded)
-                // زر الإجراء الوحيد في وضع التابات (مفيش FAB ولا هيدر).
+              if (!desk)
+                // صف الإجراء فوق القايمة (مفيش زرار عائم ولا زرار في الهيدر).
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                   child: Align(
