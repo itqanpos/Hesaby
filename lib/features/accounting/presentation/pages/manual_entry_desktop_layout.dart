@@ -80,7 +80,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
               DeskChip(
                 label: 'مدين ${AppFormatters.money(debitTotal.toDouble())} · '
                     'دائن ${AppFormatters.money(creditTotal.toDouble())}',
-                color: balanced ? const Color(0xFF0F7B6C) : scheme.error,
+                color: balanced ? AppColors.tealAction : scheme.error,
               ),
             ],
             actions: <Widget>[
@@ -246,8 +246,8 @@ class ManualEntryDesktopLayout extends StatelessWidget {
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: line.isDebit
-                                          ? const Color(0xFF0F7B6C)
-                                          : const Color(0xFFE65100),
+                                          ? AppColors.tealAction
+                                          : DeskColors.warning,
                                     ),
                                   ),
                                 ),
@@ -289,7 +289,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
                           'مدين ${AppFormatters.money(debitTotal.toDouble())}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF0F7B6C),
+                            color: AppColors.tealAction,
                             fontFeatures:
                                 const <FontFeature>[FontFeature.tabularFigures()],
                           ),
@@ -299,7 +299,7 @@ class ManualEntryDesktopLayout extends StatelessWidget {
                           'دائن ${AppFormatters.money(creditTotal.toDouble())}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFFE65100),
+                            color: DeskColors.warning,
                             fontFeatures:
                                 const <FontFeature>[FontFeature.tabularFigures()],
                           ),

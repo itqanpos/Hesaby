@@ -120,7 +120,7 @@ class AccountingHubPage extends ConsumerWidget {
             AccountingHubEntry(
               group: 'دفاتر وإعدادات',
               icon: Icons.account_tree_outlined,
-              color: const Color(0xFF0F7B6C),
+              color: AppColors.tealAction,
               title: 'دليل الحسابات',
               subtitle: 'الأصول والخصوم والإيرادات والمصروفات',
               onTap: () => context.goNamed(AppRouter.accountingChartName),
@@ -156,7 +156,7 @@ class AccountingHubPage extends ConsumerWidget {
             ),
             AccountingHubEntry(
               icon: Icons.balance_outlined,
-              color: const Color(0xFF0288D1),
+              color: AppColors.info,
               title: 'ميزان المراجعة',
               subtitle: 'أرصدة افتتاحية وحركة وأرصدة ختامية',
               onTap: () =>
@@ -219,7 +219,7 @@ class AccountingHubPage extends ConsumerWidget {
             ),
           _Tile(
             icon: Icons.account_tree_outlined,
-            color: const Color(0xFF0F7B6C),
+            color: AppColors.tealAction,
             title: 'دليل الحسابات',
             subtitle: 'الأصول والخصوم والإيرادات والمصروفات',
             routeName: AppRouter.accountingChartName,
@@ -254,7 +254,7 @@ class AccountingHubPage extends ConsumerWidget {
           ),
           _Tile(
             icon: Icons.balance_outlined,
-            color: const Color(0xFF0288D1),
+            color: AppColors.info,
             title: 'ميزان المراجعة',
             subtitle: 'أرصدة افتتاحية وحركة وأرصدة ختامية',
             routeName: AppRouter.accountingTrialBalanceName,

@@ -73,7 +73,7 @@ class _BalanceSheetDesktopLayoutState extends State<BalanceSheetDesktopLayout> {
                 label: sheet.isBalanced
                     ? 'متوازنة'
                     : 'فرق ${AppFormatters.money(sheet.imbalance.toDouble())}',
-                color: sheet.isBalanced ? const Color(0xFF0F7B6C) : scheme.error,
+                color: sheet.isBalanced ? AppColors.tealAction : scheme.error,
               ),
             ],
             actions: <Widget>[
@@ -104,25 +104,25 @@ class _BalanceSheetDesktopLayoutState extends State<BalanceSheetDesktopLayout> {
               _Total(
                 label: 'إجمالي الأصول',
                 value: sheet.totalAssets.toDouble(),
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
               ),
               const SizedBox(width: AppSpacing.s8),
               _Total(
                 label: 'إجمالي الخصوم',
                 value: sheet.totalLiabilities.toDouble(),
-                color: const Color(0xFFC62828),
+                color: DeskColors.danger,
               ),
               const SizedBox(width: AppSpacing.s8),
               _Total(
                 label: 'حقوق الملكية',
                 value: sheet.totalEquity.toDouble(),
-                color: const Color(0xFF6A1B9A),
+                color: DeskColors.invoice,
               ),
               const SizedBox(width: AppSpacing.s8),
               _Total(
                 label: 'الخصوم + حقوق الملكية',
                 value: liabilitiesAndEquity,
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.tealAction,
               ),
             ],
           ),

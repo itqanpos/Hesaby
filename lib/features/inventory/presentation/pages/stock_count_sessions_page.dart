@@ -106,12 +106,20 @@ class _StockCountSessionsPageState
           // صف الـchips اتشال: زرار فلتر واحد بيفتح شيت فيه حالة الجلسة.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppFilterButton(
-                count: _statusFilter == null ? 0 : 1,
-                onPressed: () => _openStatusFilter(context),
-              ),
+            child: Row(
+              children: <Widget>[
+                AppFilterButton(
+                  count: _statusFilter == null ? 0 : 1,
+                  onPressed: () => _openStatusFilter(context),
+                ),
+                const Spacer(),
+                // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
+                FilledButton.icon(
+                  onPressed: () => _createSession(context, branchId),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('جرد جديد'),
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -142,7 +150,7 @@ class _StockCountSessionsPageState
                 }
 
                 return ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: sessions.length,
                   separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
                   itemBuilder: (BuildContext context, int index) {
@@ -160,13 +168,6 @@ class _StockCountSessionsPageState
         ],
       ),
       ),
-      floatingActionButton: desktop
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _createSession(context, branchId),
-              icon: const Icon(Icons.add),
-              label: const Text('جرد جديد'),
-            ),
     );
   }
 

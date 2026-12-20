@@ -655,7 +655,7 @@ class _KpiRow extends StatelessWidget {
         Expanded(
           child: _KpiCard(
             icon: Icons.groups_outlined,
-            color: const Color(0xFF0288D1),
+            color: AppColors.info,
             label: 'الإجمالي',
             value: people.length.toString(),
           ),
@@ -664,7 +664,7 @@ class _KpiRow extends StatelessWidget {
         Expanded(
           child: _KpiCard(
             icon: Icons.check_circle_outline,
-            color: const Color(0xFF0F7B6C),
+            color: AppColors.tealAction,
             label: 'نشط',
             value: active.toString(),
           ),
@@ -936,7 +936,7 @@ class _MemberCard extends StatelessWidget {
       case MemberRole.manager:
         return (const Color(0xFF00838F).withValues(alpha: 0.15), const Color(0xFF00838F));
       case MemberRole.cashier:
-        return (const Color(0xFF0F7B6C).withValues(alpha: 0.15), const Color(0xFF0F7B6C));
+        return (AppColors.tealAction.withValues(alpha: 0.15), AppColors.tealAction);
       case MemberRole.inventoryClerk:
         return (const Color(0xFF5D4037).withValues(alpha: 0.15), const Color(0xFF5D4037));
       default:

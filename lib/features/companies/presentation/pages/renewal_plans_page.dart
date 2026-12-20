@@ -451,7 +451,7 @@ class _CurrentSubscriptionCard extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     final bool expired = subscription.isExpired;
-    final Color tone = expired ? scheme.error : const Color(0xFF0F7B6C);
+    final Color tone = expired ? scheme.error : AppColors.tealAction;
     final String status =
         expired ? 'منتهي' : (subscription.isTrial ? 'تجريبي' : 'نشط');
 
@@ -556,7 +556,7 @@ class LegacyPlanCard extends StatelessWidget {
                 const _Tag(
                   text: 'باقتك الحالية',
                   background: Color(0xFFE3F2EF),
-                  foreground: Color(0xFF0F7B6C),
+                  foreground: AppColors.tealAction,
                 ),
               ],
             ),
@@ -663,7 +663,7 @@ class PlanCard extends StatelessWidget {
             const _Tag(
               text: 'باقتك الحالية',
               background: Color(0xFFE3F2EF),
-              foreground: Color(0xFF0F7B6C),
+              foreground: AppColors.tealAction,
             ),
             const SizedBox(width: AppSpacing.s6),
           ],
@@ -671,7 +671,7 @@ class PlanCard extends StatelessWidget {
             const _Tag(
               text: 'مختارة',
               background: Color(0xFFE3F2EF),
-              foreground: Color(0xFF0F7B6C),
+              foreground: AppColors.tealAction,
             ),
             const SizedBox(width: AppSpacing.s6),
           ],
@@ -726,7 +726,7 @@ class PlanCard extends StatelessWidget {
                   const _Tag(
                     text: 'باقتك الحالية',
                     background: Color(0xFFE3F2EF),
-                    foreground: Color(0xFF0F7B6C),
+                    foreground: AppColors.tealAction,
                   ),
                 ],
                 if (offer.priceNote != null) ...<Widget>[
@@ -819,7 +819,7 @@ class PlanCard extends StatelessWidget {
         _Tag(
           text: 'وفّر $savingPercent٪ عن الشهري',
           background: const Color(0xFFE3F2EF),
-          foreground: const Color(0xFF0F7B6C),
+          foreground: AppColors.tealAction,
         ),
       ],
       const SizedBox(height: AppSpacing.s12),

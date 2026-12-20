@@ -232,7 +232,7 @@ class _SummaryView extends StatelessWidget {
                   icon: Icons.arrow_downward,
                   label: 'إجمالي الوارد',
                   value: AppFormatters.money(s.totalIn),
-                  color: const Color(0xFF0F7B6C),
+                  color: AppColors.tealAction,
                 ),
               ),
               const SizedBox(width: AppSpacing.s8),
@@ -257,7 +257,7 @@ class _SummaryView extends StatelessWidget {
                   icon: Icons.receipt_long_outlined,
                   label: 'عدد الحركات',
                   value: AppFormatters.integer(s.transactionCount),
-                  color: const Color(0xFF0288D1),
+                  color: AppColors.info,
                 ),
               ),
               const SizedBox(width: AppSpacing.s8),
@@ -267,7 +267,7 @@ class _SummaryView extends StatelessWidget {
                   label: 'صافي التغيير',
                   value: AppFormatters.money(s.netChange),
                   color: s.netChange >= 0
-                      ? const Color(0xFF0F7B6C)
+                      ? AppColors.tealAction
                       : const Color(0xFFC62828),
                 ),
               ),
@@ -319,19 +319,19 @@ class _FlowCard extends StatelessWidget {
               _FlowRow(
                 label: 'الوارد (+)',
                 value: AppFormatters.money(summary.totalIn),
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.tealAction,
               ),
               // Sub-rows for incoming breakdown
               _FlowRow(
                 label: '  منها نقدي',
                 value: AppFormatters.money(summary.cashIn),
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.tealAction,
                 small: true,
               ),
               _FlowRow(
                 label: '  منها بطاقة',
                 value: AppFormatters.money(summary.cardIn),
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.tealAction,
                 small: true,
               ),
               _FlowRow(
@@ -562,7 +562,7 @@ class _BreakdownCard extends StatelessWidget {
                     child: _MiniStat(
                       label: 'وارد',
                       value: AppFormatters.money(totalIn),
-                      color: const Color(0xFF0F7B6C),
+                      color: AppColors.tealAction,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.s8),
@@ -579,7 +579,7 @@ class _BreakdownCard extends StatelessWidget {
                       label: 'الصافي',
                       value: AppFormatters.money(net),
                       color: net >= 0
-                          ? const Color(0xFF0F7B6C)
+                          ? AppColors.tealAction
                           : const Color(0xFFC62828),
                     ),
                   ),

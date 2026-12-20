@@ -85,7 +85,7 @@ class HomeKpiGrid extends ConsumerWidget {
             Expanded(
               child: HomeKpiCard(
                 icon: Icons.trending_up_outlined,
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.tealAction,
                 label: 'مبيعات اليوم',
                 value: _money.format(todaySalesValue),
                 onTap: () => context.pushNamed(AppRouter.salesName),
@@ -95,7 +95,7 @@ class HomeKpiGrid extends ConsumerWidget {
             Expanded(
               child: HomeKpiCard(
                 icon: Icons.receipt_long_outlined,
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
                 label: 'فواتير اليوم',
                 value: '$todayInvoicesValue',
                 onTap: () => context.pushNamed(AppRouter.salesName),
@@ -236,14 +236,14 @@ class HomeQuickActionsGrid extends ConsumerWidget {
       <(IconData, Color, String, String, String)>[
     (
       Icons.point_of_sale_outlined,
-      Color(0xFF0F7B6C),
+      AppColors.tealAction,
       'بيع جديد',
       AppRouter.posName,
       AppRouter.posPath,
     ),
     (
       Icons.shopping_bag_outlined,
-      Color(0xFF0288D1),
+      AppColors.info,
       'شراء جديد',
       AppRouter.purchaseNewName,
       AppRouter.purchasesPath,

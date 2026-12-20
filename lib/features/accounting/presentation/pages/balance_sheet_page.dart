@@ -452,14 +452,14 @@ class _Card extends StatelessWidget {
 }
 
 // هوية حسابي — من الموك المعتمد للميزانية. الأرقام من المصمم، مش من عندي.
-const Color _bsTeal = Color(0xFF0F7B6C);
+const Color _bsTeal = AppColors.tealAction;
 const Color _bsOrange = Color(0xFF9A560A);
-const Color _bsGreen = Color(0xFF0E7440);
-const Color _bsRed = Color(0xFFC0392B);
+const Color _bsGreen = AppColors.success;
+const Color _bsRed = AppColors.danger;
 const Color _bsGray = Color(0xFF5F716E);
 const Color _bsInk = Color(0xFF14201D);
 const Color _bsDivider = Color(0xFFE3E8E6);
-const Color _bsHighlight = Color(0xFFFDF5EA);
+const Color _bsHighlight = AppColors.cream;
 const double _bsValueSize = 13.5;
 const double _bsLabelSize = 12;
 const double _bsCodeSize = 11.5;
