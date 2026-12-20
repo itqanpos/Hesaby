@@ -136,28 +136,42 @@ class CategoriesPage extends ConsumerWidget {
 
           // صف الفلتر: الإضافة الأساسية فوق القايمة. القايمة مش فاضية هنا
           // (الفاضي بيرجع قبل كده بالحالة الفاضية وزرارها) — زرار واحد.
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: AppButton(
-              label: 'إضافة تصنيف',
-              icon: Icons.add,
-              onPressed: () => _openCategoryForm(context, ref),
-            ),
-          );
-          return ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-            itemCount: categories.length,
-            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
-            itemBuilder: (BuildContext context, int index) {
-              final ProductCategory category = categories[index];
-              return _CategoryCard(
-                category: category,
-                onEdit: () =>
-                    _openCategoryForm(context, ref, category: category),
-                onToggleActive: () => _toggleActive(context, ref, category),
-                onDelete: () => _confirmDelete(context, ref, category),
-              );
-            },
+          //
+          // الزرار لازم يبقى **جوه** الشجرة: قبل كده كان widget بيتبني وبيترمي
+          // (statement من غير return)، فماكانش بيظهر خالص لما فيه تصنيفات —
+          // كان بيبان في الحالة الفاضية بس.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: AppButton(
+                  label: 'إضافة تصنيف',
+                  icon: Icons.add,
+                  onPressed: () => _openCategoryForm(context, ref),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+                  itemCount: categories.length,
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AppSpacing.s8),
+                  itemBuilder: (BuildContext context, int index) {
+                    final ProductCategory category = categories[index];
+                    return _CategoryCard(
+                      category: category,
+                      onEdit: () =>
+                          _openCategoryForm(context, ref, category: category),
+                      onToggleActive: () =>
+                          _toggleActive(context, ref, category),
+                      onDelete: () => _confirmDelete(context, ref, category),
+                    );
+                  },
+                ),
+              ),
+            ],
           );
         },
       ),
