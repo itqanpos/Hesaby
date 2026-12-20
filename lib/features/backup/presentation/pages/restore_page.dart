@@ -3,6 +3,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,39 +97,113 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           'مش قادر أقرا الملف ده على الجهاز.',
         );
       }
-      final CompanyBackup backup = await BackupCodec.decodeOffThread(bytes);
-      if (backup.companyId != companyId) {
-        throw BackupException(
-          BackupFailureType.corrupt,
-          'النسخة دي لشركة تانية: ${backup.companyName}',
+      await _review(bytes, file, companyId);
+    } on Object catch (e) {
+      _fail(e);
+    }
+  }
+
+  /// على الويب الملف بينزل في تنزيلات المتصفح، والشاشة مش بتقدر تقرا منها.
+  /// فالزرار ده بيفتح ملف من جهاز المستخدم ويمشي على نفس مسار المراجعة.
+  Future<void> _pickFromDevice() async {
+    final String? companyId =
+        ref.read(companyContextProvider).currentCompany?.id;
+    if (companyId == null) {
+      setState(() => _error = 'اختار شركة الأول.');
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _busyLabel = 'بنفتح الملف...';
+      _error = null;
+    });
+
+    try {
+      final FilePickerResult? picked = await FilePicker.pickFiles(
+        withData: true,
+        type: FileType.any,
+      );
+      if (picked == null || picked.files.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _busyLabel = null;
+        });
+        return;
+      }
+      final PlatformFile pickedFile = picked.files.single;
+      final Uint8List? bytes = pickedFile.bytes;
+      if (bytes == null) {
+        throw const BackupException(
+          BackupFailureType.unreadable,
+          'مش قادر أقرا الملف ده.',
         );
       }
-      if (mounted) setState(() => _busyLabel = 'بنراجع النسخة...');
-      final RestorePreview preview = await ref
-          .read(backupRestoreRepositoryProvider)
-          .preview(
-            companyId: companyId,
-            manifest: backup.manifest.toJson(),
-          )
-          .timeout(_previewTimeout);
+      if (!pickedFile.name.toLowerCase().endsWith('.hesaby')) {
+        throw const BackupException(
+          BackupFailureType.corrupt,
+          'الملف ده مش نسخة احتياطية (.hesaby).',
+        );
+      }
+      final SavedBackupFile file = SavedBackupFile(
+        fileName: pickedFile.name,
+        location: pickedFile.name,
+        byteSize: bytes.length,
+      );
       if (!mounted) return;
       setState(() {
-        _backup = backup;
-        _preview = preview;
-        _busy = false;
-        _busyLabel = null;
-      });
-    } on Object catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = _message(e);
-        _busy = false;
-        _busyLabel = null;
-        _selected = null;
+        _selected = file;
         _backup = null;
         _preview = null;
+        _showAllTables = false;
+        _busyLabel = 'بنراجع النسخة...';
       });
+      await _review(bytes, file, companyId);
+    } on Object catch (e) {
+      _fail(e);
     }
+  }
+
+  Future<void> _review(
+    Uint8List bytes,
+    SavedBackupFile file,
+    String companyId,
+  ) async {
+    final CompanyBackup backup = await BackupCodec.decodeOffThread(bytes);
+    if (backup.companyId != companyId) {
+      throw BackupException(
+        BackupFailureType.corrupt,
+        'النسخة دي لشركة تانية: ${backup.companyName}',
+      );
+    }
+    if (mounted) setState(() => _busyLabel = 'بنراجع النسخة...');
+    final RestorePreview preview = await ref
+        .read(backupRestoreRepositoryProvider)
+        .preview(
+          companyId: companyId,
+          manifest: backup.manifest.toJson(),
+        )
+        .timeout(_previewTimeout);
+    if (!mounted) return;
+    setState(() {
+      _backup = backup;
+      _preview = preview;
+      _busy = false;
+      _busyLabel = null;
+    });
+  }
+
+  void _fail(Object e) {
+    if (!mounted) return;
+    setState(() {
+      _error = _message(e);
+      _busy = false;
+      _busyLabel = null;
+      _selected = null;
+      _backup = null;
+      _preview = null;
+    });
   }
 
   void _backToList() {
@@ -293,6 +369,26 @@ class _RestorePageState extends ConsumerState<RestorePage> {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
         children: <Widget>[
           if (_error != null) _ErrorBanner(message: _error!),
+          if (kIsWeb) ...<Widget>[
+            SizedBox(
+              height: 46,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _pickFromDevice,
+                icon: const Icon(Icons.folder_open_outlined, size: 18),
+                label: const Text(
+                  'اختار ملف من الجهاز',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: AppColors.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           if (_files!.isEmpty) ...<Widget>[
             const Padding(
               padding: EdgeInsets.only(top: 48),
@@ -375,6 +471,27 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                   child: ListView(
                     children: <Widget>[
                       if (_error != null) _ErrorBanner(message: _error!),
+                      if (kIsWeb) ...<Widget>[
+                        SizedBox(
+                          height: 46,
+                          child: OutlinedButton.icon(
+                            onPressed: _busy ? null : _pickFromDevice,
+                            icon: const Icon(Icons.folder_open_outlined, size: 18),
+                            label: const Text(
+                              'اختار ملف من الجهاز',
+                              style: TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w700),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: AppColors.border),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       if (_files!.isEmpty) ...<Widget>[
                         const AppEmptyView(
                           icon: Icons.folder_off_outlined,
