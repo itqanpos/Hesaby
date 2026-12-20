@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
@@ -177,7 +178,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
                   _NoShiftCard(onOpen: _openShift)
                 else
                   _ActiveShiftCard(shift: activeShift, onClose: () => _closeShift(activeShift)),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 _CashSummaryCard(
                   treasuries: treasuries,
                   money: _money,
@@ -188,25 +189,25 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
                       a.id: a.type,
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 if (treasuries.isEmpty)
                   const AppEmptyView(icon: Icons.account_balance_wallet_outlined, title: 'لا توجد خزائن', message: 'لم يتم إعداد خزائن بعد.'),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
                 _QuickActions(
                   enabled: ref.watch(activeShiftProvider).valueOrNull != null,
                   onIncome: () => _addMovement(CashDirection.inFlow),
                   onExpense: () => _addMovement(CashDirection.outFlow),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.s24),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(children: [const Icon(Icons.history, size: 18), const SizedBox(width: 6), Text('آخر الحركات', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))]),
+                  child: Row(children: [const Icon(Icons.history, size: 18), const SizedBox(width: AppSpacing.s6), Text('آخر الحركات', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))]),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 if (tx.isEmpty)
                   const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: AppEmptyView(icon: Icons.receipt_long_outlined, title: 'لا توجد حركات', message: 'لم يتم تسجيل أي حركة بعد.'))
                 else
-                  Column(children: [for (int i = 0; i < tx.length; i++) ...[_TransactionTile(transaction: tx[i], money: _money, dateTime: _dateTime), if (i < tx.length - 1) const SizedBox(height: 6)]]),
+                  Column(children: [for (int i = 0; i < tx.length; i++) ...[_TransactionTile(transaction: tx[i], money: _money, dateTime: _dateTime), if (i < tx.length - 1) const SizedBox(height: AppSpacing.s6)]]),
               ],
             ),
           );
@@ -239,7 +240,7 @@ class _NoShiftCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(children: [
           Icon(Icons.warning_amber_outlined, color: scheme.error),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Expanded(child: Text('لا توجد وردية مفتوحة', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: scheme.onSurface))),
           AppButton(label: 'فتح وردية', icon: Icons.play_arrow, size: AppButtonSize.small, onPressed: onOpen),
         ]),
@@ -264,13 +265,13 @@ class _ActiveShiftCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Icon(Icons.check_circle, color: scheme.primary),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(child: Text('وردية مفتوحة', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: scheme.primary))),
             Text(AppFormatters.money(shift.openingBalance), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           ]),
-          const SizedBox(height: 6),
-          Row(children: [Icon(Icons.schedule, size: 14, color: scheme.onSurfaceVariant), const SizedBox(width: 4), Text('فُتحت: ${fmt.format(shift.openedAt.toLocal())}', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant))]),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s6),
+          Row(children: [Icon(Icons.schedule, size: 14, color: scheme.onSurfaceVariant), const SizedBox(width: AppSpacing.s4), Text('فُتحت: ${fmt.format(shift.openedAt.toLocal())}', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant))]),
+          const SizedBox(height: AppSpacing.s10),
           // ✅ تم حذف زر التقرير من هنا، وأصبح زر الإغلاق يأخذ العرض بالكامل
           Row(children: [
             Expanded(child: AppButton(label: 'إغلاق الوردية وعرض التقرير', icon: Icons.stop_circle_outlined, variant: AppButtonVariant.danger, size: AppButtonSize.small, onPressed: onClose)),
@@ -433,7 +434,7 @@ class _CashSummaryCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: 2),
+                        const SizedBox(width: AppSpacing.s2),
                         _CopyAmountButton(amount: money.format(total)),
                       ],
                     ),
@@ -555,7 +556,7 @@ class _SummaryRow extends StatelessWidget {
             ),
             child: Icon(icon, size: 18, color: scheme.primary),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -580,7 +581,7 @@ class _SummaryRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Text(
             amount,
             style: theme.textTheme.titleMedium?.copyWith(
@@ -644,7 +645,7 @@ class _QuickActions extends StatelessWidget {
       children: <Widget>[
         Row(children: [
           Expanded(child: AppButton(label: 'وارد', icon: Icons.arrow_downward, variant: AppButtonVariant.secondary, expanded: true, onPressed: enabled ? onIncome : null)),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(child: AppButton(label: 'صادر', icon: Icons.arrow_upward, variant: AppButtonVariant.secondary, expanded: true, onPressed: enabled ? onExpense : null)),
         ]),
         if (!enabled)
@@ -678,13 +679,13 @@ class _TransactionTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(children: [
           Container(width: 36, height: 36, decoration: BoxDecoration(color: (isIn ? scheme.primary : scheme.error).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)), child: Icon(isIn ? Icons.arrow_downward : Icons.arrow_upward, color: isIn ? scheme.primary : scheme.error, size: 20)),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(_movementLabel(transaction), style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             Text('${transaction.accountName} · ${dateTime.format(transaction.transactionDate.toLocal())}', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant), maxLines: 1, overflow: TextOverflow.ellipsis),
           ])),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Text('${isIn ? '+' : '-'}${money.format(transaction.amount)}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: isIn ? scheme.primary : scheme.error)),
         ]),
       ),
@@ -865,20 +866,20 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                     shortcut: 'F3',
                     onPressed: () => context.goNamed(AppRouter.shiftsName),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   DesktopBarButton(
                     icon: Icons.assessment_outlined,
                     label: 'تقارير الخزنة',
                     onPressed: () => context.goNamed(AppRouter.cashReportsName),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   DesktopBarButton(
                     icon: Icons.refresh,
                     label: 'تحديث',
                     shortcut: 'F5',
                     onPressed: () => widget.onRefresh(),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   DesktopBarButton(
                     icon: shiftOpen ? Icons.lock_outline : Icons.play_arrow,
                     label: shiftOpen ? 'تقفيل الوردية' : 'فتح وردية',
@@ -958,7 +959,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpacing.s8),
                                 Text(
                                   '${widget.transactions.length} حركة',
                                   style: theme.textTheme.labelSmall?.copyWith(
@@ -967,7 +968,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: AppSpacing.s6),
                             Expanded(
                               child: DesktopTable(
                                 fillHeight: true,
@@ -1014,7 +1015,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: AppSpacing.s6),
                             Row(
                               children: <Widget>[
                                 Expanded(
@@ -1025,7 +1026,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                                         shiftOpen ? widget.onIncome : null,
                                   ),
                                 ),
-                                const SizedBox(width: 6),
+                                const SizedBox(width: AppSpacing.s6),
                                 Expanded(
                                   child: DesktopBarButton(
                                     icon: Icons.arrow_upward,
@@ -1037,7 +1038,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                               ],
                             ),
                             if (!shiftOpen) ...<Widget>[
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpacing.s8),
                               Text(
                                 'افتح وردية الأول عشان تسجّل وارد أو صادر.',
                                 style: theme.textTheme.labelSmall?.copyWith(
@@ -1045,7 +1046,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 14),
+                            const SizedBox(height: AppSpacing.s14),
                             if (shift != null) ...<Widget>[
                               Text(
                                 'الوردية الحالية',
@@ -1053,7 +1054,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: AppSpacing.s6),
                               DesktopTable(
                                 columns: const <DesktopTableColumn>[
                                   DesktopTableColumn(label: 'البند', flex: 3),
