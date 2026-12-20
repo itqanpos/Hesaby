@@ -683,6 +683,14 @@ class InvoiceTotalsCard extends ConsumerWidget {
         (double sum, SalePayment p) => sum + p.amount,
       ),
     );
+    // الإيصال المطبوع بيطبع «مدفوع» = `sales.paid_at_sale` (أرجل الفاتورة
+    // + سداد الرصيد القديم اللي اتحصّل في نفس البيعة) و«الرصيد الجديد» =
+    // `sales.new_balance`. الشاشة كانت بتاخد «مدفوع» من الأرجل بس، فكانت
+    // أقل من الإيصال في أي فاتورة سدّدت رصيدًا قديمًا (INV-2026-0163: 95
+    // على الشاشة مقابل 100 على الإيصال). الرقمين بقوا من نفس الحقول اللي
+    // الإيصال بيقراها — مش حساب تاني.
+    final double receiptPaid = sale.paidAtSale ?? paidTotal;
+    final double? receiptNewBalance = hasSnapshot ? sale.newBalance : null;
     final List<SaleReturn> confirmedReturns =
         ref.watch(saleReturnsProvider(sale.id)).valueOrNull ??
             const <SaleReturn>[];
@@ -825,24 +833,35 @@ class InvoiceTotalsCard extends ConsumerWidget {
 
                   const Divider(height: 20),
 
-                  // نفس تعريف شاشة الفواتير: الأعلى بين paid_amount ومجموع
-                  // الدفعات، عشان الشاشتين ما يطلعوش رقمين مختلفين.
+                  // نفس رقم الإيصال: `paid_at_sale` = أرجل الفاتورة +
+                  // سداد الرصيد القديم. ولو الفاتورة قديمة ومالهاش snapshot
+                  // بيرجع للتعريف الموحّد (الأعلى بين paid_amount والأرجل).
                   // فاتورة ملغاة: الرقم تاريخيًا صح لكنه مربك جنب «ملغاة»،
                   // فبنعرض «—» بدل رقم مدفوع على مستند ملغي.
                   _row(
                     scheme,
                     L10n.current.paid,
-                    sale.isCancelled ? '—' : AppFormatters.money(paidTotal),
+                    sale.isCancelled ? '—' : AppFormatters.money(receiptPaid),
                   ),
 
-                  // المتبقي على الفاتورة **نفسها**: إجمالي − مدفوع − مرتجعات.
-                  // ده الرقم اللي بيقفل بلوك حساب الفاتورة، واللي العميل بيسأل
-                  // عنه. المرتجعات من نفس مزوّد كارت المرتجعات تحت، فمفيش طلب
-                  // زيادة على الشاشة.
-                  // المتبقي على الفاتورة صافي بعد المرتجعات والإشعارات
-                  // الدائنة. لو المرتجع عدّى المدفوع، العميل **ليه** فلوس
-                  // عندنا — وده بيتقال صريح بدل ما يطلع رقم سالب.
-                  if (!sale.isCancelled && remaining >= 0)
+                  // آخر سطر في بلوك الحساب = «الرصيد الجديد» زي الإيصال
+                  // بالحرف (`sales.new_balance` = الرصيد السابق + الإجمالي −
+                  // المدفوع). قبل كده كان «المتبقي على الفاتورة» = إجمالي −
+                  // مدفوع − مرتجعات، وده رقم تالت ما بيطابقش الإيصال.
+                  // فاتورة قديمة بلا snapshot بترجع للمتبقي على الفاتورة.
+                  if (!sale.isCancelled && receiptNewBalance != null)
+                    _row(
+                      scheme,
+                      L10n.current.newBalance,
+                      AppFormatters.money(receiptNewBalance.abs()),
+                      emphasized: true,
+                      color: receiptNewBalance > 0
+                          ? scheme.error
+                          : (receiptNewBalance < 0
+                              ? const Color(0xFF1B7F3B)
+                              : null),
+                    )
+                  else if (!sale.isCancelled && remaining >= 0)
                     _row(
                       scheme,
                       L10n.current.remainingOnInvoice,
@@ -850,7 +869,9 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       emphasized: true,
                       color: remaining > 0 ? scheme.error : null,
                     ),
-                  if (!sale.isCancelled && remaining < 0) ...[
+                  if (!sale.isCancelled &&
+                      receiptNewBalance == null &&
+                      remaining < 0) ...[
                     _row(
                       scheme,
                       L10n.current.netDue,
