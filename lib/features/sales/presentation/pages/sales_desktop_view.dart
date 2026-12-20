@@ -15,6 +15,7 @@ import '../providers/sales_providers.dart';
 import '../seller_names.dart';
 import 'sale_detail_page.dart';
 import '../widgets/cancelled_by_row.dart';
+import '../widgets/sales_payment_badge.dart';
 
 class SalesDesktopView extends StatelessWidget {
   const SalesDesktopView({
@@ -624,13 +625,14 @@ class _SalesTable extends StatelessWidget {
   }
 
   Widget _paymentBadge(Sale sale) {
-    if (sale.isFullyPaid) {
-      return const DeskBadge(label: 'مدفوعة', foreground: DeskColors.success, background: DeskColors.successBg);
-    }
-    if (sale.isPartiallyPaid) {
-      return const DeskBadge(label: 'جزئية', foreground: DeskColors.warning, background: DeskColors.warningBg);
-    }
-    return const DeskBadge(label: 'غير مدفوعة', foreground: DeskColors.info, background: DeskColors.infoBg);
+    // الملغاة بتطلع «—» مش «مدفوعة» — شوف `salesPaymentBadge`.
+    final ({String label, Color foreground, Color background}) badge =
+        salesPaymentBadge(sale);
+    return DeskBadge(
+      label: badge.label,
+      foreground: badge.foreground,
+      background: badge.background,
+    );
   }
 
   Widget _statusBadge(Sale sale) {
