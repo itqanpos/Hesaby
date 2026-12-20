@@ -286,34 +286,96 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
           onSelected: () => context.goNamed(AppRouter.attendanceName),
         ),
       ],
-      body: TabBarView(
-        controller: _tabController,
+      body: desktop
+          ? _buildDesktopBody(tabIndex, _tabs)
+          : TabBarView(controller: _tabController, children: _tabs),
+    );
+  }
+
+  /// محتوى التابات الخمسة — واحد للموبايل والديسكتوب.
+  List<Widget> get _tabs => <Widget>[
+      // الأعضاء: كل الناس (أعضاء + موظفون + مناديب) في لستة واحدة.
+      MembersPage(
+        embedded: true,
+        employeeCardBuilder: (Employee e) => EmployeeListCard(
+          employee: e,
+          onEdit: () => _openForm(existing: e),
+          onDelete: () => _confirmDelete(e),
+          onToggleActive: () => _toggleActive(e),
+          onCreateLogin: () => _createLogin(e),
+        ),
+        repCardBuilder: (SalesRep r) => SalesRepCard(
+          rep: r,
+          onEdit: () => _openRepForm(existing: r),
+          onToggleActive: () => _toggleRepActive(r),
+          onTarget: () => _openRepTarget(r),
+        ),
+      ),
+      const AdvancesPage(),
+      const SalariesPage(),
+      const RepTargetsTab(),
+      const CustodyPage(),
+        ];
+
+  /// الديسكتوب مالوش AppBar (الشل بيخفيه)، فالتابات بتتبني هنا في شريط
+  /// الصفحة. قبل كده مكانش فيه TabBar خالص على الديسكتوب، فالشاشة كانت
+  /// واقفة على «الأعضاء» ومفيش طريق لـ«السلف / الرواتب / الأهداف / العهدة».
+  Widget _buildDesktopBody(int tabIndex, List<Widget> tabs) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Desk.pagePadding,
+        Desk.gap,
+        Desk.pagePadding,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // الأعضاء: كل الناس (أعضاء + موظفون + مناديب) في لستة واحدة.
-          MembersPage(
-            embedded: true,
-            employeeCardBuilder: (Employee e) => EmployeeListCard(
-              employee: e,
-              onEdit: () => _openForm(existing: e),
-              onDelete: () => _confirmDelete(e),
-              onToggleActive: () => _toggleActive(e),
-              onCreateLogin: () => _createLogin(e),
-            ),
-            repCardBuilder: (SalesRep r) => SalesRepCard(
-              rep: r,
-              onEdit: () => _openRepForm(existing: r),
-              onToggleActive: () => _toggleRepActive(r),
-              onTarget: () => _openRepTarget(r),
-            ),
+          DeskPageBar(
+            title: 'الفريق',
+            chips: <Widget>[
+              DeskSegmented<String>(
+                value: _desktopTabKeys[tabIndex],
+                onSelected: (String key) {
+                  final int index = _desktopTabKeys.indexOf(key);
+                  if (index >= 0) {
+                    setState(() => _tabController.index = index);
+                  }
+                },
+                options: const <(String, String)>[
+                  ('members', 'الأعضاء'),
+                  ('advances', 'السلف'),
+                  ('salaries', 'الرواتب'),
+                  ('targets', 'الأهداف والعمولات'),
+                  ('custody', 'العهدة'),
+                ],
+              ),
+            ],
+            actions: <Widget>[
+              DeskIconAction(
+                icon: Icons.calendar_month_outlined,
+                tooltip: 'سجل الحضور',
+                label: 'سجل الحضور',
+                onPressed: () => context.goNamed(AppRouter.attendanceName),
+              ),
+            ],
           ),
-          const AdvancesPage(),
-          const SalariesPage(),
-          const RepTargetsTab(),
-          const CustodyPage(),
+          const SizedBox(height: Desk.gap),
+          Expanded(
+            child: TabBarView(controller: _tabController, children: tabs),
+          ),
         ],
       ),
     );
   }
+
+  static const List<String> _desktopTabKeys = <String>[
+    'members',
+    'advances',
+    'salaries',
+    'targets',
+    'custody',
+  ];
 
   // ═══════════════════ الديسكتوب ═══════════════════
 
