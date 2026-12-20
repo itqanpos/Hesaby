@@ -23,7 +23,11 @@ import '../../../../shared/layouts/page_action.dart';
 
 /// Advances management page.
 class AdvancesPage extends ConsumerWidget {
-  const AdvancesPage({super.key});
+  const AdvancesPage({super.key, this.embedded = false});
+
+  /// متضمّنة جوّه تابات «الفريق»: الهيدر وزر الإجراء بيتعملوا في صفحة
+  /// الفريق، فالصفحة هنا مابترسمش شل ولا FAB تاني (كانوا بيظهروا مرتين).
+  final bool embedded;
 
   Future<void> _openForm(BuildContext context) async {
     final bool? saved = await showAdvanceFormSheet(context: context);
@@ -86,12 +90,12 @@ class AdvancesPage extends ConsumerWidget {
         ref.watch(advancesProvider);
     final bool onlyOpen = ref.watch(onlyOpenAdvancesProvider);
 
-    final bool desk = isDeskLayout(context);
+    final bool desk = !embedded && isDeskLayout(context);
     return AppShell(
-      hideAppBar: desk,
+      hideAppBar: desk || embedded,
       constrainContentWidth: !desk,
       applyHorizontalPadding: !desk,
-      appBar: desk
+      appBar: desk || embedded
           ? null
           : AppBar(
         leading: BackButton(
@@ -101,7 +105,7 @@ class AdvancesPage extends ConsumerWidget {
               title: const Text('سلف الموظفين'),
             ),
       // التبديل بقى بند جوه ⋮ — الهيدر: رجوع + إشعارات + ⋮ بس.
-      pageActions: <PageAction>[
+      pageActions: embedded ? const <PageAction>[] : <PageAction>[
         PageAction(
           icon: onlyOpen
               ? Icons.visibility_outlined
@@ -111,7 +115,7 @@ class AdvancesPage extends ConsumerWidget {
               ref.read(onlyOpenAdvancesProvider.notifier).toggle(),
         ),
       ],
-      floatingActionButton: desk
+      floatingActionButton: desk || embedded
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _openForm(context),
@@ -122,7 +126,39 @@ class AdvancesPage extends ConsumerWidget {
         onRefresh: () async {
           await ref.read(advancesProvider.notifier).refresh();
         },
-        child: async.when(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (embedded)
+              // الفلتر كان في قايمة ⋮ بتاعة الهيدر؛ الهيدر بيتخفي في وضع
+              // التابات، فالفلتر لازم يبقى له مكان ظاهر.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                child: Row(
+                  children: <Widget>[
+                    TextButton.icon(
+                      onPressed: () =>
+                          ref.read(onlyOpenAdvancesProvider.notifier).toggle(),
+                      icon: Icon(
+                        onlyOpen
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 18,
+                      ),
+                      label: Text(onlyOpen ? 'غير المخصوم فقط' : 'كل السلف'),
+                    ),
+                    const Spacer(),
+                    // زر الإجراء الوحيد في وضع التابات (مفيش FAB).
+                    FilledButton.icon(
+                      onPressed: () => _openForm(context),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('سلفة جديدة'),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: async.when(
         loading: () => const AppLoader(),
         error: (Object e, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل السلف',
@@ -268,7 +304,10 @@ class AdvancesPage extends ConsumerWidget {
             ],
           );
         },
-      ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

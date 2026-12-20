@@ -311,8 +311,8 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
           onTarget: () => _openRepTarget(r),
         ),
       ),
-      const AdvancesPage(),
-      const SalariesPage(),
+      const AdvancesPage(embedded: true),
+      const SalariesPage(embedded: true),
       const RepTargetsTab(),
       const CustodyPage(),
         ];
