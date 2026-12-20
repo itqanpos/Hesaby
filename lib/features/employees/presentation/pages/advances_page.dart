@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -186,7 +187,7 @@ class AdvancesPage extends ConsumerWidget {
                             .headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.s12),
                       TextButton.icon(
                         onPressed: () => ref
                             .read(onlyOpenAdvancesProvider.notifier)
@@ -290,7 +291,7 @@ class AdvancesPage extends ConsumerWidget {
                         padding: const EdgeInsets.only(bottom: 90),
                         itemCount: all.length,
                         separatorBuilder: (_, __) =>
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpacing.s8),
                         itemBuilder: (BuildContext _, int i) {
                           final EmployeeAdvance a = all[i];
                           return _AdvanceCard(
@@ -369,7 +370,7 @@ class _TotalsUnavailable extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Icon(Icons.error_outline, size: 18, color: theme.colorScheme.error),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(child: Text(message, style: theme.textTheme.bodySmall)),
           TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
         ],
@@ -405,7 +406,7 @@ class _KpiRow extends StatelessWidget {
                 color: const Color(0xFF0288D1),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.pending_outlined,
@@ -416,7 +417,7 @@ class _KpiRow extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Row(
           children: <Widget>[
             Expanded(
@@ -427,7 +428,7 @@ class _KpiRow extends StatelessWidget {
                 color: const Color(0xFFC62828),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.summarize_outlined,
@@ -480,7 +481,7 @@ class _KpiCard extends StatelessWidget {
               ),
               child: Icon(icon, size: 16, color: color),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -560,7 +561,7 @@ class _AdvanceCard extends StatelessWidget {
                     color: statusColor,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,7 +575,7 @@ class _AdvanceCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         AppFormatters.date(advance.advanceDate),
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -584,7 +585,7 @@ class _AdvanceCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
@@ -597,7 +598,7 @@ class _AdvanceCard extends StatelessWidget {
                       ),
                     ),
                     if (!fullyDeducted) ...<Widget>[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         'متبقٍ: '
                         '${AppFormatters.money(advance.remainingAmount)}',
@@ -615,7 +616,7 @@ class _AdvanceCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Row(
               children: <Widget>[
                 DecoratedBox(
@@ -638,7 +639,7 @@ class _AdvanceCard extends StatelessWidget {
                   ),
                 ),
                 if (advance.reason != null) ...<Widget>[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: Text(
                       advance.reason!,

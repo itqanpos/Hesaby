@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/printing/pdf_shared_components.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/dashboard_models.dart';
@@ -33,16 +34,16 @@ abstract final class DashboardPdfBuilder {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: <pw.Widget>[
                 pw.Text('لوحة التحكم — ${snapshot.period.label}',
-                    style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
-                pw.SizedBox(height: 3),
+                    style: pw.TextStyle(fontSize: AppFontSize.f16, fontWeight: pw.FontWeight.bold)),
+                pw.SizedBox(height: AppSpacing.s3),
                 pw.Text(
                   '$companyName · $branchLabel · $cashierLabel',
-                  style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                  style: const pw.TextStyle(fontSize: AppFontSize.f9, color: PdfColors.grey700),
                 ),
-                pw.SizedBox(height: 2),
+                pw.SizedBox(height: AppSpacing.s2),
                 pw.Text(
                   'تاريخ التصدير: ${AppFormatters.dateTime(DateTime.now())}',
-                  style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                  style: const pw.TextStyle(fontSize: AppFontSize.f9, color: PdfColors.grey700),
                 ),
               ],
             ),
@@ -64,7 +65,7 @@ abstract final class DashboardPdfBuilder {
               '${AppFormatters.money(snapshot.receivables)} على ${snapshot.receivablesCustomers} عميل',
             ],
           ]),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: AppSpacing.s12),
           _table(
             title: 'مبيعات آخر ٧ أيام',
             header: <String>['اليوم', 'الإجمالي'],
@@ -76,13 +77,13 @@ abstract final class DashboardPdfBuilder {
                   ],
               ],
           ),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: AppSpacing.s12),
           _table(
             title: 'طرق الدفع',
             header: <String>['الطريقة', 'المبلغ', 'النسبة'],
             rows: paymentRows(snapshot),
           ),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: AppSpacing.s12),
           _table(
             title: 'أفضل الأصناف بالإيراد',
             header: <String>['الصنف', 'الإيراد'],
@@ -91,7 +92,7 @@ abstract final class DashboardPdfBuilder {
                   <String>[product.name, AppFormatters.money(product.revenue)],
               ],
           ),
-          pw.SizedBox(height: 12),
+          pw.SizedBox(height: AppSpacing.s12),
           _table(
             title: 'أحدث الفواتير',
             header: <String>['الفاتورة', 'العميل', 'الوقت', 'الدفع', 'الحالة', 'الإجمالي'],
@@ -108,7 +109,7 @@ abstract final class DashboardPdfBuilder {
               ],
           ),
           if (snapshot.drawer != null) ...<pw.Widget>[
-            pw.SizedBox(height: 12),
+            pw.SizedBox(height: AppSpacing.s12),
             _keyValueTable(
               title: 'ملخص الوردية',
               <List<String>>[
@@ -147,7 +148,7 @@ abstract final class DashboardPdfBuilder {
           padding: const pw.EdgeInsets.only(top: 8, bottom: 4),
           child: pw.Text(
             title,
-            style: pw.TextStyle(fontSize: 11.5, fontWeight: pw.FontWeight.bold),
+            style: pw.TextStyle(fontSize: AppFontSize.f11_5, fontWeight: pw.FontWeight.bold),
           ),
         ),
         for (int i = 1; i < columnCount; i++) pw.SizedBox(),
@@ -159,7 +160,7 @@ abstract final class DashboardPdfBuilder {
         padding: const pw.EdgeInsets.only(bottom: 5),
         child: pw.Text(
           title,
-          style: pw.TextStyle(fontSize: 11.5, fontWeight: pw.FontWeight.bold),
+          style: pw.TextStyle(fontSize: AppFontSize.f11_5, fontWeight: pw.FontWeight.bold),
         ),
       );
 
@@ -174,7 +175,7 @@ abstract final class DashboardPdfBuilder {
         children: <pw.Widget>[
           if (title != null) _sectionTitle(title),
           pw.Text('لا توجد بيانات',
-              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+              style: const pw.TextStyle(fontSize: AppFontSize.f9, color: PdfColors.grey700)),
         ],
       );
     }

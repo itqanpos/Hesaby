@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../cash/domain/entities/cash_entities.dart';
@@ -250,14 +251,14 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   'سيُسجَّل تلقائيًا كحركة صادر في الخزنة.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 TextFormField(
                   controller: _descriptionController,
@@ -275,7 +276,7 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 TextFormField(
                   controller: _amountController,
@@ -303,11 +304,11 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
                 ),
 
                 if (enteredAmount != null && enteredAmount > 0) ...<Widget>[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   _AmountPreview(amount: enteredAmount),
                 ],
 
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 DropdownButtonFormField<String>(
                   key: ValueKey<String>('category-${_categoryId ?? ''}'),
@@ -332,7 +333,7 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
                       ? null
                       : (String? v) => setState(() => _categoryId = v),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 DropdownButtonFormField<String>(
                   key: ValueKey<String>('method-$_paymentMethod'),
@@ -374,7 +375,7 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
                           }
                         },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 InkWell(
                   borderRadius: BorderRadius.circular(4),
@@ -388,7 +389,7 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
                     child: Text(AppFormatters.date(_expenseDate)),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 TextFormField(
                   controller: _referenceController,
@@ -400,7 +401,7 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 TextFormField(
                   controller: _notesController,
@@ -414,14 +415,14 @@ class _ExpenseFormSheetState extends ConsumerState<_ExpenseFormSheet> {
 
                 // ⬇️ عرض رسالة الخطأ
                 if (_customError != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(message: _customError!),
                 ] else if (_failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(message: _failureMessage(_failure!)),
                 ],
 
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 AppButton(
                   label: _isEdit ? 'حفظ التعديلات' : 'تسجيل المصروف',
@@ -461,7 +462,7 @@ class _AmountPreview extends StatelessWidget {
         child: Row(
           children: <Widget>[
             const Icon(Icons.arrow_upward, size: 16, color: tone),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 'سيُسجَّل صادر',
@@ -502,7 +503,7 @@ class _FailureBanner extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Icon(Icons.error_outline, color: scheme.onErrorContainer),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,
