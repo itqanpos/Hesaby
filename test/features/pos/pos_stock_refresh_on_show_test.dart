@@ -98,4 +98,40 @@ void main() {
 
     expect(mapCalls, 2, reason: 'الشارة ما اتجدّدتش بعد الرجوع للشاشة');
   });
+
+  testWidgets('نبضة كل دقيقة بتجدّد الشارة، وبتقف لو شاشة تانية فوقها',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _overrides(),
+        child: MaterialApp(
+          navigatorObservers: <NavigatorObserver>[appRouteObserver],
+          home: _screen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(mapCalls, 1);
+
+    // دقيقة عدّت والشاشة ظاهرة.
+    await tester.pump(const Duration(seconds: 60));
+    await tester.pumpAndSettle();
+    expect(mapCalls, 2, reason: 'النبضة ماجدّدتش الشارة');
+
+    // شاشة تانية فوقه: النبضة بتقف.
+    final NavigatorState navigator = tester.state<NavigatorState>(
+      find.byType(Navigator),
+    );
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const Scaffold(body: Text('شاشة تانية')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final int whileCovered = mapCalls;
+    await tester.pump(const Duration(minutes: 2));
+    await tester.pumpAndSettle();
+    expect(mapCalls, whileCovered,
+        reason: 'النبضة شغالة والشاشة متغطية بشاشة تانية');
+  });
 }
