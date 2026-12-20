@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../desktop/desktop_kit.dart';
 import '../../layouts/page_action.dart';
@@ -302,7 +303,7 @@ class _AccountStatementPageState<T>
                 ),
             ],
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
         ],
       ),
       body: async.when(
@@ -601,7 +602,7 @@ class _AccountStatementPageState<T>
                               weight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           Text(
                             periodLabel,
                             style: deskText(
@@ -791,7 +792,7 @@ class _AccountStatementPageState<T>
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 16),
           children: <Widget>[
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.s24),
             _FilterEmptyHint(visibleCount: display.length),
             StatementClosingBalanceCard(
               view: view,
@@ -859,7 +860,7 @@ class _FilterEmptyHint extends StatelessWidget {
                 color: scheme.onSurfaceVariant,
                 size: 20,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: Text(
                   visibleCount == 0

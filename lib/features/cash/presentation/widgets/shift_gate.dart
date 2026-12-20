@@ -131,7 +131,7 @@ class _ShiftGateDialog extends StatelessWidget {
       title: Row(
         children: <Widget>[
           Icon(Icons.lock_clock, color: scheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(child: Text(title)),
         ],
       ),
@@ -140,7 +140,7 @@ class _ShiftGateDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(message),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Text(body, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
@@ -184,7 +184,7 @@ class CashShiftRequiredBanner extends StatelessWidget {
               'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
               style: TextStyle(color: scheme.onErrorContainer),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: FilledButton.icon(
@@ -271,7 +271,7 @@ class ShiftPreviousDayChip extends ConsumerWidget {
       icon: const Icon(Icons.lock_clock, size: 15, color: AppColors.warning),
       label: const Text(
         'اقفل وردية أمس',
-        style: TextStyle(fontSize: 12, color: AppColors.warning),
+        style: TextStyle(fontSize: AppFontSize.f12, color: AppColors.warning),
       ),
       style: TextButton.styleFrom(
         foregroundColor: AppColors.warning,

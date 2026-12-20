@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
 import '../../domain/entities/journal_entry.dart';
@@ -72,7 +73,7 @@ class _PostingErrorsDesktopLayoutState
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,7 +121,7 @@ class _PostingErrorsDesktopLayoutState
                           ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 SizedBox(
                   width: 320,
                   child: Container(
@@ -183,7 +184,7 @@ class _DetailPanel extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(Icons.error_outline, size: 18, color: scheme.error),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Expanded(
                 child: Text(
                   glSourceLabel(item.sourceType),
@@ -193,7 +194,7 @@ class _DetailPanel extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
@@ -205,7 +206,7 @@ class _DetailPanel extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Row(
             children: <Widget>[
               Text('وقت الحفظ',

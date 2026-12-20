@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -61,7 +62,7 @@ class RepTargetsTab extends ConsumerWidget {
           child: ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: active.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s10),
             itemBuilder: (BuildContext context, int i) =>
                 _RepTargetCard(companyId: companyId, rep: active[i]),
           ),
@@ -93,10 +94,10 @@ class _RepTargetCard extends ConsumerWidget {
               radius: 18,
               child: Text(
                 rep.fullName.isEmpty ? '؟' : rep.fullName.substring(0, 1),
-                style: const TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: AppFontSize.f14),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,14 +107,14 @@ class _RepTargetCard extends ConsumerWidget {
                     style: theme.textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     rep.branchName,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   infoAsync.when(
                     loading: () => const SizedBox(
                       height: 14,
