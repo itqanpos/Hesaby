@@ -16,6 +16,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../models/statement_models.dart';
 
 class StatementEntryFilterChips extends StatelessWidget {
@@ -49,7 +50,7 @@ class StatementEntryFilterChips extends StatelessWidget {
         children: <Widget>[
           for (int i = 0; i < filters.length; i++) ...<Widget>[
             _chip(context, filters[i]),
-            if (i != filters.length - 1) const SizedBox(width: 6),
+            if (i != filters.length - 1) const SizedBox(width: AppSpacing.s6),
           ],
         ],
       ),

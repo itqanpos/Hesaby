@@ -3,6 +3,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+import '../../../app/theme/app_colors.dart';
 
 /// نافذة مخصصة للتقارير الطويلة وكشوف الحسابات (A4)
 Future<void> showA4ReportPreviewDialog({
@@ -26,7 +27,7 @@ Future<void> showA4ReportPreviewDialog({
             child: Row(
               children: [
                 const Icon(Icons.picture_as_pdf, color: Colors.red),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(
                     title,

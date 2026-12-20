@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../core/utils/phone_copy.dart';
 
 /// زرار صغير ينسخ قيمة ظاهرة على الشاشة، وبيختفي خالص لو مفيش قيمة.
@@ -51,7 +52,7 @@ class CopyValueButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
         // من ثيم التطبيق عشان الخط (عربي) يفضل هو هو، مش خط افتراضي.
         textStyle: theme.textTheme.labelSmall?.copyWith(
-          fontSize: 11,
+          fontSize: AppFontSize.f11,
           fontWeight: FontWeight.w700,
         ),
       ),

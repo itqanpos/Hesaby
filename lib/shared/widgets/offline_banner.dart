@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../core/network/network_status_provider.dart';
 
 /// Auto-hiding banner that appears at the top of the app when the device
@@ -26,7 +27,7 @@ class OfflineBanner extends ConsumerWidget {
       curve: Curves.easeInOut,
       alignment: Alignment.topCenter,
       child: isOnline
-          ? const SizedBox(width: double.infinity, height: 0)
+          ? const SizedBox(width: double.infinity, height: AppSpacing.s0)
           : const _BannerBody(),
     );
   }
@@ -58,7 +59,7 @@ class _BannerBody extends StatelessWidget {
               size: 18,
               color: foreground,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 'لا يوجد اتصال بالإنترنت — بعض الميزات غير متاحة.',

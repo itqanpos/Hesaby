@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -78,7 +79,7 @@ class _LedgerTile extends StatelessWidget {
       ),
       subtitle: Text(
         DateFormat('yyyy/MM/dd HH:mm').format(entry.transactionDate.toLocal()),
-        style: const TextStyle(fontSize: 11),
+        style: const TextStyle(fontSize: AppFontSize.f11),
       ),
       trailing: Text(
         '$sign ${AppFormatters.money(entry.amount)}',

@@ -15,6 +15,7 @@
 //   [Date] | [Type] | [Description (Expanded)] | [Debit] | [Credit] | [Balance]
 
 import 'package:flutter/material.dart';
+import '../../../../../app/theme/app_colors.dart';
 
 /// Shared column widths for the statement table header **and** entry rows.
 ///
@@ -44,7 +45,7 @@ class StatementTableHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     const TextStyle style = TextStyle(
-      fontSize: 11,
+      fontSize: AppFontSize.f11,
       fontWeight: FontWeight.w800,
       color: Colors.grey,
     );
