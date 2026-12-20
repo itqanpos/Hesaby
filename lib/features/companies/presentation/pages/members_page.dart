@@ -174,7 +174,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                 const SizedBox(height: AppSpacing.s8),
               ],
               const SizedBox(height: AppSpacing.s8),
-              _KpiRow(people: people),
+              _KpiRow(members: visible),
               const SizedBox(height: AppSpacing.s12),
               AppTextField(
                 controller: _searchController,
@@ -213,26 +213,31 @@ class _MembersPageState extends ConsumerState<MembersPage> {
               // صف الفلتر: الإضافة الأساسية فوق القايمة، موبايل وديسكتوب.
               if (members.isNotEmpty &&
                   (widget.onAddMember != null || widget.onAddRep != null))
-                Row(
-                  children: <Widget>[
-                    const Spacer(),
-                    if (widget.onAddRep != null)
-                      AppButton(
-                        label: 'مندوب جديد',
-                        icon: Icons.storefront_outlined,
-                        variant: AppButtonVariant.secondary,
-                        onPressed: widget.onAddRep!,
-                      ),
-                    if (widget.onAddMember != null) ...<Widget>[
-                      const SizedBox(width: AppSpacing.s8),
-                      AppButton(
-                        label: 'عضو جديد',
-                        icon: Icons.person_add_alt,
-                        onPressed: widget.onAddMember!,
-                      ),
+                // Wrap مش Row: الزرارين جانب بعض على 1280، ولو العرض ضاق
+                // (390) بينزلوا سطرين بدل ما يفيضوا 2px.
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Wrap(
+                    spacing: AppSpacing.s8,
+                    runSpacing: AppSpacing.s8,
+                    children: <Widget>[
+                      if (widget.onAddRep != null)
+                        AppButton(
+                          label: 'مندوب جديد',
+                          icon: Icons.storefront_outlined,
+                          variant: AppButtonVariant.secondary,
+                          onPressed: widget.onAddRep!,
+                        ),
+                      if (widget.onAddMember != null)
+                        AppButton(
+                          label: 'عضو جديد',
+                          icon: Icons.person_add_alt,
+                          onPressed: widget.onAddMember!,
+                        ),
                     ],
-                  ],
+                  ),
                 ),
+              // مسافة فوق الكروت: على 390 كانوا لازقين في شريط التابات.
               const SizedBox(height: AppSpacing.s12),
               Expanded(
                 child: members.isEmpty
@@ -349,18 +354,35 @@ class _MembersPageState extends ConsumerState<MembersPage> {
     bool match(String? text) =>
         q.isEmpty || (text ?? '').toLowerCase().contains(q);
 
+    // التلات مصادر بتتكلم عن نفس الناس: الشخص اللي ليه عضوية وموظف ومندوب
+    // كان بيطلع ٣ صفوف والعدّاد بيعدّه ٣. الترتيب بالأولوية: العضو، بعده
+    // المندوب، بعده الموظف (لو مش مرتبط بعضو).
+    final Set<String> memberUserIds = <String>{
+      for (final CompanyMember m in members) m.userId,
+    };
+    final Set<String> memberIds = <String>{
+      for (final CompanyMember m in members) m.id,
+    };
+
     final List<_PersonRow> rows = <_PersonRow>[];
     if (_typeFilter != _repsOnly) {
       for (final CompanyMember m in members) {
         rows.add(_PersonRow.member(m));
       }
-      for (final Employee e in employees) {
-        if (match(e.fullName) || match(e.phone)) rows.add(_PersonRow.employee(e));
-      }
     }
     if (_typeFilter != _employeesOnly) {
       for (final SalesRep r in reps) {
+        if (memberUserIds.contains(r.userId)) continue;
         if (match(r.fullName) || match(r.phone)) rows.add(_PersonRow.rep(r));
+      }
+    }
+    if (_typeFilter != _repsOnly) {
+      for (final Employee e in employees) {
+        final String? linkedMemberId = e.companyMemberId;
+        if (linkedMemberId != null && memberIds.contains(linkedMemberId)) {
+          continue;
+        }
+        if (match(e.fullName) || match(e.phone)) rows.add(_PersonRow.employee(e));
       }
     }
     return rows;
@@ -688,17 +710,18 @@ class _MembersTableRow extends StatelessWidget {
 // ============================================================================
 
 class _KpiRow extends StatelessWidget {
-  const _KpiRow({required this.people});
+  const _KpiRow({required this.members});
 
-  /// اللستة الموحّدة بعد الفلتر — الأرقام بتتحسب عليها كلها.
-  final List<_PersonRow> people;
+  /// الأعضاء بس. العدّاد كان بيعدّ الصفوف المدمجة (عضو + موظف + مندوب لنفس
+  /// الشخص) فيطلع أكبر من عدد الناس الحقيقي.
+  final List<CompanyMember> members;
 
   @override
   Widget build(BuildContext context) {
     int active = 0;
     int inactive = 0;
-    for (final _PersonRow p in people) {
-      if (p.isActive) {
+    for (final CompanyMember m in members) {
+      if (m.isActive) {
         active++;
       } else {
         inactive++;
@@ -712,7 +735,7 @@ class _KpiRow extends StatelessWidget {
             icon: Icons.groups_outlined,
             color: AppColors.info,
             label: 'الإجمالي',
-            value: people.length.toString(),
+            value: members.length.toString(),
           ),
         ),
         const SizedBox(width: AppSpacing.s8),
