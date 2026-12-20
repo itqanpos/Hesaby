@@ -25,6 +25,9 @@ class OpeningBalancesDesktopLayout extends StatefulWidget {
     required this.onSave,
     required this.saving,
     required this.error,
+    this.onCalculate,
+    this.calculating = false,
+    this.note,
   });
 
   final List<GlAccount> accounts;
@@ -38,6 +41,9 @@ class OpeningBalancesDesktopLayout extends StatefulWidget {
   final Future<void> Function() onSave;
   final bool saving;
   final String? error;
+  final VoidCallback? onCalculate;
+  final bool calculating;
+  final String? note;
 
   @override
   State<OpeningBalancesDesktopLayout> createState() =>
@@ -103,6 +109,17 @@ class _OpeningBalancesDesktopLayoutState
                 icon: const Icon(Icons.event, size: 17),
                 label: Text(widget.dateLabel),
               ),
+              if (widget.onCalculate != null)
+                TextButton.icon(
+                  onPressed: widget.calculating ? null : widget.onCalculate,
+                  icon: const Icon(Icons.calculate_outlined, size: 17),
+                  label: Text(widget.calculating
+                      ? '...'
+                      : (widget.debitTotal.units > 0 ||
+                              widget.creditTotal.units > 0
+                          ? 'احسب من جديد'
+                          : 'احسب من الوضع الحالي')),
+                ),
               FilledButton.icon(
                 onPressed: widget.saving ? null : () => widget.onSave(),
                 icon: const Icon(Icons.check, size: 17),
@@ -110,6 +127,20 @@ class _OpeningBalancesDesktopLayoutState
               ),
             ],
           ),
+          if (widget.note != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                widget.note!,
+                style: TextStyle(color: scheme.onErrorContainer, fontSize: 12.5),
+              ),
+            ),
+          ],
           if (widget.error != null) ...<Widget>[
             const SizedBox(height: 8),
             Container(

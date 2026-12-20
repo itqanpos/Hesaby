@@ -12,6 +12,14 @@ import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/gl_account.dart';
 import '../../domain/entities/journal_entry.dart';
+import '../../../cash/domain/entities/cash_entities.dart';
+import '../../../cash/presentation/providers/cash_providers.dart';
+import '../../../reports/domain/entities/inventory_reports.dart';
+import '../../../reports/presentation/providers/reports_providers.dart';
+import '../../../sales/domain/entities/sale_entities.dart';
+import '../../../sales/presentation/providers/sales_providers.dart';
+import '../../../suppliers/presentation/providers/supplier_stats_providers.dart';
+import '../../domain/opening_balance_suggestion.dart';
 import '../../domain/entities/opening_balances.dart';
 import '../providers/accounting_providers.dart';
 import 'opening_balances_desktop_layout.dart';
@@ -34,7 +42,9 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
       <String, TextEditingController>{};
   DateTime? _asOf;
   bool _saving = false;
+  bool _calculating = false;
   String? _error;
+  String? _note;
 
   @override
   void dispose() {
@@ -133,6 +143,83 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
     }
   }
 
+  bool get _hasAnyInput {
+    bool any(Map<String, TextEditingController> map) => map.values
+        .any((TextEditingController c) => c.text.trim().isNotEmpty);
+    return any(_debit) || any(_credit);
+  }
+
+  /// «احسب من الوضع الحالي»: بيقرا المخزون والنقدية والعملاء والموردين،
+  /// ويملا الخانات كمعاينة بس. مفيش ترحيل من هنا — الترحيل زراره لوحده.
+  Future<void> _calculateFromCurrent() async {
+    if (_calculating) {
+      return;
+    }
+    setState(() {
+      _calculating = true;
+      _error = null;
+      _note = null;
+    });
+    try {
+      final StockValuationReport stock =
+          await ref.read(stockValuationProvider.future);
+      final CashOverview cash = await ref.read(cashOverviewProvider.future);
+      final List<Customer> customers = await ref.read(customersProvider.future);
+      final Map<String, SupplierBalance> suppliers =
+          await ref.read(supplierBalancesProvider.future);
+      final List<GlAccount> accounts =
+          ref.read(glAccountsProvider).valueOrNull ?? const <GlAccount>[];
+
+      double receivables = 0;
+      for (final Customer c in customers) {
+        receivables += c.balance;
+      }
+      double payables = 0;
+      for (final SupplierBalance b in suppliers.values) {
+        payables += b.balance;
+      }
+
+      final OpeningSuggestion suggestion = suggestOpeningBalances(
+        stockValue: stock.totalValue,
+        cashTotal: cash.totalBalance,
+        receivables: receivables,
+        payables: payables,
+        accountCodes: accounts.map((GlAccount a) => a.code).toSet(),
+      );
+
+      for (final TextEditingController c in _debit.values) {
+        c.text = '';
+      }
+      for (final TextEditingController c in _credit.values) {
+        c.text = '';
+      }
+      for (final OpeningSuggestionLine line in suggestion.lines) {
+        if (line.isDebit) {
+          _controller(_debit, line.code).text = line.debit.toStringAsFixed(2);
+        } else {
+          _controller(_credit, line.code).text = line.credit.toStringAsFixed(2);
+        }
+      }
+
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _calculating = false;
+        _note =
+            suggestion.warnings.isEmpty ? null : suggestion.warnings.join('\n');
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _calculating = false;
+        _error = 'تعذر قراءة الأرصدة الحالية: $error';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AsyncValue<List<GlAccount>> accountsAsync =
@@ -195,6 +282,9 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
               onSave: _save,
               saving: _saving,
               error: _error,
+              onCalculate: _calculateFromCurrent,
+              calculating: _calculating,
+              note: _note,
             );
           },
         ),
@@ -253,6 +343,39 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                   label: const Text('تغيير'),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: <Widget>[
+                    TextButton.icon(
+                      onPressed: _calculating ? null : _calculateFromCurrent,
+                      icon: const Icon(Icons.calculate_outlined, size: 18),
+                      label: Text(_calculating
+                          ? '...'
+                          : (_hasAnyInput
+                              ? 'احسب من جديد'
+                              : 'احسب من الوضع الحالي')),
+                    ),
+                  ],
+                ),
+              ),
+              if (_note != null)
+                Container(
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    _note!,
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                        fontSize: 12),
+                  ),
+                ),
               const Divider(),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
