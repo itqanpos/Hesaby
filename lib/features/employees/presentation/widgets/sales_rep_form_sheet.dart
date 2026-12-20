@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/sales_rep.dart';
 import '../../domain/entities/sales_rep_candidate.dart';
@@ -140,13 +141,13 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(Icons.info_outline, size: 48, color: scheme.primary),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Text(
               'لا يوجد أعضاء متاحون لإضافتهم كمندوبين.',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleSmall,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               'أضف الأعضاء أولًا من صفحة "الفريق" أو "الصلاحيات والأدوار".',
               textAlign: TextAlign.center,
@@ -154,7 +155,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             AppButton(
               label: 'إغلاق',
               variant: AppButtonVariant.secondary,
@@ -182,14 +183,14 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   'المندوب يجب أن يكون عضوًا نشطًا في الشركة.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 // ── العضو (dropdown في الإضافة، readonly في التعديل) ──
                 if (_isEdit)
@@ -222,7 +223,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                         : (v) => setState(() => _selectedUserId = v),
                     validator: (v) => v == null ? 'اختر عضوًا' : null,
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ── الفرع (إلزامي) ──
                 branchesAsync.when(
@@ -256,7 +257,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                     validator: (v) => v == null ? 'اختر الفرع' : null,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ── نوع العهدة ──
                 DropdownButtonFormField<String>(
@@ -279,7 +280,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                       ? null
                       : (v) => setState(() => _repType = v ?? 'no_custody'),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ── الهاتف ──
                 TextFormField(
@@ -296,7 +297,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ── كود الموظف ──
                 TextFormField(
@@ -307,7 +308,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ── المنطقة ──
                 TextFormField(
@@ -321,7 +322,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
 
                 // ── نشط (تعديل فقط) ──
                 if (_isEdit) ...<Widget>[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _isActive,
@@ -336,7 +337,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                 ],
 
                 if (_failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: scheme.errorContainer,
@@ -350,7 +351,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                             Icons.error_outline,
                             color: scheme.onErrorContainer,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           Expanded(
                             child: Text(
                               _failureMessage(_failure!),
@@ -365,7 +366,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                   ),
                 ],
 
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
                 AppButton(
                   label: _isEdit ? 'حفظ التعديلات' : 'إضافة المندوب',
                   icon: Icons.check_circle_outline,
