@@ -202,6 +202,9 @@ class SalariesPage extends ConsumerWidget {
     final bool desk = !embedded && isDeskLayout(context);
     return AppShell(
       hideAppBar: desk || embedded,
+      // جوه تاب في شاشة الموظفين: الهوست عنده الـshell بتاعه، فلو الصفحة
+      // رسمت تنقّل كمان بيطلع rail مرتين جنب بعض (700-1000px).
+      includeNavigation: !embedded,
       constrainContentWidth: !desk,
       applyHorizontalPadding: !desk,
       appBar: desk || embedded
