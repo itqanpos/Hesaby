@@ -9,6 +9,8 @@ analyzer:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - web/**
+    # كتالوج المكوّنات تطبيق منفصل له pubspec بتاعه — مش جزء من تحليل التطبيق.
+    - widgetbook/**
 
 linter:
   rules:

@@ -1,0 +1,23 @@
+name: hesabi_widgetbook
+description: كتالوج مكوّنات حسابي — تطبيق منفصل للتطوير فقط، مش بيتنشر ومش جزء من التطبيق.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+  flutter: '>=3.24.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # التطبيق نفسه: الكتالوج بيعرض مكوّناته الحقيقية مش نسخ.
+  hesabi:
+    path: ../
+  widgetbook: ^3.9.0
+  flutter_riverpod: ^2.6.1
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
