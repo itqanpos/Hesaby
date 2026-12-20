@@ -2,22 +2,19 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/arabic_count.dart';
 import '../../domain/entities/stock_item.dart';
 import '../../../../shared/widgets/quantity_field.dart';
-
-abstract final class _D {
-  static const Color primary = Color(0xFF0B6B5C);
-  static const Color border = Color(0xFFE3E6EC);
-  static const Color text = Color(0xFF1A1D23);
-  static const Color textSecondary = Color(0xFF6B7280);
-}
 
 /// شريط الملخص المقفول: سطر واحد ثابت تحت اللستة.
 ///
 /// الملخص القديم كان بيكبر مع كل صنف لحد ما ياكل الشاشة (19 صنف = قايمة
 /// أصناف في شريط صغير). الشريط ده ارتفاعه ثابت مهما كان عدد الأصناف،
 /// والملخص الكامل بقى في شيت بيتفتح بالضغط عليه.
+///
+/// كل لون ومقاس هنا من توكنز `AppColors`/`TextTheme` — مفيش رقم مكتوب
+/// بالإيد (بوابة التصميم في الـCI بتمنع ده).
 class CustodyDeliverySummaryBar extends StatelessWidget {
   const CustodyDeliverySummaryBar({
     super.key,
@@ -32,35 +29,44 @@ class CustodyDeliverySummaryBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     final bool hasLines = lines > 0;
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       child: InkWell(
         onTap: hasLines ? onTap : null,
         child: Container(
           decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: _D.border)),
+            border: Border(top: BorderSide(color: AppColors.cardBorder)),
           ),
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s12,
+                AppSpacing.s12,
+                AppSpacing.s8,
+                AppSpacing.s12,
+              ),
               child: Row(
                 children: <Widget>[
                   if (hasLines)
-                    const Icon(Icons.keyboard_arrow_up,
-                        size: 20, color: _D.primary),
-                  const SizedBox(width: 6),
+                    const Icon(
+                      Icons.keyboard_arrow_up,
+                      size: AppSpacing.s20,
+                      color: AppColors.tealAction,
+                    ),
+                  const SizedBox(width: AppSpacing.s4),
                   Expanded(
                     child: Text(
                       '${arabicCount(lines, ArabicNoun.product)} · '
                       '${arabicQuantity(units, ArabicNoun.unit)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: hasLines ? FontWeight.w800 : FontWeight.w500,
-                        color: hasLines ? _D.text : _D.textSecondary,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight:
+                            hasLines ? FontWeight.w800 : FontWeight.w500,
+                        color: hasLines ? AppColors.ink : AppColors.meta,
                       ),
                     ),
                   ),
@@ -107,26 +113,32 @@ class CustodyDeliverySummarySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     final double units = chosen.fold<double>(
         0, (double s, WarehouseStockItem i) => s + (quantities[i.productId] ?? 0));
+
     final Widget list = chosen.isEmpty
-        ? const Padding(
-            padding: EdgeInsets.symmetric(vertical: 18),
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
             child: Text(
               'لسه مفيش أصناف متحددة',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: _D.textSecondary),
+              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.meta),
             ),
           )
         : ListView.separated(
             shrinkWrap: !embedded,
             padding: EdgeInsets.zero,
             itemCount: chosen.length,
-            separatorBuilder: (_, __) => const Divider(height: 1, color: _D.border),
+            separatorBuilder: (_, __) =>
+                const Divider(height: 1, color: AppColors.cardBorder),
             itemBuilder: (BuildContext _, int i) {
               final WarehouseStockItem item = chosen[i];
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s4,
+                  vertical: AppSpacing.s4,
+                ),
                 child: Row(
                   children: <Widget>[
                     Expanded(
@@ -134,16 +146,18 @@ class CustodyDeliverySummarySheet extends StatelessWidget {
                         item.productName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5),
+                        style: theme.textTheme.bodySmall,
                       ),
                     ),
                     if ((item.unitName ?? '').isNotEmpty)
                       Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        padding: const EdgeInsetsDirectional.only(
+                          end: AppSpacing.s8,
+                        ),
                         child: Text(
                           item.unitName!,
-                          style: const TextStyle(
-                              fontSize: 11, color: _D.textSecondary),
+                          style: theme.textTheme.labelSmall
+                              ?.copyWith(color: AppColors.meta),
                         ),
                       ),
                     QuantityField(
@@ -154,8 +168,10 @@ class CustodyDeliverySummarySheet extends StatelessWidget {
                       tooltip: 'حذف',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => onRemove(item),
-                      icon: const Icon(Icons.delete_outline,
-                          size: 18, color: _D.textSecondary),
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: AppColors.meta,
+                      ),
                     ),
                   ],
                 ),
@@ -167,56 +183,65 @@ class CustodyDeliverySummarySheet extends StatelessWidget {
       mainAxisSize: embedded ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (!embedded) const SizedBox(height: 8),
         if (!embedded)
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: _D.border,
-                borderRadius: BorderRadius.circular(2),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.s8),
+            child: Center(
+              child: Container(
+                width: AppColors.sizeActionButton,
+                height: AppSpacing.s4,
+                decoration: BoxDecoration(
+                  color: AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(AppSpacing.s2),
+                ),
               ),
             ),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s12,
+            AppSpacing.s8,
+            AppSpacing.s12,
+            AppSpacing.s4,
+          ),
           child: Row(
             children: <Widget>[
-              const Expanded(
+              Expanded(
                 child: Text(
                   'ملخص التسليم',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               Text(
                 '${arabicCount(chosen.length, ArabicNoun.product)} · '
                 '${arabicQuantity(units, ArabicNoun.unit)}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: _D.textSecondary,
-                ),
+                style: theme.textTheme.labelSmall
+                    ?.copyWith(color: AppColors.meta),
               ),
               if (!embedded)
                 IconButton(
                   tooltip: 'قفل',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.keyboard_arrow_down, size: 20),
+                  icon: const Icon(Icons.keyboard_arrow_down),
                 ),
             ],
           ),
         ),
-        const Divider(height: 1, color: _D.border),
+        const Divider(height: 1, color: AppColors.cardBorder),
         if (embedded)
           Expanded(child: list)
         else
           Flexible(child: list),
-        const Divider(height: 1, color: _D.border),
+        const Divider(height: 1, color: AppColors.cardBorder),
         Padding(
           padding: EdgeInsets.fromLTRB(
-              14, 10, 14, 10 + MediaQuery.viewInsetsOf(context).bottom),
+            AppSpacing.s12,
+            AppSpacing.s8,
+            AppSpacing.s12,
+            AppSpacing.s8 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -228,30 +253,32 @@ class CustodyDeliverySummarySheet extends StatelessWidget {
                   labelText: 'ملاحظات للمندوب (اختياري)',
                   isDense: true,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppColors.radiusIconBox),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s8),
               FilledButton.icon(
                 onPressed: chosen.isEmpty || submitting ? null : onSubmit,
                 icon: submitting
                     ? const SizedBox(
-                        width: 16,
-                        height: 16,
+                        width: AppSpacing.s16,
+                        height: AppSpacing.s16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.local_shipping_outlined, size: 18),
+                    : const Icon(Icons.local_shipping_outlined,
+                        size: AppSpacing.s18),
                 label: Text(
                   isAssign
                       ? 'تسليم ${arabicCount(chosen.length, ArabicNoun.product)} للمندوب'
                       : 'استرجاع ${arabicCount(chosen.length, ArabicNoun.product)} من المندوب',
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: _D.primary,
-                  minimumSize: const Size(0, 48),
+                  backgroundColor: AppColors.tealAction,
+                  minimumSize: const Size(0, AppColors.sizeActionButton + 8),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius:
+                        BorderRadius.circular(AppColors.radiusActionButton),
                   ),
                 ),
               ),

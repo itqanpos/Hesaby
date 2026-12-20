@@ -106,6 +106,7 @@ abstract final class AppColors {
   static const Color line = Color(0xFFEDEFF6);
 
   /// التوكنز الرقمية (نصف القطر · المقاسات · المسافات · الخطوط) — نفس المصدر.
+
   static const double radiusHeader = 26;
   static const double radiusSummary = 18;
   static const double radiusCard = 20;
@@ -190,4 +191,52 @@ abstract final class AppColors {
       blurRadius: 6,
     ),
   ];
+}
+
+/// مقياس المسافات الموحّد.
+///
+/// كل رقم هنا = الرقم اللي كان مكتوب بالإيد في الشاشات، فاستخدامه **مش
+/// تغيير تصميم**: نفس القيمة بالظبط، بس بقت من مكان واحد. بوابة التصميم
+/// في الـCI بتمنع `EdgeInsets`/`SizedBox` برقم صريح، فأي شاشة جديدة بتاخد
+/// من هنا.
+abstract final class AppSpacing {
+  static const double s0 = 0;
+  static const double s2 = 2;
+  static const double s3 = 3;
+  static const double s4 = 4;
+  static const double s6 = 6;
+  static const double s8 = 8;
+  static const double s10 = 10;
+  static const double s12 = 12;
+  static const double s14 = 14;
+  static const double s16 = 16;
+  static const double s18 = 18;
+  static const double s20 = 20;
+  static const double s24 = 24;
+  static const double s28 = 28;
+  static const double s32 = 32;
+}
+
+/// مقياس أحجام الخطوط الموحّد — نفس أرقام الشاشات الحالية بالظبط.
+///
+/// الشاشات اللي بتستخدم `TextTheme` بتفضل عليه؛ ده للنصوص اللي محتاجة
+/// مقاس محدد صريح بدل ستايل الثيم.
+abstract final class AppFontSize {
+  static const double f9 = 9;
+  static const double f9_5 = 9.5;
+  static const double f10 = 10;
+  static const double f10_5 = 10.5;
+  static const double f11 = 11;
+  static const double f11_5 = 11.5;
+  static const double f12 = 12;
+  static const double f12_5 = 12.5;
+  static const double f13 = 13;
+  static const double f13_5 = 13.5;
+  static const double f14 = 14;
+  static const double f15 = 15;
+  static const double f16 = 16;
+  static const double f18 = 18;
+  static const double f20 = 20;
+  static const double f21 = 21;
+  static const double f24 = 24;
 }
