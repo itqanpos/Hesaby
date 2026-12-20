@@ -185,6 +185,7 @@ class SalesRemoteDataSource {
     String? reference,
     String? notes,
     String? shiftId,
+    String? clientUuid,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -200,6 +201,10 @@ class SalesRemoteDataSource {
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       if (createdBy != null) 'created_by': createdBy,
       if (shiftId != null && shiftId.isNotEmpty) 'shift_id': shiftId,
+      // نفس مفتاح البيعة اللي الدفعة اتولدت منها: الميجريشن بتربط بيه دفعة
+      // سداد الرصيد القديم بالفاتورة، والـsnapshot بيعيد حساب نفسه بعدها.
+      if (clientUuid != null && clientUuid.isNotEmpty)
+        'client_uuid': clientUuid,
     };
 
     final Map<String, dynamic> row = await client
