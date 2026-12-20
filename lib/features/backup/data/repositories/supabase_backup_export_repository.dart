@@ -3,6 +3,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../domain/entities/backup_export.dart';
+import '../../domain/entities/backup_manifest.dart';
 import '../../domain/entities/company_backup.dart';
 import '../../domain/repositories/backup_export_repository.dart';
 import '../../domain/services/backup_exception.dart';
@@ -137,7 +138,7 @@ class SupabaseBackupExportRepository implements BackupExportRepository {
 
     return _toBackup(<String, dynamic>{
       'manifest': <String, dynamic>{
-        'format_version': 2,
+        'format_version': BackupManifest.currentFormatVersion,
         'coverage_version': 1,
         'coverage_source': 'catalog',
         'registry_version': 1,
