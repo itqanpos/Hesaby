@@ -7,6 +7,7 @@ import '../../domain/entities/supplier.dart';
 import '../providers/supplier_stats_providers.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/layouts/page_action.dart';
+import '../../../../app/theme/app_colors.dart';
 
 // ============================================================================
 // Supplier card
@@ -57,7 +58,7 @@ class SupplierListCard extends StatelessWidget {
         // menu, so an accidental tap never opens the edit form.
         onTap: onViewStatement,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -71,7 +72,7 @@ class SupplierListCard extends StatelessWidget {
                     : scheme.onSurfaceVariant,
                 child: const Icon(Icons.local_shipping_outlined, size: 20),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,7 +98,7 @@ class SupplierListCard extends StatelessWidget {
                       ],
                     ),
                     if (meta.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 3),
+                      const SizedBox(height: AppSpacing.s3),
                       Text(
                         meta.join('  ·  '),
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -107,7 +108,7 @@ class SupplierListCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.s8),
                     SupplierBalanceLine(balance: balance),
                   ],
                 ),
@@ -174,7 +175,7 @@ class SupplierBalanceLine extends StatelessWidget {
             size: 14,
             color: scheme.onSurfaceVariant,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           Text(
             'لا حركات',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -214,11 +215,11 @@ class SupplierBalanceLine extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 5),
         child: Row(
           children: <Widget>[
             Icon(icon, size: 14, color: accent),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Text(
               label,
               style: theme.textTheme.labelSmall?.copyWith(
@@ -261,7 +262,7 @@ class SupplierBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
         child: Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
@@ -294,7 +295,7 @@ class SupplierFailureBanner extends StatelessWidget {
         border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -303,7 +304,7 @@ class SupplierFailureBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

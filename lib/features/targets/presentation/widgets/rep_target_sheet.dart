@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../data/repositories/targets_repository.dart';
 import '../../domain/entities/rep_target_info.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// نوع الإعداد اللي بيتعدّل من الشيت.
 enum _TargetKind {
@@ -177,8 +178,8 @@ class _RepTargetSheetState extends State<RepTargetSheet> {
 
     return Padding(
       padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
+        left: AppSpacing.s16,
+        right: AppSpacing.s16,
         bottom: MediaQuery.of(context).viewInsets.bottom + 16,
       ),
       child: SingleChildScrollView(
@@ -192,22 +193,22 @@ class _RepTargetSheetState extends State<RepTargetSheet> {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               'التغيير بيسري من أول الشهر الحالي. الشهور اللي فاتت مش بتتغير.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             if (_loading)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.s24),
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_info != null) ...<Widget>[
               _ProgressBlock(info: _info!),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.s20),
             ],
             Text(
               'النوع',
@@ -215,7 +216,7 @@ class _RepTargetSheetState extends State<RepTargetSheet> {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -239,7 +240,7 @@ class _RepTargetSheetState extends State<RepTargetSheet> {
               ],
             ),
             if (_kind != _TargetKind.none) ...<Widget>[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               TextField(
                 controller: _value,
                 keyboardType:
@@ -256,7 +257,7 @@ class _RepTargetSheetState extends State<RepTargetSheet> {
               ),
             ],
             if (_error != null) ...<Widget>[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               Text(
                 _error!,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -264,7 +265,7 @@ class _RepTargetSheetState extends State<RepTargetSheet> {
                 ),
               ),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.s20),
             FilledButton(
               onPressed: _saving || _loading ? null : _save,
               style: FilledButton.styleFrom(
@@ -291,7 +292,7 @@ class _ProgressBlock extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.s14),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withAlpha(120),
         borderRadius: BorderRadius.circular(14),
@@ -316,7 +317,7 @@ class _ProgressBlock extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
@@ -324,7 +325,7 @@ class _ProgressBlock extends StatelessWidget {
               minHeight: 8,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _Line(
             label: 'الهدف',
             value: info.hasTarget
@@ -369,7 +370,7 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
       child: Row(
         children: <Widget>[
           Expanded(

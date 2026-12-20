@@ -488,14 +488,14 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
         line.hasPriceRange && (_priceFocus.hasFocus || _priceError != null);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (showPriceRangeOverlay)
             Padding(
-              padding: const EdgeInsets.only(bottom: 4, right: 8, left: 8),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s4, right: AppSpacing.s8, left: AppSpacing.s8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: <Widget>[
@@ -508,7 +508,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                         ? scheme.error
                         : scheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpacing.s4),
                   Text(
                     // الأرضية المعروضة هي الفعلية: أعلى قيمة من حد الصنف
                     // الأدنى والتكلفة (قرار 19 ديسمبر).
@@ -531,7 +531,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
           // رسالة الحد بعرض السطر: «أقل سعر 28 وأعلى سعر 36».
           if (_priceError != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 4, right: 8, left: 8),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s4, right: AppSpacing.s8, left: AppSpacing.s8),
               child: Text(
                 _priceError!,
                 textAlign: TextAlign.end,
@@ -552,7 +552,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                 child: Text(
                   line.productName,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontSize: 12,
+                    fontSize: AppFontSize.f12,
                     height: 1.15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -560,7 +560,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   overflow: TextOverflow.visible,
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
 
               SizedBox(
                 width: 34,
@@ -571,7 +571,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   onSubmitted: _commitQuantity,
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
 
               SizedBox(
                 width: 34,
@@ -585,7 +585,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   textAlign: TextAlign.center,
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
 
               SizedBox(
                 width: 52,
@@ -602,7 +602,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   onSubmitted: _commitPrice,
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
 
               SizedBox(
                 // 88 = عرض «99,999.00 ج.م» بخط Cairo 14/800 مقيس بـTextPainter
@@ -736,8 +736,8 @@ class _CompactFieldState extends State<_CompactField> {
           decoration: InputDecoration(
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 2,
-              vertical: 8,
+              horizontal: AppSpacing.s2,
+              vertical: AppSpacing.s8,
             ),
             border: InputBorder.none,
             enabledBorder: UnderlineInputBorder(
@@ -759,13 +759,13 @@ class _CompactFieldState extends State<_CompactField> {
         ),
         if (message != null)
           Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.only(top: AppSpacing.s2),
             child: Text(
               message,
               textAlign: TextAlign.center,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.error,
-                fontSize: 9,
+                fontSize: AppFontSize.f9,
               ),
             ),
           ),
@@ -792,7 +792,7 @@ class _IconTap extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(AppSpacing.s4),
         child: Icon(
           icon,
           size: 18,
