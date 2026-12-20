@@ -211,11 +211,15 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               ref.read(expenseFilterProvider.notifier).clear(),
                         ),
                       const Spacer(),
-                      FilledButton.icon(
-                        onPressed: () => _openForm(),
-                        icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                        label: const Text('مصروف جديد'),
-                      ),
+                      // زرار واحد دائمًا: القايمة الفاضية عندها زرارها في
+                      // نص الحالة، فصف الفلتر بيسيب مكانه لها بدل ما يبقى
+                      // نفس الزرار مرتين على الشاشة.
+                      if (all.isNotEmpty)
+                        FilledButton.icon(
+                          onPressed: () => _openForm(),
+                          icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                          label: const Text('مصروف جديد'),
+                        ),
                     ],
                   ),
                 ),
@@ -310,16 +314,18 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               ),
               const SizedBox(height: AppSpacing.s8),
               // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
-              Row(
-                children: <Widget>[
-                  const Spacer(),
-                  FilledButton.icon(
-                    onPressed: () => _openForm(),
-                    icon: const Icon(Icons.add, size: AppSpacing.s18),
-                    label: const Text('مصروف جديد'),
-                  ),
-                ],
-              ),
+              // والقايمة الفاضية بتشيله: الحالة الفاضية عندها زرارها.
+              if (all.isNotEmpty)
+                Row(
+                  children: <Widget>[
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: () => _openForm(),
+                      icon: const Icon(Icons.add, size: AppSpacing.s18),
+                      label: const Text('مصروف جديد'),
+                    ),
+                  ],
+                ),
               Expanded(
                 child: filtered.isEmpty
                     ? AppEmptyView(

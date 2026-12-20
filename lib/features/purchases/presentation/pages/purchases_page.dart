@@ -176,6 +176,22 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 ),
               ),
 
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
+              // كان مدفون جوّه قائمة ⋮ وضاع. والقايمة الفاضية بتشيله:
+              // الحالة الفاضية عندها زرارها.
+              if (allPurchases.isNotEmpty)
+                Row(
+                  children: <Widget>[
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: () =>
+                          context.goNamed(AppRouter.purchaseNewName),
+                      icon: const Icon(Icons.add, size: AppSpacing.s18),
+                      label: const Text('إضافة فاتورة'),
+                    ),
+                  ],
+                ),
+
               const SizedBox(height: AppSpacing.s8),
 
               // ---- List ----
