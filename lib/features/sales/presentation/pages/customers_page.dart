@@ -244,7 +244,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           content: Text(
             newState ? 'تم تفعيل العميل' : 'تم تعطيل العميل',
           ),
-          backgroundColor: newState ? Colors.green : Colors.red,
+          backgroundColor: newState ? AppColors.success : AppColors.danger,
         ),
       );
     } on CustomerException catch (error) {

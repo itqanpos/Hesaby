@@ -310,7 +310,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(L10n.current.theSaleCannotGoThroughTheAccountIsSuspendedOrIts),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
