@@ -8,6 +8,7 @@ import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -32,6 +33,8 @@ class MembersPage extends ConsumerStatefulWidget {
     this.embedded = false,
     this.employeeCardBuilder,
     this.repCardBuilder,
+    this.onAddMember,
+    this.onAddRep,
   });
 
   /// جوّه تاب في صفحة «الفريق»: من غير AppShell (هيدر وقايمة).
@@ -41,6 +44,11 @@ class MembersPage extends ConsumerStatefulWidget {
   /// التعديل والإيقاف)، فاللستة الموحّدة بتعرضها زي ما هي.
   final Widget Function(Employee employee)? employeeCardBuilder;
   final Widget Function(SalesRep rep)? repCardBuilder;
+
+  /// الإضافة الأساسية فوق القايمة. صفحة «الفريق» هي اللي عندها الشيتات،
+  /// فبتمرق الإجراءين هنا بدل ما يفضلوا مدفونين في قائمة القائمة.
+  final VoidCallback? onAddMember;
+  final VoidCallback? onAddRep;
 
   @override
   ConsumerState<MembersPage> createState() => _MembersPageState();
@@ -202,13 +210,60 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                     ),
                 ],
               ),
+              // صف الفلتر: الإضافة الأساسية فوق القايمة، موبايل وديسكتوب.
+              if (members.isNotEmpty &&
+                  (widget.onAddMember != null || widget.onAddRep != null))
+                Row(
+                  children: <Widget>[
+                    const Spacer(),
+                    if (widget.onAddRep != null)
+                      AppButton(
+                        label: 'مندوب جديد',
+                        icon: Icons.storefront_outlined,
+                        variant: AppButtonVariant.secondary,
+                        onPressed: widget.onAddRep!,
+                      ),
+                    if (widget.onAddMember != null) ...<Widget>[
+                      const SizedBox(width: AppSpacing.s8),
+                      AppButton(
+                        label: 'عضو جديد',
+                        icon: Icons.person_add_alt,
+                        onPressed: widget.onAddMember!,
+                      ),
+                    ],
+                  ],
+                ),
               const SizedBox(height: AppSpacing.s12),
               Expanded(
                 child: members.isEmpty
-                    ? const AppEmptyView(
+                    ? AppEmptyView(
                         icon: Icons.people_outline,
                         title: 'لا يوجد أعضاء',
                         message: 'لم يُعثر على أي عضو في هذه الشركة.',
+                        // القايمة الفاضية: الزرار هنا بس، مش في صف الفلتر.
+                        action: widget.onAddMember == null &&
+                                widget.onAddRep == null
+                            ? null
+                            : Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  if (widget.onAddMember != null)
+                                    AppButton(
+                                      label: 'عضو جديد',
+                                      icon: Icons.person_add_alt,
+                                      onPressed: widget.onAddMember!,
+                                    ),
+                                  if (widget.onAddRep != null) ...<Widget>[
+                                    const SizedBox(height: AppSpacing.s8),
+                                    AppButton(
+                                      label: 'مندوب جديد',
+                                      icon: Icons.storefront_outlined,
+                                      variant: AppButtonVariant.secondary,
+                                      onPressed: widget.onAddRep!,
+                                    ),
+                                  ],
+                                ],
+                              ),
                       )
                     : visible.isEmpty
                         ? const AppEmptyView(

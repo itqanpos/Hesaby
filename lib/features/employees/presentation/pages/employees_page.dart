@@ -297,6 +297,8 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       // الأعضاء: كل الناس (أعضاء + موظفون + مناديب) في لستة واحدة.
       MembersPage(
         embedded: true,
+        onAddMember: _openForm,
+        onAddRep: _openRepForm,
         employeeCardBuilder: (Employee e) => EmployeeListCard(
           employee: e,
           onEdit: () => _openForm(existing: e),
@@ -314,7 +316,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       const AdvancesPage(embedded: true),
       const SalariesPage(embedded: true),
       const RepTargetsTab(),
-      const CustodyPage(),
+      CustodyPage(onAddRep: _openRepForm),
         ];
 
   /// الديسكتوب مالوش AppBar (الشل بيخفيه)، فالتابات بتتبني هنا في شريط

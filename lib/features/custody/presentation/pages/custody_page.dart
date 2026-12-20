@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -17,7 +18,11 @@ import '../../domain/entities/custody_dashboard.dart';
 import '../providers/custody_providers.dart';
 
 class CustodyPage extends ConsumerWidget {
-  const CustodyPage({super.key});
+  const CustodyPage({super.key, this.onAddRep});
+
+  /// فتح فورم «مندوب جديد» — جاي من صفحة «الفريق» عشان الحالة الفاضية
+  /// تبقى قابلة للتنفيذ في نفس المكان.
+  final VoidCallback? onAddRep;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,10 +37,17 @@ class CustodyPage extends ConsumerWidget {
       ),
       data: (List<CustodyRepSummary> all) {
         if (all.isEmpty) {
-          return const AppEmptyView(
+          return AppEmptyView(
             icon: Icons.inventory_2_outlined,
             title: 'لا يوجد مندوبين',
             message: 'ضيف مندوبين من صفحة الفريق الأول.',
+            action: onAddRep == null
+                ? null
+                : AppButton(
+                    label: 'إضافة مندوب',
+                    icon: Icons.person_add_alt,
+                    onPressed: onAddRep!,
+                  ),
           );
         }
 
