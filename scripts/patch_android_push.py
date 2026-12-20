@@ -88,15 +88,24 @@ POS_PRINTER_GLOB = (
 POS_PRINTER_GUARD = "if (bleScanner == null) return"
 POS_PRINTER_PATCHED = "val bleScanner = bleScanner ?: return"
 
+# 1.2.5 صلّح المشكلة بنفسه: بيقرا الاسكانر في val محلي قبل الاستخدام
+# (`val scanner = bleScanner ?: return`). لما المقطع ده موجود مفيش حاجة
+# نصلحها — وده مش فشل، والفرق بين النسختين هو اللي كان بيوقف بناء الـAPK.
+POS_PRINTER_ALREADY_SAFE = "bleScanner ?: return"
+
 
 def patch_pos_printer_smart_cast() -> None:
     """Reads the BLE scanner into a local so Kotlin can smart-cast it.
 
-    flutter_pos_printer_platform_image_3 1.2.4 (the newest release) checks
-    `bleScanner` for null and then calls a method on it. The Kotlin that ships
-    with current Flutter refuses that smart cast on a delegated property, so the
-    plugin does not compile. A local non-null val is the same behaviour with a
-    cast the compiler accepts.
+    flutter_pos_printer_platform_image_3 1.2.4 checks `bleScanner` for null and
+    then calls a method on it. The Kotlin that ships with current Flutter
+    refuses that smart cast on a delegated property, so the plugin does not
+    compile. A local non-null val is the same behaviour with a cast the
+    compiler accepts.
+
+    1.2.5 already carries that local val, so there is nothing to patch there.
+    The check below accepts either shape: patched by us, or already safe
+    upstream. Anything else still fails loudly.
     """
     cache = Path(os.environ.get("PUB_CACHE") or (Path.home() / ".pub-cache"))
     sources = sorted(cache.glob(POS_PRINTER_GLOB))
@@ -108,9 +117,25 @@ def patch_pos_printer_smart_cast() -> None:
         text = source.read_text()
         if POS_PRINTER_PATCHED in text:
             continue
+        if POS_PRINTER_ALREADY_SAFE in text:
+            version = next(
+                (part for part in source.parts if part.startswith(
+                    "flutter_pos_printer_platform_image_3-"
+                )),
+                str(source),
+            )
+            print(
+                f"   {version}: already reads bleScanner into a local, "
+                "nothing to patch"
+            )
+            continue
         patched = text.replace(POS_PRINTER_GUARD, POS_PRINTER_PATCHED)
         if patched == text:
-            fail(f"{source}: the bleScanner null guard was not found")
+            fail(
+                f"{source}: neither the bleScanner null guard nor a local "
+                "'bleScanner ?: return' was found — the plugin source changed "
+                "shape; check it before building"
+            )
         source.write_text(patched)
         if POS_PRINTER_PATCHED not in source.read_text():
             fail(f"{source}: the smart cast patch did not apply")
