@@ -311,6 +311,9 @@ class _StockCountSessionDetailDesktopLayoutState
                   columns: _columns,
                   rowKey: (StockCountItem i) => i.id,
                   selectedKey: _selected?.id,
+                  // ضغطة الماوس بتفتح خانة «المعدود» على طول. قبل كده كانت
+                  // بتحدد الصف بس، والفتح كان على Enter — وده مش سلوك ماوس.
+                  openOnTap: widget.session.isDraft,
                   onSelect: (String key) => setState(() => _selectedId = key),
                   onOpen: (String key) {
                     setState(() => _selectedId = key);
