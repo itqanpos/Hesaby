@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/app_currency.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
@@ -184,31 +185,31 @@ class _RenewalPlansPageState extends ConsumerState<RenewalPlansPage> {
                             .titleLarge
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpacing.s14),
                       _SelectedSummary(
                         offer: offer,
                         priceText: _priceText(offer),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.s16),
                       AppTextField(
                         controller: notesController,
                         label: 'ملاحظات (اختياري)',
                         hint: 'مثال: عايز أدفع بـ InstaPay',
                         maxLines: 3,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.s16),
                       const _NextSteps(),
                       if (error != null) ...<Widget>[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpacing.s12),
                         Text(
                           error!,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
-                            fontSize: 12,
+                            fontSize: AppFontSize.f12,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 18),
+                      const SizedBox(height: AppSpacing.s18),
                       AppButton(
                         label: 'إرسال الطلب',
                         isLoading: submitting,
@@ -341,11 +342,11 @@ class _RenewalPlansPageState extends ConsumerState<RenewalPlansPage> {
             children: <Widget>[
               if (subscription?.isExpired ?? false) ...<Widget>[
                 const _ExpiredBanner(),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
               ],
               if (subscription != null)
                 _CurrentSubscriptionCard(subscription: subscription),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.s20),
               Row(
                 children: <Widget>[
                   Icon(
@@ -353,7 +354,7 @@ class _RenewalPlansPageState extends ConsumerState<RenewalPlansPage> {
                     size: 20,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Text(
                     'اختر الباقة',
                     style: Theme.of(context)
@@ -363,7 +364,7 @@ class _RenewalPlansPageState extends ConsumerState<RenewalPlansPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               if (orderedCycles.length > 1)
                 SegmentedButton<PlanCycle>(
                   segments: orderedCycles
@@ -384,7 +385,7 @@ class _RenewalPlansPageState extends ConsumerState<RenewalPlansPage> {
                     });
                   },
                 ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpacing.s14),
               for (final Widget card in cards) card,
               if (offers.every((PlanOffer offer) => offer.limitsSoft))
                 Padding(
@@ -430,7 +431,7 @@ class _ExpiredBanner extends StatelessWidget {
         'انتهى اشتراكك — الحساب للقراءة فقط. جدّد لاستعادة البيع والشراء والتعديل.',
         style: TextStyle(
           color: scheme.onErrorContainer,
-          fontSize: 12,
+          fontSize: AppFontSize.f12,
           height: 1.7,
           fontWeight: FontWeight.w600,
         ),
@@ -471,7 +472,7 @@ class _CurrentSubscriptionCard extends StatelessWidget {
             color: tone,
             size: 26,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,7 +483,7 @@ class _CurrentSubscriptionCard extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(
                   subscription.isLifetime
                       ? 'مدى الحياة'
@@ -506,7 +507,7 @@ class _CurrentSubscriptionCard extends StatelessWidget {
               status,
               style: TextStyle(
                 color: tone,
-                fontSize: 10.5,
+                fontSize: AppFontSize.f10_5,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -560,7 +561,7 @@ class LegacyPlanCard extends StatelessWidget {
               ],
             ),
             if (note != null) ...<Widget>[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 note!,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -664,7 +665,7 @@ class PlanCard extends StatelessWidget {
               background: Color(0xFFE3F2EF),
               foreground: Color(0xFF0F7B6C),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
           ],
           if (selected) ...<Widget>[
             const _Tag(
@@ -672,14 +673,14 @@ class PlanCard extends StatelessWidget {
               background: Color(0xFFE3F2EF),
               foreground: Color(0xFF0F7B6C),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
           ],
           Text(
             _priceLabel(),
             style: theme.textTheme.titleSmall
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           Icon(
             expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
             size: 20,
@@ -721,7 +722,7 @@ class PlanCard extends StatelessWidget {
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 if (isCurrent) ...<Widget>[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   const _Tag(
                     text: 'باقتك الحالية',
                     background: Color(0xFFE3F2EF),
@@ -729,7 +730,7 @@ class PlanCard extends StatelessWidget {
                   ),
                 ],
                 if (offer.priceNote != null) ...<Widget>[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     offer.priceNote!,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -778,7 +779,7 @@ class PlanCard extends StatelessWidget {
 
     return <Widget>[
       if (!collapsible) ...<Widget>[
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
@@ -793,7 +794,7 @@ class PlanCard extends StatelessWidget {
               ),
             ),
             if (price != null && per.isNotEmpty) ...<Widget>[
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Text(
                 '/ $per',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -805,7 +806,7 @@ class PlanCard extends StatelessWidget {
         ),
       ],
       if (meta.isNotEmpty) ...<Widget>[
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         Text(
           meta.join(' · '),
           style: theme.textTheme.bodySmall?.copyWith(
@@ -814,23 +815,23 @@ class PlanCard extends StatelessWidget {
         ),
       ],
       if (savingPercent != null) ...<Widget>[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _Tag(
           text: 'وفّر $savingPercent٪ عن الشهري',
           background: const Color(0xFFE3F2EF),
           foreground: const Color(0xFF0F7B6C),
         ),
       ],
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpacing.s12),
       Divider(height: 1, color: scheme.outlineVariant),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpacing.s12),
       Wrap(
         spacing: 16,
         runSpacing: 8,
         children: _limitItems(context),
       ),
       if (offer.trialDays != null && offer.trialDays! > 0) ...<Widget>[
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         _Tag(
           text: '${offer.trialDays} يوم تجربة',
           background: const Color(0xFFFFF4E0),
@@ -838,7 +839,7 @@ class PlanCard extends StatelessWidget {
         ),
       ],
       if (collapsible) ...<Widget>[
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         if (selected)
           Container(
             width: double.infinity,
@@ -851,13 +852,13 @@ class PlanCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 Icon(Icons.check, size: 16, color: scheme.onPrimary),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Text(
                   'مختارة',
                   style: TextStyle(
                     color: scheme.onPrimary,
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: AppFontSize.f13,
                   ),
                 ),
               ],
@@ -922,7 +923,7 @@ class PlanCard extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Text(
               '$label $text',
               style: theme.textTheme.bodySmall?.copyWith(
@@ -985,7 +986,7 @@ class _Tag extends StatelessWidget {
         text,
         style: TextStyle(
           color: foreground,
-          fontSize: 10.5,
+          fontSize: AppFontSize.f10_5,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -1044,7 +1045,7 @@ class _SelectionBar extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           AppButton(
             label: 'إرسال طلب التجديد',
             icon: Icons.send_outlined,
@@ -1142,7 +1143,7 @@ class _NextSteps extends StatelessWidget {
                   child: Text(
                     '${index + 1}',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: AppFontSize.f10,
                       fontWeight: FontWeight.w800,
                       color: scheme.onPrimaryContainer,
                     ),

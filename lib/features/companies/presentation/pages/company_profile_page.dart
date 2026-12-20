@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -377,7 +378,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
         ..._contactSection(),
         ..._regionalSection(),
         ..._failureBanner(),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.s24),
       ],
     );
   }
@@ -407,13 +408,13 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
               icon: const Icon(Icons.arrow_forward),
               tooltip: 'رجوع',
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             Text(
               'بيانات الشركة',
               style: theme.textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 'البيانات اللي بتظهر على الفواتير والتقارير.',
@@ -434,7 +435,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints c) {
             final int columns = c.maxWidth >= 900 ? 2 : 1;
@@ -476,7 +477,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
   List<Widget> _failureBanner() {
     if (_saveFailure == null) return const <Widget>[];
     return <Widget>[
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
       _ErrorBanner(message: _failureMessage(_saveFailure!)),
     ];
   }
@@ -492,7 +493,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
         title: 'البيانات الأساسية',
         icon: Icons.badge_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         children: <Widget>[
           AppTextField(
@@ -502,7 +503,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
             enabled: !_isSaving,
             validator: _validateName,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           AppTextField(
             controller: _legalNameController,
             label: 'الاسم القانوني',
@@ -512,7 +513,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
           ),
         ],
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
     ];
   }
 
@@ -522,7 +523,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
         title: 'البيانات الضريبية',
         icon: Icons.receipt_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         children: <Widget>[
           AppTextField(
@@ -532,11 +533,11 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
             enabled: !_isSaving,
             validator: _validateTaxNumber,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           const _HelperText(
             'يُطبع على الفواتير عند تفعيله من إعدادات الشركة.',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           AppTextField(
             controller: _commercialRegisterController,
             label: 'السجل التجاري',
@@ -544,7 +545,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
             enabled: !_isSaving,
             validator: _validateCommercialRegister,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           const _HelperText(
             'يُطبع على الفواتير عند تفعيله من إعدادات الشركة.',
           ),
@@ -559,7 +560,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
         title: 'معلومات الاتصال',
         icon: Icons.contact_phone_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         children: <Widget>[
           AppTextField(
@@ -570,7 +571,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
             keyboardType: TextInputType.phone,
             validator: (String? v) => _validateOptional(v, 30, 'رقم الهاتف'),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           AppTextField(
             controller: _emailController,
             label: 'البريد الإلكتروني',
@@ -579,7 +580,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
             keyboardType: TextInputType.emailAddress,
             validator: _validateEmail,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           AppTextField(
             controller: _addressController,
             label: 'العنوان',
@@ -590,7 +591,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
           ),
         ],
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
     ];
   }
 
@@ -600,7 +601,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
         title: 'الإعدادات الإقليمية',
         icon: Icons.public_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         children: <Widget>[
           _DropdownField<String>(
@@ -615,7 +616,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
               }
             },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           _DropdownField<String>(
             label: 'المنطقة الزمنية',
             value: _timezone,
@@ -628,7 +629,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
               }
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           const _HelperText(
             'تُستخدم العملة في الفواتير والتقارير، والمنطقة الزمنية في تواريخ الفواتير.',
           ),
@@ -705,7 +706,7 @@ class _SubscriptionContextCard extends ConsumerWidget {
                     size: 22,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -716,23 +717,23 @@ class _SubscriptionContextCard extends ConsumerWidget {
                         style: TextStyle(
                           color: style.foreground,
                           fontWeight: FontWeight.w800,
-                          fontSize: 14,
+                          fontSize: AppFontSize.f14,
                           height: 1.2,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         style.subtitle,
                         style: TextStyle(
                           color: style.foreground.withValues(alpha: 0.85),
-                          fontSize: 12,
+                          fontSize: AppFontSize.f12,
                           height: 1.2,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Icon(
                   Icons.chevron_left,
                   color: style.foreground,
@@ -842,7 +843,7 @@ class _SectionHeader extends StatelessWidget {
           ),
           child: Icon(icon, size: 18, color: scheme.primary),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
@@ -1010,7 +1011,7 @@ class _ErrorBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

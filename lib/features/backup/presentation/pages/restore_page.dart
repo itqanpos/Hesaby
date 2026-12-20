@@ -409,7 +409,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                 icon: const Icon(Icons.folder_open_outlined, size: 18),
                 label: const Text(
                   'اختار ملف من الجهاز',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: AppFontSize.f13, fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.border),
@@ -419,7 +419,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
           ],
           if (_files!.isEmpty) ...<Widget>[
             const Padding(
@@ -438,7 +438,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           ]
           else ...<Widget>[
             Text('نسخ على الجهاز', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             for (final SavedBackupFile f in _files!)
               _FileTile(
                 file: f,
@@ -447,10 +447,10 @@ class _RestorePageState extends ConsumerState<RestorePage> {
               ),
           ],
           if (_busy) ...<Widget>[
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.s20),
             Center(child: Text(_busyLabel ?? '')),
             if (_progress != null) ...<Widget>[
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               Center(
                 child: SizedBox(
                   width: 220,
@@ -461,7 +461,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                 ),
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             const Center(child: CircularProgressIndicator()),
           ],
         ],
@@ -497,7 +497,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                 icon: const Icon(Icons.arrow_forward),
                 tooltip: 'رجوع',
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
               Text(
                 'استرجاع نسخة',
                 style: theme.textTheme.headlineSmall
@@ -505,7 +505,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,7 +524,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                             label: const Text(
                               'اختار ملف من الجهاز',
                               style: TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w700),
+                                  fontSize: AppFontSize.f13, fontWeight: FontWeight.w700),
                             ),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: AppColors.border),
@@ -534,7 +534,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpacing.s14),
                       ],
                       if (_files!.isEmpty) ...<Widget>[
                         const AppEmptyView(
@@ -551,7 +551,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                       else ...<Widget>[
                         Text('نسخ على الجهاز',
                             style: theme.textTheme.labelLarge),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.s8),
                         for (final SavedBackupFile f in _files!)
                           _FileTile(
                             file: f,
@@ -562,7 +562,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: _selected == null
                       ? Container(
@@ -611,7 +611,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
               if (_busy && backup == null) ...<Widget>[
                 const SizedBox(height: 40),
                 Center(child: Text(_busyLabel ?? '')),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 const Center(child: CircularProgressIndicator()),
               ],
               if (backup != null && preview != null) ...<Widget>[
@@ -621,12 +621,12 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                   currentCompanyName: companyName,
                   exportedAt: backup.createdAt,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 _WarningBanner(
                   title: 'هيتم استبدال بيانات الشركة الحالية ببيانات الملف.',
                   note: 'نسخة أمان تلقائية قبل الاسترجاع.',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 if (blocked)
                   _BlockedCard(preview: preview)
                 else
@@ -636,7 +636,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                     onToggle: () =>
                         setState(() => _showAllTables = !_showAllTables),
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 const _NoteLine(
                   text: 'أرصدة المخزون والعملاء تتحسب من المستندات.',
                 ),
@@ -664,7 +664,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                   child: Text(
                     blocked ? 'الاسترجاع متوقف' : 'استرجاع النسخة',
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: AppFontSize.f15,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -742,10 +742,10 @@ class _FileTile extends StatelessWidget {
         leading: const Icon(Icons.inventory_2_outlined, size: 20),
         title: Text(
           file.fileName,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: AppFontSize.f13, fontWeight: FontWeight.w700),
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text('$when · $size', style: const TextStyle(fontSize: 11.5)),
+        subtitle: Text('$when · $size', style: const TextStyle(fontSize: AppFontSize.f11_5)),
       ),
     );
   }
@@ -794,7 +794,7 @@ class _FileCard extends StatelessWidget {
                 child: const Icon(Icons.description_outlined,
                     size: 20, color: AppColors.tealAction),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -806,31 +806,31 @@ class _FileCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 12.5, fontWeight: FontWeight.w700),
+                          fontSize: AppFontSize.f12_5, fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       size > 0
                           ? '$stamp · ${(size / 1024).toStringAsFixed(0)} كيلوبايت'
                           : stamp,
                       style: const TextStyle(
-                          fontSize: 11, color: AppColors.meta),
+                          fontSize: AppFontSize.f11, color: AppColors.meta),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Container(height: 1, color: AppColors.line),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Row(
             children: <Widget>[
               Expanded(
                 child: Text(
                   companyName,
                   style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700),
+                      fontSize: AppFontSize.f12, fontWeight: FontWeight.w700),
                 ),
               ),
               Container(
@@ -842,7 +842,7 @@ class _FileCard extends StatelessWidget {
                 child: const Text(
                   'نفس الشركة',
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppFontSize.f10_5,
                     fontWeight: FontWeight.w700,
                     color: AppColors.chipOkFg,
                   ),
@@ -877,13 +877,13 @@ class _WarningBanner extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppFontSize.f12_5,
               fontWeight: FontWeight.w700,
               color: AppColors.chipBadFg,
               height: 1.5,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: AppSpacing.s3),
           Row(
             children: <Widget>[
               const Icon(Icons.verified_user_outlined,
@@ -893,7 +893,7 @@ class _WarningBanner extends StatelessWidget {
                 child: Text(
                   note,
                   style: const TextStyle(
-                      fontSize: 11.5, color: AppColors.chipBadFg),
+                      fontSize: AppFontSize.f11_5, color: AppColors.chipBadFg),
                 ),
               ),
             ],
@@ -962,7 +962,7 @@ class _TablesCard extends StatelessWidget {
                       _tableLabels[t.table] ?? t.table,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5),
+                      style: const TextStyle(fontSize: AppFontSize.f12_5),
                     ),
                   ),
                   _Cell(
@@ -984,7 +984,7 @@ class _TablesCard extends StatelessWidget {
               child: Text(
                 showAll ? 'أقل' : 'كل الجداول (${preview.tableCount})',
                 style: const TextStyle(
-                    fontSize: 11.5, fontWeight: FontWeight.w700),
+                    fontSize: AppFontSize.f11_5, fontWeight: FontWeight.w700),
               ),
             ),
         ],
@@ -993,7 +993,7 @@ class _TablesCard extends StatelessWidget {
   }
 
   static const TextStyle _headerStyle = TextStyle(
-    fontSize: 10.5,
+    fontSize: AppFontSize.f10_5,
     fontWeight: FontWeight.w700,
     color: AppColors.label,
   );
@@ -1013,7 +1013,7 @@ class _Cell extends StatelessWidget {
         NumberFormat.decimalPattern('en_US').format(value),
         textAlign: TextAlign.center,
         style: TextStyle(
-            fontSize: 12.5, fontWeight: FontWeight.w700, color: color),
+            fontSize: AppFontSize.f12_5, fontWeight: FontWeight.w700, color: color),
       ),
     );
   }
@@ -1068,22 +1068,22 @@ class _BlockedCard extends StatelessWidget {
               Text(
                 'النسخة ناقصة $count جداول — الاسترجاع متوقف.',
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppFontSize.f12_5,
                   fontWeight: FontWeight.w700,
                   color: AppColors.chipBadFg,
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: AppSpacing.s3),
               const Text(
                 'خد نسخة جديدة بعد التحديث.',
                 style: TextStyle(
-                    fontSize: 11.5, color: AppColors.chipBadFg),
+                    fontSize: AppFontSize.f11_5, color: AppColors.chipBadFg),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
           decoration: BoxDecoration(
@@ -1100,7 +1100,7 @@ class _BlockedCard extends StatelessWidget {
                   Expanded(
                     child: Text('جدول ناقص',
                         style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: AppFontSize.f10_5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.label)),
                   ),
@@ -1109,7 +1109,7 @@ class _BlockedCard extends StatelessWidget {
                     child: Text('هيتمسح',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: AppFontSize.f10_5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.label)),
                   ),
@@ -1133,14 +1133,14 @@ class _BlockedCard extends StatelessWidget {
                           children: <Widget>[
                             Text(
                               _tableLabels[t] ?? t,
-                              style: const TextStyle(fontSize: 12.5),
+                              style: const TextStyle(fontSize: AppFontSize.f12_5),
                             ),
                             Text(
                               t,
                               textDirection: TextDirection.ltr,
                               textAlign: TextAlign.right,
                               style: const TextStyle(
-                                  fontSize: 10, color: AppColors.meta),
+                                  fontSize: AppFontSize.f10, color: AppColors.meta),
                             ),
                           ],
                         ),
@@ -1170,11 +1170,11 @@ class _NoteLine extends StatelessWidget {
     return Row(
       children: <Widget>[
         const Icon(Icons.refresh, size: 15, color: AppColors.tealAction),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 11.5, color: AppColors.meta),
+            style: const TextStyle(fontSize: AppFontSize.f11_5, color: AppColors.meta),
           ),
         ),
       ],
@@ -1228,29 +1228,29 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
         children: <Widget>[
           const Text(
             'تأكيد الاسترجاع',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: AppFontSize.f15, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           Text(
             'هيتمسح ${fmt.format(widget.rowsInDb)} صف · '
             'هيرجع ${fmt.format(widget.rowsInFile)} صف',
-            style: const TextStyle(fontSize: 12, color: AppColors.meta),
+            style: const TextStyle(fontSize: AppFontSize.f12, color: AppColors.meta),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           const Text(
             'الشركة هتتقفل دقايق لحد ما الاسترجاع يخلص',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSize.f12,
               fontWeight: FontWeight.w700,
               color: AppColors.danger,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           const Text(
             'اكتب اسم الشركة للتأكيد',
-            style: TextStyle(fontSize: 11.5, color: AppColors.meta),
+            style: TextStyle(fontSize: AppFontSize.f11_5, color: AppColors.meta),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           TextField(
             controller: _controller,
             autofocus: true,
@@ -1263,7 +1263,7 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
               border: const OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           Row(
             children: <Widget>[
               Expanded(
@@ -1281,12 +1281,12 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
                     child: const Text(
                       'تأكيد',
                       style: TextStyle(
-                          fontSize: 13.5, fontWeight: FontWeight.w700),
+                          fontSize: AppFontSize.f13_5, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: SizedBox(
                   height: 44,
@@ -1301,7 +1301,7 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
                     child: const Text(
                       'إلغاء',
                       style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: AppFontSize.f13_5,
                           fontWeight: FontWeight.w700,
                           color: AppColors.ink),
                     ),
