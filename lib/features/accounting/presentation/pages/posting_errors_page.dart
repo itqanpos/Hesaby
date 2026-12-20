@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -79,14 +81,9 @@ class PostingErrorsPage extends ConsumerWidget {
               ),
               data: (List<PostingError> errors) {
                 if (errors.isEmpty) {
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'مفيش مستندات من غير قيد. كل حاجة مرحّلة.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+                  return const AppEmptyView(
+                    icon: Icons.check_circle_outline,
+                    message: 'مفيش مستندات من غير قيد. كل حاجة مرحّلة.',
                   );
                 }
                 final DateFormat dateFormat = DateFormat('yyyy-MM-dd HH:mm');
