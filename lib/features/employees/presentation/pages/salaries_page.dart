@@ -279,13 +279,15 @@ class SalariesPage extends ConsumerWidget {
                         ),
                       ),
                       const Spacer(),
-                      FilledButton.icon(
-                        onPressed: anyLoading
-                            ? null
-                            : () => _generateDrafts(context, ref),
-                        icon: const Icon(Icons.auto_awesome, size: 18),
-                        label: const Text('توليد المسودات'),
-                      ),
+                      // القايمة الفاضية عندها زرارها، فمايتكررش هنا.
+                      if (salaries.isNotEmpty)
+                        FilledButton.icon(
+                          onPressed: anyLoading
+                              ? null
+                              : () => _generateDrafts(context, ref),
+                          icon: const Icon(Icons.auto_awesome, size: 18),
+                          label: const Text('توليد المسودات'),
+                        ),
                     ],
                   ),
                 ),
@@ -355,8 +357,9 @@ class SalariesPage extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              if (!desk)
+              if (!desk && salaries.isNotEmpty)
                 // صف الإجراء فوق القايمة (مفيش زرار عائم ولا زرار في الهيدر).
+                // والقايمة الفاضية بتشيله: الحالة الفاضية عندها زرارها.
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                   child: Align(

@@ -89,6 +89,9 @@ class AdvancesPage extends ConsumerWidget {
     final AsyncValue<List<EmployeeAdvance>> async =
         ref.watch(advancesProvider);
     final bool onlyOpen = ref.watch(onlyOpenAdvancesProvider);
+    // القايمة الفاضية عندها زرارها في نص الحالة، فصف الفلتر بيسيب مكانه
+    // لها — زرار واحد دائمًا على الشاشة.
+    final bool hasRows = async.valueOrNull?.isNotEmpty ?? false;
 
     final bool desk = !embedded && isDeskLayout(context);
     return AppShell(
@@ -132,11 +135,12 @@ class AdvancesPage extends ConsumerWidget {
                     ),
                     const Spacer(),
                     // زر الإجراء الوحيد في وضع التابات (مفيش FAB).
-                    FilledButton.icon(
-                      onPressed: () => _openForm(context),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('سلفة جديدة'),
-                    ),
+                    if (hasRows)
+                      FilledButton.icon(
+                        onPressed: () => _openForm(context),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('سلفة جديدة'),
+                      ),
                   ],
                 ),
               ),
@@ -183,11 +187,12 @@ class AdvancesPage extends ConsumerWidget {
                         label: Text(onlyOpen ? 'غير المخصوم فقط' : 'كل السلف'),
                       ),
                       const Spacer(),
-                      FilledButton.icon(
-                        onPressed: () => _openForm(context),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('سلفة جديدة'),
-                      ),
+                      if (hasRows)
+                        FilledButton.icon(
+                          onPressed: () => _openForm(context),
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('سلفة جديدة'),
+                        ),
                     ],
                   ),
                 ),
