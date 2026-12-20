@@ -12,6 +12,7 @@ import '../../features/cash/presentation/providers/cash_providers.dart';
 import '../../features/companies/presentation/providers/company_context_provider.dart';
 import '../../features/companies/presentation/providers/company_context_state.dart';
 import '../../features/notifications/presentation/widgets/notifications_bell.dart';
+import '../widgets/shift_status_refresher.dart';
 import 'nav_glyph.dart';
 
 /// شريط التطبيق الموحّد (من الموك أب المعتمد).
@@ -211,6 +212,10 @@ class _BarTitle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return ShiftStatusRefresher(child: _build(context, ref));
+  }
+
+  Widget _build(BuildContext context, WidgetRef ref) {
     // «وردية مفتوحة / مقفولة» من الوردية الفعّالة للمستخدم.
     //
     // `valueOrNull` بيرجع null وانت لسه بتحمّل، فالشريط كان بيكتب «وردية
