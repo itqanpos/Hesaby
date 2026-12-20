@@ -22,6 +22,7 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../data/services/pdf_purchase_return_builder.dart';
 import '../../domain/entities/purchase_return_receipt.dart';
 import '../../../../shared/printing/paper_size_resolver.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// معاينة وطباعة مستند مرتجع الشراء.
 ///
@@ -191,7 +192,7 @@ class _PurchaseReturnPrintDialogState
       title: Row(
         children: <Widget>[
           Icon(Icons.print_outlined, color: scheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Expanded(child: Text('طباعة مرتجع الشراء')),
           IconButton(
             onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
@@ -199,7 +200,7 @@ class _PurchaseReturnPrintDialogState
           ),
         ],
       ),
-      contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      contentPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s8),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -225,12 +226,12 @@ class _PurchaseReturnPrintDialogState
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             _summary(theme, receipt),
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
       actions: <Widget>[
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -243,7 +244,7 @@ class _PurchaseReturnPrintDialogState
               isLoading: _isPrinting,
               onPressed: _isBusy ? null : _print,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             AppButton(
               label: 'مشاركة',
               icon: Icons.ios_share,
@@ -263,7 +264,7 @@ class _PurchaseReturnPrintDialogState
   Widget _summary(ThemeData theme, PurchaseReturnReceipt receipt) {
     final ColorScheme scheme = theme.colorScheme;
     Widget row(String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
@@ -278,7 +279,7 @@ class _PurchaseReturnPrintDialogState
         );
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.s12),
       decoration: BoxDecoration(
         border: Border.all(color: scheme.outlineVariant),
         borderRadius: BorderRadius.circular(8),

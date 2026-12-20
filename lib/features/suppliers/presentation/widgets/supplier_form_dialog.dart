@@ -8,6 +8,7 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/entities/supplier.dart';
 import '../../domain/repositories/supplier_repository.dart';
 import '../providers/supplier_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'supplier_card_widgets.dart';
 import 'supplier_support.dart';
 
@@ -157,7 +158,7 @@ class SupplierFormDialogState extends ConsumerState<SupplierFormDialog> {
                   autofocus: true,
                   validator: _validateName,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _codeController,
                   label: 'الكود — اختياري',
@@ -165,7 +166,7 @@ class SupplierFormDialogState extends ConsumerState<SupplierFormDialog> {
                   enabled: !_isSubmitting,
                   validator: _validateCode,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _phoneController,
                   label: 'الهاتف — اختياري',
@@ -174,7 +175,7 @@ class SupplierFormDialogState extends ConsumerState<SupplierFormDialog> {
                   keyboardType: TextInputType.phone,
                   validator: _validatePhone,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _emailController,
                   label: 'البريد الإلكتروني — اختياري',
@@ -183,7 +184,7 @@ class SupplierFormDialogState extends ConsumerState<SupplierFormDialog> {
                   keyboardType: TextInputType.emailAddress,
                   validator: _validateEmail,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _addressController,
                   label: 'العنوان — اختياري',
@@ -191,7 +192,7 @@ class SupplierFormDialogState extends ConsumerState<SupplierFormDialog> {
                   maxLines: 2,
                   validator: _validateAddress,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _notesController,
                   label: 'ملاحظات — اختياري',
@@ -200,7 +201,7 @@ class SupplierFormDialogState extends ConsumerState<SupplierFormDialog> {
                   validator: _validateNotes,
                 ),
                 if (failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   SupplierFailureBanner(message: supplierFailureMessage(failure)),
                 ],
               ],

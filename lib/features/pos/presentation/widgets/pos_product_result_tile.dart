@@ -10,6 +10,7 @@ import 'pos_results_list.dart' show posStockMapProvider;
 import '../../../products/domain/entities/product.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// A single search-result row in the POS.
 ///
@@ -82,7 +83,7 @@ class PosProductResultTile extends ConsumerWidget {
       child: InkWell(
         onTap: outOfStock ? null : onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
@@ -103,7 +104,7 @@ class PosProductResultTile extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (sku != null || barcode != null) ...<Widget>[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         _subtitle(sku: sku, barcode: barcode),
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -113,7 +114,7 @@ class PosProductResultTile extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Row(
                       children: <Widget>[
                         if (unitName != null) ...<Widget>[
@@ -123,7 +124,7 @@ class PosProductResultTile extends ConsumerWidget {
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                         ],
                         if (available != null)
                           _StockBadge(
@@ -152,7 +153,7 @@ class PosProductResultTile extends ConsumerWidget {
               // -----------------------------------------------------------------
               // Price + arrow
               // -----------------------------------------------------------------
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -164,7 +165,7 @@ class PosProductResultTile extends ConsumerWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Icon(
                     Icons.chevron_left,
                     size: 18,
@@ -228,7 +229,7 @@ class _StockBadge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Icon(Icons.inventory_2_outlined, size: 12, color: color),
-        const SizedBox(width: 3),
+        const SizedBox(width: AppSpacing.s3),
         Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
@@ -266,7 +267,7 @@ class _StockUnknownBadge extends StatelessWidget {
           size: 12,
           color: color,
         ),
-        const SizedBox(width: 3),
+        const SizedBox(width: AppSpacing.s3),
         Text(
           failed ? L10n.current.couldNotLoadTheStock : L10n.current.stock,
           style: theme.textTheme.labelSmall?.copyWith(
