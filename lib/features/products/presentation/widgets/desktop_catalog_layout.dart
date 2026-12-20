@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// صف في شاشة كتالوج بسيطة (وحدة، فئة، ...).
 @immutable
@@ -131,7 +132,7 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
                 ),
               ),
               if (r.subtitle != null && r.subtitle!.isNotEmpty) ...<Widget>[
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Text(r.subtitle!, style: deskText(size: Desk.smallFontSize, color: DeskColors.neutral)),
               ],
             ],
@@ -189,7 +190,7 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
           Desk.pagePadding,
           Desk.gap,
           Desk.pagePadding,
-          0,
+          AppSpacing.s0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

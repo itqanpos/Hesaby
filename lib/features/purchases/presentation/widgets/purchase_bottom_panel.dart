@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/purchase_cart.dart';
 import '../state/purchase_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Bottom panel: totals + discount/tax + save actions.
 class PurchaseBottomPanel extends ConsumerStatefulWidget {
@@ -100,7 +101,7 @@ class _PurchaseBottomPanelState
         !widget.isSubmitting;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s12),
       decoration: BoxDecoration(
         color: scheme.surface,
         border: Border(
@@ -126,7 +127,7 @@ class _PurchaseBottomPanelState
                     enabled: !widget.isSubmitting,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: _SmallNumberField(
                     controller: _taxController,
@@ -137,7 +138,7 @@ class _PurchaseBottomPanelState
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
 
             // ---- Paid Amount + Payment Method ----
             Row(
@@ -162,7 +163,7 @@ class _PurchaseBottomPanelState
                                 const Expanded(
                                   child: Text(
                                     'المبلغ المدفوع بيتغيّر بتسجيل دفعة.',
-                                    style: TextStyle(fontSize: 11),
+                                    style: TextStyle(fontSize: AppFontSize.f11),
                                   ),
                                 ),
                                 if (widget.onRecordPayment != null)
@@ -177,7 +178,7 @@ class _PurchaseBottomPanelState
                                     ),
                                     child: const Text(
                                       'تسجيل دفعة',
-                                      style: TextStyle(fontSize: 11),
+                                      style: TextStyle(fontSize: AppFontSize.f11),
                                     ),
                                   ),
                               ],
@@ -186,8 +187,8 @@ class _PurchaseBottomPanelState
                       helperMaxLines: 2,
                       suffixText: AppFormatters.amountSymbol,
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 10,
+                        horizontal: AppSpacing.s8,
+                        vertical: AppSpacing.s10,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -195,7 +196,7 @@ class _PurchaseBottomPanelState
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     key: ValueKey<String>(cart.paymentMethod),
@@ -204,8 +205,8 @@ class _PurchaseBottomPanelState
                       isDense: true,
                       labelText: 'طريقة الدفع',
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 10,
+                        horizontal: AppSpacing.s8,
+                        vertical: AppSpacing.s10,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -241,7 +242,7 @@ class _PurchaseBottomPanelState
               ],
             ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
 
             // ---- Subtotals ----
             _row(theme, 'المجموع الفرعي',
@@ -259,7 +260,7 @@ class _PurchaseBottomPanelState
               AppFormatters.money(cart.total),
               emphasized: true,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
 
             // ---- Save actions ----
             Row(
@@ -273,7 +274,7 @@ class _PurchaseBottomPanelState
                     onPressed: canSave ? widget.onSaveDraft : null,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: AppButton(
                     label: 'حفظ وتأكيد',
@@ -356,8 +357,8 @@ class _SmallNumberField extends StatelessWidget {
         isDense: true,
         labelText: label,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: 10,
+          horizontal: AppSpacing.s8,
+          vertical: AppSpacing.s10,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),

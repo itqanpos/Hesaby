@@ -22,6 +22,7 @@ import '../providers/unit_providers.dart';
 import '../widgets/desktop_catalog_layout.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/row_actions.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Unit management page.
 ///
@@ -133,9 +134,9 @@ class UnitsPage extends ConsumerWidget {
           }
 
           return ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
             itemCount: units.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
             itemBuilder: (BuildContext context, int index) {
               final Unit unit = units[index];
               return _UnitCard(
@@ -298,7 +299,7 @@ class _UnitCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onEdit,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
           child: Row(
             children: <Widget>[
               CircleAvatar(
@@ -310,7 +311,7 @@ class _UnitCard extends StatelessWidget {
                     : scheme.onSurfaceVariant,
                 child: const Icon(Icons.straighten_outlined),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,8 +329,8 @@ class _UnitCard extends StatelessWidget {
                         if (!isActive)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
+                              horizontal: AppSpacing.s8,
+                              vertical: AppSpacing.s2,
                             ),
                             decoration: BoxDecoration(
                               color: scheme.surfaceContainerHighest,
@@ -342,7 +343,7 @@ class _UnitCard extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       symbol ?? 'بدون رمز',
                       style: theme.textTheme.bodySmall,
@@ -488,7 +489,7 @@ class _UnitFormDialogState extends State<_UnitFormDialog> {
                   autofocus: true,
                   validator: _validateName,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _symbolController,
                   label: 'الرمز (اختياري)',
@@ -497,7 +498,7 @@ class _UnitFormDialogState extends State<_UnitFormDialog> {
                   validator: _validateSymbol,
                 ),
                 if (failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(message: _failureMessage(failure)),
                 ],
               ],
@@ -565,7 +566,7 @@ class _FailureBanner extends StatelessWidget {
         border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -574,7 +575,7 @@ class _FailureBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

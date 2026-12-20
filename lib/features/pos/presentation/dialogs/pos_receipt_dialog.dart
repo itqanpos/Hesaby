@@ -13,6 +13,7 @@ import '../../data/services/receipt_printer.dart';
 import '../../domain/entities/receipt.dart';
 import 'pos_print_preview_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 // ============================================================================
 // Receipt Dialog
@@ -109,7 +110,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
     final bool busy = _isSharing || _isPrinting;
 
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20, vertical: AppSpacing.s24),
       backgroundColor: scheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
@@ -117,7 +118,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s28, AppSpacing.s20, AppSpacing.s20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -156,7 +157,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.s18),
 
               Text(
                 widget.isOffline
@@ -169,7 +170,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                 textAlign: TextAlign.center,
               ),
               if (widget.isOffline) ...<Widget>[
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.s6),
                 Text(
                   L10n.current.itWillBeSentAutomaticallyWhenTheConnectionIsBack,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -179,14 +180,14 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                 ),
               ],
 
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.s18),
 
               // الكاشير لازم يشوف رقم الفاتورة والإجمالي من غير ما يفتح حاجة
               // تانية، ويعرف الباقي اللي بيرجع للعميل لو فيه.
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
+                  horizontal: AppSpacing.s14,
+                  vertical: AppSpacing.s12,
                 ),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHighest,
@@ -198,14 +199,14 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                       label: L10n.current.invoiceNumber,
                       value: widget.receipt.invoiceNumber ?? L10n.current.notYetOffline,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.s8),
                     _ReceiptSummaryRow(
                       label: L10n.current.invoiceTotal,
                       value: AppFormatters.money(widget.receipt.total),
                       emphasized: true,
                     ),
                     if (widget.receipt.changeDue > 0.01) ...<Widget>[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.s8),
                       _ReceiptSummaryRow(
                         label: L10n.current.changeForTheCustomer2,
                         value: AppFormatters.money(widget.receipt.changeDue),
@@ -216,7 +217,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.s20),
 
               SizedBox(
                 width: double.infinity,
@@ -224,7 +225,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                   onPressed: busy ? null : _handlePrint,
                   icon: _isPrinting
                       ? const SizedBox(
-                          width: 20,
+                          width: AppSpacing.s20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
@@ -242,7 +243,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                 ),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
 
               Row(
                 children: <Widget>[
@@ -251,7 +252,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                       onPressed: busy ? null : _handleShare,
                       icon: _isSharing
                           ? const SizedBox(
-                              width: 16,
+                              width: AppSpacing.s16,
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
@@ -265,7 +266,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.s10),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: busy
