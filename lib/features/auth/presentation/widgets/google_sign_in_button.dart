@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../providers/auth_provider.dart';
 import '../../../../shared/widgets/app_feedback.dart';
@@ -100,7 +101,7 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
             )
           else
             const _GoogleGlyph(size: 22),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Text(
             widget.label,
             style: theme.textTheme.titleSmall?.copyWith(
