@@ -17,3 +17,9 @@ linter:
     prefer_final_locals: true
     prefer_single_quotes: true
     unawaited_futures: true
+    # طبقة أشد للمراجعة — لسه info (الـCI بيتشغل بـ--no-fatal-infos)،
+    # وتترقّى لـerror واحدة واحدة بعد ما تتظبط.
+    avoid_unnecessary_containers: true
+    use_super_parameters: true
+    sort_child_properties_last: true
+    sized_box_for_whitespace: true
