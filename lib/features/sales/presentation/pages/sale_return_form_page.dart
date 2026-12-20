@@ -529,16 +529,23 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                   ),
                   const SizedBox(height: 12),
 
+                  // «إجمالي المرتجع» + المبلغ: اللابل في Expanded عشان الصف
+                  // ما يطفحش على عرض 390 (كان بيعمل overflow 46 بكسل).
                   Row(
                     children: <Widget>[
-                      Text(
-                        'إجمالي المرتجع',
-                        style: theme.textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                      Expanded(
+                        child: Text(
+                          'إجمالي المرتجع',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(
                         AppFormatters.money(_totalAmount),
+                        maxLines: 1,
                         style: theme.textTheme.titleLarge?.copyWith(
                           color: scheme.primary,
                           fontWeight: FontWeight.w900,
@@ -817,16 +824,22 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                             ),
                           ),
                           const SizedBox(height: 12),
+                          // نفس صف الموبايل: لابل في Expanded بدل Spacer.
                           Row(
                             children: <Widget>[
-                              Text(
-                                'إجمالي المرتجع',
-                                style: theme.textTheme.titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              Expanded(
+                                child: Text(
+                                  'إجمالي المرتجع',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 8),
                               Text(
                                 AppFormatters.money(_totalAmount),
+                                maxLines: 1,
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   color: scheme.primary,
                                   fontWeight: FontWeight.w900,
