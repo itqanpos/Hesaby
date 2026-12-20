@@ -40,12 +40,12 @@
       "fontSize": 2
     },
     "lib/features/accounting/presentation/pages/chart_of_accounts_page.dart": {
-      "spacing": 5,
+      "spacing": 4,
       "size": 1,
       "color": 2
     },
     "lib/features/accounting/presentation/pages/journal_page.dart": {
-      "spacing": 4,
+      "spacing": 3,
       "size": 3,
       "color": 2,
       "fontSize": 1
@@ -71,7 +71,7 @@
       "fontSize": 1
     },
     "lib/features/accounting/presentation/pages/opening_balances_page.dart": {
-      "spacing": 18,
+      "spacing": 17,
       "fontSize": 1,
       "size": 8
     },
@@ -80,11 +80,11 @@
       "size": 5
     },
     "lib/features/accounting/presentation/pages/posting_errors_page.dart": {
-      "spacing": 5,
+      "spacing": 4,
       "size": 1
     },
     "lib/features/accounting/presentation/pages/trial_balance_page.dart": {
-      "spacing": 7,
+      "spacing": 6,
       "color": 1,
       "size": 6,
       "fontSize": 2
@@ -141,42 +141,35 @@
     "lib/features/backup/presentation/pages/restore_page.dart": {
       "color": 7,
       "spacing": 16,
-      "fontSize": 28,
-      "size": 30
+      "size": 2
     },
     "lib/features/backup/presentation/widgets/backup_export_panel.dart": {
-      "spacing": 7,
-      "size": 24
+      "spacing": 7
     },
     "lib/features/cash/data/services/pdf_shift_report_thermal_builder.dart": {
       "spacing": 3,
       "size": 3
     },
     "lib/features/cash/presentation/pages/cash_register_page.dart": {
-      "spacing": 11,
-      "size": 29
+      "spacing": 11
     },
     "lib/features/cash/presentation/pages/cash_reports_page.dart": {
       "spacing": 14,
-      "size": 17,
       "color": 15
     },
     "lib/features/cash/presentation/pages/shift_report_page.dart": {
       "spacing": 8,
-      "size": 14,
       "color": 3
     },
     "lib/features/cash/presentation/pages/shifts_page.dart": {
       "spacing": 11,
-      "size": 27
+      "size": 1
     },
     "lib/features/cash/presentation/widgets/add_cash_transaction_sheet.dart": {
       "spacing": 4,
-      "size": 14,
       "color": 1
     },
     "lib/features/cash/presentation/widgets/close_shift_dialog.dart": {
-      "size": 15,
       "spacing": 6
     },
     "lib/features/cash/presentation/widgets/open_shift_dialog.dart": {
@@ -200,8 +193,7 @@
       "spacing": 1
     },
     "lib/features/companies/presentation/pages/branch_form_page.dart": {
-      "spacing": 4,
-      "size": 15
+      "spacing": 4
     },
     "lib/features/companies/presentation/pages/branches_page.dart": {
       "spacing": 3,
@@ -213,17 +205,14 @@
     },
     "lib/features/companies/presentation/pages/company_profile_page.dart": {
       "spacing": 6,
-      "size": 24,
-      "fontSize": 2,
       "color": 12
     },
     "lib/features/companies/presentation/pages/member_permissions_page.dart": {
-      "spacing": 5,
-      "size": 16
+      "spacing": 5
     },
     "lib/features/companies/presentation/pages/members_page.dart": {
-      "size": 26,
       "spacing": 7,
+      "size": 1,
       "color": 8
     },
     "lib/features/companies/presentation/pages/my_account_page.dart": {
@@ -233,16 +222,9 @@
       "fontSize": 1
     },
     "lib/features/companies/presentation/pages/renewal_plans_page.dart": {
-      "size": 30,
-      "fontSize": 6,
       "spacing": 14,
-      "color": 13
-    },
-    "lib/features/companies/presentation/pages/subscription_page.dart": {
-      "spacing": 11,
-      "size": 37,
-      "color": 10,
-      "fontSize": 3
+      "color": 13,
+      "size": 1
     },
     "lib/features/companies/presentation/widgets/branch_selector.dart": {
       "spacing": 4,
@@ -279,8 +261,7 @@
     },
     "lib/features/custody/presentation/pages/custody_requests_page.dart": {
       "spacing": 14,
-      "size": 13,
-      "fontSize": 2,
+      "size": 1,
       "color": 6
     },
     "lib/features/custody/presentation/pages/my_custody_page.dart": {
@@ -289,8 +270,8 @@
       "color": 2
     },
     "lib/features/custody/presentation/pages/rep_custody_detail_page.dart": {
-      "size": 18,
-      "spacing": 8
+      "spacing": 8,
+      "size": 17
     },
     "lib/features/custody/presentation/pages/rep_custody_detail_route_page.dart": {
       "spacing": 1
@@ -304,8 +285,7 @@
     },
     "lib/features/dashboard/data/services/dashboard_pdf_builder.dart": {
       "spacing": 4,
-      "fontSize": 7,
-      "size": 7
+      "fontSize": 1
     },
     "lib/features/dashboard/presentation/pages/dashboard_view.dart": {
       "spacing": 2,
@@ -327,12 +307,11 @@
     "lib/features/dashboard/presentation/widgets/dashboard_widgets.dart": {
       "color": 36,
       "spacing": 22,
-      "fontSize": 32,
-      "size": 24
+      "size": 4,
+      "fontSize": 2
     },
     "lib/features/employees/presentation/pages/advances_page.dart": {
       "spacing": 9,
-      "size": 13,
       "color": 7
     },
     "lib/features/employees/presentation/pages/attendance_page.dart": {
@@ -356,7 +335,6 @@
     },
     "lib/features/employees/presentation/widgets/employee_form_sheet.dart": {
       "spacing": 4,
-      "size": 15,
       "color": 1
     },
     "lib/features/employees/presentation/widgets/employee_login_dialog.dart": {
@@ -369,9 +347,7 @@
       "fontSize": 1
     },
     "lib/features/employees/presentation/widgets/salary_form_sheet.dart": {
-      "spacing": 6,
-      "size": 13,
-      "fontSize": 1
+      "spacing": 6
     },
     "lib/features/employees/presentation/widgets/sales_rep_card.dart": {
       "spacing": 2,
@@ -379,7 +355,6 @@
     },
     "lib/features/employees/presentation/widgets/sales_rep_form_sheet.dart": {
       "spacing": 4,
-      "size": 14,
       "color": 1
     },
     "lib/features/expenses/presentation/pages/expenses_page.dart": {
@@ -389,7 +364,6 @@
     },
     "lib/features/expenses/presentation/widgets/expense_form_sheet.dart": {
       "spacing": 3,
-      "size": 14,
       "color": 1
     },
     "lib/features/home/presentation/pages/home_page.dart": {
@@ -398,7 +372,6 @@
     },
     "lib/features/home/presentation/widgets/home_cards.dart": {
       "spacing": 6,
-      "size": 14,
       "color": 1
     },
     "lib/features/home/presentation/widgets/home_common_widgets.dart": {
@@ -731,26 +704,21 @@
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/cashier_report_page.dart": {
-      "spacing": 6,
-      "size": 13,
-      "color": 4
-    },
-    "lib/features/reports/presentation/pages/customer_aging_page.dart": {
       "spacing": 5,
       "size": 12,
       "color": 4
     },
     "lib/features/reports/presentation/pages/dead_stock_page.dart": {
-      "spacing": 5,
-      "size": 9
+      "spacing": 4,
+      "size": 8
     },
     "lib/features/reports/presentation/pages/low_stock_page.dart": {
-      "spacing": 3,
-      "size": 4
+      "spacing": 2,
+      "size": 3
     },
     "lib/features/reports/presentation/pages/payables_page.dart": {
-      "spacing": 3,
-      "size": 5,
+      "spacing": 2,
+      "size": 4,
       "color": 4
     },
     "lib/features/reports/presentation/pages/profit_by_product_page.dart": {
@@ -765,8 +733,8 @@
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/receivables_page.dart": {
-      "spacing": 3,
-      "size": 5,
+      "spacing": 2,
+      "size": 4,
       "color": 3
     },
     "lib/features/reports/presentation/pages/reports_hub_page.dart": {
@@ -781,16 +749,16 @@
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/stock_valuation_page.dart": {
-      "spacing": 3,
-      "size": 4
+      "spacing": 2,
+      "size": 3
     },
     "lib/features/reports/presentation/pages/top_customers_page.dart": {
-      "spacing": 3,
-      "size": 6
+      "spacing": 2,
+      "size": 5
     },
     "lib/features/reports/presentation/pages/top_products_page.dart": {
-      "spacing": 3,
-      "size": 6
+      "spacing": 2,
+      "size": 5
     },
     "lib/features/reports/presentation/widgets/desktop_report_view.dart": {
       "size": 11,
@@ -985,7 +953,7 @@
     "lib/shared/desktop/desktop_kit.dart": {
       "color": 18,
       "spacing": 19,
-      "size": 30
+      "size": 6
     },
     "lib/shared/layouts/app_navigation.dart": {
       "color": 18,
