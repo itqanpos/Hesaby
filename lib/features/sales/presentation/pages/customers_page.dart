@@ -57,11 +57,6 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
         title: const Text('العملاء'),
       ),
       pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'إضافة عميل',
-          onSelected: () => _openCustomerForm(context),
-        ),
       ],
       body: PullToRefresh(
         onRefresh: () async {
@@ -116,6 +111,17 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                   },
                 ),
               ),
+              // صف الفلتر: الإضافة الأساسية فوق القايمة. بتختفي لما القايمة
+              // تفضى — الحالة الفاضية عندها زرارها.
+              if (customers.isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AppButton(
+                    label: 'إضافة عميل',
+                    icon: Icons.add,
+                    onPressed: () => _openCustomerForm(context),
+                  ),
+                ),
               Expanded(
                 child: customers.isEmpty
                     ? AppEmptyView(

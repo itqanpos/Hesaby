@@ -52,11 +52,6 @@ class CategoriesPage extends ConsumerWidget {
         title: const Text('التصنيفات'),
       ),
       pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'إضافة تصنيف',
-          onSelected: () => _openCategoryForm(context, ref),
-        ),
       ],
       body: desktop
           ? categoriesAsync.when(
@@ -139,6 +134,16 @@ class CategoriesPage extends ConsumerWidget {
             );
           }
 
+          // صف الفلتر: الإضافة الأساسية فوق القايمة. القايمة مش فاضية هنا
+          // (الفاضي بيرجع قبل كده بالحالة الفاضية وزرارها) — زرار واحد.
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: AppButton(
+              label: 'إضافة تصنيف',
+              icon: Icons.add,
+              onPressed: () => _openCategoryForm(context, ref),
+            ),
+          );
           return ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
             itemCount: categories.length,
