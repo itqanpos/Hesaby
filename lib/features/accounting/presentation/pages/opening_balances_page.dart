@@ -1,6 +1,8 @@
 // lib/features/accounting/presentation/pages/opening_balances_page.dart
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -252,12 +254,9 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                 .where((GlAccount a) => a.isPostable && a.isActive)
                 .toList(growable: false);
             if (accounts.isEmpty) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('مفيش دليل حسابات للشركة دي لسه.',
-                      textAlign: TextAlign.center),
-                ),
+              return const AppEmptyView(
+                icon: Icons.account_tree_outlined,
+                message: 'مفيش دليل حسابات للشركة دي لسه.',
               );
             }
             return OpeningBalancesDesktopLayout(
