@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/cash/presentation/providers/cash_providers.dart';
+import 'app_visibility_stub.dart'
+    if (dart.library.html) 'app_visibility_web.dart';
 
 /// بيجدّد حالة الوردية لما التطبيق يرجع من الخلفية.
 ///
@@ -27,6 +29,14 @@ class _ShiftStatusRefresherState extends ConsumerState<ShiftStatusRefresher>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // على الويب التاب المخفي مابيرجعش `resumed` بشكل موثوق، فبنسمع
+    // `visibilitychange` كمان. على الموبايل ده no-op.
+    listenToVisibilityChange(_refreshShift);
+  }
+
+  void _refreshShift() {
+    if (!mounted) return;
+    ref.invalidate(activeShiftProvider);
   }
 
   @override
@@ -38,7 +48,7 @@ class _ShiftStatusRefresherState extends ConsumerState<ShiftStatusRefresher>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.invalidate(activeShiftProvider);
+      _refreshShift();
     }
   }
 
