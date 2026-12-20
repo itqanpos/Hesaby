@@ -70,7 +70,9 @@ class ProductImportPlanner {
         normalizeArabicKey(unit.name): unit,
     };
 
-    final Map<String, int> seenNames = <String, int>{};
+    // اسم الصنف → مكان صفه في الخطة. صف تاني بنفس الاسم بيبقى وحدة إضافية
+    // على نفس الصنف، مش صف مكرر.
+    final Map<String, int> primaryIndexByName = <String, int>{};
     final Map<String, int> seenBarcodes = <String, int>{};
     final Map<String, String> newUnits = <String, String>{};
     final List<ImportRow> rows = <ImportRow>[];
@@ -90,6 +92,8 @@ class ProductImportPlanner {
           table.cell(raw, mapping.columnFor(ImportField.barcode));
       final String quantityRaw =
           table.cell(raw, mapping.columnFor(ImportField.openingQuantity));
+      final String factorRaw =
+          table.cell(raw, mapping.columnFor(ImportField.conversionFactor));
 
       final bool allBlank = <String>[
         name,
@@ -98,6 +102,7 @@ class ProductImportPlanner {
         costRaw,
         barcodeRaw,
         quantityRaw,
+        factorRaw,
       ].every((String value) => value.isEmpty);
       if (allBlank) {
         rows.add(ImportRow(
@@ -122,16 +127,95 @@ class ProductImportPlanner {
       // التكرار جوه نفس الملف تحذير مش خطأ: الصف بيتجاهل ومفيش حاجة غلط
       // في بياناته. رسالة «سطر 2» على الصف التالت كانت بتتقري كأن رقم
       // السطر غلط، فبقى الكلام صريح: الصف ده مكرر لسطر كذا.
-      int? duplicateOfRow;
-      if (cleanName.isEmpty) {
-        problems.add('الاسم فاضي');
-      } else if (seenNames.containsKey(nameKey)) {
-        duplicateOfRow = seenNames[nameKey];
-      } else {
-        seenNames[nameKey] = rowNumber;
+      final String cleanUnit = unitName.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+      // صف بنفس اسم صنف سابق = وحدة إضافية لنفس الصنف.
+      final int? primaryIndex =
+          nameKey.isEmpty ? null : primaryIndexByName[nameKey];
+      if (primaryIndex != null) {
+        final ImportRow primary = rows[primaryIndex];
+        final CellAmount factor =
+            readCellAmount(factorRaw, label: 'معامل التحويل');
+        final CellAmount extraPrice = readCellAmount(saleRaw, label: 'سعر البيع');
+        final CellAmount extraQty =
+            readCellAmount(quantityRaw, label: 'الكمية الافتتاحية');
+
+        final String unitKey = normalizeArabicKey(cleanUnit);
+        final bool alreadyListed = primary.extraUnits.any((ImportUnitLine u) =>
+            normalizeArabicKey(u.unitName) == unitKey);
+
+        // نفس الاسم ونفس الوحدة الأساسية = صف مكرر حقيقي، مش وحدة إضافية.
+        if (unitKey.isNotEmpty &&
+            unitKey == normalizeArabicKey(primary.unitName)) {
+          rows.add(ImportRow(
+            rowNumber: rowNumber,
+            status: ImportRowStatus.duplicate,
+            name: cleanName,
+            unitName: cleanUnit,
+            salePrice: extraPrice.value ?? 0,
+            costPrice: 0,
+            openingQuantity: extraQty.value ?? 0,
+            problems: const <String>[],
+            notes: <String>[
+              'الصف ده مكرر لسطر ${primary.rowNumber} في نفس الملف — '
+                  'مش هيتضاف تاني',
+            ],
+            barcode: readBarcode(barcodeRaw),
+          ));
+          continue;
+        }
+
+        String? problem;
+        if (cleanUnit.isEmpty) {
+          problem = 'الوحدة فاضية';
+        } else if (alreadyListed) {
+          problem = 'الوحدة دي مكررة لنفس الصنف';
+        } else if (factor.isBlank) {
+          problem = 'معامل التحويل فاضي';
+        } else if (factor.problem != null) {
+          problem = factor.problem;
+        } else if ((factor.value ?? 0) <= 0) {
+          problem = 'معامل التحويل لازم يكون أكبر من صفر';
+        }
+
+        final List<String> primaryNotes = <String>[...primary.notes];
+        if (problem != null) {
+          primaryNotes.add('سطر $rowNumber: وحدة '
+              '«${cleanUnit.isEmpty ? '—' : cleanUnit}» اتخطت — $problem');
+        }
+        if ((extraQty.value ?? 0) > 0) {
+          primaryNotes.add('سطر $rowNumber: الكمية الافتتاحية بتتاخد من صف '
+              'الوحدة الأساسية بس');
+        }
+        if (readBarcode(barcodeRaw) != null) {
+          primaryNotes.add('سطر $rowNumber: الباركود بيتسجل من صف الوحدة '
+              'الأساسية بس');
+        }
+
+        rows[primaryIndex] = primary.copyWith(
+          notes: primaryNotes,
+          extraUnits: <ImportUnitLine>[
+            ...primary.extraUnits,
+            ImportUnitLine(
+              rowNumber: rowNumber,
+              unitName: cleanUnit,
+              conversionFactor: factor.value ?? 0,
+              sellingPrice: extraPrice.problem == null
+                  ? (extraPrice.value ?? 0)
+                  : 0,
+              problem: problem,
+            ),
+          ],
+        );
+        continue;
       }
 
-      final String cleanUnit = unitName.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (cleanName.isEmpty) {
+        problems.add('الاسم فاضي');
+      } else {
+        primaryIndexByName[nameKey] = rows.length;
+      }
+
       if (cleanUnit.isEmpty) problems.add('الوحدة فاضية');
 
       final CellAmount sale = readCellAmount(saleRaw, label: 'سعر البيع');
@@ -176,7 +260,7 @@ class ProductImportPlanner {
       ImportRowStatus status;
       if (problems.isNotEmpty) {
         status = ImportRowStatus.error;
-      } else if (duplicateOfRow != null || duplicateBarcodeRow != null) {
+      } else if (duplicateBarcodeRow != null) {
         status = ImportRowStatus.duplicate;
       } else if (existing != null) {
         status = updateExisting
@@ -213,10 +297,7 @@ class ProductImportPlanner {
             notes.add('الصنف موجود — الكمية مش هتتسجل (اخترت تجاهل)');
         }
       } else if (status == ImportRowStatus.duplicate) {
-        if (duplicateOfRow != null) {
-          notes.add('الصف ده مكرر لسطر $duplicateOfRow في نفس الملف — '
-              'مش هيتضاف تاني');
-        } else if (duplicateBarcodeRow != null) {
+        if (duplicateBarcodeRow != null) {
           notes.add('الباركود ده مكرر لسطر $duplicateBarcodeRow في نفس '
               'الملف — الصف مش هيتضاف');
         }
@@ -224,6 +305,15 @@ class ProductImportPlanner {
           notes.add('الصنف موجود — مش هيتحدث، وكميته مش هتتسجل. '
               'شغّل «تحديث الأصناف الموجودة» لو عايز تسجلها');
         }
+      }
+
+      // معامل تحويل الوحدة الأساسية دايمًا 1 — أي رقم في الملف بيتخطى.
+      final CellAmount baseFactor = readCellAmount(factorRaw, label: 'معامل التحويل');
+      if (baseFactor.problem == null &&
+          baseFactor.value != null &&
+          (baseFactor.value! - 1).abs() > 0.000001) {
+        notes.add('الوحدة الأساسية معاملها 1 دايمًا — الرقم '
+            '${_number(baseFactor.value!)} في الملف اتخطى');
       }
 
       if (status != ImportRowStatus.error && cleanUnit.isNotEmpty) {

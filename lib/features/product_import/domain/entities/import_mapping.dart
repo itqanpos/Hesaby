@@ -107,6 +107,16 @@ const Map<ImportField, List<String>> _synonyms = <ImportField, List<String>>{
     'sku',
     'code',
   ],
+  ImportField.conversionFactor: <String>[
+    'معامل التحويل',
+    'معامل',
+    'المعامل',
+    'كام وحده',
+    'عدد الوحدات',
+    'conversion',
+    'conversion factor',
+    'factor',
+  ],
   ImportField.openingQuantity: <String>[
     'الكميه الافتتاحيه',
     'الرصيد الافتتاحي',
@@ -136,6 +146,8 @@ ImportMapping guessMapping(List<String> headers) {
 
   // الحقول الأكتر تحديدًا الأول، عشان «سعر الشراء» ما ياخدش عمود «سعر البيع».
   const List<ImportField> order = <ImportField>[
+    // «معامل التحويل» الأول: اسمه مميز ومش بيتلخبط مع سعر أو كمية.
+    ImportField.conversionFactor,
     ImportField.costPrice,
     ImportField.salePrice,
     ImportField.openingQuantity,

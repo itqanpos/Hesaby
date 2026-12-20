@@ -7,6 +7,7 @@
 enum ImportField {
   name,
   unit,
+  conversionFactor,
   salePrice,
   costPrice,
   barcode,
@@ -18,6 +19,7 @@ extension ImportFieldText on ImportField {
   String get label => switch (this) {
         ImportField.name => 'الاسم',
         ImportField.unit => 'الوحدة',
+        ImportField.conversionFactor => 'معامل التحويل',
         ImportField.salePrice => 'سعر البيع',
         ImportField.costPrice => 'التكلفة',
         ImportField.barcode => 'الباركود',
@@ -28,6 +30,7 @@ extension ImportFieldText on ImportField {
   bool get isRequired => switch (this) {
         ImportField.name => true,
         ImportField.unit => true,
+        ImportField.conversionFactor => false,
         ImportField.salePrice => true,
         ImportField.costPrice => false,
         ImportField.barcode => false,
