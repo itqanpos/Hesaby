@@ -123,7 +123,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     });
 
     try {
-      final FilePickerResult? picked = await FilePicker.platform.pickFiles(
+      final FilePickerResult? picked = await FilePicker.pickFiles(
         withData: true,
         type: FileType.any,
       );
