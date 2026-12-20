@@ -3,9 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/dialogs/app_confirm_dialog.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
+import '../services/pos_product_add_flow.dart' show posFormatQuantity;
 import '../state/pos_providers.dart';
 import 'pos_cart_line_tile.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -61,7 +63,20 @@ class PosCartList extends ConsumerWidget {
                   unitPrice: price,
                 );
           },
-          onRemove: () {
+          onRemove: () async {
+            // زر X جنب خانة السعر، وضغطة غلط بتشيل السطر كله من غير ما حد
+            // ياخد باله غير لما الإجمالي يطلع غلط. بنسأل الأول، والدايلوج
+            // بيقول اسم الصنف وكميته عشان الكاشير يتأكد إنه بيمسح السطر الصح.
+            final bool confirmed = await AppConfirmDialog.show(
+              context,
+              title: 'حذف الصنف من الفاتورة؟',
+              message: '«${line.productName}» هيتشال من الفاتورة '
+                  '(${posFormatQuantity(line.quantity)} ${line.unitName}).',
+              confirmLabel: 'حذف',
+              cancelLabel: 'رجوع',
+              isDestructive: true,
+            );
+            if (!confirmed || !context.mounted) return;
             ref.read(posCartProvider.notifier).removeLine(
                   productId: line.productId,
                   unitId: line.unitId,

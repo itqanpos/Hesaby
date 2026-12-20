@@ -80,15 +80,6 @@ Future<void> _addDirectly(
     }
   }
 
-  if (existing != null) {
-    final bool confirmed = await confirmIncreaseExistingLine(
-      context,
-      productName: product.name,
-      currentQuantity: existing.quantity,
-    );
-    if (!context.mounted || !confirmed) return;
-  }
-
   final PosQuickAddResult result = posQuickAddProduct(
     ref,
     product,
@@ -98,6 +89,14 @@ Future<void> _addDirectly(
   switch (result) {
     case PosQuickAddResult.success:
       ref.read(posSearchProvider.notifier).clear();
+      if (existing != null) {
+        posShowDuplicateNotice(
+          context,
+          productName: product.name,
+          newQuantity: existing.quantity + 1,
+          unitName: existing.unitName,
+        );
+      }
     case PosQuickAddResult.noBranch:
       posShowMessage(context, L10n.current.chooseTheBranchBeforeAddingProducts,
           isError: true);

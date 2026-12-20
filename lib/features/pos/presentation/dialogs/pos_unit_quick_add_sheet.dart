@@ -249,17 +249,6 @@ class _UnitsList extends ConsumerWidget {
       }
     }
 
-    if (existing != null) {
-      final bool confirmed = await confirmIncreaseExistingLine(
-        context,
-        productName: product.name,
-        currentQuantity: existing.quantity,
-      );
-      if (!context.mounted || !confirmed) {
-        return;
-      }
-    }
-
     final bool added = ref.read(posCartProvider.notifier).addLine(
           productId: product.id,
           productName: product.name,
@@ -277,6 +266,14 @@ class _UnitsList extends ConsumerWidget {
     if (added) {
       ref.read(focusedCartLineProvider.notifier).state =
           '${product.id}::${choice.unitId}';
+      if (existing != null) {
+        posShowDuplicateNotice(
+          context,
+          productName: product.name,
+          newQuantity: existing.quantity + 1,
+          unitName: choice.unitName,
+        );
+      }
       onAdded();
     } else {
       // ⬇️ لم يعد الرفض صامتًا
