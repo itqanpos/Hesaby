@@ -206,7 +206,7 @@ class PosRemainingIndicator extends StatelessWidget {
     final Color color = fullyPaid
         ? AppColors.success
         : overpaid
-            ? const Color(0xFF0F7B6C)
+            ? AppColors.accent
             : AppColors.warning;
 
     final IconData icon = fullyPaid

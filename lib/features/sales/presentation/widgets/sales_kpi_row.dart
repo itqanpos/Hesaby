@@ -136,7 +136,7 @@ class SalesKpiRow extends StatelessWidget {
                 onTap: dayMonthFailed ? onRetryDayMonth : null,
                 child: _KpiCard(
                   icon: Icons.payments_outlined,
-                  iconColor: const Color(0xFF0E7440),
+                  iconColor: AppColors.success,
                   label: 'مدفوع',
                   value: paidValue,
                   unit: paidValue == '—' ? '' : moneyUnit,
@@ -151,7 +151,7 @@ class SalesKpiRow extends StatelessWidget {
                 onTap: uncollectedFailed ? onRetryUncollected : null,
                 child: _KpiCard(
                   icon: Icons.account_balance_wallet_outlined,
-                  iconColor: const Color(0xFF9C560A),
+                  iconColor: AppColors.warning,
                   label: 'متبقي',
                   value: uncollectedValue,
                   unit: uncollectedValue == '—' ? '' : moneyUnit,

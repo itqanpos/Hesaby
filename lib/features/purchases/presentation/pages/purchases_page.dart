@@ -673,7 +673,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.check_circle_outline,
                 label: 'مؤكدة',
                 value: AppFormatters.integer(confirmed),
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.accent,
               ),
             ),
             const SizedBox(width: AppSpacing.s8),

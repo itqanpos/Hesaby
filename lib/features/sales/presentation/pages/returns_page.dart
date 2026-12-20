@@ -564,7 +564,7 @@ class _ReturnsKpiRow extends StatelessWidget {
             Expanded(
               child: _KpiCard(
                 icon: Icons.assignment_return_outlined,
-                iconColor: const Color(0xFF0288D1),
+                iconColor: AppColors.info,
                 label: 'قيمة المرتجعات (الشهر)',
                 value: money.format(monthTotal),
                 subtitle: '$monthCount مرتجع',
@@ -589,7 +589,7 @@ class _ReturnsKpiRow extends StatelessWidget {
             Expanded(
               child: _KpiCard(
                 icon: Icons.check_circle_outline,
-                iconColor: const Color(0xFF0F7B6C),
+                iconColor: AppColors.accent,
                 label: 'مؤكدة (الشهر)',
                 value: '$monthCount',
                 subtitle: 'مرتجع',

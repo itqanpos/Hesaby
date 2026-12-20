@@ -1074,7 +1074,7 @@ class _RowTile extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final Color titleColor =
-        row.isDestructive ? const Color(0xFFC0392B) : scheme.onSurface;
+        row.isDestructive ? AppColors.danger : scheme.onSurface;
 
     final Widget body = Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s10, AppSpacing.s12, AppSpacing.s10),
@@ -1089,7 +1089,7 @@ class _RowTile extends StatelessWidget {
                 height: 28,
                 decoration: BoxDecoration(
                   color: row.isDestructive
-                      ? const Color(0xFFC0392B).withValues(alpha: 0.10)
+                      ? AppColors.danger.withValues(alpha: 0.10)
                       : scheme.primary.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -1097,7 +1097,7 @@ class _RowTile extends StatelessWidget {
                   row.icon,
                   size: 16,
                   color: row.isDestructive
-                      ? const Color(0xFFC0392B)
+                      ? AppColors.danger
                       : scheme.primary,
                 ),
               ),
@@ -1123,7 +1123,7 @@ class _RowTile extends StatelessWidget {
                     textAlign: TextAlign.end,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: row.isDestructive
-                          ? const Color(0xFFC0392B)
+                          ? AppColors.danger
                           : scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),

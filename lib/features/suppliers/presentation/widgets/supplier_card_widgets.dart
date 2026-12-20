@@ -200,11 +200,11 @@ class SupplierBalanceLine extends StatelessWidget {
         // «له» مش «دفعة مقدمة»: الرصيد السالب في الموردين مصدره **مرتجعات
         // شراء مؤكدة**، مش دفعة مقدمة. التسمية القديمة كانت بتقول للمستخدم
         // إنه دفع فلوس مقدمًا وده عكس الحقيقة.
-        accent = const Color(0xFF0F7B6C);
+        accent = AppColors.accent;
         icon = Icons.arrow_downward;
         label = 'لينا عنده';
       case SupplierBalanceSide.settled:
-        accent = const Color(0xFF0F7B6C);
+        accent = AppColors.accent;
         icon = Icons.check_circle_outline;
         label = 'مسدَّد';
     }

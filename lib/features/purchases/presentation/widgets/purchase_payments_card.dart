@@ -132,7 +132,7 @@ class PurchasePaymentsCard extends StatelessWidget {
               theme,
               label: 'المدفوع',
               value: AppFormatters.money(totalPaid),
-              color: const Color(0xFF0F7B6C),
+              color: AppColors.accent,
             ),
             if (returns != 0) ...<Widget>[
               const SizedBox(height: AppSpacing.s4),
@@ -149,7 +149,7 @@ class PurchasePaymentsCard extends StatelessWidget {
               label: 'المتبقي',
               value: AppFormatters.money(remaining),
               color: isFullyPaid
-                  ? const Color(0xFF0F7B6C)
+                  ? AppColors.accent
                   : (isOverSettled
                       ? const Color(0xFF8A5A00)
                       : const Color(0xFFC62828)),
@@ -170,7 +170,7 @@ class PurchasePaymentsCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.s8),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0F7B6C).withValues(alpha: 0.10),
+                  color: AppColors.accent.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Padding(
@@ -182,7 +182,7 @@ class PurchasePaymentsCard extends StatelessWidget {
                     children: <Widget>[
                       const Icon(
                         Icons.check_circle,
-                        color: Color(0xFF0F7B6C),
+                        color: AppColors.accent,
                         size: 18,
                       ),
                       const SizedBox(width: AppSpacing.s8),
@@ -190,7 +190,7 @@ class PurchasePaymentsCard extends StatelessWidget {
                         child: Text(
                           'الفاتورة مدفوعة بالكامل',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: const Color(0xFF0F7B6C),
+                            color: AppColors.accent,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -276,10 +276,10 @@ class PurchaseInitialPaymentRow extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF0F7B6C).withValues(alpha: 0.06),
+        color: AppColors.accent.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: const Color(0xFF0F7B6C).withValues(alpha: 0.25),
+          color: AppColors.accent.withValues(alpha: 0.25),
         ),
       ),
       child: Padding(
@@ -290,13 +290,13 @@ class PurchaseInitialPaymentRow extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: const Color(0xFF0F7B6C).withValues(alpha: 0.12),
+                color: AppColors.accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(
                 Icons.payments_outlined,
                 size: 16,
-                color: Color(0xFF0F7B6C),
+                color: AppColors.accent,
               ),
             ),
             const SizedBox(width: AppSpacing.s10),
@@ -324,7 +324,7 @@ class PurchaseInitialPaymentRow extends StatelessWidget {
             Text(
               AppFormatters.money(amount),
               style: theme.textTheme.titleSmall?.copyWith(
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.accent,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -358,13 +358,13 @@ class PurchasePaymentRow extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: const Color(0xFF0F7B6C).withValues(alpha: 0.12),
+                color: AppColors.accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(
                 Icons.payments_outlined,
                 size: 16,
-                color: Color(0xFF0F7B6C),
+                color: AppColors.accent,
               ),
             ),
             const SizedBox(width: AppSpacing.s10),
@@ -402,7 +402,7 @@ class PurchasePaymentRow extends StatelessWidget {
             Text(
               AppFormatters.money(payment.amount),
               style: theme.textTheme.titleSmall?.copyWith(
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.accent,
                 fontWeight: FontWeight.w800,
               ),
             ),

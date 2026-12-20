@@ -1184,7 +1184,7 @@ class _MarginIndicator extends StatelessWidget {
     final double? percent = margin!.marginPercent;
     final bool isProfit = profit >= 0;
 
-    final Color color = isProfit ? const Color(0xFF0F7B6C) : scheme.error;
+    final Color color = isProfit ? AppColors.accent : scheme.error;
 
     final String sign = isProfit ? '+' : '';
     final String profitLabel =
@@ -1261,7 +1261,7 @@ class _StatusSection extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     final Color tone =
-        isActive ? const Color(0xFF0F7B6C) : const Color(0xFFB26A00);
+        isActive ? AppColors.accent : const Color(0xFFB26A00);
     final IconData statusIcon =
         isActive ? Icons.check_circle_outline : Icons.pause_circle_outline;
     final String title = isActive ? 'المنتج نشط' : 'المنتج معطّل';

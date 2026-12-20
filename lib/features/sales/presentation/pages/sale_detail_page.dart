@@ -778,7 +778,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       L10n.current.previousBalance,
                       AppFormatters.money(previous.abs()),
                       color:
-                          previous > 0 ? scheme.error : const Color(0xFF0F7B6C),
+                          previous > 0 ? scheme.error : AppColors.accent,
                     ),
                     const Divider(height: 20),
                     _row(

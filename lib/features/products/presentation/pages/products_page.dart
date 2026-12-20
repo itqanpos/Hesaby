@@ -708,7 +708,7 @@ class _KpiRow extends StatelessWidget {
             value: isLoading
                 ? '…'
                 : AppFormatters.integer(counts.total),
-            color: const Color(0xFF0288D1),
+            color: AppColors.info,
             selected: activeFilter == null,
             onTap: () => onStatusTap(null),
           ),
@@ -721,7 +721,7 @@ class _KpiRow extends StatelessWidget {
             value: isLoading
                 ? '…'
                 : AppFormatters.integer(counts.active),
-            color: const Color(0xFF0F7B6C),
+            color: AppColors.accent,
             selected: activeFilter == true,
             onTap: () => onStatusTap(true),
           ),
