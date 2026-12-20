@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -96,7 +97,7 @@ class _MyCustodyView extends ConsumerWidget {
                   Expanded(
                     child: _CashBalanceCard(balance: dashboard.cashBalance),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Expanded(
                     child: _StockSummaryCard(
                       distinctProducts: dashboard.distinctProducts,
@@ -108,17 +109,17 @@ class _MyCustodyView extends ConsumerWidget {
             )
           else ...<Widget>[
             _CashBalanceCard(balance: dashboard.cashBalance),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             _StockSummaryCard(
               distinctProducts: dashboard.distinctProducts,
               totalQty: dashboard.totalStockQty,
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           Row(
             children: <Widget>[
               const Icon(Icons.history, size: 20),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 'آخر الحركات',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -127,7 +128,7 @@ class _MyCustodyView extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           const _OwnLedgerList(),
         ],
       ),
@@ -169,7 +170,7 @@ class _CashBalanceCard extends StatelessWidget {
             Row(
               children: <Widget>[
                 Icon(Icons.account_balance_wallet, color: color),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   'الرصيد النقدي',
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -179,7 +180,7 @@ class _CashBalanceCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Text(
               AppFormatters.money(balance),
               style: theme.textTheme.displaySmall?.copyWith(
@@ -188,7 +189,7 @@ class _CashBalanceCard extends StatelessWidget {
               ),
             ),
             if (!positive) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 'رصيد سالب — عليك توريد هذا المبلغ للخزينة.',
                 style: theme.textTheme.bodySmall?.copyWith(color: color),
@@ -236,7 +237,7 @@ class _StockSummaryCard extends StatelessWidget {
               child: Icon(Icons.inventory_2_outlined,
                   color: scheme.onPrimaryContainer),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,7 +248,7 @@ class _StockSummaryCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     distinctProducts == 0
                         ? 'لا توجد بضاعة مسجّلة'

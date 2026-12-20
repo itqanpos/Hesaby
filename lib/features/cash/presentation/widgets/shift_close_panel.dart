@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/number_input_formatter.dart';
 import '../../../../core/money/pasted_number.dart';
 import '../../../../core/utils/formatters.dart';
@@ -160,7 +161,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
                 ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           Text(
             '${person.name} · ${person.role}',
             style: deskText(
@@ -176,7 +177,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
               color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           if (summary == null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -199,7 +200,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
               expected: summary.expected,
               dense: true,
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Text(
             'النقدية الفعلية (المعدود)',
             style: deskText(
@@ -208,7 +209,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
               color: scheme.onSurface,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           TextField(
             controller: _countedController,
             enabled: !_submitting,
@@ -230,7 +231,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
                   const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(
@@ -254,7 +255,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
                     size: 14,
                     color: shiftDifferenceColor(context, kind),
                   ),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpacing.s4),
                 Text(
                   difference == null
                       ? '—'
@@ -269,7 +270,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
               ],
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             'الفرق بيتسجل زي ما هو — مفيش قفل أوتوماتيك.',
             style: deskText(
@@ -277,7 +278,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
               color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           TextField(
             controller: _notesController,
             enabled: !_submitting,
@@ -292,7 +293,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
             ),
           ),
           if (_error != null) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               _error!,
               style: deskText(
@@ -302,7 +303,7 @@ class _ShiftClosePanelState extends ConsumerState<ShiftClosePanel> {
               ),
             ),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           AppButton(
             label: 'تأكيد القفل',
             icon: Icons.lock_outline,

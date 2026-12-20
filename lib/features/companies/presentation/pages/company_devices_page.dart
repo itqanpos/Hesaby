@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -65,7 +66,7 @@ class CompanyDevicesPage extends ConsumerWidget {
                     icon: const Icon(Icons.arrow_forward),
                     tooltip: 'رجوع',
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpacing.s4),
                   Text(
                     'الأجهزة',
                     style: Theme.of(context)
@@ -73,7 +74,7 @@ class CompanyDevicesPage extends ConsumerWidget {
                         .headlineSmall
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.s10),
                   Expanded(
                     child: Text(
                       'الأجهزة اللي بتفتح عليها الشركة وحدود الباقة.',
@@ -95,17 +96,17 @@ class CompanyDevicesPage extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
             ],
             _LimitCard(limits: limitsAsync.valueOrNull),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
             Text(
               'الأجهزة المسجّلة',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             if (desk)
               LayoutBuilder(
                 builder: (BuildContext context, BoxConstraints c) {
@@ -126,7 +127,7 @@ class CompanyDevicesPage extends ConsumerWidget {
               )
             else
               ..._buildBody(context, ref, devicesAsync),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
             const _FooterNote(),
           ],
         ),
@@ -246,7 +247,7 @@ class _LimitCard extends StatelessWidget {
                       Text('باقة $planLabel',
                           style: theme.textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         limit == null
                             ? 'أجهزة مسجّلة · الباقة بلا حد'
@@ -271,7 +272,7 @@ class _LimitCard extends StatelessWidget {
               ],
             ),
             if (devices != null && !devices.isUnlimited) ...<Widget>[
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(
@@ -284,7 +285,7 @@ class _LimitCard extends StatelessWidget {
                 ),
               ),
               if (atLimit) ...<Widget>[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Text(
                   'وصلت إلى الحد. احذف جهازًا للدخول من جهاز جديد.',
                   style: theme.textTheme.bodySmall
