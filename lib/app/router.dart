@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../core/navigation/app_route_observer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -432,7 +433,7 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
   final TelemetryRouteObserver telemetryObserver = TelemetryRouteObserver();
   final GoRouter router = GoRouter(
     initialLocation: AppRouter.homePath,
-    observers: <NavigatorObserver>[telemetryObserver],
+    observers: <NavigatorObserver>[telemetryObserver, appRouteObserver],
     redirect: (BuildContext context, GoRouterState state) {
       final AuthState auth = ref.read(authProvider);
       final String location = state.matchedLocation;

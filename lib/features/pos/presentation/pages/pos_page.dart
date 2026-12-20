@@ -18,6 +18,7 @@ import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
 import '../widgets/pos_customer_bar.dart';
 import '../widgets/pos_header.dart';
+import '../widgets/pos_stock_refresh_on_show.dart';
 import 'pos_desktop_layout.dart';
 import 'pos_mobile_layout.dart';
 import 'pos_tablet_layout.dart';
@@ -80,7 +81,10 @@ class PosPage extends ConsumerWidget {
     // على الشاشات العريضة بدل ما يقعدوا في نص الشاشة.
     final bool isDesktop = MediaQuery.sizeOf(context).width >= 1024;
 
-    return AppShell(
+    // شارة الكمية بتتجدّد كل مرة الشاشة تظهر (رجوع من شاشة تانية أو من
+    // الخلفية) — الشراء ممكن يكون اتعمل من جهاز تاني.
+    return PosStockRefreshOnShow(
+      child: AppShell(
       resizeToAvoidBottomInset: false,
       constrainContentWidth: !isDesktop,
       appBar: const PosHeader(),
@@ -125,6 +129,7 @@ class PosPage extends ConsumerWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

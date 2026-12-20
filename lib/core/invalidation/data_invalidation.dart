@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/accounting/presentation/providers/accounting_providers.dart';
 import '../../features/cash/presentation/providers/cash_providers.dart';
+import '../../features/custody/presentation/providers/custody_providers.dart'
+    as custody;
 import '../../features/cash/presentation/providers/cash_report_providers.dart';
 import '../../features/inventory/presentation/providers/inventory_providers.dart';
 import '../../features/reports/presentation/providers/reports_providers.dart';
@@ -303,6 +305,10 @@ abstract final class DataInvalidation {
     // يتنفّضوا مع بعض.
     warehouseStockProvider,
     posStockMapProvider,
+    // العهدة عندها `warehouseStockProvider` تاني (قايمة أصناف مش خريطة)،
+    // ودايلوج التحويل بيقرا منه المتاح في المخزن اللي بنحوّل منه. من غير
+    // السطر ده التحويل بيكتب الحركة والدايلوج بيفضل على رقم قبل التحويل.
+    custody.warehouseStockProvider,
     lowStockProvider,
     stockValuationProvider,
     deadStockProvider,
