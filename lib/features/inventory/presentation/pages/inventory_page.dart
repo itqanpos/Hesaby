@@ -193,9 +193,6 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
         PageAction(
           icon: Icons.fact_check_outlined,
           label: 'الجرد',
-          // ظاهر في الهيدر على الموبايل (isPrimary) — مش مدفون في «إجراءات».
-          // الجرد هو المسار الوحيد لتصحيح كمية في المخزون.
-          isPrimary: true,
           onSelected: () => _openStockCount(context),
         ),
         PageAction(
@@ -311,6 +308,19 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                       ),
                   ],
                 ),
+              ),
+
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () => _openStockCount(context),
+                    icon: const Icon(Icons.fact_check_outlined,
+                        size: AppSpacing.s18),
+                    label: const Text('الجرد'),
+                  ),
+                ],
               ),
 
               // ---- Search + filter in one row (مواصفات v2، قسم ٦) ----

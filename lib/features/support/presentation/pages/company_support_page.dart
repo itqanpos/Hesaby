@@ -51,7 +51,6 @@ class CompanySupportPage extends ConsumerWidget {
         PageAction(
           icon: Icons.add,
           label: 'تذكرة جديدة',
-          isPrimary: true,
           onSelected: () => _showNewTicketDialog(context, ref),
         ),
       ],
@@ -71,10 +70,17 @@ class CompanySupportPage extends ConsumerWidget {
         ),
         data: (List<CompanyTicket> tickets) {
           if (tickets.isEmpty) {
-            return const AppEmptyView(
+            return AppEmptyView(
               icon: Icons.support_agent,
               title: 'لا توجد تذاكر',
               message: 'إذا واجهت أي مشكلة، اضغط على زر "تذكرة جديدة" وسنقوم بمساعدتك.',
+              // الزرار بقى فوق القايمة مش في الهيدر، فالحالة الفاضية لازم
+              // يبقى فيها نفس الإجراء بدل ما الرسالة تشاور على زرار مش موجود.
+              action: AppButton(
+                label: 'تذكرة جديدة',
+                icon: Icons.add,
+                onPressed: () => _showNewTicketDialog(context, ref),
+              ),
             );
           }
 
@@ -143,13 +149,32 @@ class CompanySupportPage extends ConsumerWidget {
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            itemCount: tickets.length,
-            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
-            itemBuilder: (context, index) {
-              return _CompanyTicketCard(ticket: tickets[index]);
-            },
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () => _showNewTicketDialog(context, ref),
+                    icon: const Icon(Icons.add, size: AppSpacing.s18),
+                    label: const Text('تذكرة جديدة'),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(AppSpacing.s16),
+                  itemCount: tickets.length,
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AppSpacing.s8),
+                  itemBuilder: (context, index) {
+                    return _CompanyTicketCard(ticket: tickets[index]);
+                  },
+                ),
+              ),
+            ],
           );
         },
       ),
