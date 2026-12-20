@@ -9,6 +9,7 @@ import '../../../custody/presentation/providers/custody_providers.dart';
 import '../../data/warehouse_transfer_repository.dart';
 import '../../domain/entities/warehouse_option.dart';
 import '../providers/warehouse_transfer_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// سطر في سلة التحويل.
 class TransferLine {
@@ -144,7 +145,7 @@ class _WarehouseTransferDialogState
       title: Row(
         children: <Widget>[
           const Icon(Icons.swap_horiz),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Expanded(child: Text('تحويل بين المخازن')),
           IconButton(
             tooltip: 'إغلاق',
@@ -157,7 +158,7 @@ class _WarehouseTransferDialogState
         width: 560,
         child: warehouses.when(
           loading: () => const Padding(
-            padding: EdgeInsets.all(24),
+            padding: EdgeInsets.all(AppSpacing.s24),
             child: Center(child: CircularProgressIndicator()),
           ),
           error: (Object error, StackTrace _) => _Message(
@@ -184,7 +185,7 @@ class _WarehouseTransferDialogState
                 onPressed: _canSubmit ? _submit : null,
                 child: _busy
                     ? const SizedBox(
-                        width: 16,
+                        width: AppSpacing.s16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
@@ -224,7 +225,7 @@ class _WarehouseTransferDialogState
         children: <Widget>[
           if (_error != null) ...<Widget>[
             _ErrorBanner(message: _error!),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
           ],
           Row(
             children: <Widget>[
@@ -246,7 +247,7 @@ class _WarehouseTransferDialogState
                 ),
               ),
               const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.s8),
                 child: Icon(Icons.arrow_back, size: 18),
               ),
               Expanded(
@@ -259,17 +260,17 @@ class _WarehouseTransferDialogState
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           Text(
             'التحويل بين المخازن الرئيسية فقط. عهدة المناديب ليها شاشتها في الفريق.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           stock.when(
             loading: () => const Padding(
-              padding: EdgeInsets.all(16),
+              padding: EdgeInsets.all(AppSpacing.s16),
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (Object error, StackTrace _) => _ErrorBanner(
@@ -279,12 +280,12 @@ class _WarehouseTransferDialogState
                 _buildPicker(context, items),
           ),
           if (_cart.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             const Divider(height: 1),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             _buildCart(context),
           ],
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           TextField(
             controller: _notes,
             decoration: const InputDecoration(
@@ -351,7 +352,7 @@ class _WarehouseTransferDialogState
               .toList(growable: false),
           onChanged: (String? id) => setState(() => _productId = id),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -376,9 +377,9 @@ class _WarehouseTransferDialogState
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: AppSpacing.s4),
               child: FilledButton.tonal(
                 onPressed: selected == null || inlineError != null
                     ? null
@@ -442,7 +443,7 @@ class _WarehouseTransferDialogState
       children: <Widget>[
         for (int i = 0; i < _cart.length; i++)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
             child: Row(
               children: <Widget>[
                 Expanded(
@@ -494,9 +495,9 @@ class _WarehouseTransferDialogState
       children: <Widget>[
         Icon(Icons.check_circle_outline,
             size: 40, color: theme.colorScheme.primary),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Text('تم التحويل', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
         Text('من ${nameOf(_fromId)} إلى ${nameOf(_toId)}',
             style: theme.textTheme.bodyMedium),
         Text('${count ?? _cart.length} صنف', style: theme.textTheme.bodyMedium),
@@ -556,7 +557,7 @@ class _ErrorBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
       decoration: BoxDecoration(
         color: theme.colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(8),
@@ -565,7 +566,7 @@ class _ErrorBanner extends StatelessWidget {
         children: <Widget>[
           Icon(Icons.error_outline,
               size: 18, color: theme.colorScheme.onErrorContainer),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               message,
@@ -593,15 +594,15 @@ class _Message extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(icon, size: 36, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(title,
               style: theme.textTheme.titleSmall, textAlign: TextAlign.center),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             subtitle,
             style: theme.textTheme.bodySmall

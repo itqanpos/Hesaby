@@ -18,6 +18,7 @@ import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 export '../../../warehouses/presentation/providers/pos_warehouse_provider.dart'
     show posStockMapProvider;
@@ -83,7 +84,7 @@ class PosResultsList extends ConsumerWidget {
         }
 
         return GridView.builder(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.s12),
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 160,
             mainAxisSpacing: 10,
@@ -139,7 +140,7 @@ class _StockBadge extends StatelessWidget {
                 L10n.current.available3(_formatQty(stock)));
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6, vertical: AppSpacing.s2),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(4),
@@ -148,7 +149,7 @@ class _StockBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: AppFontSize.f10,
           fontWeight: FontWeight.w700,
           color: fg,
         ),
@@ -185,7 +186,7 @@ class _ProductList extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
       itemCount: products.length,
       separatorBuilder: (_, __) => Divider(
         height: 1,
@@ -199,7 +200,7 @@ class _ProductList extends StatelessWidget {
         return InkWell(
           onTap: () => onTap(product),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s10),
             child: Row(
               children: <Widget>[
                 Container(
@@ -215,7 +216,7 @@ class _ProductList extends StatelessWidget {
                     color: scheme.onPrimaryContainer,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,7 +232,7 @@ class _ProductList extends StatelessWidget {
                       ),
                       if (unitName != null)
                         Padding(
-                          padding: const EdgeInsets.only(top: 2),
+                          padding: const EdgeInsets.only(top: AppSpacing.s2),
                           child: Text(
                             unitName,
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -242,11 +243,11 @@ class _ProductList extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 // ✅ Stock badge
                 if (stock != null) ...<Widget>[
                   _StockBadge(stock: stock),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                 ],
                 Text(
                   '${_formatPrice(product.sellingPrice)}${AppFormatters.amountSuffix}',
@@ -255,7 +256,7 @@ class _ProductList extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpacing.s4),
                 Icon(Icons.chevron_left, size: 18, color: scheme.outline),
               ],
             ),
@@ -330,7 +331,7 @@ class _ProductGridCardState extends State<_ProductGridCard> {
           child: Stack(
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.s12),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
@@ -340,7 +341,7 @@ class _ProductGridCardState extends State<_ProductGridCard> {
                       child: Icon(Icons.inventory_2_outlined,
                           color: scheme.primary),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.s6),
                     Text(
                       widget.product.name,
                       style: theme.textTheme.titleSmall
@@ -349,7 +350,7 @@ class _ProductGridCardState extends State<_ProductGridCard> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Text(
                       '${widget.product.sellingPrice}${AppFormatters.amountSuffix}',
                       style: theme.textTheme.bodyLarge?.copyWith(

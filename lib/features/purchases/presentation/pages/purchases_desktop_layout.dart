@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/purchase_status_labels.dart';
 import '../../domain/purchase_paid_totals.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// فواتير الشراء على الديسكتوب: شريط فلتر واحد + أرقام مضغوطة + جدول
 /// كثيف ولوحة تفاصيل فيها إجراءات الفاتورة.
@@ -266,7 +267,7 @@ class _PurchasesDesktopLayoutState extends State<PurchasesDesktopLayout> {
           Desk.pagePadding,
           Desk.gap,
           Desk.pagePadding,
-          0,
+          AppSpacing.s0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/entities/supplier_payment.dart';
 import '../../domain/repositories/supplier_payment_repository.dart';
 import '../providers/supplier_payment_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the supplier-payment dialog.
 ///
@@ -285,7 +286,7 @@ class _SupplierPaymentSheetState
           top: false,
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
               child: Form(
                 key: _formKey,
                 autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -304,11 +305,11 @@ class _SupplierPaymentSheetState
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.s12),
                     Row(
                       children: <Widget>[
                         Icon(Icons.payments_outlined, color: scheme.primary),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.s8),
                         Expanded(
                           child: Text(
                             'تسجيل دفعة للمورد',
@@ -326,7 +327,7 @@ class _SupplierPaymentSheetState
                       ],
                     ),
 
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.s8),
 
                     // ---- Supplier + optional purchase ----
                     _ContextCard(
@@ -335,7 +336,7 @@ class _SupplierPaymentSheetState
                       suggestedAmount: widget.suggestedAmount,
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.s16),
 
                     // ---- Amount ----
                     AppTextField(
@@ -356,14 +357,14 @@ class _SupplierPaymentSheetState
                       ],
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.s16),
 
                     // ---- Method ----
                     Text(
                       'طريقة الدفع',
                       style: theme.textTheme.labelLarge,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.s8),
                     _MethodSelector(
                       value: _method,
                       enabled: !_isSubmitting,
@@ -371,7 +372,7 @@ class _SupplierPaymentSheetState
                           setState(() => _method = v),
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.s16),
 
                     // ---- Date ----
                     InkWell(
@@ -406,7 +407,7 @@ class _SupplierPaymentSheetState
                       ),
                     ),
 
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpacing.s14),
 
                     // ---- Reference ----
                     AppTextField(
@@ -418,7 +419,7 @@ class _SupplierPaymentSheetState
                       validator: _validateReference,
                     ),
 
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpacing.s14),
 
                     // ---- Notes ----
                     AppTextField(
@@ -430,11 +431,11 @@ class _SupplierPaymentSheetState
                     ),
 
                     if (_failure != null) ...<Widget>[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.s12),
                       _ErrorBanner(message: _messageFor(_failure!)),
                     ],
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AppSpacing.s20),
 
                     AppButton(
                       label: 'تسجيل الدفعة',
@@ -516,7 +517,7 @@ class _ContextCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -525,7 +526,7 @@ class _ContextCard extends StatelessWidget {
               children: <Widget>[
                 Icon(Icons.local_shipping_outlined,
                     size: 18, color: scheme.primary),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(
                     supplierName,
@@ -538,12 +539,12 @@ class _ContextCard extends StatelessWidget {
               ],
             ),
             if (hasPurchase) ...<Widget>[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Row(
                 children: <Widget>[
                   Icon(Icons.receipt_long_outlined,
                       size: 16, color: scheme.onSurfaceVariant),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   Expanded(
                     child: Text(
                       'الفاتورة: $purchaseLabel',
@@ -556,12 +557,12 @@ class _ContextCard extends StatelessWidget {
               ),
             ],
             if (suggestedAmount != null && suggestedAmount! > 0) ...<Widget>[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Row(
                 children: <Widget>[
                   Icon(Icons.info_outline,
                       size: 16, color: scheme.primary),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   Expanded(
                     child: Text(
                       'المتبقي على الفاتورة: '
@@ -611,7 +612,7 @@ class _MethodSelector extends StatelessWidget {
                   enabled ? (_) => onChanged(method) : null,
               visualDensity: VisualDensity.compact,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
           ],
         ],
       ),
@@ -638,13 +639,13 @@ class _ErrorBanner extends StatelessWidget {
         border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Icon(Icons.error_outline,
                 color: scheme.onErrorContainer, size: 20),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

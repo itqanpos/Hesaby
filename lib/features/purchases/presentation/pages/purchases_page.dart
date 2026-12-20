@@ -28,6 +28,7 @@ import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
 import '../purchase_cancel_message.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Purchases list page.
 ///
@@ -153,7 +154,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
             children: <Widget>[
               // ---- KPI ----
               Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 12),
+                padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s12),
                 child: _KpiRow(purchases: allPurchases),
               ),
 
@@ -175,7 +176,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 ),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
 
               // ---- List ----
               Expanded(
@@ -238,10 +239,10 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                             )
                           : ListView.separated(
                               physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.only(bottom: 24),
+                              padding: const EdgeInsets.only(bottom: AppSpacing.s24),
                               itemCount: visible.length,
                               separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: AppSpacing.s8),
                               itemBuilder: (BuildContext context, int index) {
                                 final Purchase purchase = visible[index];
                                 final String supplierName =
@@ -666,7 +667,7 @@ class _KpiRow extends StatelessWidget {
                 emphasize: draft > 0,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.check_circle_outline,
@@ -675,7 +676,7 @@ class _KpiRow extends StatelessWidget {
                 color: const Color(0xFF0F7B6C),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.cancel_outlined,
@@ -686,7 +687,7 @@ class _KpiRow extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _MonthValueCard(
           purchasesThisMonth: confirmedThisMonth,
           monthValue: monthValue,
@@ -728,7 +729,7 @@ class _KpiCard extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -736,14 +737,14 @@ class _KpiCard extends StatelessWidget {
             Row(
               children: <Widget>[
                 Container(
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.all(AppSpacing.s4),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Icon(icon, size: 14, color: color),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Expanded(
                   child: Text(
                     label,
@@ -756,7 +757,7 @@ class _KpiCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Text(
               value,
               style: theme.textTheme.titleMedium?.copyWith(
@@ -799,7 +800,7 @@ class _MonthValueCard extends StatelessWidget {
         border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s10),
         child: Row(
           children: <Widget>[
             Icon(
@@ -807,7 +808,7 @@ class _MonthValueCard extends StatelessWidget {
               color: scheme.primary,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 'مشتريات مؤكدة هذا الشهر',
@@ -895,7 +896,7 @@ class _PurchaseCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -909,7 +910,7 @@ class _PurchaseCard extends StatelessWidget {
                   size: 20,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
 
               // ---- Content ----
               Expanded(
@@ -935,7 +936,7 @@ class _PurchaseCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Row(
                       children: <Widget>[
                         Icon(
@@ -943,7 +944,7 @@ class _PurchaseCard extends StatelessWidget {
                           size: 14,
                           color: scheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpacing.s4),
                         Expanded(
                           child: Text(
                             supplierName,
@@ -953,7 +954,7 @@ class _PurchaseCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Row(
                       children: <Widget>[
                         Icon(
@@ -961,7 +962,7 @@ class _PurchaseCard extends StatelessWidget {
                           size: 12,
                           color: scheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpacing.s4),
                         Text(
                           AppFormatters.date(purchase.purchaseDate),
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -1028,7 +1029,7 @@ class _PurchaseCard extends StatelessWidget {
     ];
 
     if (actions.isEmpty) {
-      return const SizedBox(width: 24);
+      return const SizedBox(width: AppSpacing.s24);
     }
 
     return RowActionsButton(actions: actions);
@@ -1055,7 +1056,7 @@ class _StatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s2),
         child: Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(

@@ -12,6 +12,7 @@ import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/receipt.dart';
 import '../../domain/services/receipt_number_format.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 enum ReceiptPaperSize { mm58, mm80, a4 }
 
@@ -240,7 +241,7 @@ abstract final class PdfReceiptBuilder {
               textAlign: pw.TextAlign.right,
             ),
           ),
-          pw.SizedBox(width: 4),
+          pw.SizedBox(width: AppSpacing.s4),
           pw.Expanded(
             child: pw.Text(
               PdfSharedFormat.norm(value),
@@ -406,7 +407,7 @@ abstract final class PdfReceiptBuilder {
     bool center = false,
   }) {
     return pw.Padding(
-      padding: pw.EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+      padding: pw.EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: AppSpacing.s3),
       child: pw.Text(
         PdfSharedFormat.norm(text),
         style: pw.TextStyle(
@@ -512,7 +513,7 @@ abstract final class PdfReceiptBuilder {
     }
 
     return pw.Container(
-      padding: const pw.EdgeInsets.all(10),
+      padding: const pw.EdgeInsets.all(AppSpacing.s10),
       decoration: pw.BoxDecoration(
         border: pw.Border.all(color: PdfColors.black, width: 1.2),
         borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
@@ -534,7 +535,7 @@ abstract final class PdfReceiptBuilder {
     final double fontSize = emphasized ? s.kvValueLarge : s.kvValue;
 
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+      padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: <pw.Widget>[
@@ -566,7 +567,7 @@ abstract final class PdfReceiptBuilder {
 
   static pw.Widget _pdfDivider(_Sizes s) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+      padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: pw.Container(height: 0.5, color: PdfColors.grey600),
     );
   }
@@ -617,7 +618,7 @@ abstract final class PdfReceiptBuilder {
                 fontStyle: pw.FontStyle.italic),
             textAlign: pw.TextAlign.center,
           ),
-          pw.SizedBox(height: 3),
+          pw.SizedBox(height: AppSpacing.s3),
         ],
         pw.Text(
           PdfSharedFormat.norm(systemCredit),
@@ -643,7 +644,7 @@ abstract final class PdfReceiptBuilder {
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: <pw.Widget>[
             _singleRule(),
-            pw.SizedBox(height: 2),
+            pw.SizedBox(height: AppSpacing.s2),
             _singleRule()
           ]);
     }

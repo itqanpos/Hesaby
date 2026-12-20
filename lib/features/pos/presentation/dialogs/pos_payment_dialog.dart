@@ -42,6 +42,7 @@ import 'pos_payment_entry.dart';
 import 'pos_payment_widgets.dart';
 import 'pos_receipt_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the POS payment dialog.
 ///
@@ -54,7 +55,7 @@ Future<bool?> showPosPaymentDialog({required BuildContext context}) {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext dialogContext) => Dialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
+        insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s32, vertical: AppSpacing.s32),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -952,7 +953,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
         ],
         Row(
           children: <Widget>[
@@ -1024,7 +1025,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text(L10n.current.paymentMethods, style: theme.textTheme.labelLarge),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         for (int i = 0; i < _payments.length; i++) ...<Widget>[
           PosPaymentEntryCard(
             entry: _payments[i],
@@ -1039,14 +1040,14 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                 ? L10n.current.enterTheAmountToCompleteTheSale
                 : null,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
         ],
         TextButton.icon(
           onPressed: _isSubmitting ? null : _addPayment,
           icon: const Icon(Icons.add, size: 18),
           label: Text(L10n.current.addAPaymentMethod),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         PosRemainingIndicator(
           remaining: _remaining,
           overpay: _overpay,
@@ -1057,7 +1058,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
           showRemainingLine: !_windowsLayout,
         ),
         if (_cart.hasCustomer && _overpay > 0.01) ...<Widget>[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           PosExcessChoice(
             amount: _overpay,
             toBalance: _excessToBalance,
@@ -1072,7 +1073,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
   Widget _errorSection(String? displayError) {
     if (_refreshFailure) {
       return Padding(
-        padding: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.only(top: AppSpacing.s12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1081,7 +1082,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               message:
                   L10n.current.saleRecordedButSomeDataCouldNotBeRefreshedDoNotS,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             AppButton(
               label: _isRefreshingAfterSale
                   ? L10n.current.refreshing
@@ -1099,7 +1100,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     if (displayError == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: AppSpacing.s12),
       child: _serverFailure == SalesFailureType.shiftRequired
           ? const CashShiftRequiredBanner()
           : PosErrorBanner(message: displayError),
@@ -1117,7 +1118,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
             enabled: !_isSubmitting,
             onChanged: (bool value) => setState(() => _printReceipt = value),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
         ],
         AppButton(
           label: _windowsLayout
@@ -1180,9 +1181,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 balancesCard,
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpacing.s14),
                 _sectionDivider(scheme),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpacing.s14),
                 _modeSwitch(),
               ],
             );
@@ -1198,22 +1199,22 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
 
             return SingleChildScrollView(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(28, 22, 28, 24),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s28, 22, AppSpacing.s28, AppSpacing.s24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     _headerRow(context, withHandle: false),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.s16),
                     PosCustomerRow(customerName: _cart.customerName),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpacing.s14),
                     if (twoColumns)
                       IntrinsicHeight(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             Expanded(flex: 5, child: balancesColumn),
-                            const SizedBox(width: 28),
+                            const SizedBox(width: AppSpacing.s28),
                             Expanded(
                               flex: 4,
                               // المبلغ والطباعة والزر في نفس العمود: الطباعة
@@ -1234,10 +1235,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                       )
                     else ...<Widget>[
                       balancesColumn,
-                      const SizedBox(height: 18),
+                      const SizedBox(height: AppSpacing.s18),
                       paymentsColumn,
                       if (_confirmedSale == null) ...<Widget>[
-                        const SizedBox(height: 18),
+                        const SizedBox(height: AppSpacing.s18),
                         _submitSection(canSubmit),
                       ],
                     ],
@@ -1263,23 +1264,23 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
           top: false,
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _headerRow(context, withHandle: true),
                   PosCustomerRow(customerName: _cart.customerName),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   balancesCard,
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpacing.s14),
                   _sectionDivider(scheme),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpacing.s14),
                   _modeSwitch(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   _paymentsSection(theme),
                   _errorSection(displayError),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.s20),
                   if (_confirmedSale == null) _submitSection(canSubmit),
                 ],
               ),

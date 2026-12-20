@@ -50,7 +50,7 @@ class PosPaymentEntryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s10, AppSpacing.s8, AppSpacing.s6, AppSpacing.s8),
         child: Row(
           // فوق مش في النص: لما النص المساعد يظهر تحت خانة المبلغ، قائمة
           // طريقة الدفع تفضل مبطوطة مع الخانة نفسها.
@@ -71,14 +71,14 @@ class PosPaymentEntryCard extends StatelessWidget {
                       child: Row(
                         children: <Widget>[
                           Icon(PosPaymentMethod.icon(m), size: 18),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           Text(PosPaymentMethod.label(m)),
                         ],
                       ),
                     ),
                 ],
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
                   decoration: BoxDecoration(
                     color: scheme.primaryContainer,
                     borderRadius: BorderRadius.circular(AppInputs.radius),
@@ -94,7 +94,7 @@ class PosPaymentEntryCard extends StatelessWidget {
                         size: 18,
                         color: scheme.onPrimaryContainer,
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.s6),
                       Text(
                         PosPaymentMethod.label(entry.method),
                         style: theme.textTheme.labelMedium?.copyWith(
@@ -102,7 +102,7 @@ class PosPaymentEntryCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: 2),
+                      const SizedBox(width: AppSpacing.s2),
                       Icon(
                         Icons.arrow_drop_down,
                         size: 16,
@@ -113,7 +113,7 @@ class PosPaymentEntryCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: TextField(
                 controller: entry.controller,
@@ -234,7 +234,7 @@ class PosRemainingIndicator extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(10),
@@ -243,7 +243,7 @@ class PosRemainingIndicator extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               label,
@@ -291,7 +291,7 @@ class PosExcessChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s10, AppSpacing.s12, AppSpacing.s12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
@@ -304,7 +304,7 @@ class PosExcessChoice extends StatelessWidget {
                 .extraWhatDoYouWantToDoWithIt(AppFormatters.money(amount)),
             style: theme.textTheme.labelLarge,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           SegmentedButton<bool>(
             segments: <ButtonSegment<bool>>[
               ButtonSegment<bool>(
@@ -352,11 +352,11 @@ class PosInfoBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.s12),
         child: Row(
           children: <Widget>[
             Icon(icon, color: scheme.primary, size: 20),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,
@@ -395,7 +395,7 @@ class PosCustomerRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppInputs.radius),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
       child: Row(
         children: <Widget>[
           Icon(
@@ -403,7 +403,7 @@ class PosCustomerRow extends StatelessWidget {
             size: 20,
             color: scheme.primary,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Expanded(
             child: Text(
               hasCustomer ? customerName! : L10n.current.cashCustomer,
@@ -469,7 +469,7 @@ class PosTotalsCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s14, horizontal: AppSpacing.s16),
         child: showBalance
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -494,7 +494,7 @@ class PosTotalsCard extends StatelessWidget {
                       color:
                           customerBalance > 0 ? scheme.error : scheme.primary,
                     ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   _row(context, L10n.current.invoiceAmount,
                       AppFormatters.money(saleTotal)),
                   const Divider(height: 16),
@@ -502,7 +502,7 @@ class PosTotalsCard extends StatelessWidget {
                       AppFormatters.money(payable),
                       emphasized: true, color: scheme.primary),
                   if (showRemaining) ...<Widget>[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.s6),
                     _row(context, L10n.current.leftOnTheCustomer,
                         AppFormatters.money(remaining),
                         color: scheme.error),
@@ -519,7 +519,7 @@ class PosTotalsCard extends StatelessWidget {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     AppFormatters.money(payable),
                     style: theme.textTheme.headlineMedium?.copyWith(
@@ -529,7 +529,7 @@ class PosTotalsCard extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                   if (showRemaining) ...<Widget>[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.s6),
                     Text(
                       L10n.current
                           .leftOnTheCustomer2(AppFormatters.money(remaining)),
@@ -607,7 +607,7 @@ class PosPrintToggle extends StatelessWidget {
       color: scheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(10),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(6, 2, 12, 2),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s6, AppSpacing.s2, AppSpacing.s12, AppSpacing.s2),
         child: Row(
           children: <Widget>[
             Checkbox(
@@ -621,7 +621,7 @@ class PosPrintToggle extends StatelessWidget {
               size: 18,
               color: scheme.onSurfaceVariant,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 L10n.current.printTheInvoiceAfterTheSale,
@@ -652,11 +652,11 @@ class PosErrorBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Row(
           children: <Widget>[
             Icon(Icons.error_outline, color: scheme.onErrorContainer, size: 20),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,
