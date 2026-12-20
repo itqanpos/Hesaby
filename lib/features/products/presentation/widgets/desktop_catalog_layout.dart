@@ -113,7 +113,7 @@ class _DeskCatalogLayoutState extends State<DeskCatalogLayout> {
       : const DeskBadge(
           label: 'موقوف',
           foreground: DeskColors.neutral,
-          background: Color(0xFFF3F6F5),
+          background: AppColors.line,
         );
 
   List<DesktopDataColumn<DeskCatalogRow>> get _columns =>

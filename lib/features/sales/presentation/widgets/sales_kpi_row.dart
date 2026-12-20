@@ -170,14 +170,14 @@ class SalesKpiRow extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 const Icon(Icons.info_outline,
-                    size: 14, color: Color(0xFF6B7783)),
+                    size: 14, color: AppColors.meta),
                 const SizedBox(width: AppSpacing.s4),
                 Expanded(
                   child: Text(
                     'منها إشعارات دائنة '
                     '${AppFormatters.money(uncollected!.creditNotesTotal)}',
                     style:
-                        const TextStyle(fontSize: AppFontSize.f12, color: Color(0xFF6B7783)),
+                        const TextStyle(fontSize: AppFontSize.f12, color: AppColors.meta),
                   ),
                 ),
               ],
@@ -191,14 +191,14 @@ class SalesKpiRow extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 const Icon(Icons.history,
-                    size: 14, color: Color(0xFF6B7783)),
+                    size: 14, color: AppColors.meta),
                 const SizedBox(width: AppSpacing.s4),
                 Expanded(
                   child: Text(
                     'منها ${AppFormatters.money(outsideMonth)} '
                     'مستحق على فواتير خارج الشهر',
                     style:
-                        const TextStyle(fontSize: AppFontSize.f12, color: Color(0xFF6B7783)),
+                        const TextStyle(fontSize: AppFontSize.f12, color: AppColors.meta),
                   ),
                 ),
               ],

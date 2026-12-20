@@ -222,10 +222,10 @@ class _PosBarcodeScannerDialogState extends State<PosBarcodeScannerDialog>
     final bool hasError = _cameraError != null;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.ink,
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: AppColors.ink,
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text('مسح الباركود'),
@@ -330,7 +330,7 @@ class _BottomHint extends StatelessWidget {
         child: Center(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.6),
+              color: AppColors.ink.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(999),
             ),
             child: const Padding(

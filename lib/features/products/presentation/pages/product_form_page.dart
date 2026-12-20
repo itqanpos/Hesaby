@@ -1261,7 +1261,7 @@ class _StatusSection extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     final Color tone =
-        isActive ? AppColors.accent : const Color(0xFFB26A00);
+        isActive ? AppColors.accent : AppColors.warning;
     final IconData statusIcon =
         isActive ? Icons.check_circle_outline : Icons.pause_circle_outline;
     final String title = isActive ? 'المنتج نشط' : 'المنتج معطّل';

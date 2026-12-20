@@ -574,7 +574,7 @@ class _ReturnsKpiRow extends StatelessWidget {
             Expanded(
               child: _KpiCard(
                 icon: Icons.edit_note_outlined,
-                iconColor: const Color(0xFFE65100),
+                iconColor: AppColors.warning,
                 label: 'مسودات',
                 value: '$draftCount',
                 subtitle: 'بحاجة لتأكيد',
@@ -599,7 +599,7 @@ class _ReturnsKpiRow extends StatelessWidget {
             Expanded(
               child: _KpiCard(
                 icon: Icons.cancel_outlined,
-                iconColor: const Color(0xFFC62828),
+                iconColor: AppColors.danger,
                 label: 'ملغاة (الشهر)',
                 value: '$cancelledThisMonth',
                 subtitle: 'مرتجع',

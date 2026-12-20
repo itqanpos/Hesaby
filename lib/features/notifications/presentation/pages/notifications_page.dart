@@ -360,7 +360,7 @@ class _NotificationTile extends StatelessWidget {
       case NotificationSeverity.critical:
         return scheme.error;
       case NotificationSeverity.warning:
-        return const Color(0xFFB26A00);
+        return AppColors.warning;
       case NotificationSeverity.info:
         return scheme.primary;
     }

@@ -734,7 +734,7 @@ class _KpiRow extends StatelessWidget {
             value: isLoading
                 ? '…'
                 : AppFormatters.integer(counts.inactive),
-            color: const Color(0xFF7B5E3A),
+            color: AppColors.warning,
             selected: activeFilter == false,
             onTap: () => onStatusTap(false),
           ),

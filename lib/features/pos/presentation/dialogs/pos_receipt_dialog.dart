@@ -312,7 +312,7 @@ class _ReceiptSummaryRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final Color valueColor = highlight
-        ? const Color(0xFF2E7D32)
+        ? AppColors.success
         : emphasized
             ? scheme.primary
             : scheme.onSurface;

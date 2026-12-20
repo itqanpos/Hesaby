@@ -140,7 +140,7 @@ class PurchasePaymentsCard extends StatelessWidget {
                 theme,
                 label: 'مرتجع شراء',
                 value: AppFormatters.money(returns),
-                color: const Color(0xFFC62828),
+                color: AppColors.danger,
               ),
             ],
             const SizedBox(height: AppSpacing.s4),
@@ -151,8 +151,8 @@ class PurchasePaymentsCard extends StatelessWidget {
               color: isFullyPaid
                   ? AppColors.accent
                   : (isOverSettled
-                      ? const Color(0xFF8A5A00)
-                      : const Color(0xFFC62828)),
+                      ? AppColors.warning
+                      : AppColors.danger),
               emphasized: true,
             ),
 
@@ -161,7 +161,7 @@ class PurchasePaymentsCard extends StatelessWidget {
               _noteBox(
                 theme,
                 icon: Icons.info_outline,
-                color: const Color(0xFF8A5A00),
+                color: AppColors.warning,
                 text: 'المدفوع والمرتجعات أكبر من إجمالي الفاتورة بـ '
                     '${AppFormatters.money(-remaining)}',
               ),

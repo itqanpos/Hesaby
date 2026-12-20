@@ -405,7 +405,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
             height: 34,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF7FAF9),
+              color: AppColors.page,
               border: Border(
                 bottom: BorderSide(
                   color:
@@ -746,7 +746,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                         scheme,
                         L10n.current.discount,
                         AppFormatters.money(-sale.discount),
-                        color: const Color(0xFF1B7F3B),
+                        color: AppColors.success,
                       ),
                     if (sale.taxAmount > 0)
                       _row(
@@ -759,7 +759,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                         scheme,
                         L10n.current.lineItemsDiscount,
                         AppFormatters.money(-lineItemsDiscount),
-                        color: const Color(0xFF1B7F3B),
+                        color: AppColors.success,
                       ),
                     const Divider(height: 20),
                   ],
@@ -859,7 +859,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       color: receiptNewBalance > 0
                           ? scheme.error
                           : (receiptNewBalance < 0
-                              ? const Color(0xFF1B7F3B)
+                              ? AppColors.success
                               : null),
                     )
                   else if (!sale.isCancelled && remaining >= 0)
@@ -883,7 +883,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       L10n.current.customerCreditBalance,
                       AppFormatters.money(-remaining),
                       emphasized: true,
-                      color: const Color(0xFF1B7F3B),
+                      color: AppColors.success,
                     ),
                   ],
 

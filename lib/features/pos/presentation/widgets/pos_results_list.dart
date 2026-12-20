@@ -132,11 +132,11 @@ class _StockBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color bg, Color fg, String label) = stock <= 0
-        ? (Color(0xFFFFEBEE), const Color(0xFFC62828), L10n.current.out)
+        ? (AppColors.dangerBg, AppColors.danger, L10n.current.out)
         : stock <= 10
-            ? (const Color(0xFFFFF3E0), const Color(0xFFE65100),
+            ? (AppColors.cream, AppColors.warning,
                 L10n.current.left(_formatQty(stock)))
-            : (const Color(0xFFE8F5E9), const Color(0xFF2E7D32),
+            : (AppColors.chipOkBg, AppColors.success,
                 L10n.current.available3(_formatQty(stock)));
 
     return Container(

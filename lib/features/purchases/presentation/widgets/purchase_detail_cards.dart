@@ -302,12 +302,12 @@ class PurchaseTotalsCard extends StatelessWidget {
 
     final double? paid = paidTotal;
     final double? rest = remaining;
-    const Color green = Color(0xFF1B7F3B);
+    const Color green = AppColors.success;
     final Color remainingColor = rest == null
         ? scheme.onSurface
         : (rest > 0.005
             ? scheme.error
-            : (rest < -0.005 ? const Color(0xFF8A5A00) : green));
+            : (rest < -0.005 ? AppColors.warning : green));
 
     return _CardBox(
       embedded: embedded,

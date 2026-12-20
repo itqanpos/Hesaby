@@ -110,7 +110,7 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
       : const DeskBadge(
           label: 'موقوف',
           foreground: DeskColors.neutral,
-          background: Color(0xFFF3F6F5),
+          background: AppColors.line,
         );
 
   List<DesktopDataColumn<Product>> get _columns => <DesktopDataColumn<Product>>[

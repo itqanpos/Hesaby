@@ -284,7 +284,7 @@ class _CustomerAdjustmentSheetState
                           icon: Icons.arrow_downward,
                           selected: _mode == _AdjustmentMode.decrease,
                           enabled: !_isSubmitting,
-                          color: const Color(0xFFE65100),
+                          color: AppColors.warning,
                           onTap: () =>
                               _selectMode(_AdjustmentMode.decrease),
                         ),

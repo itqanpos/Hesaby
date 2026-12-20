@@ -863,10 +863,10 @@ class _SaleCard extends StatelessWidget {
             : sale.isUnpaid
                 ? ('غير مدفوعة', scheme.errorContainer, scheme.onErrorContainer)
                 : credit > 0
-                    ? ('دائن للعميل', const Color(0xFFE3F4EC), const Color(0xFF1B7F3B))
+                    ? ('دائن للعميل', AppColors.tealActionSurface, AppColors.success)
                     : sale.isPartiallyPaid
                         ? ('مدفوع جزئيًا', scheme.tertiaryContainer, scheme.onTertiaryContainer)
-                        : ('مدفوعة', const Color(0xFFE3F4EC), const Color(0xFF1B7F3B));
+                        : ('مدفوعة', AppColors.tealActionSurface, AppColors.success);
 
     final String? invoice = sale.invoiceNumber;
     final String headerTitle =

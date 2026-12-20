@@ -190,13 +190,13 @@ class _CompanyTicketCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
                   decoration: BoxDecoration(
-                    color: ticket.status == 'resolved' ? const Color(0xFFC8E6C9) : scheme.errorContainer,
+                    color: ticket.status == 'resolved' ? AppColors.chipOkBg : scheme.errorContainer,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     ticket.statusLabel,
                     style: TextStyle(
-                      color: ticket.status == 'resolved' ? const Color(0xFF1B5E20) : scheme.onErrorContainer,
+                      color: ticket.status == 'resolved' ? AppColors.success : scheme.onErrorContainer,
                       fontSize: AppFontSize.f10,
                       fontWeight: FontWeight.bold,
                     ),

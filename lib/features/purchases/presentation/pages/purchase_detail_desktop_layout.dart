@@ -85,7 +85,7 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
         _ => const DeskBadge(
             label: 'غير معروفة',
             foreground: DeskColors.neutral,
-            background: Color(0xFFF3F6F5),
+            background: AppColors.line,
           ),
       };
 

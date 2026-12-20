@@ -394,8 +394,8 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
                 const SizedBox(width: AppSpacing.s6),
                 _Badge(
                   label: 'أساسية',
-                  background: const Color(0xFFFEF4E8),
-                  foreground: const Color(0xFFB45309),
+                  background: AppColors.cream,
+                  foreground: AppColors.warning,
                 ),
               ],
             ),

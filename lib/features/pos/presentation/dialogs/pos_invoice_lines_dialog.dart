@@ -95,7 +95,7 @@ class _PosInvoiceLinesDialog extends StatelessWidget {
                 InvoiceTotalsRow(
                   label: L10n.current.discount,
                   value: AppFormatters.money(-cart.discount),
-                  color: const Color(0xFF1B7F3B),
+                  color: AppColors.success,
                 ),
               if (cart.taxAmount > 0)
                 InvoiceTotalsRow(

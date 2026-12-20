@@ -521,7 +521,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                   const SizedBox(height: AppSpacing.s4),
                   const Text(
                     'المرتجع بدون فاتورة يُضاف رصيدًا فقط: مفيش كاش ومفيش بطاقة.',
-                    style: TextStyle(fontSize: AppFontSize.f12, color: Color(0xFF5B6770)),
+                    style: TextStyle(fontSize: AppFontSize.f12, color: AppColors.meta),
                   ),
                   if (_needsCustomer) ...<Widget>[
                     const SizedBox(height: AppSpacing.s6),
@@ -830,7 +830,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                             'المرتجع بدون فاتورة يُضاف رصيدًا فقط: مفيش كاش ومفيش بطاقة.',
                             style: TextStyle(
                               fontSize: AppFontSize.f12,
-                              color: Color(0xFF5B6770),
+                              color: AppColors.meta,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.s8),

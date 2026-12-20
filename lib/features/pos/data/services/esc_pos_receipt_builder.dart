@@ -13,6 +13,7 @@ import '../../domain/entities/receipt.dart';
 import '../../domain/services/receipt_number_format.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 abstract final class EscPosReceiptBuilder {
   static const List<int> _init = <int>[0x1B, 0x40];
@@ -229,9 +230,9 @@ class _Painter {
 
   double _y = 0;
 
-  static const Color _black = Color(0xFF000000);
-  static const Color _grey = Color(0xFF444444);
-  static const Color _dividerColor = Color(0xFFAAAAAA);
+  static const Color _black = AppColors.ink;
+  static const Color _grey = AppColors.ink;
+  static const Color _dividerColor = AppColors.border;
 
   double _font(double base) => base * fontScale;
 
@@ -258,7 +259,7 @@ class _Painter {
     _currencyLabel = r.showCurrencySymbol ? AppFormatters.currencySymbol : '';
     canvas.drawRect(
       Rect.fromLTWH(0, 0, paperWidthDots.toDouble(), 100000),
-      Paint()..color = const Color(0xFFFFFFFF),
+      Paint()..color = AppColors.page,
     );
 
     _y = _paddingTop;
@@ -766,14 +767,14 @@ class _Painter {
     canvas.drawRect(
         Rect.fromLTWH(
             _paddingH, _y + rowH - 0.5 * _scale, _contentWidth, 0.5 * _scale),
-        Paint()..color = const Color(0xFF888888));
+        Paint()..color = AppColors.meta);
     _y += rowH;
   }
 
   void _divider() {
     canvas.drawRect(
         Rect.fromLTWH(_paddingH, _y, _contentWidth, 0.7 * _scale),
-        Paint()..color = const Color(0xFF666666));
+        Paint()..color = AppColors.label);
     _y += 1 * _scale;
   }
 
