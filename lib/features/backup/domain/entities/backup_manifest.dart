@@ -29,7 +29,7 @@ class BackupManifest extends Equatable {
 
   /// Bumped whenever the on-disk layout changes in a way older readers cannot
   /// parse.
-  static const int currentFormatVersion = 1;
+  static const int currentFormatVersion = 2;
 
   final int formatVersion;
 

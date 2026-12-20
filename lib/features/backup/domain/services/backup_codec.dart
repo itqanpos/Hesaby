@@ -123,8 +123,7 @@ class BackupCodec {
     if (manifest.formatVersion > BackupManifest.currentFormatVersion) {
       throw BackupException(
         BackupFailureType.unsupportedVersion,
-        'This backup was written by a newer version of the app '
-        '(format ${manifest.formatVersion}).',
+        'النسخة دي معمولة بإصدار أحدث من التطبيق. حدّث التطبيق الأول.',
       );
     }
 
