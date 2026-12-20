@@ -43,7 +43,7 @@ void main() {
     expect(find.textContaining('صنف'), findsWidgets);
   });
 
-  testWidgets('الشريط الفاضي مابيفتحش ومكتوب فيه إن مفيش أصناف',
+  testWidgets('الشريط الفاضي بيعرض صفر ومابيفتحش',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -53,7 +53,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('لسه مفيش أصناف متحددة'), findsOneWidget);
+    expect(find.text('0 صنف · 0 وحدة'), findsOneWidget);
   });
 
   testWidgets('الشيت بيعرض كل الأصناف وزرار التسليم جوه الشيت',

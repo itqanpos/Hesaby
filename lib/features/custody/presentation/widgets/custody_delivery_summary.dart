@@ -53,10 +53,8 @@ class CustodyDeliverySummaryBar extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      hasLines
-                          ? '${arabicCount(lines, ArabicNoun.product)} · '
-                              '${arabicQuantity(units, ArabicNoun.unit)}'
-                          : 'لسه مفيش أصناف متحددة',
+                      '${arabicCount(lines, ArabicNoun.product)} · '
+                      '${arabicQuantity(units, ArabicNoun.unit)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
