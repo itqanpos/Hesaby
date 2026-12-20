@@ -127,16 +127,24 @@ class CustodyRequestsPage extends ConsumerStatefulWidget {
 }
 
 class _CustodyRequestsPageState extends ConsumerState<CustodyRequestsPage> {
-  /// فلتر الحالة: الكل / تمت الموافقة / مرفوض.
-  String _filter = _filterAll;
+  /// فلتر الحالة: قيد الانتظار (الافتراضي) / الكل / تمت الموافقة / مرفوض.
+  ///
+  /// البادج اللي في القايمة بيعدّ «قيد الانتظار» بس، والصفحة كانت بتفتح على
+  /// «الكل» فبتعرض صفّين مقابل بادج ١ — تناقض ظاهري مش باج في العدّاد
+  /// (الطلب المعتمد 2026/12/14 كان لسه ظاهر مع المعلّق). الفلتر بقى بيفتح
+  /// على المعلّق، والأرقام على كل شيب بتفسّر الفرق.
+  String _filter = _filterPending;
   String? _expandedId;
 
+  static const String _filterPending = 'pending';
   static const String _filterAll = 'all';
   static const String _filterApproved = 'approved';
   static const String _filterRejected = 'rejected';
 
   List<StockRequest> _visible(List<StockRequest> reqs) {
     switch (_filter) {
+      case _filterPending:
+        return reqs.where((StockRequest r) => r.status == 'pending').toList();
       case _filterApproved:
         return reqs.where((StockRequest r) => r.status == 'approved').toList();
       case _filterRejected:
@@ -235,6 +243,18 @@ class _CustodyRequestsPageState extends ConsumerState<CustodyRequestsPage> {
                 const SizedBox(height: 10),
                 _StatusFilters(
                   value: _filter,
+                  counts: <String, int>{
+                    _filterPending: reqs
+                        .where((StockRequest r) => r.status == 'pending')
+                        .length,
+                    _filterAll: reqs.length,
+                    _filterApproved: reqs
+                        .where((StockRequest r) => r.status == 'approved')
+                        .length,
+                    _filterRejected: reqs
+                        .where((StockRequest r) => r.status == 'rejected')
+                        .length,
+                  },
                   onChanged: (String value) =>
                       setState(() => _filter = value),
                 ),
@@ -364,31 +384,44 @@ class _SummaryDivider extends StatelessWidget {
 
 /// فلاتر الحالة: الكل / تمت الموافقة / مرفوض.
 class _StatusFilters extends StatelessWidget {
-  const _StatusFilters({required this.value, required this.onChanged});
+  const _StatusFilters({
+    required this.value,
+    required this.counts,
+    required this.onChanged,
+  });
 
   final String value;
+
+  /// عدد الطلبات في كل حالة — الرقم اللي جنب الشيب هو اللي بيطابق البادج.
+  final Map<String, int> counts;
   final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
     const List<(String, String)> options = <(String, String)>[
+      ('pending', 'قيد الانتظار'),
       ('all', 'الكل'),
       ('approved', 'تمت الموافقة'),
       ('rejected', 'مرفوض'),
     ];
 
-    return Row(
-      children: <Widget>[
-        for (final (String key, String label) in options)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 8),
-            child: _FilterChip(
-              label: label,
-              selected: value == key,
-              onTap: () => onChanged(key),
+    // أربع شيبان ما بيسعهمش عرض ٣٦٠: سكرول أفقي بدل طفح.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsetsDirectional.only(start: 8),
+      child: Row(
+        children: <Widget>[
+          for (final (String key, String label) in options)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8),
+              child: _FilterChip(
+                label: '$label (${counts[key] ?? 0})',
+                selected: value == key,
+                onTap: () => onChanged(key),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
