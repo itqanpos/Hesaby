@@ -110,6 +110,12 @@ abstract final class AppColors {
   static const Color cardBorder = Color(0xFFE6E9F2);
   static const Color line = Color(0xFFEDEFF6);
 
+  /// سكريم أسود شفاف فوق كاميرا الماسح.
+  static const Color scrim = Color(0x99000000);
+
+  /// شعاع الليزر في شاشة مسح الباركود.
+  static const Color laser = Color(0xFFFF3D00);
+
   /// التوكنز الرقمية (نصف القطر · المقاسات · المسافات · الخطوط) — نفس المصدر.
 
   static const double radiusHeader = 26;

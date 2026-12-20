@@ -353,7 +353,7 @@ class _FramePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final RRect hole = RRect.fromRectAndRadius(rect, const Radius.circular(16));
-    canvas.drawDRRect(RRect.fromRectXY(Offset.zero & size, 0, 0), hole, Paint()..color = const Color(0x99000000));
+    canvas.drawDRRect(RRect.fromRectXY(Offset.zero & size, 0, 0), hole, Paint()..color = AppColors.scrim);
     canvas.drawRRect(hole, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5..color = Colors.white.withValues(alpha: 0.5));
     const double c = 26;
     final Paint p = Paint()..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round..color = Colors.white;
@@ -373,7 +373,7 @@ class _LaserPainter extends CustomPainter {
       : _animation = animation, super(repaint: animation);
   final Rect rect;
   final Animation<double> _animation;
-  static const Color _laser = Color(0xFFFF3D00);
+  static const Color _laser = AppColors.laser;
   static final Paint _glow = Paint()..color = _laser.withValues(alpha: 0.25)..strokeWidth = 10..strokeCap = StrokeCap.round;
   static final Paint _core = Paint()..color = _laser..strokeWidth = 2..strokeCap = StrokeCap.round;
   @override
