@@ -86,10 +86,14 @@ abstract class BackupRestoreRepository {
     required Map<String, dynamic> manifest,
   });
 
-  /// Replaces the company's data with [payload]. One server-side transaction:
-  /// either the whole file lands, or nothing changes.
+  /// Replaces the company's data with [payload] through the staged restore.
+  ///
+  /// [safetyPayload] is the backup the app took just before this attempt. If
+  /// the restore fails twice, the company is put back from it, because a
+  /// restore that stops halfway leaves the company without its data.
   Future<RestoreResult> restore({
     required String companyId,
     required Map<String, dynamic> payload,
+    Map<String, dynamic>? safetyPayload,
   });
 }

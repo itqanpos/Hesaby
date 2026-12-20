@@ -274,7 +274,13 @@ class _RestorePageState extends ConsumerState<RestorePage> {
 
       final RestoreResult result = await ref
           .read(backupRestoreRepositoryProvider)
-          .restore(companyId: companyId, payload: _payload(backup))
+          .restore(
+            companyId: companyId,
+            payload: _payload(backup),
+            // نسخة الأمان اللي خدناها فوق: لو الاسترجاع فشل مرتين، الشركة
+            // بترجع بيها تلقائي.
+            safetyPayload: _payload(safety),
+          )
           .timeout(_restoreTimeout);
 
       if (!mounted) return;
