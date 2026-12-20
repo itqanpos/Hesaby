@@ -18,6 +18,7 @@ import '../providers/category_providers.dart';
 import '../providers/product_providers.dart';
 import '../widgets/product_units_editor.dart';
 import '../providers/unit_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the product create / edit **page** (full-screen, not a dialog).
 Future<bool?> showProductFormDialog({
@@ -409,7 +410,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
             tooltip: 'حفظ',
             icon: _isSubmitting
                 ? const SizedBox(
-                    width: 18,
+                    width: AppSpacing.s18,
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
@@ -429,7 +430,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 title: 'المعلومات الأساسية',
                 icon: Icons.info_outline,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               AppTextField(
                 controller: _nameController,
                 label: 'اسم المنتج *',
@@ -440,12 +441,12 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 validator: (String? value) =>
                     _validateRequired(value, 'اسم المنتج'),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               _ResponsiveRow(
                 left: categoriesAsync.when(
                   data: _buildCategoryField,
                   loading: () => const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.s12),
                     child: LinearProgressIndicator(),
                   ),
                   error: (Object _, StackTrace __) =>
@@ -454,19 +455,19 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 right: unitsAsync.when(
                   data: _buildUnitField,
                   loading: () => const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.s12),
                     child: LinearProgressIndicator(),
                   ),
                   error: (Object _, StackTrace __) =>
                       _buildLookupError('الوحدات'),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.s20),
               const _SectionHeader(
                 title: 'الأسعار',
                 icon: Icons.attach_money_outlined,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               _ResponsiveRow(
                 left: AppTextField(
                   controller: _costPriceController,
@@ -491,9 +492,9 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   validator: _validatePrice,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               _MarginIndicator(margin: _computeMargin()),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               _ResponsiveRow(
                 left: AppTextField(
                   controller: _minSellingPriceController,
@@ -518,7 +519,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   validator: _validateTaxRate,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 'الحد الأدنى: أقل سعر يمكن للكاشير إدخاله. '
                 'الضريبة: تُطبَّق على هذا المنتج تحديدًا.',
@@ -526,7 +527,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               AppTextField(
                 controller: _minStockController,
                 label: 'الحد الأدنى للمخزون',
@@ -537,7 +538,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 textInputAction: TextInputAction.next,
                 validator: _validateOptionalPrice,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 'لو الكمية وصلت للرقم ده هيظهر في «المخزون المنخفض». '
                 'سيبه فاضي لو مش عايز تنبيه.',
@@ -545,12 +546,12 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.s20),
               const _SectionHeader(
                 title: 'التعريف',
                 icon: Icons.qr_code_2_outlined,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               _ResponsiveRow(
                 left: AppTextField(
                   controller: _skuController,
@@ -578,7 +579,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.s20),
               _CollapsibleHeader(
                 title: 'تفاصيل إضافية',
                 icon: Icons.notes_outlined,
@@ -587,7 +588,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 badge: _descriptionController.text.isNotEmpty ? '•' : null,
               ),
               if (_showOptional) ...<Widget>[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
                 AppTextField(
                   controller: _descriptionController,
                   label: 'الوصف',
@@ -598,14 +599,14 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   validator: _validateDescription,
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.s20),
               _StatusSection(
                 isActive: _isActive,
                 enabled: !_isSubmitting,
                 onToggle: _toggleActive,
               ),
               if (failure != null) ...<Widget>[
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 _FailureBanner(message: _failureMessage(failure)),
               ],
             ];
@@ -616,13 +617,13 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               children: <Widget>[
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s16, AppSpacing.s16, AppSpacing.s24),
                     child: wide
                         ? Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Expanded(child: Column(children: mainColumn)),
-                              const SizedBox(width: 16),
+                              const SizedBox(width: AppSpacing.s16),
                               SizedBox(
                                 width: 460,
                                 child: Column(children: sideColumn),
@@ -632,7 +633,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                         : Column(
                             children: <Widget>[
                               ...mainColumn,
-                              const SizedBox(height: 16),
+                              const SizedBox(height: AppSpacing.s16),
                               ...sideColumn,
                             ],
                           ),
@@ -666,7 +667,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     if (unitsAsync.isLoading && !_unitsSeeded) {
       return const <Widget>[
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.s12),
           child: LinearProgressIndicator(),
         ),
       ];
@@ -688,7 +689,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         onEdit: _editUnitDraft,
         onRemove: _removeUnitDraft,
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpacing.s12),
       ProductUnitsPreview(
         units: units,
         baseUnitId: _defaultUnitId,
@@ -843,7 +844,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       decoration: const InputDecoration(
         labelText: 'الفئة',
         border: OutlineInputBorder(),
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s16),
       ),
       items: <DropdownMenuItem<String?>>[
         const DropdownMenuItem<String?>(
@@ -878,7 +879,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       decoration: const InputDecoration(
         labelText: 'الوحدة الأساسية *',
         border: OutlineInputBorder(),
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s16),
       ),
       items: <DropdownMenuItem<String>>[
         for (final Unit unit in units)
@@ -905,11 +906,11 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
       child: Row(
         children: <Widget>[
           Icon(Icons.error_outline, color: scheme.error, size: 20),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(child: Text('تعذّر تحميل $label')),
         ],
       ),
@@ -1024,7 +1025,7 @@ class _SectionHeader extends StatelessWidget {
           ),
           child: Icon(icon, size: 16, color: scheme.primary),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Text(
           title,
           style: theme.textTheme.titleSmall?.copyWith(
@@ -1032,7 +1033,7 @@ class _SectionHeader extends StatelessWidget {
             color: scheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Expanded(
           child: Container(height: 1, color: scheme.outlineVariant),
         ),
@@ -1071,7 +1072,7 @@ class _CollapsibleHeader extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onToggle,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6, horizontal: AppSpacing.s4),
           child: Row(
             children: <Widget>[
               Container(
@@ -1083,7 +1084,7 @@ class _CollapsibleHeader extends StatelessWidget {
                 ),
                 child: Icon(icon, size: 16, color: scheme.onSurfaceVariant),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Text(
                 title,
                 style: theme.textTheme.titleSmall?.copyWith(
@@ -1092,7 +1093,7 @@ class _CollapsibleHeader extends StatelessWidget {
                 ),
               ),
               if (badge != null) ...<Widget>[
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Text(badge!, style: TextStyle(color: scheme.primary)),
               ],
               const Spacer(),
@@ -1129,7 +1130,7 @@ class _ResponsiveRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               left,
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               right,
             ],
           );
@@ -1138,7 +1139,7 @@ class _ResponsiveRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Expanded(child: left),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(child: right),
           ],
         );
@@ -1192,7 +1193,7 @@ class _MarginIndicator extends StatelessWidget {
         percent == null ? '—' : '$sign${percent.toStringAsFixed(1)}%';
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(10),
@@ -1205,7 +1206,7 @@ class _MarginIndicator extends StatelessWidget {
             color: color,
             size: 20,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Expanded(
             child: Text(
               'الربح المتوقع',
@@ -1273,7 +1274,7 @@ class _StatusSection extends StatelessWidget {
         isActive ? Icons.visibility_off_outlined : Icons.visibility_outlined;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.s14),
       decoration: BoxDecoration(
         color: tone.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
@@ -1285,7 +1286,7 @@ class _StatusSection extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(statusIcon, color: tone, size: 22),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1298,7 +1299,7 @@ class _StatusSection extends StatelessWidget {
                         color: tone,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       description,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -1310,7 +1311,7 @@ class _StatusSection extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
@@ -1321,8 +1322,8 @@ class _StatusSection extends StatelessWidget {
                 foregroundColor: tone,
                 backgroundColor: tone.withValues(alpha: 0.12),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+                  horizontal: AppSpacing.s14,
+                  vertical: AppSpacing.s10,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -1356,7 +1357,7 @@ class _FailureBanner extends StatelessWidget {
         border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -1365,7 +1366,7 @@ class _FailureBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,
@@ -1429,21 +1430,21 @@ class _SaveBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s10),
           child: Row(
             children: <Widget>[
               FilledButton.icon(
                 onPressed: isSubmitting ? null : onSave,
                 icon: isSubmitting
                     ? const SizedBox(
-                        width: 16,
+                        width: AppSpacing.s16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.check, size: 18),
                 label: const Text('حفظ الصنف ووحداته'),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               OutlinedButton(
                 onPressed: isSubmitting ? null : onCancel,
                 child: const Text('إلغاء'),
@@ -1539,7 +1540,7 @@ class _UnitRowEditDialogState extends State<_UnitRowEditDialog> {
               ),
               validator: UnitRowRules.factor,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             TextFormField(
               controller: _priceController,
               keyboardType:

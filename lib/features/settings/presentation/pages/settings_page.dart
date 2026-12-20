@@ -26,6 +26,7 @@ import '../../../products/presentation/providers/category_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/company_settings.dart';
 import '../providers/company_settings_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// الإعدادات: سبعة أقسام، كل قسم كارت بعنوان وعدّاد، والصفوف جوّه بتتحكم
 /// في مكانها وبتتحفظ فورًا — نفس إعدادات الشاشات اللي بتفتح منها.
@@ -475,7 +476,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final List<_SettingSection> visible = _filtered(sections);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s8, AppSpacing.s14, AppSpacing.s24),
       children: <Widget>[
         // العنوان في الـAppBar؛ هنا اسم الشركة بس.
         if (companyName.isNotEmpty) ...<Widget>[
@@ -484,15 +485,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
         ],
         _SearchField(controller: _search, onChanged: _onSearch),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         for (final _SettingSection section in visible) ...<Widget>[
           _SectionTitle(section: section),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           _SectionCard(section: section, query: _query),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
         ],
         if (visible.isEmpty)
           Padding(
@@ -603,7 +604,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                     CrossAxisAlignment.stretch,
                                 children: <Widget>[
                                   _SectionTitle(section: section),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: AppSpacing.s8),
                                   _SectionCard(
                                     section: section,
                                     query: _query,
@@ -772,7 +773,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         builder: (BuildContext c, ScrollController controller) =>
             SingleChildScrollView(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s0, AppSpacing.s14, AppSpacing.s20),
           child: const AssistantSection(initiallyExpanded: true),
         ),
       ),
@@ -881,7 +882,7 @@ class _SearchField extends StatelessWidget {
         isDense: true,
         filled: true,
         fillColor: scheme.surface,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: scheme.outlineVariant),
@@ -955,7 +956,7 @@ class _PercentDialogState extends State<_PercentDialog> {
                 return null;
               },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               widget.helper,
               style: Theme.of(context).textTheme.bodySmall,
@@ -993,7 +994,7 @@ class _SectionTitle extends StatelessWidget {
     return Row(
       children: <Widget>[
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: AppSpacing.s2),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(7),
@@ -1006,7 +1007,7 @@ class _SectionTitle extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: Text(
             section.title,
@@ -1015,7 +1016,7 @@ class _SectionTitle extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Container(
           width: 26,
           height: 26,
@@ -1076,7 +1077,7 @@ class _RowTile extends StatelessWidget {
         row.isDestructive ? const Color(0xFFC0392B) : scheme.onSurface;
 
     final Widget body = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s10, AppSpacing.s12, AppSpacing.s10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1100,7 +1101,7 @@ class _RowTile extends StatelessWidget {
                       : scheme.primary,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: Text(
                   row.title,
@@ -1110,7 +1111,7 @@ class _RowTile extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               if (row.valueWidget != null)
                 row.valueWidget!
               else if (row.value != null)
@@ -1129,11 +1130,11 @@ class _RowTile extends StatelessWidget {
                   ),
                 ),
               if (row.trailing != null) ...<Widget>[
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 row.trailing!,
               ],
               if (!row.infoOnly && row.trailing == null) ...<Widget>[
-                const SizedBox(width: 2),
+                const SizedBox(width: AppSpacing.s2),
                 Icon(
                   Icons.chevron_left,
                   size: 18,
@@ -1143,7 +1144,7 @@ class _RowTile extends StatelessWidget {
             ],
           ),
           if (row.inline.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Wrap(spacing: 6, runSpacing: 6, children: row.inline),
           ],
         ],
@@ -1199,7 +1200,7 @@ class _InvoiceToggle extends StatelessWidget {
         borderRadius: BorderRadius.circular(9),
         onTap: () => onChanged(!value),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(9),
             border: Border.all(
@@ -1265,13 +1266,13 @@ class _PickerSheet<T> extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
               child: Text(
                 title,
                 style: theme.textTheme.titleLarge?.copyWith(
@@ -1279,19 +1280,19 @@ class _PickerSheet<T> extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             for (final _PickerOption<T> option in options)
               _OptionTile<T>(
                 option: option,
                 selected: option.value == current,
                 onTap: () => Navigator.of(context).pop(option.value),
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             OutlinedButton(
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('إلغاء'),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               'التغيير يُحفظ فورًا على هذا الجهاز',
               style: theme.textTheme.labelSmall?.copyWith(
@@ -1323,7 +1324,7 @@ class _OptionTile<T> extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
       child: Material(
         color: selected
             ? scheme.primaryContainer.withValues(alpha: 0.35)
@@ -1340,7 +1341,7 @@ class _OptionTile<T> extends StatelessWidget {
                 width: selected ? 1.5 : 1,
               ),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
             child: Row(
               children: <Widget>[
                 Icon(
@@ -1348,7 +1349,7 @@ class _OptionTile<T> extends StatelessWidget {
                   color: selected ? scheme.primary : scheme.onSurface,
                   size: 22,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1360,7 +1361,7 @@ class _OptionTile<T> extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         option.subtitle,
                         style: theme.textTheme.bodySmall?.copyWith(

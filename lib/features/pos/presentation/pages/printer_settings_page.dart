@@ -22,6 +22,7 @@ import '../../domain/entities/printer_device.dart';
 import '../providers/printer_providers.dart';
 import '../widgets/printer_scan_sheet.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Printer settings page.
 class PrinterSettingsPage extends ConsumerStatefulWidget {
@@ -264,7 +265,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
       return _buildDeskBody(saved);
     }
     return ListView(
-      padding: const EdgeInsets.only(top: 12, bottom: 24),
+      padding: const EdgeInsets.only(top: AppSpacing.s12, bottom: AppSpacing.s24),
       children: <Widget>[
         // ---- Printer ----
         if (saved == null)
@@ -282,11 +283,11 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
             onForget: _forgetPrinter,
           ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
 
         // ---- Direct print toggle ----
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
           child: _DirectPrintToggle(
             isSaving: _isSavingToggle,
             isDesktop: _isDesktop,
@@ -294,39 +295,39 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
 
         // ---- Print options ----
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
           child: _PrintOptionsSection(
             isSaving: _isSavingPrintOption,
             onChanged: _savePrintOption,
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
 
         // ---- Receipt footer ----
         const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4),
           child: _ReceiptFooterSection(),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
 
         // ---- نوع الورق + إعدادات خطه ----
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
           child: _PaperKindSelector(
             selected: _paperKind,
             onChanged: (PrintPaperKind kind) =>
                 setState(() => _paperKind = kind),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
           child: PrintFontSettingsSection(only: _paperKind),
         ),
       ],
@@ -352,7 +353,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
           );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s24),
       children: <Widget>[
         Row(
           children: <Widget>[
@@ -365,13 +366,13 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
               icon: const Icon(Icons.arrow_forward),
               tooltip: 'رجوع',
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             Text(
               'إعدادات الطابعة',
               style: theme.textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 'الطابعة المتصلة، مقاس الورق، وخيارات الطباعة والخط.',
@@ -383,7 +384,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints c) {
             final int columns = c.maxWidth >= 900 ? 2 : 1;
@@ -399,9 +400,9 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       printerBlock,
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.s24),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                         child: _DirectPrintToggle(
                           isSaving: _isSavingToggle,
                           isDesktop: _isDesktop,
@@ -417,25 +418,25 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                         child: _PaperSizeSection(),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.s24),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                         child: _PrintOptionsSection(
                           isSaving: _isSavingPrintOption,
                           onChanged: _savePrintOption,
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.s24),
                       const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                         child: _ReceiptFooterSection(),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.s24),
                       const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                         child: PrintFontSettingsSection(),
                       ),
                     ],
@@ -471,11 +472,11 @@ class _PaperSizeSection extends ConsumerWidget {
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           children: <Widget>[
             Icon(Icons.straighten_outlined, size: 20, color: scheme.primary),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 'حجم الورق',
@@ -485,7 +486,7 @@ class _PaperSizeSection extends ConsumerWidget {
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s4),
               decoration: BoxDecoration(
                 color: scheme.primary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(8),
@@ -529,7 +530,7 @@ class _PaperKindSelector extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             onTap: () => onChanged(kind),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
@@ -538,7 +539,7 @@ class _PaperKindSelector extends StatelessWidget {
                     size: 18,
                     color: on ? scheme.primary : scheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   Text(
                     label,
                     style: theme.textTheme.labelLarge?.copyWith(
@@ -555,7 +556,7 @@ class _PaperKindSelector extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(AppSpacing.s4),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -564,7 +565,7 @@ class _PaperKindSelector extends StatelessWidget {
       child: Row(
         children: <Widget>[
           option(PrintPaperKind.thermal, '80 مم (حراري)', Icons.receipt_long_outlined),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.s4),
           option(PrintPaperKind.a4, 'A4 / PDF', Icons.description_outlined),
         ],
       ),
@@ -606,11 +607,11 @@ class _PrintOptionsSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s14, AppSpacing.s14, AppSpacing.s6),
             child: Row(
               children: <Widget>[
                 Icon(Icons.tune, color: scheme.primary),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Text(
                   'خيارات الطباعة',
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -621,7 +622,7 @@ class _PrintOptionsSection extends ConsumerWidget {
             ),
           ),
           SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+            contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
             title: const Text('الرقم الضريبي في الفاتورة'),
             value: settings.showTaxNumberOnPrint,
             onChanged: isSaving
@@ -639,7 +640,7 @@ class _PrintOptionsSection extends ConsumerWidget {
           ),
           const Divider(height: 1),
           SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+            contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
             title: const Text('السجل التجاري في الفاتورة'),
             value: settings.showCommercialRegisterOnPrint,
             onChanged: isSaving
@@ -800,14 +801,14 @@ class _ReceiptFooterSectionState
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.s14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Row(
               children: <Widget>[
                 Icon(Icons.text_fields_outlined, color: scheme.primary),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Text(
                   'تذييل الإيصال',
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -816,14 +817,14 @@ class _ReceiptFooterSectionState
                 ),
               ],
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             Text(
               'يظهر في نهاية كل إيصال حراري أو PDF.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             // العنوان بره الحقل: الحقل متعدد السطور وlabel جواه كان بيركب
             // على النص (باين في الرندر).
             Text(
@@ -832,7 +833,7 @@ class _ReceiptFooterSectionState
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             AppTextField(
               controller: _controller,
               hint: 'شكرًا لتعاملكم معنا',
@@ -840,7 +841,7 @@ class _ReceiptFooterSectionState
               maxLines: 3,
               validator: _validateFooter,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Text(
               'حتى $_maxFooterLength حرف.',
               style: theme.textTheme.labelSmall?.copyWith(
@@ -848,10 +849,10 @@ class _ReceiptFooterSectionState
               ),
             ),
             if (_errorMessage != null) ...<Widget>[
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               _InlineError(message: _errorMessage!),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             AppButton(
               label: 'حفظ التذييل',
               icon: Icons.save_outlined,
@@ -886,7 +887,7 @@ class _InlineError extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Row(
           children: <Widget>[
             Icon(
@@ -894,7 +895,7 @@ class _InlineError extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,
@@ -941,7 +942,7 @@ class _DirectPrintToggle extends ConsumerWidget {
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Material(type: MaterialType.transparency, child: SwitchListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
         title: const Text('الطباعة المباشرة'),
         subtitle: Text(
           isDesktop
@@ -977,13 +978,13 @@ class _NoPrinterBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.s24),
         Icon(
           Icons.print_disabled_outlined,
           size: 56,
           color: scheme.onSurfaceVariant,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
         Text(
           'لم تختر طابعة بعد',
           style: theme.textTheme.titleLarge?.copyWith(
@@ -991,7 +992,7 @@ class _NoPrinterBody extends StatelessWidget {
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Text(
           isDesktop
               ? 'طابعة حرارية على USB.'
@@ -1001,9 +1002,9 @@ class _NoPrinterBody extends StatelessWidget {
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.s24),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s24),
           child: AppButton(
             label: 'اختيار طابعة',
             icon: isDesktop ? Icons.usb : Icons.search,
@@ -1054,7 +1055,7 @@ class _SavedPrinterBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: scheme.surface,
@@ -1062,7 +1063,7 @@ class _SavedPrinterBody extends StatelessWidget {
               border: Border.all(color: scheme.outlineVariant),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(AppSpacing.s14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -1072,7 +1073,7 @@ class _SavedPrinterBody extends StatelessWidget {
                         isUsb ? Icons.usb : Icons.print_outlined,
                         color: scheme.primary,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppSpacing.s10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1084,7 +1085,7 @@ class _SavedPrinterBody extends StatelessWidget {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: AppSpacing.s2),
                             Text(
                               isUsb ? 'طابعة USB' : saved.address,
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -1106,10 +1107,10 @@ class _SavedPrinterBody extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
 
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -1130,7 +1131,7 @@ class _SavedPrinterBody extends StatelessWidget {
                   isLoading: isTesting,
                   onPressed: isTesting ? null : onTest,
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               AppButton(
                 label: 'اختيار طابعة أخرى',
                 icon: Icons.swap_horiz,
@@ -1138,7 +1139,7 @@ class _SavedPrinterBody extends StatelessWidget {
                 expanded: true,
                 onPressed: isConnecting ? null : onPick,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               AppButton(
                 label: 'نسيان الطابعة',
                 icon: Icons.delete_outline,
@@ -1150,7 +1151,7 @@ class _SavedPrinterBody extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
 
       ],
     );
@@ -1195,7 +1196,7 @@ class _StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s4),
         child: Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
@@ -1222,7 +1223,7 @@ class _ErrorBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.s24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -1231,9 +1232,9 @@ class _ErrorBody extends StatelessWidget {
               size: 48,
               color: Theme.of(context).colorScheme.error,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             AppButton(
               label: 'إعادة المحاولة',
               icon: Icons.refresh,

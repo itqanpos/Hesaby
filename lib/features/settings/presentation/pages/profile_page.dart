@@ -18,6 +18,7 @@ import '../../domain/entities/user_profile.dart';
 import '../../domain/repositories/user_profile_repository.dart';
 import '../providers/user_profile_providers.dart';
 import '../../../../shared/layouts/page_action.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Personal profile page — user's display name, phone, email, and password.
 class ProfilePage extends ConsumerStatefulWidget {
@@ -213,13 +214,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   Widget _buildPhoneForm(String email) {
     return ListView(
-      padding: const EdgeInsets.only(top: 12, bottom: 24),
+      padding: const EdgeInsets.only(top: AppSpacing.s12, bottom: AppSpacing.s24),
       children: <Widget>[
         ..._personalSection(),
         ..._failureBanner(),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.s24),
         ..._emailSection(email),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.s24),
         ..._securitySection(),
       ],
     );
@@ -235,7 +236,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Widget _buildDeskForm(String email) {
     final ThemeData theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s24),
       children: <Widget>[
         Row(
           children: <Widget>[
@@ -250,13 +251,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               icon: const Icon(Icons.arrow_forward),
               tooltip: 'رجوع',
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             Text(
               'الملف الشخصي',
               style: theme.textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 'بياناتك الشخصية وكلمة المرور.',
@@ -277,7 +278,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints c) {
             final int columns = c.maxWidth >= 900 ? 2 : 1;
@@ -294,7 +295,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     children: <Widget>[
                       ..._personalSection(),
                       ..._failureBanner(),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.s16),
                       ..._securitySection(),
                     ],
                   ),
@@ -319,7 +320,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   List<Widget> _failureBanner() {
     if (_saveFailure == null) return const <Widget>[];
     return <Widget>[
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
       _ErrorBanner(message: _profileFailureMessage(_saveFailure!)),
     ];
   }
@@ -334,7 +335,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         title: 'المعلومات الشخصية',
         icon: Icons.person_outline,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         children: <Widget>[
           AppTextField(
@@ -344,7 +345,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             enabled: !_isSaving,
             validator: _validateFullName,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           AppTextField(
             controller: _phoneController,
             label: 'رقم الهاتف',
@@ -364,7 +365,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         title: 'البريد الإلكتروني',
         icon: Icons.mail_outline,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         children: <Widget>[
           _ReadOnlyRow(
@@ -372,7 +373,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             label: 'البريد الإلكتروني',
             value: email,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           const _HelperText(
             'لا يمكن تغيير البريد الإلكتروني من التطبيق حاليًا. '
             'تواصل مع الدعم إن لزم الأمر.',
@@ -388,7 +389,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         title: 'الأمان',
         icon: Icons.lock_outline,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         children: <Widget>[
           AppButton(
@@ -398,7 +399,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             expanded: true,
             onPressed: _openChangePasswordSheet,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           const _HelperText(
             'يُنصح باستخدام كلمة مرور لا تقل عن 8 أحرف، '
             'تجمع بين حروف كبيرة وصغيرة وأرقام.',
@@ -526,7 +527,7 @@ class _ChangePasswordSheetState
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s16),
           child: Form(
             key: _formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -540,7 +541,7 @@ class _ChangePasswordSheetState
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 AppTextField(
                   controller: _passwordController,
                   label: 'كلمة المرور الجديدة',
@@ -548,7 +549,7 @@ class _ChangePasswordSheetState
                   enabled: !_isSaving,
                   validator: _validatePassword,
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpacing.s14),
                 AppTextField(
                   controller: _confirmController,
                   label: 'تأكيد كلمة المرور',
@@ -557,10 +558,10 @@ class _ChangePasswordSheetState
                   validator: _validateConfirm,
                 ),
                 if (_failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _ErrorBanner(message: _authFailureMessage(_failure!)),
                 ],
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
                 AppButton(
                   label: 'تحديث كلمة المرور',
                   icon: Icons.check_circle_outline,
@@ -569,7 +570,7 @@ class _ChangePasswordSheetState
                   isLoading: _isSaving,
                   onPressed: _isSaving ? null : _submit,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 AppButton(
                   label: 'إلغاء',
                   variant: AppButtonVariant.text,
@@ -578,7 +579,7 @@ class _ChangePasswordSheetState
                       ? null
                       : () => Navigator.of(context).pop(),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   'لن يتم تسجيل خروجك من الجلسة الحالية.',
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -621,7 +622,7 @@ class _SectionHeader extends StatelessWidget {
           ),
           child: Icon(icon, size: 18, color: scheme.primary),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
@@ -652,7 +653,7 @@ class _Card extends StatelessWidget {
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.s14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: children,
@@ -685,7 +686,7 @@ class _ReadOnlyRow extends StatelessWidget {
     return Row(
       children: <Widget>[
         Icon(icon, color: scheme.onSurfaceVariant, size: 20),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -697,7 +698,7 @@ class _ReadOnlyRow extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.s2),
               Text(value, style: theme.textTheme.bodyLarge),
             ],
           ),
@@ -721,7 +722,7 @@ class _HelperText extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
       child: Text(
         text,
         style: theme.textTheme.bodySmall?.copyWith(
@@ -755,8 +756,8 @@ class _ErrorBanner extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 12,
+          horizontal: AppSpacing.s14,
+          vertical: AppSpacing.s12,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -766,7 +767,7 @@ class _ErrorBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

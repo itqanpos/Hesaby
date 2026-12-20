@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/product_unit.dart';
 import '../../domain/entities/unit.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// A unit row the product form is holding before the single save.
 ///
@@ -240,14 +241,14 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Row(
               children: <Widget>[
                 Icon(Icons.view_week_outlined, size: 18, color: scheme.primary),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Text(
                   'وحدات البيع',
                   style: theme.textTheme.titleMedium
@@ -261,12 +262,12 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             _headerRow(theme),
             const Divider(height: 12),
             if (widget.baseUnitId == null)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
                 child: Text(
                   'اختار الوحدة الأساسية فوق الأول عشان الجدول يبدأ منها.',
                   style: theme.textTheme.bodySmall
@@ -277,9 +278,9 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
               _baseRow(theme),
             for (int index = 0; index < widget.drafts.length; index++)
               _draftRow(theme, index),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             _inlineAddRow(theme),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -288,14 +289,14 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
                   size: 14,
                   color: scheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Expanded(
                   child: Text(
                     'لو سعر الوحدة فاضي، السعر بيتحسب تلقائي = سعر الصنف × '
                     'المعامل. الوحدات بتتحفظ مع الصنف في نفس الحفظ، والوحدة '
                     'الأساسية بتتحدد من فوق ومينفعش تتكرر في الجدول.',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
+                      fontSize: AppFontSize.f11,
                       height: 1.5,
                       color: scheme.onSurfaceVariant,
                     ),
@@ -304,11 +305,11 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
               ],
             ),
             if (widget.errorText != null) ...<Widget>[
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               Row(
                 children: <Widget>[
                   Icon(Icons.error_outline, size: 16, color: scheme.error),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   Expanded(
                     child: Text(
                       widget.errorText!,
@@ -375,7 +376,7 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
         : AppFormatters.money(widget.productSellingPrice!);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -390,7 +391,7 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 _Badge(
                   label: 'أساسية',
                   background: const Color(0xFFFEF4E8),
@@ -447,7 +448,7 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -491,7 +492,7 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
                   tooltip: 'تعديل',
                   onTap: widget.enabled ? () => widget.onEdit(index) : null,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpacing.s4),
                 _RowAction(
                   icon: Icons.delete_outline,
                   tooltip: 'حذف',
@@ -536,7 +537,7 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
                 isDense: true,
                 border: OutlineInputBorder(),
                 contentPadding:
-                    EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                    EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s12),
               ),
               items: <DropdownMenuItem<String>>[
                 for (final Unit unit in eligible)
@@ -570,7 +571,7 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
                 isDense: true,
                 border: OutlineInputBorder(),
                 contentPadding:
-                    EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s12),
               ),
               validator: UnitRowRules.factor,
             ),
@@ -588,7 +589,7 @@ class _ProductUnitsEditorState extends State<ProductUnitsEditor> {
                 isDense: true,
                 border: OutlineInputBorder(),
                 contentPadding:
-                    EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s12),
               ),
               validator: UnitRowRules.price,
             ),
@@ -683,7 +684,7 @@ class ProductUnitsPreview extends StatelessWidget {
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -694,7 +695,7 @@ class ProductUnitsPreview extends StatelessWidget {
                   size: 18,
                   color: scheme.primary,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Text(
                   'كده هيظهر في نقطة البيع',
                   style: theme.textTheme.titleMedium
@@ -702,7 +703,7 @@ class ProductUnitsPreview extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             if (rows.isEmpty)
               Text(
                 'لسه مفيش وحدات — ضيف وحدة أو اختار الوحدة الأساسية.',
@@ -742,14 +743,14 @@ class ProductUnitsPreview extends StatelessWidget {
                   Text(
                     caption,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
+                      fontSize: AppFontSize.f11,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Text(
             price ?? '—',
             textAlign: TextAlign.left,
@@ -783,11 +784,11 @@ class _Badge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: AppFontSize.f11,
             fontWeight: FontWeight.w700,
             color: foreground,
           ),
@@ -819,7 +820,7 @@ class _RowAction extends StatelessWidget {
         onTap: onTap,
         radius: 16,
         child: Padding(
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(AppSpacing.s4),
           child: Icon(
             icon,
             size: 16,

@@ -22,6 +22,7 @@ import '../../data/services/logo_storage_service.dart';
 import '../../domain/entities/company_settings.dart';
 import '../../domain/repositories/company_settings_repository.dart';
 import '../providers/company_settings_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Company settings page — business defaults + logo.
 ///
@@ -228,7 +229,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
 
   Widget _buildPhoneForm() {
     return ListView(
-      padding: const EdgeInsets.only(top: 12, bottom: 24),
+      padding: const EdgeInsets.only(top: AppSpacing.s12, bottom: AppSpacing.s24),
       children: <Widget>[
         ..._logoSection(),
         ..._salesSection(),
@@ -237,7 +238,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         ..._shiftSection(),
         ..._attendanceSection(),
         ..._failureBanner(),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.s24),
         AppButton(
           label: 'حفظ التعديلات',
           icon: Icons.save_outlined,
@@ -260,7 +261,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
   Widget _buildDeskForm(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s20),
       children: <Widget>[
         Row(
           children: <Widget>[
@@ -275,13 +276,13 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
               icon: const Icon(Icons.arrow_forward),
               tooltip: 'رجوع',
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             Text(
               'إعدادات الشركة',
               style: theme.textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 'نسبة الضريبة وحدود الخصم وقواعد البيع الخاصة بالشركة.',
@@ -302,7 +303,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints c) {
             final int columns = c.maxWidth >= 900 ? 2 : 1;
@@ -348,7 +349,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
   List<Widget> _failureBanner() {
     if (_saveFailure == null) return const <Widget>[];
     return <Widget>[
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
       _ErrorBanner(message: _saveFailureMessage(_saveFailure!)),
     ];
   }
@@ -363,14 +364,14 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         title: 'شعار الشركة',
         icon: Icons.image_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       const _LogoSection(),
-      const SizedBox(height: 6),
+      const SizedBox(height: AppSpacing.s6),
       const _HelperText(
         'يظهر الشعار أعلى كل الإيصالات الحرارية والتقارير A4. '
         'الحجم الأقصى 500 كيلوبايت (PNG أو JPG).',
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
     ];
   }
 
@@ -380,7 +381,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         title: 'البيع والضرائب',
         icon: Icons.receipt_long_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         children: <Widget>[
           AppTextField(
@@ -391,11 +392,11 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             validator: _validatePercent,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           const _HelperText(
             'تُطبَّق تلقائيًا على كل فاتورة بيع جديدة. اتركها 0 لتعطيل الضريبة.',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           AppTextField(
             controller: _maxDiscountController,
             label: 'الحد الأقصى للخصم %',
@@ -404,13 +405,13 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             validator: _validatePercent,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           const _HelperText(
             'أعلى نسبة خصم يمكن للكاشير تطبيقها على فاتورة. 0 = لا خصومات مسموحة.',
           ),
         ],
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
     ];
   }
 
@@ -425,14 +426,14 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         title: 'الوردية',
         icon: Icons.point_of_sale_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         padding: EdgeInsets.zero,
         children: <Widget>[
           Material(
             type: MaterialType.transparency,
             child: SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               title: const Text('إلزام إغلاق الوردية'),
               subtitle: const Text(
                 'لما يتقفل: البيع شغال من غير وردية، وأول حركة كاش بتفتح وردية '
@@ -449,7 +450,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           ),
         ],
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
     ];
   }
 
@@ -459,14 +460,14 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         title: 'العرض',
         icon: Icons.currency_exchange_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         padding: EdgeInsets.zero,
         children: <Widget>[
           Material(
             type: MaterialType.transparency,
             child: SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               title: const Text('رمز العملة في المبالغ'),
               subtitle: Text(
                 'عند التعطيل تظهر المبالغ أرقامًا فقط بدون '
@@ -479,11 +480,11 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: AppSpacing.s6),
       const _HelperText(
         'الأرقام نفسها ما تتغيّرش — الإعداد بيغيّر طريقة العرض بس.',
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
     ];
   }
 
@@ -497,14 +498,14 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         title: 'الحضور',
         icon: Icons.event_available_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         padding: EdgeInsets.zero,
         children: <Widget>[
           Material(
             type: MaterialType.transparency,
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               title: const Text('يوم الراحة الأسبوعي'),
               subtitle: const Text(
                 'اليوم اللي الشركة بتقفل فيه كل أسبوع. شاشة الحضور مش بتحسبه '
@@ -535,7 +536,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           ),
         ],
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
     ];
   }
 
@@ -545,7 +546,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         title: 'قواعد البيع',
         icon: Icons.rule_outlined,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       _Card(
         padding: EdgeInsets.zero,
         children: <Widget>[
@@ -554,7 +555,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           Material(
             type: MaterialType.transparency,
             child: SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               title: const Text('السماح بالبيع بدون رصيد'),
               subtitle: const Text(
                 'يتيح للكاشير بيع منتج حتى لو كان رصيده صفرًا أو أقل من الكمية المطلوبة.',
@@ -571,7 +572,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           Material(
             type: MaterialType.transparency,
             child: SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               title: const Text('السماح بالبيع الآجل'),
               subtitle: const Text(
                 'يتيح إتمام البيع مع ترك المبلغ مستحقًا على رصيد العميل.',
@@ -851,10 +852,10 @@ class _LogoSectionState extends ConsumerState<_LogoSection> {
         ),
 
         if (busy) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           const Center(
             child: SizedBox(
-              width: 20,
+              width: AppSpacing.s20,
               height: 20,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
@@ -862,11 +863,11 @@ class _LogoSectionState extends ConsumerState<_LogoSection> {
         ],
 
         if (_errorMessage != null) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _ErrorBanner(message: _errorMessage!),
         ],
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
 
         AppButton(
           label: hasLogo ? 'تغيير الشعار' : 'رفع الشعار',
@@ -876,7 +877,7 @@ class _LogoSectionState extends ConsumerState<_LogoSection> {
           onPressed: busy ? null : _pickAndUpload,
         ),
         if (hasLogo) ...<Widget>[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           AppButton(
             label: 'حذف الشعار',
             icon: Icons.delete_outline,
@@ -917,7 +918,7 @@ class _SectionHeader extends StatelessWidget {
           ),
           child: Icon(icon, size: 18, color: scheme.primary),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
@@ -949,7 +950,7 @@ class _Card extends StatelessWidget {
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Padding(
-        padding: padding ?? const EdgeInsets.all(14),
+        padding: padding ?? const EdgeInsets.all(AppSpacing.s14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: children,
@@ -973,7 +974,7 @@ class _HelperText extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
       child: Text(
         text,
         style: theme.textTheme.bodySmall?.copyWith(
@@ -1007,8 +1008,8 @@ class _ErrorBanner extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 12,
+          horizontal: AppSpacing.s14,
+          vertical: AppSpacing.s12,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1018,7 +1019,7 @@ class _ErrorBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

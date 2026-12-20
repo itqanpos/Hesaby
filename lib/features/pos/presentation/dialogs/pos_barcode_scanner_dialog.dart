@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../data/services/barcode_beep.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Full-screen barcode scanner dialog — stability-first.
 class PosBarcodeScannerDialog extends StatefulWidget {
@@ -333,10 +334,10 @@ class _BottomHint extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
             ),
             child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
               child: Text(
                 'وجّه الكاميرا نحو الباركود',
-                style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                style: TextStyle(color: Colors.white, fontSize: AppFontSize.f14, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -401,16 +402,16 @@ class _CameraErrorView extends StatelessWidget {
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.s24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const Icon(Icons.no_photography_outlined, color: Colors.white70, size: 64),
-              const SizedBox(height: 16),
-              Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
-              const SizedBox(height: 8),
-              Text(hint, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.6), textAlign: TextAlign.center),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.s16),
+              Text(title, style: const TextStyle(color: Colors.white, fontSize: AppFontSize.f16, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+              const SizedBox(height: AppSpacing.s8),
+              Text(hint, style: const TextStyle(color: Colors.white70, fontSize: AppFontSize.f13, height: 1.6), textAlign: TextAlign.center),
+              const SizedBox(height: AppSpacing.s24),
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
@@ -418,7 +419,7 @@ class _CameraErrorView extends StatelessWidget {
                 children: <Widget>[
                   FilledButton.icon(
                     onPressed: isRetrying ? null : onRetry,
-                    icon: isRetrying ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white))) : const Icon(Icons.refresh),
+                    icon: isRetrying ? const SizedBox(width: AppSpacing.s18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white))) : const Icon(Icons.refresh),
                     label: const Text('إعادة المحاولة'),
                   ),
                   OutlinedButton.icon(
@@ -491,7 +492,7 @@ class _ManualEntrySheetState extends State<_ManualEntrySheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: keyboardInset),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -499,12 +500,12 @@ class _ManualEntrySheetState extends State<_ManualEntrySheet> {
             Row(
               children: <Widget>[
                 Icon(Icons.keyboard, color: scheme.primary),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(child: Text(widget.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
                 IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             TextField(
               controller: _controller,
               focusNode: _focusNode,
@@ -515,7 +516,7 @@ class _ManualEntrySheetState extends State<_ManualEntrySheet> {
               decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'رقم الباركود', hintText: 'مثال: 6221031001234', prefixIcon: Icon(Icons.qr_code)),
               onSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             FilledButton.icon(onPressed: _submit, icon: const Icon(Icons.check), label: const Text('تأكيد')),
           ],
         ),
