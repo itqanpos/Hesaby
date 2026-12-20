@@ -183,6 +183,7 @@ class CachedCustomerRepositoryImpl implements CustomerRepository {
     String? reference,
     String? notes,
     String? shiftId,
+    String? clientUuid,
   }) {
     return _remote.recordPayment(
       companyId: companyId,
@@ -192,6 +193,7 @@ class CachedCustomerRepositoryImpl implements CustomerRepository {
       reference: reference,
       notes: notes,
       shiftId: shiftId,
+      clientUuid: clientUuid,
     );
   }
 

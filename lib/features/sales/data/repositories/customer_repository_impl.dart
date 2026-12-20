@@ -264,6 +264,7 @@ class CustomerRepositoryImpl implements CustomerRepository {
     String? reference,
     String? notes,
     String? shiftId,
+    String? clientUuid,
   }) async {
     try {
       final CustomerPaymentModel model =
@@ -275,6 +276,7 @@ class CustomerRepositoryImpl implements CustomerRepository {
         reference: reference,
         notes: notes,
         shiftId: shiftId,
+        clientUuid: clientUuid,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {

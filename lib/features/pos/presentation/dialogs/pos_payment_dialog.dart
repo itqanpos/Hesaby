@@ -442,6 +442,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
       final Sale confirmed = await notifier.confirmSale(sale.id);
       _confirmedSale = confirmed;
       // البيعة قفلت: مفتاحها خلص، والسلة اللي بعدها بتاخد مفتاح جديد.
+      // بنحتفظ بيه عشان دفعة سداد الرصيد القديم تتسجل بنفس المفتاح — من
+      // غيره الفاتورة ما بتعرفش إنها اتحصّلت، والـsnapshot بيطلع ناقصها
+      // (INV-2026-0163: paid_at_sale 95 وnew_balance 16 بدل 100 و11).
+      final String? saleClientUuid = _clientUuid;
       _clientUuid = null;
       _serverLookupDone = false;
       DataInvalidation.afterSale(ref);
@@ -458,6 +462,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
               amount: appliedToBalance,
               method: method,
               shiftId: method == 'cash' ? cashShiftId : null,
+              clientUuid: saleClientUuid,
               notes: L10n.current.overpaymentFromInvoice2(
                 confirmed.invoiceNumber ?? confirmed.id,
               ),

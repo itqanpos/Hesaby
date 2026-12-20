@@ -102,6 +102,11 @@ abstract interface class CustomerRepository {
     String? reference,
     String? notes,
     String? shiftId,
+
+    /// مفتاح البيعة اللي الدفعة دي اتولدت منها. الميجريشن بتربط دفعة سداد
+    /// الرصيد القديم بالفاتورة بيه (`customer_payments.client_uuid =
+    /// sales.client_uuid`)، فمن غيره الـsnapshot بيفضل ناقصها.
+    String? clientUuid,
   });
 
   Future<List<CustomerAdjustment>> listAdjustments(
