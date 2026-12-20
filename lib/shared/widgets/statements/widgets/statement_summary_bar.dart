@@ -15,6 +15,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../features/suppliers/domain/supplier_balance_text.dart'
     show supplierStatementBalanceText;
@@ -138,21 +139,21 @@ class _CellView extends StatelessWidget {
         Text(
           cell.label,
           style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: 10,
+            fontSize: AppFontSize.f10,
             fontWeight: FontWeight.w600,
             color: scheme.onSurfaceVariant,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: AppSpacing.s3),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.center,
           child: Text(
             cell.text,
             style: theme.textTheme.bodyMedium?.copyWith(
-              fontSize: 12,
+              fontSize: AppFontSize.f12,
               fontWeight:
                   cell.bold ? FontWeight.w800 : FontWeight.w700,
               color: cell.color,

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -105,7 +106,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               autofocus: true,
               validator: _validateIdentity,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             AppTextField(
               controller: _passwordController,
               label: 'كلمة المرور',
@@ -130,10 +131,10 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               onSubmitted: (_) => _isSubmitting ? null : _submit(),
             ),
             if (failure != null) ...<Widget>[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               AuthErrorBanner(message: _failureMessage(failure)),
             ],
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpacing.s28),
             AppButton(
               label: 'تسجيل الدخول',
               icon: Icons.login,
@@ -143,7 +144,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               onPressed: _isSubmitting ? null : _submit,
             ),
             // ⬇️ تمت إزالة رسالة "تواصل مع إدارة المنصة" بناءً على طلبك
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             const GoogleSignInButton(),
           ],
         ),

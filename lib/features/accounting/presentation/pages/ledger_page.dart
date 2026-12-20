@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -133,7 +134,7 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: _SummaryBar(ledger: ledger),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
@@ -302,7 +303,7 @@ class _SummaryBar extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Row(
             children: <Widget>[
               Expanded(
@@ -353,7 +354,7 @@ class _Cell extends StatelessWidget {
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpacing.s2),
         Text(
           value,
           style: theme.textTheme.titleSmall?.copyWith(

@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../theme/report_palette.dart';
 
@@ -49,7 +50,7 @@ class ReportRowList extends StatelessWidget {
         child: Center(
           child: Text(
             'لا توجد بيانات في هذه الفترة.',
-            style: TextStyle(fontSize: 12.5, color: ReportPalette.gray),
+            style: TextStyle(fontSize: AppFontSize.f12_5, color: ReportPalette.gray),
           ),
         ),
       );
@@ -186,7 +187,7 @@ class _ReportRow extends StatelessWidget {
                 ),
               ),
               if (inlineMeta && meta.isNotEmpty) ...<Widget>[
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Flexible(
                   child: Text(
                     meta,
@@ -200,7 +201,7 @@ class _ReportRow extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Text(
                 amount,
                 textDirection: TextDirection.ltr,
