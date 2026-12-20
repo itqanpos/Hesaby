@@ -233,6 +233,12 @@ abstract final class DataInvalidation {
     // are stale too.
     inventoryBalancesProvider,
     stockMovementsProvider,
+    // وده اللي كان ناقص: الشراء بيكتب حركة مخزون، وشارة نقطة البيع بتقرا
+    // `warehouse_balances` (رصيد المخزن المختار) مش رصيد الفرع. القايمة دي
+    // كانت بتنفّض رصيد الفرع وبس، فالشارة تفضل على رقم قبل الشراء لحد reload
+    // كامل — نفس باج طارق على 815 بس جاي من مسار الشراء بدل التحويل.
+    warehouseStockProvider,
+    posStockMapProvider,
   ];
 
   /// After a purchase is created, updated, deleted, or a supplier payment
