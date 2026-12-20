@@ -69,7 +69,7 @@ class BackupCodec {
     if (bytes.isEmpty) {
       throw const BackupException(
         BackupFailureType.emptyPayload,
-        'The backup file is empty.',
+        'ملف النسخة الاحتياطية فاضي.',
       );
     }
 
@@ -79,7 +79,7 @@ class BackupCodec {
     } catch (_) {
       throw const BackupException(
         BackupFailureType.unreadable,
-        'The file is not a readable Hesaby backup.',
+        'الملف ده مش نسخة احتياطية صالحة.',
       );
     }
 
@@ -89,14 +89,14 @@ class BackupCodec {
     } catch (_) {
       throw const BackupException(
         BackupFailureType.corrupt,
-        'The backup file content is not valid JSON.',
+        'محتوى ملف النسخة مش JSON صالح.',
       );
     }
 
     if (decoded is! Map<String, dynamic>) {
       throw const BackupException(
         BackupFailureType.corrupt,
-        'The backup file has no header.',
+        'ملف النسخة مفيهوش رأس (header).',
       );
     }
 
@@ -106,7 +106,7 @@ class BackupCodec {
         tablesJson is! Map<String, dynamic>) {
       throw const BackupException(
         BackupFailureType.corrupt,
-        'The backup file is missing its manifest or its data.',
+        'ملف النسخة ناقص: مفيهوش المانيفست أو البيانات.',
       );
     }
 
@@ -116,7 +116,7 @@ class BackupCodec {
     } catch (_) {
       throw const BackupException(
         BackupFailureType.corrupt,
-        'The backup header could not be read.',
+        'مش قادرين نقرا رأس ملف النسخة.',
       );
     }
 
@@ -146,7 +146,7 @@ class BackupCodec {
     if (checksumOf(tables) != manifest.payloadSha256) {
       throw const BackupException(
         BackupFailureType.checksumMismatch,
-        'The backup file is damaged and its contents cannot be trusted.',
+        'ملف النسخة تالف ومش ممكن نثق في محتواه.',
       );
     }
 
