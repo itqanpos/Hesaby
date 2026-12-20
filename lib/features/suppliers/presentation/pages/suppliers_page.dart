@@ -193,6 +193,21 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                 ),
               ),
 
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
+              // كان مدفون جوّه قائمة ⋮ وضاع. والقايمة الفاضية بتشيله:
+              // الحالة الفاضية عندها زرارها.
+              if (suppliers.isNotEmpty)
+                Row(
+                  children: <Widget>[
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: () => _openSupplierForm(context),
+                      icon: const Icon(Icons.add, size: AppSpacing.s18),
+                      label: const Text('إضافة مورد'),
+                    ),
+                  ],
+                ),
+
               const SizedBox(height: AppSpacing.s8),
 
               // ---- List ----

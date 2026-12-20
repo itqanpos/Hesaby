@@ -133,19 +133,40 @@ class UnitsPage extends ConsumerWidget {
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-            itemCount: units.length,
-            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
-            itemBuilder: (BuildContext context, int index) {
-              final Unit unit = units[index];
-              return _UnitCard(
-                unit: unit,
-                onEdit: () => _openUnitForm(context, ref, unit: unit),
-                onToggleActive: () => _toggleActive(context, ref, unit),
-                onDelete: () => _confirmDelete(context, ref, unit),
-              );
-            },
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
+              // كان مدفون جوّه قائمة ⋮. والقايمة الفاضية بترجع قبل كده،
+              // فالحالة الفاضية هي اللي عندها الزرار — زرار واحد دايمًا.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () => _openUnitForm(context, ref),
+                    icon: const Icon(Icons.add, size: AppSpacing.s18),
+                    label: const Text('إضافة وحدة'),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+                  itemCount: units.length,
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AppSpacing.s8),
+                  itemBuilder: (BuildContext context, int index) {
+                    final Unit unit = units[index];
+                    return _UnitCard(
+                      unit: unit,
+                      onEdit: () => _openUnitForm(context, ref, unit: unit),
+                      onToggleActive: () => _toggleActive(context, ref, unit),
+                      onDelete: () => _confirmDelete(context, ref, unit),
+                    );
+                  },
+                ),
+              ),
+            ],
           );
         },
       ),
