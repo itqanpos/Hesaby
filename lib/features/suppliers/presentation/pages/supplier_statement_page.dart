@@ -40,6 +40,7 @@ import '../../../../core/printing/pdf_handoff.dart';
 import '../../../../core/utils/file_names.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/printing/paper_size_resolver.dart';
+import '../../../../app/theme/app_colors.dart';
 
 class SupplierStatementPage extends ConsumerWidget {
   const SupplierStatementPage({
@@ -147,13 +148,13 @@ Future<void> _print(
             SimpleDialogOption(
               onPressed: () => Navigator.pop(ctx, size),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
                 child: Row(
                   children: <Widget>[
                     Icon(size == ReceiptPaperSize.a4
                         ? Icons.description_outlined
                         : Icons.receipt_long_outlined),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Text(paperSizeOptionLabel(size, preferred)),
                   ],
                 ),

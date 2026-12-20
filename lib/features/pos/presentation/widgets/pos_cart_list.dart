@@ -11,6 +11,7 @@ import '../services/pos_product_add_flow.dart' show posFormatQuantity;
 import '../state/pos_providers.dart';
 import 'pos_cart_line_tile.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// The list of lines currently in the POS cart.
 ///
@@ -77,7 +78,7 @@ class _PosCartListState extends ConsumerState<PosCartList> {
 
     return ListView.separated(
       controller: _scroll,
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       itemCount: cart.lines.length,
       separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (BuildContext context, int index) {

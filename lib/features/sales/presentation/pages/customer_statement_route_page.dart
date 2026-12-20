@@ -8,6 +8,7 @@ import '../../../../app/router.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../providers/sales_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'customer_statement_page.dart';
 
 class CustomerStatementRoutePage extends ConsumerWidget {
@@ -66,7 +67,7 @@ class _Message extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.s24),
         child: Text(text, textAlign: TextAlign.center),
       ),
     );

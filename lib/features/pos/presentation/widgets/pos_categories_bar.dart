@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../products/domain/entities/category.dart';
 import '../../../products/presentation/providers/category_providers.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// مزود حالة التصنيف المختار في نقطة البيع (لكل جلسة)
 final StateProvider<String?> posSelectedCategoryProvider = 
@@ -27,11 +28,11 @@ class PosCategoriesBar extends ConsumerWidget {
         data: (List<ProductCategory> categories) {
           return ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
             children: <Widget>[
               // زر L10n.current.all
               Padding(
-                padding: const EdgeInsets.only(left: 8),
+                padding: const EdgeInsets.only(left: AppSpacing.s8),
                 child: ChoiceChip(
                   label: Text(L10n.current.all),
                   selected: selectedCategory == null,
@@ -42,7 +43,7 @@ class PosCategoriesBar extends ConsumerWidget {
               ),
               // باقي التصنيفات
               ...categories.map((ProductCategory cat) => Padding(
-                    padding: const EdgeInsets.only(left: 8),
+                    padding: const EdgeInsets.only(left: AppSpacing.s8),
                     child: ChoiceChip(
                       label: Text(cat.name),
                       selected: selectedCategory == cat.id,

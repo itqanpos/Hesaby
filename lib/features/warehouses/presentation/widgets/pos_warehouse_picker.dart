@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// ورقة اختيار المخزن. بترجع المخزن المختار، أو null لو المستخدم قفلها.
 ///
@@ -27,7 +28,7 @@ Future<WarehouseOption?> showPosWarehousePicker(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s8),
                 child: Text(
                   title ?? L10n.current.posChooseWarehouse,
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -61,7 +62,7 @@ Future<WarehouseOption?> showPosWarehousePicker(
                       : null,
                   onTap: () => Navigator.of(context).pop(warehouse),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
             ],
           ),
         ),
