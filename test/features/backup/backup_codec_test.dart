@@ -46,7 +46,8 @@ void main() {
       expect(backup.tables['customers']!.first['balance'], 60);
       expect(backup.manifest.rowCounts['products'], 2);
       expect(backup.manifest.totalRows, 10);
-      expect(backup.manifest.formatVersion, BackupManifest.currentFormatVersion);
+      expect(backup.manifest.formatVersion,
+          BackupExport.fromRpc(_fixture()).formatVersion);
     });
 
     test('keeps the gap facts the server reported', () {
@@ -83,6 +84,22 @@ void main() {
 
       expect(() => BackupCodec.decode(tampered),
           _fails(BackupFailureType.checksumMismatch));
+    });
+
+    test('reads a file written in the current format', () {
+      final Map<String, dynamic> decoded = jsonDecode(
+        utf8.decode(GZipDecoder().decodeBytes(_encodeSample())),
+      ) as Map<String, dynamic>;
+      (decoded['manifest'] as Map<String, dynamic>)['format_version'] =
+          BackupManifest.currentFormatVersion;
+      final Uint8List current = Uint8List.fromList(
+        GZipEncoder().encode(utf8.encode(jsonEncode(decoded)))!,
+      );
+
+      final CompanyBackup backup = BackupCodec.decode(current);
+
+      expect(backup.manifest.formatVersion, BackupManifest.currentFormatVersion);
+      expect(backup.tables.keys.toSet(), _sample().tables.keys.toSet());
     });
 
     test('rejects a header from a newer format', () {

@@ -118,10 +118,11 @@ void main() {
     });
 
     test('the manifest keeps the format version it was written with', () {
+      final BackupExport export = BackupExport.fromRpc(_fixture());
       final BackupManifest manifest =
-          BackupExport.fromRpc(_fixture()).toCompanyBackup(appVersion: 'x').manifest;
+          export.toCompanyBackup(appVersion: 'x').manifest;
 
-      expect(manifest.formatVersion, BackupManifest.currentFormatVersion);
+      expect(manifest.formatVersion, export.formatVersion);
       expect(manifest.createdAt.toUtc(),
           DateTime.utc(2026, 12, 10, 17, 21, 13, 104, 187));
     });
