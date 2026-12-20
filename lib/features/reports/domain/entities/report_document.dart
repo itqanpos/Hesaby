@@ -139,10 +139,15 @@ class ReportTable extends Equatable {
     this.thermalValueColumn,
     this.thermalDetailColumn,
     this.leftAlignedColumns = const <int>[],
+    this.showHeaders = false,
   });
 
   final List<String> headers;
   final List<List<String>> rows;
+
+  /// يعرض صف رؤوس فوق الصفوف في التقارير اللي بتترسم كصفوف (مش جداول).
+  /// افتراضيًا مقفول عشان شكل التقارير القديمة ما يتغيّرش.
+  final bool showHeaders;
 
   /// Optional per-column flex factors. Must have the same length as
   /// [headers] when provided.

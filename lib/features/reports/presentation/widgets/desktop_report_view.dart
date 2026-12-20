@@ -414,12 +414,14 @@ class _DocumentBody extends StatelessWidget {
     List<List<String>> rows,
     int sectionIndex, {
     bool tappable = false,
+    bool showHeaders = false,
   }) {
     return ReportRowList(
       headers: headers,
       rows: _rows(rows, headers),
       primaryColumn: _moneyColumn(headers),
       inlineMeta: true,
+      showHeaders: showHeaders,
       onRowTap: !tappable || onTableRowTap == null
           ? null
           : (int index) => onTableRowTap!(sectionIndex, index),

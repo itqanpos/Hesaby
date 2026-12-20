@@ -19,6 +19,7 @@ class ReportRowsView extends StatelessWidget {
     this.onRowTap,
     this.priorities,
     this.inlineMeta = false,
+    this.showHeaders = false,
     this.emptyMessage = 'لا توجد بيانات في هذه الفترة.',
   });
 
@@ -39,6 +40,9 @@ class ReportRowsView extends StatelessWidget {
 
   /// لو true، الأرقام الثانوية تفضل على نفس سطر الاسم (شاشة عريضة).
   final bool inlineMeta;
+
+  /// صف رؤوس فوق الصفوف (اسم العمود + لافتة الرقم). مقفول افتراضيًا.
+  final bool showHeaders;
 
   final String emptyMessage;
 
@@ -71,6 +75,7 @@ class ReportRowsView extends StatelessWidget {
       primaryColumn: _moneyColumn(),
       onRowTap: onRowTap,
       inlineMeta: inlineMeta,
+      showHeaders: showHeaders,
       emptyMessage: emptyMessage,
     );
   }
