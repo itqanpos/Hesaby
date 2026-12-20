@@ -35,12 +35,12 @@
       "color": 5
     },
     "lib/features/accounting/presentation/pages/chart_of_accounts_page.dart": {
-      "spacing": 5,
+      "spacing": 4,
       "size": 1,
       "color": 2
     },
     "lib/features/accounting/presentation/pages/journal_page.dart": {
-      "spacing": 4,
+      "spacing": 3,
       "color": 2
     },
     "lib/features/accounting/presentation/pages/ledger_page.dart": {
@@ -58,16 +58,16 @@
       "spacing": 7
     },
     "lib/features/accounting/presentation/pages/opening_balances_page.dart": {
-      "spacing": 18
+      "spacing": 17
     },
     "lib/features/accounting/presentation/pages/posting_errors_desktop_layout.dart": {
       "spacing": 5
     },
     "lib/features/accounting/presentation/pages/posting_errors_page.dart": {
-      "spacing": 5
+      "spacing": 4
     },
     "lib/features/accounting/presentation/pages/trial_balance_page.dart": {
-      "spacing": 7,
+      "spacing": 6,
       "color": 1
     },
     "lib/features/accounting/presentation/widgets/entry_detail_sheet.dart": {
@@ -176,12 +176,6 @@
       "color": 7,
       "size": 1
     },
-    "lib/features/companies/presentation/pages/subscription_page.dart": {
-      "spacing": 11,
-      "size": 37,
-      "color": 10,
-      "fontSize": 3
-    },
     "lib/features/companies/presentation/widgets/branch_selector.dart": {
       "spacing": 4
     },
@@ -283,7 +277,6 @@
     },
     "lib/features/expenses/presentation/pages/expenses_page.dart": {
       "spacing": 7,
-      "size": 1,
       "color": 1
     },
     "lib/features/expenses/presentation/widgets/expense_form_sheet.dart": {
@@ -405,26 +398,21 @@
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/cashier_report_page.dart": {
-      "spacing": 6,
-      "size": 13,
-      "color": 4
-    },
-    "lib/features/reports/presentation/pages/customer_aging_page.dart": {
       "spacing": 5,
       "size": 12,
       "color": 4
     },
     "lib/features/reports/presentation/pages/dead_stock_page.dart": {
-      "spacing": 5,
-      "size": 9
+      "spacing": 4,
+      "size": 8
     },
     "lib/features/reports/presentation/pages/low_stock_page.dart": {
-      "spacing": 3,
-      "size": 4
+      "spacing": 2,
+      "size": 3
     },
     "lib/features/reports/presentation/pages/payables_page.dart": {
-      "spacing": 3,
-      "size": 5,
+      "spacing": 2,
+      "size": 4,
       "color": 4
     },
     "lib/features/reports/presentation/pages/profit_by_product_page.dart": {
@@ -439,8 +427,8 @@
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/receivables_page.dart": {
-      "spacing": 3,
-      "size": 5,
+      "spacing": 2,
+      "size": 4,
       "color": 3
     },
     "lib/features/reports/presentation/pages/reports_hub_page.dart": {
@@ -455,16 +443,16 @@
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/stock_valuation_page.dart": {
-      "spacing": 3,
-      "size": 4
+      "spacing": 2,
+      "size": 3
     },
     "lib/features/reports/presentation/pages/top_customers_page.dart": {
-      "spacing": 3,
-      "size": 6
+      "spacing": 2,
+      "size": 5
     },
     "lib/features/reports/presentation/pages/top_products_page.dart": {
-      "spacing": 3,
-      "size": 6
+      "spacing": 2,
+      "size": 5
     },
     "lib/features/reports/presentation/widgets/desktop_report_view.dart": {
       "size": 11,
