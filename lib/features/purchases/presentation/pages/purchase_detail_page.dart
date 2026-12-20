@@ -38,6 +38,7 @@ import '../dialogs/purchase_print_dialog.dart';
 import '../dialogs/supplier_payment_dialog.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../domain/purchase_paid_totals.dart';
+import '../purchase_cancel_message.dart';
 
 /// Read-only view of a single purchase order, with actions to edit,
 /// confirm, cancel, record payments, and print the receipt.
@@ -649,12 +650,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text('إلغاء الفاتورة'),
-        content: Text(
-          wasConfirmed
-              ? 'سيتم إلغاء الفاتورة وعكس كميات المخزون. '
-                  'قد يفشل الإلغاء إذا استُهلكت الكميات.'
-              : 'سيتم إلغاء الفاتورة. لا يمكن التراجع عن هذا الإجراء.',
-        ),
+        content: Text(purchaseCancelMessage(confirmed: wasConfirmed)),
         actions: <Widget>[
           AppButton(
             label: 'رجوع',

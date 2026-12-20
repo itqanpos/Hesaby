@@ -27,6 +27,7 @@ import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
+import '../purchase_cancel_message.dart';
 
 /// Purchases list page.
 ///
@@ -585,12 +586,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text('إلغاء الفاتورة'),
-        content: Text(
-          wasConfirmed
-              ? 'سيتم إلغاء الفاتورة وإرجاع كمياتها إلى المخزون. '
-                  'قد يفشل الإلغاء إذا استُهلكت الكميات.'
-              : 'سيتم إلغاء المسودة. لا يمكن التراجع عن هذا الإجراء.',
-        ),
+        content: Text(purchaseCancelMessage(confirmed: wasConfirmed)),
         actions: <Widget>[
           AppButton(
             label: 'رجوع',
