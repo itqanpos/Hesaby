@@ -88,6 +88,9 @@ class BackupManifest extends Equatable {
         'created_at': createdAt.toUtc().toIso8601String(),
         'app_version': appVersion,
         'row_counts': rowCounts,
+        // قايمة الجداول: بتخلي الملف مكتفي بنفسه، والمعاينة تقدر تقراها من
+        // الـmanifest بدل ما تخمّن.
+        'tables': rowCounts.keys.toList(growable: false),
         'payload_sha256': payloadSha256,
         'skipped_tables': skippedTables,
         'gap_tables': gapTables,
