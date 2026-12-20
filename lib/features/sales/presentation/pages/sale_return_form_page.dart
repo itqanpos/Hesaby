@@ -78,6 +78,13 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
     super.dispose();
   }
 
+  /// «الرصيد» محتاج عميل: من غير عميل مفيش حد يتقيّد على رصيده.
+  /// لما الشرط ده يتحقق بنقفل أزرار الحفظ وبنقول السبب على الشاشة — الرسالة
+  /// السريعة (snack) كانت بتطلع تحت الكيبورد فالمستخدم بيشوف «مفيش أي حاجة
+  /// بتحصل».
+  bool get _needsCustomer =>
+      _refundMethod == RefundMethod.creditNote && _selectedCustomerId == null;
+
   double get _totalAmount => Money.sum(
         _cart.map((_ReturnCartLine line) => line.lineTotal),
       ).toDouble();
@@ -515,6 +522,18 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                     'المرتجع بدون فاتورة يُضاف رصيدًا فقط: مفيش كاش ومفيش بطاقة.',
                     style: TextStyle(fontSize: 12, color: Color(0xFF5B6770)),
                   ),
+                  if (_needsCustomer) ...<Widget>[
+                    const SizedBox(height: 6),
+                    Text(
+                      'اختار عميل الأول — الاسترداد بالرصيد بيتقيّد على حساب '
+                      'العميل، ومن غيره مفيش حاجة تتحفظ.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.error,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
 
                   TextField(
@@ -565,7 +584,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                           // الزرار مش بيتقفل غير وقت الحفظ: لو السلة فاضية
                           // `_submit` بيقول السبب بدل ما الزرار يبقى ميت
                           // من غير رسالة.
-                          onPressed: _isSubmitting
+                          onPressed: _isSubmitting || _needsCustomer
                               ? null
                               : () => _submit(andConfirm: false),
                         ),
@@ -576,9 +595,10 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
                           label: 'حفظ وتأكيد',
                           icon: Icons.check_circle_outline,
                           isLoading: _isSubmitting,
-                          onPressed: _isSubmitting || _cart.isEmpty
-                              ? null
-                              : () => _submit(andConfirm: true),
+                          onPressed:
+                              _isSubmitting || _cart.isEmpty || _needsCustomer
+                                  ? null
+                                  : () => _submit(andConfirm: true),
                         ),
                       ),
                     ],
