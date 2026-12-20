@@ -2,6 +2,8 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/utils/logger.dart';
+
 import '../domain/entities/custody_dashboard.dart';
 import '../domain/entities/custody_ledger_entry.dart';
 import '../domain/entities/stock_item.dart';
@@ -299,6 +301,10 @@ class CustodyException implements Exception {
 String translateCustodyError(Object error) {
   final String msg =
       error is CustodyException ? error.message : error.toString();
+  // الرسالة اللي بتوصل للمستخدم عربي قصيرة، وده معناه إن نص الخطأ الحقيقي
+  // بيضيع. من غير السطر ده كان أي خطأ غير معروف بيظهر «حدث خطأ غير متوقع.»
+  // ومحدش يعرف سببه (تفعيل العهدة وقع كده: كان `cash_account_id` NOT NULL).
+  AppLogger.warning('custody error: $msg');
   if (msg.contains('Insufficient source treasury balance') ||
       msg.contains('Insufficient rep treasury balance')) {
     return 'الرصيد النقدي غير كافٍ.';
@@ -356,6 +362,25 @@ String translateCustodyError(Object error) {
   }
   if (msg.contains('Connection') || msg.contains('SocketException')) {
     return 'تعذّر الاتصال بالخادم.';
+  }
+  // تفعيل العهدة بيعمل خزنة، والخزنة على القاعدة الحية بتحتاج حساب نقدي
+  // (`treasuries.cash_account_id NOT NULL`). الرسالة الخام
+  // `null value in column "cash_account_id" ... violates not-null constraint`
+  // كانت بتوصل «حدث خطأ غير متوقع.».
+  if (msg.contains('cash_account_id') && msg.contains('null value')) {
+    return 'تعذّر تفعيل العهدة: الخزنة محتاجة حساب نقدي. '
+        'كلّم الدعم — الإعداد ناقص على السيرفر.';
+  }
+  if (msg.contains('treasuries_cash_account_unique')) {
+    return 'الحساب النقدي مربوط بخزنة تانية. كلّم الدعم.';
+  }
+  // اسم المخزن «مخزن عهدة <اسم المندوب>» بيتكرر لو فيه مخزن قديم بنفس الاسم.
+  if (msg.contains('warehouses_unique_name_per_company') ||
+      msg.contains('duplicate key value')) {
+    return 'فيه مخزن بنفس الاسم بالفعل. غيّر اسم المندوب أو احذف المخزن القديم.';
+  }
+  if (msg.contains('not found for company')) {
+    return 'المندوب مش تابع للشركة دي.';
   }
   return 'حدث خطأ غير متوقع.';
 }
