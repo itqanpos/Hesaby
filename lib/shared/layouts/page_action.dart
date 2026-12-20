@@ -94,7 +94,7 @@ class PageActionsMenu extends StatelessWidget {
       children: <Widget>[
         for (final PageAction primary in primaryActions) ...<Widget>[
           _PrimaryActionButton(action: primary, onDark: onDark),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
         ],
         if (menuActions.isNotEmpty)
           // إجراء واحد برضه جوه القائمة: مفيش زرار إجراء ظاهر في الهيدر
@@ -202,7 +202,7 @@ Future<int?> showPageActionsMenu({
                         : AppColors.navy,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 // Flexible + ellipsis: بند طويل ما يفيضش على عرض القائمة.
                 Flexible(
                   child: Text(

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../core/printing/app_print_engine.dart';
 import '../../features/pos/data/services/pdf_receipt_builder.dart'; // ⬅️ تم إضافة هذا الاستيراد
 import '../../features/pos/data/services/pos_preferences.dart';
@@ -137,7 +138,7 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
           Row(
             children: [
               Icon(Icons.print_outlined, color: scheme.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(child: Text('معاينة ${widget.receipt.documentType.label}')),
               IconButton(
                 onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
@@ -171,7 +172,7 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
                 isLoading: _isPrintingThermal,
                 onPressed: _isBusy ? null : _handleThermalPrint,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
             ],
             
             AppButton(
@@ -182,7 +183,7 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
               isLoading: _isPrintingA4,
               onPressed: _isBusy ? null : _handleA4Print,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             
             AppButton(
               label: 'مشاركة A4',

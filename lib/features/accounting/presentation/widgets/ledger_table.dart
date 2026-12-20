@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/report_table_view.dart';
@@ -163,7 +164,7 @@ class _CompactRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 move,
                 textDirection: ui.TextDirection.ltr,
@@ -175,7 +176,7 @@ class _CompactRow extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: AppSpacing.s3),
           Row(
             children: <Widget>[
               Expanded(
@@ -190,7 +191,7 @@ class _CompactRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 '#${row.entryNo} · ${AppFormatters.date(row.date)}',
                 style: const TextStyle(

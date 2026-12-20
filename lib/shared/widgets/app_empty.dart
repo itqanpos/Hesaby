@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'pull_to_refresh.dart';
+import '../../../app/theme/app_colors.dart';
 
 /// Standard empty state used across HESABI.
 class AppEmptyView extends StatelessWidget {
@@ -32,20 +33,20 @@ class AppEmptyView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(icon, size: 56, color: scheme.outline),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             if (titleText != null)
               Text(
                 titleText,
                 style: theme.textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
-            if (titleText != null) const SizedBox(height: 8),
+            if (titleText != null) const SizedBox(height: AppSpacing.s8),
             Text(
               message,
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            if (actionWidget != null) const SizedBox(height: 24),
+            if (actionWidget != null) const SizedBox(height: AppSpacing.s24),
             if (actionWidget != null) actionWidget,
           ],
         ),

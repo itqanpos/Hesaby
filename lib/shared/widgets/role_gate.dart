@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../features/companies/domain/entities/company_member.dart';
 import '../../features/companies/presentation/providers/members_providers.dart';
 
@@ -104,13 +105,13 @@ class _NoAccessPage extends StatelessWidget {
                 size: 48,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               Text(
                 'الصفحة دي للمالك والمديرين بس',
                 style: theme.textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 'كلّم مالك الحساب لو محتاج صلاحية.',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -118,7 +119,7 @@ class _NoAccessPage extends StatelessWidget {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               OutlinedButton(
                 onPressed: () => Navigator.of(context).maybePop(),
                 child: const Text('رجوع'),

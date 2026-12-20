@@ -9,6 +9,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../models/statement_models.dart';
 
@@ -69,7 +70,7 @@ class StatementClosingBalanceCard extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Icon(icon, color: fg, size: 20),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: Text(
                       view.closingBalanceLabel,
@@ -81,7 +82,7 @@ class StatementClosingBalanceCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 AppFormatters.balanceWithCurrency(closingBalance),
                 style: theme.textTheme.headlineSmall?.copyWith(
@@ -89,7 +90,7 @@ class StatementClosingBalanceCard extends StatelessWidget {
                   color: fg,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 'عدد الحركات: ${AppFormatters.integer(entryCount)}',
                 style: theme.textTheme.bodySmall?.copyWith(color: fg),

@@ -17,6 +17,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 
 class StatementReconciliationBanner extends StatelessWidget {
@@ -53,7 +54,7 @@ class StatementReconciliationBanner extends StatelessWidget {
             color: Color(0xFFE65100),
             size: 20,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +67,7 @@ class StatementReconciliationBanner extends StatelessWidget {
                     color: const Color(0xFF5D4037),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   'المخزَّن: ${AppFormatters.money(storedBalance)}  ·  '
                   'المحسوب: ${AppFormatters.money(computedBalance)}  ·  '
