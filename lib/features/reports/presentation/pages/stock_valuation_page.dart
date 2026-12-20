@@ -15,6 +15,14 @@ import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../shared/widgets/report_rows_view.dart';
+import '../widgets/stock_valuation_row_cells.dart';
+
+StockValuationRowCells _cells(StockValuationItem item) =>
+    StockValuationRowCells.build(
+      quantityOnHand: item.quantityOnHand,
+      averageCost: item.averageCost,
+      totalValue: item.totalValue,
+    );
 
 class StockValuationPage extends ConsumerStatefulWidget {
   const StockValuationPage({super.key});
@@ -66,8 +74,8 @@ class _StockValuationPageState extends ConsumerState<StockValuationPage> {
                 <String>[
                   '${i + 1}',
                   report.items[i].productName,
-                  AppFormatters.quantity(report.items[i].quantityOnHand),
-                  AppFormatters.unitCost(report.items[i].averageCost),
+                  _cells(report.items[i]).quantityText,
+                  _cells(report.items[i]).unitCostText,
                   AppFormatters.money(report.items[i].totalValue),
                 ],
             ],
@@ -148,8 +156,8 @@ class _Body extends StatelessWidget {
               <String>[
                 '${i + 1}',
                 report.items[i].productName,
-                AppFormatters.quantity(report.items[i].quantityOnHand),
-                AppFormatters.unitCost(report.items[i].averageCost),
+                _cells(report.items[i]).quantityText,
+                _cells(report.items[i]).unitCostText,
                 AppFormatters.money(report.items[i].totalValue),
               ],
           ],
