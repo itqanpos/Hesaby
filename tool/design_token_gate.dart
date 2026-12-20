@@ -27,11 +27,15 @@ const String _baselinePath = 'tool/design_token_baseline.json';
 /// الأنماط الممنوعة. كل نمط ليه اسم ثابت بيظهر في الرسالة والـbaseline.
 final Map<String, RegExp> _rules = <String, RegExp>{
   // لون صريح: Color(0xFF...) أو Colors.red
-  'color': RegExp(r'Color\(0x|Colors\.[a-zA-Z]'),
+  // لون صريح: Color(0xFF...) أو Colors.red — من غير ما يلمس AppColors.*
+  // (التوكنز نفسها هي الحل، مش المخالفة).
+  'color': RegExp(r'Color\(0x|(?<![A-Za-z_])Colors\.[a-zA-Z]'),
   // مقاس خط صريح: fontSize: 14
   'fontSize': RegExp(r'fontSize:\s*[0-9]'),
   // مسافات صريحة: EdgeInsets.all(12) / EdgeInsets.symmetric(horizontal: 8)
-  'spacing': RegExp(r'EdgeInsets\.\w+\([^)]*[0-9]'),
+  // رقم صريح جوه EdgeInsets — من غير ما يلمس أسماء توكنز فيها أرقام
+  // (AppSpacing.s16 مش مخالفة).
+  'spacing': RegExp(r'EdgeInsets\.\w+\([^)]*\b[0-9]'),
   // أبعاد صريحة: SizedBox(width: 16) / SizedBox(height: 48)
   'size': RegExp(r'SizedBox\(\s*(?:width|height):\s*[0-9]'),
 };
@@ -104,7 +108,39 @@ void _writeBaseline(Map<String, Map<String, int>> found) {
   File(_baselinePath).writeAsStringSync('$body\n');
 }
 
+/// تست داخلي للقاعدة نفسها: `AppColors.x` توكنز مش مخالفة، و`Colors.red`
+/// مخالفة. بيتشغّل مع كل تشغيل عشان القاعدة ما تنكسرش تاني بصمت.
+void _assertRule() {
+  final RegExp color = _rules['color']!;
+  void expectMatch(String line, bool shouldMatch) {
+    if (color.hasMatch(line) != shouldMatch) {
+      stderr.writeln('قاعدة اللون غلط على: $line');
+      exit(2);
+    }
+  }
+
+  expectMatch('const c = AppColors.ink;', false);
+  expectMatch('const c = DeskColors.border;', false);
+  expectMatch('const c = PdfColors.meta;', false);
+  expectMatch('const c = Colors.red;', true);
+  expectMatch('const c = Color(0xFF123456);', true);
+
+  final RegExp spacing = _rules['spacing']!;
+  void expectSpacing(String line, bool shouldMatch) {
+    if (spacing.hasMatch(line) != shouldMatch) {
+      stderr.writeln('قاعدة المسافات غلط على: $line');
+      exit(2);
+    }
+  }
+
+  expectSpacing('padding: const EdgeInsets.all(AppSpacing.s12),', false);
+  expectSpacing('padding: const EdgeInsets.only(top: AppSpacing.s8),', false);
+  expectSpacing('padding: const EdgeInsets.all(12),', true);
+  expectSpacing('padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),', true);
+}
+
 void main(List<String> args) {
+  _assertRule();
   final bool update = args.contains('--update');
   final Map<String, Map<String, int>> found = _scan();
 
