@@ -309,6 +309,17 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     ref.read(expenseSearchProvider.notifier).state = v,
               ),
               const SizedBox(height: AppSpacing.s8),
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () => _openForm(),
+                    icon: const Icon(Icons.add, size: AppSpacing.s18),
+                    label: const Text('مصروف جديد'),
+                  ),
+                ],
+              ),
               Expanded(
                 child: filtered.isEmpty
                     ? AppEmptyView(
