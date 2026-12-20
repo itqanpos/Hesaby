@@ -383,7 +383,12 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               loadingMore: salesAsync.isLoading,
               onLoadMore: () => ref.read(salesProvider.notifier).loadMore(),
               selectedSaleId: _selectedSaleId,
-              onSelect: (String id) => setState(() => _selectedSaleId = id),
+              // الضغط على الصف بيفتح الفاتورة، مش بيحددها بس: التحديد لوحده
+              // كان بيسيب الصف من غير أي نتيجة على الشاشة.
+              onSelect: (String id) {
+                setState(() => _selectedSaleId = id);
+                _openDetailById(context, id);
+              },
               dayTotals: companyId == null
                   ? null
                   : ref
@@ -653,9 +658,15 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 
   Future<void> _openDetail(BuildContext context, Sale sale) async {
+    await _openDetailById(context, sale.id);
+  }
+
+  /// فتح تفاصيل الفاتورة بالمعرّف — نفس المسار للموبايل والديسكتوب.
+  Future<void> _openDetailById(BuildContext context, String id) async {
+    if (id.isEmpty) return;
     await context.pushNamed(
       AppRouter.saleDetailName,
-      pathParameters: <String, String>{'id': sale.id},
+      pathParameters: <String, String>{'id': id},
     );
   }
 
