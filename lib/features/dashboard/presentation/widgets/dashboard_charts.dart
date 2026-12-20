@@ -43,7 +43,7 @@ class DashSalesChart extends StatelessWidget {
             ),
             Expanded(
               child: Center(
-                child: Text('مفيش بيانات', style: TextStyle(fontSize: 11.5, color: DashColors.muted)),
+                child: Text('مفيش بيانات', style: TextStyle(fontSize: AppFontSize.f11_5, color: DashColors.muted)),
               ),
             ),
           ],
@@ -81,36 +81,36 @@ class DashSalesChart extends StatelessWidget {
                       Text(
                         AppFormatters.moneyPlain(snapshot.weekTotal),
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: AppFontSize.f16,
                           fontWeight: FontWeight.w800,
                           color: DashColors.text,
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpacing.s4),
                       Text(
                         AppFormatters.showCurrencySymbol
                             ? '${AppFormatters.currencySymbol} / 7 أيام'
                             : 'آخر 7 أيام',
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: DashColors.mutedSoft),
+                        style: const TextStyle(fontSize: AppFontSize.f10, fontWeight: FontWeight.w600, color: DashColors.mutedSoft),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                       if (change != null)
                         DashDelta(
                           text: '${change >= 0 ? '+' : '-'}${AppFormatters.percent(change.abs() * 100)}',
                           tone: change >= 0 ? 'up' : 'down',
                         ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.s6),
                       const Flexible(
                         child: Text(
                           'مقابل الأسبوع الماضي',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 10, color: DashColors.mutedSoft),
+                          style: TextStyle(fontSize: AppFontSize.f10, color: DashColors.mutedSoft),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Expanded(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,7 +124,7 @@ class DashSalesChart extends StatelessWidget {
                               for (int i = 3; i >= 0; i--)
                                 Text(
                                   AppFormatters.integer((top / 3 * i).round()),
-                                  style: const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft),
+                                  style: const TextStyle(fontSize: AppFontSize.f9_5, color: DashColors.mutedSoft),
                                 ),
                             ],
                           ),
@@ -146,7 +146,7 @@ class DashSalesChart extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: AppSpacing.s3),
                   Padding(
                     padding: const EdgeInsetsDirectional.only(start: 34),
                     child: Row(
@@ -156,7 +156,7 @@ class DashSalesChart extends StatelessWidget {
                           Text(
                             _weekdays[(daily[i].day.weekday - 1) % 7],
                             style: TextStyle(
-                              fontSize: 9.5,
+                              fontSize: AppFontSize.f9_5,
                               color: i == daily.length - 1
                                   ? const Color(0xFF0B5D52)
                                   : DashColors.mutedSoft,
@@ -304,7 +304,7 @@ class DashPaymentDonut extends StatelessWidget {
                 ? const Center(
                     child: Text(
                       'لا توجد مدفوعات في الفترة',
-                      style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                      style: TextStyle(fontSize: AppFontSize.f11_5, color: DashColors.muted),
                     ),
                   )
                 : Padding(
@@ -339,21 +339,21 @@ class DashPaymentDonut extends StatelessWidget {
                                   Text(
                                     AppFormatters.integer(total.round()),
                                     style: const TextStyle(
-                                      fontSize: 13,
+                                      fontSize: AppFontSize.f13,
                                       fontWeight: FontWeight.w800,
                                       color: DashColors.text,
                                     ),
                                   ),
                                   const Text(
                                     'إجمالي المبيعات',
-                                    style: TextStyle(fontSize: 9, color: DashColors.mutedSoft),
+                                    style: TextStyle(fontSize: AppFontSize.f9, color: DashColors.mutedSoft),
                                   ),
                                 ],
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpacing.s10),
                         Expanded(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -371,19 +371,19 @@ class DashPaymentDonut extends StatelessWidget {
                                           borderRadius: BorderRadius.circular(2),
                                         ),
                                       ),
-                                      const SizedBox(width: 6),
+                                      const SizedBox(width: AppSpacing.s6),
                                       Expanded(
                                         child: Text(
                                           s.label,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 11, color: Color(0xFF2A3A37)),
+                                          style: const TextStyle(fontSize: AppFontSize.f11, color: Color(0xFF2A3A37)),
                                         ),
                                       ),
                                       Text(
                                         AppFormatters.integer(s.amount.round()),
                                         style: const TextStyle(
-                                          fontSize: 11,
+                                          fontSize: AppFontSize.f11,
                                           fontWeight: FontWeight.w700,
                                           color: DashColors.text,
                                         ),
@@ -391,7 +391,7 @@ class DashPaymentDonut extends StatelessWidget {
                                       const SizedBox(width: 5),
                                       Text(
                                         '${(s.amount / total * 100).round()}%',
-                                        style: const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft),
+                                        style: const TextStyle(fontSize: AppFontSize.f9_5, color: DashColors.mutedSoft),
                                       ),
                                     ],
                                   ),
@@ -407,13 +407,13 @@ class DashPaymentDonut extends StatelessWidget {
                                     const Expanded(
                                       child: Text(
                                         'المحصّل فعليًا',
-                                        style: TextStyle(fontSize: 11, color: DashColors.mutedSoft),
+                                        style: TextStyle(fontSize: AppFontSize.f11, color: DashColors.mutedSoft),
                                       ),
                                     ),
                                     Text(
                                       AppFormatters.integer(snapshot.collectedTotal.round()),
                                       style: const TextStyle(
-                                        fontSize: 11,
+                                        fontSize: AppFontSize.f11,
                                         fontWeight: FontWeight.w700,
                                         color: DashColors.text,
                                       ),
@@ -423,7 +423,7 @@ class DashPaymentDonut extends StatelessWidget {
                                       total <= 0
                                           ? ''
                                           : '${(snapshot.collectedTotal / total * 100).round()}%',
-                                      style: const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft),
+                                      style: const TextStyle(fontSize: AppFontSize.f9_5, color: DashColors.mutedSoft),
                                     ),
                                   ],
                                 ),

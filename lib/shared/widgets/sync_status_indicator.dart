@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../app/theme/app_colors.dart';
 import '../../core/network/network_status_provider.dart';
 import '../../core/network/operation_queue.dart';
 import '../../core/network/operation_queue_providers.dart';
@@ -120,7 +121,7 @@ class _SyncBanner extends StatelessWidget {
                   ),
                 )
               : Icon(icon, color: foreground, size: 22),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,7 +146,7 @@ class _SyncBanner extends StatelessWidget {
             ),
           ),
           if (onTap != null) ...<Widget>[
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Icon(Icons.chevron_left, color: foreground, size: 20),
           ],
         ],
@@ -198,26 +199,26 @@ class _SyncCenterSheet extends ConsumerWidget {
                 Row(
                   children: <Widget>[
                     Icon(Icons.sync, color: scheme.primary, size: 24),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Expanded(
                       child: Text('مركز المزامنة', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   isOnline ? 'أنت متصل. اضغط "مزامنة الآن" لإرسال العمليات.' : 'أنت غير متصل. ستتم المزامنة تلقائياً عند عودة الإنترنت.',
                   style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 Row(
                   children: <Widget>[
                     Expanded(child: _SummaryCard(icon: Icons.schedule, color: const Color(0xFFEF6C00), label: 'معلقة', value: pending.length.toString())),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Expanded(child: _SummaryCard(icon: Icons.error_outline, color: scheme.error, label: 'فشلت', value: failed.length.toString())),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 if (isOnline && pending.isNotEmpty)
                   SizedBox(
                     width: double.infinity,
@@ -227,10 +228,10 @@ class _SyncCenterSheet extends ConsumerWidget {
                       onPressed: () => ref.read(operationTriggerProvider).triggerIfPossible(),
                     ),
                   ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 if (failed.isNotEmpty) ...<Widget>[
                   _SectionTitle(title: 'عمليات فشلت (${failed.length})', color: scheme.error),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   for (final PendingOperation op in failed)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -243,11 +244,11 @@ class _SyncCenterSheet extends ConsumerWidget {
                         } : null,
                       ),
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                 ],
                 if (pending.isNotEmpty) ...<Widget>[
                   _SectionTitle(title: 'قيد الانتظار (${pending.length})', color: const Color(0xFFEF6C00)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   for (final PendingOperation op in pending)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -260,7 +261,7 @@ class _SyncCenterSheet extends ConsumerWidget {
                     child: Column(
                       children: <Widget>[
                         Icon(Icons.check_circle_outline, size: 64, color: const Color(0xFF0F7B6C).withValues(alpha: 0.6)),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpacing.s16),
                         Text('كل شيء متزامن', style: theme.textTheme.titleMedium?.copyWith(color: scheme.onSurfaceVariant)),
                       ],
                     ),
@@ -316,7 +317,7 @@ class _SummaryCard extends StatelessWidget {
             decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
             child: Icon(icon, color: color, size: 20),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,7 +374,7 @@ class _OperationCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(_typeIcon, color: isFailed ? scheme.error : scheme.primary, size: 20),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(_typeLabel, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
               ),
@@ -381,14 +382,14 @@ class _OperationCard extends StatelessWidget {
             ],
           ),
           if (isFailed && operation.lastError != null) ...<Widget>[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(8)),
               child: Row(
                 children: <Widget>[
                   Icon(Icons.warning_amber_outlined, color: scheme.onErrorContainer, size: 16),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   Expanded(
                     child: Text(
                       operation.lastError!,
@@ -402,7 +403,7 @@ class _OperationCard extends StatelessWidget {
             ),
           ],
           if (isFailed && onRetry != null) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
