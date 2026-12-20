@@ -63,6 +63,7 @@ class _StockValuationPageState extends ConsumerState<StockValuationPage> {
         ReportSection(
           title: 'تفاصيل المخزون',
           table: ReportTable(
+            showHeaders: true,
             headers: <String>[
               '#',
               'المنتج',
@@ -150,6 +151,7 @@ class _Body extends StatelessWidget {
         _SummaryStrip(report: report),
         const SizedBox(height: 16),
         ReportRowsView(
+          showHeaders: true,
           headers: const <String>['#', 'المنتج', 'الكمية', 'متوسط التكلفة', 'القيمة'],
           flex: const <double>[0.4, 2.4, 1.0, 1.3, 1.4],
           priorities: const <int>[1, 4, 2, 3, 9],

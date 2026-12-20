@@ -613,6 +613,47 @@ class _AccountStatementPageState<T>
                         ],
                       ),
                     ),
+                    // صف رؤوس الأعمدة: الأرقام كانت بتطلع لوحدها من غير
+                    // لافتة (مدين/دائن/الرصيد) فمش باين مين مين. نفس شكل
+                    // رؤوس جداول الديسكتوب: 11.5، w600، onSurfaceVariant.
+                    if (display.isNotEmpty)
+                    Container(
+                      height: 34,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Desk.cellPadding,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: DeskColors.headerBg,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          for (final (String label, int flex, TextAlign align)
+                              in <(String, int, TextAlign)>[
+                            ('التاريخ', 10, TextAlign.start),
+                            ('البيان', 30, TextAlign.start),
+                            ('المرجع', 14, TextAlign.start),
+                            ('مدين', 11, TextAlign.end),
+                            ('دائن', 11, TextAlign.end),
+                            ('الرصيد', 12, TextAlign.end),
+                          ])
+                            Expanded(
+                              flex: flex,
+                              child: Text(
+                                label,
+                                textAlign: align,
+                                overflow: TextOverflow.ellipsis,
+                                style: deskText(
+                                  size: Desk.smallFontSize,
+                                  weight: FontWeight.w600,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                     Expanded(
                       child: display.isEmpty
                           ? DeskErrorState(
