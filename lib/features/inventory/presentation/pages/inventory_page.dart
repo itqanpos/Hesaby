@@ -311,17 +311,19 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               ),
 
               // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
-              Row(
-                children: <Widget>[
-                  const Spacer(),
-                  FilledButton.icon(
-                    onPressed: () => _openStockCount(context),
-                    icon: const Icon(Icons.fact_check_outlined,
-                        size: AppSpacing.s18),
-                    label: const Text('الجرد'),
-                  ),
-                ],
-              ),
+              // ولما المخزون فاضي الحالة الفاضية هي اللي بتعرض زرار الجرد.
+              if (balances.isNotEmpty)
+                Row(
+                  children: <Widget>[
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: () => _openStockCount(context),
+                      icon: const Icon(Icons.fact_check_outlined,
+                          size: AppSpacing.s18),
+                      label: const Text('الجرد'),
+                    ),
+                  ],
+                ),
 
               // ---- Search + filter in one row (مواصفات v2، قسم ٦) ----
               Padding(

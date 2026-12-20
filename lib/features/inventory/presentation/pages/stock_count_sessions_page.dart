@@ -114,11 +114,13 @@ class _StockCountSessionsPageState
                 ),
                 const Spacer(),
                 // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
-                FilledButton.icon(
-                  onPressed: () => _createSession(context, branchId),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('جرد جديد'),
-                ),
+                // والقايمة الفاضية عندها زرارها، فمايتكررش هنا.
+                if (sessionsAsync.valueOrNull?.isNotEmpty ?? false)
+                  FilledButton.icon(
+                    onPressed: () => _createSession(context, branchId),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('جرد جديد'),
+                  ),
               ],
             ),
           ),
