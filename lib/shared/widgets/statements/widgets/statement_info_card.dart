@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../app_feedback.dart';
 import '../models/statement_models.dart';
@@ -73,7 +74,7 @@ class StatementInfoCard extends StatelessWidget {
                   foregroundColor: scheme.onPrimaryContainer,
                   child: Icon(avatarIcon),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +86,7 @@ class StatementInfoCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (meta.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.s2),
                         Text(
                           meta.join(' · '),
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -95,7 +96,7 @@ class StatementInfoCard extends StatelessWidget {
                         ),
                       ],
                       if (hasPhone) ...<Widget>[
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpacing.s4),
                         _PhoneLine(phone: phone),
                       ],
                     ],
@@ -103,7 +104,7 @@ class StatementInfoCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Row(
               children: <Widget>[
                 Expanded(
@@ -115,7 +116,7 @@ class StatementInfoCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   AppFormatters.balanceWithCurrency(bal),
                   style: theme.textTheme.titleLarge?.copyWith(
@@ -176,7 +177,7 @@ class _PhoneLine extends StatelessWidget {
                 size: 16,
                 color: scheme.primary,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Flexible(
                 child: Text(
                   phone,

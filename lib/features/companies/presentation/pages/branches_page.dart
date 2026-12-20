@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -144,7 +145,7 @@ class BranchesPage extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
                 LayoutBuilder(
                   builder: (BuildContext context, BoxConstraints c) {
                     final int columns = c.maxWidth >= 900 ? 2 : 1;
@@ -205,7 +206,7 @@ class BranchesPage extends ConsumerWidget {
               bottom: 96,
             ),
             itemCount: branches.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
             itemBuilder: (BuildContext itemContext, int index) {
               final Branch branch = branches[index];
               final List<WarehouseOption> branchWarehouses =
@@ -422,7 +423,7 @@ class BranchCard extends StatelessWidget {
                       : scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,7 +447,7 @@ class BranchCard extends StatelessWidget {
                           _InactiveBadge(scheme: scheme),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       _subtitle(branch),
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -455,7 +456,7 @@ class BranchCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Text(
                       warehouses.isEmpty
                           ? 'مفيش مخزن رئيسي'
@@ -472,7 +473,7 @@ class BranchCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
               RowActionsButton(
                 actions: <PageAction>[
                   PageAction(

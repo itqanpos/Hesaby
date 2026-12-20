@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/repositories/employee_repository.dart';
@@ -105,7 +106,7 @@ class EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
       title: Row(
         children: <Widget>[
           Icon(Icons.vpn_key_outlined, color: scheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Expanded(child: Text('إنشاء حساب دخول')),
         ],
       ),
@@ -122,7 +123,7 @@ class EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               TextFormField(
                 controller: _codeController,
                 enabled: !_isSubmitting,
@@ -151,7 +152,7 @@ class EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
                   return null;
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               TextFormField(
                 controller: _passwordController,
                 enabled: !_isSubmitting,
@@ -180,14 +181,14 @@ class EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               Text(
                 'الدور',
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               SegmentedButton<String>(
                 segments: const <ButtonSegment<String>>[
                   ButtonSegment<String>(
@@ -209,7 +210,7 @@ class EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
                     : (Set<String> s) => setState(() => _role = s.first),
               ),
               if (_failure != null) ...<Widget>[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: scheme.errorContainer,
@@ -223,7 +224,7 @@ class EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
                           Icons.error_outline,
                           color: scheme.onErrorContainer,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.s8),
                         Expanded(
                           child: Text(
                             employeeFailureMessage(_failure!),

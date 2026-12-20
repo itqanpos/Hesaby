@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -142,7 +143,7 @@ class BranchSelector extends ConsumerWidget {
                   style: Theme.of(sheetContext).textTheme.titleLarge,
                   textAlign: TextAlign.start,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
@@ -150,7 +151,7 @@ class BranchSelector extends ConsumerWidget {
                     // `__` is used rather than a repeated `_`, because
                     // wildcard parameters (multiple `_`) require Dart 3.7+,
                     // while this project targets Dart 3.5.
-                    separatorBuilder: (_, __) => const SizedBox(height: 4),
+                    separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s4),
                     itemBuilder: (BuildContext itemContext, int index) {
                       final Branch branch = branches[index];
                       final bool isCurrent = branch.id == currentId;
@@ -236,7 +237,7 @@ class _CurrentBranchCard extends StatelessWidget {
                 Icons.store_mall_directory_outlined,
                 color: scheme.onSurfaceVariant,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,7 +248,7 @@ class _CurrentBranchCard extends StatelessWidget {
                       style: theme.textTheme.titleMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       _subtitle(code, totalBranches),
                       style: theme.textTheme.bodySmall,
@@ -308,15 +309,15 @@ class _NoSelectionCard extends StatelessWidget {
                   Icons.store_mall_directory_outlined,
                   color: scheme.primary,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Text(title, style: theme.textTheme.titleMedium),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(message, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: AppButton(

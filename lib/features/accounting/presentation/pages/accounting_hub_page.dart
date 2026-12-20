@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../companies/domain/entities/member_permission.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -55,7 +56,7 @@ class AccountingHubPage extends ConsumerWidget {
                         : Icons.radio_button_off,
                     size: 20,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Text('١ ${_months[i]}'),
                 ],
               ),
@@ -275,7 +276,7 @@ class AccountingHubPage extends ConsumerWidget {
           // المصروفات من هنا، مش من الإعدادات (قرار 19 ديسمبر). آخر القايمة
           // عن قصد: الترتيب اللي فوق زي ما هو، فمفيش كارت بيتزحزح عن مكانه.
           if (memberCan(ref, MemberPermission.expensesView)) ...<Widget>[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             const _GroupLabel('المصاريف'),
             _Tile(
               icon: Icons.receipt_long_outlined,
@@ -387,7 +388,7 @@ class _UnpostedCashCard extends ConsumerWidget {
             child: Row(
               children: <Widget>[
                 Icon(Icons.link_off, size: 18, color: scheme.error),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(
                     '$total حركة نقدية بلا قيد',
@@ -423,7 +424,7 @@ class _UnpostedCashCard extends ConsumerWidget {
                   style: theme.textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   'اتسجلت في الخزنة من غير قيد محاسبي، فالدفتر مش شايفها.',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -431,7 +432,7 @@ class _UnpostedCashCard extends ConsumerWidget {
                     height: 1.5,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 for (final UnpostedCashRow row in rows)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -448,7 +449,7 @@ class _UnpostedCashCard extends ConsumerWidget {
                           style: theme.textTheme.bodyMedium
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.s12),
                         Text(
                           AppFormatters.money(row.amount.toDouble()),
                           style: theme.textTheme.bodyMedium,

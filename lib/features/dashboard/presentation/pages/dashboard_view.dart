@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -81,18 +82,18 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             children: <Widget>[
               const Icon(Icons.cloud_off_outlined,
                   size: 32, color: DashColors.muted),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               const Text(
                 'تعذّر تحميل أرقام اللوحة',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppFontSize.f14, fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 '$error',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11, color: DashColors.muted),
+                style: const TextStyle(fontSize: AppFontSize.f11, color: DashColors.muted),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               OutlinedButton(
                   onPressed: _refresh, child: const Text('إعادة المحاولة')),
             ],
