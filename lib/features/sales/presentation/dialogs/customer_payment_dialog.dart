@@ -40,7 +40,7 @@ Future<Customer?> showCustomerPaymentDialog({
     isScrollControlled: true,
     useSafeArea: true,
     enableDrag: false,
-    backgroundColor: Colors.transparent,
+    backgroundColor: AppColors.transparent,
     builder: (BuildContext sheetContext) => _CustomerPaymentSheet(
       customerId: customerId,
       customerName: customerName,

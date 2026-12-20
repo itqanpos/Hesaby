@@ -40,7 +40,7 @@ Future<bool?> showSupplierPaymentDialog({
     isScrollControlled: true,
     useSafeArea: true,
     enableDrag: false,
-    backgroundColor: Colors.transparent,
+    backgroundColor: AppColors.transparent,
     builder: (BuildContext sheetContext) => _SupplierPaymentSheet(
       supplierId: supplierId,
       supplierName: supplierName,

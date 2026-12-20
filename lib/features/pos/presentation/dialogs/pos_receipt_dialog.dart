@@ -229,7 +229,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: AppColors.onBrand,
                           ),
                         )
                       : const Icon(Icons.print_outlined),
