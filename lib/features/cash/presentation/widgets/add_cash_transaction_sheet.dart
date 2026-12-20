@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../app/theme/app_colors.dart';
 import '../../../accounting/domain/entities/gl_account.dart';
 import '../../../accounting/presentation/providers/accounting_providers.dart';
 
@@ -323,14 +324,14 @@ class _AddCashTransactionSheetState
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   'سجّل عملية نقدية أو بطاقة يدويًا',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 SegmentedButton<CashDirection>(
                   segments: const <ButtonSegment<CashDirection>>[
@@ -356,7 +357,7 @@ class _AddCashTransactionSheetState
                           });
                         },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
 
                 if (accounts.isEmpty)
                   const _EmptyHint(
@@ -396,7 +397,7 @@ class _AddCashTransactionSheetState
                         }),
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 TextFormField(
                   controller: _amountController,
@@ -425,14 +426,14 @@ class _AddCashTransactionSheetState
                 ),
 
                 if (enteredAmount != null && enteredAmount > 0) ...<Widget>[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   _AmountPreview(
                     amount: enteredAmount,
                     isIncome: _direction == CashDirection.inFlow,
                   ),
                 ],
 
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 DropdownButtonFormField<String>(
                   key: ValueKey<String>('category-${_categoryId ?? ''}'),
@@ -457,10 +458,10 @@ class _AddCashTransactionSheetState
                       ? null
                       : (String? v) => setState(() => _categoryId = v),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 _counterpartField(),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 TextFormField(
                   controller: _referenceController,
@@ -472,7 +473,7 @@ class _AddCashTransactionSheetState
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 TextFormField(
                   controller: _notesController,
@@ -486,17 +487,17 @@ class _AddCashTransactionSheetState
 
                 // ⬇️ عرض رسالة الخطأ (سواء كان رصيد غير كافٍ أو خطأ من السيرفر)
                 if (_customError != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(message: _customError!),
                 ] else if (_failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   if (_failure == CashFailureType.shiftRequired)
                     const CashShiftRequiredBanner()
                   else
                     _FailureBanner(message: _failureMessage(_failure!)),
                 ],
 
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 AppButton(
                   label: _direction == CashDirection.inFlow
@@ -553,7 +554,7 @@ class _AmountPreview extends StatelessWidget {
               size: 16,
               color: tone,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 isIncome ? 'سيُسجَّل وارد' : 'سيُسجَّل صادر',
@@ -620,7 +621,7 @@ class _FailureBanner extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Icon(Icons.error_outline, color: scheme.onErrorContainer),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,
