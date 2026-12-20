@@ -158,8 +158,10 @@ final FutureProvider<DashboardSnapshot> dashboardDataProvider =
       ref.watch(productsProvider).valueOrNull ?? const <Product>[];
   final List<Customer> customers =
       ref.watch(customersProvider).valueOrNull ?? const <Customer>[];
+  final AsyncValue<List<LowStockItem>> lowStockAsync =
+      ref.watch(lowStockProvider);
   final List<LowStockItem> lowStock =
-      ref.watch(lowStockProvider).valueOrNull ?? const <LowStockItem>[];
+      lowStockAsync.valueOrNull ?? const <LowStockItem>[];
   final ReceivablesReport receivables =
       ref.watch(receivablesProvider).valueOrNull ?? ReceivablesReport.empty();
 
@@ -174,6 +176,7 @@ final FutureProvider<DashboardSnapshot> dashboardDataProvider =
         },
         receivables: receivables.totalBalance,
         receivablesCustomers: receivables.customerCount,
+        lowStockKnown: lowStockAsync.hasValue,
         lowStockCount: lowStock.length,
         outOfStockCount: lowStock
             .where((LowStockItem item) => item.quantityOnHand <= 0)

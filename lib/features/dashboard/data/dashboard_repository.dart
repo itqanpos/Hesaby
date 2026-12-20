@@ -187,6 +187,7 @@ class DashboardRepository {
     required int lowStockCount,
     required int outOfStockCount,
     required List<LowStockRow> lowStock,
+    bool lowStockKnown = true,
   }) {
     final List<Map<String, dynamic>> current = raw.current;
     final List<Map<String, dynamic>> previous = raw.previous;
@@ -329,6 +330,7 @@ class DashboardRepository {
       receivablesCustomers: receivablesCustomers,
       lowStockCount: lowStockCount,
       outOfStockCount: outOfStockCount,
+      lowStockKnown: lowStockKnown,
       drawer: drawer,
       previousWeekTotal: previousTrend
           .where((Map<String, dynamic> row) => row['status'] == 'confirmed')

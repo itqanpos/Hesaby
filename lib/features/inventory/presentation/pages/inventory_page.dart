@@ -619,11 +619,21 @@ class _SummaryRow extends ConsumerWidget {
     // صنف)، مش من رقم ثابت في الشاشة. الرقم الثابت (<= 10) كان بيعدّ كل
     // صنف رصيده أقل من عشرة على إنه «ناقص» حتى لو مفيش له حد أدنى متسجل،
     // فالشاشة كانت بتقول 1114 والتقرير صفر.
+    final AsyncValue<List<LowStockItem>> lowStockAsync =
+        ref.watch(lowStockProvider);
     final List<LowStockItem> lowStockItems =
-        ref.watch(lowStockProvider).valueOrNull ?? const <LowStockItem>[];
+        lowStockAsync.valueOrNull ?? const <LowStockItem>[];
+    // «نفد» من القايمة المعروضة نفسها: أي صنف رصيده صفر. التقرير مش بيرجّع
+    // الأصناف اللي ملهاش حد أدنى متسجل، فكان بيقول 0 والصفوف بتقول «نفد»
+    // (سكرين شوت 1280: أصناف 1,122 · نفد 0 وفوقيهم 1,114 صف «نفد»).
     final int outOfStock =
-        lowStockItems.where((LowStockItem i) => i.isOutOfStock).length;
-    final int lowStock = lowStockItems.length - outOfStock;
+        balances.where((InventoryBalance b) => b.quantityOnHand <= 0).length;
+    // «نواقص» من التقرير: اللي رصيده فوق الصفر وتحت الحد الأدنى المسجّل.
+    final int lowStock =
+        lowStockItems.where((LowStockItem i) => !i.isOutOfStock).length;
+    // التقرير لسه بيحمّل أو فشل: «مش معروف» مش صفر. الصفر الكدّاب ده هو اللي
+    // خلّى الهيدر يقول «نواقص 0 · نفد 0» جنب صفوف حالتها «نفد».
+    final bool known = lowStockAsync.hasValue;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -651,9 +661,11 @@ class _SummaryRow extends ConsumerWidget {
             child: _SummaryCard(
               icon: Icons.warning_amber_outlined,
               label: 'نواقص',
-              value: AppFormatters.integer(lowStock),
-              color: lowStock > 0 ? Colors.orange : const Color(0xFF7B5E3A),
-              emphasize: lowStock > 0,
+              value: known ? AppFormatters.integer(lowStock) : '—',
+              color: known && lowStock > 0
+                  ? Colors.orange
+                  : const Color(0xFF7B5E3A),
+              emphasize: known && lowStock > 0,
             ),
           ),
           const SizedBox(width: 8),
@@ -661,8 +673,12 @@ class _SummaryRow extends ConsumerWidget {
             child: _SummaryCard(
               icon: Icons.cancel_outlined,
               label: 'نفد',
+              // «نفد» مالوش علاقة بالتقرير: بيتعدّ من نفس القايمة المعروضة،
+              // فبيظهر حتى لو التقرير لسه بيحمّل.
               value: AppFormatters.integer(outOfStock),
-              color: outOfStock > 0 ? const Color(0xFFC62828) : const Color(0xFF7B5E3A),
+              color: outOfStock > 0
+                  ? const Color(0xFFC62828)
+                  : const Color(0xFF7B5E3A),
               emphasize: outOfStock > 0,
             ),
           ),

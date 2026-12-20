@@ -63,9 +63,10 @@ class HomeKpiGrid extends ConsumerWidget {
         )
         .valueOrNull;
 
+    final AsyncValue<List<LowStockItem>> lowStockAsync =
+        ref.watch(lowStockProvider);
     final int lowStockCount =
-        (ref.watch(lowStockProvider).valueOrNull ?? const <LowStockItem>[])
-            .length;
+        (lowStockAsync.valueOrNull ?? const <LowStockItem>[]).length;
 
     // `?? 0` would print a confident zero when the report failed to load or is
     // still loading. Money owed is either known or unknown, never zero.
@@ -111,8 +112,8 @@ class HomeKpiGrid extends ConsumerWidget {
                   icon: Icons.warning_amber_outlined,
                   color: const Color(0xFFE65100),
                   label: 'مخزون منخفض',
-                  value: '$lowStockCount',
-                  emphasize: lowStockCount > 0,
+                  value: lowStockAsync.hasValue ? '$lowStockCount' : '—',
+                  emphasize: lowStockAsync.hasValue && lowStockCount > 0,
                   onTap: () => context.pushNamed(AppRouter.reportLowStockName),
                 ),
               ),

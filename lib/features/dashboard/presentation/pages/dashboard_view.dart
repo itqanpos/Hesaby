@@ -187,6 +187,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                               DashLowStockList(
                                 items: snapshot.lowStock,
                                 total: snapshot.lowStockCount,
+                                known: snapshot.lowStockKnown,
                               ),
                             ],
                           ),
@@ -258,10 +259,13 @@ class _KpiStrip extends ConsumerWidget {
       ),
       DashKpiTile(
         label: 'مخزون منخفض',
-        value: '${snapshot.lowStockCount}',
-        unit: 'صنف',
-        delta: '${snapshot.outOfStockCount} نفد',
-        deltaTone: snapshot.outOfStockCount > 0 ? 'down' : 'flat',
+        value: snapshot.lowStockKnown ? '${snapshot.lowStockCount}' : '—',
+        unit: snapshot.lowStockKnown ? 'صنف' : '',
+        delta: snapshot.lowStockKnown
+            ? '${snapshot.outOfStockCount} نفد'
+            : '—',
+        deltaTone:
+            snapshot.lowStockKnown && snapshot.outOfStockCount > 0 ? 'down' : 'flat',
         vs: 'أقل من الحد الأدنى',
       ),
       // Money owed by customers is not a cashier's business: only owner,

@@ -268,6 +268,7 @@ class DashboardSnapshot extends Equatable {
     required this.receivablesCustomers,
     required this.lowStockCount,
     required this.outOfStockCount,
+    this.lowStockKnown = true,
     this.drawer,
     this.previousWeekTotal = 0,
     this.collectedTotal = 0,
@@ -290,6 +291,10 @@ class DashboardSnapshot extends Equatable {
   final int receivablesCustomers;
   final int lowStockCount;
   final int outOfStockCount;
+
+  /// هل أرقام المخزون المنخفض معروفة فعلًا؟ `false` معناها إن تقرير المخزون
+  /// لسه بيحمّل أو فشل — والشاشة بتعرض «—» بدل صفر كدّاب.
+  final bool lowStockKnown;
   final DrawerSummary? drawer;
   final double previousWeekTotal;
   final double collectedTotal;
@@ -365,6 +370,7 @@ class DashboardSnapshot extends Equatable {
         receivablesCustomers,
         lowStockCount,
         outOfStockCount,
+        lowStockKnown,
         drawer,
       ];
 }

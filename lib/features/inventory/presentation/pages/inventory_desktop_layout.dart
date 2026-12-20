@@ -316,13 +316,22 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
             // تطابق التقرير وكارت الداشبورد.
             Consumer(
               builder: (BuildContext context, WidgetRef ref, Widget? _) {
+                final AsyncValue<List<LowStockItem>> lowAsync =
+                    ref.watch(lowStockProvider);
                 final List<LowStockItem> lowItems =
-                    ref.watch(lowStockProvider).valueOrNull ??
-                        const <LowStockItem>[];
-                final int out = lowItems
-                    .where((LowStockItem i) => i.isOutOfStock)
+                    lowAsync.valueOrNull ?? const <LowStockItem>[];
+                // «نفد» من القايمة الكاملة اللي الجدول بيعرضها، مش من
+                // التقرير: التقرير بيرجّع الأصناف اللي تحت حد أدنى مسجّل بس،
+                // فكان بيقول 0 والصفوف بتقول «نفد».
+                final int out = widget.balances
+                    .where((InventoryBalance b) => b.quantityOnHand <= 0)
                     .length;
-                final int low = lowItems.length - out;
+                final int low = lowItems
+                    .where((LowStockItem i) => !i.isOutOfStock)
+                    .length;
+                // «مش معروف» مش صفر: التقرير لو لسه بيحمّل أو فشل، الشريط
+                // بيعرض «—» بدل ما يقول صفر ويبقى كدّاب.
+                final bool known = lowAsync.hasValue;
                 return DesktopKpiStrip(
                   items: <DeskKpi>[
                     DeskKpi('أصناف',
@@ -332,7 +341,7 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
                     DeskKpi('قيمة المخزون', AppFormatters.money(value),
                       icon: Icons.payments_outlined,
                     ),
-                    DeskKpi('نواقص', AppFormatters.integer(low),
+                    DeskKpi('نواقص', known ? AppFormatters.integer(low) : '—',
                       color: DeskColors.warning,
                       icon: Icons.trending_down,
                     ),
