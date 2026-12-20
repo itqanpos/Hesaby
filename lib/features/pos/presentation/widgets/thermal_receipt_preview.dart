@@ -16,6 +16,7 @@ import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
 import '../../domain/entities/receipt.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Live WYSIWYG preview of the thermal receipt.
 class ThermalReceiptPreview extends ConsumerStatefulWidget {
@@ -148,7 +149,7 @@ class _ThermalReceiptPreviewState
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(AppSpacing.s10),
         child: FutureBuilder<Uint8List?>(
           future: _future,
           builder: (BuildContext context, AsyncSnapshot<Uint8List?> snap) {

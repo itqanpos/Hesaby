@@ -19,6 +19,7 @@ import '../../data/models/company_notification.dart';
 import '../providers/notifications_providers.dart';
 import '../widgets/push_enable_card.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// The notification inbox of the current company.
 class NotificationsPage extends ConsumerWidget {
@@ -48,7 +49,7 @@ class NotificationsPage extends ConsumerWidget {
         children: <Widget>[
           if (desk)
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s8),
               child: Row(
                 children: <Widget>[
                   Text(
@@ -91,7 +92,7 @@ class NotificationsPage extends ConsumerWidget {
                     );
                   }
                   final Widget list = ListView.separated(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
                     itemCount: notifications.length,
                     separatorBuilder: (BuildContext _, int __) =>
                         const Divider(height: 1),
@@ -327,12 +328,12 @@ class _NotificationTile extends StatelessWidget {
         children: <Widget>[
           if (notification.body != null && notification.body!.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 2),
+              padding: const EdgeInsets.only(top: AppSpacing.s2),
               child: Text(notification.body!, style: theme.textTheme.bodySmall),
             ),
           if (onDownload != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: AppSpacing.s8),
               child: AppButton(
                 label: 'تحميل مباشر',
                 icon: Icons.download,
@@ -341,7 +342,7 @@ class _NotificationTile extends StatelessWidget {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: AppSpacing.s4),
             child: Text(
               AppFormatters.relative(notification.createdAt),
               style: theme.textTheme.labelSmall?.copyWith(

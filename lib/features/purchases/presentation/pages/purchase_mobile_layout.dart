@@ -10,6 +10,7 @@ import '../widgets/purchase_cart_list.dart';
 import '../widgets/purchase_header_bar.dart';
 import '../widgets/purchase_results_list.dart';
 import '../widgets/purchase_search_field.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Layout for the purchase form on mobile screens.
 ///
@@ -134,11 +135,11 @@ class _SectionLabel extends StatelessWidget {
         : scheme.onSurfaceVariant;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s2),
       child: Row(
         children: <Widget>[
           Icon(icon, size: 14, color: color),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
@@ -170,7 +171,7 @@ class _ThinDivider extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
       height: 1,
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       color: scheme.outlineVariant.withValues(alpha: 0.5),
     );
   }

@@ -7,6 +7,7 @@ import '../../domain/entities/purchase_cart.dart';
 import '../../domain/entities/purchase_cart_line.dart';
 import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'purchase_cart_line_tile.dart';
 
 /// Renders the current purchase cart, or an empty-state hint.
@@ -42,7 +43,7 @@ class PurchaseCartList extends ConsumerWidget {
     ColorScheme scheme,
   ) {
     return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
       itemCount: cart.lines.length,
       separatorBuilder: (BuildContext context, int index) => Divider(
         height: 1,
@@ -97,7 +98,7 @@ class _CartColumnHeader extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 2),
+            const SizedBox(width: AppSpacing.s2),
             Icon(Icons.edit_outlined, size: 11, color: scheme.primary),
           ],
         );
@@ -156,7 +157,7 @@ class _EmptyCartHint extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.s24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -165,14 +166,14 @@ class _EmptyCartHint extends StatelessWidget {
               size: 48,
               color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Text(
               'السلة فارغة',
               style: theme.textTheme.titleMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               'ابحث عن منتج أو امسح الباركود لإضافته.',
               style: theme.textTheme.bodySmall?.copyWith(

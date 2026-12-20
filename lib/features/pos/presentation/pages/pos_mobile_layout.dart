@@ -12,6 +12,7 @@ import '../widgets/pos_customer_bar.dart';
 import '../widgets/pos_results_list.dart';
 import '../widgets/pos_search_field.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// POS layout for mobile screens (width < 600 dp).
 ///
@@ -45,7 +46,7 @@ class PosMobileLayout extends ConsumerWidget {
         children: <Widget>[
           // شيب «اقفل وردية أمس» — بيظهر بس لما تكون فيه وردية من يوم سابق.
           const Padding(
-            padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+            padding: EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s0),
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: ShiftPreviousDayChip(),
@@ -126,11 +127,11 @@ class _SectionLabel extends StatelessWidget {
         : scheme.onSurfaceVariant;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s2),
       child: Row(
         children: <Widget>[
           Icon(icon, size: 14, color: color),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
@@ -162,7 +163,7 @@ class _ThinDivider extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
       height: 1,
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       color: scheme.outlineVariant.withValues(alpha: 0.5),
     );
   }
