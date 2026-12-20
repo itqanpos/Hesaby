@@ -1,6 +1,8 @@
 // lib/features/accounting/presentation/pages/chart_of_accounts_page.dart
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -91,12 +93,9 @@ class _ChartList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (accounts.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('مفيش دليل حسابات للشركة دي لسه.',
-              textAlign: TextAlign.center),
-        ),
+      return const AppEmptyView(
+        icon: Icons.account_tree_outlined,
+        message: 'مفيش دليل حسابات للشركة دي لسه.',
       );
     }
 

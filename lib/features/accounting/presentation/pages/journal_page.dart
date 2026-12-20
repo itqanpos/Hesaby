@@ -3,6 +3,8 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -169,11 +171,9 @@ class _JournalList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('مفيش قيود في الفترة دي.', textAlign: TextAlign.center),
-        ),
+      return const AppEmptyView(
+        icon: Icons.receipt_long_outlined,
+        message: 'مفيش قيود في الفترة دي.',
       );
     }
 
