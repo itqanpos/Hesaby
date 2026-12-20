@@ -62,12 +62,16 @@ Future<void> loadGoldenFonts() async {
 }
 
 /// بيجهّز الشاشة على المقاس والثيم واللغة المرجعيين.
+///
+/// [size] للشاشات العريضة (ديسكتوب): نفس الهارنس، مقاس مختلف — عشان الاختبار
+/// يمشي على نفس مسار الشاشة الحقيقي بدل ما يختبر الودجت لوحده.
 Future<void> pumpGolden(
   WidgetTester tester,
   Widget home, {
   List<Override> overrides = const <Override>[],
+  Size size = kGoldenSize,
 }) async {
-  tester.view.physicalSize = kGoldenSize;
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
