@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/app/app.dart';
 import 'package:hesabi/features/auth/presentation/pages/login_page.dart';
 import 'package:hesabi/shared/layouts/app_shell.dart';
+import 'package:hesabi/shared/widgets/shift_status_refresher.dart';
 
 /// Smoke test: verifies that the application boots without framework or
 /// provider errors and settles on the screen produced by the current router
@@ -34,6 +35,10 @@ void main() {
 
       expect(find.byType(LoginPage), findsOneWidget);
       expect(find.byType(AppShell), findsOneWidget);
+
+      // مستمع دورة الحياة لازم يكون فوق الراوتر: شاشات الديسكتوب بتشيل
+      // الهيدر، ولو المستمع مركّب جوّاه بيختفي معاه وحالة الوردية بتفضل قديمة.
+      expect(find.byType(ShiftStatusRefresher), findsOneWidget);
     },
   );
 }
