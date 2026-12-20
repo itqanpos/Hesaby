@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/layouts/app_top_bar.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -41,30 +43,22 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final AsyncValue<List<CustodyLedgerEntry>> ledgerAsync =
         ref.watch(custodyRepLedgerProvider(rep.salesRepId));
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(rep.fullName, overflow: TextOverflow.ellipsis),
-            Text(
-              'مندوب · ${_branchName(context, ref)}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تقرير الأداء',
-            icon: const Icon(Icons.bar_chart_outlined),
-            onPressed: () => Navigator.push(
+      // الشريط الموحّد: رجوع + العنوان + سطر «مندوب · الفرع» + ⋮ بس.
+      // «تقرير الأداء» بقى بند جوه ⋮ بدل أيقونة في الهيدر.
+      appBar: AppTopBar(
+        title: Text(rep.fullName),
+        subtitle: 'مندوب · ${_branchName(context, ref)}',
+        leading: const BackButton(),
+        showMenuButton: false,
+        pageActions: <PageAction>[
+          PageAction(
+            icon: Icons.bar_chart_outlined,
+            label: 'تقرير الأداء',
+            onSelected: () => Navigator.push(
               context,
               MaterialPageRoute<void>(
                 builder: (_) => AdminRepReportsPage(
@@ -74,7 +68,6 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
               ),
             ),
           ),
-          const SizedBox(width: AppSpacing.s8),
         ],
       ),
       body: RefreshIndicator(
