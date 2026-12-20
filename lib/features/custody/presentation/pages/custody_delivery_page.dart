@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/utils/arabic_count.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
@@ -13,10 +12,14 @@ import '../../../../shared/widgets/quantity_field.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
+import '../../../pos/domain/services/barcode_scanner_service.dart';
+import '../../../pos/presentation/services/mobile_scanner_service.dart';
+import '../../../products/domain/entities/product.dart';
+import '../../../products/presentation/providers/product_providers.dart';
+import '../widgets/custody_delivery_summary.dart';
 
 /// ألوان الشاشة زي التصميم المعتمد.
 abstract final class _D {
-  static const Color primary = Color(0xFF0B6B5C);
   static const Color bg = Color(0xFFF6F7F9);
   static const Color border = Color(0xFFE3E6EC);
 
@@ -53,6 +56,8 @@ class CustodyDeliveryPage extends ConsumerStatefulWidget {
 }
 
 class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
+  static const BarcodeScannerService _scanner = MobileScannerServiceImpl();
+
   final TextEditingController _searchCtrl = TextEditingController();
   final TextEditingController _notesCtrl = TextEditingController();
   final Map<String, double> _quantities = <String, double>{};
@@ -100,6 +105,97 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
       _quantities[item.productId] = value;
       _chosen[item.productId] = item;
     });
+  }
+
+  /// باركود بيتقرا من الكاميرا أو من قارئ USB/بلوتوث (بيكتب ويدوس Enter).
+  ///
+  /// بيدوّر على الصنف في مخزن التسليم نفسه: الأول بالـSKU، وبعدين بباركود
+  /// الصنف. لو الصنف مش في المخزن ده بنقولها بصراحة بدل ما الشاشة تفضل
+  /// فاضية والمستخدم يفتكر إن القارئ مش شغال.
+  Future<bool> _addByBarcode(String raw, {bool quietIfMissing = false}) async {
+    final String code = raw.trim();
+    if (code.isEmpty) return false;
+
+    final List<WarehouseStockItem> stock =
+        ref.read(warehouseStockProvider(widget.sourceWarehouseId)).valueOrNull ??
+            const <WarehouseStockItem>[];
+
+    WarehouseStockItem? match;
+    for (final WarehouseStockItem item in stock) {
+      if ((item.sku ?? '').trim() == code) {
+        match = item;
+        break;
+      }
+    }
+
+    if (match == null) {
+      List<Product> products = ref.read(productsProvider).valueOrNull ??
+          const <Product>[];
+      if (products.isEmpty) {
+        products = await ref.read(productsProvider.future);
+      }
+      String? productId;
+      for (final Product p in products) {
+        if ((p.barcode ?? '').trim() == code) {
+          productId = p.id;
+          break;
+        }
+      }
+      if (productId != null) {
+        for (final WarehouseStockItem item in stock) {
+          if (item.productId == productId) {
+            match = item;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!mounted) return false;
+
+    if (match == null) {
+      if (!quietIfMissing) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('الباركود $code مش موجود في مخزن '
+                '«${widget.sourceWarehouseName}».'),
+          ),
+        );
+        _resetSearch();
+      }
+      return false;
+    }
+
+    final WarehouseStockItem item = match;
+    final double current = _quantities[item.productId] ?? 0;
+    _setQuantity(item, current <= 0 ? 1 : current + 1);
+    _resetSearch();
+    return true;
+  }
+
+  /// بعد كل مسحة الخانة بتترجع فاضية والتركيز عليها، عشان المسحة الجاية
+  /// تشتغل من غير ما المستخدم يلمس حاجة.
+  void _resetSearch() {
+    _searchCtrl.clear();
+    setState(() => _query = '');
+  }
+
+  Future<void> _handleScan() async {
+    if (!_scanner.isSupported) return;
+    final String? code = await _scanner.scan(context);
+    if (code == null || code.trim().isEmpty) return;
+    await _addByBarcode(code);
+  }
+
+  /// Enter من قارئ الباركود: لو النص مطابق لباركود/SKU بنضيف على طول.
+  /// لو مش مطابق وسيبه أرقام، بنقول إنه مش في المخزن؛ لو اسم صنف، بنسيب
+  /// الفلترة زي ما هي.
+  Future<void> _onSearchSubmitted(String value) async {
+    final String code = value.trim();
+    if (code.isEmpty) return;
+    final bool looksLikeBarcode =
+        code.length >= 6 && double.tryParse(code) != null;
+    await _addByBarcode(code, quietIfMissing: !looksLikeBarcode);
   }
 
   Future<void> _submit() async {
@@ -233,7 +329,12 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                           )
                         : table,
                   ),
-                  if (!wide) summaryPane,
+                  if (!wide)
+                    CustodyDeliverySummaryBar(
+                      lines: _lines,
+                      units: _units,
+                      onTap: _openSummarySheet,
+                    ),
                 ],
               );
             },
@@ -251,9 +352,22 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
           child: TextField(
             controller: _searchCtrl,
             onChanged: (String v) => setState(() => _query = v),
+            onSubmitted: _onSearchSubmitted,
             decoration: InputDecoration(
               hintText: 'ابحث بالاسم أو الباركود (F2)',
               prefixIcon: const Icon(Icons.search, size: 20),
+              // نفس زرار السكان الموجود في نقطة البيع وشاشة المنتجات:
+              // IconButton جوه الخانة بأيقونة qr_code_scanner.
+              suffixIcon: _scanner.isSupported
+                  ? IconButton(
+                      tooltip: 'مسح الباركود',
+                      icon: Icon(
+                        Icons.qr_code_scanner,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      onPressed: _handleScan,
+                    )
+                  : null,
               filled: true,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -372,112 +486,73 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
     );
   }
 
+  /// الملخص الكامل في الويندوز: بانل جانبي بلستة بتسكرول، فالملخص مايكبرش
+  /// مع عدد الأصناف.
   Widget _buildSummary() {
-    final List<WarehouseStockItem> chosen = _chosen.values.toList();
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: _D.border)),
       ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const Text(
-              'ملخص التسليم',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            if (chosen.isEmpty)
-              const Text(
-                'لسه مفيش أصناف متحددة',
-                style: TextStyle(fontSize: 12, color: _D.textSecondary),
-              )
-            else
-              ...chosen.map(
-                (WarehouseStockItem item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          item.productName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      // الكمية بالوحدة جنبها: «2 قطعة» أوضح من رقم لوحده
-                      // قبل تأكيد التسليم.
-                      Text(
-                        <String>[
-                          _fmt(_quantities[item.productId] ?? 0),
-                          if ((item.unitName ?? '').isNotEmpty) item.unitName!,
-                        ].join(' '),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Text(
-                  '${arabicCount(_lines, ArabicNoun.product)} · '
-                  '${arabicQuantity(_units, ArabicNoun.unit)}',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _notesCtrl,
-              enabled: !_submitting,
-              decoration: InputDecoration(
-                labelText: 'ملاحظات للمندوب (اختياري)',
-                isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            FilledButton.icon(
-              onPressed: _lines == 0 || _submitting ? null : _submit,
-              icon: _submitting
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.local_shipping_outlined, size: 18),
-              label: Text(
-                _isAssign
-                    ? 'تسليم ${arabicCount(_lines, ArabicNoun.product)} للمندوب'
-                    : 'استرجاع ${arabicCount(_lines, ArabicNoun.product)} من المندوب',
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: _D.primary,
-                minimumSize: const Size(0, 48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ],
+        child: CustodyDeliverySummarySheet(
+          embedded: true,
+          chosen: _chosen.values.toList(),
+          quantities: _quantities,
+          onQuantityChanged: _setQuantity,
+          onRemove: (WarehouseStockItem item) => _setQuantity(item, 0),
+          notesController: _notesCtrl,
+          submitting: _submitting,
+          isAssign: _isAssign,
+          onSubmit: _submit,
         ),
       ),
+    );
+  }
+
+  /// على الموبايل: الملخص بيفتح كشيت من الشريط الثابت، وفيه التعديل والحذف
+  /// وزرار التسليم جوه الشيت.
+  Future<void> _openSummarySheet() async {
+    if (_lines == 0) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return StatefulBuilder(
+          builder: (BuildContext sheetContext,
+              void Function(void Function()) setSheetState) {
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+              ),
+              child: CustodyDeliverySummarySheet(
+                chosen: _chosen.values.toList(),
+                quantities: _quantities,
+                onQuantityChanged: (WarehouseStockItem item, double value) {
+                  _setQuantity(item, value);
+                  setSheetState(() {});
+                },
+                onRemove: (WarehouseStockItem item) {
+                  _setQuantity(item, 0);
+                  setSheetState(() {});
+                },
+                notesController: _notesCtrl,
+                submitting: _submitting,
+                isAssign: _isAssign,
+                onSubmit: () {
+                  Navigator.of(sheetContext).maybePop();
+                  _submit();
+                },
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

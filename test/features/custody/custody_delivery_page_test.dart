@@ -54,8 +54,9 @@ void main() {
     // الجدول بقى أعمدة: المتاح رقم في عموده، ورأس العمود اسمه «المتاح».
     expect(find.text('المتاح'), findsOneWidget);
     expect(find.text('12'), findsWidgets);
+    // الملخص بقى شريط واحد مقفول: الحالة الفاضية بتتحقق منه هو، وزرار
+    // التسليم بقى جوه الشيت اللي بيفتح بالضغط على الشريط.
     expect(find.text('0 صنف · 0 وحدة'), findsOneWidget);
-    expect(find.text('تسليم 0 صنف للمندوب'), findsOneWidget);
   });
 
   testWidgets('adding an item updates the summary and the button', (
@@ -68,6 +69,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('صنف واحد · وحدة واحدة'), findsOneWidget);
+
+    // الزرار جوه الشيت: بنفتحه الأول.
+    await tester.tap(find.text('صنف واحد · وحدة واحدة'));
+    await tester.pumpAndSettle();
     expect(find.text('تسليم صنف واحد للمندوب'), findsOneWidget);
   });
 
@@ -84,7 +89,6 @@ void main() {
     await tester.enterText(find.byType(QuantityField).first, '');
     await tester.pumpAndSettle();
     expect(find.text('0 صنف · 0 وحدة'), findsOneWidget);
-    expect(find.text('تسليم 0 صنف للمندوب'), findsOneWidget);
   });
 
   testWidgets('الخانة نفسها بتتقصّ على المتاح لما تسيبها', (
