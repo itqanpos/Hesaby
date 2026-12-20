@@ -122,7 +122,7 @@ class _SubscriptionCard extends StatelessWidget {
         ? scheme.error
         : (daysLeft != null && daysLeft <= 7
               ? const Color(0xFFEF6C00)
-              : const Color(0xFF0F7B6C));
+              : AppColors.tealAction);
 
     return Container(
       padding: const EdgeInsets.all(16),

@@ -484,7 +484,7 @@ class _MainTreasuryCard extends ConsumerWidget {
       data: (double balance) {
         final bool low = balance < 100;
         final Color color =
-            low ? const Color(0xFFE65100) : const Color(0xFF0F7B6C);
+            low ? const Color(0xFFE65100) : AppColors.tealAction;
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(

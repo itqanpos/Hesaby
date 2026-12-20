@@ -385,7 +385,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.receipt_long_outlined,
                 label: 'إجمالي السلف',
                 value: AppFormatters.integer(totalCount),
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
               ),
             ),
             const SizedBox(width: AppSpacing.s8),

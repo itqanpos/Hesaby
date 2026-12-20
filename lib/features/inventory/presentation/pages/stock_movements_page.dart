@@ -354,7 +354,7 @@ class _MovementCard extends StatelessWidget {
     final bool isIncrease = movement.isIncrease;
 
     // Green for incoming (increase), Red for outgoing (decrease)
-    final Color accent = isIncrease ? const Color(0xFF0F7B6C) : scheme.error;
+    final Color accent = isIncrease ? AppColors.tealAction : scheme.error;
 
     final NumberFormat numberFormat = NumberFormat.decimalPattern('en_US');
     final NumberFormat moneyFormat = NumberFormat.currency(

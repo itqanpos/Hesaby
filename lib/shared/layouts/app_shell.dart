@@ -248,7 +248,7 @@ class _AnnouncementBanner extends StatelessWidget {
       case 'critical': bg = const Color(0xFFC62828); fg = Colors.white; icon = Icons.dangerous_outlined; break;
       case 'warning': bg = const Color(0xFFF9A825); fg = Colors.black87; icon = Icons.warning_amber_outlined; break;
       case 'info':
-      default: bg = const Color(0xFF0288D1); fg = Colors.white; icon = Icons.info_outline; break;
+      default: bg = AppColors.info; fg = Colors.white; icon = Icons.info_outline; break;
     }
 
     return Material(

@@ -60,7 +60,7 @@ class _LedgerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color color = entry.isIncoming
-        ? const Color(0xFF0F7B6C)
+        ? AppColors.tealAction
         : Theme.of(context).colorScheme.error;
     final String sign = entry.isIncoming ? '+' : '-';
     return ListTile(

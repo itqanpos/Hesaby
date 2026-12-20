@@ -428,7 +428,7 @@ class _SalaryPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    const Color tone = Color(0xFF0F7B6C);
+    const Color tone = AppColors.tealAction;
 
     return DecoratedBox(
       decoration: BoxDecoration(
