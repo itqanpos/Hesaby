@@ -454,14 +454,24 @@ begin
     raise exception 'النسخة دي لشركة تانية: %', v_file_co using errcode = '22023';
   end if;
 
-  v_file_tabs := coalesce(p_payload -> 'manifest' -> 'tables', '[]'::jsonb);
+  -- الجداول بتتقرا من الملف نفسه (مفاتيح tables)، مش من الـmanifest: ملفات
+  -- كتير اتكتبت من التطبيق والـmanifest بتاعها مش فيه قايمة جداول، وكانت
+  -- بتتقري كأنها فاضية وكل الجداول تطلع ناقصة.
+  v_file_tabs := coalesce(
+    (select jsonb_agg(k order by k)
+       from jsonb_object_keys(coalesce(p_payload -> 'tables', '{}'::jsonb)) k),
+    '[]'::jsonb);
   v_counts    := coalesce(p_payload -> 'manifest' -> 'row_counts', '{}'::jsonb);
 
   for v_rec in select * from public.backup_company_tables() order by table_name
   loop
     continue when v_rec.role in ('derived', 'excluded');
 
-    v_in_file := coalesce((v_counts ->> v_rec.table_name)::int, 0);
+    v_in_file := case
+      when jsonb_typeof(p_payload -> 'tables' -> v_rec.table_name) = 'array'
+        then jsonb_array_length(p_payload -> 'tables' -> v_rec.table_name)
+      else coalesce((v_counts ->> v_rec.table_name)::int, 0)
+    end;
 
     if v_rec.role = 'tenant' then
       v_in_db := case when exists (
