@@ -211,15 +211,35 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
     _ChunkCall call,
     Map<String, dynamic> payloadTables,
   ) {
+    // كل نداء بيبعت صفوفه بس. الجدول الكبير بيتقسم شرائح، والشريحة هي اللي
+    // بتتبعت — مش الجدول كله في كل نداء: الـ20 ميجا كانت بتتفك في السيرفر
+    // قبل ما الدالة تبدأ، فتضيع 6-10 ثواني في كل نداء.
+    final Map<String, dynamic> body = <String, dynamic>{};
+    int rows = 0;
+    for (final String table in call.tables) {
+      final Object? value = payloadTables[table];
+      final List<dynamic> all = value is List ? value : const <dynamic>[];
+      if (call.limit == null) {
+        body[table] = all;
+        rows += all.length;
+        continue;
+      }
+      final int start = call.offset ?? 0;
+      final int end = start + call.limit! > all.length
+          ? all.length
+          : start + call.limit!;
+      final List<dynamic> slice =
+          start >= all.length ? const <dynamic>[] : all.sublist(start, end);
+      body[table] = slice;
+      rows += slice.length;
+    }
     return _call('company_backup_restore_chunk', <String, dynamic>{
       'p_job_id': jobId,
       'p_company_id': companyId,
-      'p_limit': call.limit,
-      'p_offset': call.offset,
-      'p_tables': <String, dynamic>{
-        for (final String table in call.tables)
-          table: payloadTables[table] is List ? payloadTables[table] : <Object?>[],
-      },
+      // الشريحة بتتبعت كاملة من أولها، فـoffset صفر وlimit طول الشريحة.
+      'p_limit': call.limit == null ? null : rows,
+      'p_offset': call.limit == null ? null : 0,
+      'p_tables': body,
     });
   }
 
