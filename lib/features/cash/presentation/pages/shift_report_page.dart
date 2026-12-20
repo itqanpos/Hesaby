@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
@@ -86,7 +87,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
                   Icon(size == ReceiptPaperSize.a4
                       ? Icons.description_outlined
                       : Icons.receipt_long_outlined),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Text(paperSizeOptionLabel(size, preferred)),
                 ]),
               ),
@@ -416,9 +417,9 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
                 onPrint: () => _printReport(context, ref, shift, transactions,
                     cashierName, expected, actual, diff, totals),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               Text('تفاصيل الحركات (${transactions.length})', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               if (transactions.isEmpty)
                 const Text('لا توجد حركات في هذه الوردية.')
               else
@@ -488,7 +489,7 @@ class _SummaryCard extends StatelessWidget {
               // «المتوقع» بيتطبع تحت في سطر مستقل مع الفعلي والفرق.
               showExpected: false,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             if (totals.cardIn != 0)
               _row(
                 'بطاقة (مش في الدرج)',
@@ -580,17 +581,17 @@ class _DesktopShiftReport extends StatelessWidget {
                 title: 'تقرير الوردية',
                 leading: <Widget>[
                   DesktopTag(label: cashierName, icon: Icons.person_outline),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   DesktopTag(
                     label: closed ? 'مقفولة' : 'مفتوحة',
                     icon: closed ? Icons.lock_outline : Icons.lock_open_outlined,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   DesktopTag(
                     label: AppFormatters.dateTime(shift.openedAt),
                     icon: Icons.schedule,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   DesktopTag(
                     label: 'الافتتاحي ${AppFormatters.money(shift.float)}',
                     icon: Icons.savings_outlined,
@@ -603,14 +604,14 @@ class _DesktopShiftReport extends StatelessWidget {
                     shortcut: 'F5',
                     onPressed: () => onRefresh(),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   DesktopBarButton(
                     icon: Icons.ios_share,
                     label: 'طباعة',
                     shortcut: 'F7',
                     onPressed: onPrint,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   DesktopBarButton(
                     icon: Icons.arrow_forward,
                     label: 'رجوع',
@@ -667,7 +668,7 @@ class _DesktopShiftReport extends StatelessWidget {
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: AppSpacing.s8),
                             Text(
                               '${transactions.length} حركة',
                               style: theme.textTheme.labelSmall?.copyWith(
@@ -707,7 +708,7 @@ class _DesktopShiftReport extends StatelessWidget {
                       ),
                     ],
                   )),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                       SizedBox(
                         width: 300,
                         child: DesktopPanel(
@@ -724,7 +725,7 @@ class _DesktopShiftReport extends StatelessWidget {
                                   dense: true,
                                 ),
                                 if (totals.cardIn != 0) ...<Widget>[
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: AppSpacing.s6),
                                   Row(
                                     children: <Widget>[
                                       Text(
@@ -747,12 +748,12 @@ class _DesktopShiftReport extends StatelessWidget {
                                     ],
                                   ),
                                 ],
-                                const SizedBox(height: 10),
+                                const SizedBox(height: AppSpacing.s10),
                                 Divider(
                                   height: 1,
                                   color: scheme.outlineVariant,
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpacing.s8),
                                 for (final (String, String) row in <(String, String)>[
                                   (
                                     'المعدود',

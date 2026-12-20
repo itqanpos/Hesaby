@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -197,7 +198,7 @@ class _CustodyRequestsPageState extends ConsumerState<CustodyRequestsPage> {
                             .headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppSpacing.s10),
                       // العدد هنا = **قيد الانتظار** مش إجمالي الطلبات.
                       // طارق على 804 قارن الشيب ببادج السايدبار ولقى 2 مقابل 1:
                       // الاتنين كانوا صح بس بيعدّوا حاجتين مختلفين. الشيب بقى
@@ -209,7 +210,7 @@ class _CustodyRequestsPageState extends ConsumerState<CustodyRequestsPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.s10),
                   LayoutBuilder(
                     builder: (BuildContext context, BoxConstraints c) {
                       // 900 مش 1080: عرض المحتوى على 1366 بعد السايد بار
@@ -240,7 +241,7 @@ class _CustodyRequestsPageState extends ConsumerState<CustodyRequestsPage> {
               padding: const EdgeInsets.fromLTRB(12, 2, 12, 16),
               children: <Widget>[
                 _SummaryBar(reqs: reqs),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
                 _StatusFilters(
                   value: _filter,
                   counts: <String, int>{
@@ -258,7 +259,7 @@ class _CustodyRequestsPageState extends ConsumerState<CustodyRequestsPage> {
                   onChanged: (String value) =>
                       setState(() => _filter = value),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
                 for (final StockRequest req in visible)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -359,11 +360,11 @@ class _SummaryCell extends StatelessWidget {
             color: ReportPalette.gray,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
         Text(
           value,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: AppFontSize.f16,
             fontWeight: FontWeight.w800,
             color: color,
           ),
@@ -519,7 +520,7 @@ class _RequestTile extends ConsumerWidget {
                         color: ReportPalette.gray,
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.s6),
                     Expanded(
                       child: Text(
                         '${req.items.length} ${_itemsWord(req.items.length)}'
@@ -528,14 +529,14 @@ class _RequestTile extends ConsumerWidget {
                         overflow: TextOverflow.clip,
                         softWrap: false,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppFontSize.f11_5,
                           color: ReportPalette.gray,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.s4),
                     _StatusBadge(status: req.status),
-                    const SizedBox(width: 2),
+                    const SizedBox(width: AppSpacing.s2),
                     Icon(
                       expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                       size: 18,
@@ -571,7 +572,7 @@ class _RequestTile extends ConsumerWidget {
                         label: const Text('موافقة'),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _updateRequestStatus(
@@ -654,7 +655,7 @@ class _ItemRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   _fmtQty(item.quantity),
                   textDirection: ui.TextDirection.ltr,
@@ -764,7 +765,7 @@ class _RequestCard extends ConsumerWidget {
             const Divider(),
             ...req.items.map((i) => Text('• ${i.productName} (الكمية: ${i.quantity})')),
             if (isPending) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               Row(
                 children: [
                   Expanded(
@@ -779,7 +780,7 @@ class _RequestCard extends ConsumerWidget {
                       label: const Text('موافقة'),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _updateRequestStatus(

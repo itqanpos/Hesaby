@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -265,17 +266,17 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
           title: 'بيانات الفرع',
           icon: Icons.store_mall_directory_outlined,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         _Card(children: _identityFields()),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
         const _SectionHeader(
           title: 'معلومات الاتصال',
           icon: Icons.contact_phone_outlined,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         _Card(children: _contactFields()),
         ..._failureBanner(),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.s24),
         AppButton(
           label: _isEditMode ? 'حفظ التعديلات' : 'إضافة الفرع',
           icon: Icons.save_outlined,
@@ -284,7 +285,7 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
           isLoading: _isSaving,
           onPressed: _isSaving ? null : _save,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         AppButton(
           label: 'إلغاء',
           variant: AppButtonVariant.text,
@@ -313,7 +314,7 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
               style: theme.textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 _isEditMode
@@ -333,7 +334,7 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
                 onPressed: _isSaving ? null : _cancel,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             SizedBox(
               width: 180,
               child: AppButton(
@@ -345,7 +346,7 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints c) {
             final int columns = c.maxWidth >= 900 ? 2 : 1;
@@ -390,7 +391,7 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _SectionHeader(title: title, icon: icon),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         _Card(children: fields),
       ],
     );
@@ -405,7 +406,7 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
   List<Widget> _failureBanner() {
     if (_saveFailure == null) return const <Widget>[];
     return <Widget>[
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
       _ErrorBanner(message: _failureMessage(_saveFailure!)),
     ];
   }
@@ -423,7 +424,7 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
         enabled: !_isSaving,
         validator: _validateName,
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: AppSpacing.s14),
       AppTextField(
         controller: _codeController,
         label: 'الكود',
@@ -431,7 +432,7 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
         enabled: !_isSaving,
         validator: _validateCode,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: AppSpacing.s6),
       const _HelperText(
         'كود اختياري لتمييز الفرع داخل الشركة (حروف أو أرقام).',
       ),
@@ -448,7 +449,7 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
         keyboardType: TextInputType.phone,
         validator: (String? v) => _validateOptional(v, 30, 'رقم الهاتف'),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: AppSpacing.s14),
       AppTextField(
         controller: _addressController,
         label: 'العنوان',
@@ -519,7 +520,7 @@ class _SectionHeader extends StatelessWidget {
           ),
           child: Icon(icon, size: 18, color: scheme.primary),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
@@ -619,7 +620,7 @@ class _ErrorBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

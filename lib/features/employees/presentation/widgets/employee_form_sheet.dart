@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/employee.dart';
@@ -206,14 +207,14 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   'يُستخدم هذا السجل للرواتب والسلف وتقارير الموظفين.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 // ---- Name ----
                 TextFormField(
@@ -232,7 +233,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Position ----
                 TextFormField(
@@ -245,7 +246,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Phone ----
                 TextFormField(
@@ -258,7 +259,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Email ----
                 TextFormField(
@@ -278,7 +279,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- National ID ----
                 TextFormField(
@@ -295,7 +296,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Base salary ----
                 TextFormField(
@@ -323,11 +324,11 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
 
                 // ---- Salary preview ----
                 if (enteredSalary != null && enteredSalary > 0) ...<Widget>[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   _SalaryPreview(amount: enteredSalary),
                 ],
 
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Hire date ----
                 InkWell(
@@ -362,7 +363,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                       label: const Text('مسح التاريخ'),
                     ),
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Notes ----
                 TextFormField(
@@ -377,7 +378,7 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
 
                 // ---- Active toggle (edit only) ----
                 if (_isEdit) ...<Widget>[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _isActive,
@@ -392,11 +393,11 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
                 ],
 
                 if (_failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(message: _failureMessage(_failure!)),
                 ],
 
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 AppButton(
                   label: _isEdit ? 'حفظ التعديلات' : 'إضافة الموظف',
@@ -444,7 +445,7 @@ class _SalaryPreview extends StatelessWidget {
               size: 16,
               color: tone,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 'الراتب الشهري',
@@ -490,7 +491,7 @@ class _FailureBanner extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Icon(Icons.error_outline, color: scheme.onErrorContainer),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/number_input_formatter.dart';
 import '../../../../core/money/pasted_number.dart';
 import '../../../../core/network/operation_trigger.dart';
@@ -202,7 +203,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           _header(theme, person, previousDay),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           if (summary == null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 18),
@@ -221,12 +222,12 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
               totals: summary.totals,
               expected: summary.expected,
             ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.s18),
           Text(
             'النقدية الفعلية (المعدود)',
             style: theme.textTheme.titleSmall,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           TextFormField(
             controller: _actualController,
             enabled: !_isSubmitting,
@@ -254,18 +255,18 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
               return null;
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _differenceBox(theme, difference, differenceKind),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             'الفرق بيتسجل زي ما هو — مفيش قفل أوتوماتيك.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           Text('ملاحظات (اختياري)', style: theme.textTheme.titleSmall),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           TextFormField(
             controller: _notesController,
             enabled: !_isSubmitting,
@@ -278,7 +279,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
             ),
           ),
           if (summaryAsync.hasError || _error != null) ...<Widget>[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             DecoratedBox(
               decoration: BoxDecoration(
                 color: scheme.errorContainer,
@@ -289,7 +290,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
                 child: Row(
                   children: <Widget>[
                     Icon(Icons.error_outline, color: scheme.onErrorContainer),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Expanded(
                       child: Text(
                         _error ??
@@ -302,7 +303,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
               ),
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.s18),
           Row(
             children: <Widget>[
               Expanded(
@@ -314,7 +315,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
                       : () => Navigator.of(context).pop(),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 flex: 2,
                 child: AppButton(
@@ -364,7 +365,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpacing.s14),
               content,
             ],
           ),
@@ -396,7 +397,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
                   if (previousDay) const ShiftPreviousDayChip(),
                 ],
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.s2),
               Text(
                 '${person.role} · فتحت ${AppFormatters.dateTime(widget.shift.openedAt)}',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -406,7 +407,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
             ],
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         ShiftRoleAvatar(isRep: person.isRep),
       ],
     );
@@ -438,7 +439,7 @@ class _CloseShiftSheetState extends ConsumerState<_CloseShiftSheet> {
           const Spacer(),
           if (difference != null) ...<Widget>[
             Icon(shiftDifferenceIcon(kind), size: 16, color: color),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             Text(
               AppFormatters.money(difference.abs()),
               style: theme.textTheme.titleMedium?.copyWith(

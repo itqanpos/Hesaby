@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
@@ -219,7 +220,7 @@ class _SummaryView extends StatelessWidget {
       children: <Widget>[
         // ---- Flow card with breakdown ----
         _FlowCard(summary: s),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
 
         // ---- KPIs ----
         Padding(
@@ -234,7 +235,7 @@ class _SummaryView extends StatelessWidget {
                   color: const Color(0xFF0F7B6C),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: _KpiCard(
                   icon: Icons.arrow_upward,
@@ -246,7 +247,7 @@ class _SummaryView extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
@@ -259,7 +260,7 @@ class _SummaryView extends StatelessWidget {
                   color: const Color(0xFF0288D1),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: _KpiCard(
                   icon: Icons.trending_up,
@@ -310,7 +311,7 @@ class _FlowCard extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               _FlowRow(
                 label: 'الرصيد الافتتاحي',
                 value: AppFormatters.money(summary.openingBalance),
@@ -443,7 +444,7 @@ class _CategoriesView extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       itemCount: items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
       itemBuilder: (BuildContext _, int i) => _BreakdownCard(
         title: items[i].categoryName,
         icon: Icons.category_outlined,
@@ -477,7 +478,7 @@ class _AccountsView extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       itemCount: items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
       itemBuilder: (BuildContext _, int i) => _BreakdownCard(
         title: items[i].accountName,
         icon: Icons.account_balance_wallet_outlined,
@@ -535,7 +536,7 @@ class _BreakdownCard extends StatelessWidget {
                     ),
                     child: Icon(icon, size: 18, color: scheme.primary),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.s10),
                   Expanded(
                     child: Text(
                       title,
@@ -554,7 +555,7 @@ class _BreakdownCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               Row(
                 children: <Widget>[
                   Expanded(
@@ -564,7 +565,7 @@ class _BreakdownCard extends StatelessWidget {
                       color: const Color(0xFF0F7B6C),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: _MiniStat(
                       label: 'صادر',
@@ -572,7 +573,7 @@ class _BreakdownCard extends StatelessWidget {
                       color: const Color(0xFFC62828),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: _MiniStat(
                       label: 'الصافي',
@@ -616,7 +617,7 @@ class _MiniStat extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpacing.s2),
         Text(
           value,
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -672,7 +673,7 @@ class _KpiCard extends StatelessWidget {
               ),
               child: Icon(icon, size: 18, color: color),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -770,7 +771,7 @@ class _DesktopCashReports extends ConsumerWidget {
                     selected: period.type,
                     onSelected: onPeriodChanged,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   DesktopSegmented<_ReportView>(
                     options: const <(_ReportView, String)>[
                       (_ReportView.summary, 'ملخص'),
@@ -865,12 +866,12 @@ class _DesktopCashReports extends ConsumerWidget {
                       children: <Widget>[
                         Icon(Icons.error_outline,
                             size: 36, color: scheme.error),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.s8),
                         Text(
                           'تعذّر تحميل التقرير.',
                           style: theme.textTheme.bodyMedium,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpacing.s10),
                         FilledButton.icon(
                           onPressed: () => onRefresh(),
                           icon: const Icon(Icons.refresh, size: 16),
@@ -889,7 +890,7 @@ class _DesktopCashReports extends ConsumerWidget {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: AppSpacing.s6),
                         _desktopTable(data),
                       ],
                     ),

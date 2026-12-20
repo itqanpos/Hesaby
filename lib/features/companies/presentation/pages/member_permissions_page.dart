@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -201,7 +202,7 @@ class _MemberPermissionsPageState
                       icon: const Icon(Icons.arrow_forward),
                       tooltip: 'رجوع',
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.s4),
                     Text(
                       'الصلاحيات',
                       style: Theme.of(context)
@@ -209,7 +210,7 @@ class _MemberPermissionsPageState
                           .headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpacing.s10),
                     Expanded(
                       child: Text(
                         'اختَر ما يُسمح لهذا العضو بعمله داخل الشركة.',
@@ -235,11 +236,11 @@ class _MemberPermissionsPageState
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 _MemberHeaderCard(member: member),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 _NoticeCard(),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 LayoutBuilder(
                   builder: (BuildContext context, BoxConstraints c) {
                     final int columns = c.maxWidth >= 900 ? 2 : 1;
@@ -266,7 +267,7 @@ class _MemberPermissionsPageState
                     );
                   },
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
               ],
             );
           }
@@ -275,9 +276,9 @@ class _MemberPermissionsPageState
             padding: const EdgeInsets.only(top: 8, bottom: 32),
             children: <Widget>[
               _MemberHeaderCard(member: member),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               _NoticeCard(),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               for (final PermissionGroup group in kPermissionGroups) ...<Widget>[
                 PermissionGroupCard(
                   group: group,
@@ -287,9 +288,9 @@ class _MemberPermissionsPageState
                   onToggleAll: (bool grantAll) =>
                       _onToggleAll(group, grantAll),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
             ],
           );
         },
@@ -359,7 +360,7 @@ class _MemberHeaderCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,7 +375,7 @@ class _MemberHeaderCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (member.email != null) ...<Widget>[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       member.email!,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -384,7 +385,7 @@ class _MemberHeaderCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     'الدور: ${MemberRole.label(member.role)}',
                     style: theme.textTheme.labelSmall?.copyWith(
@@ -432,7 +433,7 @@ class _NoticeCard extends StatelessWidget {
               size: 18,
               color: scheme.primary,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 'كل الصلاحيات مفعّلة افتراضيًا. ألغِ ما لا تريده '
@@ -474,14 +475,14 @@ class _OwnerInfoBody extends StatelessWidget {
               size: 56,
               color: scheme.primary,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Text(
               'المالك',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               'المالك يمتلك جميع الصلاحيات دائمًا، ولا يمكن '
               'إلغاء أي منها. هذه حماية مدمجة لمنع قفل الشركة.',
