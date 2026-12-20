@@ -25,10 +25,9 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
 
   final supabase.SupabaseClient? _client;
 
-  /// Rows per chunk. The server cuts a request at 8 seconds and a big table
-  /// inserts at roughly a thousand rows a second, so 2500 rows keeps every
-  /// call around two seconds with margin.
-  static const int _rowsPerChunk = 2500;
+  /// Rows per chunk. The server cuts a request at 8 seconds, so 1000 rows per
+  /// call keeps every request far from the limit even on a slow day.
+  static const int _rowsPerChunk = 1000;
 
   /// Tables per chunk, so a company with many tiny tables still splits.
   static const int _tablesPerChunk = 8;
@@ -72,6 +71,7 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
   Future<RestoreResult> restore({
     required String companyId,
     required Map<String, dynamic> payload,
+    Map<String, dynamic>? safetyPayload,
   }) async {
     try {
       return await _restoreOnce(companyId, payload);
@@ -79,24 +79,43 @@ class SupabaseBackupRestoreRepository implements BackupRestoreRepository {
       // خطأ في الملف نفسه أو في الصلاحية: الشركة ما اتمسحتش (التحقق بيحصل
       // قبل أي مسح)، فإعادة المحاولة مش هتفرق.
       if (first.type != BackupFailureType.serverUnavailable) rethrow;
-      return _retryOnce(companyId, payload);
+      return _retryThenSafety(companyId, payload, safetyPayload);
     } on Object {
-      return _retryOnce(companyId, payload);
+      return _retryThenSafety(companyId, payload, safetyPayload);
     }
   }
 
-  /// محاولة تانية كاملة من الأول: الشركة أصلاً ممسوحة، فإعادة التسلسل
-  /// (begin → مسح → إدخال → finish) مش بتخسر حاجة وبتنقذ الاسترجاع.
-  Future<RestoreResult> _retryOnce(
+  /// محاولة تانية كاملة، ولو فشلت كمان بنرجّع الشركة لنسخة الأمان اللي
+  /// التطبيق خدها قبل ما يبدأ — بدل ما تسيب الشركة ناقصة بيانات.
+  Future<RestoreResult> _retryThenSafety(
     String companyId,
     Map<String, dynamic> payload,
+    Map<String, dynamic>? safetyPayload,
   ) async {
     try {
       return await _restoreOnce(companyId, payload);
     } on Object {
-      throw const BackupException(
+      if (safetyPayload == null) {
+        throw const BackupException(
+          BackupFailureType.serverUnavailable,
+          'الاسترجاع اتقطع في النص والشركة ناقصة بيانات. اضغط استرجاع تاني بنفس الملف.',
+        );
+      }
+
+      bool restored = false;
+      try {
+        // نفس التسلسل، بملف الأمان مش ملف المستخدم.
+        await _restoreOnce(companyId, safetyPayload);
+        restored = true;
+      } on Object {
+        restored = false;
+      }
+
+      throw BackupException(
         BackupFailureType.serverUnavailable,
-        'الاسترجاع اتقطع في النص والشركة ناقصة بيانات. اضغط استرجاع تاني بنفس الملف.',
+        restored
+            ? 'الاسترجاع ما كملش، ورجّعنا الشركة لحالتها قبل المحاولة. جرّب تاني بعد شوية.'
+            : 'الشركة ناقصة بيانات ونسخة الأمان ما اترجعتش. متبعتش أي شغل من التطبيق وكلّمني.',
       );
     }
   }
