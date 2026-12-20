@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -65,7 +66,7 @@ class _MyAccountPageState extends ConsumerState<MyAccountPage> {
             title: 'تفاصيل الاشتراك',
             icon: Icons.workspace_premium,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           _SubscriptionCard(
             subscription: subscription,
             onRenew: () {
@@ -73,16 +74,16 @@ class _MyAccountPageState extends ConsumerState<MyAccountPage> {
             },
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.s24),
 
           const _SectionHeader(
             title: 'تذاكر الدعم الفني',
             icon: Icons.support_agent,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           const _SupportSection(),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: AppSpacing.s32),
         ],
       ),
     );
@@ -136,7 +137,7 @@ class _SubscriptionCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(Icons.verified, color: statusColor, size: 28),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +169,7 @@ class _SubscriptionCard extends StatelessWidget {
               value: DateFormat('yyyy/MM/dd').format(endDate),
             ),
             if (daysLeft != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               _InfoRow(
                 label: 'المتبقي',
                 value: daysLeft > 0 ? '$daysLeft يوم' : 'انتهى',
@@ -178,7 +179,7 @@ class _SubscriptionCard extends StatelessWidget {
           ] else
             const _InfoRow(label: 'تاريخ الانتهاء', value: 'غير محدد'),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.s20),
           SizedBox(
             width: double.infinity,
             child: AppButton(
@@ -235,7 +236,7 @@ class _SupportSection extends ConsumerWidget {
                   title: 'لا توجد تذاكر',
                   message: 'إذا واجهت مشكلة، يمكنك فتح تذكرة جديدة.',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppButton(
                   label: 'فتح صفحة الدعم',
                   icon: Icons.add,
@@ -271,7 +272,7 @@ class _SupportSection extends ConsumerWidget {
                 ),
                 child: Text('عرض كل التذاكر (${tickets.length})'),
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             SizedBox(
               width: double.infinity,
               child: AppButton(
@@ -323,7 +324,7 @@ class _TicketCard extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   DateFormat('yyyy/MM/dd').format(ticket.createdAt.toLocal()),
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -347,7 +348,7 @@ class _TicketCard extends StatelessWidget {
                 color: ticket.status == 'resolved'
                     ? const Color(0xFF1B5E20)
                     : scheme.onErrorContainer,
-                fontSize: 10,
+                fontSize: AppFontSize.f10,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -373,7 +374,7 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 20, color: theme.colorScheme.primary),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(

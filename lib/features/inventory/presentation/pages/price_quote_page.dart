@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -262,7 +263,7 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: visibleProducts.length,
                   separatorBuilder: (BuildContext _, int __) =>
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.s8),
                   itemBuilder: (BuildContext context, int index) {
                     final Product product = visibleProducts[index];
                     return _QuoteRow(
@@ -327,19 +328,19 @@ class _QuoteHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           AppTextField(
             controller: searchController,
             label: 'بحث بالصنف أو الكود',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Row(
             children: <Widget>[
               _Stat(
                 label: 'الأصناف',
                 value: AppFormatters.integer(itemCount),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               _Stat(
                 label: 'الإجمالي',
                 value: AppFormatters.money(total.toDouble()),
@@ -351,7 +352,7 @@ class _QuoteHeader extends StatelessWidget {
                     color: scheme.primary, size: 20),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             'الأسعار تتحرك بين الحد الأدنى والأقصى المسجّلين لكل صنف.',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -423,12 +424,12 @@ class _QuoteTableHeader extends StatelessWidget {
           Expanded(
             child: Text('الصنف', textAlign: TextAlign.start, style: style),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           SizedBox(
             width: 110,
             child: Text('الوحدة', textAlign: TextAlign.center, style: style),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           SizedBox(
             width: 130,
             child: Text('السعر', textAlign: TextAlign.center, style: style),
@@ -459,7 +460,7 @@ class _InvalidBanner extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Icon(Icons.error_outline, color: scheme.onErrorContainer, size: 20),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               '$count صنف بسعر خارج الحد المسموح — عدّل السعر قبل الطباعة. '
@@ -566,12 +567,12 @@ class _QuoteRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
                     Expanded(child: unit),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     SizedBox(width: 120, child: priceField),
                   ],
                 ),
@@ -600,9 +601,9 @@ class _QuoteRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               SizedBox(width: 110, child: unit),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               SizedBox(width: 130, child: priceField),
             ],
           );

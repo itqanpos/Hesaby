@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -129,7 +130,7 @@ class _SheetView extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 const Icon(Icons.error_outline, size: 18, color: _bsRed),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(
                     AppFormatters.moneyPlain(sheet.imbalance.toDouble()),
@@ -145,21 +146,21 @@ class _SheetView extends StatelessWidget {
           ),
         // كارت الملخص: المعادلة في سطر واحد قبل أي جدول.
         _EquationCard(sheet: sheet),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _SectionCard(
           title: balanceSectionLabel(BalanceSection.asset),
           color: _bsTeal,
           rows: sheet.of(BalanceSection.asset),
           total: sheet.totalAssets,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _SectionCard(
           title: balanceSectionLabel(BalanceSection.liability),
           color: _bsOrange,
           rows: sheet.of(BalanceSection.liability),
           total: sheet.totalLiabilities,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _SectionCard(
           title: balanceSectionLabel(BalanceSection.equity),
           color: _bsGreen,
@@ -238,7 +239,7 @@ class _EquationPart extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: _bsLabelSize, color: _bsGray),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
@@ -313,14 +314,14 @@ class _SectionCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                       Flexible(
                         child: Text(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: AppFontSize.f15,
                             fontWeight: FontWeight.w800,
                             color: _bsInk,
                           ),
@@ -329,12 +330,12 @@ class _SectionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   AppFormatters.moneyPlain(total.toDouble()),
                   textDirection: ui.TextDirection.ltr,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppFontSize.f15,
                     fontWeight: FontWeight.w800,
                     color: total.toDouble() < -0.005 ? _bsRed : _bsInk,
                   ),
@@ -390,7 +391,7 @@ class _AccountRow extends StatelessWidget {
                   color: negative ? _bsRed : _bsInk,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -407,7 +408,7 @@ class _AccountRow extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.s6),
                     Text(
                       row.code,
                       style: const TextStyle(

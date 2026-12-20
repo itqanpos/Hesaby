@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -195,7 +196,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                             .headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppSpacing.s16),
                       SizedBox(
                         width: 260,
                         child: _DateSelectorCard(
@@ -316,7 +317,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                     : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 90),
                         itemCount: employees.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
                         itemBuilder: (BuildContext _, int i) {
                           final Employee emp = employees[i];
                           final AttendanceRecord? record = recordMap[emp.id];
@@ -372,7 +373,7 @@ class _DateSelectorCard extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Icon(Icons.calendar_today_outlined, color: scheme.primary),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Text(
                 formattedDate,
@@ -447,7 +448,7 @@ class _KpiRow extends StatelessWidget {
                   size: 14,
                   color: scheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Expanded(
                   child: Text(
                     'يوم راحة أسبوعي — الغياب مش بيتحسب النهاردة.',
@@ -469,7 +470,7 @@ class _KpiRow extends StatelessWidget {
                 color: const Color(0xFF2E7D32),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Expanded(
               child: _KpiCard(
                 icon: Icons.schedule_outlined,
@@ -478,7 +479,7 @@ class _KpiRow extends StatelessWidget {
                 color: const Color(0xFFE65100),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Expanded(
               child: _KpiCard(
                 icon: Icons.beach_access_outlined,
@@ -487,7 +488,7 @@ class _KpiRow extends StatelessWidget {
                 color: const Color(0xFF0288D1),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Expanded(
               child: _KpiCard(
                 icon: restDay
@@ -538,7 +539,7 @@ class _KpiCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(icon, size: 20, color: color),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               value,
               style: theme.textTheme.titleMedium?.copyWith(
@@ -616,7 +617,7 @@ class _AttendanceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -654,7 +655,7 @@ class _AttendanceCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             // أزرار الحضور
             Row(
               children: AttendanceStatus.values.map((status) {
@@ -684,7 +685,7 @@ class _AttendanceCard extends StatelessWidget {
                               size: 18,
                               color: isSelected ? color : scheme.onSurfaceVariant,
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpacing.s4),
                             Text(
                               status.label,
                               style: theme.textTheme.labelSmall?.copyWith(

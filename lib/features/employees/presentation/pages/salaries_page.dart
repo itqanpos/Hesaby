@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -272,7 +273,7 @@ class SalariesPage extends ConsumerWidget {
                             .headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppSpacing.s16),
                       // عرض ثابت: _MonthSelector جواها Spacer، فمحتاجة
                       // عرض محدود وإلا الـRow يقع.
                       SizedBox(
@@ -417,7 +418,7 @@ class SalariesPage extends ConsumerWidget {
                         padding: const EdgeInsets.only(bottom: 90),
                         itemCount: salaries.length,
                         separatorBuilder: (_, __) =>
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpacing.s8),
                         itemBuilder: (BuildContext _, int i) {
                           final EmployeeSalary s = salaries[i];
                           final Employee? emp = byId[s.employeeId];
@@ -559,7 +560,7 @@ class _TotalsUnavailable extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Icon(Icons.error_outline, size: 18, color: theme.colorScheme.error),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(child: Text(message, style: theme.textTheme.bodySmall)),
           TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
         ],
@@ -595,7 +596,7 @@ class _KpiRow extends StatelessWidget {
                 color: const Color(0xFF0288D1),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.summarize_outlined,
@@ -606,7 +607,7 @@ class _KpiRow extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Row(
           children: <Widget>[
             Expanded(
@@ -617,7 +618,7 @@ class _KpiRow extends StatelessWidget {
                 color: const Color(0xFF0F7B6C),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.pending_outlined,
@@ -670,7 +671,7 @@ class _KpiCard extends StatelessWidget {
               ),
               child: Icon(icon, size: 16, color: color),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -750,7 +751,7 @@ class _SalaryCard extends StatelessWidget {
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -764,7 +765,7 @@ class _SalaryCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.s2),
                         Text(
                           AppFormatters.longMonth(salary.salaryMonth),
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -774,7 +775,7 @@ class _SalaryCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Text(
                     AppFormatters.money(salary.netAmount),
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -783,7 +784,7 @@ class _SalaryCard extends StatelessWidget {
                     ),
                   ),
                   if (onOpen != null) ...<Widget>[
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.s4),
                     Icon(
                       Icons.chevron_left,
                       size: 18,
@@ -792,7 +793,7 @@ class _SalaryCard extends StatelessWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,

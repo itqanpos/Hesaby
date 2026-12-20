@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -187,7 +188,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           title: 'اتأكد من بريدك',
           subtitle: 'افتح الرسالة واضغط اللينك عشان تقدر تدخل.',
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
         DecoratedBox(
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHighest,
@@ -202,7 +203,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   size: 20,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Text(
                     _pendingEmail!,
@@ -217,10 +218,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           ),
         ),
         if (_error != null) ...<Widget>[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           AuthErrorBanner(message: _error!),
         ],
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.s20),
         AppButton(
           label: 'أعد إرسال رسالة التأكيد',
           icon: Icons.refresh,
@@ -249,16 +250,16 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             title: 'إنشاء حساب جديد',
             subtitle: 'ابدأ بإدارة أعمالك من مكان واحد',
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.s20),
 
           // ── جوجل ──
           const GoogleSignInButton(label: 'كمّل بحساب جوجل'),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.s18),
           Divider(
             height: 1,
             color: theme.colorScheme.outlineVariant.withValues(alpha: 0.8),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.s18),
 
           // ── الاسم ──
           AppTextField(
@@ -274,7 +275,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               return null;
             },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
 
           // ── البريد ──
           AppTextField(
@@ -293,7 +294,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               return null;
             },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
 
           // ── كلمة المرور ──
           AppTextField(
@@ -321,7 +322,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               return null;
             },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
 
           // ── تأكيد كلمة المرور ──
           AppTextField(
@@ -351,7 +352,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
           // ── خطأ ──
           if (_error != null) ...<Widget>[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             AuthErrorBanner(message: _error!),
           ],
 
