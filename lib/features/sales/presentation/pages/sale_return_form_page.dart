@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/money.dart';
+import '../../../../core/utils/arabic_search.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -330,11 +331,15 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
       for (final Unit u in units) u.id: u.name,
     };
 
-    final String trimmed = _searchQuery.trim().toLowerCase();
+    // التطبيع العربي قبل المقارنة: «ارز» لازم تلاقي «أرز»، والباركود والأرقام
+    // ما بتتأثرش بالتطبيع. من غيره المستخدم بيكتب بالرسم اللي بيتكلم بيه
+    // والشاشة بتقول «لا نتائج» وهو الصنف موجود.
+    final String trimmed =
+        normalizeArabicForSearch(_searchQuery.trim()).trim();
     final List<Product> suggestions = trimmed.isEmpty
         ? const <Product>[]
         : products.where((Product p) {
-            final String name = p.name.toLowerCase();
+            final String name = normalizeArabicForSearch(p.name);
             final String sku = (p.sku ?? '').toLowerCase();
             final String barcode = (p.barcode ?? '').toLowerCase();
             return name.contains(trimmed) ||

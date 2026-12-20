@@ -839,6 +839,7 @@ class DesktopTableView<T> extends StatefulWidget {
     this.onSelect,
     this.onOpen,
     this.onEscape,
+    this.openOnTap = false,
     this.sortKey,
     this.sortAscending = true,
     this.onSort,
@@ -855,6 +856,9 @@ class DesktopTableView<T> extends StatefulWidget {
   final ValueChanged<String>? onSelect;
   final ValueChanged<String>? onOpen;
   final VoidCallback? onEscape;
+
+  /// ضغطة الماوس على الصف تفتحه على طول (زي Enter)، بدل ما تحدد بس.
+  final bool openOnTap;
   final String? sortKey;
   final bool sortAscending;
   final void Function(String sortKey, bool ascending)? onSort;
@@ -974,6 +978,9 @@ class _DesktopTableViewState<T> extends State<DesktopTableView<T>> {
                         onTap: () {
                           _node.requestFocus();
                           widget.onSelect?.call(key);
+                          if (widget.openOnTap) {
+                            widget.onOpen?.call(key);
+                          }
                         },
                       );
                     },
@@ -1740,6 +1747,7 @@ class DesktopDataTable<T> extends StatelessWidget {
     this.onSelect,
     this.onOpen,
     this.onEscape,
+    this.openOnTap = false,
     this.sortKey,
     this.sortAscending = true,
     this.onSort,
@@ -1753,6 +1761,9 @@ class DesktopDataTable<T> extends StatelessWidget {
   final ValueChanged<String>? onSelect;
   final ValueChanged<String>? onOpen;
   final VoidCallback? onEscape;
+
+  /// ضغطة الماوس على الصف تفتحه على طول (زي Enter)، بدل ما تحدد بس.
+  final bool openOnTap;
   final String? sortKey;
   final bool sortAscending;
   final void Function(String sortKey, bool ascending)? onSort;
@@ -1775,6 +1786,7 @@ class DesktopDataTable<T> extends StatelessWidget {
       onSelect: onSelect,
       onOpen: onOpen,
       onEscape: onEscape,
+      openOnTap: openOnTap,
       sortKey: firstSortKey,
       sortAscending: sortAscending,
       onSort: onSort,
