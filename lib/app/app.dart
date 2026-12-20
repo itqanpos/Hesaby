@@ -16,6 +16,7 @@ import '../features/settings/domain/entities/company_settings.dart';
 import '../features/settings/presentation/providers/company_settings_providers.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/app_localizations_ar.dart';
+import '../shared/widgets/shift_status_refresher.dart';
 import 'config/app_constants.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
@@ -89,7 +90,12 @@ class HesabiApp extends ConsumerWidget {
         L10n.current =
             Localizations.of<AppLocalizations>(context, AppLocalizations) ??
                 const AppLocalizationsAr();
-        return child ?? const SizedBox.shrink();
+        // مستمع دورة حياة التطبيق فوق الراوتر مش جوّه الهيدر: شاشات الديسكتوب
+        // بتشيل الهيدر خالص (`hideAppBar: true`)، فكان المستمع بيتشال معاه
+        // وحالة الوردية بتفضل قديمة لحد reload — نفس مشكلة تاب الويب.
+        return ShiftStatusRefresher(
+          child: child ?? const SizedBox.shrink(),
+        );
       },
       localizationsDelegates: const <LocalizationsDelegate<Object>>[
         AppLocalizations.delegate,
