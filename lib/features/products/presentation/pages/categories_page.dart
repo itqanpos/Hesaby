@@ -22,6 +22,7 @@ import '../providers/category_providers.dart';
 import '../widgets/desktop_catalog_layout.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/row_actions.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Category management page.
 ///
@@ -139,9 +140,9 @@ class CategoriesPage extends ConsumerWidget {
           }
 
           return ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
             itemCount: categories.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
             itemBuilder: (BuildContext context, int index) {
               final ProductCategory category = categories[index];
               return _CategoryCard(
@@ -319,7 +320,7 @@ class _CategoryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onEdit,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
           child: Row(
             children: <Widget>[
               CircleAvatar(
@@ -333,7 +334,7 @@ class _CategoryCard extends StatelessWidget {
                   category.name.characters.first.toUpperCase(),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,8 +352,8 @@ class _CategoryCard extends StatelessWidget {
                         if (!isActive)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
+                              horizontal: AppSpacing.s8,
+                              vertical: AppSpacing.s2,
                             ),
                             decoration: BoxDecoration(
                               color: scheme.surfaceContainerHighest,
@@ -365,7 +366,7 @@ class _CategoryCard extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       description ?? 'بدون وصف',
                       style: theme.textTheme.bodySmall,
@@ -523,7 +524,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
                   autofocus: true,
                   validator: _validateName,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _descriptionController,
                   label: 'الوصف (اختياري)',
@@ -532,7 +533,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
                   maxLines: 3,
                   validator: _validateDescription,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _sortOrderController,
                   label: 'ترتيب العرض',
@@ -542,7 +543,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
                   validator: _validateSortOrder,
                 ),
                 if (failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(message: _failureMessage(failure)),
                 ],
               ],
@@ -623,7 +624,7 @@ class _FailureBanner extends StatelessWidget {
         border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -632,7 +633,7 @@ class _FailureBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

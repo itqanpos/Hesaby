@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../domain/entities/purchase_cart_line.dart';
 import '../state/purchase_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Column widths shared by the cart rows and their header, so the numbers
 /// stay in one column down the list.
@@ -298,7 +299,7 @@ class _PurchaseCartLineTileState extends ConsumerState<PurchaseCartLineTile> {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: CartRowMetrics.horizontalPadding,
-        vertical: 10,
+        vertical: AppSpacing.s10,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -456,7 +457,7 @@ class _CartNumberCell extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(4),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
         child: Text(
           controller.text,
           textAlign: TextAlign.center,
@@ -495,7 +496,7 @@ class _IconTap extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(AppSpacing.s4),
         child: Icon(icon, size: 18, color: scheme.onSurfaceVariant),
       ),
     );

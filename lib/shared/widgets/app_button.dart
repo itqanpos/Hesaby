@@ -1,5 +1,6 @@
 // lib/shared/widgets/app_button.dart
 import 'package:flutter/material.dart';
+import '../../../app/theme/app_colors.dart';
 
 /// Visual variants supported by [AppButton].
 enum AppButtonVariant { primary, secondary, outline, text, danger }
@@ -93,7 +94,7 @@ class AppButton extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Icon(iconData, size: 18),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         // النص بياخد اللي فضل من العرض بدل ما يدفع الـRow لحد الـoverflow.
         // مقاسات الخطوط مش ثابتة (خط عربي محلي مقابل اللي google_fonts
         // بيرسمه)، فزرار بعنوان طويل كان بيطلع 8.2px بره الحد.

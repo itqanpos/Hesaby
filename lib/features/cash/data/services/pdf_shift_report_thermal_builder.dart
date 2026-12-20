@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/printing/pdf_shared_components.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
@@ -99,9 +100,9 @@ abstract final class PdfShiftReportThermalBuilder {
           _row('الفرق', diff == null ? '—' : _signedMoney(diff), style,
               emphasized: true),
           pw.Divider(thickness: 0.5),
-          pw.SizedBox(height: 4),
+          pw.SizedBox(height: AppSpacing.s4),
           _entriesTable(transactions),
-          pw.SizedBox(height: 6),
+          pw.SizedBox(height: AppSpacing.s6),
           PdfSharedFooter.build(ctx, style, showPageNumber: false),
         ],
       ),
@@ -175,7 +176,7 @@ abstract final class PdfShiftReportThermalBuilder {
             fontWeight: pw.FontWeight.bold,
           ),
         ),
-        pw.SizedBox(height: 3),
+        pw.SizedBox(height: AppSpacing.s3),
         pw.Table(
           columnWidths: const <int, pw.TableColumnWidth>{
             0: pw.FlexColumnWidth(1.3),

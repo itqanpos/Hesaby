@@ -8,6 +8,7 @@ import '../../domain/entities/company_settings.dart';
 import '../../domain/repositories/company_settings_repository.dart';
 import '../providers/company_settings_providers.dart';
 import '../../domain/entities/print_style_settings.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Settings section that lets the user tune font size + weight for both
 /// thermal receipts and A4 / PDF documents.
@@ -102,7 +103,7 @@ class _PrintFontSettingsSectionState
           icon: Icons.tune,
           title: 'حجم وثقل الخط',
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
 
         // ---- Thermal ----
         if (widget.only == null || widget.only == PrintPaperKind.thermal)
@@ -119,7 +120,7 @@ class _PrintFontSettingsSectionState
                     .updateSettings(printFontScale: v);
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             _WeightSelector(
               current: settings.printFontWeight,
               enabled: !_isSaving,
@@ -128,7 +129,7 @@ class _PrintFontSettingsSectionState
           ],
         ),
 
-        if (widget.only == null) const SizedBox(height: 12),
+        if (widget.only == null) const SizedBox(height: AppSpacing.s12),
 
         // ---- A4 / PDF ----
         if (widget.only == null || widget.only == PrintPaperKind.a4)
@@ -145,7 +146,7 @@ class _PrintFontSettingsSectionState
                     .updateSettings(printFontScaleA4: v);
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             _WeightSelector(
               current: settings.printFontWeight,
               enabled: !_isSaving,
@@ -155,7 +156,7 @@ class _PrintFontSettingsSectionState
         ),
 
         if (_error != null) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _ErrorBanner(message: _error!),
         ],
       ],
@@ -245,7 +246,7 @@ class _WeightSelector extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         SegmentedButton<PrintFontWeight>(
           segments: const <ButtonSegment<PrintFontWeight>>[
             ButtonSegment<PrintFontWeight>(
@@ -307,7 +308,7 @@ class _SectionHeader extends StatelessWidget {
           ),
           child: Icon(icon, size: 18, color: scheme.primary),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
@@ -338,7 +339,7 @@ class _ErrorBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Row(
           children: <Widget>[
             Icon(
@@ -346,7 +347,7 @@ class _ErrorBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,
@@ -395,7 +396,7 @@ class _Card extends StatelessWidget {
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.s14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -405,14 +406,14 @@ class _Card extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             Text(
               subtitle,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
             ...children,
           ],
         ),

@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -91,7 +92,7 @@ class _OpeningBalancesDesktopLayoutState
                     ? 'متوازن'
                     : 'مدين ${AppFormatters.money(widget.debitTotal.toDouble())} · '
                         'دائن ${AppFormatters.money(widget.creditTotal.toDouble())}',
-                color: balanced ? const Color(0xFF0F7B6C) : scheme.error,
+                color: balanced ? AppColors.tealAction : scheme.error,
               ),
             ],
             actions: <Widget>[
@@ -103,7 +104,7 @@ class _OpeningBalancesDesktopLayoutState
                   onChanged: (String value) => setState(() => _query = value),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               TextButton.icon(
                 onPressed: widget.onPickDate,
                 icon: const Icon(Icons.event, size: 17),
@@ -128,7 +129,7 @@ class _OpeningBalancesDesktopLayoutState
             ],
           ),
           if (widget.note != null) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
@@ -137,12 +138,12 @@ class _OpeningBalancesDesktopLayoutState
               ),
               child: Text(
                 widget.note!,
-                style: TextStyle(color: scheme.onErrorContainer, fontSize: 12.5),
+                style: TextStyle(color: scheme.onErrorContainer, fontSize: AppFontSize.f12_5),
               ),
             ),
           ],
           if (widget.error != null) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
@@ -155,7 +156,7 @@ class _OpeningBalancesDesktopLayoutState
               ),
             ),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Expanded(
             child: Container(
               decoration: BoxDecoration(
@@ -194,7 +195,7 @@ class _OpeningBalancesDesktopLayoutState
                                 ?.copyWith(fontWeight: FontWeight.bold),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.s12),
                         SizedBox(
                           width: 130,
                           child: Text(
@@ -253,7 +254,7 @@ class _OpeningBalancesDesktopLayoutState
                                   onChanged: widget.onChanged,
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: AppSpacing.s12),
                               SizedBox(
                                 width: 130,
                                 child: _AmountField(
@@ -293,7 +294,7 @@ class _OpeningBalancesDesktopLayoutState
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: balanced
-                                  ? const Color(0xFF0F7B6C)
+                                  ? AppColors.tealAction
                                   : scheme.error,
                               fontFeatures: const <FontFeature>[
                                 FontFeature.tabularFigures(),
@@ -301,7 +302,7 @@ class _OpeningBalancesDesktopLayoutState
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.s12),
                         SizedBox(
                           width: 130,
                           child: Text(
@@ -310,7 +311,7 @@ class _OpeningBalancesDesktopLayoutState
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: balanced
-                                  ? const Color(0xFF0F7B6C)
+                                  ? AppColors.tealAction
                                   : scheme.error,
                               fontFeatures: const <FontFeature>[
                                 FontFeature.tabularFigures(),

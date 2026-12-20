@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/services/backup_file_service_base.dart';
 import '../../data/services/drive/drive_config.dart';
@@ -206,7 +207,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
       children: <Widget>[
         if (_busy) ...<Widget>[
           const LinearProgressIndicator(minHeight: 2),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(_busyLabel ?? '...', style: theme.textTheme.bodySmall),
           if (_uploadTotal > 0 && _busyLabel != null &&
               _busyLabel!.contains('Drive'))
@@ -218,7 +219,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
                 style: theme.textTheme.bodySmall,
               ),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
         ],
         if (_error != null) ...<Widget>[
           _Banner(
@@ -226,7 +227,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
             color: theme.colorScheme.error,
             text: _error!,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
         ],
         if (_driveError != null) ...<Widget>[
           _Banner(
@@ -235,7 +236,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
             text: _driveError!,
           ),
           if (_retryBytes != null && _retryFileName != null) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: AppButton(
@@ -271,24 +272,24 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
         ],
         _Card(child: _exportCard(theme)),
         if (_lastManifest != null && _lastManifest!.isPartial) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _Banner(
             icon: Icons.info_outline,
             color: theme.colorScheme.tertiary,
             text: _gapsText(_lastManifest!),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         _Card(child: _driveCard(theme)),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         _Card(child: _filesCard(theme)),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         const ProductImportSection(),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         _Card(child: _includedCard(theme)),
       ],
     );
@@ -327,7 +328,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
           style: theme.textTheme.titleMedium
               ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         Text(
           _files.isEmpty
               ? 'مفيش نسخة على الجهاز لحد الآن.'
@@ -335,7 +336,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
           style: theme.textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         AppButton(
           label: 'إنشاء نسخة الآن',
           icon: Icons.save_outlined,
@@ -466,7 +467,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
         Row(
           children: <Widget>[
             Icon(Icons.cloud_outlined, color: scheme.primary),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 'Google Drive',
@@ -491,13 +492,13 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
               ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
         Text(
           _driveText(drive),
           style: theme.textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         if (drive.canConnect)
           // While waiting for Google there is nothing to tap, and a spinner on
           // its own says nothing: the wait is shown as words with a small
@@ -510,7 +511,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Flexible(
                   child: Text(
                     'بنستنى موافقتك في Google...',
@@ -578,13 +579,13 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
           style: theme.textTheme.titleMedium
               ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         Text(
           'الملفات دي ملكك: Hesaby بيكتبها وبس، ومش بيمسحها ولا بيعدلها.',
           style: theme.textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         if (!_loadingFiles && _files.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -690,7 +691,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
           style: theme.textTheme.titleMedium
               ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         for (final MapEntry<String, List<String>> group
             in _includedGroups.entries)
           if (_groupLine(group, manifest) case final String line)
@@ -699,27 +700,27 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
               child: Row(
                 children: <Widget>[
                   Icon(Icons.check, size: 16, color: scheme.primary),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: Text(line, style: theme.textTheme.bodySmall),
                   ),
                 ],
               ),
             ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Text(
           'أرصدة المخزون مش بتتنسخ في الملف: بتتبني من حركات المخزون، فمش '
           'ممكن تختلف عن الحركات.',
           style: theme.textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Text(
           'النسخة اليدوية بس دلوقتي، وبتتحفظ على جهازك.',
           style: theme.textTheme.bodySmall
               ?.copyWith(color: scheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         // تحذير مقصود: الاسترجاع **حقيقي** وبيستبدل بيانات الشركة. النص القديم
         // كان بيقول «لسه مش متنفذ» وده بيكذب على المستخدم في أخطر مكان.
         Text(
@@ -803,7 +804,7 @@ class _Banner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               text,

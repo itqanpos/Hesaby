@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../app/theme/app_colors.dart';
 
 /// خانة كمية بتتكتب بالإيد.
 ///
@@ -107,12 +108,12 @@ class _QuantityFieldState extends State<QuantityField> {
         inputFormatters: <TextInputFormatter>[
           FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
         ],
-        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+        style: const TextStyle(fontSize: AppFontSize.f13_5, fontWeight: FontWeight.w800),
         decoration: InputDecoration(
           isDense: true,
           hintText: widget.hintText,
           hintStyle: const TextStyle(
-            fontSize: 13,
+            fontSize: AppFontSize.f13,
             fontWeight: FontWeight.w400,
             color: Color(0xFF9AA5AE),
           ),

@@ -2,9 +2,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../domain/entities/journal_entry.dart';
@@ -78,14 +81,9 @@ class PostingErrorsPage extends ConsumerWidget {
               ),
               data: (List<PostingError> errors) {
                 if (errors.isEmpty) {
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'مفيش مستندات من غير قيد. كل حاجة مرحّلة.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+                  return const AppEmptyView(
+                    icon: Icons.check_circle_outline,
+                    message: 'مفيش مستندات من غير قيد. كل حاجة مرحّلة.',
                   );
                 }
                 final DateFormat dateFormat = DateFormat('yyyy-MM-dd HH:mm');
@@ -168,7 +166,7 @@ class _UnclassifiedBanner extends StatelessWidget {
         children: <Widget>[
           Icon(Icons.report_problem_outlined,
               color: scheme.onTertiaryContainer),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               'حركات خزنة غير مصنفة: '

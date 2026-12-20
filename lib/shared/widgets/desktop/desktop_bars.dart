@@ -98,7 +98,7 @@ class DesktopKpiStrip extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.s6),
                     Flexible(
                       flex: 2,
                       child: Text(
@@ -171,7 +171,7 @@ class DesktopPageBar extends StatelessWidget {
             ),
           ),
           if (subtitle != null) ...<Widget>[
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Flexible(
               child: Text(
                 subtitle!,
@@ -183,7 +183,7 @@ class DesktopPageBar extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           // الفلاتر بتتحرك أفقيًا لو الشاشة ضيقة، بدل ما الشريط يفيض.
           Expanded(
             child: SingleChildScrollView(
@@ -191,10 +191,10 @@ class DesktopPageBar extends StatelessWidget {
               child: Row(children: leading),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           if (search != null) ...<Widget>[
             search!,
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
           ],
           ...actions,
         ],
@@ -245,7 +245,7 @@ class DesktopBarButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(icon, size: 15, color: fg),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           Text(
             label,
             style: theme.textTheme.labelMedium?.copyWith(
@@ -254,7 +254,7 @@ class DesktopBarButton extends StatelessWidget {
             ),
           ),
           if (shortcut != null) ...<Widget>[
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               decoration: BoxDecoration(
@@ -472,7 +472,7 @@ class DesktopTag extends StatelessWidget {
                 ),
               ),
               if (onTap != null) ...<Widget>[
-                const SizedBox(width: 3),
+                const SizedBox(width: AppSpacing.s3),
                 Icon(
                   Icons.expand_more,
                   size: 13,
@@ -522,21 +522,21 @@ class DesktopShortcutBar extends StatelessWidget {
               child: Text(
                 hint.$1,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 9.5,
+                  fontSize: AppFontSize.f9_5,
                   height: 1.1,
                   color: scheme.onSurface,
                 ),
               ),
             ),
-            const SizedBox(width: 3),
+            const SizedBox(width: AppSpacing.s3),
             Text(
               hint.$2,
               style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10,
+                fontSize: AppFontSize.f10,
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
           ],
           const Spacer(),
           if (trailing != null) trailing!,

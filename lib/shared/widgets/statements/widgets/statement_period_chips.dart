@@ -8,6 +8,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../models/statement_filters.dart';
 
 class StatementPeriodChips extends StatelessWidget {
@@ -36,7 +37,7 @@ class StatementPeriodChips extends StatelessWidget {
               showCheckmark: false,
             ),
             if (value != StatementPeriodPreset.values.last)
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
           ],
         ],
       ),

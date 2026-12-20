@@ -22,6 +22,7 @@ import '../../../pos/data/services/thermal_pdf_printer.dart';
 import '../../../pos/domain/entities/printer_device.dart';
 import '../../../pos/presentation/providers/printer_providers.dart';
 import '../../../../shared/printing/paper_size_resolver.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the print dialog for a return receipt.
 ///
@@ -217,7 +218,7 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
       title: Row(
         children: <Widget>[
           Icon(Icons.print_outlined, color: scheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Expanded(child: Text('معاينة المرتجع')),
           IconButton(
             onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
@@ -225,7 +226,7 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
           ),
         ],
       ),
-      contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      contentPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s8),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -251,14 +252,14 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             ThermalReturnPreview(
               receipt: widget.receipt,
               paperSize: _selectedSize,
               maxHeight: 520,
             ),
             if (_selectedSize == ReceiptPaperSize.a4) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 'المعاينة تظهر بشكل إيصال حراري. '
                 'سيتم إنشاء PDF بمقاس A4 عند الطباعة.',
@@ -271,7 +272,7 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
       actions: <Widget>[
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -284,7 +285,7 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
               isLoading: _isPrinting,
               onPressed: _isBusy ? null : _print,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             AppButton(
               label: 'مشاركة',
               icon: Icons.ios_share,

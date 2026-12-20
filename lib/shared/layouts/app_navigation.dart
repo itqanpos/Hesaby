@@ -91,7 +91,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'لوحة التحكم',
         path: '/',
         icon: Icons.space_dashboard_outlined,
-        color: Color(0xFF0288D1),
+        color: AppColors.info,
       ),
       // الإشعارات اتشالت من السايد بار: الصفحة موجودة ووصلها من أيقونة الجرس.
       _NavDestination(
@@ -131,7 +131,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'المشتريات',
         path: '/purchases',
         icon: Icons.shopping_bag_outlined,
-        color: Color(0xFF0288D1),
+        color: AppColors.info,
         featureFlagKey: 'purchases',
       ),
       _NavDestination(
@@ -413,7 +413,7 @@ class _MobileDrawerBody extends ConsumerWidget {
                               color: Theme.of(context)
                                   .colorScheme
                                   .onSurfaceVariant,
-                              fontSize: 9.5,
+                              fontSize: AppFontSize.f9_5,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -493,7 +493,7 @@ class _MobileDrawerHeader extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: scheme.onSurface,
-                    fontSize: 14,
+                    fontSize: AppFontSize.f14,
                     fontWeight: FontWeight.w800,
                     height: 1.2,
                   ),
@@ -507,7 +507,7 @@ class _MobileDrawerHeader extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
-                        fontSize: 10,
+                        fontSize: AppFontSize.f10,
                         height: 1.3,
                       ),
                     ),
@@ -631,14 +631,14 @@ class _MobileNavTile extends StatelessWidget {
                         ),
                         child: Center(child: glyph),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.s12),
                       Expanded(
                         child: Text(
                           destination.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppFontSize.f13,
                             fontWeight:
                                 isActive ? FontWeight.w800 : FontWeight.w500,
                             color: isActive
@@ -681,7 +681,7 @@ class _MobilePendingBadge extends ConsumerWidget {
       child: Text(
         '$count',
         style: TextStyle(
-          fontSize: 11,
+          fontSize: AppFontSize.f11,
           fontWeight: FontWeight.w800,
           color: _inkOn(color, Theme.of(context).colorScheme),
         ),
@@ -719,7 +719,7 @@ class _MobileDrawerFooter extends ConsumerWidget {
             online ? 'متصل بالخادم' : 'غير متصل',
             style: TextStyle(
               color: scheme.onSurfaceVariant,
-              fontSize: 10.5,
+              fontSize: AppFontSize.f10_5,
             ),
           ),
           const Spacer(),
@@ -727,7 +727,7 @@ class _MobileDrawerFooter extends ConsumerWidget {
           // مكتوب بالإيد بيفضل قديم بعد كل إصدار.
           AppVersionText(
             prefix: 'v',
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 10.5),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: AppFontSize.f10_5),
           ),
         ],
       ),
@@ -868,7 +868,7 @@ class _Header extends ConsumerWidget {
             ),
             child: Icon(Icons.point_of_sale_outlined, color: scheme.onPrimary, size: 22),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -881,7 +881,7 @@ class _Header extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (meta.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     meta.join(' · '),
                     style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
@@ -925,7 +925,7 @@ class _SectionGroup extends ConsumerWidget {
                 color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.4,
-                fontSize: 10,
+                fontSize: AppFontSize.f10,
               ),
             ),
           ),
@@ -1005,7 +1005,7 @@ class _NavigationTile extends StatelessWidget {
                       ),
                       child: Icon(destination.icon, size: 18, color: iconColor),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.s12),
                     Expanded(
                       child: Text(
                         destination.label,
@@ -1017,7 +1017,7 @@ class _NavigationTile extends StatelessWidget {
                       ),
                     ),
                     if (badgeCount > 0) ...<Widget>[
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.s6),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 7,
@@ -1030,7 +1030,7 @@ class _NavigationTile extends StatelessWidget {
                         child: Text(
                           '$badgeCount',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: AppFontSize.f11,
                             fontWeight: FontWeight.w800,
                             color: _inkOn(destination.color, scheme),
                           ),
@@ -1065,7 +1065,7 @@ class _Footer extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Container(width: 6, height: 6, decoration: BoxDecoration(color: scheme.primary, shape: BoxShape.circle)),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Text('حسابي', style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
           const Spacer(),
           AppVersionText(

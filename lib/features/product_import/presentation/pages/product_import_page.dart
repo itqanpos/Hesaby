@@ -326,7 +326,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
         : 'مش قادر أقرا مخازن الفرع.';
 
     final Widget body = ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s12, AppSpacing.s12, AppSpacing.s28),
       children: <Widget>[
         if (_error != null) _ErrorBanner(message: _error!),
         if (companyId == null)
@@ -338,7 +338,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
               children: <Widget>[
                 _ErrorBanner(message: companyFailureMessage),
                 _FailureDetail(error: companyError),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 AppButton(
                   label: 'إعادة المحاولة',
                   icon: Icons.refresh,
@@ -353,7 +353,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
           )
         else if (!companyReady)
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.s32),
             child: Center(child: CircularProgressIndicator()),
           )
         else ...<Widget>[
@@ -415,7 +415,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
 
   Widget _deskHeader(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s0),
       child: Row(
         children: <Widget>[
           IconButton(
@@ -423,13 +423,13 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
             icon: const Icon(Icons.arrow_forward),
             tooltip: 'رجوع',
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.s4),
           Text(
             _title,
             style: theme.textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           if (_table != null)
             Expanded(
               child: Text(
@@ -460,15 +460,15 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           Row(
             children: <Widget>[
               _Tag(text: 'Excel'),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               _Tag(text: 'CSV'),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           AppButton(
             label: 'اختيار ملف',
             icon: Icons.upload_file_outlined,
@@ -494,7 +494,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _FileLine(fileName: table.fileName, rowCount: table.rowCount),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         _Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -503,7 +503,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 'أعمدة الملف (${table.headers.length})',
                 style: theme.textTheme.labelLarge,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
@@ -515,7 +515,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         _Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,7 +524,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 'الربط',
                 style: theme.textTheme.labelLarge,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               for (final ImportField field in ImportField.values)
                 _MappingRow(
                   field: field,
@@ -537,7 +537,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         AppButton(
           label: 'التالي',
           expanded: true,
@@ -580,14 +580,14 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text('كمية الأصناف الموجودة', style: theme.textTheme.labelLarge),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             '${_plural(count, one: 'صنف واحد موجود', two: 'صنفين موجودين', few: 'أصناف موجودة', many: 'صنف موجود')}'
             ' في الملف ومعاهم كمية. اختار يتعمل فيهم إيه:',
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           _QuantityOption(
             label: 'أضف الكمية للمخزون',
             detail: '+${_qty(target)} وحدة تتحرك داخل المخزن',
@@ -608,7 +608,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
             onTap: () => choose(ImportQuantityMode.ignore),
           ),
           if (!_updateExisting) ...<Widget>[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               'دوس على أي اختيار وهو بيشغّل «تحديث الأصناف الموجودة» لوحده.',
               style: theme.textTheme.bodySmall
@@ -635,13 +635,13 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _CountsStrip(plan: plan),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         _Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text('مكان الكمية الافتتاحية', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               _PickerRow<Branch>(
                 label: 'الفرع',
                 value: _firstOrNull(
@@ -654,7 +654,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                   _warehouseId = null;
                 }),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               _PickerRow<WarehouseOption>(
                 label: 'المخزن',
                 value: _firstOrNull(
@@ -665,7 +665,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 onChanged: (WarehouseOption? w) =>
                     setState(() => _warehouseId = w?.id),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Row(
                 children: <Widget>[
                   Expanded(
@@ -687,14 +687,14 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
           ),
         ),
         if (_previousRuns > 0) ...<Widget>[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           _ErrorBanner(
             message: 'الملف ده اتستورد قبل كده — فيه '
                 '${_plural(_previousRuns, one: 'حركة مخزون واحدة', two: 'حركتين مخزون', few: 'حركات مخزون', many: 'حركة مخزون')} '
                 'بنفس اسم الملف. لو كملت، الكميات هتتضاعف.',
           ),
         ],
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         _quantityCard(theme: theme, plan: plan, units: units),
         _Card(
           child: Column(
@@ -704,13 +704,13 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 'أول ${_plural(plan.rows.length < 5 ? plan.rows.length : 5, one: 'صف واحد', two: 'صفين', few: 'صفوف', many: 'صف')}',
                 style: theme.textTheme.labelLarge,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               _PreviewTable(rows: _firstRows(plan, 5)),
             ],
           ),
         ),
         if (plan.errorRows.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           _ProblemsCard(
             title: 'أخطاء (${plan.errorCount})',
             rows: plan.errorRows,
@@ -718,10 +718,10 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
           ),
         ],
         if (plan.noteRows.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           _NotesCard(rows: plan.noteRows, limit: 3),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         AppButton(
           label: 'التالي',
           expanded: true,
@@ -781,7 +781,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 'والملف بيضيف ${plan.addCount}. مش هينفع نستورد — احذف أصناف '
                 'أو رقّي الباقة.',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
         ],
         if (_previousRuns > 0) ...<Widget>[
           _ErrorBanner(
@@ -789,7 +789,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 '${_plural(_previousRuns, one: 'حركة مخزون واحدة', two: 'حركتين مخزون', few: 'حركات مخزون', many: 'حركة مخزون')} '
                 'بنفس اسم الملف. لو كملت، الكميات هتتضاعف.',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
         ],
         _Card(
           child: Column(
@@ -800,7 +800,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               _SummaryLine(
                 icon: Icons.add_circle_outline,
                 color: AppColors.success,
@@ -911,7 +911,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
           ),
         ),
         if (plan.errorRows.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           _ProblemsCard(
             title: 'أخطاء (${plan.errorCount})',
             rows: plan.errorRows,
@@ -919,10 +919,10 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
           ),
         ],
         if (plan.noteRows.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           _NotesCard(rows: plan.noteRows, limit: 4),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         AppButton(
           label: 'استيراد ${_plural(
             plan.writeCount,
@@ -952,7 +952,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
         // السبب جنب الزرار نفسه: البانر فوق الصفحة بعيد عن الإبهام.
         if (blockReason != null)
           Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(top: AppSpacing.s6),
             child: Text(
               blockReason,
               textAlign: TextAlign.center,
@@ -962,7 +962,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
               ),
             ),
           ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
         AppButton(
           label: 'رجوع',
           variant: AppButtonVariant.text,
@@ -987,7 +987,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
             'بنستورد $_progressDone من $total',
             style: theme.textTheme.titleMedium,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           LinearProgressIndicator(value: (_progressDone / total).clamp(0, 1)),
         ],
       ),
@@ -1009,7 +1009,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               _SummaryLine(
                 icon: Icons.check_circle_outline,
                 color: AppColors.success,
@@ -1049,16 +1049,16 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
           ),
         ),
         if (result.failures.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           _Card(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text('صفوف فشلت', style: theme.textTheme.labelLarge),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.s6),
                 for (final ImportFailure failure in result.failures)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s6),
                     child: Text(
                       'سطر ${failure.rowNumber} — ${failure.message}',
                       style: theme.textTheme.bodySmall
@@ -1069,7 +1069,7 @@ class _ProductImportPageState extends ConsumerState<ProductImportPage> {
             ),
           ),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         AppButton(
           label: 'رجوع للنسخ الاحتياطي',
           expanded: true,
@@ -1117,7 +1117,7 @@ class _Card extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.s14),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
@@ -1137,7 +1137,7 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s3),
       decoration: BoxDecoration(
         color: AppColors.tealActionSurface,
         borderRadius: BorderRadius.circular(8),
@@ -1165,7 +1165,7 @@ class _FileLine extends StatelessWidget {
     return Row(
       children: <Widget>[
         const Icon(Icons.description_outlined, size: 18),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         Expanded(
           child: Text(
             fileName,
@@ -1193,8 +1193,8 @@ class _ErrorBanner extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(bottom: AppSpacing.s10),
+      padding: const EdgeInsets.all(AppSpacing.s10),
       decoration: BoxDecoration(
         color: scheme.errorContainer,
         borderRadius: BorderRadius.circular(10),
@@ -1239,8 +1239,8 @@ class _QuantityOption extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.all(10),
+        margin: const EdgeInsets.only(bottom: AppSpacing.s6),
+        padding: const EdgeInsets.all(AppSpacing.s10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
@@ -1257,7 +1257,7 @@ class _QuantityOption extends StatelessWidget {
               size: 20,
               color: selected ? scheme.primary : scheme.onSurfaceVariant,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1267,7 +1267,7 @@ class _QuantityOption extends StatelessWidget {
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     detail,
                     style: theme.textTheme.bodySmall
@@ -1305,7 +1305,7 @@ class _FailureDetail extends StatelessWidget {
     if (text.isEmpty) return const SizedBox.shrink();
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s4),
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Text(
@@ -1336,7 +1336,7 @@ class _MappingRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final bool missing = field.isRequired && column == null;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: Row(
         children: <Widget>[
           SizedBox(
@@ -1361,7 +1361,7 @@ class _MappingRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           Expanded(
             child: DropdownButtonFormField<int?>(
               initialValue: column,
@@ -1371,7 +1371,7 @@ class _MappingRow extends StatelessWidget {
                 isDense: true,
                 border: OutlineInputBorder(),
                 contentPadding:
-                    EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                    EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s10),
               ),
               hint: const Text('مش مربوط'),
               items: <DropdownMenuItem<int?>>[
@@ -1430,7 +1430,7 @@ class _PickerRow<T> extends StatelessWidget {
               isDense: true,
               border: OutlineInputBorder(),
               contentPadding:
-                  EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s10),
             ),
             items: <DropdownMenuItem<T>>[
               for (final T item in items)
@@ -1463,7 +1463,7 @@ class _CountsStrip extends StatelessWidget {
             color: AppColors.success,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _CountCell(
             label: 'موجود',
@@ -1471,7 +1471,7 @@ class _CountsStrip extends StatelessWidget {
             color: AppColors.meta,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _CountCell(
             label: 'خطأ',
@@ -1479,7 +1479,7 @@ class _CountsStrip extends StatelessWidget {
             color: AppColors.danger,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _CountCell(
             label: 'فاضي',
@@ -1507,7 +1507,7 @@ class _CountCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8, horizontal: AppSpacing.s6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
@@ -1519,7 +1519,7 @@ class _CountCell extends StatelessWidget {
             style: theme.textTheme.titleLarge
                 ?.copyWith(color: color, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpacing.s2),
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(color: color),
@@ -1555,7 +1555,7 @@ class _PreviewTable extends StatelessWidget {
         const Divider(height: 12),
         for (final ImportRow row in rows)
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: AppSpacing.s6),
             child: Row(
               children: <Widget>[
                 Expanded(
@@ -1634,14 +1634,14 @@ class _StatusChip extends StatelessWidget {
       ImportRowStatus.empty => ('فاضي', AppColors.meta),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6, vertical: AppSpacing.s2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(fontSize: AppFontSize.f11, color: color, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -1671,10 +1671,10 @@ class _ProblemsCard extends StatelessWidget {
             style: theme.textTheme.labelLarge
                 ?.copyWith(color: AppColors.danger),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           for (final ImportRow row in shown)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -1726,10 +1726,10 @@ class _NotesCard extends StatelessWidget {
             style:
                 theme.textTheme.labelLarge?.copyWith(color: AppColors.warning),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           for (final ImportRow row in shown)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -1776,11 +1776,11 @@ class _SummaryLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
       child: Row(
         children: <Widget>[
           Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
         ],
       ),

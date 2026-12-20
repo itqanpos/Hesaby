@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../app/config/app_constants.dart';
 import '../../core/utils/formatters.dart';
 
@@ -158,7 +159,7 @@ class DesktopPanel extends StatelessWidget {
                     ),
                   ),
                   if (subtitle != null) ...<Widget>[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Flexible(
                       child: Text(
                         subtitle!,
@@ -260,7 +261,7 @@ class DesktopTableHeader extends StatelessWidget {
           ),
         ),
         if (sorted) ...<Widget>[
-          const SizedBox(width: 2),
+          const SizedBox(width: AppSpacing.s2),
           Icon(
             ascending ? Icons.arrow_drop_up : Icons.arrow_drop_down,
             size: 14,
@@ -497,7 +498,7 @@ class DeskBadge extends StatelessWidget {
               height: 5,
               decoration: BoxDecoration(color: foreground, shape: BoxShape.circle),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
           ],
           // الشارة بتقعد جوه خانة ضيقة في الجداول: من غير maxLines/ellipsis
           // أي بادئة نصية أطول من الخانة بترسم شريط overflow بدل ما تتقص.
@@ -601,9 +602,9 @@ class DesktopShortcutBar extends StatelessWidget {
         children: <Widget>[
           for (final (String key, String label) in items) ...<Widget>[
             _KeyCap(label: key),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             Text(label, style: deskText(size: Desk.smallFontSize, color: scheme.onSurfaceVariant)),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
           ],
           const Spacer(),
           ...trailing,
@@ -780,10 +781,10 @@ class DeskChipGroup extends StatelessWidget {
       children: <Widget>[
         if (label != null) ...<Widget>[
           Text(label!, style: deskText(size: Desk.smallFontSize, color: scheme.onSurfaceVariant)),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
         ],
         for (int i = 0; i < chips.length; i++) ...<Widget>[
-          if (i > 0) const SizedBox(width: 4),
+          if (i > 0) const SizedBox(width: AppSpacing.s4),
           chips[i],
         ],
       ],
@@ -806,7 +807,7 @@ class DeskEmpty extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(icon, size: 34, color: scheme.outline),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             message,
             style: deskText(size: Desk.fontSize, color: scheme.onSurfaceVariant),
@@ -1189,13 +1190,13 @@ class DeskSidePanel extends StatelessWidget {
                               ),
                             ),
                             for (final Widget action in actions) ...<Widget>[
-                              const SizedBox(width: 4),
+                              const SizedBox(width: AppSpacing.s4),
                               action,
                             ],
                           ],
                         ),
                         if (subtitle != null) ...<Widget>[
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpacing.s2),
                           Text(
                             subtitle!,
                             style: deskText(
@@ -1205,7 +1206,7 @@ class DeskSidePanel extends StatelessWidget {
                           ),
                         ],
                         if (badges.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.s6),
                           Wrap(spacing: 4, runSpacing: 4, children: badges),
                         ],
                       ],
@@ -1271,7 +1272,7 @@ class DeskDetailRow extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Text(
               value,
@@ -1310,7 +1311,7 @@ class DeskLoading extends StatelessWidget {
             height: 14,
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Text(
             label,
             style: deskText(
@@ -1363,7 +1364,7 @@ class DeskPageBar extends StatelessWidget {
             ),
           ),
           if (subtitle != null) ...<Widget>[
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Flexible(
               child: Text(
                 subtitle!,
@@ -1376,22 +1377,22 @@ class DeskPageBar extends StatelessWidget {
             ),
           ],
           if (chips.isNotEmpty) ...<Widget>[
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Container(
               width: 1,
               height: 20,
               color: scheme.outlineVariant.withValues(alpha: 0.7),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             for (final Widget chip in chips) ...<Widget>[
               chip,
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
             ],
           ],
           const Spacer(),
           for (final Widget action in actions) ...<Widget>[
             action,
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
           ],
         ],
       ),
@@ -1434,7 +1435,7 @@ class DeskTopChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(icon, size: 13, color: color ?? scheme.onSurfaceVariant),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             Text(
               label,
               style: deskText(
@@ -1443,7 +1444,7 @@ class DeskTopChip extends StatelessWidget {
               ),
             ),
             if (value != null) ...<Widget>[
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
               Text(
                 value!,
                 style: deskText(
@@ -1477,7 +1478,7 @@ class DeskFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<Widget> row = <Widget>[
       for (int i = 0; i < children.length; i++) ...<Widget>[
-        if (i > 0) const SizedBox(width: 6),
+        if (i > 0) const SizedBox(width: AppSpacing.s6),
         children[i],
       ],
     ];
@@ -1631,7 +1632,7 @@ class DeskErrorState extends StatelessWidget {
               size: 26,
               color: danger ? DeskColors.danger : scheme.outline,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -1642,7 +1643,7 @@ class DeskErrorState extends StatelessWidget {
               ),
             ),
             if (message != null) ...<Widget>[
-              const SizedBox(height: 3),
+              const SizedBox(height: AppSpacing.s3),
               Text(
                 message!,
                 textAlign: TextAlign.center,
@@ -1653,7 +1654,7 @@ class DeskErrorState extends StatelessWidget {
               ),
             ],
             if (action != null) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               action!,
             ],
           ],

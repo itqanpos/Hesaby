@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../../app/theme/app_colors.dart';
 import '../models/statement_models.dart';
 
 /// Short chip label — the sheet used long labels (`فواتير بيع`), the inline
@@ -78,7 +79,7 @@ class StatementFilterBar extends StatelessWidget {
             : DateFormat('dd/MM/yyyy', 'en_US').format(fromDate!),
         onTap: onPickRange,
       ),
-      const SizedBox(width: 6),
+      const SizedBox(width: AppSpacing.s6),
       _DateField(
         label: 'إلى',
         value: toDate == null
@@ -134,7 +135,7 @@ class StatementFilterBar extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   child: segmented,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Row(
                   children: <Widget>[
                     ...range,
@@ -150,10 +151,10 @@ class StatementFilterBar extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 segmented,
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 ...range,
                 if (printButton != null) ...<Widget>[
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.s10),
                   printButton,
                 ],
               ],
@@ -207,7 +208,7 @@ class _Segmented extends StatelessWidget {
                   child: Text(
                     filter.shortLabel,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppFontSize.f12,
                       fontWeight:
                           filter == active ? FontWeight.w700 : FontWeight.w500,
                       color: filter == active
@@ -254,20 +255,20 @@ class _DateField extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: AppFontSize.f11,
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Text(
               value,
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: AppFontSize.f11_5,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.3,
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Icon(
               Icons.calendar_today_outlined,
               size: 13,

@@ -95,12 +95,12 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               const Text(
                 'فلتر المخزون',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppFontSize.f14,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -193,9 +193,6 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
         PageAction(
           icon: Icons.fact_check_outlined,
           label: 'الجرد',
-          // ظاهر في الهيدر على الموبايل (isPrimary) — مش مدفون في «إجراءات».
-          // الجرد هو المسار الوحيد لتصحيح كمية في المخزون.
-          isPrimary: true,
           onSelected: () => _openStockCount(context),
         ),
         PageAction(
@@ -313,6 +310,19 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                 ),
               ),
 
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () => _openStockCount(context),
+                    icon: const Icon(Icons.fact_check_outlined,
+                        size: AppSpacing.s18),
+                    label: const Text('الجرد'),
+                  ),
+                ],
+              ),
+
               // ---- Search + filter in one row (مواصفات v2، قسم ٦) ----
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -332,7 +342,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
 
               Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
 
@@ -355,7 +365,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                             itemCount: filtered.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 12),
+                            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s12),
                             itemBuilder: (BuildContext context, int index) {
                               final InventoryBalance balance = filtered[index];
                               final Product? product = productsById[balance.productId];
@@ -450,7 +460,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
             child: Row(
               children: <Widget>[
                 const PosWarehouseChip(),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: _WarehouseTotals(
                     warehouseTotal: _totalValue(shown),
@@ -644,19 +654,19 @@ class _SummaryRow extends ConsumerWidget {
               icon: Icons.inventory_2_outlined,
               label: 'منتجات',
               value: AppFormatters.integer(itemCount),
-              color: const Color(0xFF0288D1),
+              color: AppColors.info,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: _SummaryCard(
               icon: Icons.attach_money_outlined,
               label: 'القيمة',
               value: AppFormatters.money(totalValue),
-              color: const Color(0xFF0F7B6C),
+              color: AppColors.tealAction,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: _SummaryCard(
               icon: Icons.warning_amber_outlined,
@@ -668,7 +678,7 @@ class _SummaryRow extends ConsumerWidget {
               emphasize: known && lowStock > 0,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: _SummaryCard(
               icon: Icons.cancel_outlined,
@@ -726,7 +736,7 @@ class _SummaryCard extends StatelessWidget {
             Row(
               children: <Widget>[
                 Icon(icon, size: 16, color: color),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpacing.s4),
                 Expanded(
                   child: Text(
                     label,
@@ -739,7 +749,7 @@ class _SummaryCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -793,7 +803,7 @@ class _BalanceCard extends StatelessWidget {
 
     final Color statusColor = isOutOfStock
         ? scheme.error
-        : (isLowStock ? Colors.orange.shade800 : const Color(0xFF0F7B6C));
+        : (isLowStock ? Colors.orange.shade800 : AppColors.tealAction);
 
     return Material(
       color: scheme.surface,
@@ -823,7 +833,7 @@ class _BalanceCard extends StatelessWidget {
                       foregroundColor: statusColor,
                       child: const Icon(Icons.inventory_2_outlined, size: 20),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.s12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -838,7 +848,7 @@ class _BalanceCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                           if (sku != null && sku!.isNotEmpty) ...[
-                            const SizedBox(height: 2),
+                            const SizedBox(height: AppSpacing.s2),
                             Text(
                               'SKU: $sku',
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -853,7 +863,7 @@ class _BalanceCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 
                 // ---- Footer Row (Qty Badge + Pricing) ----
                 Row(
@@ -869,7 +879,7 @@ class _BalanceCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Icon(isOutOfStock ? Icons.warning_amber_rounded : Icons.check_circle_outline, size: 16, color: statusColor),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: AppSpacing.s4),
                           Text(
                             AppFormatters.quantity(balance.quantityOnHand),
                             style: theme.textTheme.titleSmall?.copyWith(
@@ -892,7 +902,7 @@ class _BalanceCard extends StatelessWidget {
                             color: scheme.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.s2),
                         Text(
                           'متوسط التكلفة: ${AppFormatters.unitCost(balance.averageCost)}',
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -978,7 +988,7 @@ class _InventoryStartView extends StatelessWidget {
               icon: Icons.add,
               onPressed: onAddProduct,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             AppButton(
               label: 'جلسات الجرد',
               icon: Icons.fact_check_outlined,
@@ -1038,7 +1048,7 @@ class _WarehouseTotals extends StatelessWidget {
       return Row(
         children: <Widget>[
           warehouse,
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpacing.s16),
           branch,
         ],
       );
@@ -1048,7 +1058,7 @@ class _WarehouseTotals extends StatelessWidget {
       child: Row(
         children: <Widget>[
           warehouse,
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpacing.s16),
           branch,
         ],
       ),

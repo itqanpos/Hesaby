@@ -349,6 +349,59 @@ class SalesRepositoryImpl implements SalesRepository {
   }
 
   @override
+  Future<Sale?> findDraftByInvoiceNumber({
+    required String companyId,
+    required String invoiceNumber,
+  }) async {
+    try {
+      final SaleModel? model = await _remoteDataSource.findDraftByInvoiceNumber(
+        companyId: companyId,
+        invoiceNumber: invoiceNumber,
+      );
+      return model?.toEntity();
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapSalePostgrest(
+        error,
+        stackTrace,
+        operation: 'findDraftByInvoiceNumber',
+      );
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapSaleAuth(
+        error,
+        stackTrace,
+        operation: 'findDraftByInvoiceNumber',
+      );
+    } on Object catch (error, stackTrace) {
+      throw _mapSaleUnknown(
+        error,
+        stackTrace,
+        operation: 'findDraftByInvoiceNumber',
+      );
+    }
+  }
+
+  @override
+  Future<void> deleteDraft(String saleId) async {
+    try {
+      final bool deleted = await _remoteDataSource.deleteDraftSale(saleId);
+      if (!deleted) {
+        throw const SaleException(
+          type: SalesFailureType.unauthorized,
+          cause: 'المسودة مش موجودة أو مش مسموح تحذفها.',
+        );
+      }
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapSalePostgrest(error, stackTrace, operation: 'deleteDraft');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapSaleAuth(error, stackTrace, operation: 'deleteDraft');
+    } on SaleException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapSaleUnknown(error, stackTrace, operation: 'deleteDraft');
+    }
+  }
+
+  @override
   Future<Sale> cancelSale(String saleId) async {
     try {
       final SaleModel model = await _remoteDataSource.cancelSale(saleId);

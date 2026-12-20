@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/demo_account.dart';
@@ -67,12 +68,12 @@ class _DemoEntryPageState extends ConsumerState<DemoEntryPage> {
             title: 'المحل التجريبي',
             subtitle: 'بنفتح لك محل جاهز ببيانات كاملة تجرب فيه براحتك، من غير تسجيل',
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpacing.s28),
           if (_failed) ...<Widget>[
             const AuthErrorBanner(
               message: 'مش قادرين نفتح المحل التجريبي دلوقتي. جرّب تاني بعد شوية.',
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.s20),
             AppButton(
               label: 'جرّب تاني',
               icon: Icons.refresh,
@@ -88,14 +89,14 @@ class _DemoEntryPageState extends ConsumerState<DemoEntryPage> {
                 child: CircularProgressIndicator(strokeWidth: 3),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Text(
               'بنجهّز المحل...',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           AuthFooterLink(
             question: 'عندك حساب؟',
             actionLabel: 'تسجيل الدخول',

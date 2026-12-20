@@ -7,6 +7,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/invoice_items_table.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// ديالوج «بنود الفاتورة الحالية» في نقطة البيع.
 ///
@@ -35,7 +36,7 @@ class _PosInvoiceLinesDialog extends StatelessWidget {
 
     return AlertDialog(
       title: Text(L10n.current.currentInvoiceLines),
-      contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      contentPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
       content: SizedBox(
         width: double.maxFinite,
         child: ConstrainedBox(
@@ -75,13 +76,13 @@ class _PosInvoiceLinesDialog extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         Container(
           decoration: BoxDecoration(
             border: Border.all(color: scheme.outline),
             borderRadius: BorderRadius.circular(8),
           ),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.s12),
           child: Column(
             children: <Widget>[
               InvoiceTotalsRow(
@@ -94,7 +95,7 @@ class _PosInvoiceLinesDialog extends StatelessWidget {
                 InvoiceTotalsRow(
                   label: L10n.current.discount,
                   value: AppFormatters.money(-cart.discount),
-                  color: const Color(0xFF1B7F3B),
+                  color: AppColors.success,
                 ),
               if (cart.taxAmount > 0)
                 InvoiceTotalsRow(
@@ -116,7 +117,7 @@ class _PosInvoiceLinesDialog extends StatelessWidget {
 
   Widget _empty(ColorScheme scheme) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 28),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s28),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -125,7 +126,7 @@ class _PosInvoiceLinesDialog extends StatelessWidget {
             size: 40,
             color: scheme.onSurfaceVariant,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Text(
             L10n.current.noLines,
             textAlign: TextAlign.center,

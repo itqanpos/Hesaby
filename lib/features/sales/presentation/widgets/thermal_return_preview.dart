@@ -15,6 +15,7 @@ import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../data/services/esc_pos_return_receipt_builder.dart';
 import '../../domain/entities/return_receipt.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Live WYSIWYG preview of the thermal return receipt.
 ///
@@ -152,14 +153,14 @@ class _ThermalReturnPreviewState
         border: Border.all(color: scheme.outlineVariant),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: AppColors.ink.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(AppSpacing.s10),
         child: FutureBuilder<Uint8List?>(
           future: _future,
           builder: (BuildContext context, AsyncSnapshot<Uint8List?> snap) {

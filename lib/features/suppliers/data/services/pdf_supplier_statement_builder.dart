@@ -10,6 +10,7 @@ import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/supplier_statement.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Builds a PDF document from a [SupplierStatement].
 ///
@@ -55,7 +56,7 @@ abstract final class PdfSupplierStatementBuilder {
             heightMm * PdfPageFormat.mm,
             marginAll: 0,
           ),
-          margin: const pw.EdgeInsets.fromLTRB(6, 8, 6, 10),
+          margin: const pw.EdgeInsets.fromLTRB(AppSpacing.s6, AppSpacing.s8, AppSpacing.s6, AppSpacing.s10),
           textDirection: pw.TextDirection.rtl,
           build: (pw.Context ctx) => <pw.Widget>[_buildThermalContent(
             statement: statement,
@@ -76,7 +77,7 @@ abstract final class PdfSupplierStatementBuilder {
       document.addPage(
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4,
-          margin: const pw.EdgeInsets.all(24),
+          margin: const pw.EdgeInsets.all(AppSpacing.s24),
           textDirection: pw.TextDirection.rtl,
           header: (pw.Context context) => PdfSharedHeader.build(
             title: 'كشف حساب مورد',
@@ -112,9 +113,9 @@ abstract final class PdfSupplierStatementBuilder {
   ) {
     return <pw.Widget>[
       _buildInfoBlockA4(statement, style),
-      pw.SizedBox(height: 12),
+      pw.SizedBox(height: AppSpacing.s12),
       _buildTableA4(statement, style),
-      pw.SizedBox(height: 12),
+      pw.SizedBox(height: AppSpacing.s12),
       _buildSummaryBlockA4(statement, style),
     ];
   }
@@ -124,7 +125,7 @@ abstract final class PdfSupplierStatementBuilder {
     PrintStyleSettings style,
   ) {
     return pw.Container(
-      padding: const pw.EdgeInsets.all(8),
+      padding: const pw.EdgeInsets.all(AppSpacing.s8),
       decoration: pw.BoxDecoration(
         border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
         borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
@@ -316,7 +317,7 @@ abstract final class PdfSupplierStatementBuilder {
     bool center = false,
   }) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      padding: const pw.EdgeInsets.symmetric(horizontal: AppSpacing.s4, vertical: AppSpacing.s3),
       child: pw.Text(
         PdfSharedFormat.norm(text),
         style: pw.TextStyle(
@@ -334,7 +335,7 @@ abstract final class PdfSupplierStatementBuilder {
     PrintStyleSettings style,
   ) {
     return pw.Container(
-      padding: const pw.EdgeInsets.all(10),
+      padding: const pw.EdgeInsets.all(AppSpacing.s10),
       decoration: pw.BoxDecoration(
         color: PdfColors.grey100,
         border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
@@ -443,13 +444,13 @@ abstract final class PdfSupplierStatementBuilder {
             PdfSharedFormat.money(statement.totalCredit), style),
         _thermRow('عدد الحركات', statement.entryCount.toString(), style),
         pw.Divider(thickness: 0.5),
-        pw.SizedBox(height: 4),
+        pw.SizedBox(height: AppSpacing.s4),
         _thermalEntriesTable(statement, style),
-        pw.SizedBox(height: 4),
+        pw.SizedBox(height: AppSpacing.s4),
         pw.Divider(thickness: 0.5),
-        pw.SizedBox(height: 8),
+        pw.SizedBox(height: AppSpacing.s8),
         pw.Container(
-          padding: const pw.EdgeInsets.all(6),
+          padding: const pw.EdgeInsets.all(AppSpacing.s6),
           decoration: pw.BoxDecoration(
             border: pw.Border.all(color: PdfColors.black, width: 1),
             borderRadius: const pw.BorderRadius.all(pw.Radius.circular(3)),
@@ -459,20 +460,20 @@ abstract final class PdfSupplierStatementBuilder {
             children: <pw.Widget>[
               pw.Text('الرصيد الختامي',
                   style: pw.TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.f12,
                     fontWeight:
                         PdfSharedStyle.weight(style, emphasized: true),
                   )),
               pw.Text(PdfSharedFormat.money(statement.closingBalance.toDouble()),
                   style: pw.TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.f12,
                     fontWeight:
                         PdfSharedStyle.weight(style, emphasized: true),
                   )),
             ],
           ),
         ),
-        pw.SizedBox(height: 8),
+        pw.SizedBox(height: AppSpacing.s8),
         PdfSharedFooter.build(context, style, showPageNumber: false),
       ],
     );
@@ -507,7 +508,7 @@ abstract final class PdfSupplierStatementBuilder {
                   ),
                 )
               : null,
-          padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 3),
+          padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s2, horizontal: AppSpacing.s3),
           child: pw.Text(
             PdfSharedFormat.norm(text),
             textAlign: left ? pw.TextAlign.left : pw.TextAlign.right,
@@ -545,7 +546,7 @@ abstract final class PdfSupplierStatementBuilder {
               cell(_thermalDate(entry.date)),
               pw.Padding(
                 padding:
-                    const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+                    const pw.EdgeInsets.symmetric(vertical: AppSpacing.s2, horizontal: AppSpacing.s2),
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   mainAxisSize: pw.MainAxisSize.min,
@@ -611,7 +612,7 @@ abstract final class PdfSupplierStatementBuilder {
   static pw.Widget _thermRow(
       String label, String value, PrintStyleSettings style) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 2),
+      padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s2),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: <pw.Widget>[

@@ -16,6 +16,7 @@ import '../../../products/presentation/providers/unit_providers.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart'
     show posStockMapProvider;
 import '../state/purchase_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Renders the filtered products for the current purchase search query.
 ///
@@ -41,13 +42,13 @@ class PurchaseResultsList extends ConsumerWidget {
     return resultsAsync.when(
       loading: () => const Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: EdgeInsets.all(AppSpacing.s24),
           child: CircularProgressIndicator(),
         ),
       ),
       error: (Object error, StackTrace _) => Center(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           child: Text(
             'تعذّر تحميل المنتجات.',
             style: Theme.of(context).textTheme.bodyMedium,
@@ -59,7 +60,7 @@ class PurchaseResultsList extends ConsumerWidget {
         if (products.isEmpty) {
           return Center(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               child: Text(
                 'لا نتائج مطابقة. جرّب كلمة أخرى.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -184,7 +185,7 @@ class _ProductList extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
       itemCount: products.length,
       separatorBuilder: (_, __) => Divider(
         height: 1,
@@ -195,7 +196,7 @@ class _ProductList extends StatelessWidget {
         return InkWell(
           onTap: () => onTap(product),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s10),
             child: Row(
               children: <Widget>[
                 Container(
@@ -211,7 +212,7 @@ class _ProductList extends StatelessWidget {
                     color: scheme.onPrimaryContainer,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,7 +228,7 @@ class _ProductList extends StatelessWidget {
                       ),
                       if ((product.sku ?? '').isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(top: 2),
+                          padding: const EdgeInsets.only(top: AppSpacing.s2),
                           child: Text(
                             product.sku!,
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -238,7 +239,7 @@ class _ProductList extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   AppFormatters.money(product.costPrice),
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -246,7 +247,7 @@ class _ProductList extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpacing.s4),
                 Icon(Icons.chevron_left, size: 18, color: scheme.outline),
               ],
             ),
@@ -273,7 +274,7 @@ class _ProductGrid extends ConsumerWidget {
         ref.watch(unitsProvider).valueOrNull ?? const <Unit>[];
 
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s6, AppSpacing.s12, AppSpacing.s12),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 340,
         mainAxisExtent: 96,
@@ -371,7 +372,7 @@ class _ProductGridCardState extends ConsumerState<_ProductGridCard> {
                 color: _isHovered ? scheme.primary : scheme.outlineVariant,
               ),
             ),
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s10, AppSpacing.s12, AppSpacing.s10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -406,7 +407,7 @@ class _ProductGridCardState extends ConsumerState<_ProductGridCard> {
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: AppSpacing.s4),
                           Text(
                             _money.format(product.costPrice),
                             style: theme.textTheme.titleSmall?.copyWith(
@@ -419,7 +420,7 @@ class _ProductGridCardState extends ConsumerState<_ProductGridCard> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 // ---- SKU (top left) + stock and add (bottom left) ----
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -442,7 +443,7 @@ class _ProductGridCardState extends ConsumerState<_ProductGridCard> {
                           unitName: widget.unitName,
                           number: _number,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppSpacing.s6),
                         Container(
                           width: 26,
                           height: 26,
@@ -506,7 +507,7 @@ class _StockChip extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6, vertical: AppSpacing.s3),
       decoration: BoxDecoration(
         color: foreground.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(6),

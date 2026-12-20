@@ -20,6 +20,7 @@ import '../../domain/repositories/company_ticket_repository.dart';
 import '../providers/company_ticket_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/layouts/page_action.dart';
+import '../../../../app/theme/app_colors.dart';
 
 // ============================================================================
 // UI
@@ -50,7 +51,6 @@ class CompanySupportPage extends ConsumerWidget {
         PageAction(
           icon: Icons.add,
           label: 'تذكرة جديدة',
-          isPrimary: true,
           onSelected: () => _showNewTicketDialog(context, ref),
         ),
       ],
@@ -70,10 +70,17 @@ class CompanySupportPage extends ConsumerWidget {
         ),
         data: (List<CompanyTicket> tickets) {
           if (tickets.isEmpty) {
-            return const AppEmptyView(
+            return AppEmptyView(
               icon: Icons.support_agent,
               title: 'لا توجد تذاكر',
               message: 'إذا واجهت أي مشكلة، اضغط على زر "تذكرة جديدة" وسنقوم بمساعدتك.',
+              // الزرار بقى فوق القايمة مش في الهيدر، فالحالة الفاضية لازم
+              // يبقى فيها نفس الإجراء بدل ما الرسالة تشاور على زرار مش موجود.
+              action: AppButton(
+                label: 'تذكرة جديدة',
+                icon: Icons.add,
+                onPressed: () => _showNewTicketDialog(context, ref),
+              ),
             );
           }
 
@@ -82,7 +89,7 @@ class CompanySupportPage extends ConsumerWidget {
             // والتذاكر في عمودين بدل قايمة واحدة.
             final ThemeData theme = Theme.of(context);
             return ListView(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s24),
               children: <Widget>[
                 Row(
                   children: <Widget>[
@@ -95,13 +102,13 @@ class CompanySupportPage extends ConsumerWidget {
                       icon: const Icon(Icons.arrow_forward),
                       tooltip: 'رجوع',
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.s4),
                     Text(
                       'الدعم الفني',
                       style: theme.textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpacing.s10),
                     Expanded(
                       child: Text(
                         'تذاكرك مع فريق الدعم وردودهم عليها.',
@@ -118,7 +125,7 @@ class CompanySupportPage extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 LayoutBuilder(
                   builder: (BuildContext context, BoxConstraints c) {
                     final int columns = c.maxWidth >= 900 ? 2 : 1;
@@ -142,13 +149,32 @@ class CompanySupportPage extends ConsumerWidget {
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: tickets.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              return _CompanyTicketCard(ticket: tickets[index]);
-            },
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () => _showNewTicketDialog(context, ref),
+                    icon: const Icon(Icons.add, size: AppSpacing.s18),
+                    label: const Text('تذكرة جديدة'),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(AppSpacing.s16),
+                  itemCount: tickets.length,
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AppSpacing.s8),
+                  itemBuilder: (context, index) {
+                    return _CompanyTicketCard(ticket: tickets[index]);
+                  },
+                ),
+              ),
+            ],
           );
         },
       ),
@@ -177,7 +203,7 @@ class _CompanyTicketCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: scheme.outlineVariant),
         ),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.s12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -187,30 +213,30 @@ class _CompanyTicketCard extends StatelessWidget {
                   child: Text(ticket.subject, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
                   decoration: BoxDecoration(
-                    color: ticket.status == 'resolved' ? const Color(0xFFC8E6C9) : scheme.errorContainer,
+                    color: ticket.status == 'resolved' ? AppColors.chipOkBg : scheme.errorContainer,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     ticket.statusLabel,
                     style: TextStyle(
-                      color: ticket.status == 'resolved' ? const Color(0xFF1B5E20) : scheme.onErrorContainer,
-                      fontSize: 10,
+                      color: ticket.status == 'resolved' ? AppColors.success : scheme.onErrorContainer,
+                      fontSize: AppFontSize.f10,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               ticket.description,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: Text(
@@ -305,14 +331,14 @@ class _CompanyTicketDetailPageState extends ConsumerState<_CompanyTicketDetailPa
         children: <Widget>[
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               children: <Widget>[
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppSpacing.s12),
                   decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
                   child: Text(widget.ticket.description, style: theme.textTheme.bodyMedium),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.s24),
                 if (_isLoading)
                   const Center(child: CircularProgressIndicator())
                 else
@@ -322,7 +348,7 @@ class _CompanyTicketDetailPageState extends ConsumerState<_CompanyTicketDetailPa
           ),
           if (widget.ticket.status != 'resolved')
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.s12),
               decoration: BoxDecoration(
                 color: scheme.surface,
                 border: Border(top: BorderSide(color: scheme.outlineVariant)),
@@ -336,11 +362,11 @@ class _CompanyTicketDetailPageState extends ConsumerState<_CompanyTicketDetailPa
                       enabled: !_isSending,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   IconButton.filled(
                     onPressed: _isSending ? null : _sendReply,
                     icon: _isSending
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(width: AppSpacing.s20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.send),
                   )
                 ],
@@ -364,8 +390,8 @@ class _CompanyReplyBubble extends StatelessWidget {
     return Align(
       alignment: isAdmin ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(bottom: AppSpacing.s8),
+        padding: const EdgeInsets.all(AppSpacing.s12),
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
         decoration: BoxDecoration(
           color: isAdmin ? scheme.primaryContainer : scheme.surfaceContainerHighest,
@@ -380,14 +406,14 @@ class _CompanyReplyBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             if (isAdmin) ...[
-              Text('الدعم الفني', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: scheme.onPrimaryContainer)),
-              const SizedBox(height: 4),
+              Text('الدعم الفني', style: TextStyle(fontSize: AppFontSize.f10, fontWeight: FontWeight.bold, color: scheme.onPrimaryContainer)),
+              const SizedBox(height: AppSpacing.s4),
             ],
             Text(reply.message, style: TextStyle(color: isAdmin ? scheme.onPrimaryContainer : scheme.onSurface)),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               DateFormat('HH:mm').format(reply.createdAt.toLocal()),
-              style: TextStyle(fontSize: 10, color: (isAdmin ? scheme.onPrimaryContainer : scheme.onSurface).withValues(alpha: 0.6)),
+              style: TextStyle(fontSize: AppFontSize.f10, color: (isAdmin ? scheme.onPrimaryContainer : scheme.onSurface).withValues(alpha: 0.6)),
             )
           ],
         ),
@@ -455,10 +481,10 @@ class _NewTicketDialogState extends ConsumerState<_NewTicketDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AppTextField(controller: _subjectCtrl, label: 'موضوع المشكلة'),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             AppTextField(controller: _descCtrl, label: 'وصف المشكلة', maxLines: 4),
             if (_error != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ]
           ],

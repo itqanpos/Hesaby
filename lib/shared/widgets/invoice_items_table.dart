@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -93,7 +94,7 @@ class InvoiceItemsTable extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: AppFontSize.f12,
           fontWeight: bold ? FontWeight.w700 : FontWeight.normal,
         ),
         textAlign: align,

@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/layouts/app_top_bar.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -41,30 +43,22 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final AsyncValue<List<CustodyLedgerEntry>> ledgerAsync =
         ref.watch(custodyRepLedgerProvider(rep.salesRepId));
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(rep.fullName, overflow: TextOverflow.ellipsis),
-            Text(
-              'مندوب · ${_branchName(context, ref)}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'تقرير الأداء',
-            icon: const Icon(Icons.bar_chart_outlined),
-            onPressed: () => Navigator.push(
+      // الشريط الموحّد: رجوع + العنوان + سطر «مندوب · الفرع» + ⋮ بس.
+      // «تقرير الأداء» بقى بند جوه ⋮ بدل أيقونة في الهيدر.
+      appBar: AppTopBar(
+        title: Text(rep.fullName),
+        subtitle: 'مندوب · ${_branchName(context, ref)}',
+        leading: const BackButton(),
+        showMenuButton: false,
+        pageActions: <PageAction>[
+          PageAction(
+            icon: Icons.bar_chart_outlined,
+            label: 'تقرير الأداء',
+            onSelected: () => Navigator.push(
               context,
               MaterialPageRoute<void>(
                 builder: (_) => AdminRepReportsPage(
@@ -74,7 +68,6 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
@@ -85,9 +78,9 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           children: <Widget>[
             _Hero(rep: rep, isActive: _isActive),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             _StatsRow(rep: rep),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             ledgerAsync.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
@@ -102,7 +95,7 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
               ),
               data: _buildLedger,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             _Actions(rep: rep, isActive: _isActive),
           ],
         ),
@@ -152,12 +145,12 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _FilterChips(
           value: _filter,
           onChanged: (_LedgerFilter value) => setState(() => _filter = value),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         if (filtered.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
@@ -241,7 +234,7 @@ class _Hero extends StatelessWidget {
                           size: 18,
                           color: scheme.primary,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppSpacing.s6),
                         Text(
                           'العهدة الحالية',
                           style: theme.textTheme.bodyMedium?.copyWith(
@@ -255,7 +248,7 @@ class _Hero extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             Text(
               AppFormatters.balanceWithCurrency(rep.cashBalance),
               style: theme.textTheme.displaySmall?.copyWith(
@@ -263,7 +256,7 @@ class _Hero extends StatelessWidget {
                 color: scheme.onPrimaryContainer,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               last == null
                   ? 'مفيش حركة نقدية مسجّلة'
@@ -338,7 +331,7 @@ class _Stat extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             value,
             style: theme.textTheme.titleLarge?.copyWith(
@@ -408,7 +401,7 @@ class _LedgerRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,7 +412,7 @@ class _LedgerRow extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(
                   <String>[
                     _time(entry.transactionDate),
@@ -437,7 +430,7 @@ class _LedgerRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
@@ -448,7 +441,7 @@ class _LedgerRow extends StatelessWidget {
                   color: tone,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.s2),
               Text(
                 'رصيد ${AppFormatters.money(balanceAfter)}',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -524,7 +517,7 @@ class _Actions extends ConsumerWidget {
                   label: const Text('تسليم نقد'),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _openCash(context, 'return'),
@@ -534,7 +527,7 @@ class _Actions extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           Row(
             children: <Widget>[
               Expanded(
@@ -544,7 +537,7 @@ class _Actions extends ConsumerWidget {
                   label: const Text('تسليم بضاعة'),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _openStock(context, ref, 'return'),
@@ -554,7 +547,7 @@ class _Actions extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           OutlinedButton.icon(
             onPressed: () => Navigator.push(
               context,

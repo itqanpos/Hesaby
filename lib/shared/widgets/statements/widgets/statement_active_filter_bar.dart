@@ -14,6 +14,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../models/statement_filters.dart';
 import '../models/statement_models.dart';
 
@@ -78,7 +79,7 @@ class StatementActiveFilterBar extends StatelessWidget {
             size: 16,
             color: scheme.onSurfaceVariant,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               describe(preset: preset, entryFilter: entryFilter),

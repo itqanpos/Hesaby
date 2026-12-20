@@ -22,6 +22,7 @@ import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../services/pos_product_add_flow.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// POS search field — the cashier's primary input.
 ///
@@ -320,7 +321,7 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s0, AppSpacing.s12, AppSpacing.s8),
       child: AppTextField(
         controller: _controller,
         focusNode: _focusNode,

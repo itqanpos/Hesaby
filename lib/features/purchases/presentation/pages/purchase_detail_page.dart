@@ -39,6 +39,7 @@ import '../dialogs/supplier_payment_dialog.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../domain/purchase_paid_totals.dart';
 import '../purchase_cancel_message.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Read-only view of a single purchase order, with actions to edit,
 /// confirm, cancel, record payments, and print the receipt.
@@ -304,7 +305,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                   const <PurchaseReturn>[];
 
           return SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.only(bottom: AppSpacing.s24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -332,7 +333,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 // الأزرار تحت الكارت على طول، والباقي (تعديل/إلغاء/حذف
                 // مسودة/طباعة) في قائمة ⋮ فوق.
                 _PrimaryActionsRow(
@@ -348,7 +349,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                   ),
                   onReturn: () => _openReturn(context, purchase),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 // سجل الدفعات بس — الأرقام بقت في صندوق الإجماليات فوق.
                 PurchasePaymentsCard(
                   showTotals: false,
@@ -368,7 +369,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
                     remaining: remaining,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 PurchaseReturnsCard(returns: returns),
               ],
             ),
@@ -785,7 +786,7 @@ class PurchaseActionsSection extends StatelessWidget {
 
     if (purchase.isConfirmed && onReturn != null) {
       if (buttons.isNotEmpty) {
-        buttons.add(const SizedBox(width: 12));
+        buttons.add(const SizedBox(width: AppSpacing.s12));
       }
       buttons.add(
         Expanded(
@@ -801,7 +802,7 @@ class PurchaseActionsSection extends StatelessWidget {
 
     if (purchase.isDraft) {
       if (buttons.isNotEmpty) {
-        buttons.add(const SizedBox(width: 12));
+        buttons.add(const SizedBox(width: AppSpacing.s12));
       }
       buttons.add(
         Expanded(
@@ -817,7 +818,7 @@ class PurchaseActionsSection extends StatelessWidget {
 
     if (purchase.isDraft && onDeleteDraft != null) {
       if (buttons.isNotEmpty) {
-        buttons.add(const SizedBox(width: 12));
+        buttons.add(const SizedBox(width: AppSpacing.s12));
       }
       buttons.add(
         Expanded(
@@ -833,7 +834,7 @@ class PurchaseActionsSection extends StatelessWidget {
 
     if (purchase.canTransition) {
       if (buttons.isNotEmpty) {
-        buttons.add(const SizedBox(width: 12));
+        buttons.add(const SizedBox(width: AppSpacing.s12));
       }
       buttons.add(
         Expanded(
@@ -865,14 +866,14 @@ class PurchaseActionsSection extends StatelessWidget {
     for (int i = 0; i < items.length; i += 2) {
       final bool hasSecond = i + 1 < items.length;
       if (i > 0) {
-        rows.add(const SizedBox(height: 12));
+        rows.add(const SizedBox(height: AppSpacing.s12));
       }
       rows.add(
         Row(
           children: <Widget>[
             items[i],
             if (hasSecond) ...<Widget>[
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               items[i + 1],
             ],
             if (!hasSecond) const Spacer(),
@@ -952,7 +953,7 @@ class _PrimaryActionsRow extends StatelessWidget {
           ),
         ),
       );
-      buttons.add(const SizedBox(width: 8));
+      buttons.add(const SizedBox(width: AppSpacing.s8));
       buttons.add(
         Expanded(
           child: AppButton(
@@ -972,7 +973,7 @@ class _PrimaryActionsRow extends StatelessWidget {
           ),
         ),
       );
-      buttons.add(const SizedBox(width: 8));
+      buttons.add(const SizedBox(width: AppSpacing.s8));
       buttons.add(
         Expanded(
           child: AppButton(
@@ -986,7 +987,7 @@ class _PrimaryActionsRow extends StatelessWidget {
 
     if (buttons.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
       child: Row(children: buttons),
     );
   }

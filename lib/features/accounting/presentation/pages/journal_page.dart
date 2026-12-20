@@ -3,10 +3,13 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
@@ -169,11 +172,9 @@ class _JournalList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('مفيش قيود في الفترة دي.', textAlign: TextAlign.center),
-        ),
+      return const AppEmptyView(
+        icon: Icons.receipt_long_outlined,
+        message: 'مفيش قيود في الفترة دي.',
       );
     }
 
@@ -247,7 +248,7 @@ class _EntryRow extends StatelessWidget {
                         color: ReportPalette.ink,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.s3),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -262,7 +263,7 @@ class _EntryRow extends StatelessWidget {
                       child: Text(
                         reversed ? 'معكوس' : 'مرحّل',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: AppFontSize.f10,
                           fontWeight: FontWeight.w700,
                           color: reversed
                               ? ReportPalette.red
@@ -272,7 +273,7 @@ class _EntryRow extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -288,7 +289,7 @@ class _EntryRow extends StatelessWidget {
                           color: ReportPalette.ink,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: AppSpacing.s3),
                       Text(
                         '#${entry.entryNo} · $dateLabel · '
                         '${glSourceLabel(entry.sourceType)}',

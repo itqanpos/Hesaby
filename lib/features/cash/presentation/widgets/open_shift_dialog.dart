@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
@@ -59,12 +60,12 @@ class _OpenShiftDialogState extends ConsumerState<_OpenShiftDialog> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: Row(children: [Icon(Icons.play_arrow, color: scheme.primary), const SizedBox(width: 8), const Expanded(child: Text('فتح وردية جديدة'))]),
+      title: Row(children: [Icon(Icons.play_arrow, color: scheme.primary), const SizedBox(width: AppSpacing.s8), const Expanded(child: Text('فتح وردية جديدة'))]),
       content: Form(
         key: _formKey,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('أدخل مبلغ النقدية الافتتاحي (الموجود في الدرج حالياً).'),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           TextFormField(
             controller: _amountController,
             enabled: !_isSubmitting,
@@ -79,10 +80,10 @@ class _OpenShiftDialogState extends ConsumerState<_OpenShiftDialog> {
             },
           ),
           if (_error != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             DecoratedBox(
               decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(10)),
-              child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [Icon(Icons.error_outline, color: scheme.onErrorContainer), const SizedBox(width: 8), Expanded(child: Text(_error!, style: TextStyle(color: scheme.onErrorContainer)))])),
+              child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [Icon(Icons.error_outline, color: scheme.onErrorContainer), const SizedBox(width: AppSpacing.s8), Expanded(child: Text(_error!, style: TextStyle(color: scheme.onErrorContainer)))])),
             ),
           ],
         ]),

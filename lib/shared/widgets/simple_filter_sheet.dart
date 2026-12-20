@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_button.dart';
+import '../../../app/theme/app_colors.dart';
 
 /// قسم واحد في شيت الفلاتر: عنوان + خيارات (راديو) + القيمة الحالية.
 ///
@@ -127,7 +128,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             Row(
               children: <Widget>[
                 Icon(Icons.filter_alt_outlined, color: scheme.primary),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   'الفلاتر',
                   style: theme.textTheme.titleLarge?.copyWith(
@@ -143,7 +144,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             for (final FilterSection section in widget.sections) ...<Widget>[
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -169,7 +170,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.s18),
             ],
             Row(
               children: <Widget>[
@@ -180,7 +181,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   flex: 2,
                   child: AppButton(

@@ -38,6 +38,7 @@ import '../widgets/pos_pay_button.dart';
 import '../widgets/pos_results_list.dart' show posStockMapProvider;
 import '../widgets/pos_search_field.dart';
 import '../widgets/pos_totals_bar.dart';
+import '../../../../app/theme/app_colors.dart';
 
 class PosDesktopLayout extends ConsumerWidget {
   const PosDesktopLayout({super.key});
@@ -48,24 +49,24 @@ class PosDesktopLayout extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const Padding(
-          padding: EdgeInsets.fromLTRB(8, 8, 8, 6),
+          padding: EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s8, AppSpacing.s8, AppSpacing.s6),
           child: _PosShiftStrip(),
         ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s0, AppSpacing.s8, AppSpacing.s0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: const <Widget>[
                 // Right side in RTL: the product catalogue.
                 Expanded(child: _PosCatalogPanel()),
-                SizedBox(width: 8),
+                SizedBox(width: AppSpacing.s8),
                 SizedBox(width: 392, child: _PosCartPanel()),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
         DesktopShortcutBar(
           items: const <(String, String)>[
             ('F2', 'بحث'),
@@ -181,7 +182,7 @@ class _PosCatalogPanel extends ConsumerWidget {
       subtitle: '${DeskFormat.count(products.length)} صنف',
       actions: <Widget>[
         _ViewToggle(view: view),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         SizedBox(width: 280, child: const PosSearchField()),
       ],
       child: Column(
@@ -198,7 +199,7 @@ class _PosCatalogPanel extends ConsumerWidget {
                   )
                 : view == PosCatalogView.grid
                     ? GridView.builder(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(AppSpacing.s8),
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 116,
                           mainAxisExtent: 102,
@@ -224,7 +225,7 @@ class _PosCatalogPanel extends ConsumerWidget {
           ),
           Container(
             height: 26,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
             decoration: BoxDecoration(
               color: DeskColors.headerBg,
               border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6))),
@@ -284,7 +285,7 @@ class _ProductCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: outOfStock ? null : onAdd,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s6, AppSpacing.s8, AppSpacing.s6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
@@ -307,7 +308,7 @@ class _ProductCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpacing.s4),
                   InkWell(
                     borderRadius: BorderRadius.circular(5),
                     onTap: outOfStock ? null : onAdd,
@@ -337,7 +338,7 @@ class _ProductCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.s2),
               Row(
                 children: <Widget>[
                   Text(
@@ -410,7 +411,7 @@ class _ViewToggle extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         button(Icons.grid_view_outlined, PosCatalogView.grid, 'عرض كروت'),
-        const SizedBox(width: 3),
+        const SizedBox(width: AppSpacing.s3),
         button(Icons.view_list_outlined, PosCatalogView.table, 'عرض جدول'),
       ],
     );
@@ -515,7 +516,7 @@ class _ProductTable extends ConsumerWidget {
                   DeskCell(
                     Container(
                       height: 20,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
                       decoration: BoxDecoration(color: stockBg, borderRadius: BorderRadius.circular(5)),
                       child: Center(
                         child: Text(
@@ -550,7 +551,7 @@ class _CategoryChipsRow extends ConsumerWidget {
       height: 34,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
         children: <Widget>[
           DeskChip(
             label: L10n.current.all,
@@ -558,7 +559,7 @@ class _CategoryChipsRow extends ConsumerWidget {
             onTap: () => ref.read(posSelectedCategoryProvider.notifier).state = null,
           ),
           for (final ProductCategory category in categories) ...<Widget>[
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             DeskChip(
               label: category.name,
               selected: selected == category.id,
@@ -613,7 +614,7 @@ class _PosCartPanel extends ConsumerWidget {
           ),
           const PosTotalsBar(),
           Container(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s6),
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6))),
             ),
@@ -638,7 +639,7 @@ class _PosCartPanel extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 2, 12, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s2, AppSpacing.s12, AppSpacing.s12),
             child: SizedBox(height: 44, child: const PosPayButton()),
           ),
         ],

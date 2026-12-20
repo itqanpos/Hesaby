@@ -16,6 +16,7 @@ import '../../domain/entities/pos_discount_input.dart';
 import 'pos_discount_mode_toggle.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Compact bottom panel used by the POS **mobile** layout.
 class PosBottomPanel extends ConsumerWidget {
@@ -42,7 +43,7 @@ class PosBottomPanel extends ConsumerWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,12 +56,12 @@ class PosBottomPanel extends ConsumerWidget {
               // With a discount on, the pre-discount total has to stay visible:
               // otherwise the customer sees one number and no way to check it.
               if (cart.discount > 0) ...<Widget>[
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 _SummaryLine(label: L10n.current.total, value: cart.subtotal),
               ],
               // الخصم فوق سقف الشركة: الرقم بيتقصّ، والرسالة بتقول الحد.
               if (ref.watch(posDiscountInputProvider).overCap) ...<Widget>[
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(
                   'الحد الأقصى للخصم ${maxDiscountPercent == maxDiscountPercent.roundToDouble() ? maxDiscountPercent.toInt() : maxDiscountPercent}%',
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -70,7 +71,7 @@ class PosBottomPanel extends ConsumerWidget {
                 ),
               ],
               if (cart.discount > cart.subtotal) ...<Widget>[
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(
                   L10n.current.theDiscountIsLargerThanTheTotal(_SummaryLine.format(cart.subtotal)),
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -79,13 +80,13 @@ class PosBottomPanel extends ConsumerWidget {
                   textAlign: TextAlign.end,
                 ),
               ],
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               if (totals.taxAmount > 0) ...<Widget>[
                 _TaxRow(tax: totals.taxAmount),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
               ],
               _TotalRow(total: totals.total),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               _ActionButtons(isEmpty: cart.isEmpty),
             ],
           ),
@@ -118,7 +119,7 @@ class _TopRow extends ConsumerWidget {
           size: 16,
           color: scheme.onSurfaceVariant,
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         Text(
           L10n.current.items(lineCount),
           style: theme.textTheme.bodySmall?.copyWith(
@@ -133,14 +134,14 @@ class _TopRow extends ConsumerWidget {
             color: scheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         // شريحة ج.م | % — الخصم مبلغ أو نسبة (قرار محمد).
         PosDiscountModeToggle(
           mode: ref.watch(posDiscountInputProvider).mode,
           onChanged: (PosDiscountMode mode) =>
               ref.read(posDiscountInputProvider.notifier).setMode(mode),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         _DiscountField(
           discount: discount,
           maxAllowed: maxDiscountValue,
@@ -152,7 +153,7 @@ class _TopRow extends ConsumerWidget {
           onPercent: (double value) =>
               ref.read(posDiscountInputProvider.notifier).setPercent(value),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         Text(
           AppFormatters.amountSymbol,
           style: theme.textTheme.bodySmall?.copyWith(
@@ -340,7 +341,7 @@ class _ActionButtons extends ConsumerWidget {
             onPressed: isEmpty ? null : () => _handleCancel(context, ref),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           flex: 2,
           child: AppButton(
@@ -466,7 +467,7 @@ class _DiscountFieldState extends State<_DiscountField> {
         ),
         decoration: InputDecoration(
           hintText: '0',
-          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
           isDense: true,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),

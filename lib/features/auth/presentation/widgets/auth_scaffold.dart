@@ -184,7 +184,7 @@ class AuthScreenHeader extends StatelessWidget {
             color: scheme.onSurface,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
         Text(
           subtitle,
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -220,7 +220,7 @@ class AuthFooterLink extends StatelessWidget {
       children: <Widget>[
         const SizedBox(height: 22),
         Divider(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
         Wrap(
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -263,7 +263,7 @@ class AuthBrandHeader extends StatelessWidget {
     return Column(
       children: <Widget>[
         const AuthLogo(size: 64),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         Text(
           'حسابي',
           style: theme.textTheme.headlineSmall?.copyWith(
@@ -271,7 +271,7 @@ class AuthBrandHeader extends StatelessWidget {
             color: scheme.primary,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         Text(
           'إدارة نقاط البيع والمخزون والحسابات',
           textAlign: TextAlign.center,
@@ -361,7 +361,7 @@ class AuthBrandPanel extends StatelessWidget {
                 const Row(
                   children: <Widget>[
                     AuthLogo(size: 64, onBrandPanel: true),
-                    SizedBox(width: 14),
+                    SizedBox(width: AppSpacing.s14),
                     Text(
                       'حسابي',
                       style: TextStyle(
@@ -382,7 +382,7 @@ class AuthBrandPanel extends StatelessWidget {
                     height: 1.3,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Text(
                   'من أول فاتورة لآخر جرد: بيع، مخزون، مناديب، وتقارير أرباح.',
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -433,7 +433,7 @@ class _Feature extends StatelessWidget {
             ),
             child: Icon(icon, size: 19, color: Colors.white),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Text(
               text,
@@ -495,7 +495,7 @@ class AuthErrorBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

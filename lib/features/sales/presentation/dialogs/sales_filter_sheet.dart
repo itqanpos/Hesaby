@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Date presets exposed in the filter sheet.
 enum SalesDateFilter {
@@ -204,10 +205,10 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
       top: false,
       child: Padding(
         padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 4,
-          bottom: 16 + MediaQuery.viewInsetsOf(context).bottom,
+          left: AppSpacing.s16,
+          right: AppSpacing.s16,
+          top: AppSpacing.s4,
+          bottom: AppSpacing.s16 + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -218,7 +219,7 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
               Row(
                 children: <Widget>[
                   Icon(Icons.filter_alt_outlined, color: scheme.primary),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Text(
                     'الفلاتر',
                     style: theme.textTheme.titleLarge?.copyWith(
@@ -234,7 +235,7 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
 
               // ---- Date ----
               _sectionTitle(theme, 'الفترة'),
@@ -280,7 +281,7 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
 
               // ---- Status ----
               _sectionTitle(theme, 'حالة الفاتورة'),
@@ -294,7 +295,7 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
                   _statusChip(label: 'ملغاة', value: SaleStatus.cancelled),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
 
               // ---- Payment ----
               _sectionTitle(theme, 'حالة الدفع'),
@@ -317,7 +318,7 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('إخفاء المسودات'),
@@ -345,7 +346,7 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     flex: 2,
                     child: AppButton(
@@ -375,7 +376,7 @@ class _SalesFilterSheetState extends State<_SalesFilterSheet> {
 
   Widget _sectionTitle(ThemeData theme, String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
       child: Text(
         text,
         style: theme.textTheme.titleSmall?.copyWith(

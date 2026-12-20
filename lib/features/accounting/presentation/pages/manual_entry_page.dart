@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -216,14 +217,14 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
             controller: _memo,
             decoration: const InputDecoration(labelText: 'البيان'),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           for (int i = 0; i < _lines.length; i++) _lineRow(i, accounts),
           OutlinedButton.icon(
             onPressed: () => setState(() => _lines.add(_DraftLine())),
             icon: const Icon(Icons.add),
             label: const Text('سطر جديد'),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           Row(
             children: <Widget>[
               Expanded(
@@ -240,13 +241,13 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
             ],
           ),
           if (_error != null) ...<Widget>[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Text(
               _error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           FilledButton(
             onPressed: _saving ? null : _save,
             child: Text(_saving ? '...' : 'ترحيل القيد'),
@@ -283,7 +284,7 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                   setState(() => line.accountCode = value),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             flex: 2,
             child: TextField(
@@ -293,7 +294,7 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
               onChanged: (_) => setState(() {}),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           IconButton(
             tooltip: line.isDebit ? 'مدين' : 'دائن',
             onPressed: () => setState(() => line.isDebit = !line.isDebit),

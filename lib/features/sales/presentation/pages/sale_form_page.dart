@@ -1,9 +1,11 @@
 // lib/features/sales/presentation/pages/sale_form_page.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/router.dart';
 import '../../../../core/money/money.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -25,6 +27,7 @@ import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Sale form page — creates or edits a draft sale.
 ///
@@ -360,6 +363,50 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
     final String invoiceNumber = _invoiceNumberController.text.trim();
     final String notes = _notesController.text.trim();
 
+    // منع التكرار: مسودتين بنفس رقم الفاتورة = نفس الفاتورة مرتين. بنرفض
+    // الحفظ وبنوري المستخدم المسودة الموجودة يفتحها ويعدّلها.
+    if (!_isEditMode && invoiceNumber.isNotEmpty) {
+      Sale? existing;
+      try {
+        existing = await notifier.findDraftByInvoiceNumber(invoiceNumber);
+      } on Object {
+        existing = null;
+      }
+      if (!mounted) return;
+      if (existing != null) {
+        final bool? open = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext dialogContext) => AlertDialog(
+            title: const Text('فيه مسودة بالرقم ده'),
+            content: Text(
+              'الفاتورة رقم $invoiceNumber محفوظة كمسودة. افتحها وعدّل '
+              'بدل ما تعمل مسودة تانية بنفس الرقم.',
+            ),
+            actions: <Widget>[
+              AppButton(
+                label: 'رجوع',
+                variant: AppButtonVariant.text,
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+              ),
+              AppButton(
+                label: 'افتح المسودة',
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        if (open == true && mounted) {
+          await context.pushNamed(
+            AppRouter.saleDetailName,
+            pathParameters: <String, String>{'id': existing.id},
+          );
+        }
+        return;
+      }
+    }
+
     try {
       Sale saved;
       if (_isEditMode) {
@@ -493,7 +540,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
               key: _formKey,
               autovalidateMode: AutovalidateMode.onUserInteraction,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -504,9 +551,9 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                           .headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.s10),
                     _buildHeaderSection(customers: customers),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.s12),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -518,10 +565,10 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                                 products: products,
                                 units: units,
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpacing.s12),
                               _buildNotesSection(),
                               if (_failureType != null) ...<Widget>[
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpacing.s12),
                                 if (_failureType ==
                                     SalesFailureType.shiftRequired)
                                   const CashShiftRequiredBanner()
@@ -533,14 +580,14 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.s12),
                         SizedBox(
                           width: 360,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
                               _buildTotalsSection(),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpacing.s12),
                               _buildActions(),
                             ],
                           ),
@@ -557,25 +604,25 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
             key: _formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _buildHeaderSection(customers: customers),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   _buildItemsSection(products: products, units: units),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   _buildTotalsSection(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   _buildNotesSection(),
                   if (_failureType != null) ...<Widget>[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.s12),
                     if (_failureType == SalesFailureType.shiftRequired)
                       const CashShiftRequiredBanner()
                     else
                       _FailureBanner(message: _failureMessage(_failureType!)),
                   ],
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.s24),
                   _buildActions(),
                 ],
               ),
@@ -605,12 +652,12 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text('بيانات الفاتورة', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             DropdownButtonFormField<String>(
               initialValue: currentCustomer,
               isExpanded: true,
@@ -638,7 +685,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                 return null;
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             InkWell(
               onTap: _isSubmitting
                   ? null
@@ -667,7 +714,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             AppTextField(
               controller: _invoiceNumberController,
               label: 'رقم الفاتورة — اختياري',
@@ -703,7 +750,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -724,11 +771,11 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             for (int i = 0; i < _items.length; i++)
               Padding(
                 padding: EdgeInsets.only(
-                  bottom: i == _items.length - 1 ? 0 : 12,
+                  bottom: i == _items.length - 1 ? AppSpacing.s0 : AppSpacing.s12,
                 ),
                 child: _ItemRow(
                   item: _items[i],
@@ -761,12 +808,12 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text('الإجماليات', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Row(
               children: <Widget>[
                 Expanded(
@@ -780,7 +827,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                     validator: _validateNonNegative,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: AppTextField(
                     controller: _taxController,
@@ -794,11 +841,11 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             _totalLine('المجموع الفرعي', moneyFormat.format(_subtotal)),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             _totalLine('الخصم', moneyFormat.format(_discount)),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             _totalLine('الضريبة', moneyFormat.format(_taxAmount)),
             const Divider(height: 20),
             _totalLine(
@@ -806,7 +853,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
               moneyFormat.format(_total),
               emphasized: true,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             AppTextField(
               controller: _paidController,
               label: 'المبلغ المدفوع',
@@ -835,7 +882,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
             // New sales only: an edited draft may already have payment
             // rows, so the method is not recorded from this page.
             if (!_isEditMode && _paidAmount > 0) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               DropdownButtonFormField<String>(
                 initialValue: _paymentMethod,
                 isExpanded: true,
@@ -923,7 +970,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                 : () => _submit(andConfirm: false),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.s12),
         Expanded(
           child: AppButton(
             label: 'حفظ وتأكيد',
@@ -1066,7 +1113,7 @@ class _ItemRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.s12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -1097,7 +1144,7 @@ class _ItemRow extends StatelessWidget {
                         : null,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 if (onRemove != null)
                   IconButton(
                     tooltip: 'حذف البند',
@@ -1106,7 +1153,7 @@ class _ItemRow extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Row(
               children: <Widget>[
                 Expanded(
@@ -1134,7 +1181,7 @@ class _ItemRow extends StatelessWidget {
                         : null,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   flex: 2,
                   child: AppTextField(
@@ -1146,7 +1193,7 @@ class _ItemRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   flex: 2,
                   child: AppTextField(
@@ -1160,7 +1207,7 @@ class _ItemRow extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: Text(
@@ -1231,7 +1278,7 @@ class _FailureBanner extends StatelessWidget {
         border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -1240,7 +1287,7 @@ class _FailureBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -72,7 +73,7 @@ class _BalanceSheetDesktopLayoutState extends State<BalanceSheetDesktopLayout> {
                 label: sheet.isBalanced
                     ? 'متوازنة'
                     : 'فرق ${AppFormatters.money(sheet.imbalance.toDouble())}',
-                color: sheet.isBalanced ? const Color(0xFF0F7B6C) : scheme.error,
+                color: sheet.isBalanced ? AppColors.tealAction : scheme.error,
               ),
             ],
             actions: <Widget>[
@@ -84,7 +85,7 @@ class _BalanceSheetDesktopLayoutState extends State<BalanceSheetDesktopLayout> {
                   onChanged: (String value) => setState(() => _query = value),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               TextButton.icon(
                 onPressed: widget.onPickDate,
                 icon: const Icon(Icons.event, size: 17),
@@ -97,35 +98,35 @@ class _BalanceSheetDesktopLayoutState extends State<BalanceSheetDesktopLayout> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Row(
             children: <Widget>[
               _Total(
                 label: 'إجمالي الأصول',
                 value: sheet.totalAssets.toDouble(),
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               _Total(
                 label: 'إجمالي الخصوم',
                 value: sheet.totalLiabilities.toDouble(),
-                color: const Color(0xFFC62828),
+                color: DeskColors.danger,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               _Total(
                 label: 'حقوق الملكية',
                 value: sheet.totalEquity.toDouble(),
-                color: const Color(0xFF6A1B9A),
+                color: DeskColors.invoice,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               _Total(
                 label: 'الخصوم + حقوق الملكية',
                 value: liabilitiesAndEquity,
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.tealAction,
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,7 +139,7 @@ class _BalanceSheetDesktopLayoutState extends State<BalanceSheetDesktopLayout> {
                     totalLabel: 'إجمالي الأصول',
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,7 +152,7 @@ class _BalanceSheetDesktopLayoutState extends State<BalanceSheetDesktopLayout> {
                           totalLabel: 'إجمالي الخصوم',
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpacing.s10),
                       Expanded(
                         child: _Side(
                           title: balanceSectionLabel(BalanceSection.equity),

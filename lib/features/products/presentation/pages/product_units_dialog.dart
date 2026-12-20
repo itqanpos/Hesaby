@@ -15,6 +15,7 @@ import '../../domain/repositories/product_repository.dart';
 import '../providers/product_providers.dart';
 import '../providers/unit_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the dialog that manages non-base unit conversions of a product.
 Future<void> showProductUnitsDialog({
@@ -86,7 +87,7 @@ class _ProductUnitsDialogState extends ConsumerState<_ProductUnitsDialog>
                       : ListView.separated(
                           itemCount: productUnits.length,
                           separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpacing.s8),
                           itemBuilder: (BuildContext context, int index) {
                             final ProductUnit productUnit =
                                 productUnits[index];
@@ -112,7 +113,7 @@ class _ProductUnitsDialogState extends ConsumerState<_ProductUnitsDialog>
                                 );
                               },
                               loading: () => const Padding(
-                                padding: EdgeInsets.all(8),
+                                padding: EdgeInsets.all(AppSpacing.s8),
                                 child: LinearProgressIndicator(),
                               ),
                               error: (Object _, StackTrace __) =>
@@ -121,7 +122,7 @@ class _ProductUnitsDialogState extends ConsumerState<_ProductUnitsDialog>
                           },
                         ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: AppButton(
@@ -261,18 +262,18 @@ class _ProductUnitCard extends StatelessWidget {
       color: scheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s10),
         child: Row(
           children: <Widget>[
             Icon(Icons.swap_horiz_outlined, color: scheme.primary),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(unitName, style: theme.textTheme.titleSmall),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     '1 $unitName = $factorLabel وحدة أساسية',
                     style: theme.textTheme.bodySmall,
@@ -491,7 +492,7 @@ class _ProductUnitFormDialogState
                   return null;
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               AppTextField(
                 controller: _factorController,
                 label: 'معامل التحويل (عدد الوحدات الأساسية)',
@@ -516,7 +517,7 @@ class _ProductUnitFormDialogState
                 },
               ),
               if (failure != null) ...<Widget>[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 _FailureBanner(message: _failureMessage(failure)),
               ],
             ],
@@ -562,12 +563,12 @@ class _FailureBanner extends StatelessWidget {
         border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Icon(Icons.error_outline, color: scheme.onErrorContainer, size: 20),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,
@@ -594,11 +595,11 @@ Widget _buildLookupError(BuildContext context) {
   final ColorScheme scheme = Theme.of(context).colorScheme;
 
   return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
     child: Row(
       children: <Widget>[
         Icon(Icons.error_outline, color: scheme.error, size: 20),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         const Expanded(child: Text('تعذّر تحميل الوحدات')),
       ],
     ),

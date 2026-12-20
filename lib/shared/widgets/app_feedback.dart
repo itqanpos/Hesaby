@@ -1,6 +1,7 @@
 // lib/shared/widgets/app_feedback.dart
 
 import 'package:flutter/material.dart';
+import '../../../app/theme/app_colors.dart';
 
 /// رسايل الخطأ في مكان واحد، في أعلى الشاشة.
 ///
@@ -37,13 +38,13 @@ class AppErrorBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Icon(Icons.error_outline, size: 18, color: scheme.onError),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,
                 style: TextStyle(
                   color: scheme.onError,
-                  fontSize: 13,
+                  fontSize: AppFontSize.f13,
                   height: 1.35,
                   fontWeight: FontWeight.w600,
                 ),

@@ -11,6 +11,7 @@ import '../../domain/entities/supplier_payment.dart';
 import '../widgets/purchase_detail_cards.dart';
 import '../widgets/purchase_payments_card.dart';
 import '../widgets/purchase_support.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// تفاصيل فاتورة الشراء على الديسكتوب: توب بار فيه كل الإجراءات،
 /// والبنود في عمود واسع والإجماليات والدفعات في عمود جانبي.
@@ -84,7 +85,7 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
         _ => const DeskBadge(
             label: 'غير معروفة',
             foreground: DeskColors.neutral,
-            background: Color(0xFFF3F6F5),
+            background: AppColors.line,
           ),
       };
 
@@ -95,7 +96,7 @@ class PurchaseDetailDesktopLayout extends StatelessWidget {
         Desk.pagePadding,
         Desk.gap,
         Desk.pagePadding,
-        0,
+        AppSpacing.s0,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

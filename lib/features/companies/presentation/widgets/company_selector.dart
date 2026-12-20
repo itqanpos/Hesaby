@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -126,12 +127,12 @@ class CompanySelector extends ConsumerWidget {
                   style: Theme.of(sheetContext).textTheme.titleLarge,
                   textAlign: TextAlign.start,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: companies.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 4),
+                    separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s4),
                     itemBuilder: (BuildContext itemContext, int index) {
                       final Company company = companies[index];
                       final bool isCurrent = company.id == currentId;
@@ -220,7 +221,7 @@ class _CurrentCompanyCard extends StatelessWidget {
                 foregroundColor: scheme.onPrimaryContainer,
                 child: Text(company.name.characters.first.toUpperCase()),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,7 +232,7 @@ class _CurrentCompanyCard extends StatelessWidget {
                       style: theme.textTheme.titleMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       totalCompanies > 1
                           ? '${company.currency} • $totalCompanies شركات متاحة'
@@ -286,15 +287,15 @@ class _NoSelectionCard extends StatelessWidget {
             Row(
               children: <Widget>[
                 Icon(Icons.apartment_outlined, color: scheme.primary),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Text(title, style: theme.textTheme.titleMedium),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(message, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: AppButton(

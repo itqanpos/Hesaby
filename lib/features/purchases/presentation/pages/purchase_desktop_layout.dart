@@ -13,6 +13,7 @@ import '../widgets/purchase_cart_list.dart';
 import '../widgets/purchase_header_bar.dart';
 import '../widgets/purchase_results_list.dart';
 import '../widgets/purchase_search_field.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Purchase form layout for desktop / wide screens.
 ///
@@ -108,7 +109,7 @@ class _SearchHint extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.s24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -117,7 +118,7 @@ class _SearchHint extends StatelessWidget {
               size: 64,
               color: scheme.outline,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Text(
               'ابحث عن منتج لإضافته إلى الفاتورة',
               style: theme.textTheme.titleMedium?.copyWith(
@@ -148,19 +149,19 @@ class _CartPanelHeader extends ConsumerWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s14, AppSpacing.s16, AppSpacing.s8),
       child: Row(
         children: <Widget>[
           Icon(Icons.shopping_bag_outlined, color: scheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Text(
             'بنود الفاتورة',
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
             decoration: BoxDecoration(
               color: scheme.primary.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(20),
@@ -181,7 +182,7 @@ class _CartPanelHeader extends ConsumerWidget {
               label: const Text('تفريغ'),
               style: OutlinedButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
                 textStyle: theme.textTheme.labelMedium,
               ),
             ),

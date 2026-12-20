@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../providers/company_status_provider.dart';
 import '../providers/subscription_providers.dart';
@@ -49,7 +50,7 @@ abstract final class SubscriptionGuard {
                     : 'لا يمكن إجراء عمليات جديدة في الوقت الحالي.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               Text(
                 'يمكنك تصفح البيانات والتقارير كالمعتاد، لكن العمليات الجديدة '
                 '(بيع، شراء، تعديل) معطلة حتى يتم التجديد أو إعادة التفعيل.',
@@ -127,7 +128,7 @@ class _BlockedDialogContent extends StatelessWidget {
             'انتهى اشتراك شركتك، ولا يمكن حاليًا إجراء عمليات جديدة.',
             style: theme.textTheme.bodyMedium,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Text(
             'يمكنك تصفح البيانات والتقارير كالمعتاد. لتجديد الاشتراك '
             'واستعادة كل الميزات، انتقل إلى صفحة الاشتراك.',

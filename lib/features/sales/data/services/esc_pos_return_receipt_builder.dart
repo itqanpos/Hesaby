@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../domain/entities/return_receipt.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Builds an ESC/POS byte stream from a [ReturnReceipt].
 ///
@@ -206,8 +207,8 @@ class _Painter {
   final double _scale;
   double _y = 0;
 
-  static const Color _black = Color(0xFF000000);
-  static const Color _grey = Color(0xFF444444);
+  static const Color _black = AppColors.ink;
+  static const Color _grey = AppColors.ink;
 
   double _font(double base) => base * fontScale;
 
@@ -241,7 +242,7 @@ class _Painter {
     // transparent regions (which show as black in some preview surfaces).
     canvas.drawRect(
       Rect.fromLTWH(0, 0, paperWidthDots.toDouble(), 100000),
-      Paint()..color = const Color(0xFFFFFFFF),
+      Paint()..color = AppColors.page,
     );
 
     _y = _paddingTop;
@@ -375,12 +376,12 @@ class _Painter {
       fontSize: _font(13),
       topPad: 6 * _scale,
       bottomPad: 6 * _scale,
-      backgroundColor: const Color(0xFFDDDDDD),
+      backgroundColor: AppColors.border,
     );
 
     for (int i = 0; i < r.lines.length; i++) {
       final ReturnReceiptLine line = r.lines[i];
-      final Color? bg = i.isOdd ? const Color(0xFFF2F2F2) : null;
+      final Color? bg = i.isOdd ? AppColors.line : null;
       _row(
         cells: <_Cell>[
           _Cell('${i + 1}',
@@ -415,7 +416,7 @@ class _Painter {
       fontSize: _font(13),
       topPad: 6 * _scale,
       bottomPad: 6 * _scale,
-      backgroundColor: const Color(0xFFE8E8E8),
+      backgroundColor: AppColors.cardBorder,
     );
   }
 
@@ -644,7 +645,7 @@ class _Painter {
         _contentWidth,
         0.5 * _scale,
       ),
-      Paint()..color = const Color(0xFF888888),
+      Paint()..color = AppColors.meta,
     );
 
     _y += rowH;
@@ -657,7 +658,7 @@ class _Painter {
   void _divider() {
     canvas.drawRect(
       Rect.fromLTWH(_paddingH, _y, _contentWidth, 0.7 * _scale),
-      Paint()..color = const Color(0xFF666666),
+      Paint()..color = AppColors.label,
     );
     _y += 1 * _scale;
   }

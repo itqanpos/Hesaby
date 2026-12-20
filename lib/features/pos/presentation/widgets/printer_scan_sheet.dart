@@ -7,6 +7,7 @@ import 'package:flutter_pos_printer_platform_image_3/flutter_pos_printer_platfor
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/printer_device.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 Future<PrinterDevice?> showPrinterScanSheet({required BuildContext context}) {
   return showModalBottomSheet<PrinterDevice>(
@@ -102,7 +103,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
     final ColorScheme scheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,7 +111,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
           Row(
             children: <Widget>[
               Icon(Icons.print_outlined, color: scheme.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   L10n.current.chooseAPrinter,
@@ -125,7 +126,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           
           if (_isLoading)
             const Padding(
@@ -134,11 +135,11 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
             )
           else if (_errorMessage != null)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s24),
               child: Column(
                 children: [
                   Icon(Icons.error_outline, color: scheme.error, size: 40),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   Text(
                     _errorMessage!,
                     textAlign: TextAlign.center,
@@ -149,16 +150,16 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
             )
           else if (_devices.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s32),
               child: Column(
                 children: [
                   Icon(Icons.print_disabled_outlined, size: 40, color: scheme.onSurfaceVariant),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   Text(
                     L10n.current.noPrintersFound,
                     style: theme.textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   Text(
                     defaultTargetPlatform == TargetPlatform.windows ||
                             defaultTargetPlatform == TargetPlatform.linux ||
@@ -184,7 +185,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(AppSpacing.s8),
                       decoration: BoxDecoration(
                         color: scheme.primaryContainer,
                         borderRadius: BorderRadius.circular(8),
@@ -208,7 +209,7 @@ class _PrinterScanSheetState extends State<_PrinterScanSheet> {
               ),
             ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           
           if (!_isLoading)
             FilledButton.icon(

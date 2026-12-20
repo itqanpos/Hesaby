@@ -167,7 +167,7 @@ class AppFilterButton extends StatelessWidget {
                 child: Text(
                   '$count',
                   style: const TextStyle(
-                    fontSize: 9,
+                    fontSize: AppFontSize.f9,
                     height: 1.1,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,

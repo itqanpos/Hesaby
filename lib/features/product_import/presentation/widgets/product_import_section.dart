@@ -21,7 +21,7 @@ class ProductImportSection extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
@@ -33,7 +33,7 @@ class ProductImportSection extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(Icons.upload_file_outlined, color: scheme.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   'استيراد من ملف',
@@ -43,34 +43,34 @@ class ProductImportSection extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Row(
             children: <Widget>[
               _Tag(text: 'Excel'),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               _Tag(text: 'CSV'),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Text(
             'أصناف',
             style: theme.textTheme.labelLarge
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           AppButton(
             label: 'استيراد أصناف',
             icon: Icons.inventory_2_outlined,
             expanded: true,
             onPressed: () => context.pushNamed(AppRouter.productImportName),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Text(
             'عملاء وموردين',
             style: theme.textTheme.labelLarge
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           AppButton(
             label: 'استيراد عملاء',
             icon: Icons.people_outline,
@@ -78,7 +78,7 @@ class ProductImportSection extends StatelessWidget {
             expanded: true,
             onPressed: () => context.pushNamed(AppRouter.customerImportName),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           AppButton(
             label: 'استيراد موردين',
             icon: Icons.local_shipping_outlined,
@@ -101,7 +101,7 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s3),
       decoration: BoxDecoration(
         color: AppColors.tealActionSurface,
         borderRadius: BorderRadius.circular(8),

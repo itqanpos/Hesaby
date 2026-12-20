@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../companies/domain/entities/member_permission.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/role_gate.dart';
@@ -46,10 +47,10 @@ class _EntryDetailSheet extends ConsumerWidget {
               style: theme.textTheme.titleMedium,
             ),
             if (entry.memo != null) ...<Widget>[
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Text(entry.memo!, style: theme.textTheme.bodySmall),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             linesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (Object error, StackTrace _) => Text('$error'),
@@ -59,7 +60,7 @@ class _EntryDetailSheet extends ConsumerWidget {
             if (entry.status == 'posted' &&
                 !entry.isReversal &&
                 memberCan(ref, MemberPermission.accountingManage)) ...<Widget>[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               OutlinedButton.icon(
                 onPressed: () => _reverse(context, ref),
                 icon: const Icon(Icons.undo),
@@ -95,7 +96,7 @@ class _LinesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextStyle headerStyle = TextStyle(
-      fontSize: 11,
+      fontSize: AppFontSize.f11,
       fontWeight: FontWeight.w800,
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );

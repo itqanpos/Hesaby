@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -238,7 +239,7 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   '${e.fullName} · '
                   '${AppFormatters.longMonth(widget.salaryMonth)}',
@@ -246,7 +247,7 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 if (_isPaid)
                   Padding(
@@ -264,21 +265,21 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                   label: 'الراتب الأساسي',
                   enabled: !_isSaving && !_isPaid,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 _MoneyField(
                   controller: _bonusesController,
                   label: 'الحوافز (+)',
                   enabled: !_isSaving && !_isPaid,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 _MoneyField(
                   controller: _deductionsController,
                   label: 'الخصومات (−)',
                   enabled: !_isSaving && !_isPaid,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -320,7 +321,7 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
 
                 DecoratedBox(
                   decoration: BoxDecoration(
@@ -352,7 +353,7 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
 
                 DropdownButtonFormField<String>(
                   key: ValueKey<String>('pm-$_paymentMethod'),
@@ -391,7 +392,7 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                           }
                         },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 TextFormField(
                   controller: _notesController,
@@ -404,11 +405,11 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                 ),
 
                 if (_errorMessage != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(message: _errorMessage!), // ✅ عرض الخطأ الحقيقي
                 ],
 
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 if (!_isPaid) ...<Widget>[
                   AppButton(
@@ -421,7 +422,7 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                         ? null
                         : () => _submit(markPaid: true),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   AppButton(
                     label: 'حفظ كمسودة',
                     icon: Icons.save_outlined,
@@ -520,7 +521,7 @@ class _InfoBanner extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Icon(icon, color: color, size: 20),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,
@@ -553,11 +554,11 @@ class _FailureBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Icon(Icons.error_outline, color: scheme.onErrorContainer),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,
-                style: TextStyle(color: scheme.onErrorContainer, fontSize: 13),
+                style: TextStyle(color: scheme.onErrorContainer, fontSize: AppFontSize.f13),
               ),
             ),
           ],

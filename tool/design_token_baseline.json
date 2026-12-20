@@ -21,249 +21,173 @@
     },
     "lib/features/accounting/presentation/pages/accounting_hub_desktop_layout.dart": {
       "spacing": 4,
-      "size": 6
+      "size": 2
     },
     "lib/features/accounting/presentation/pages/accounting_hub_page.dart": {
-      "size": 6,
-      "color": 18,
+      "color": 14,
       "spacing": 8
     },
     "lib/features/accounting/presentation/pages/balance_sheet_desktop_layout.dart": {
-      "spacing": 5,
-      "color": 5,
-      "size": 8
+      "spacing": 5
     },
     "lib/features/accounting/presentation/pages/balance_sheet_page.dart": {
       "spacing": 12,
-      "color": 9,
-      "size": 9,
-      "fontSize": 2
+      "color": 5
     },
     "lib/features/accounting/presentation/pages/chart_of_accounts_page.dart": {
-      "spacing": 5,
+      "spacing": 4,
       "size": 1,
       "color": 2
     },
     "lib/features/accounting/presentation/pages/journal_page.dart": {
-      "spacing": 4,
-      "size": 3,
-      "color": 2,
-      "fontSize": 1
+      "spacing": 3,
+      "color": 2
     },
     "lib/features/accounting/presentation/pages/ledger_page.dart": {
-      "spacing": 5,
-      "size": 3
+      "spacing": 5
     },
     "lib/features/accounting/presentation/pages/manual_entry_desktop_layout.dart": {
       "spacing": 6,
-      "color": 5,
-      "size": 8
+      "size": 1
     },
     "lib/features/accounting/presentation/pages/manual_entry_page.dart": {
       "spacing": 2,
-      "size": 6,
       "color": 1
     },
     "lib/features/accounting/presentation/pages/opening_balances_desktop_layout.dart": {
-      "spacing": 7,
-      "color": 3,
-      "size": 7,
-      "fontSize": 1
+      "spacing": 7
     },
     "lib/features/accounting/presentation/pages/opening_balances_page.dart": {
-      "spacing": 18,
-      "fontSize": 1,
-      "size": 8
+      "spacing": 17
     },
     "lib/features/accounting/presentation/pages/posting_errors_desktop_layout.dart": {
-      "spacing": 5,
-      "size": 5
+      "spacing": 5
     },
     "lib/features/accounting/presentation/pages/posting_errors_page.dart": {
-      "spacing": 5,
-      "size": 1
+      "spacing": 4
     },
     "lib/features/accounting/presentation/pages/trial_balance_page.dart": {
-      "spacing": 7,
-      "color": 1,
-      "size": 6,
-      "fontSize": 2
-    },
-    "lib/features/accounting/presentation/widgets/account_form_dialog.dart": {
-      "size": 4
+      "spacing": 6,
+      "color": 1
     },
     "lib/features/accounting/presentation/widgets/entry_detail_sheet.dart": {
-      "spacing": 3,
-      "size": 3,
-      "fontSize": 1
+      "spacing": 3
     },
     "lib/features/accounting/presentation/widgets/ledger_table.dart": {
-      "spacing": 1,
-      "size": 3
+      "spacing": 1
     },
     "lib/features/assistant/presentation/widgets/assistant_section.dart": {
       "spacing": 9,
-      "size": 7,
       "color": 1
     },
     "lib/features/auth/presentation/pages/create_company_page.dart": {
-      "spacing": 4,
-      "size": 7
-    },
-    "lib/features/auth/presentation/pages/demo_entry_page.dart": {
-      "size": 4
-    },
-    "lib/features/auth/presentation/pages/login_page.dart": {
-      "size": 2
+      "spacing": 4
     },
     "lib/features/auth/presentation/pages/signup_page.dart": {
       "color": 1,
-      "size": 12,
-      "spacing": 1
+      "spacing": 1,
+      "size": 1
     },
     "lib/features/auth/presentation/widgets/auth_scaffold.dart": {
       "color": 11,
       "spacing": 8,
-      "size": 12,
+      "size": 4,
       "fontSize": 2
     },
     "lib/features/auth/presentation/widgets/google_sign_in_button.dart": {
-      "size": 1,
       "color": 1
     },
-    "lib/features/auth/presentation/widgets/login_form.dart": {
-      "size": 4
-    },
     "lib/features/backup/presentation/pages/backup_page.dart": {
-      "spacing": 1,
-      "size": 2
+      "spacing": 1
     },
     "lib/features/backup/presentation/pages/restore_page.dart": {
       "color": 7,
       "spacing": 16,
-      "fontSize": 28,
-      "size": 30
+      "size": 2
     },
     "lib/features/backup/presentation/widgets/backup_export_panel.dart": {
-      "spacing": 7,
-      "size": 24
+      "spacing": 7
     },
     "lib/features/cash/data/services/pdf_shift_report_thermal_builder.dart": {
-      "spacing": 3,
-      "size": 3
+      "spacing": 3
     },
     "lib/features/cash/presentation/pages/cash_register_page.dart": {
-      "spacing": 11,
-      "size": 29
+      "spacing": 11
     },
     "lib/features/cash/presentation/pages/cash_reports_page.dart": {
       "spacing": 14,
-      "size": 17,
-      "color": 15
+      "color": 7
     },
     "lib/features/cash/presentation/pages/shift_report_page.dart": {
       "spacing": 8,
-      "size": 14,
       "color": 3
     },
     "lib/features/cash/presentation/pages/shifts_page.dart": {
       "spacing": 11,
-      "size": 27
+      "size": 1
     },
     "lib/features/cash/presentation/widgets/add_cash_transaction_sheet.dart": {
       "spacing": 4,
-      "size": 14,
       "color": 1
     },
     "lib/features/cash/presentation/widgets/close_shift_dialog.dart": {
-      "size": 15,
       "spacing": 6
     },
     "lib/features/cash/presentation/widgets/open_shift_dialog.dart": {
-      "size": 4,
       "spacing": 1
     },
-    "lib/features/cash/presentation/widgets/shift_cash_breakdown.dart": {
-      "size": 1
-    },
     "lib/features/cash/presentation/widgets/shift_close_panel.dart": {
-      "spacing": 6,
-      "size": 10
+      "spacing": 6
     },
     "lib/features/cash/presentation/widgets/shift_gate.dart": {
-      "size": 3,
-      "spacing": 3,
-      "fontSize": 1
+      "spacing": 3
     },
     "lib/features/cash/presentation/widgets/shift_person.dart": {
       "color": 4,
       "spacing": 1
     },
     "lib/features/companies/presentation/pages/branch_form_page.dart": {
-      "spacing": 4,
-      "size": 15
+      "spacing": 4
     },
     "lib/features/companies/presentation/pages/branches_page.dart": {
-      "spacing": 3,
-      "size": 6
+      "spacing": 3
     },
     "lib/features/companies/presentation/pages/company_devices_page.dart": {
-      "spacing": 7,
-      "size": 9
+      "spacing": 7
     },
     "lib/features/companies/presentation/pages/company_profile_page.dart": {
       "spacing": 6,
-      "size": 24,
-      "fontSize": 2,
       "color": 12
     },
     "lib/features/companies/presentation/pages/member_permissions_page.dart": {
-      "spacing": 5,
-      "size": 16
+      "spacing": 5
     },
     "lib/features/companies/presentation/pages/members_page.dart": {
-      "size": 26,
       "spacing": 7,
-      "color": 8
+      "size": 1,
+      "color": 5
     },
     "lib/features/companies/presentation/pages/my_account_page.dart": {
       "spacing": 7,
-      "size": 11,
-      "color": 4,
-      "fontSize": 1
+      "color": 3
     },
     "lib/features/companies/presentation/pages/renewal_plans_page.dart": {
-      "size": 30,
-      "fontSize": 6,
       "spacing": 14,
-      "color": 13
-    },
-    "lib/features/companies/presentation/pages/subscription_page.dart": {
-      "spacing": 11,
-      "size": 37,
-      "color": 10,
-      "fontSize": 3
-    },
-    "lib/features/companies/presentation/widgets/branch_selector.dart": {
-      "spacing": 4,
-      "size": 7
-    },
-    "lib/features/companies/presentation/widgets/company_selector.dart": {
-      "spacing": 4,
-      "size": 7
-    },
-    "lib/features/companies/presentation/widgets/permission_group_card.dart": {
-      "spacing": 2,
+      "color": 7,
       "size": 1
     },
-    "lib/features/companies/presentation/widgets/subscription_guard.dart": {
-      "size": 2
+    "lib/features/companies/presentation/widgets/branch_selector.dart": {
+      "spacing": 4
+    },
+    "lib/features/companies/presentation/widgets/company_selector.dart": {
+      "spacing": 4
+    },
+    "lib/features/companies/presentation/widgets/permission_group_card.dart": {
+      "spacing": 2
     },
     "lib/features/custody/presentation/pages/admin_rep_reports_page.dart": {
       "spacing": 7,
-      "size": 15,
-      "fontSize": 8,
-      "color": 9
+      "color": 7
     },
     "lib/features/custody/presentation/pages/custody_delivery_page.dart": {
       "color": 11,
@@ -273,162 +197,119 @@
     },
     "lib/features/custody/presentation/pages/custody_page.dart": {
       "spacing": 7,
-      "size": 18,
-      "color": 6,
-      "fontSize": 3
+      "color": 6
     },
     "lib/features/custody/presentation/pages/custody_requests_page.dart": {
       "spacing": 14,
-      "size": 13,
-      "fontSize": 2,
+      "size": 1,
       "color": 6
     },
     "lib/features/custody/presentation/pages/my_custody_page.dart": {
-      "spacing": 6,
-      "size": 10,
-      "color": 2
+      "spacing": 6
     },
     "lib/features/custody/presentation/pages/rep_custody_detail_page.dart": {
-      "size": 18,
       "spacing": 8
     },
     "lib/features/custody/presentation/pages/rep_custody_detail_route_page.dart": {
       "spacing": 1
     },
-    "lib/features/custody/presentation/widgets/custody_ledger_list.dart": {
-      "color": 1,
-      "fontSize": 1
-    },
-    "lib/features/custody/presentation/widgets/custody_transfer_dialog.dart": {
-      "size": 5
-    },
     "lib/features/dashboard/data/services/dashboard_pdf_builder.dart": {
       "spacing": 4,
-      "fontSize": 7,
-      "size": 7
+      "fontSize": 1
     },
     "lib/features/dashboard/presentation/pages/dashboard_view.dart": {
       "spacing": 2,
-      "size": 11,
-      "fontSize": 2,
+      "size": 8,
       "color": 1
     },
     "lib/features/dashboard/presentation/widgets/dashboard_charts.dart": {
-      "fontSize": 15,
       "spacing": 5,
-      "size": 9,
-      "color": 10
+      "color": 10,
+      "size": 2
     },
     "lib/features/dashboard/presentation/widgets/dashboard_tables.dart": {
       "color": 4,
-      "fontSize": 8,
       "spacing": 3
     },
     "lib/features/dashboard/presentation/widgets/dashboard_widgets.dart": {
       "color": 36,
       "spacing": 22,
-      "fontSize": 32,
-      "size": 24
+      "size": 4,
+      "fontSize": 2
     },
     "lib/features/employees/presentation/pages/advances_page.dart": {
       "spacing": 9,
-      "size": 13,
-      "color": 7
+      "color": 6
     },
     "lib/features/employees/presentation/pages/attendance_page.dart": {
       "spacing": 12,
-      "size": 11,
-      "color": 10
+      "color": 7
     },
     "lib/features/employees/presentation/pages/salaries_page.dart": {
       "spacing": 12,
-      "size": 12,
-      "color": 8
+      "color": 5
     },
     "lib/features/employees/presentation/widgets/advance_form_sheet.dart": {
       "spacing": 4,
-      "size": 11,
       "color": 1
     },
     "lib/features/employees/presentation/widgets/employee_card_widgets.dart": {
-      "spacing": 2,
-      "size": 7
+      "spacing": 2
     },
     "lib/features/employees/presentation/widgets/employee_form_sheet.dart": {
-      "spacing": 4,
-      "size": 15,
-      "color": 1
+      "spacing": 4
     },
     "lib/features/employees/presentation/widgets/employee_login_dialog.dart": {
-      "size": 7,
       "spacing": 1
     },
     "lib/features/employees/presentation/widgets/rep_targets_tab.dart": {
-      "spacing": 4,
-      "size": 4,
-      "fontSize": 1
+      "spacing": 4
     },
     "lib/features/employees/presentation/widgets/salary_form_sheet.dart": {
-      "spacing": 6,
-      "size": 13,
-      "fontSize": 1
+      "spacing": 6
     },
     "lib/features/employees/presentation/widgets/sales_rep_card.dart": {
-      "spacing": 2,
-      "size": 7
+      "spacing": 2
     },
     "lib/features/employees/presentation/widgets/sales_rep_form_sheet.dart": {
       "spacing": 4,
-      "size": 14,
       "color": 1
     },
     "lib/features/expenses/presentation/pages/expenses_page.dart": {
       "spacing": 7,
-      "size": 11,
-      "color": 2
+      "color": 1
     },
     "lib/features/expenses/presentation/widgets/expense_form_sheet.dart": {
       "spacing": 3,
-      "size": 14,
       "color": 1
     },
     "lib/features/home/presentation/pages/home_page.dart": {
-      "spacing": 2,
-      "size": 8
+      "spacing": 2
     },
     "lib/features/home/presentation/widgets/home_cards.dart": {
       "spacing": 6,
-      "size": 14,
       "color": 1
     },
     "lib/features/home/presentation/widgets/home_common_widgets.dart": {
-      "spacing": 4,
-      "size": 7
+      "spacing": 4
     },
     "lib/features/home/presentation/widgets/home_dashboard_sections.dart": {
-      "color": 12,
-      "size": 12,
+      "color": 8,
       "spacing": 1
-    },
-    "lib/features/inventory/presentation/pages/inventory_desktop_layout.dart": {
-      "size": 1
     },
     "lib/features/inventory/presentation/pages/inventory_page.dart": {
       "spacing": 11,
-      "fontSize": 1,
-      "size": 17,
-      "color": 7
+      "color": 5
     },
     "lib/features/inventory/presentation/pages/price_quote_page.dart": {
       "spacing": 9,
-      "size": 15
+      "size": 3
     },
     "lib/features/inventory/presentation/pages/stock_count_session_detail_desktop_layout.dart": {
       "color": 3
     },
     "lib/features/inventory/presentation/pages/stock_count_session_detail_page.dart": {
-      "spacing": 6,
-      "size": 9
+      "spacing": 6
     },
     "lib/features/inventory/presentation/pages/stock_count_sessions_desktop_layout.dart": {
       "color": 2,
@@ -436,294 +317,80 @@
     },
     "lib/features/inventory/presentation/pages/stock_count_sessions_page.dart": {
       "spacing": 3,
-      "size": 7,
       "color": 4
     },
     "lib/features/inventory/presentation/pages/stock_movements_page.dart": {
-      "spacing": 3,
-      "size": 8,
-      "color": 1
-    },
-    "lib/features/notifications/presentation/pages/notifications_page.dart": {
-      "spacing": 5,
-      "color": 1
-    },
-    "lib/features/notifications/presentation/widgets/notifications_bell.dart": {
-      "spacing": 1,
-      "fontSize": 1
-    },
-    "lib/features/notifications/presentation/widgets/push_enable_card.dart": {
-      "spacing": 2,
-      "size": 3
-    },
-    "lib/features/pos/data/services/esc_pos_receipt_builder.dart": {
-      "color": 6
-    },
-    "lib/features/pos/data/services/pdf_receipt_builder.dart": {
-      "spacing": 5,
-      "size": 3
-    },
-    "lib/features/pos/presentation/dialogs/pos_barcode_scanner_dialog.dart": {
-      "color": 17,
-      "spacing": 3,
-      "fontSize": 3,
-      "size": 7
-    },
-    "lib/features/pos/presentation/dialogs/pos_invoice_lines_dialog.dart": {
-      "spacing": 3,
-      "size": 2,
-      "color": 1
-    },
-    "lib/features/pos/presentation/dialogs/pos_payment_dialog.dart": {
-      "spacing": 5,
-      "color": 2,
-      "size": 19
-    },
-    "lib/features/pos/presentation/dialogs/pos_payment_widgets.dart": {
-      "spacing": 9,
-      "size": 14,
-      "color": 1
-    },
-    "lib/features/pos/presentation/dialogs/pos_print_preview_dialog.dart": {
-      "size": 3,
-      "spacing": 2
-    },
-    "lib/features/pos/presentation/dialogs/pos_print_settings_sheet.dart": {
-      "spacing": 1,
-      "size": 6
-    },
-    "lib/features/pos/presentation/dialogs/pos_quick_create_product_dialog.dart": {
-      "spacing": 2,
-      "size": 6
-    },
-    "lib/features/pos/presentation/dialogs/pos_receipt_dialog.dart": {
-      "spacing": 2,
-      "size": 8,
-      "color": 2
-    },
-    "lib/features/pos/presentation/dialogs/pos_unit_quick_add_sheet.dart": {
-      "spacing": 2,
-      "size": 6
-    },
-    "lib/features/pos/presentation/pages/pos_desktop_layout.dart": {
-      "spacing": 10,
-      "size": 10,
-      "color": 1
-    },
-    "lib/features/pos/presentation/pages/pos_mobile_layout.dart": {
-      "spacing": 3,
-      "size": 1
-    },
-    "lib/features/pos/presentation/pages/pos_tablet_layout.dart": {
-      "spacing": 2,
-      "size": 2
-    },
-    "lib/features/pos/presentation/pages/printer_settings_page.dart": {
-      "spacing": 28,
-      "size": 36,
-      "color": 1
-    },
-    "lib/features/pos/presentation/widgets/pos_bottom_panel.dart": {
-      "spacing": 2,
-      "size": 11
-    },
-    "lib/features/pos/presentation/widgets/pos_cart_line_tile.dart": {
-      "spacing": 5,
-      "size": 5,
-      "fontSize": 2
-    },
-    "lib/features/pos/presentation/widgets/pos_cart_list.dart": {
-      "spacing": 1
-    },
-    "lib/features/pos/presentation/widgets/pos_categories_bar.dart": {
       "spacing": 3
     },
-    "lib/features/pos/presentation/widgets/pos_customer_bar.dart": {
-      "spacing": 6,
-      "size": 4
+    "lib/features/notifications/presentation/widgets/notifications_bell.dart": {
+      "spacing": 1
+    },
+    "lib/features/pos/data/services/pdf_receipt_builder.dart": {
+      "spacing": 1
+    },
+    "lib/features/pos/presentation/dialogs/pos_barcode_scanner_dialog.dart": {
+      "color": 10
+    },
+    "lib/features/pos/presentation/dialogs/pos_payment_dialog.dart": {
+      "color": 1,
+      "spacing": 1
+    },
+    "lib/features/pos/presentation/dialogs/pos_quick_create_product_dialog.dart": {
+      "spacing": 1
+    },
+    "lib/features/pos/presentation/dialogs/pos_receipt_dialog.dart": {
+      "color": 1
+    },
+    "lib/features/pos/presentation/dialogs/pos_unit_quick_add_sheet.dart": {
+      "spacing": 1
+    },
+    "lib/features/pos/presentation/pages/pos_desktop_layout.dart": {
+      "size": 3,
+      "spacing": 1,
+      "color": 1
+    },
+    "lib/features/pos/presentation/pages/printer_settings_page.dart": {
+      "color": 1
     },
     "lib/features/pos/presentation/widgets/pos_discount_mode_toggle.dart": {
       "color": 2
     },
-    "lib/features/pos/presentation/widgets/pos_header.dart": {
-      "spacing": 2,
-      "size": 2
-    },
-    "lib/features/pos/presentation/widgets/pos_product_result_tile.dart": {
-      "spacing": 1,
-      "size": 7
-    },
-    "lib/features/pos/presentation/widgets/pos_results_list.dart": {
-      "spacing": 6,
-      "color": 3,
-      "fontSize": 1,
-      "size": 6
-    },
-    "lib/features/pos/presentation/widgets/pos_search_field.dart": {
-      "spacing": 1
-    },
-    "lib/features/pos/presentation/widgets/pos_totals_bar.dart": {
-      "spacing": 3,
-      "size": 4
-    },
     "lib/features/pos/presentation/widgets/pos_unit_selector_sheet.dart": {
-      "color": 1,
-      "size": 9,
-      "spacing": 4
-    },
-    "lib/features/pos/presentation/widgets/pos_warehouse_chip.dart": {
-      "spacing": 1,
-      "size": 2
+      "color": 1
     },
     "lib/features/pos/presentation/widgets/printer_scan_sheet.dart": {
-      "spacing": 5,
-      "size": 6
-    },
-    "lib/features/pos/presentation/widgets/thermal_receipt_preview.dart": {
-      "color": 2,
       "spacing": 1
     },
-    "lib/features/product_import/presentation/pages/contact_import_page.dart": {
-      "spacing": 14,
-      "size": 33
+    "lib/features/pos/presentation/widgets/thermal_receipt_preview.dart": {
+      "color": 1
     },
     "lib/features/product_import/presentation/pages/product_import_page.dart": {
-      "spacing": 21,
-      "size": 50,
-      "fontSize": 1
-    },
-    "lib/features/product_import/presentation/widgets/product_import_section.dart": {
-      "spacing": 2,
-      "size": 8
-    },
-    "lib/features/products/presentation/pages/categories_page.dart": {
-      "spacing": 3,
-      "size": 7
+      "size": 3
     },
     "lib/features/products/presentation/pages/product_form_page.dart": {
-      "size": 32,
-      "spacing": 12,
-      "color": 3
-    },
-    "lib/features/products/presentation/pages/product_units_dialog.dart": {
-      "size": 8,
-      "spacing": 4
-    },
-    "lib/features/products/presentation/pages/products_desktop_layout.dart": {
-      "color": 1,
-      "size": 1
+      "color": 1
     },
     "lib/features/products/presentation/pages/products_page.dart": {
-      "spacing": 7,
-      "size": 13,
-      "color": 3,
-      "fontSize": 2
-    },
-    "lib/features/products/presentation/pages/units_page.dart": {
-      "spacing": 3,
-      "size": 6
-    },
-    "lib/features/products/presentation/widgets/desktop_catalog_layout.dart": {
-      "color": 1,
       "size": 1
     },
     "lib/features/products/presentation/widgets/product_units_editor.dart": {
-      "spacing": 11,
-      "size": 13,
-      "fontSize": 3,
-      "color": 2
-    },
-    "lib/features/purchases/data/services/esc_pos_purchase_receipt_builder.dart": {
-      "color": 8
+      "size": 1,
+      "spacing": 1
     },
     "lib/features/purchases/data/services/pdf_purchase_receipt_builder.dart": {
-      "spacing": 3,
-      "size": 4
+      "spacing": 1
     },
     "lib/features/purchases/data/services/pdf_purchase_return_builder.dart": {
-      "spacing": 7,
-      "size": 4
-    },
-    "lib/features/purchases/presentation/dialogs/purchase_print_dialog.dart": {
-      "size": 4,
       "spacing": 2
-    },
-    "lib/features/purchases/presentation/dialogs/purchase_return_print_dialog.dart": {
-      "size": 3,
-      "spacing": 4
     },
     "lib/features/purchases/presentation/dialogs/supplier_payment_dialog.dart": {
-      "color": 1,
-      "spacing": 3,
-      "size": 18
-    },
-    "lib/features/purchases/presentation/pages/purchase_desktop_layout.dart": {
-      "spacing": 4,
-      "size": 3
-    },
-    "lib/features/purchases/presentation/pages/purchase_detail_desktop_layout.dart": {
       "color": 1
-    },
-    "lib/features/purchases/presentation/pages/purchase_detail_page.dart": {
-      "spacing": 2,
-      "size": 11
-    },
-    "lib/features/purchases/presentation/pages/purchase_mobile_layout.dart": {
-      "spacing": 2,
-      "size": 1
-    },
-    "lib/features/purchases/presentation/pages/purchase_return_form_page.dart": {
-      "spacing": 10,
-      "size": 23
-    },
-    "lib/features/purchases/presentation/pages/purchases_desktop_layout.dart": {
-      "color": 1
-    },
-    "lib/features/purchases/presentation/pages/purchases_page.dart": {
-      "spacing": 7,
-      "size": 14,
-      "color": 3
     },
     "lib/features/purchases/presentation/widgets/purchase_bottom_panel.dart": {
-      "spacing": 2,
-      "size": 6,
-      "fontSize": 2
-    },
-    "lib/features/purchases/presentation/widgets/purchase_cart_line_tile.dart": {
-      "spacing": 2
-    },
-    "lib/features/purchases/presentation/widgets/purchase_cart_list.dart": {
-      "spacing": 2,
-      "size": 3
-    },
-    "lib/features/purchases/presentation/widgets/purchase_detail_cards.dart": {
-      "spacing": 10,
-      "size": 10,
-      "color": 2
-    },
-    "lib/features/purchases/presentation/widgets/purchase_header_bar.dart": {
-      "spacing": 5,
-      "size": 1
-    },
-    "lib/features/purchases/presentation/widgets/purchase_payments_card.dart": {
-      "spacing": 5,
-      "size": 13,
-      "color": 17
-    },
-    "lib/features/purchases/presentation/widgets/purchase_product_result_tile.dart": {
-      "spacing": 1,
-      "size": 4
-    },
-    "lib/features/purchases/presentation/widgets/purchase_results_list.dart": {
-      "spacing": 9,
-      "size": 6
-    },
-    "lib/features/purchases/presentation/widgets/purchase_search_field.dart": {
       "spacing": 1
     },
     "lib/features/purchases/presentation/widgets/thermal_purchase_preview.dart": {
-      "color": 2,
-      "spacing": 1
+      "color": 1
     },
     "lib/features/reports/data/services/pdf_report_builder.dart": {
       "spacing": 9,
@@ -731,26 +398,21 @@
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/cashier_report_page.dart": {
-      "spacing": 6,
-      "size": 13,
-      "color": 4
-    },
-    "lib/features/reports/presentation/pages/customer_aging_page.dart": {
       "spacing": 5,
       "size": 12,
       "color": 4
     },
     "lib/features/reports/presentation/pages/dead_stock_page.dart": {
-      "spacing": 5,
-      "size": 9
+      "spacing": 4,
+      "size": 8
     },
     "lib/features/reports/presentation/pages/low_stock_page.dart": {
-      "spacing": 3,
-      "size": 4
+      "spacing": 2,
+      "size": 3
     },
     "lib/features/reports/presentation/pages/payables_page.dart": {
-      "spacing": 3,
-      "size": 5,
+      "spacing": 2,
+      "size": 4,
       "color": 4
     },
     "lib/features/reports/presentation/pages/profit_by_product_page.dart": {
@@ -765,8 +427,8 @@
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/receivables_page.dart": {
-      "spacing": 3,
-      "size": 5,
+      "spacing": 2,
+      "size": 4,
       "color": 3
     },
     "lib/features/reports/presentation/pages/reports_hub_page.dart": {
@@ -781,16 +443,16 @@
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/stock_valuation_page.dart": {
-      "spacing": 3,
-      "size": 4
+      "spacing": 2,
+      "size": 3
     },
     "lib/features/reports/presentation/pages/top_customers_page.dart": {
-      "spacing": 3,
-      "size": 6
+      "spacing": 2,
+      "size": 5
     },
     "lib/features/reports/presentation/pages/top_products_page.dart": {
-      "spacing": 3,
-      "size": 6
+      "spacing": 2,
+      "size": 5
     },
     "lib/features/reports/presentation/widgets/desktop_report_view.dart": {
       "size": 11,
@@ -809,231 +471,80 @@
       "size": 3,
       "spacing": 2
     },
-    "lib/features/sales/data/services/esc_pos_return_receipt_builder.dart": {
-      "color": 8
-    },
     "lib/features/sales/data/services/pdf_return_builder.dart": {
-      "size": 17,
-      "spacing": 3
+      "spacing": 1
     },
     "lib/features/sales/data/services/pdf_statement_builder.dart": {
-      "spacing": 14,
-      "size": 17
+      "size": 2,
+      "spacing": 9
     },
     "lib/features/sales/presentation/dialogs/customer_adjustment_dialog.dart": {
-      "color": 3,
-      "spacing": 5,
-      "size": 17
+      "color": 2
     },
     "lib/features/sales/presentation/dialogs/customer_payment_dialog.dart": {
-      "color": 1,
-      "spacing": 5,
-      "size": 16
-    },
-    "lib/features/sales/presentation/dialogs/return_print_dialog.dart": {
-      "size": 4,
-      "spacing": 2
-    },
-    "lib/features/sales/presentation/dialogs/sale_print_dialog.dart": {
-      "size": 6,
-      "spacing": 3
-    },
-    "lib/features/sales/presentation/dialogs/sale_return_dialog.dart": {
-      "size": 19,
-      "spacing": 10
-    },
-    "lib/features/sales/presentation/dialogs/sales_filter_sheet.dart": {
-      "size": 6,
-      "spacing": 1
-    },
-    "lib/features/sales/presentation/pages/customer_statement_page.dart": {
-      "spacing": 1,
-      "size": 1
-    },
-    "lib/features/sales/presentation/pages/customer_statement_route_page.dart": {
-      "spacing": 1
-    },
-    "lib/features/sales/presentation/pages/customers_desktop_view.dart": {
-      "size": 1
-    },
-    "lib/features/sales/presentation/pages/customers_page.dart": {
-      "spacing": 4,
-      "size": 11,
       "color": 1
     },
     "lib/features/sales/presentation/pages/returns_desktop_view.dart": {
-      "size": 21,
-      "spacing": 8,
-      "fontSize": 2
+      "spacing": 1
     },
     "lib/features/sales/presentation/pages/returns_page.dart": {
-      "spacing": 9,
-      "size": 26,
-      "color": 4
-    },
-    "lib/features/sales/presentation/pages/sale_detail_page.dart": {
-      "spacing": 8,
-      "size": 17,
-      "color": 6
-    },
-    "lib/features/sales/presentation/pages/sale_form_page.dart": {
-      "spacing": 7,
-      "size": 29
-    },
-    "lib/features/sales/presentation/pages/sale_return_form_page.dart": {
-      "spacing": 11,
-      "size": 25,
-      "color": 2,
-      "fontSize": 8
-    },
-    "lib/features/sales/presentation/pages/sales_desktop_view.dart": {
-      "size": 16,
-      "spacing": 4,
-      "fontSize": 2
-    },
-    "lib/features/sales/presentation/pages/sales_page.dart": {
-      "spacing": 6,
-      "size": 9,
-      "color": 2
+      "spacing": 1
     },
     "lib/features/sales/presentation/widgets/sales_kpi_row.dart": {
-      "size": 7,
-      "color": 6,
-      "spacing": 4,
-      "fontSize": 2
-    },
-    "lib/features/sales/presentation/widgets/standalone_return_hint.dart": {
-      "spacing": 1,
-      "size": 1,
-      "fontSize": 1
+      "spacing": 1
     },
     "lib/features/sales/presentation/widgets/thermal_return_preview.dart": {
-      "color": 2,
-      "spacing": 1
-    },
-    "lib/features/settings/presentation/pages/company_settings_page.dart": {
-      "spacing": 9,
-      "size": 27
-    },
-    "lib/features/settings/presentation/pages/profile_page.dart": {
-      "spacing": 5,
-      "size": 23
+      "color": 1
     },
     "lib/features/settings/presentation/pages/settings_page.dart": {
-      "spacing": 11,
-      "size": 19,
-      "color": 4
-    },
-    "lib/features/settings/presentation/widgets/print_font_settings_section.dart": {
-      "size": 10,
-      "spacing": 2
+      "spacing": 2,
+      "size": 1
     },
     "lib/features/suppliers/data/services/pdf_supplier_statement_builder.dart": {
-      "spacing": 11,
-      "size": 6,
-      "fontSize": 2
-    },
-    "lib/features/suppliers/presentation/pages/supplier_statement_page.dart": {
-      "spacing": 1,
-      "size": 1
-    },
-    "lib/features/suppliers/presentation/pages/supplier_statement_route_page.dart": {
-      "spacing": 1
-    },
-    "lib/features/suppliers/presentation/pages/suppliers_desktop_view.dart": {
-      "size": 1
-    },
-    "lib/features/suppliers/presentation/pages/suppliers_page.dart": {
-      "spacing": 4,
-      "size": 6,
-      "color": 3
+      "spacing": 2
     },
     "lib/features/suppliers/presentation/widgets/supplier_card_widgets.dart": {
-      "spacing": 4,
-      "size": 6,
-      "color": 2
-    },
-    "lib/features/suppliers/presentation/widgets/supplier_form_dialog.dart": {
-      "size": 6
-    },
-    "lib/features/support/presentation/pages/company_support_page.dart": {
-      "spacing": 9,
-      "size": 13,
-      "color": 2,
-      "fontSize": 3
-    },
-    "lib/features/targets/presentation/pages/targets_page.dart": {
-      "spacing": 8,
-      "size": 10
-    },
-    "lib/features/targets/presentation/widgets/rep_target_sheet.dart": {
-      "size": 9,
-      "spacing": 3
-    },
-    "lib/features/warehouse_transfer/presentation/dialogs/warehouse_transfer_dialog.dart": {
-      "size": 14,
-      "spacing": 7
-    },
-    "lib/features/warehouses/presentation/dialogs/add_warehouse_dialog.dart": {
-      "size": 8,
       "spacing": 1
-    },
-    "lib/features/warehouses/presentation/widgets/pos_warehouse_picker.dart": {
-      "spacing": 1,
-      "size": 1
     },
     "lib/shared/desktop/desktop_kit.dart": {
       "color": 18,
       "spacing": 19,
-      "size": 30
+      "size": 6
     },
     "lib/shared/layouts/app_navigation.dart": {
-      "color": 18,
+      "color": 16,
       "spacing": 14,
-      "fontSize": 9,
-      "size": 8
+      "size": 2
     },
     "lib/shared/layouts/app_shell.dart": {
       "color": 4,
-      "spacing": 2,
-      "size": 4
+      "spacing": 2
     },
     "lib/shared/layouts/app_top_bar.dart": {
       "color": 5,
-      "spacing": 1,
-      "size": 1
+      "spacing": 1
     },
     "lib/shared/layouts/page_action.dart": {
       "color": 6,
-      "size": 2,
       "spacing": 2
     },
     "lib/shared/printing/a4_report_preview_dialog.dart": {
       "spacing": 2,
-      "color": 1,
-      "size": 1
+      "color": 1
     },
     "lib/shared/printing/app_print_preview_dialog.dart": {
-      "size": 3,
       "spacing": 2
     },
     "lib/shared/theme/report_palette.dart": {
       "color": 9
     },
-    "lib/shared/widgets/app_button.dart": {
-      "size": 1
-    },
     "lib/shared/widgets/app_empty.dart": {
-      "spacing": 1,
-      "size": 3
+      "spacing": 1
     },
     "lib/shared/widgets/app_error.dart": {
-      "spacing": 1,
-      "size": 3
+      "spacing": 1
     },
     "lib/shared/widgets/app_feedback.dart": {
-      "size": 1,
-      "fontSize": 1,
       "spacing": 2,
       "color": 1
     },
@@ -1041,131 +552,99 @@
       "spacing": 1
     },
     "lib/shared/widgets/app_loader.dart": {
-      "size": 5,
       "spacing": 3
     },
     "lib/shared/widgets/app_search_field.dart": {
       "spacing": 2,
-      "fontSize": 1,
       "color": 1
     },
     "lib/shared/widgets/company_status_banner.dart": {
       "spacing": 1,
-      "size": 4,
-      "fontSize": 3,
       "color": 10
     },
     "lib/shared/widgets/copy_value_button.dart": {
-      "spacing": 1,
-      "fontSize": 1
+      "spacing": 1
     },
     "lib/shared/widgets/desktop/desktop_bars.dart": {
       "color": 4,
       "spacing": 11,
-      "size": 11,
-      "fontSize": 2
+      "size": 1
     },
     "lib/shared/widgets/desktop/desktop_table.dart": {
       "spacing": 3,
-      "size": 1,
       "color": 1
     },
     "lib/shared/widgets/invoice_items_table.dart": {
-      "spacing": 2,
-      "fontSize": 1
+      "spacing": 2
     },
     "lib/shared/widgets/offline_banner.dart": {
       "color": 2,
-      "spacing": 1,
-      "size": 1
+      "spacing": 1
     },
     "lib/shared/widgets/quantity_field.dart": {
-      "fontSize": 2,
       "color": 1,
       "spacing": 1
     },
     "lib/shared/widgets/report_row_list.dart": {
-      "spacing": 4,
-      "fontSize": 1,
-      "size": 2
+      "spacing": 4
     },
     "lib/shared/widgets/report_table_view.dart": {
-      "fontSize": 2,
       "spacing": 1
     },
     "lib/shared/widgets/role_gate.dart": {
-      "spacing": 1,
-      "size": 3
+      "spacing": 1
     },
     "lib/shared/widgets/row_actions.dart": {
       "color": 1,
-      "spacing": 1,
-      "size": 1
+      "spacing": 1
     },
     "lib/shared/widgets/simple_filter_sheet.dart": {
-      "size": 4,
       "spacing": 1
     },
     "lib/shared/widgets/statements/account_statement_page.dart": {
-      "size": 4,
       "spacing": 6
     },
     "lib/shared/widgets/statements/widgets/statement_active_filter_bar.dart": {
-      "spacing": 3,
-      "size": 1
+      "spacing": 3
     },
     "lib/shared/widgets/statements/widgets/statement_closing_balance_card.dart": {
-      "spacing": 2,
-      "size": 3
+      "spacing": 2
     },
     "lib/shared/widgets/statements/widgets/statement_entry_filter_chips.dart": {
-      "spacing": 1,
-      "size": 1
+      "spacing": 1
     },
     "lib/shared/widgets/statements/widgets/statement_entry_row.dart": {
-      "color": 5,
-      "spacing": 4,
-      "fontSize": 6,
-      "size": 2
+      "color": 4,
+      "spacing": 4
     },
     "lib/shared/widgets/statements/widgets/statement_filter_bar.dart": {
-      "size": 6,
       "color": 3,
-      "spacing": 7,
-      "fontSize": 3
+      "spacing": 7
     },
     "lib/shared/widgets/statements/widgets/statement_filter_sheet.dart": {
-      "spacing": 5,
-      "size": 3
+      "spacing": 5
     },
     "lib/shared/widgets/statements/widgets/statement_info_card.dart": {
       "color": 1,
-      "spacing": 2,
-      "size": 6
+      "spacing": 2
     },
     "lib/shared/widgets/statements/widgets/statement_period_chips.dart": {
-      "spacing": 1,
-      "size": 1
+      "spacing": 1
     },
     "lib/shared/widgets/statements/widgets/statement_reconciliation_banner.dart": {
       "spacing": 2,
-      "color": 5,
-      "size": 2
+      "color": 5
     },
     "lib/shared/widgets/statements/widgets/statement_summary_bar.dart": {
-      "spacing": 2,
-      "fontSize": 2,
-      "size": 1
+      "spacing": 2
     },
     "lib/shared/widgets/statements/widgets/statement_table_header.dart": {
-      "fontSize": 1,
       "color": 1,
       "spacing": 2
     },
     "lib/shared/widgets/sync_status_indicator.dart": {
-      "color": 7,
-      "spacing": 8,
-      "size": 17
+      "color": 5,
+      "spacing": 8
     }
   }
 }

@@ -9,6 +9,7 @@ import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../domain/entities/pos_cart.dart';
 import '../state/pos_providers.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'pos_warehouse_chip.dart';
 
 /// Compact bar showing the customer attached to the POS cart.
@@ -40,7 +41,7 @@ class PosCustomerBar extends ConsumerWidget {
 
     // حقلين منفصلين جنب بعض: العميل (بياخد المساحة) والمخزن (بحجم اسمه).
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s4),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,8 +55,8 @@ class PosCustomerBar extends ConsumerWidget {
           onTap: () => _openCustomerPicker(context, ref),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
+              horizontal: AppSpacing.s12,
+              vertical: AppSpacing.s10,
             ),
             child: Row(
               children: <Widget>[
@@ -66,7 +67,7 @@ class PosCustomerBar extends ConsumerWidget {
                   color: scheme.primary,
                   size: 22,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +85,7 @@ class PosCustomerBar extends ConsumerWidget {
                       ),
                       if (hasCustomer)
                         Padding(
-                          padding: const EdgeInsets.only(top: 2),
+                          padding: const EdgeInsets.only(top: AppSpacing.s2),
                           child: CustomerBalanceChip(
                             balance: cart.customerBalance,
                             dense: true,
@@ -111,7 +112,7 @@ class PosCustomerBar extends ConsumerWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: 2),
+                      const SizedBox(width: AppSpacing.s2),
                       Icon(
                         Icons.chevron_left,
                         color: scheme.primary,
@@ -126,7 +127,7 @@ class PosCustomerBar extends ConsumerWidget {
               ),
             ),
             // مخزن البيع: حقل تاني لوحده جانب اختيار العميل.
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             const PosWarehouseChip(),
           ],
         ),
@@ -219,7 +220,7 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s8),
               child: Row(
                 children: <Widget>[
                   Text(
@@ -235,7 +236,7 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               child: TextField(
                 controller: _controller,
                 autofocus: true,
@@ -250,14 +251,14 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
                     setState(() => _query = value),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Expanded(
               child: customersAsync.when(
                 loading: () =>
                     const Center(child: CircularProgressIndicator()),
                 error: (_, __) => Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(AppSpacing.s24),
                     child: Text(
                       L10n.current.couldNotLoadTheCustomersTryAgain,
                       style: theme.textTheme.bodyMedium,
@@ -270,7 +271,7 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
                   if (filtered.isEmpty) {
                     return Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(AppSpacing.s24),
                         child: Text(
                           _query.trim().isEmpty
                               ? L10n.current.noCustomersYet

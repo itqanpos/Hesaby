@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -154,7 +155,7 @@ class _CreateCompanyPageState extends ConsumerState<CreateCompanyPage> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: AppSpacing.s12),
                               Text(
                                 'حسابي',
                                 style: theme.textTheme.headlineMedium
@@ -164,20 +165,20 @@ class _CreateCompanyPageState extends ConsumerState<CreateCompanyPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: AppSpacing.s24),
                           Text(
                             'أنشئ شركتك',
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.s6),
                           Text(
                             'خطوة واحدة تفصلك عن البدء. سنُنشئ لك فرعًا '
                             'رئيسيًا افتراضيًا وتجربة مجانية 7 أيام.',
                             style: theme.textTheme.bodyMedium,
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: AppSpacing.s20),
                           AppTextField(
                             controller: _nameController,
                             label: 'اسم الشركة',
@@ -190,10 +191,10 @@ class _CreateCompanyPageState extends ConsumerState<CreateCompanyPage> {
                                 _isSubmitting ? null : _submit(),
                           ),
                           if (_errorMessage != null) ...<Widget>[
-                            const SizedBox(height: 12),
+                            const SizedBox(height: AppSpacing.s12),
                             _ErrorBanner(message: _errorMessage!),
                           ],
-                          const SizedBox(height: 24),
+                          const SizedBox(height: AppSpacing.s24),
                           AppButton(
                             label: 'إنشاء الشركة والبدء',
                             icon: Icons.rocket_launch_outlined,
@@ -239,7 +240,7 @@ class _ErrorBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,

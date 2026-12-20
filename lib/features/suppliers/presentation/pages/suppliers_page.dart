@@ -24,6 +24,7 @@ import '../widgets/supplier_support.dart';
 import 'suppliers_desktop_view.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Supplier management page.
 ///
@@ -165,7 +166,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
             children: <Widget>[
               // ---- KPI ----
               Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 12),
+                padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s12),
                 child: _KpiRow(
                   counts: countsAsync.valueOrNull ??
                       const SupplierCounts.zero(),
@@ -192,7 +193,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                 ),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
 
               // ---- List ----
               Expanded(
@@ -222,10 +223,10 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                             ),
                           )
                         : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.only(bottom: 24),
+                            padding: const EdgeInsets.only(bottom: AppSpacing.s24),
                             itemCount: visible.length,
                             separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpacing.s8),
                             itemBuilder:
                                 (BuildContext context, int index) {
                               final Supplier supplier = visible[index];
@@ -543,12 +544,12 @@ class _KpiRow extends StatelessWidget {
             value: isLoading
                 ? '…'
                 : AppFormatters.integer(counts.total),
-            color: const Color(0xFF0288D1),
+            color: AppColors.info,
             isSelected: selected == SupplierStatusFilter.all,
             onTap: () => onSelect(SupplierStatusFilter.all),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _KpiCard(
             icon: Icons.check_circle_outline,
@@ -556,12 +557,12 @@ class _KpiRow extends StatelessWidget {
             value: isLoading
                 ? '…'
                 : AppFormatters.integer(counts.active),
-            color: const Color(0xFF0F7B6C),
+            color: AppColors.accent,
             isSelected: selected == SupplierStatusFilter.active,
             onTap: () => onSelect(SupplierStatusFilter.active),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _KpiCard(
             icon: Icons.pause_circle_outline,
@@ -569,7 +570,7 @@ class _KpiRow extends StatelessWidget {
             value: isLoading
                 ? '…'
                 : AppFormatters.integer(counts.inactive),
-            color: const Color(0xFF7B5E3A),
+            color: AppColors.warning,
             isSelected: selected == SupplierStatusFilter.inactive,
             onTap: () => onSelect(SupplierStatusFilter.inactive),
           ),
@@ -615,7 +616,7 @@ class _KpiCard extends StatelessWidget {
               width: isSelected ? 1.8 : 1,
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -623,14 +624,14 @@ class _KpiCard extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Container(
-                    padding: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.all(AppSpacing.s4),
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Icon(icon, size: 14, color: color),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   Expanded(
                     child: Text(
                       label,
@@ -643,7 +644,7 @@ class _KpiCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 value,
                 style: theme.textTheme.titleMedium?.copyWith(

@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../providers/product_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// المنتجات على الديسكتوب: جدول كثيف بالكتالوج ولوحة تفاصيل فيها كل
 /// الإجراءات (تعديل، وحدات، تعطيل/تفعيل، حذف).
@@ -109,7 +110,7 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
       : const DeskBadge(
           label: 'موقوف',
           foreground: DeskColors.neutral,
-          background: Color(0xFFF3F6F5),
+          background: AppColors.line,
         );
 
   List<DesktopDataColumn<Product>> get _columns => <DesktopDataColumn<Product>>[
@@ -127,7 +128,7 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
                 ),
               ),
               if (p.hasSku) ...<Widget>[
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Text(p.sku!, style: deskText(size: Desk.smallFontSize, color: DeskColors.neutral)),
               ],
             ],
@@ -217,7 +218,7 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
           Desk.pagePadding,
           Desk.gap,
           Desk.pagePadding,
-          0,
+          AppSpacing.s0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

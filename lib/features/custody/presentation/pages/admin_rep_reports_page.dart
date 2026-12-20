@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../providers/custody_providers.dart';
@@ -170,24 +171,24 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                 child: Row(
                   children: <Widget>[
                     const Icon(Icons.date_range, size: 16),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.s6),
                     Expanded(
                       child: Text(
                         'الفترة: ${_dateLabel(_from)} → ${_dateLabel(_to)}',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: AppFontSize.f12),
                       ),
                     ),
                     if (isDeskLayout(context))
                       const Text(
                         'تغيير الفترة',
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: AppFontSize.f11_5),
                       ),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
 
           // ─── KPIs الأساسية ───
           Row(
@@ -198,22 +199,22 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   title: 'إجمالي المبيعات',
                   value: salesTotal.toStringAsFixed(2),
                   subtitle: '$salesCount فاتورة',
-                  color: const Color(0xFF0F7B6C),
+                  color: AppColors.tealAction,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: _KpiCard(
                   icon: Icons.payments,
                   title: 'إجمالي التحصيلات',
                   value: collectionsTotal.toStringAsFixed(2),
                   subtitle: '$collectionsCount عملية',
-                  color: const Color(0xFF0288D1),
+                  color: AppColors.info,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Row(
             children: <Widget>[
               Expanded(
@@ -225,7 +226,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   color: const Color(0xFFC62828),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: _KpiCard(
                   icon: Icons.account_balance_wallet,
@@ -237,14 +238,14 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
 
           // ─── صافي المبيعات ───
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: <Color>[Color(0xFF0F7B6C), Color(0xFF00695C)],
+                colors: <Color>[AppColors.tealAction, Color(0xFF00695C)],
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
               ),
@@ -254,14 +255,14 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
               children: <Widget>[
                 const Icon(Icons.analytics_outlined,
                     color: Colors.white, size: 32),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 const Expanded(
                   child: Text(
                     'صافي المبيعات',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontSize: AppFontSize.f14,
                     ),
                   ),
                 ),
@@ -270,13 +271,13 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
-                    fontSize: 20,
+                    fontSize: AppFontSize.f20,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
 
           // ─── الأقسام الأربعة ───
           // الويندوز: قسمين في كل صف بدل أربعة تحت بعض.
@@ -311,19 +312,19 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
           else ...<Widget>[
             // ─── المبيعات اليومية ───
             _buildDailySales(d['daily_sales']),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
 
             // ─── أفضل المنتجات ───
             _buildTopProducts(d['top_products']),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
 
             // ─── أفضل العملاء ───
             _buildTopCustomers(d['top_customers']),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
 
             // ─── العملاء المدينون ───
             _buildDebts(d['debts']),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
           ],
         ],
       ),
@@ -451,12 +452,12 @@ class _KpiCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(icon, size: 16, color: color),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Expanded(
                 child: Text(
                   title,
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: AppFontSize.f11,
                       fontWeight: FontWeight.bold,
                       color: color),
                   overflow: TextOverflow.ellipsis,
@@ -464,17 +465,17 @@ class _KpiCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           Text(
             value,
             style: TextStyle(
-                fontSize: 18,
+                fontSize: AppFontSize.f18,
                 fontWeight: FontWeight.w900,
                 color: color),
           ),
           Text(
             subtitle,
-            style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.8)),
+            style: TextStyle(fontSize: AppFontSize.f10, color: color.withValues(alpha: 0.8)),
           ),
         ],
       ),
@@ -510,11 +511,11 @@ class _SectionCard extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 Icon(icon, size: 18),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   title,
                   style: const TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 14),
+                      fontWeight: FontWeight.w800, fontSize: AppFontSize.f14),
                 ),
               ],
             ),

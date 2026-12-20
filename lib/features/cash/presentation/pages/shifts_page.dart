@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
@@ -160,37 +161,37 @@ class _MobileShifts extends ConsumerWidget {
           staleCount: stale.length,
         ),
         if (stale.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _StaleShiftBanner(
             count: stale.length,
             onClose: () => _closeShift(context, stale.first),
           ),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpacing.s18),
         _SectionHeader(
           title: 'ورديات مفتوحة',
           trailing: openShifts.isEmpty
               ? null
               : '${openShifts.length} · كاشير ${roles.cashiers} · مندوب ${roles.reps}',
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         if (openShifts.isEmpty)
           _EmptyLine('مفيش ورديات مفتوحة دلوقتي.')
         else
           for (final Shift shift in openShifts) ...<Widget>[
             _OpenShiftCard(shift: shift),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
           ],
         if (closedToday.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _SectionHeader(
             title: 'اتقفلت النهاردة',
             trailing: '${closedToday.length} وردية',
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           for (final Shift shift in closedToday) ...<Widget>[
             _ClosedShiftCard(shift: shift),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
           ],
         ],
       ],
@@ -231,7 +232,7 @@ class _DrawerCashCard extends StatelessWidget {
               Icon(Icons.account_balance_wallet_outlined,
                   size: 16,
                   color: scheme.onPrimaryContainer.withValues(alpha: 0.8)),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Text(
                 'رصيد الدرج النقدي',
                 style: theme.textTheme.labelMedium?.copyWith(
@@ -241,7 +242,7 @@ class _DrawerCashCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -262,7 +263,7 @@ class _DrawerCashCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             <String>[
               'الدرج الرئيسي فقط',
@@ -277,7 +278,7 @@ class _DrawerCashCard extends StatelessWidget {
               color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Row(
             children: <Widget>[
               if (staleCount > 0) ...<Widget>[
@@ -287,7 +288,7 @@ class _DrawerCashCard extends StatelessWidget {
                   background: scheme.errorContainer,
                   foreground: scheme.onErrorContainer,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
               ],
               _DrawerPill(
                 icon: Icons.schedule,
@@ -364,7 +365,7 @@ class _StaleShiftBanner extends StatelessWidget {
         children: <Widget>[
           const Icon(Icons.warning_amber_rounded,
               size: 20, color: DeskColors.warning),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,7 +383,7 @@ class _StaleShiftBanner extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           AppButton(
             label: 'اقفل',
             icon: Icons.lock_outline,
@@ -487,7 +488,7 @@ class _OpenShiftCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 ShiftRoleAvatar(isRep: person.isRep),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,7 +507,7 @@ class _OpenShiftCard extends ConsumerWidget {
                           if (previousDay) const ShiftPreviousDayChip(),
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         '${person.role} · ${shiftOpenedLabel(shift, DateTime.now())}',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -517,7 +518,7 @@ class _OpenShiftCard extends ConsumerWidget {
                   ),
                 ),
                 if (canClose) ...<Widget>[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   AppButton(
                     label: 'اقفل',
                     icon: Icons.lock_outline,
@@ -615,7 +616,7 @@ class _ClosedShiftCard extends ConsumerWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         '${person.role} · ${shiftClosedLabel(shift)}',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -625,7 +626,7 @@ class _ClosedShiftCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 _DifferenceBadge(kind: kind, difference: difference),
               ],
             ),
@@ -699,7 +700,7 @@ class _DifferenceBadge extends StatelessWidget {
         children: <Widget>[
           if (kind != null) ...<Widget>[
             Icon(shiftDifferenceIcon(kind), size: 14, color: color),
-            const SizedBox(width: 3),
+            const SizedBox(width: AppSpacing.s3),
           ],
           Text(
             text,
@@ -743,12 +744,12 @@ class _Figure extends StatelessWidget {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpacing.s2),
         Row(
           children: <Widget>[
             if (icon != null) ...<Widget>[
               Icon(icon, size: 14, color: color),
-              const SizedBox(width: 3),
+              const SizedBox(width: AppSpacing.s3),
             ],
             Flexible(
               child: Text(
@@ -840,7 +841,7 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                   shortcut: 'F5',
                   onPressed: () => widget.onRefresh(),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 DesktopBarButton(
                   icon: Icons.assessment_outlined,
                   label: 'تقارير الخزنة',
@@ -886,7 +887,7 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                   children: <Widget>[
                     const Icon(Icons.warning_amber_rounded,
                         size: 16, color: DeskColors.warning),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Expanded(
                       child: Text(
                         'وردية من يوم سابق مفتوحة — البيع النقدي على الفرع '
@@ -965,7 +966,7 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.s8),
                           Expanded(
                             flex: 2,
                             child: DesktopPanel(
@@ -1012,7 +1013,7 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     SizedBox(
                       width: 320,
                       child: ShiftClosePanel(

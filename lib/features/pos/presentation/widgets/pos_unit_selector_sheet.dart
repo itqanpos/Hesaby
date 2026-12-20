@@ -21,6 +21,7 @@ import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the POS unit selector sheet for [product].
 ///
@@ -402,7 +403,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   // ---- drag handle ----
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   Center(
                     child: Container(
                       width: 40,
@@ -415,13 +416,13 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                   ),
 
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
                     child: buildSheetError(),
                   ),
 
                   // ---- header ----
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s8),
                     child: Row(
                       children: <Widget>[
                         Expanded(
@@ -445,12 +446,12 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                   Expanded(
                     child: ListView(
                       controller: scrollController,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
                       children: <Widget>[
                         // ---- unit ----
                         Text(L10n.current.unit,
                             style: theme.textTheme.labelLarge),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: AppSpacing.s6),
                         DropdownButtonFormField<String>(
                           initialValue: _selectedUnitId,
                           isExpanded: true,
@@ -478,12 +479,12 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                           },
                         ),
 
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpacing.s16),
 
                         // ---- quantity ----
                         Text(L10n.current.quantity,
                             style: theme.textTheme.labelLarge),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: AppSpacing.s6),
                         Row(
                           children: <Widget>[
                             IconButton.filledTonal(
@@ -515,8 +516,8 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                                   border: OutlineInputBorder(),
                                   isDense: true,
                                   contentPadding: EdgeInsets.symmetric(
-                                    vertical: 14,
-                                    horizontal: 12,
+                                    vertical: AppSpacing.s14,
+                                    horizontal: AppSpacing.s12,
                                   ),
                                 ),
                                 onChanged: (String _) {
@@ -537,12 +538,12 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                           ],
                         ),
 
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpacing.s16),
 
                         // ---- price ----
                         Text(L10n.current.unitPrice,
                             style: theme.textTheme.labelLarge),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: AppSpacing.s6),
                         TextField(
                           controller: _priceController,
                           textAlign: TextAlign.center,
@@ -559,8 +560,8 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                             border: const OutlineInputBorder(),
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(
-                              vertical: 14,
-                              horizontal: 12,
+                              vertical: AppSpacing.s14,
+                              horizontal: AppSpacing.s12,
                             ),
                             suffixText: AppFormatters.amountSymbol,
                             errorText: priceValid
@@ -570,7 +571,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                           onChanged: (String _) => setState(() {}),
                         ),
                         if (minPrice != null || maxPrice != null) ...<Widget>[
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.s6),
                           Text(
                             L10n.current.allowedRange2(
                               '${minPrice == null ? '—' : _money.format(minPrice)} – '
@@ -584,7 +585,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                           ),
                         ],
 
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpacing.s24),
 
                         // ---- line total ----
                         Row(
@@ -603,14 +604,14 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
                           ],
                         ),
 
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpacing.s12),
                       ],
                     ),
                   ),
 
                   // ---- submit ----
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s16),
                     child: AppButton(
                       label: L10n.current.addToCart,
                       icon: Icons.add_shopping_cart,

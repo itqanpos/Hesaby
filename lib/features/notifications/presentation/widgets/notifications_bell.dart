@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../providers/notifications_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// App-bar bell that opens the notification inbox.
 ///
@@ -106,7 +107,7 @@ class _UnreadBadge extends StatelessWidget {
           label,
           style: TextStyle(
             color: foreground,
-            fontSize: 10,
+            fontSize: AppFontSize.f10,
             fontWeight: FontWeight.w800,
             height: 1.2,
           ),

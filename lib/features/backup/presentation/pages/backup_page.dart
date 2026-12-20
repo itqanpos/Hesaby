@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -80,13 +81,13 @@ class BackupPage extends ConsumerWidget {
             icon: const Icon(Icons.arrow_forward),
             tooltip: 'رجوع',
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.s4),
           Text(
             'النسخ الاحتياطي',
             style: theme.textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Expanded(
             child: Text(
               'نسخة كاملة من بيانات الشركة على الجهاز، ومعاينة الاسترجاع '

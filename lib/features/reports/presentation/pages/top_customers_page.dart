@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import '../../../../app/router.dart';
 
 import '../../../../core/utils/formatters.dart';
@@ -299,24 +301,9 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(Icons.people_outline, size: 48, color: scheme.outline),
-            const SizedBox(height: 12),
-            Text(
-              'لا توجد مبيعات لعميل مسجل',
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
+    return const AppEmptyView(
+      icon: Icons.people_outline,
+      message: 'لا توجد مبيعات لعميل مسجل',
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../products/domain/entities/product.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// A single search-result row in the purchase form.
 ///
@@ -34,7 +35,7 @@ class PurchaseProductResultTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
           child: Row(
             children: <Widget>[
               Container(
@@ -50,7 +51,7 @@ class PurchaseProductResultTile extends StatelessWidget {
                   color: scheme.primary,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,7 +66,7 @@ class PurchaseProductResultTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (meta.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         meta.join('  ·  '),
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -78,7 +79,7 @@ class PurchaseProductResultTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -98,7 +99,7 @@ class PurchaseProductResultTile extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
               Icon(
                 Icons.add_circle_outline,
                 color: scheme.primary,

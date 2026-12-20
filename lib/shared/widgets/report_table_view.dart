@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 
 /// جدول التقارير على الشاشة — نفس ستايل جدول بنود الفاتورة.
@@ -237,7 +238,7 @@ class ReportTableView extends StatelessWidget {
       text: TextSpan(
         text: text,
         style: baseStyle.copyWith(
-          fontSize: 12,
+          fontSize: AppFontSize.f12,
           fontWeight: bold ? FontWeight.w700 : FontWeight.normal,
         ),
       ),
@@ -267,7 +268,7 @@ class ReportTableView extends StatelessWidget {
     final Widget content = Text(
       text,
       style: TextStyle(
-        fontSize: 12,
+        fontSize: AppFontSize.f12,
         fontWeight: bold ? FontWeight.w700 : FontWeight.normal,
       ),
       textAlign: align,

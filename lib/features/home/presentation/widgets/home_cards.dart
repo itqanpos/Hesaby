@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/permissions/route_access.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -66,7 +67,7 @@ class HomeOnboardingCard extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpacing.s18),
             Text(
               'ابدأ رحلتك مع حسابي',
               style: theme.textTheme.titleLarge?.copyWith(
@@ -74,7 +75,7 @@ class HomeOnboardingCard extends ConsumerWidget {
                 height: 1.2,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               'أنشئ شركتك في خطوة واحدة لتبدأ البيع، إدارة المخزون، '
               'وتتبع الأرباح. سننشئ لك فرعًا رئيسيًا وتجربة مجانية 7 أيام.',
@@ -83,7 +84,7 @@ class HomeOnboardingCard extends ConsumerWidget {
                 height: 1.5,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.s20),
             AppButton(
               label: 'أنشئ شركتك الآن',
               icon: Icons.arrow_forward,
@@ -91,7 +92,7 @@ class HomeOnboardingCard extends ConsumerWidget {
               size: AppButtonSize.large,
               onPressed: () => _goToCreateCompany(context),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
@@ -100,7 +101,7 @@ class HomeOnboardingCard extends ConsumerWidget {
                   size: 16,
                   color: scheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Text(
                   'مجانًا · بدون بطاقة بنكية',
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -154,7 +155,7 @@ class HomeChooseCompanyCard extends StatelessWidget {
                     color: scheme.onPrimaryContainer,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,7 +167,7 @@ class HomeChooseCompanyCard extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         'أنت عضو في أكثر من شركة. اختر واحدة للمتابعة.',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -178,7 +179,7 @@ class HomeChooseCompanyCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             const CompanySelector(),
           ],
         ),
@@ -245,7 +246,7 @@ class HomeGreetingCard extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,7 +260,7 @@ class HomeGreetingCard extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: AppSpacing.s3),
                       Text(
                         branchName != null && branchName.isNotEmpty
                             ? '$companyName · $branchName'
@@ -275,9 +276,9 @@ class HomeGreetingCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             const CompanySelector(),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             const BranchSelector(),
           ],
         ),
@@ -344,7 +345,7 @@ class HomePosHeroBanner extends ConsumerWidget {
                     size: 32,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpacing.s16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,7 +359,7 @@ class HomePosHeroBanner extends ConsumerWidget {
                           height: 1.1,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.s4),
                       Text(
                         'ابدأ بيعًا سريعًا الآن',
                         style: theme.textTheme.bodyMedium?.copyWith(

@@ -1,6 +1,8 @@
 // lib/features/reports/presentation/pages/sales_summary_page.dart
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
@@ -234,6 +236,17 @@ class _SummaryBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // مفيش فواتير ولا مرتجعات في الفترة: الحالة الفاضية أوضح من كروت أصفار.
+    if (summary.confirmedCount == 0 &&
+        summary.draftCount == 0 &&
+        summary.cancelledCount == 0 &&
+        summary.returnCount == 0) {
+      return const AppEmptyView(
+        icon: Icons.receipt_long_outlined,
+        message: 'لا توجد فواتير في الفترة المختارة.',
+      );
+    }
+
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),

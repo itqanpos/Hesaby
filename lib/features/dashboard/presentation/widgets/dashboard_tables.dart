@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/dashboard_models.dart';
@@ -30,7 +31,7 @@ class DashRecentInvoices extends StatelessWidget {
               onTap: () => context.go(AppRouter.salesPath),
               child: const Text(
                 'عرض الكل ←',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF0B5D52)),
+                style: TextStyle(fontSize: AppFontSize.f10_5, fontWeight: FontWeight.w700, color: Color(0xFF0B5D52)),
               ),
             ),
           ),
@@ -44,7 +45,7 @@ class DashRecentInvoices extends StatelessWidget {
               children: <Widget>[
                 Text(
                   '$totalCount فاتورة',
-                  style: const TextStyle(fontSize: 10, color: DashColors.mutedSoft),
+                  style: const TextStyle(fontSize: AppFontSize.f10, color: DashColors.mutedSoft),
                 ),
               ],
             ),
@@ -55,7 +56,7 @@ class DashRecentInvoices extends StatelessWidget {
                 ? const Center(
                     child: Text(
                       'مفيش فواتير في الفترة المختارة',
-                      style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                      style: TextStyle(fontSize: AppFontSize.f11_5, color: DashColors.muted),
                     ),
                   )
                 : ListView.builder(
@@ -79,7 +80,7 @@ class _HeaderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const TextStyle style = TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: DashColors.muted);
+    const TextStyle style = TextStyle(fontSize: AppFontSize.f10, fontWeight: FontWeight.w600, color: DashColors.muted);
     return Container(
       height: 26,
       padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -116,7 +117,7 @@ class _InvoiceRowView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const TextStyle cell = TextStyle(fontSize: 11.5, color: DashColors.text);
+    const TextStyle cell = TextStyle(fontSize: AppFontSize.f11_5, color: DashColors.text);
     return Container(
       height: 29,
       padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -133,7 +134,7 @@ class _InvoiceRowView extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: AppFontSize.f11,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF0B5D52),
               ),
@@ -154,7 +155,7 @@ class _InvoiceRowView extends StatelessWidget {
               AppFormatters.time(invoice.at),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: DashColors.muted),
+              style: const TextStyle(fontSize: AppFontSize.f11, color: DashColors.muted),
             ),
           ),
           Expanded(
@@ -181,7 +182,7 @@ class _InvoiceRowView extends StatelessWidget {
                 AppFormatters.moneyPlain(invoice.total),
                 maxLines: 1,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppFontSize.f11_5,
                   fontWeight: FontWeight.w700,
                   color: DashColors.text,
                 ),

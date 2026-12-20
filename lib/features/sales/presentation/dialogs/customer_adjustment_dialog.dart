@@ -11,6 +11,7 @@ import '../../domain/entities/customer_adjustment.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../providers/sales_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// The two operations the adjustment sheet can perform.
 ///
@@ -220,7 +221,7 @@ class _CustomerAdjustmentSheetState
           top: false,
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -235,7 +236,7 @@ class _CustomerAdjustmentSheetState
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
 
                   Row(
                     children: <Widget>[
@@ -258,10 +259,10 @@ class _CustomerAdjustmentSheetState
                     currentBalance: widget.currentBalance,
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
 
                   Text('نوع العملية', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
 
                   Row(
                     children: <Widget>[
@@ -276,14 +277,14 @@ class _CustomerAdjustmentSheetState
                               _selectMode(_AdjustmentMode.increase),
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.s6),
                       Expanded(
                         child: _DirectionTile(
                           label: 'تخفيض',
                           icon: Icons.arrow_downward,
                           selected: _mode == _AdjustmentMode.decrease,
                           enabled: !_isSubmitting,
-                          color: const Color(0xFFE65100),
+                          color: AppColors.warning,
                           onTap: () =>
                               _selectMode(_AdjustmentMode.decrease),
                         ),
@@ -291,7 +292,7 @@ class _CustomerAdjustmentSheetState
                     ],
                   ),
 
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   Text(
                     _modeDescription(_mode),
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -299,26 +300,26 @@ class _CustomerAdjustmentSheetState
                     ),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
 
                   Text('المبلغ', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   _AmountField(
                     controller: _amountController,
                     enabled: !_isSubmitting,
                     hasError: displayError != null,
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   Text('السبب', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   _ReasonDropdown(
                     value: _reason,
                     enabled: !_isSubmitting,
                     onChanged: _selectReason,
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
 
                   AppTextField(
                     controller: _notesController,
@@ -328,11 +329,11 @@ class _CustomerAdjustmentSheetState
                   ),
 
                   if (displayError != null) ...<Widget>[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.s12),
                     _ErrorBanner(message: displayError),
                   ],
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
 
                   _SummaryLine(
                     label: 'الرصيد الحالي',
@@ -358,7 +359,7 @@ class _CustomerAdjustmentSheetState
                     color: resultingIsValid ? null : scheme.error,
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.s20),
 
                   AppButton(
                     label: 'تسجيل التعديل',
@@ -402,7 +403,7 @@ class _CustomerBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           children: <Widget>[
             CircleAvatar(
@@ -410,7 +411,7 @@ class _CustomerBanner extends StatelessWidget {
               foregroundColor: scheme.onPrimaryContainer,
               child: const Icon(Icons.person_outline),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,7 +422,7 @@ class _CustomerBanner extends StatelessWidget {
                     style: theme.textTheme.titleMedium,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     'الرصيد الحالي: '
                     '${AppFormatters.money(currentBalance)}',
@@ -472,7 +473,7 @@ class _DirectionTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: enabled ? onTap : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -480,7 +481,7 @@ class _DirectionTile extends StatelessWidget {
                 icon,
                 color: selected ? selectedForeground : scheme.onSurface,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Text(
                 label,
                 style: theme.textTheme.labelLarge?.copyWith(
@@ -528,8 +529,8 @@ class _AmountField extends StatelessWidget {
         hintText: '0',
         suffixText: AppFormatters.amountSymbol,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 18,
+          horizontal: AppSpacing.s16,
+          vertical: AppSpacing.s18,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -571,8 +572,8 @@ class _ReasonDropdown extends StatelessWidget {
       isExpanded: true,
       decoration: InputDecoration(
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 14,
+          horizontal: AppSpacing.s12,
+          vertical: AppSpacing.s14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -625,7 +626,7 @@ class _SummaryLine extends StatelessWidget {
     final Color effectiveColor = color ?? scheme.onSurface;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -662,7 +663,7 @@ class _ErrorBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Row(
           children: <Widget>[
             Icon(
@@ -670,7 +671,7 @@ class _ErrorBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,

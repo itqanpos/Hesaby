@@ -19,6 +19,7 @@ import '../widgets/thermal_purchase_preview.dart';
 import '../../../pos/presentation/providers/printer_providers.dart';
 import '../../../../core/printing/print_messages.dart';
 import '../../../../shared/printing/paper_size_resolver.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the print dialog for a purchase receipt.
 ///
@@ -203,7 +204,7 @@ class _PurchasePrintDialogState
       title: Row(
         children: <Widget>[
           Icon(Icons.print_outlined, color: scheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Expanded(child: Text('معاينة الفاتورة')),
           IconButton(
             onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
@@ -211,7 +212,7 @@ class _PurchasePrintDialogState
           ),
         ],
       ),
-      contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      contentPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s8),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -240,14 +241,14 @@ class _PurchasePrintDialogState
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             ThermalPurchasePreview(
               receipt: widget.receipt,
               paperSize: _size,
               maxHeight: 520,
             ),
             if (_size == ReceiptPaperSize.a4) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 'المعاينة تظهر بشكل إيصال حراري. '
                 'سيتم إنشاء PDF بمقاس A4 عند الطباعة.',
@@ -260,7 +261,7 @@ class _PurchasePrintDialogState
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
       actions: <Widget>[
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -273,7 +274,7 @@ class _PurchasePrintDialogState
               isLoading: _isPrinting,
               onPressed: _isBusy ? null : _print,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             AppButton(
               label: 'مشاركة',
               icon: Icons.ios_share,

@@ -624,6 +624,26 @@ class SalesNotifier extends AsyncNotifier<List<Sale>> {
     return confirmed;
   }
 
+  /// أول مسودة بنفس رقم الفاتورة — لمنع تكرار نفس الفاتورة كمسودتين.
+  Future<Sale?> findDraftByInvoiceNumber(String invoiceNumber) async {
+    final String? companyId =
+        ref.read(companyContextProvider).currentCompany?.id;
+    if (companyId == null) return null;
+    return ref.read(salesRepositoryProvider).findDraftByInvoiceNumber(
+          companyId: companyId,
+          invoiceNumber: invoiceNumber,
+        );
+  }
+
+  /// حذف مسودة فاتورة نهائيًا. المؤكدة بتتلغي مش بتتحذف (الحذف بيقع على
+  /// `status = draft` بس، فحتى لو الكود نداه على مؤكدة القاعدة بترفض).
+  Future<void> deleteDraft(String saleId) async {
+    await ref.read(salesRepositoryProvider).deleteDraft(saleId);
+    ref.invalidate(saleItemsProvider(saleId));
+    ref.invalidate(saleByIdProvider(saleId));
+    await _reload();
+  }
+
   Future<Sale> cancelSale(String saleId) async {
     final Sale cancelled =
         await ref.read(salesRepositoryProvider).cancelSale(saleId);

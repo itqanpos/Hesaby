@@ -443,7 +443,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s8),
                 child: SalesKpiRow(
                   serverDayMonth: ref.watch(
                     salesDayMonthTotalsProvider(
@@ -504,7 +504,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: AppSpacing.s8),
                 child: Row(
                   children: <Widget>[
                     Expanded(
@@ -528,7 +528,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               ),
               if (_filter.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s8),
                   child: _ActiveFilterChips(
                     filter: _filter,
                     onClearAll: _clearAllFilters,
@@ -603,9 +603,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                           ref.read(salesProvider.notifier).hasMore;
                       return ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 24),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.s24),
                         itemCount: filtered.length + (hasMore ? 1 : 0),
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
                         itemBuilder: (BuildContext context, int index) {
                           if (index >= filtered.length) {
                             return _LoadMoreSalesButton(
@@ -743,9 +743,9 @@ class _ActiveFilterChips extends StatelessWidget {
         children: <Widget>[
           for (int i = 0; i < chips.length; i++) ...<Widget>[
             chips[i],
-            if (i < chips.length - 1) const SizedBox(width: 6),
+            if (i < chips.length - 1) const SizedBox(width: AppSpacing.s6),
           ],
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           ActionChip(
             avatar: const Icon(Icons.filter_alt_off_outlined, size: 16),
             label: const Text('مسح'),
@@ -863,10 +863,10 @@ class _SaleCard extends StatelessWidget {
             : sale.isUnpaid
                 ? ('غير مدفوعة', scheme.errorContainer, scheme.onErrorContainer)
                 : credit > 0
-                    ? ('دائن للعميل', const Color(0xFFE3F4EC), const Color(0xFF1B7F3B))
+                    ? ('دائن للعميل', AppColors.tealActionSurface, AppColors.success)
                     : sale.isPartiallyPaid
                         ? ('مدفوع جزئيًا', scheme.tertiaryContainer, scheme.onTertiaryContainer)
-                        : ('مدفوعة', const Color(0xFFE3F4EC), const Color(0xFF1B7F3B));
+                        : ('مدفوعة', AppColors.tealActionSurface, AppColors.success);
 
     final String? invoice = sale.invoiceNumber;
     final String headerTitle =
@@ -901,7 +901,7 @@ class _SaleCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Text(
                     AppFormatters.money(sale.total),
                     style: theme.textTheme.titleSmall?.copyWith(
@@ -910,14 +910,14 @@ class _SaleCard extends StatelessWidget {
                     ),
                   ),
                   if (isPrinting || isSharing) ...<Widget>[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.s6),
                     const SizedBox(
-                      width: 12,
+                      width: AppSpacing.s12,
                       height: 12,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ],
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpacing.s4),
                   RowActionsButton(
                     size: 26,
                     iconSize: 15,
@@ -938,7 +938,7 @@ class _SaleCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Row(
                 children: <Widget>[
                   Flexible(
@@ -959,7 +959,7 @@ class _SaleCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: _PaymentBadge(
@@ -995,7 +995,7 @@ class _PaymentBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -1070,7 +1070,7 @@ class _LoadMoreSalesButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: AppSpacing.s8),
       child: Column(
         children: <Widget>[
           Text(
@@ -1079,12 +1079,12 @@ class _LoadMoreSalesButton extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           OutlinedButton.icon(
             onPressed: loading ? null : onPressed,
             icon: loading
                 ? const SizedBox(
-                    width: 16,
+                    width: AppSpacing.s16,
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )

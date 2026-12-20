@@ -14,6 +14,7 @@ import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../domain/entities/supplier.dart';
 import '../providers/supplier_stats_providers.dart';
 import '../widgets/supplier_support.dart';
+import '../../../../app/theme/app_colors.dart';
 
 class SuppliersDesktopView extends ConsumerStatefulWidget {
   const SuppliersDesktopView({
@@ -127,7 +128,7 @@ class _SuppliersDesktopViewState extends ConsumerState<SuppliersDesktopView> {
           Desk.pagePadding,
           Desk.gap,
           Desk.pagePadding,
-          0,
+          AppSpacing.s0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -266,7 +267,7 @@ class _SuppliersDesktopViewState extends ConsumerState<SuppliersDesktopView> {
                     ? Theme.of(context).colorScheme.primary
                     : Theme.of(context).colorScheme.outline,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Flexible(
                 child: Text(
                   s.name,

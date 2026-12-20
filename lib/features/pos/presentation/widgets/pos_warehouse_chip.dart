@@ -8,6 +8,7 @@ import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../warehouses/presentation/widgets/pos_warehouse_picker.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// شريط رفيع بيقول الكاشير بيبيع من أنهي مخزن، ويسمح له يغيّره.
 ///
@@ -60,7 +61,7 @@ class PosWarehouseChip extends ConsumerWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: () => _openPicker(context, ref, scope, value),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -69,7 +70,7 @@ class PosWarehouseChip extends ConsumerWidget {
                   size: 18,
                   color: scheme.primary,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Flexible(
                   child: Text(
                     selected.name,
@@ -81,7 +82,7 @@ class PosWarehouseChip extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 2),
+                const SizedBox(width: AppSpacing.s2),
                 Icon(
                   Icons.unfold_more,
                   size: 16,

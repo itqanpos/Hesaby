@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,7 +20,6 @@ import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../providers/payroll_providers.dart';
 import '../widgets/advance_form_sheet.dart';
-import '../../../../shared/layouts/page_action.dart';
 
 /// Advances management page.
 class AdvancesPage extends ConsumerWidget {
@@ -104,24 +104,6 @@ class AdvancesPage extends ConsumerWidget {
 
               title: const Text('سلف الموظفين'),
             ),
-      // التبديل بقى بند جوه ⋮ — الهيدر: رجوع + إشعارات + ⋮ بس.
-      pageActions: embedded ? const <PageAction>[] : <PageAction>[
-        PageAction(
-          icon: onlyOpen
-              ? Icons.visibility_outlined
-              : Icons.visibility_off_outlined,
-          label: onlyOpen ? 'إظهار الكل' : 'إظهار غير المخصوم فقط',
-          onSelected: () =>
-              ref.read(onlyOpenAdvancesProvider.notifier).toggle(),
-        ),
-      ],
-      floatingActionButton: desk || embedded
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _openForm(context),
-              icon: const Icon(Icons.add),
-              label: const Text('سلفة جديدة'),
-            ),
       body: PullToRefresh(
         onRefresh: () async {
           await ref.read(advancesProvider.notifier).refresh();
@@ -129,9 +111,10 @@ class AdvancesPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (embedded)
-              // الفلتر كان في قايمة ⋮ بتاعة الهيدر؛ الهيدر بيتخفي في وضع
-              // التابات، فالفلتر لازم يبقى له مكان ظاهر.
+            if (!desk)
+              // صف الفلتر: الفلتر على الشمال وزر «سلفة جديدة» على اليمين.
+              // ده بديل الزرار العائم، وبديل بند ⋮ في وضع التابات (الهيدر
+              // بيتخفي فيه).
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                 child: Row(
@@ -186,7 +169,7 @@ class AdvancesPage extends ConsumerWidget {
                             .headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.s12),
                       TextButton.icon(
                         onPressed: () => ref
                             .read(onlyOpenAdvancesProvider.notifier)
@@ -290,7 +273,7 @@ class AdvancesPage extends ConsumerWidget {
                         padding: const EdgeInsets.only(bottom: 90),
                         itemCount: all.length,
                         separatorBuilder: (_, __) =>
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpacing.s8),
                         itemBuilder: (BuildContext _, int i) {
                           final EmployeeAdvance a = all[i];
                           return _AdvanceCard(
@@ -369,7 +352,7 @@ class _TotalsUnavailable extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Icon(Icons.error_outline, size: 18, color: theme.colorScheme.error),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(child: Text(message, style: theme.textTheme.bodySmall)),
           TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
         ],
@@ -402,10 +385,10 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.receipt_long_outlined,
                 label: 'إجمالي السلف',
                 value: AppFormatters.integer(totalCount),
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.pending_outlined,
@@ -416,7 +399,7 @@ class _KpiRow extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Row(
           children: <Widget>[
             Expanded(
@@ -427,7 +410,7 @@ class _KpiRow extends StatelessWidget {
                 color: const Color(0xFFC62828),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: _KpiCard(
                 icon: Icons.summarize_outlined,
@@ -480,7 +463,7 @@ class _KpiCard extends StatelessWidget {
               ),
               child: Icon(icon, size: 16, color: color),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -560,7 +543,7 @@ class _AdvanceCard extends StatelessWidget {
                     color: statusColor,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,7 +557,7 @@ class _AdvanceCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         AppFormatters.date(advance.advanceDate),
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -584,7 +567,7 @@ class _AdvanceCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
@@ -597,7 +580,7 @@ class _AdvanceCard extends StatelessWidget {
                       ),
                     ),
                     if (!fullyDeducted) ...<Widget>[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         'متبقٍ: '
                         '${AppFormatters.money(advance.remainingAmount)}',
@@ -615,7 +598,7 @@ class _AdvanceCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Row(
               children: <Widget>[
                 DecoratedBox(
@@ -638,7 +621,7 @@ class _AdvanceCard extends StatelessWidget {
                   ),
                 ),
                 if (advance.reason != null) ...<Widget>[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: Text(
                       advance.reason!,

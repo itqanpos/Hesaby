@@ -11,6 +11,7 @@ import 'pos_discount_mode_toggle.dart';
 import '../../../../core/money/number_input_formatter.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 class PosTotalsBar extends ConsumerWidget {
   const PosTotalsBar({super.key});
@@ -29,7 +30,7 @@ class PosTotalsBar extends ConsumerWidget {
 
     return Container(
       color: scheme.surface, // ليتناسب مع العمود الأيمن
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s16, AppSpacing.s16, AppSpacing.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -39,13 +40,13 @@ class PosTotalsBar extends ConsumerWidget {
             value: totals.lineCount.toString(),
             theme: theme,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           _TotalsRow(
             label: L10n.current.total,
             value: _money.format(totals.subtotal),
             theme: theme,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           _DiscountRow(
             discount: totals.discount,
             maxAllowed: totals.subtotal,
@@ -65,7 +66,7 @@ class PosTotalsBar extends ConsumerWidget {
           // the sheet and finding «إتمام البيع» disabled.
           if (totals.discount > totals.subtotal)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: AppSpacing.s4),
               child: Text(
                 L10n.current.theDiscountIsLargerThanTheTotal2(_money.format(totals.subtotal)),
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -224,7 +225,7 @@ class _DiscountRowState extends State<_DiscountRow> {
           height: 40,
           onChanged: widget.onMode,
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         SizedBox(
           width: 110,
           height: 40,
@@ -240,7 +241,7 @@ class _DiscountRowState extends State<_DiscountRow> {
             style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: '0',
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
               isDense: true,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -254,7 +255,7 @@ class _DiscountRowState extends State<_DiscountRow> {
             ),
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         Text(AppFormatters.amountSymbol, style: theme.textTheme.bodyMedium),
       ],
     );

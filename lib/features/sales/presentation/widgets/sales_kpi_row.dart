@@ -130,13 +130,13 @@ class SalesKpiRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: GestureDetector(
                 onTap: dayMonthFailed ? onRetryDayMonth : null,
                 child: _KpiCard(
                   icon: Icons.payments_outlined,
-                  iconColor: const Color(0xFF0E7440),
+                  iconColor: AppColors.success,
                   label: 'مدفوع',
                   value: paidValue,
                   unit: paidValue == '—' ? '' : moneyUnit,
@@ -145,13 +145,13 @@ class SalesKpiRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: GestureDetector(
                 onTap: uncollectedFailed ? onRetryUncollected : null,
                 child: _KpiCard(
                   icon: Icons.account_balance_wallet_outlined,
-                  iconColor: const Color(0xFF9C560A),
+                  iconColor: AppColors.warning,
                   label: 'متبقي',
                   value: uncollectedValue,
                   unit: uncollectedValue == '—' ? '' : moneyUnit,
@@ -166,18 +166,18 @@ class SalesKpiRow extends StatelessWidget {
         // ما الرقم يبان أقل من مجموع المبيعات من غير سبب.
         if ((uncollected?.creditNotesTotal ?? 0) > 0.005)
           Padding(
-            padding: const EdgeInsets.only(top: 6, right: 4),
+            padding: const EdgeInsets.only(top: AppSpacing.s6, right: AppSpacing.s4),
             child: Row(
               children: <Widget>[
                 const Icon(Icons.info_outline,
-                    size: 14, color: Color(0xFF6B7783)),
-                const SizedBox(width: 4),
+                    size: 14, color: AppColors.meta),
+                const SizedBox(width: AppSpacing.s4),
                 Expanded(
                   child: Text(
                     'منها إشعارات دائنة '
                     '${AppFormatters.money(uncollected!.creditNotesTotal)}',
                     style:
-                        const TextStyle(fontSize: 12, color: Color(0xFF6B7783)),
+                        const TextStyle(fontSize: AppFontSize.f12, color: AppColors.meta),
                   ),
                 ),
               ],
@@ -187,18 +187,18 @@ class SalesKpiRow extends StatelessWidget {
         // اللي جنبه، والسطر ده بيفسّر ليه الرقم الكلي أكبر منه.
         if (outsideMonth > 0.005)
           Padding(
-            padding: const EdgeInsets.only(top: 6, right: 4),
+            padding: const EdgeInsets.only(top: AppSpacing.s6, right: AppSpacing.s4),
             child: Row(
               children: <Widget>[
                 const Icon(Icons.history,
-                    size: 14, color: Color(0xFF6B7783)),
-                const SizedBox(width: 4),
+                    size: 14, color: AppColors.meta),
+                const SizedBox(width: AppSpacing.s4),
                 Expanded(
                   child: Text(
                     'منها ${AppFormatters.money(outsideMonth)} '
                     'مستحق على فواتير خارج الشهر',
                     style:
-                        const TextStyle(fontSize: 12, color: Color(0xFF6B7783)),
+                        const TextStyle(fontSize: AppFontSize.f12, color: AppColors.meta),
                   ),
                 ),
               ],
@@ -253,7 +253,7 @@ class _KpiCard extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -268,7 +268,7 @@ class _KpiCard extends StatelessWidget {
                   ),
                   child: Icon(icon, size: 15, color: iconColor),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(
                     label,
@@ -281,7 +281,7 @@ class _KpiCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             // الرقم مالوش ellipsis خالص: لو ضاق المكان بيتصغّر بشويش
             // (scaleDown) بدل ما يتقص. الوحدة جوه نفس النص عشان تتصغّر معاه
             // وتحافظ على السطر الأساسي.
@@ -314,7 +314,7 @@ class _KpiCard extends StatelessWidget {
                 softWrap: false,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             // الوصف هو الوحيد المسموح له بـellipsis.
             Text(
               subtitle,

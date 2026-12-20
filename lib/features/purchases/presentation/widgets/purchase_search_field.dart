@@ -16,6 +16,7 @@ import '../state/purchase_focus_providers.dart';
 import '../state/purchase_providers.dart';
 import '../state/purchase_search_notifier.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Search field for the purchase form.
 ///
@@ -214,7 +215,7 @@ class _PurchaseSearchFieldState
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s8),
       child: TextField(
         controller: _controller,
         focusNode: _focusNode,
@@ -225,8 +226,8 @@ class _PurchaseSearchFieldState
           hintText: 'ابحث بالاسم أو الكود أو امسح الباركود',
           prefixIcon: const Icon(Icons.search),
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 14,
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s14,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),

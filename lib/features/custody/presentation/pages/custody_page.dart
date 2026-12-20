@@ -68,20 +68,20 @@ class CustodyPage extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: <Widget>[
               _TotalCustodyCard(total: totalCash, lastUpdate: lastUpdate),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               _SummaryChips(withCash: withCash, notClosed: notClosed),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpacing.s14),
               const _ListHeader(title: 'المندوبين', trailing: 'الأعلى عهدة الأول'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               for (final CustodyRepSummary r in sorted) ...<Widget>[
                 _RepRow(rep: r),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               // أدوات موجودة قبل التصميم ده: الخزنة الرئيسية وطلبات البضاعة.
               // الموك أب مافيهاش، فمكانها تحت القائمة لحد ما محمد يقرر.
               const _MainTreasuryCard(),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               const _PendingRequestsBanner(),
             ],
           ),
@@ -144,7 +144,7 @@ class _TotalCustodyCard extends StatelessWidget {
                           size: 18,
                           color: scheme.primary,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppSpacing.s6),
                         Text(
                           'إجمالي العهود',
                           style: theme.textTheme.bodyMedium?.copyWith(
@@ -158,7 +158,7 @@ class _TotalCustodyCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: Text(
@@ -199,7 +199,7 @@ class _SummaryChips extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Icon(icon, size: 15, color: fg),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Text(
                 label,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -309,7 +309,7 @@ class _RepRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,7 +325,7 @@ class _RepRow extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppSpacing.s6),
                         DecoratedBox(
                           decoration: BoxDecoration(
                             color: (_active ? AppColors.success : AppColors.warning)
@@ -350,7 +350,7 @@ class _RepRow extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.s3),
                     Text(
                       last == null
                           ? 'مفيش حركات'
@@ -359,7 +359,7 @@ class _RepRow extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.s3),
                     Row(
                       children: <Widget>[
                         Icon(
@@ -367,7 +367,7 @@ class _RepRow extends StatelessWidget {
                           size: 13,
                           color: scheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpacing.s4),
                         Flexible(
                           child: Text(
                             rep.distinctProducts == 0
@@ -385,7 +385,7 @@ class _RepRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
@@ -398,7 +398,7 @@ class _RepRow extends StatelessWidget {
                       color: _active ? scheme.onSurface : scheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     _active
                         ? AppFormatters.amountSymbol
@@ -450,7 +450,7 @@ class _PendingRequestsBanner extends ConsumerWidget {
           child: Row(
             children: <Widget>[
               const Icon(Icons.notifications_active, color: Colors.white),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   'لديك $pendingCount طلب توريد بضاعة جديد',
@@ -484,7 +484,7 @@ class _MainTreasuryCard extends ConsumerWidget {
       data: (double balance) {
         final bool low = balance < 100;
         final Color color =
-            low ? const Color(0xFFE65100) : const Color(0xFF0F7B6C);
+            low ? const Color(0xFFE65100) : AppColors.tealAction;
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -502,7 +502,7 @@ class _MainTreasuryCard extends ConsumerWidget {
           child: Row(
             children: <Widget>[
               Icon(Icons.account_balance, color: color, size: 28),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -513,7 +513,7 @@ class _MainTreasuryCard extends ConsumerWidget {
                     Text(
                       'خزنة الفرع الرئيسي',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppFontSize.f12,
                         color: Colors.grey.shade700,
                         fontWeight: FontWeight.w600,
                       ),
@@ -521,7 +521,7 @@ class _MainTreasuryCard extends ConsumerWidget {
                     Text(
                       AppFormatters.money(balance),
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: AppFontSize.f20,
                         fontWeight: FontWeight.w900,
                         color: color,
                       ),
@@ -529,7 +529,7 @@ class _MainTreasuryCard extends ConsumerWidget {
                     if (low)
                       Text(
                         'أضف رصيداً قبل التسليم',
-                        style: TextStyle(fontSize: 11, color: color),
+                        style: TextStyle(fontSize: AppFontSize.f11, color: color),
                       ),
                   ],
                 ),

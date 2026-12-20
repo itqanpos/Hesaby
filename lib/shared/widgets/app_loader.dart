@@ -1,6 +1,7 @@
 // lib/shared/widgets/app_loader.dart
 
 import 'package:flutter/material.dart';
+import '../../../app/theme/app_colors.dart';
 
 /// A smart loader that automatically adapts to its context.
 ///
@@ -56,7 +57,7 @@ class AppLoader extends StatelessWidget {
                 child: const CircularProgressIndicator(strokeWidth: 3),
               ),
               if (message != null) ...<Widget>[
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 Text(
                   message!,
                   style: Theme.of(context).textTheme.bodyMedium,
@@ -151,19 +152,19 @@ class AppSkeletonCard extends StatelessWidget {
         child: Row(
           children: <Widget>[
             const _ShimmerBox(width: 44, height: 44, borderRadius: 12),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   const _ShimmerBox(width: 140, height: 16),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   const _ShimmerBox(width: 90, height: 12),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   Row(
                     children: const <Widget>[
                       _ShimmerBox(width: 60, height: 20, borderRadius: 10),
-                      SizedBox(width: 6),
+                      SizedBox(width: AppSpacing.s6),
                       _ShimmerBox(width: 60, height: 20, borderRadius: 10),
                     ],
                   ),

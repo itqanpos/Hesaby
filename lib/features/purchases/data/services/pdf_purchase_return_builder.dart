@@ -11,6 +11,7 @@ import '../../../pos/data/services/pdf_receipt_builder.dart'
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/purchase_return.dart';
 import '../../domain/entities/purchase_return_receipt.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// مستند «مرتجع مشتريات» — 58/80 مم حراري أو A4.
 ///
@@ -63,8 +64,8 @@ abstract final class PdfPurchaseReturnBuilder {
                 marginAll: 0,
               ),
         margin: isA4
-            ? const pw.EdgeInsets.all(28)
-            : const pw.EdgeInsets.fromLTRB(6, 8, 6, 10),
+            ? const pw.EdgeInsets.all(AppSpacing.s28)
+            : const pw.EdgeInsets.fromLTRB(AppSpacing.s6, AppSpacing.s8, AppSpacing.s6, AppSpacing.s10),
         textDirection: pw.TextDirection.rtl,
         build: (pw.Context ctx) => <pw.Widget>[
           PdfSharedHeader.build(
@@ -80,16 +81,16 @@ abstract final class PdfPurchaseReturnBuilder {
           pw.Divider(thickness: 0.5),
           _meta(receipt, style, isA4: isA4),
           pw.Divider(thickness: 0.5),
-          pw.SizedBox(height: 3),
+          pw.SizedBox(height: AppSpacing.s3),
           _itemsTable(receipt, style, isA4: isA4),
-          pw.SizedBox(height: 4),
+          pw.SizedBox(height: AppSpacing.s4),
           pw.Divider(thickness: 0.5),
           _total(receipt, style, isA4: isA4),
           _supplierImpact(receipt, style, isA4: isA4),
           if (receipt.hasNotes) ...<pw.Widget>[
             pw.Divider(thickness: 0.5),
             pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(vertical: 2),
+              padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s2),
               child: pw.Text(
                 PdfSharedFormat.norm('ملاحظات: ${receipt.notes!.trim()}'),
                 style: pw.TextStyle(
@@ -98,7 +99,7 @@ abstract final class PdfPurchaseReturnBuilder {
               ),
             ),
           ],
-          pw.SizedBox(height: 6),
+          pw.SizedBox(height: AppSpacing.s6),
           PdfSharedFooter.build(
             ctx,
             style,
@@ -185,7 +186,7 @@ abstract final class PdfPurchaseReturnBuilder {
       pw.TextAlign? align,
     }) =>
         pw.Padding(
-          padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+          padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s2, horizontal: AppSpacing.s2),
           child: pw.Text(
             PdfSharedFormat.norm(text),
             // الأرقام بتفضل LTR (عشان الإشارة والكسور) لكن بتتحاذى يمين
@@ -210,7 +211,7 @@ abstract final class PdfPurchaseReturnBuilder {
             fontWeight: pw.FontWeight.bold,
           ),
         ),
-        pw.SizedBox(height: 3),
+        pw.SizedBox(height: AppSpacing.s3),
         pw.Table(
           columnWidths: const <int, pw.TableColumnWidth>{
             0: pw.FlexColumnWidth(3.4),
@@ -238,8 +239,8 @@ abstract final class PdfPurchaseReturnBuilder {
                 children: <pw.Widget>[
                   pw.Padding(
                     padding: const pw.EdgeInsets.symmetric(
-                      vertical: 2,
-                      horizontal: 2,
+                      vertical: AppSpacing.s2,
+                      horizontal: AppSpacing.s2,
                     ),
                     child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -281,7 +282,7 @@ abstract final class PdfPurchaseReturnBuilder {
   }) {
     final double fs = PdfSharedStyle.size(style, isA4 ? 11 : 9);
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 2),
+      padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s2),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: <pw.Widget>[

@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/shift_totals.dart';
 
@@ -134,7 +135,7 @@ class _BreakdownRow extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Expanded(child: Text(label, style: labelStyle)),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Text(signed, style: amountStyle, textAlign: TextAlign.end),
         ],
       ),

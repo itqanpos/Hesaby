@@ -17,6 +17,7 @@ import '../../../settings/presentation/providers/company_settings_providers.dart
 import '../../../pos/presentation/providers/printer_providers.dart';
 import '../../../../core/printing/print_messages.dart';
 import '../../../../shared/printing/paper_size_resolver.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the sale-print dialog for [receipt].
 ///
@@ -195,7 +196,7 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
       title: Row(
         children: <Widget>[
           Icon(Icons.print_outlined, color: scheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Expanded(child: Text('طباعة الفاتورة')),
           IconButton(
             onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
@@ -215,7 +216,7 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.s12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
@@ -237,9 +238,9 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
                       emphasized: true,
                     ),
                     if (receipt.hasBalanceChange) ...<Widget>[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.s6),
                       const Divider(height: 1),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.s6),
                       _summaryRow(
                         theme,
                         label: 'المتبقي على العميل (سابق)',
@@ -259,14 +260,14 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
 
             // ---- Paper size ----
             Text(
               'مقاس الورق',
               style: theme.textTheme.labelLarge,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             SegmentedButton<ReceiptPaperSize>(
               segments: const <ButtonSegment<ReceiptPaperSize>>[
                 ButtonSegment<ReceiptPaperSize>(
@@ -290,7 +291,7 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
       actions: <Widget>[
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -303,7 +304,7 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
               isLoading: _isPrinting,
               onPressed: _isBusy ? null : _print,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             AppButton(
               label: 'مشاركة PDF',
               icon: Icons.ios_share,
@@ -336,7 +337,7 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
         (emphasized ? scheme.primary : scheme.onSurface);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
       child: Row(
         children: <Widget>[
           Expanded(

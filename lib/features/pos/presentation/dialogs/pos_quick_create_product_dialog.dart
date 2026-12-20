@@ -11,6 +11,7 @@ import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
 import '../state/pos_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens a sheet that lists every sellable unit of [product].
 ///
@@ -52,7 +53,7 @@ class _PosUnitQuickAddSheet extends ConsumerWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,7 +90,7 @@ class _PosUnitQuickAddSheet extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
 
             if (isLoading)
               const Padding(
@@ -183,7 +184,7 @@ class _UnitsList extends ConsumerWidget {
             isFirst: i == 0,
             onTap: () => _addUnit(ref, choices[i]),
           ),
-          if (i < choices.length - 1) const SizedBox(height: 8),
+          if (i < choices.length - 1) const SizedBox(height: AppSpacing.s8),
         ],
       ],
     );
@@ -300,8 +301,8 @@ class _UnitCard extends StatelessWidget {
             ),
           ),
           padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 14,
+            horizontal: AppSpacing.s14,
+            vertical: AppSpacing.s14,
           ),
           child: Row(
             children: <Widget>[
@@ -329,7 +330,7 @@ class _UnitCard extends StatelessWidget {
                       )
                     : null,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
 
               // ---- Unit info (name + conversion note) ----
               Expanded(
@@ -345,7 +346,7 @@ class _UnitCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Text(
                       choice.conversionNote,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -357,7 +358,7 @@ class _UnitCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
 
               // ---- Price + unit-price label ----
               Column(
@@ -371,7 +372,7 @@ class _UnitCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     choice.priceLabel,
                     style: theme.textTheme.bodySmall?.copyWith(

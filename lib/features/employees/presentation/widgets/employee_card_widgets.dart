@@ -1,6 +1,7 @@
 // lib/features/employees/presentation/widgets/employee_card_widgets.dart
 
 import 'package:flutter/material.dart';
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/employee.dart';
 import '../../../../shared/widgets/row_actions.dart';
@@ -57,7 +58,7 @@ class EmployeeListCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +85,7 @@ class EmployeeListCard extends StatelessWidget {
                     ],
                   ),
                   if (employee.position != null) ...<Widget>[
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.s3),
                     Text(
                       employee.position!,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -95,7 +96,7 @@ class EmployeeListCard extends StatelessWidget {
                     ),
                   ],
                   if (employee.phone != null) ...<Widget>[
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.s3),
                     Row(
                       children: <Widget>[
                         Icon(
@@ -103,7 +104,7 @@ class EmployeeListCard extends StatelessWidget {
                           size: 12,
                           color: scheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpacing.s4),
                         Text(
                           employee.phone!,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -114,7 +115,7 @@ class EmployeeListCard extends StatelessWidget {
                       ],
                     ),
                   ],
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   Text(
                     'راتب: ${AppFormatters.money(employee.baseSalary)}',
                     style: theme.textTheme.titleSmall?.copyWith(
@@ -122,7 +123,7 @@ class EmployeeListCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   if (employee.hasAccount)
                     EmployeeBadge(
                       label: 'حساب نشط: ${employee.loginCode ?? "—"}',
@@ -204,7 +205,7 @@ class EmployeeBadge extends StatelessWidget {
           children: <Widget>[
             if (icon != null) ...<Widget>[
               Icon(icon, size: 12, color: foreground),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
             ],
             Text(
               label,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -126,7 +127,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               if (desk) ...<Widget>[
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
                 Row(
                   children: <Widget>[
                     IconButton(
@@ -138,7 +139,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                       icon: const Icon(Icons.arrow_forward),
                       tooltip: 'رجوع',
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.s4),
                     Text(
                       'الأعضاء والصلاحيات',
                       style: Theme.of(context)
@@ -146,7 +147,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                           .headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpacing.s10),
                     Expanded(
                       child: Text(
                         'أدوار الموظفين في الشركة وصلاحيات كل واحد فيهم.',
@@ -162,11 +163,11 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               _KpiRow(people: people),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               AppTextField(
                 controller: _searchController,
                 hint: 'ابحث بالاسم أو البريد أو الهاتف',
@@ -183,7 +184,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                       ),
                 onChanged: (String v) => setState(() => _query = v),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               // فلتر نوع الشخص: الكل / موظف / مندوب.
               Wrap(
                 spacing: 8,
@@ -201,7 +202,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               Expanded(
                 child: members.isEmpty
                     ? const AppEmptyView(
@@ -232,7 +233,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                             padding: const EdgeInsets.only(bottom: 24),
                             itemCount: people.length,
                             separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpacing.s8),
                             itemBuilder: (BuildContext context, int index) {
                               final _PersonRow person = people[index];
                               final CompanyMember? member = person.member;
@@ -330,7 +331,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                   style: theme.textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -350,7 +351,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
               ],
             ),
           ),
@@ -524,7 +525,7 @@ class _MembersTableRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Flexible(
                   child: Text(
                     displayName,
@@ -538,7 +539,7 @@ class _MembersTableRow extends StatelessWidget {
                   ),
                 ),
                 if (member.email != null && member.email!.isNotEmpty) ...<Widget>[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Flexible(
                     child: Text(
                       member.email!,
@@ -654,21 +655,21 @@ class _KpiRow extends StatelessWidget {
         Expanded(
           child: _KpiCard(
             icon: Icons.groups_outlined,
-            color: const Color(0xFF0288D1),
+            color: AppColors.info,
             label: 'الإجمالي',
             value: people.length.toString(),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _KpiCard(
             icon: Icons.check_circle_outline,
-            color: const Color(0xFF0F7B6C),
+            color: AppColors.tealAction,
             label: 'نشط',
             value: active.toString(),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _KpiCard(
             icon: Icons.pause_circle_outline,
@@ -728,7 +729,7 @@ class _KpiCard extends StatelessWidget {
                   ),
                   child: Icon(icon, size: 14, color: color),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Expanded(
                   child: Text(
                     label,
@@ -741,7 +742,7 @@ class _KpiCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Text(
               value,
               style: theme.textTheme.titleMedium?.copyWith(
@@ -812,7 +813,7 @@ class _MemberCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -840,7 +841,7 @@ class _MemberCard extends StatelessWidget {
                         ],
                       ),
                       if (email != null && email.isNotEmpty) ...[
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.s2),
                         Text(
                           email,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -850,7 +851,7 @@ class _MemberCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.s6),
                       Row(
                         children: <Widget>[
                           _Chip(
@@ -859,14 +860,14 @@ class _MemberCard extends StatelessWidget {
                             foreground: roleFg,
                           ),
                           if (member.deniedCount > 0) ...[
-                            const SizedBox(width: 6),
+                            const SizedBox(width: AppSpacing.s6),
                             _Chip(
                               label: '${member.deniedCount} مُلغاة',
                               background: scheme.errorContainer,
                               foreground: scheme.onErrorContainer,
                             ),
                           ],
-                          const SizedBox(width: 6),
+                          const SizedBox(width: AppSpacing.s6),
                           // يوم راحة العضو: ظاهر على الكارت عشان تعرف مين
                           // ناقص امتى من غير ما تفتح كل واحد.
                           _Chip(
@@ -935,7 +936,7 @@ class _MemberCard extends StatelessWidget {
       case MemberRole.manager:
         return (const Color(0xFF00838F).withValues(alpha: 0.15), const Color(0xFF00838F));
       case MemberRole.cashier:
-        return (const Color(0xFF0F7B6C).withValues(alpha: 0.15), const Color(0xFF0F7B6C));
+        return (AppColors.tealAction.withValues(alpha: 0.15), AppColors.tealAction);
       case MemberRole.inventoryClerk:
         return (const Color(0xFF5D4037).withValues(alpha: 0.15), const Color(0xFF5D4037));
       default:
@@ -1046,7 +1047,7 @@ class _PersonCard extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1059,7 +1060,7 @@ class _PersonCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(
                   person.subtitle,
                   style: theme.textTheme.bodySmall
@@ -1067,7 +1068,7 @@ class _PersonCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.s6),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,

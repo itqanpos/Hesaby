@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_button.dart';
+import '../../../app/theme/app_colors.dart';
 
 /// Standard error state used across HESABI.
 class AppErrorView extends StatelessWidget {
@@ -36,20 +37,20 @@ class AppErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(icon, size: 56, color: scheme.error),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             if (titleText != null)
               Text(
                 titleText,
                 style: theme.textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
-            if (titleText != null) const SizedBox(height: 8),
+            if (titleText != null) const SizedBox(height: AppSpacing.s8),
             Text(
               message,
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            if (showRetry) const SizedBox(height: 24),
+            if (showRetry) const SizedBox(height: AppSpacing.s24),
             if (showRetry)
               AppButton(
                 label: actionLabel,

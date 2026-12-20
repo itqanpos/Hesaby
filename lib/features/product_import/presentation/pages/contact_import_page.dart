@@ -255,7 +255,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
     final bool desk = isDeskLayout(context);
 
     final Widget body = ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s12, AppSpacing.s12, AppSpacing.s28),
       children: <Widget>[
         if (_error != null) _Banner(message: _error!),
         switch (_step) {
@@ -282,7 +282,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s0),
                   child: Row(
                     children: <Widget>[
                       IconButton(
@@ -290,7 +290,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
                         icon: const Icon(Icons.arrow_forward),
                         tooltip: 'رجوع',
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpacing.s4),
                       Text(
                         _title,
                         style: theme.textTheme.headlineSmall
@@ -323,7 +323,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           Text(
             _isCustomer
                 ? 'الأعمدة: الاسم، التليفون، الرصيد الافتتاحي.'
@@ -331,7 +331,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           AppButton(
             label: 'اختيار ملف',
             icon: Icons.upload_file_outlined,
@@ -354,7 +354,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text('الربط', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               for (final ContactImportField field in ContactImportField.values)
                 _MappingRow(
                   field: field,
@@ -367,7 +367,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         AppButton(
           label: 'التالي',
           expanded: true,
@@ -384,13 +384,13 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _CountsStrip(plan: plan, noun: _noun),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         if (_previousRuns > 0) ...<Widget>[
           _Banner(
             message: 'الملف ده اتستورد قبل كده — فيه $_previousRuns سجل '
                 'بنفس اسم الملف. لو كملت، السجلات هتتكرر.',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
         ],
         _Card(
           child: Column(
@@ -416,7 +416,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         if (_isCustomer) _balanceCard(theme, plan),
         _Card(
           child: Column(
@@ -424,13 +424,13 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
             children: <Widget>[
               Text('أول ${plan.rows.length < 5 ? plan.rows.length : 5} صفوف',
                   style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               for (final ContactImportRow row in plan.rows.take(5))
                 _PreviewRow(row: row, noun: _noun),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         AppButton(
           label: 'التالي',
           expanded: true,
@@ -456,13 +456,13 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s10),
       child: _Card(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text('رصيد الموجود', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               count == 0
                   ? 'كل الصفوف جديدة — أرصدتها هتتسجل زي ما هي في الملف.'
@@ -471,7 +471,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
             if (count > 0) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               _Option(
                 label: 'أضف الرصيد',
                 detail: '+${_num(target)} على الرصيد الحالي',
@@ -515,7 +515,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
             message: 'الملف ده اتستورد قبل كده — فيه $_previousRuns سجل '
                 'بنفس اسم الملف. لو كملت، السجلات هتتكرر.',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
         ],
         _Card(
           child: Column(
@@ -526,7 +526,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               _Summary(
                 icon: Icons.add_circle_outline,
                 color: AppColors.success,
@@ -602,7 +602,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
           ),
         ),
         if (plan.errorRows.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           _Card(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -610,10 +610,10 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
                 Text('أخطاء (${plan.errorRows.length})',
                     style: theme.textTheme.labelLarge
                         ?.copyWith(color: AppColors.danger)),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.s6),
                 for (final ContactImportRow row in plan.errorRows)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s4),
                     child: Text(
                       'سطر ${row.rowNumber}  ${row.problems.join('، ')}',
                       style: theme.textTheme.bodySmall,
@@ -623,7 +623,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
             ),
           ),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         AppButton(
           label: 'استيراد ${plan.writeCount} سجل',
           icon: Icons.check,
@@ -639,11 +639,11 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
     return _Card(
       child: Column(
         children: <Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           LinearProgressIndicator(value: _progressDone / total),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Text('$_progressDone من $_progressTotal'),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
         ],
       ),
     );
@@ -664,7 +664,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               _Summary(
                 icon: Icons.add_circle_outline,
                 color: AppColors.success,
@@ -700,16 +700,16 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
           ),
         ),
         if (result.failures.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           _Card(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text('اللي فشل', style: theme.textTheme.labelLarge),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.s6),
                 for (final ImportFailure failure in result.failures)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s4),
                     child: Text(
                       'سطر ${failure.rowNumber}  ${failure.message}',
                       style: theme.textTheme.bodySmall,
@@ -719,7 +719,7 @@ class _ContactImportPageState extends ConsumerState<ContactImportPage> {
             ),
           ),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         AppButton(
           label: 'رجوع',
           expanded: true,
@@ -774,7 +774,7 @@ class _Card extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.s14),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
@@ -795,8 +795,8 @@ class _Banner extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(bottom: AppSpacing.s10),
+      padding: const EdgeInsets.all(AppSpacing.s10),
       decoration: BoxDecoration(
         color: scheme.errorContainer,
         borderRadius: BorderRadius.circular(10),
@@ -820,11 +820,11 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
       child: Row(
         children: <Widget>[
           Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
         ],
       ),
@@ -843,11 +843,11 @@ class _CountsStrip extends StatelessWidget {
     return Row(
       children: <Widget>[
         _Count(label: 'هيضاف', value: plan.addCount, color: AppColors.success),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         _Count(label: 'موجود', value: plan.duplicateCount, color: AppColors.info),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         _Count(label: 'خطأ', value: plan.errorCount, color: AppColors.danger),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         _Count(label: 'فاضي', value: plan.emptyCount, color: AppColors.meta),
       ],
     );
@@ -866,7 +866,7 @@ class _Count extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(10),
@@ -909,7 +909,7 @@ class _MappingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
       child: Row(
         children: <Widget>[
           SizedBox(
@@ -971,8 +971,8 @@ class _Option extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.all(10),
+        margin: const EdgeInsets.only(bottom: AppSpacing.s6),
+        padding: const EdgeInsets.all(AppSpacing.s10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
@@ -989,7 +989,7 @@ class _Option extends StatelessWidget {
               size: 20,
               color: selected ? scheme.primary : scheme.onSurfaceVariant,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -999,7 +999,7 @@ class _Option extends StatelessWidget {
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     detail,
                     style: theme.textTheme.bodySmall
@@ -1034,7 +1034,7 @@ class _PreviewRow extends StatelessWidget {
       ImportRowStatus.empty => 'فاضي',
     };
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -1047,18 +1047,18 @@ class _PreviewRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 row.phone,
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 row.openingBalance == 0 ? '' : _num(row.openingBalance),
                 style: theme.textTheme.bodySmall,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 state,
                 style: theme.textTheme.labelSmall?.copyWith(

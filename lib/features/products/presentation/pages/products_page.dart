@@ -207,7 +207,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 12),
+                padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s12),
                 child: _KpiRow(
                   counts: countsAsync.valueOrNull ??
                       const ProductCounts.zero(),
@@ -237,7 +237,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                 ),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
 
               Expanded(
                 child: Builder(
@@ -304,14 +304,14 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         content = ListView.separated(
                           controller: _scrollController,
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.only(bottom: 24),
+                          padding: const EdgeInsets.only(bottom: AppSpacing.s24),
                           itemCount: items.length + (showLoader ? 1 : 0),
                           separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpacing.s8),
                           itemBuilder: (BuildContext context, int index) {
                             if (index >= items.length) {
                               return const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 16),
+                                padding: EdgeInsets.symmetric(vertical: AppSpacing.s16),
                                 child: Center(
                                   child: CircularProgressIndicator(),
                                 ),
@@ -708,12 +708,12 @@ class _KpiRow extends StatelessWidget {
             value: isLoading
                 ? '…'
                 : AppFormatters.integer(counts.total),
-            color: const Color(0xFF0288D1),
+            color: AppColors.info,
             selected: activeFilter == null,
             onTap: () => onStatusTap(null),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _KpiCard(
             icon: Icons.check_circle_outline,
@@ -721,12 +721,12 @@ class _KpiRow extends StatelessWidget {
             value: isLoading
                 ? '…'
                 : AppFormatters.integer(counts.active),
-            color: const Color(0xFF0F7B6C),
+            color: AppColors.accent,
             selected: activeFilter == true,
             onTap: () => onStatusTap(true),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _KpiCard(
             icon: Icons.pause_circle_outline,
@@ -734,7 +734,7 @@ class _KpiRow extends StatelessWidget {
             value: isLoading
                 ? '…'
                 : AppFormatters.integer(counts.inactive),
-            color: const Color(0xFF7B5E3A),
+            color: AppColors.warning,
             selected: activeFilter == false,
             onTap: () => onStatusTap(false),
           ),
@@ -780,7 +780,7 @@ class _KpiCard extends StatelessWidget {
               width: selected ? 1.8 : 1,
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -788,14 +788,14 @@ class _KpiCard extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Container(
-                    padding: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.all(AppSpacing.s4),
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Icon(icon, size: 14, color: color),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   Expanded(
                     child: Text(
                       label,
@@ -808,7 +808,7 @@ class _KpiCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 value,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -861,7 +861,7 @@ class _ProductCard extends StatelessWidget {
       color: scheme.surface,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -880,7 +880,7 @@ class _ProductCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -906,11 +906,11 @@ class _ProductCard extends StatelessWidget {
                     ],
                   ),
                   if (product.hasSku || product.hasBarcode) ...<Widget>[
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.s3),
                     _CodeLine(product: product),
                   ],
                   if (categoryName != null || unitName != null) ...<Widget>[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.s6),
                     Wrap(
                       spacing: 4,
                       runSpacing: 4,
@@ -932,7 +932,7 @@ class _ProductCard extends StatelessWidget {
                       ],
                     ),
                   ],
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   // السعر والتكلفة كل واحد في عمود رقمي لوحده تحت عنوانه،
                   // أرقام نضيفة من غير رمز عملة جوه القيمة (نفس أسلوب جدول
                   // الفواتير) — بدل ما الاتنين يتزاحموا في سطر واحد ويلفّوا.
@@ -944,7 +944,7 @@ class _ProductCard extends StatelessWidget {
                         value: AppFormatters.moneyPlain(product.sellingPrice),
                         emphasized: true,
                       ),
-                      const SizedBox(width: 18),
+                      const SizedBox(width: AppSpacing.s18),
                       _PriceCell(
                         label: AppFormatters.withCurrencyUnit('التكلفة'),
                         value: AppFormatters.moneyPlain(product.costPrice),
@@ -1015,7 +1015,7 @@ class _PriceCell extends StatelessWidget {
         Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
-            fontSize: 10.5,
+            fontSize: AppFontSize.f10_5,
             color: scheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
           ),
@@ -1024,7 +1024,7 @@ class _PriceCell extends StatelessWidget {
         Text(
           value,
           style: theme.textTheme.titleSmall?.copyWith(
-            fontSize: 13,
+            fontSize: AppFontSize.f13,
             fontWeight: FontWeight.w800,
             color: emphasized ? scheme.primary : scheme.onSurface,
           ),
@@ -1086,13 +1086,13 @@ class _Badge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (icon != null) ...<Widget>[
               Icon(icon, size: 12, color: foreground),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
             ],
             Text(
               label,

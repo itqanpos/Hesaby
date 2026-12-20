@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/push_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Asks the user to allow notifications on this device.
 ///
@@ -125,7 +126,7 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
                             'فاتورة متأخرة، أو طلب بضاعة.';
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      margin: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s12, AppSpacing.s12, AppSpacing.s4),
       elevation: 0,
       color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(
@@ -133,7 +134,7 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
         side: BorderSide(color: colors.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.s14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -150,7 +151,7 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
                     : colors.onPrimaryContainer,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,7 +162,7 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     body,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -170,7 +171,7 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
                     ),
                   ),
                   if (!denied) ...<Widget>[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.s10),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: FilledButton.tonalIcon(
@@ -181,7 +182,7 @@ class _PushEnableCardState extends ConsumerState<PushEnableCard>
                                 .enable(app: widget.app),
                         icon: busy
                             ? const SizedBox(
-                                width: 16,
+                                width: AppSpacing.s16,
                                 height: 16,
                                 child:
                                     CircularProgressIndicator(strokeWidth: 2),

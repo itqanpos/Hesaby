@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -130,7 +131,7 @@ class _StockCountSessionDetailPageState
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         itemCount: items.length,
                         separatorBuilder: (_, __) =>
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpacing.s8),
                         itemBuilder: (BuildContext context, int index) {
                           final StockCountItem item = items[index];
                           final bool editable = session.isDraft;
@@ -159,7 +160,7 @@ class _StockCountSessionDetailPageState
                               _cancelSession(context, session),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.s12),
                       Expanded(
                         child: AppButton(
                           label: 'اعتماد الجرد',
@@ -417,7 +418,7 @@ class _Header extends StatelessWidget {
               ],
             ),
             if (session.hasNotes) ...<Widget>[
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Text(
                 session.notes!,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -427,7 +428,7 @@ class _Header extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
@@ -436,7 +437,7 @@ class _Header extends StatelessWidget {
                 backgroundColor: scheme.outlineVariant.withValues(alpha: 0.4),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Row(
               children: <Widget>[
                 Text(
@@ -517,7 +518,7 @@ class _ItemCard extends StatelessWidget {
                   size: 20,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -530,7 +531,7 @@ class _ItemCard extends StatelessWidget {
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       _quantityLine(item),
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -539,7 +540,7 @@ class _ItemCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (counted && hasVariance) ...<Widget>[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         _varianceLine(item),
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -646,7 +647,7 @@ class _CountItemDialogState extends State<_CountItemDialog> {
                 '${AppFormatters.quantity(widget.item.expectedQuantity)} $unit',
                 style: theme.textTheme.bodyMedium,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               TextFormField(
                 controller: _controller,
                 autofocus: true,

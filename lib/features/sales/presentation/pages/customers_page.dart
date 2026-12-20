@@ -22,6 +22,7 @@ import '../providers/sales_providers.dart';
 import 'customers_desktop_view.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/row_actions.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Customer management page.
 class CustomersPage extends ConsumerStatefulWidget {
@@ -105,7 +106,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 12),
+                padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s12),
                 child: AppTextField(
                   controller: _searchController,
                   hint: 'ابحث بالاسم أو الكود أو الهاتف',
@@ -135,10 +136,10 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                             message: 'لم يُطابق أي عميل كلمة البحث.',
                           )
                         : ListView.separated(
-                            padding: const EdgeInsets.only(bottom: 24),
+                            padding: const EdgeInsets.only(bottom: AppSpacing.s24),
                             itemCount: filtered.length,
                             separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpacing.s8),
                             itemBuilder:
                                 (BuildContext context, int index) {
                               final Customer customer = filtered[index];
@@ -243,7 +244,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           content: Text(
             newState ? 'تم تفعيل العميل' : 'تم تعطيل العميل',
           ),
-          backgroundColor: newState ? Colors.green : Colors.red,
+          backgroundColor: newState ? AppColors.success : AppColors.danger,
         ),
       );
     } on CustomerException catch (error) {
@@ -344,7 +345,7 @@ class CustomerCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onStatement,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
           child: Row(
             children: <Widget>[
               CircleAvatar(
@@ -356,7 +357,7 @@ class CustomerCard extends StatelessWidget {
                     : scheme.onSurfaceVariant,
                 child: const Icon(Icons.person_outline),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -379,8 +380,8 @@ class CustomerCard extends StatelessWidget {
                         if (!isActive)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
+                              horizontal: AppSpacing.s8,
+                              vertical: AppSpacing.s2,
                             ),
                             decoration: BoxDecoration(
                               color: scheme.errorContainer,
@@ -396,14 +397,14 @@ class CustomerCard extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       meta.isEmpty ? 'لا توجد بيانات اتصال' : meta.join(' · '),
                       style: theme.textTheme.bodySmall,
                       overflow: TextOverflow.ellipsis,
                     ),
                     // ✅ عرض الرصيد هنا
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.s6),
                     CustomerBalanceChip(
                       balance: customer.balance,
                       dense: true,
@@ -599,7 +600,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                   autofocus: true,
                   validator: _validateName,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _codeController,
                   label: 'الكود — اختياري',
@@ -607,7 +608,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                   enabled: !_isSubmitting,
                   validator: _validateCode,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _phoneController,
                   label: 'الهاتف — اختياري',
@@ -616,7 +617,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                   keyboardType: TextInputType.phone,
                   validator: _validatePhone,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _emailController,
                   label: 'البريد الإلكتروني — اختياري',
@@ -625,7 +626,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                   keyboardType: TextInputType.emailAddress,
                   validator: _validateEmail,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _addressController,
                   label: 'العنوان — اختياري',
@@ -633,7 +634,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                   maxLines: 2,
                   validator: _validateAddress,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 AppTextField(
                   controller: _notesController,
                   label: 'ملاحظات — اختياري',
@@ -642,7 +643,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                   validator: _validateNotes,
                 ),
                 if (failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(message: _failureMessage(failure)),
                 ],
               ],
@@ -755,7 +756,7 @@ class _FailureBanner extends StatelessWidget {
         border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -764,7 +765,7 @@ class _FailureBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(
                 message,

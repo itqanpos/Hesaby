@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../core/network/operation_trigger.dart';
 import '../../core/responsive/responsive_helper.dart';
 import '../../core/app_config/app_config_provider.dart';
@@ -217,11 +218,11 @@ class _MaintenanceView extends StatelessWidget {
                     decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(28)),
                     child: Icon(Icons.engineering_outlined, size: 56, color: scheme.onPrimaryContainer),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.s24),
                   Text('التطبيق تحت الصيانة', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800), textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   Text(message, style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant), textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.s24),
                   Text('سنعود قريباً — شكراً لصبركم.', style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant, fontStyle: FontStyle.italic), textAlign: TextAlign.center),
                 ],
               ),
@@ -247,7 +248,7 @@ class _AnnouncementBanner extends StatelessWidget {
       case 'critical': bg = const Color(0xFFC62828); fg = Colors.white; icon = Icons.dangerous_outlined; break;
       case 'warning': bg = const Color(0xFFF9A825); fg = Colors.black87; icon = Icons.warning_amber_outlined; break;
       case 'info':
-      default: bg = const Color(0xFF0288D1); fg = Colors.white; icon = Icons.info_outline; break;
+      default: bg = AppColors.info; fg = Colors.white; icon = Icons.info_outline; break;
     }
 
     return Material(
@@ -257,7 +258,7 @@ class _AnnouncementBanner extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Icon(icon, color: fg, size: 20),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: fg, fontWeight: FontWeight.w600)),
             ),

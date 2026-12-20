@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/employee.dart';
@@ -171,14 +172,14 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   'ستُسجَّل تلقائيًا كحركة صادر في الخزنة.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 // ---- Employee ----
                 if (employees.isEmpty)
@@ -210,7 +211,7 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
                         ? null
                         : (String? v) => setState(() => _employeeId = v),
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Amount ----
                 TextFormField(
@@ -240,11 +241,11 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
 
                 // ---- Amount preview ----
                 if (enteredAmount != null && enteredAmount > 0) ...<Widget>[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   _AmountPreview(amount: enteredAmount),
                 ],
 
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Date ----
                 InkWell(
@@ -259,7 +260,7 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
                     child: Text(AppFormatters.date(_advanceDate)),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Reason ----
                 TextFormField(
@@ -272,7 +273,7 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // ---- Notes ----
                 TextFormField(
@@ -286,11 +287,11 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
                 ),
 
                 if (_failure != null) ...<Widget>[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _FailureBanner(message: _failureMessage(_failure!)),
                 ],
 
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
 
                 AppButton(
                   label: 'تسجيل السلفة',
@@ -336,7 +337,7 @@ class _AmountPreview extends StatelessWidget {
         child: Row(
           children: <Widget>[
             const Icon(Icons.arrow_upward, size: 16, color: tone),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 'سيُسجَّل صادر من الخزنة',
@@ -403,7 +404,7 @@ class _FailureBanner extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Icon(Icons.error_outline, color: scheme.onErrorContainer),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,

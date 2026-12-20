@@ -100,10 +100,27 @@ abstract final class AppColors {
   /// مربع الـ⋮ ومربع الـ+ داخل الكارت.
   static const Color softBtn = Color(0xFFF1F3FF);
   static const Color border = Color(0xFFDDE2F0);
+  /// اللون اللي بيتكتب فوق خلفية البراند (نص/أيقونة).
+  static const Color onBrand = Color(0xFFFFFFFF);
+
+  /// شفاف — للخلفيات اللي عايزة تختفي من غير ما تغيّر التخطيط.
+  static const Color transparent = Color(0x00000000);
 
   /// حد السطح على خلفية بيضا — الكروت بيضا برضه فلازم خط يفصلها.
   static const Color cardBorder = Color(0xFFE6E9F2);
   static const Color line = Color(0xFFEDEFF6);
+
+  /// سكريم أسود شفاف فوق كاميرا الماسح.
+  static const Color scrim = Color(0x99000000);
+
+  /// شعاع الليزر في شاشة مسح الباركود.
+  static const Color laser = Color(0xFFFF3D00);
+
+  /// أبيض 70% — نص/أيقونات فوق كاميرا أو ميديا متغيرة.
+  static const Color onBrandMuted = Color(0xB3FFFFFF);
+
+  /// أبيض 54% — حدود وعناصر ثانوية فوق نفس الخلفية.
+  static const Color onBrandSubtle = Color(0x8AFFFFFF);
 
   /// التوكنز الرقمية (نصف القطر · المقاسات · المسافات · الخطوط) — نفس المصدر.
 

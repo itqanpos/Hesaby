@@ -9,6 +9,7 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../../companies/presentation/providers/company_context_state.dart';
 import 'pos_actions_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// POS header — compact AppBar with the current branch as a subtitle.
 ///
@@ -72,7 +73,7 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
             label: Text(L10n.current.actions),
             style: TextButton.styleFrom(
               foregroundColor: scheme.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
               visualDensity: VisualDensity.compact,
             ),
           ),
@@ -96,7 +97,7 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
             icon: const Icon(Icons.store_outlined),
             onPressed: () => _openBranchPicker(context, ref),
           ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
       ],
     );
   }
@@ -130,7 +131,7 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s8),
                 child: Text(
                   L10n.current.chooseTheBranch,
                   style: theme.textTheme.titleLarge,
@@ -161,7 +162,7 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
                   },
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
             ],
           ),
         );

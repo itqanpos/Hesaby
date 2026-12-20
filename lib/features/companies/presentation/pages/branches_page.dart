@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -82,7 +83,6 @@ class BranchesPage extends ConsumerWidget {
         PageAction(
           icon: Icons.add,
           label: 'إضافة فرع',
-          isPrimary: true,
           onSelected: () => context.pushNamed(AppRouter.branchNewName),
         ),
       ],
@@ -144,7 +144,7 @@ class BranchesPage extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
                 LayoutBuilder(
                   builder: (BuildContext context, BoxConstraints c) {
                     final int columns = c.maxWidth >= 900 ? 2 : 1;
@@ -199,42 +199,61 @@ class BranchesPage extends ConsumerWidget {
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.only(
-              top: 8,
-              bottom: 96,
-            ),
-            itemCount: branches.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (BuildContext itemContext, int index) {
-              final Branch branch = branches[index];
-              final List<WarehouseOption> branchWarehouses =
-                  AddWarehouseDialog.inBranch(warehouses, branch.id);
-              return BranchCard(
-                branch: branch,
-                warehouses: branchWarehouses,
-                canAddWarehouse: canAddWarehouse,
-                onAddWarehouse: companyId == null
-                    ? null
-                    : () => _addWarehouse(
-                          context,
-                          ref,
-                          companyId,
-                          branch,
-                          branchWarehouses,
-                        ),
-                onEdit: () => context.pushNamed(
-                  AppRouter.branchEditName,
-                  pathParameters: <String, String>{'id': branch.id},
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        context.pushNamed(AppRouter.branchNewName),
+                    icon: const Icon(Icons.add, size: AppSpacing.s18),
+                    label: const Text('إضافة فرع'),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.s8,
+                    bottom: AppSpacing.s20,
+                  ),
+                  itemCount: branches.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
+                  itemBuilder: (BuildContext itemContext, int index) {
+                    final Branch branch = branches[index];
+                    final List<WarehouseOption> branchWarehouses =
+                        AddWarehouseDialog.inBranch(warehouses, branch.id);
+                    return BranchCard(
+                      branch: branch,
+                      warehouses: branchWarehouses,
+                      canAddWarehouse: canAddWarehouse,
+                      onAddWarehouse: companyId == null
+                          ? null
+                          : () => _addWarehouse(
+                                context,
+                                ref,
+                                companyId,
+                                branch,
+                                branchWarehouses,
+                              ),
+                      onEdit: () => context.pushNamed(
+                        AppRouter.branchEditName,
+                        pathParameters: <String, String>{'id': branch.id},
+                      ),
+                      onToggleActive: () => _toggleActive(
+                        context,
+                        ref,
+                        branches,
+                        branch,
+                      ),
+                    );
+                  },
                 ),
-                onToggleActive: () => _toggleActive(
-                  context,
-                  ref,
-                  branches,
-                  branch,
-                ),
-              );
-            },
+              ),
+            ],
           );
         },
       ),
@@ -422,7 +441,7 @@ class BranchCard extends StatelessWidget {
                       : scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,7 +465,7 @@ class BranchCard extends StatelessWidget {
                           _InactiveBadge(scheme: scheme),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       _subtitle(branch),
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -455,7 +474,7 @@ class BranchCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Text(
                       warehouses.isEmpty
                           ? 'مفيش مخزن رئيسي'
@@ -472,7 +491,7 @@ class BranchCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
               RowActionsButton(
                 actions: <PageAction>[
                   PageAction(

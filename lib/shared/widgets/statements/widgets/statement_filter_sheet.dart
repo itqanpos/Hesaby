@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../models/statement_filters.dart';
 import '../models/statement_models.dart';
 import 'statement_entry_filter_chips.dart';
@@ -112,7 +113,7 @@ class _FilterSheetBodyState extends State<_FilterSheetBody> {
                 ),
               ),
               const Divider(height: 1),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
@@ -129,7 +130,7 @@ class _FilterSheetBodyState extends State<_FilterSheetBody> {
                     setState(() => _preset = p),
               ),
               if (widget.filters.length > 1) ...<Widget>[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
@@ -147,7 +148,7 @@ class _FilterSheetBodyState extends State<_FilterSheetBody> {
                       setState(() => _entryFilter = f),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: FilledButton(

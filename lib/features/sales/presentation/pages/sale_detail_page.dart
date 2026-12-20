@@ -34,6 +34,7 @@ import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/cancelled_by_row.dart';
 import '../../../../shared/widgets/invoice_items_table.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Which row the details screen shows.
 ///
@@ -260,7 +261,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
           const Padding(
             padding: EdgeInsetsDirectional.only(end: 6),
             child: SizedBox(
-              width: 14,
+              width: AppSpacing.s14,
               height: 14,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
@@ -312,6 +313,16 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
                 isEnabled: !_isBusy,
                 onSelected: () => _editSale(sale),
               ),
+            // «حذف المسودة» للمسودة بس: المسودة مالهاش حركة مخزون ولا نقد،
+            // فحذفها مش بيلمس أي رصيد — والمؤكدة بتتلغي مش بتتحذف.
+            if (sale.isDraft && canEdit)
+              PageAction(
+                icon: Icons.delete_outline,
+                label: 'حذف المسودة',
+                isDestructive: true,
+                isEnabled: !_isBusy,
+                onSelected: () => _deleteDraft(sale),
+              ),
             // «إلغاء الفاتورة» آخر عنصر في نفس القائمة، بالأحمر، وبيعِد على
             // نفس تأكيد الإلغاء (مش دوسة واحدة).
             if (sale.canTransition && canCancel)
@@ -334,7 +345,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: const EdgeInsets.only(bottom: AppSpacing.s24),
           children: <Widget>[
             // بيانات الفاتورة + البنود + الإجماليات في كارت واحد متصل.
             _InvoiceCard(
@@ -373,7 +384,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             _ActionsCard(
               sale: sale,
               isActing: _isActing,
@@ -381,7 +392,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
               onConfirm: () => _confirmSale(sale),
               onCancel: () => _cancelSale(sale),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             _ReturnsCard(sale: sale),
           ],
         ),
@@ -402,9 +413,9 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
         children: <Widget>[
           Container(
             height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF7FAF9),
+              color: AppColors.page,
               border: Border(
                 bottom: BorderSide(
                   color:
@@ -489,6 +500,54 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
       _showError(context, const SaleException(type: SalesFailureType.unknown));
     } finally {
       if (mounted) setState(() => _isActing = false);
+    }
+  }
+
+  /// حذف مسودة فاتورة نهائيًا — بتأكيد، وبرجوع للقايمة بعد الحذف.
+  Future<void> _deleteDraft(Sale sale) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('حذف المسودة؟'),
+        content: const Text(
+          'المسودة هتتحذف نهائيًا. مفيش بنود ولا حركات اترحلت عليها، '
+          'فمفيش أي رصيد هيتأثر.',
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: L10n.current.back2,
+            variant: AppButtonVariant.text,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          AppButton(
+            label: 'حذف',
+            variant: AppButtonVariant.danger,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isActing = true);
+    try {
+      await ref.read(salesProvider.notifier).deleteDraft(sale.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('المسودة اتحذفت')),
+      );
+      if (!widget.embedded) {
+        Navigator.of(context).maybePop();
+      }
+    } on SaleException catch (error) {
+      if (!mounted) return;
+      setState(() => _isActing = false);
+      _showError(context, error);
+    } on Object {
+      if (!mounted) return;
+      setState(() => _isActing = false);
+      _showError(context, const SaleException(type: SalesFailureType.unknown));
     }
   }
 
@@ -710,20 +769,20 @@ class InvoiceTotalsCard extends ConsumerWidget {
     return _SectionShell(
       embedded: embedded,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(L10n.current.totals,
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Container(
               decoration: BoxDecoration(
                 border: Border.all(color: scheme.outline),
                 borderRadius: BorderRadius.circular(8),
               ),
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.s12),
               child: Column(
                 children: <Widget>[
                   // أي حاجة بتغيّر الإجمالي لازم تبان، وإلا العميل بيشوف
@@ -745,7 +804,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                         scheme,
                         L10n.current.discount,
                         AppFormatters.money(-sale.discount),
-                        color: const Color(0xFF1B7F3B),
+                        color: AppColors.success,
                       ),
                     if (sale.taxAmount > 0)
                       _row(
@@ -758,7 +817,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                         scheme,
                         L10n.current.lineItemsDiscount,
                         AppFormatters.money(-lineItemsDiscount),
-                        color: const Color(0xFF1B7F3B),
+                        color: AppColors.success,
                       ),
                     const Divider(height: 20),
                   ],
@@ -777,7 +836,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       L10n.current.previousBalance,
                       AppFormatters.money(previous.abs()),
                       color:
-                          previous > 0 ? scheme.error : const Color(0xFF0F7B6C),
+                          previous > 0 ? scheme.error : AppColors.accent,
                     ),
                     const Divider(height: 20),
                     _row(
@@ -858,7 +917,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       color: receiptNewBalance > 0
                           ? scheme.error
                           : (receiptNewBalance < 0
-                              ? const Color(0xFF1B7F3B)
+                              ? AppColors.success
                               : null),
                     )
                   else if (!sale.isCancelled && remaining >= 0)
@@ -882,7 +941,7 @@ class InvoiceTotalsCard extends ConsumerWidget {
                       L10n.current.customerCreditBalance,
                       AppFormatters.money(-remaining),
                       emphasized: true,
-                      color: const Color(0xFF1B7F3B),
+                      color: AppColors.success,
                     ),
                   ],
 
@@ -976,7 +1035,7 @@ class _HeaderCard extends StatelessWidget {
     return _SectionShell(
       embedded: embedded,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -996,8 +1055,8 @@ class _HeaderCard extends StatelessWidget {
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
+                      horizontal: AppSpacing.s10,
+                      vertical: AppSpacing.s3,
                     ),
                     child: Text(
                       _statusLabel(sale.status),
@@ -1010,7 +1069,7 @@ class _HeaderCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Row(
               children: <Widget>[
                 Icon(
@@ -1018,14 +1077,14 @@ class _HeaderCard extends StatelessWidget {
                   size: 16,
                   color: scheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Text(
                   AppFormatters.dateTime(sale.saleDate),
                   style: theme.textTheme.bodyMedium,
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Row(
               children: <Widget>[
                 Icon(
@@ -1033,7 +1092,7 @@ class _HeaderCard extends StatelessWidget {
                   size: 16,
                   color: scheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.s6),
                 Expanded(
                   child: Text(
                     L10n.current.seller(sellerLabel),
@@ -1044,11 +1103,11 @@ class _HeaderCard extends StatelessWidget {
               ],
             ),
             if (cancellerLabel != null) ...<Widget>[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               CancelledByRow(label: cancellerLabel!, at: sale.cancelledAt),
             ],
             if (sale.hasNotes) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 sale.notes!,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -1104,7 +1163,7 @@ class _ActionsCard extends StatelessWidget {
 
     final List<Widget> spaced = <Widget>[];
     for (int i = 0; i < buttons.length; i++) {
-      if (i > 0) spaced.add(const SizedBox(width: 8));
+      if (i > 0) spaced.add(const SizedBox(width: AppSpacing.s8));
       spaced.add(buttons[i]);
     }
 
@@ -1135,7 +1194,7 @@ class _ItemsCard extends StatelessWidget {
     return _SectionShell(
       embedded: embedded,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -1143,7 +1202,7 @@ class _ItemsCard extends StatelessWidget {
               L10n.current.lines(AppFormatters.integer(items.length)),
               style: theme.textTheme.titleMedium,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             if (items.isEmpty)
               Text(
                 L10n.current.noLines,
@@ -1199,7 +1258,7 @@ class _ReturnsCard extends ConsumerWidget {
             border: Border.all(color: scheme.outlineVariant),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.s16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -1210,7 +1269,7 @@ class _ReturnsCard extends ConsumerWidget {
                       size: 20,
                       color: scheme.primary,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Text(
                       L10n.current
                           .returns(AppFormatters.integer(returns.length)),
@@ -1218,13 +1277,13 @@ class _ReturnsCard extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
                 for (int i = 0; i < returns.length; i++) ...<Widget>[
                   _ReturnRow(
                     saleReturn: returns[i],
                     onCancel: () => _cancelReturn(context, ref, returns[i]),
                   ),
-                  if (i < returns.length - 1) const SizedBox(height: 6),
+                  if (i < returns.length - 1) const SizedBox(height: AppSpacing.s6),
                 ],
               ],
             ),
@@ -1316,7 +1375,7 @@ class _ReturnRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -1341,7 +1400,7 @@ class _ReturnRow extends StatelessWidget {
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                              horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
                           child: Text(
                             _returnStatusLabel(saleReturn.status),
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -1353,14 +1412,14 @@ class _ReturnRow extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Row(
                     children: <Widget>[
                       Text(
                         AppFormatters.date(saleReturn.returnDate),
                         style: theme.textTheme.bodySmall,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.s12),
                       Text(
                         AppFormatters.money(saleReturn.total),
                         style: theme.textTheme.titleSmall?.copyWith(
@@ -1368,7 +1427,7 @@ class _ReturnRow extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                       Text(
                         '· ${_refundMethodLabel(saleReturn.refundMethod)}',
                         style: theme.textTheme.bodySmall?.copyWith(

@@ -21,6 +21,7 @@ import '../../domain/entities/receipt.dart';
 import '../providers/printer_providers.dart';
 import '../widgets/thermal_receipt_preview.dart';
 import '../../../../core/printing/print_messages.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the print preview dialog for [receipt].
 Future<void> showPosPrintPreviewDialog({
@@ -280,7 +281,7 @@ class _PosPrintPreviewDialogState
       title: Row(
         children: <Widget>[
           Icon(Icons.print_outlined, color: scheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Expanded(child: Text('معاينة الإيصال')),
           IconButton(
             onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
@@ -288,7 +289,7 @@ class _PosPrintPreviewDialogState
           ),
         ],
       ),
-      contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      contentPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s8),
       content: SizedBox(
         width: (MediaQuery.sizeOf(context).width - 96).clamp(260.0, 420.0)
             .toDouble(),
@@ -297,7 +298,7 @@ class _PosPrintPreviewDialogState
           maxHeight: MediaQuery.sizeOf(context).height * 0.6,
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
       actions: <Widget>[
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -313,7 +314,7 @@ class _PosPrintPreviewDialogState
                     ? null
                     : () => _printBluetooth(savedPrinter),
               ),
-            if (savedPrinter != null) const SizedBox(height: 8),
+            if (savedPrinter != null) const SizedBox(height: AppSpacing.s8),
             // «مشاركة» هي المسار اللي بيشتغل على كل الأجهزة، فبقت الأساسية
             // والكبيرة. «طباعة» مسار إضافي بيعتمد على plugin الطباعة، ولو
             // الجهاز مش داعمه بيظهر تحتها كزرار تانوي بدل ما يكون هو الأساسي.
@@ -327,7 +328,7 @@ class _PosPrintPreviewDialogState
               isLoading: _isSharing,
               onPressed: _isBusy ? null : _share,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             AppButton(
               label: 'طباعة',
               icon: Icons.print_outlined,

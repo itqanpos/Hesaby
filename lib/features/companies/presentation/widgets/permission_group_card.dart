@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../domain/entities/member_permission.dart';
 
 /// A card that displays one [PermissionGroup] with its toggles.
@@ -131,7 +132,7 @@ class PermissionGroupCard extends StatelessWidget {
               ),
           ],
 
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
         ],
       ),
     );

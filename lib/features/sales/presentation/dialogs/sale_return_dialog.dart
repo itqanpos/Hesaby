@@ -18,6 +18,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the "create sale return" dialog for [sale].
 ///
@@ -493,7 +494,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
       title: Row(
         children: <Widget>[
           Icon(Icons.assignment_return_outlined, color: scheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Expanded(child: Text('إنشاء مرتجع')),
           IconButton(
             onPressed: _isSubmitting
@@ -514,13 +515,13 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                 sale: widget.sale,
                 dateFormat: _dateFormat,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               Text(
                 'اختر الكميات المُرجَعة',
                 style: theme.textTheme.titleMedium,
               ),
               if (_draftReturns.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.s6),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: theme.colorScheme.tertiaryContainer,
@@ -528,8 +529,8 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
+                      horizontal: AppSpacing.s10,
+                      vertical: AppSpacing.s8,
                     ),
                     child: Text(
                       'في ${_draftReturns.length} مرتجع مسودة على الفاتورة دي '
@@ -543,10 +544,10 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                   ),
                 ),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               for (final SaleItem item in widget.saleItems)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s6),
                   child: _ReturnItemRow(
                     saleItem: item,
                     productName:
@@ -559,9 +560,9 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                     onChanged: () => setState(() {}),
                   ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               Text('طريقة الاسترداد', style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               _RefundMethodSelector(
                 value: _refundMethod,
                 enabled: !_isSubmitting,
@@ -573,7 +574,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
               // Say why an option is out of reach instead of leaving a chip
               // that looks broken.
               if (!widget.sale.hasCustomer) ...<Widget>[
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   '«خصم من الرصيد» متاح للفواتير اللي عليها عميل مسجل.',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -581,7 +582,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               AppTextField(
                 controller: _notesController,
                 label: 'ملاحظات — اختياري',
@@ -589,13 +590,13 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                 maxLines: 2,
               ),
               if (displayError != null) ...<Widget>[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 if (_serverFailure == ReturnFailureType.shiftRequired)
                   const CashShiftRequiredBanner()
                 else
                   _ErrorBanner(message: displayError),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               _TotalPreview(
                 net: _returnNet,
                 tax: _returnTax,
@@ -611,7 +612,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
           ),
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),
       actions: <Widget>[
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -627,7 +628,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                         : () => Navigator.of(context).pop(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: AppButton(
                     label: 'حفظ كمسودة',
@@ -640,7 +641,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             AppButton(
               label: 'حفظ وتأكيد',
               icon: Icons.check_circle_outline,
@@ -684,7 +685,7 @@ class _SaleSummaryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -693,7 +694,7 @@ class _SaleSummaryCard extends StatelessWidget {
               children: <Widget>[
                 Icon(Icons.receipt_long_outlined,
                     size: 18, color: scheme.primary),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(
                     sale.invoiceNumber ?? 'بدون رقم',
@@ -751,7 +752,7 @@ class _ReturnItemRow extends StatelessWidget {
             : null,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -773,7 +774,7 @@ class _ReturnItemRow extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Row(
               children: <Widget>[
                 Expanded(
@@ -783,7 +784,7 @@ class _ReturnItemRow extends StatelessWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 SizedBox(
                   width: 90,
                   height: 40,
@@ -812,7 +813,7 @@ class _ReturnItemRow extends StatelessWidget {
                     decoration: InputDecoration(
                       hintText: '0',
                       contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 8),
+                          const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
                       isDense: true,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -863,14 +864,14 @@ class _RefundMethodSelector extends StatelessWidget {
             value: RefundMethod.cash,
             enabled: enabled,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           _chip(
             context,
             label: 'استرداد بالبطاقة',
             value: RefundMethod.card,
             enabled: enabled,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           _chip(
             context,
             label: 'خصم من الرصيد',
@@ -946,7 +947,7 @@ class _TotalPreview extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14, vertical: AppSpacing.s10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -970,14 +971,14 @@ class _TotalPreview extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             _line('صافي البضاعة (بعد الخصم)', money.format(net),
                 labelStyle, valueStyle),
             if (tax > 0)
               _line('الضريبة', money.format(tax), labelStyle, valueStyle),
             if (cashNow > 0 || toCredit > 0) ...<Widget>[
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
                 child: Divider(
                   height: 1,
                   color: scheme.onPrimaryContainer.withValues(alpha: 0.2),
@@ -993,7 +994,7 @@ class _TotalPreview extends StatelessWidget {
               ),
               if (toCredit > 0)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.only(top: AppSpacing.s4),
                   child: Text(
                     'الحد النقدي هو المدفوع على الفاتورة '
                     '(${money.format(cashAvailable)}). الزيادة تُخصم من رصيد '
@@ -1017,7 +1018,7 @@ class _TotalPreview extends StatelessWidget {
     TextStyle? valueStyle,
   ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
       child: Row(
         children: <Widget>[
           Expanded(child: Text(label, style: labelStyle)),
@@ -1043,7 +1044,7 @@ class _ErrorBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
         child: Row(
           children: <Widget>[
             Icon(
@@ -1051,7 +1052,7 @@ class _ErrorBanner extends StatelessWidget {
               color: scheme.onErrorContainer,
               size: 20,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
                 message,

@@ -5,6 +5,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/entities/purchase_item.dart';
 import '../../domain/entities/purchase_return.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'purchase_support.dart';
 
 // Header card
@@ -41,7 +42,7 @@ class PurchaseHeaderCard extends StatelessWidget {
     return _CardBox(
       embedded: embedded,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -58,7 +59,7 @@ class PurchaseHeaderCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: badgeBg,
@@ -66,8 +67,8 @@ class PurchaseHeaderCard extends StatelessWidget {
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
+                      horizontal: AppSpacing.s10,
+                      vertical: AppSpacing.s4,
                     ),
                     child: Text(
                       purchaseStatusLabel(purchase.status),
@@ -79,7 +80,7 @@ class PurchaseHeaderCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             Row(
               children: <Widget>[
                 Expanded(
@@ -90,7 +91,7 @@ class PurchaseHeaderCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   AppFormatters.date(purchase.purchaseDate),
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -101,7 +102,7 @@ class PurchaseHeaderCard extends StatelessWidget {
             ),
             if (purchase.wasConfirmed && purchase.confirmedAt != null)
               Padding(
-                padding: const EdgeInsets.only(top: 2),
+                padding: const EdgeInsets.only(top: AppSpacing.s2),
                 child: Text(
                   'اتأكدت ${AppFormatters.dateTime(purchase.confirmedAt!)}',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -111,7 +112,7 @@ class PurchaseHeaderCard extends StatelessWidget {
               ),
             if (purchase.wasCancelled && purchase.cancelledAt != null)
               Padding(
-                padding: const EdgeInsets.only(top: 2),
+                padding: const EdgeInsets.only(top: AppSpacing.s2),
                 child: Text(
                   'اتلغت ${AppFormatters.dateTime(purchase.cancelledAt!)}',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -120,7 +121,7 @@ class PurchaseHeaderCard extends StatelessWidget {
                 ),
               ),
             if (purchase.hasNotes) ...<Widget>[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 purchase.notes!,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -158,12 +159,12 @@ class PurchaseItemsCard extends StatelessWidget {
     return _CardBox(
       embedded: embedded,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text('بنود الفاتورة', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             if (items.isEmpty)
               Text(
                 'لا توجد بنود في هذه الفاتورة.',
@@ -178,7 +179,7 @@ class PurchaseItemsCard extends StatelessWidget {
                 children: <Widget>[
                   for (final PurchaseItem item in items)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
@@ -194,7 +195,7 @@ class PurchaseItemsCard extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: AppSpacing.s2),
                                 Text(
                                   '${AppFormatters.quantity(item.quantity)} '
                                   '${unitNames[item.unitId] ?? ''} × '
@@ -206,7 +207,7 @@ class PurchaseItemsCard extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           Text(
                             AppFormatters.money(item.lineTotal),
                             textDirection: TextDirection.ltr,
@@ -301,17 +302,17 @@ class PurchaseTotalsCard extends StatelessWidget {
 
     final double? paid = paidTotal;
     final double? rest = remaining;
-    const Color green = Color(0xFF1B7F3B);
+    const Color green = AppColors.success;
     final Color remainingColor = rest == null
         ? scheme.onSurface
         : (rest > 0.005
             ? scheme.error
-            : (rest < -0.005 ? const Color(0xFF8A5A00) : green));
+            : (rest < -0.005 ? AppColors.warning : green));
 
     return _CardBox(
       embedded: embedded,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -321,7 +322,7 @@ class PurchaseTotalsCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             // نفس ترتيب وألوان صندوق فاتورة المبيعات: الصفوف اللي قيمتها
             // صفر مش بتظهر، والإجمالي بارز، وبعده المدفوع والمتبقي.
             DecoratedBox(
@@ -330,7 +331,7 @@ class PurchaseTotalsCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.s12),
                 child: Column(
                   children: <Widget>[
                     // زي فاتورة المبيعات: المجموع الفرعي بيظهر بس لما فيه
@@ -408,7 +409,7 @@ class PurchaseTotalsCard extends StatelessWidget {
     Color? color,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -456,7 +457,7 @@ class PurchaseReturnsCard extends StatelessWidget {
     return _CardBox(
       embedded: false,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -467,17 +468,17 @@ class PurchaseReturnsCard extends StatelessWidget {
                   size: 20,
                   color: scheme.primary,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   'المرتجعات (${AppFormatters.integer(returns.length)})',
                   style: theme.textTheme.titleMedium,
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             for (final PurchaseReturn ret in returns)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
                 child: Row(
                   children: <Widget>[
                     Expanded(

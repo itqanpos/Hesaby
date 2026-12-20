@@ -3,12 +3,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -126,23 +128,19 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         ),
 
               title: const Text('المصروفات'),
-              actions: <Widget>[
-                if (!filter.isEmpty)
-                  IconButton(
-                    tooltip: 'مسح الفلاتر',
-                    icon: const Icon(Icons.filter_alt_off_outlined),
-                    onPressed: () =>
-                        ref.read(expenseFilterProvider.notifier).clear(),
-                  ),
-              ],
             ),
-      floatingActionButton: desk
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => _openForm(),
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('مصروف جديد'),
-            ),
+      // الهيدر: رجوع + عنوان + ⋮ بس. «مسح الفلاتر» بقى بند جوه ⋮،
+      // وزر «مصروف جديد» طلع فوق القايمة بدل الزرار العائم.
+      pageActions: desk || filter.isEmpty
+          ? const <PageAction>[]
+          : <PageAction>[
+              PageAction(
+                icon: Icons.filter_alt_off_outlined,
+                label: 'مسح الفلاتر',
+                onSelected: () =>
+                    ref.read(expenseFilterProvider.notifier).clear(),
+              ),
+            ],
       body: PullToRefresh(
         onRefresh: () async {
           await ref.read(expensesProvider.notifier).refresh();
@@ -181,7 +179,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             .headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppSpacing.s16),
                       SizedBox(
                         width: 320,
                         child: AppTextField(
@@ -310,7 +308,18 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 onChanged: (String v) =>
                     ref.read(expenseSearchProvider.notifier).state = v,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
+              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
+              Row(
+                children: <Widget>[
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: () => _openForm(),
+                    icon: const Icon(Icons.add, size: AppSpacing.s18),
+                    label: const Text('مصروف جديد'),
+                  ),
+                ],
+              ),
               Expanded(
                 child: filtered.isEmpty
                     ? AppEmptyView(
@@ -330,10 +339,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             : null,
                       )
                     : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 90),
+                        padding: const EdgeInsets.only(bottom: 20),
                         itemCount: filtered.length,
                         separatorBuilder: (_, __) =>
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpacing.s8),
                         itemBuilder: (BuildContext _, int i) {
                           final Expense e = filtered[i];
                           return _ExpenseCard(
@@ -380,10 +389,10 @@ class _KpiRow extends StatelessWidget {
             icon: Icons.receipt_long_outlined,
             label: filtered ? 'عدد النتائج المفلترة' : 'عدد المصروفات',
             value: AppFormatters.integer(count),
-            color: const Color(0xFF0288D1),
+            color: AppColors.info,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: _KpiCard(
             icon: Icons.trending_down_outlined,
@@ -434,7 +443,7 @@ class _KpiCard extends StatelessWidget {
               ),
               child: Icon(icon, size: 16, color: color),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,7 +515,7 @@ class _ExpenseCard extends StatelessWidget {
                 size: 22,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -520,7 +529,7 @@ class _ExpenseCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Row(
                     children: <Widget>[
                       if (expense.categoryName != null) ...<Widget>[
@@ -529,7 +538,7 @@ class _ExpenseCard extends StatelessWidget {
                           size: 12,
                           color: scheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpacing.s4),
                         Flexible(
                           child: Text(
                             expense.categoryName!,
@@ -539,14 +548,14 @@ class _ExpenseCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.s8),
                       ],
                       Icon(
                         Icons.calendar_today_outlined,
                         size: 12,
                         color: scheme.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpacing.s4),
                       Text(
                         AppFormatters.date(expense.expenseDate),
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -558,7 +567,7 @@ class _ExpenseCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: <Widget>[

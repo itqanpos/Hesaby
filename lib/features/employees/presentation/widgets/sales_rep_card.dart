@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../domain/entities/sales_rep.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/layouts/page_action.dart';
@@ -50,7 +51,7 @@ class SalesRepCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,7 +77,7 @@ class SalesRepCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: AppSpacing.s3),
                   Row(
                     children: <Widget>[
                       Icon(
@@ -84,7 +85,7 @@ class SalesRepCard extends StatelessWidget {
                         size: 13,
                         color: scheme.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpacing.s4),
                       Expanded(
                         child: Text(
                           rep.branchName,
@@ -98,7 +99,7 @@ class SalesRepCard extends StatelessWidget {
                     ],
                   ),
                   if (rep.phone != null) ...<Widget>[
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.s3),
                     Row(
                       children: <Widget>[
                         Icon(
@@ -106,7 +107,7 @@ class SalesRepCard extends StatelessWidget {
                           size: 12,
                           color: scheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpacing.s4),
                         Text(
                           rep.phone!,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -117,7 +118,7 @@ class SalesRepCard extends StatelessWidget {
                       ],
                     ),
                   ],
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   _Badge(
                     label: rep.repTypeLabel,
                     background: rep.hasCustody
@@ -188,7 +189,7 @@ class _Badge extends StatelessWidget {
           children: <Widget>[
             if (icon != null) ...<Widget>[
               Icon(icon, size: 12, color: foreground),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
             ],
             Text(
               label,

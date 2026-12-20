@@ -10,6 +10,7 @@
 // A credit balance (the customer is owed) never renders as a negative number:
 // it reads `له 200.00` in green. The signed value stays in the data layer.
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../features/suppliers/domain/supplier_balance_text.dart'
     show supplierStatementBalanceText;
 import 'package:flutter/material.dart';
@@ -20,7 +21,7 @@ import '../models/statement_models.dart';
 import 'statement_table_header.dart';
 
 /// Red: the customer owes more. Green: the customer owes less.
-const Color kStatementDebitColor = Color(0xFFC0392B);
+const Color kStatementDebitColor = AppColors.danger;
 const Color kStatementCreditColor = Color(0xFF1E8E63);
 
 class StatementEntryRow extends StatelessWidget {
@@ -63,7 +64,7 @@ class StatementEntryRow extends StatelessWidget {
               DateFormat('dd/MM/yy', 'en_US').format(entry.date.toLocal()),
               maxLines: 1,
               softWrap: false,
-              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: AppFontSize.f11, color: scheme.onSurfaceVariant),
             ),
           ),
           Expanded(
@@ -194,7 +195,7 @@ class _TypeBadge extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: AppFontSize.f10,
             fontWeight: FontWeight.w700,
             color: color,
           ),
@@ -228,31 +229,31 @@ class _DescriptionCell extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSize.f12,
               fontWeight: FontWeight.w700,
               color: scheme.onSurface,
             ),
           ),
           if (entry.hasReference) ...<Widget>[
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             Text(
               entry.reference!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: AppFontSize.f10,
                 color: scheme.onSurfaceVariant,
               ),
             ),
           ],
           if (entry.hasNotes) ...<Widget>[
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             Text(
               entry.notes!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: AppFontSize.f10,
                 color: scheme.onSurfaceVariant,
               ),
             ),
@@ -294,7 +295,7 @@ class _NumericCell extends StatelessWidget {
             textAlign: TextAlign.right,
             maxLines: 1,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppFontSize.f11,
               fontWeight: weight,
               color: color,
             ),

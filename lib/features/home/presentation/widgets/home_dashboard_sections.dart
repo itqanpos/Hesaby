@@ -5,6 +5,7 @@ import 'home_common_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../reports/domain/entities/financial_reports.dart';
 import '../../../reports/domain/entities/inventory_reports.dart';
@@ -84,17 +85,17 @@ class HomeKpiGrid extends ConsumerWidget {
             Expanded(
               child: HomeKpiCard(
                 icon: Icons.trending_up_outlined,
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.tealAction,
                 label: 'مبيعات اليوم',
                 value: _money.format(todaySalesValue),
                 onTap: () => context.pushNamed(AppRouter.salesName),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: HomeKpiCard(
                 icon: Icons.receipt_long_outlined,
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
                 label: 'فواتير اليوم',
                 value: '$todayInvoicesValue',
                 onTap: () => context.pushNamed(AppRouter.salesName),
@@ -102,7 +103,7 @@ class HomeKpiGrid extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Row(
           children: <Widget>[
             // كارت «مخزون منخفض» بيفتح تقرير، فاللي ممنوع من التقارير مايشوفهوش.
@@ -117,7 +118,7 @@ class HomeKpiGrid extends ConsumerWidget {
                   onTap: () => context.pushNamed(AppRouter.reportLowStockName),
                 ),
               ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             if (ref.watch(canSeeReceivablesProvider))
               Expanded(
                 child: HomeKpiCard(
@@ -191,7 +192,7 @@ class HomeKpiCard extends StatelessWidget {
                     ),
                     child: Icon(icon, size: 16, color: color),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: Text(
                       label,
@@ -204,7 +205,7 @@ class HomeKpiCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               Text(
                 value,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -235,14 +236,14 @@ class HomeQuickActionsGrid extends ConsumerWidget {
       <(IconData, Color, String, String, String)>[
     (
       Icons.point_of_sale_outlined,
-      Color(0xFF0F7B6C),
+      AppColors.tealAction,
       'بيع جديد',
       AppRouter.posName,
       AppRouter.posPath,
     ),
     (
       Icons.shopping_bag_outlined,
-      Color(0xFF0288D1),
+      AppColors.info,
       'شراء جديد',
       AppRouter.purchaseNewName,
       AppRouter.purchasesPath,
@@ -347,7 +348,7 @@ class HomeQuickTile extends StatelessWidget {
                   ),
                   child: Icon(icon, color: color, size: 20),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Text(
                   title,
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -409,7 +410,7 @@ class HomeLowStockSection extends ConsumerWidget {
             children: <Widget>[
               for (int i = 0; i < top.length; i++) ...<Widget>[
                 HomeLowStockRow(item: top[i], qty: _qty),
-                if (i < top.length - 1) const SizedBox(height: 6),
+                if (i < top.length - 1) const SizedBox(height: AppSpacing.s6),
               ],
             ],
           ),
@@ -440,7 +441,7 @@ class HomeLowStockRow extends StatelessWidget {
             shape: BoxShape.circle,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Expanded(
           child: Text(
             item.productName,
@@ -449,7 +450,7 @@ class HomeLowStockRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Text(
           '${qty.format(item.quantityOnHand)} / ${qty.format(item.minStock)}',
           style: theme.textTheme.bodySmall?.copyWith(
@@ -511,7 +512,7 @@ class HomeReceivablesSection extends ConsumerWidget {
             children: <Widget>[
               for (int i = 0; i < top.length; i++) ...<Widget>[
                 HomeReceivableRow(item: top[i], money: _money),
-                if (i < top.length - 1) const SizedBox(height: 6),
+                if (i < top.length - 1) const SizedBox(height: AppSpacing.s6),
               ],
             ],
           ),
@@ -542,7 +543,7 @@ class HomeReceivableRow extends StatelessWidget {
             shape: BoxShape.circle,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Expanded(
           child: Text(
             item.customerName,
@@ -551,7 +552,7 @@ class HomeReceivableRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Text(
           money.format(item.balance),
           style: theme.textTheme.bodyMedium?.copyWith(

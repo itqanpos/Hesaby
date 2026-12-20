@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../providers/custody_providers.dart';
@@ -48,7 +49,7 @@ class _State extends ConsumerState<CustodyTransferDialog> {
     return AlertDialog(
       title: Row(children: [
         Icon(_isAssign ? Icons.send : Icons.arrow_back),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Expanded(child: Text(_isAssign ? 'تسليم نقدي' : 'استرجاع نقدي')),
       ]),
       content: Form(
@@ -56,19 +57,19 @@ class _State extends ConsumerState<CustodyTransferDialog> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('المندوب: ${widget.repName}',
             style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           // The transfer moves cash, so the database refuses it without an open
           // shift. Say so before the user types an amount, not after.
           Row(children: [
             Icon(Icons.info_outline, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Expanded(
               child: Text('تحويل العهدة بيتطلب وردية مفتوحة. لو مفتحتهاش، افتحها الأول.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           TextFormField(
             controller: _amountCtrl, autofocus: true, enabled: !_loading,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -82,7 +83,7 @@ class _State extends ConsumerState<CustodyTransferDialog> {
               return null;
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           TextField(
             controller: _notesCtrl, maxLines: 2, enabled: !_loading,
             decoration: const InputDecoration(labelText: 'ملاحظات', border: OutlineInputBorder()),

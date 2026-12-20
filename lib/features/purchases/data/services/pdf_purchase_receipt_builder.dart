@@ -12,6 +12,7 @@ import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/purchase_receipt.dart';
 import '../../domain/purchase_status_labels.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Builds a PDF document from a [PurchaseReceipt].
 ///
@@ -80,7 +81,7 @@ abstract final class PdfPurchaseReceiptBuilder {
         // سطر الشكر في فوتر الصفحة نفسها، مش عنصر في المحتوى — قبل كده كان
         // بينزل لوحده على صفحة تانية مع سطر العنوان.
         footer: (pw.Context context) => pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 6),
+          padding: const pw.EdgeInsets.only(top: AppSpacing.s6),
           child: _footer(receipt, _Sizes.forSize(size, scale: style.fontScale), style),
         ),
         build: (pw.Context context) => _buildContent(
@@ -383,7 +384,7 @@ abstract final class PdfPurchaseReceiptBuilder {
   ) {
     return pw.Container(
       padding: pw.EdgeInsets.symmetric(
-        horizontal: s.cellPadH * 2,
+        horizontal: s.cellPadH * AppSpacing.s2,
         vertical: s.cellPadV * 1.5,
       ),
       decoration: pw.BoxDecoration(
@@ -457,7 +458,7 @@ abstract final class PdfPurchaseReceiptBuilder {
             children: money,
           ),
         ),
-        pw.SizedBox(width: 18),
+        pw.SizedBox(width: AppSpacing.s18),
         pw.Expanded(
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.stretch,
@@ -488,7 +489,7 @@ abstract final class PdfPurchaseReceiptBuilder {
                 PdfSharedStyle.weight(style, emphasized: true),
           ),
         ),
-        pw.SizedBox(height: 4),
+        pw.SizedBox(height: AppSpacing.s4),
         if (receipt.supplierPhone != null &&
             receipt.supplierPhone!.trim().isNotEmpty)
           _kvRow('الهاتف', receipt.supplierPhone!, s, style),
@@ -521,7 +522,7 @@ abstract final class PdfPurchaseReceiptBuilder {
                 PdfSharedStyle.weight(style, emphasized: true),
           ),
         ),
-        pw.SizedBox(height: 3),
+        pw.SizedBox(height: AppSpacing.s3),
         pw.Text(
           PdfSharedFormat.norm(receipt.notes!),
           style: pw.TextStyle(
@@ -547,7 +548,7 @@ abstract final class PdfPurchaseReceiptBuilder {
     bool emphasized = false,
   }) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 2),
+      padding: const pw.EdgeInsets.symmetric(vertical: AppSpacing.s2),
       child: pw.Row(
         children: <pw.Widget>[
           pw.Expanded(
@@ -616,7 +617,7 @@ abstract final class PdfPurchaseReceiptBuilder {
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: <pw.Widget>[
           _singleRule(),
-          pw.SizedBox(height: 2),
+          pw.SizedBox(height: AppSpacing.s2),
           _singleRule(),
         ],
       );

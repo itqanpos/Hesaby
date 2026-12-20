@@ -82,16 +82,16 @@ class DashCardHeader extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppFontSize.f12_5,
               fontWeight: FontWeight.w700,
               color: DashColors.text,
             ),
           ),
           if (sub != null) ...<Widget>[
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Text(sub!,
                 style:
-                    const TextStyle(fontSize: 10, color: DashColors.mutedSoft)),
+                    const TextStyle(fontSize: AppFontSize.f10, color: DashColors.mutedSoft)),
           ],
           const Spacer(),
           if (trailing != null) trailing!,
@@ -122,7 +122,7 @@ class DashDelta extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: AppFontSize.f10,
           fontWeight: FontWeight.w700,
           color: fg,
           fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
@@ -161,11 +161,11 @@ class DashPill extends StatelessWidget {
             height: 5,
             decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.s4),
           Text(
             text,
             style:
-                TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: fg),
+                TextStyle(fontSize: AppFontSize.f10, fontWeight: FontWeight.w700, color: fg),
           ),
         ],
       ),
@@ -280,7 +280,7 @@ class DashKpiTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style:
-                      const TextStyle(fontSize: 10.5, color: DashColors.muted),
+                      const TextStyle(fontSize: AppFontSize.f10_5, color: DashColors.muted),
                 ),
               ),
               if (spark != null) DashSparkline(values: spark!),
@@ -305,28 +305,28 @@ class DashKpiTile extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 3),
+              const SizedBox(width: AppSpacing.s3),
               Text(
                 unit,
                 style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: AppFontSize.f10,
                     fontWeight: FontWeight.w600,
                     color: DashColors.mutedSoft),
               ),
             ],
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpacing.s2),
           Row(
             children: <Widget>[
               DashDelta(text: delta, tone: deltaTone),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Expanded(
                 child: Text(
                   vs,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 10, color: DashColors.mutedSoft),
+                      fontSize: AppFontSize.f10, color: DashColors.mutedSoft),
                 ),
               ),
             ],
@@ -400,9 +400,9 @@ class DashboardTopBar extends ConsumerWidget {
                 fontWeight: FontWeight.w800,
                 color: DashColors.text),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Container(width: 1, height: 22, color: DashColors.border),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           _TopBarChip(
             icon: Icons.storefront_outlined,
             label: 'الفرع',
@@ -410,7 +410,7 @@ class DashboardTopBar extends ConsumerWidget {
             onTap: (BuildContext context) =>
                 _pickBranch(context, ref, branches, filter),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           _TopBarChip(
             icon: Icons.person_outline,
             label: 'الكاشير',
@@ -423,9 +423,9 @@ class DashboardTopBar extends ConsumerWidget {
             snapshot.updatedAt == null
                 ? ''
                 : 'آخر تحديث ${AppFormatters.time(snapshot.updatedAt!)}',
-            style: const TextStyle(fontSize: 11, color: DashColors.mutedSoft),
+            style: const TextStyle(fontSize: AppFontSize.f11, color: DashColors.mutedSoft),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const NotificationsBell(),
           if (canOpenSettings)
             IconButton(
@@ -443,7 +443,7 @@ class DashboardTopBar extends ConsumerWidget {
             icon: const Icon(Icons.refresh, color: Color(0xFF41534F)),
             onPressed: () => onRefresh(),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.s4),
           if (canExport)
             OutlinedButton.icon(
               onPressed: exporting ? null : () => onExport(),
@@ -460,10 +460,10 @@ class DashboardTopBar extends ConsumerWidget {
                 minimumSize: const Size(0, 29),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 textStyle:
-                    const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                    const TextStyle(fontSize: AppFontSize.f11_5, fontWeight: FontWeight.w600),
               ),
             ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           if (ref.watch(canOpenPathProvider(AppRouter.posPath)))
             FilledButton.icon(
               onPressed: () => context.goNamed(AppRouter.posName),
@@ -474,7 +474,7 @@ class DashboardTopBar extends ConsumerWidget {
                 minimumSize: const Size(0, 29),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 textStyle:
-                    const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                    const TextStyle(fontSize: AppFontSize.f11_5, fontWeight: FontWeight.w600),
               ),
             ),
         ],
@@ -554,19 +554,19 @@ class _TopBarChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(icon, size: 14, color: const Color(0xFF263633)),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Text(label,
                 style:
-                    const TextStyle(fontSize: 10, color: DashColors.mutedSoft)),
-            const SizedBox(width: 4),
+                    const TextStyle(fontSize: AppFontSize.f10, color: DashColors.mutedSoft)),
+            const SizedBox(width: AppSpacing.s4),
             Text(
               value,
               style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppFontSize.f11_5,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF263633)),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             const Icon(Icons.expand_more,
                 size: 13, color: DashColors.mutedSoft),
           ],
@@ -598,8 +598,8 @@ class DashboardPeriodBar extends ConsumerWidget {
       child: Row(
         children: <Widget>[
           const Text('الفترة',
-              style: TextStyle(fontSize: 11, color: DashColors.mutedSoft)),
-          const SizedBox(width: 8),
+              style: TextStyle(fontSize: AppFontSize.f11, color: DashColors.mutedSoft)),
+          const SizedBox(width: AppSpacing.s8),
           Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
@@ -621,10 +621,10 @@ class DashboardPeriodBar extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Text(
             _dateLabel(snapshot.period),
-            style: const TextStyle(fontSize: 11, color: DashColors.mutedSoft),
+            style: const TextStyle(fontSize: AppFontSize.f11, color: DashColors.mutedSoft),
           ),
           const Spacer(),
           if (snapshot.lowStockKnown && snapshot.lowStockCount > 0)
@@ -636,7 +636,7 @@ class DashboardPeriodBar extends ConsumerWidget {
                 Text(
                   '${snapshot.lowStockCount} صنف تحت الحد الأدنى',
                   style: const TextStyle(
-                      fontSize: 11, color: DashColors.mutedSoft),
+                      fontSize: AppFontSize.f11, color: DashColors.mutedSoft),
                 ),
               ],
             ),
@@ -689,7 +689,7 @@ class _PeriodChip extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: AppFontSize.f11_5,
             fontWeight: FontWeight.w600,
             color: selected ? Colors.white : DashColors.muted,
           ),
@@ -724,7 +724,7 @@ class DashShiftCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 18),
                   child: Text(
                     'مفيش وردية مفتوحة دلوقتي',
-                    style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                    style: TextStyle(fontSize: AppFontSize.f11_5, color: DashColors.muted),
                   ),
                 ),
               ),
@@ -801,7 +801,7 @@ class DashShiftCard extends StatelessWidget {
                         label: 'تقرير الخزنة',
                         onTap: () => context.go(AppRouter.cashRegisterPath),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.s6),
                       _MiniButton(
                         label: 'شاشة الخزنة',
                         onTap: () => context.go(AppRouter.cashRegisterPath),
@@ -845,7 +845,7 @@ class _ShiftRow extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: AppFontSize.f11_5,
                 color: highlight ? const Color(0xFF0B5D52) : DashColors.muted,
                 fontWeight: highlight ? FontWeight.w700 : FontWeight.w400,
               ),
@@ -887,13 +887,13 @@ class _Tile extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-                fontSize: 13.5,
+                fontSize: AppFontSize.f13_5,
                 fontWeight: FontWeight.w800,
                 color: DashColors.text),
           ),
           Text(label,
               style:
-                  const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft)),
+                  const TextStyle(fontSize: AppFontSize.f9_5, color: DashColors.mutedSoft)),
         ],
       ),
     );
@@ -922,7 +922,7 @@ class _MiniButton extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: AppFontSize.f10_5,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF3A4B48)),
           ),
@@ -956,7 +956,7 @@ class DashTopProducts extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 18),
                   child: Text(
                     'مفيش أصناف مبيعة في الفترة',
-                    style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                    style: TextStyle(fontSize: AppFontSize.f11_5, color: DashColors.muted),
                   ),
                 ),
               ),
@@ -1021,26 +1021,26 @@ class _ProductBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style:
-                      const TextStyle(fontSize: 11, color: Color(0xFF2A3A37)),
+                      const TextStyle(fontSize: AppFontSize.f11, color: Color(0xFF2A3A37)),
                 ),
               ),
               Text(
                 AppFormatters.moneyPlain(row.revenue),
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: AppFontSize.f11,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF1B2B28),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Text(
                 '${AppFormatters.integer(row.quantity.round())} · ${(share * 100).round()}%',
                 style:
-                    const TextStyle(fontSize: 9.5, color: DashColors.mutedSoft),
+                    const TextStyle(fontSize: AppFontSize.f9_5, color: DashColors.mutedSoft),
               ),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: AppSpacing.s3),
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
@@ -1089,7 +1089,7 @@ class DashLowStockList extends StatelessWidget {
                   padding: EdgeInsets.only(top: 18),
                   child: Text(
                     'مش متاح دلوقتي',
-                    style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                    style: TextStyle(fontSize: AppFontSize.f11_5, color: DashColors.muted),
                   ),
                 ),
               ),
@@ -1113,7 +1113,7 @@ class DashLowStockList extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 18),
                   child: Text(
                     'كل الأصناف فوق الحد الأدنى',
-                    style: TextStyle(fontSize: 11.5, color: DashColors.muted),
+                    style: TextStyle(fontSize: AppFontSize.f11_5, color: DashColors.muted),
                   ),
                 ),
               ),
@@ -1133,7 +1133,7 @@ class DashLowStockList extends StatelessWidget {
             trailing: Text(
               '$total صنف',
               style:
-                  const TextStyle(fontSize: 10.5, color: DashColors.mutedSoft),
+                  const TextStyle(fontSize: AppFontSize.f10_5, color: DashColors.mutedSoft),
             ),
           ),
           Flexible(
@@ -1172,16 +1172,16 @@ class _LowStockRowView extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style:
-                      const TextStyle(fontSize: 11.5, color: DashColors.text),
+                      const TextStyle(fontSize: AppFontSize.f11_5, color: DashColors.text),
                 ),
               ),
               Text(
                 '${AppFormatters.integer(row.quantity.round())} / ${AppFormatters.integer(row.minStock.round())}',
-                style: const TextStyle(fontSize: 10.5, color: DashColors.muted),
+                style: const TextStyle(fontSize: AppFontSize.f10_5, color: DashColors.muted),
               ),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: AppSpacing.s3),
           ClipRRect(
             borderRadius: BorderRadius.circular(2),
             child: LinearProgressIndicator(

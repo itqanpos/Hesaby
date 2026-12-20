@@ -7,6 +7,7 @@ import '../../../../core/utils/logger.dart';
 import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Opens the POS print-settings bottom sheet.
 ///
@@ -50,7 +51,7 @@ class _PosPrintSettingsSheetState extends ConsumerState<_PosPrintSettingsSheet>
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -59,7 +60,7 @@ class _PosPrintSettingsSheetState extends ConsumerState<_PosPrintSettingsSheet>
             Row(
               children: <Widget>[
                 Icon(Icons.print_outlined, color: scheme.primary),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   'إعدادات الطباعة',
                   style: theme.textTheme.titleLarge?.copyWith(
@@ -73,27 +74,27 @@ class _PosPrintSettingsSheetState extends ConsumerState<_PosPrintSettingsSheet>
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Text(
               'مقاس الورق الافتراضي',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               'يُستخدم تلقائيًا عند طباعة الإيصالات من نقطة البيع.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             _PaperSizeSelector(
               current: current,
               isBusy: asyncSize.isLoading,
               onSelected: _persist,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             DecoratedBox(
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerHighest,
@@ -101,8 +102,8 @@ class _PosPrintSettingsSheetState extends ConsumerState<_PosPrintSettingsSheet>
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+                  horizontal: AppSpacing.s12,
+                  vertical: AppSpacing.s10,
                 ),
                 child: Row(
                   children: <Widget>[
@@ -111,7 +112,7 @@ class _PosPrintSettingsSheetState extends ConsumerState<_PosPrintSettingsSheet>
                       size: 18,
                       color: scheme.onSurfaceVariant,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Expanded(
                       child: Text(
                         'المقاس الحالي: ${_labelOf(current)}',

@@ -271,6 +271,18 @@ abstract interface class SalesRepository {
   Future<Sale> confirmSale(String saleId);
 
   Future<Sale> cancelSale(String saleId);
+
+  /// أول مسودة بنفس رقم الفاتورة (لمنع التكرار)، أو null.
+  Future<Sale?> findDraftByInvoiceNumber({
+    required String companyId,
+    required String invoiceNumber,
+  });
+
+  /// حذف مسودة فاتورة نهائيًا (المؤكدة بتتلغي مش بتتحذف).
+  ///
+  /// المسودة مالهاش حركة مخزون ولا حركة نقدية — دي بتتعمل وقت التأكيد —
+  /// فالحذف مش بيمس أي رصيد.
+  Future<void> deleteDraft(String saleId);
 }
 
 // ============================================================================

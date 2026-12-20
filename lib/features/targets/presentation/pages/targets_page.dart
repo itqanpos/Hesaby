@@ -18,6 +18,7 @@ import '../../data/repositories/targets_repository.dart'
     show translateTargetsError;
 import '../../domain/entities/rep_target_info.dart';
 import '../providers/targets_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Target and commission figures for one rep.
 ///
@@ -60,7 +61,7 @@ class _TargetsPageState extends ConsumerState<TargetsPage> {
             children: <Widget>[
               if (desk)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s4),
                   child: Row(
                     children: <Widget>[
                       Text(
@@ -70,7 +71,7 @@ class _TargetsPageState extends ConsumerState<TargetsPage> {
                             .headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppSpacing.s16),
                       if (canBrowse)
                         SizedBox(
                           width: 360,
@@ -138,7 +139,7 @@ class _RepPicker extends ConsumerWidget {
     final List<SalesRep> list = reps.valueOrNull ?? const <SalesRep>[];
     if (list.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s4),
       child: DropdownButtonFormField<String>(
         initialValue: selectedRepId,
         isExpanded: true,
@@ -180,7 +181,7 @@ class _RepTargetsView extends ConsumerWidget {
       // ما التلاتة يبقوا تحت بعض في عمود واحد طويل.
       data: (RepTargetInfo info) => isDeskLayout(context)
           ? Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s8, AppSpacing.s14, AppSpacing.s16),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -188,12 +189,12 @@ class _RepTargetsView extends ConsumerWidget {
                     child: ListView(
                       children: <Widget>[
                         _ProgressCard(info: info),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpacing.s12),
                         _KpiGrid(info: info),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Expanded(
                     child: ListView(
                       children: <Widget>[
@@ -205,12 +206,12 @@ class _RepTargetsView extends ConsumerWidget {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s24),
               children: <Widget>[
                 _ProgressCard(info: info),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 _KpiGrid(info: info),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 _MonthlyHistory(history: info.monthlyHistory),
               ],
             ),
@@ -231,7 +232,7 @@ class _ProgressCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -246,8 +247,8 @@ class _ProgressCard extends StatelessWidget {
                 if (info.achieved)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
+                      horizontal: AppSpacing.s10,
+                      vertical: AppSpacing.s4,
                     ),
                     decoration: BoxDecoration(
                       color: scheme.primaryContainer,
@@ -263,7 +264,7 @@ class _ProgressCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             if (info.hasTarget) ...<Widget>[
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
@@ -273,7 +274,7 @@ class _ProgressCard extends StatelessWidget {
                   backgroundColor: scheme.surfaceContainerHighest,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               Row(
                 children: <Widget>[
                   Text(
@@ -399,14 +400,14 @@ class _KpiCard extends StatelessWidget {
       child: Card(
         margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpacing.s14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Row(
                 children: <Widget>[
                   Icon(icon, size: 18, color: scheme.primary),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   Expanded(
                     child: Text(
                       label,
@@ -418,7 +419,7 @@ class _KpiCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 value,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -446,15 +447,15 @@ class _MonthlyHistory extends StatelessWidget {
     if (history.isEmpty) return const SizedBox.shrink();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s14, AppSpacing.s16, AppSpacing.s6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text('أداء الشهور السابقة', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             for (final RepMonthlyPerformance row in history)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
                 child: Row(
                   children: <Widget>[
                     SizedBox(

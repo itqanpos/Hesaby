@@ -9,6 +9,7 @@ import '../../domain/entities/purchase_cart.dart';
 import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// Compact header bar for the purchase form.
 ///
@@ -30,7 +31,7 @@ class PurchaseHeaderBar extends ConsumerWidget {
         ref.read(purchaseCartProvider.notifier);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s10, AppSpacing.s12, AppSpacing.s10),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         border: Border(
@@ -102,7 +103,7 @@ class _SupplierSelector extends StatelessWidget {
               color: hasSupplier ? scheme.primary.withValues(alpha: 0.5) : scheme.outlineVariant,
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s12),
           child: Row(
             children: <Widget>[
               Icon(
@@ -110,7 +111,7 @@ class _SupplierSelector extends StatelessWidget {
                 size: 20,
                 color: hasSupplier ? scheme.primary : scheme.onSurfaceVariant,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   label,
@@ -125,7 +126,7 @@ class _SupplierSelector extends StatelessWidget {
               ),
               if (suppliers.isLoading)
                 const SizedBox(
-                  width: 16,
+                  width: AppSpacing.s16,
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
@@ -226,7 +227,7 @@ class _SupplierPickerSheetState extends State<_SupplierPickerSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, AppSpacing.s8),
                 child: Text(
                   'اختر المورد',
                   style: theme.textTheme.titleLarge?.copyWith(
@@ -235,7 +236,7 @@ class _SupplierPickerSheetState extends State<_SupplierPickerSheet> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s8),
                 child: TextField(
                   controller: _searchController,
                   autofocus: true,
@@ -245,8 +246,8 @@ class _SupplierPickerSheetState extends State<_SupplierPickerSheet> {
                     hintText: 'ابحث بالاسم أو الكود أو الهاتف',
                     prefixIcon: const Icon(Icons.search),
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
+                      horizontal: AppSpacing.s12,
+                      vertical: AppSpacing.s12,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -268,7 +269,7 @@ class _SupplierPickerSheetState extends State<_SupplierPickerSheet> {
                 child: filtered.isEmpty
                     ? Center(
                         child: Padding(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(AppSpacing.s24),
                           child: Text(
                             'لا نتائج مطابقة.',
                             style: theme.textTheme.bodyMedium?.copyWith(

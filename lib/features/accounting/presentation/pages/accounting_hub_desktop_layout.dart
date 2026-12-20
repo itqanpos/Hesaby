@@ -1,6 +1,7 @@
 // lib/features/accounting/presentation/pages/accounting_hub_desktop_layout.dart
 
 import 'package:flutter/material.dart';
+import '../../../../../app/theme/app_colors.dart';
 
 
 /// One entry in the accounting hub.
@@ -74,7 +75,7 @@ class AccountingHubDesktopLayout extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           if (canEditFiscalYear)
             InkWell(
               onTap: onPickFiscalMonth,
@@ -90,7 +91,7 @@ class AccountingHubDesktopLayout extends StatelessWidget {
                   children: <Widget>[
                     Icon(Icons.event_repeat_outlined,
                         size: 20, color: scheme.primary),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpacing.s10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,7 +110,7 @@ class AccountingHubDesktopLayout extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s14),
           Expanded(
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints constraints) {
@@ -227,7 +228,7 @@ class _HubCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Icon(Icons.chevron_left, size: 18, color: scheme.outline),
             ],
           ),

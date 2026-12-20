@@ -3,6 +3,8 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
@@ -211,6 +213,19 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // فترة مفيهاش أي حركة: كروت أصفار مش تقرير. الحالة الفاضية بتقول
+    // للمستخدم إن مفيش داتا، مش إن الربح صفر.
+    if (report.grossRevenue == 0 &&
+        report.returnTotal == 0 &&
+        report.costOfGoodsSold == 0 &&
+        report.operatingExpenses == 0 &&
+        report.salariesExpense == 0) {
+      return const AppEmptyView(
+        icon: Icons.insights_outlined,
+        message: 'لا توجد حركة في الفترة المختارة.',
+      );
+    }
+
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),

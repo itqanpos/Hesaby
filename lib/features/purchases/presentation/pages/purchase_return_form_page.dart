@@ -31,6 +31,7 @@ import '../../domain/repositories/purchase_repository.dart';
 import '../dialogs/purchase_return_print_dialog.dart';
 import '../providers/purchase_providers.dart';
 import '../widgets/purchase_support.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// شاشة تسجيل مرتجع شراء على فاتورة مؤكدة.
 ///
@@ -463,17 +464,17 @@ class _PurchaseReturnFormPageState
         // 1600×813 ولا يحتاج المستخدم يلاقي مكان يتمرر فيه عشان يسجّل.
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.s16),
             physics: const AlwaysScrollableScrollPhysics(),
             children: <Widget>[
               _headerCard(purchase, suppliers, scheme),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               Text(
                 'البنود',
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               if (items.isEmpty)
                 const AppEmptyView(
                   icon: Icons.inventory_2_outlined,
@@ -483,7 +484,7 @@ class _PurchaseReturnFormPageState
               else
                 for (final PurchaseItem item in items)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s8),
                     child: _itemCard(
                       item: item,
                       alreadyReturned: returned[item.id] ?? 0,
@@ -491,13 +492,13 @@ class _PurchaseReturnFormPageState
                       unitName: _unitName(units, item.unitId),
                     ),
                   ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               Text(
                 'طريقة الاسترداد',
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -517,14 +518,14 @@ class _PurchaseReturnFormPageState
                     ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               AppTextField(
                 controller: _notesController,
                 label: 'ملاحظات (اختياري)',
                 maxLines: 2,
                 enabled: !_isSubmitting,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.s24),
             ],
           ),
         ),
@@ -566,7 +567,7 @@ class _PurchaseReturnFormPageState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s0),
           child: Row(
             children: <Widget>[
               IconButton(
@@ -576,13 +577,13 @@ class _PurchaseReturnFormPageState
                 icon: const Icon(Icons.arrow_forward),
                 tooltip: 'رجوع',
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
               Text(
                 'مرتجع شراء',
                 style: theme.textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: Text(
                   'حدّد الكميات المرتجعة وطريقة الاسترداد، وبعدها سجّل المرتجع.',
@@ -601,14 +602,14 @@ class _PurchaseReturnFormPageState
             children: <Widget>[
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s20),
                   children: <Widget>[
                     Text(
                       'البنود',
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.s8),
                             if (items.isEmpty)
           const AppEmptyView(
             icon: Icons.inventory_2_outlined,
@@ -618,7 +619,7 @@ class _PurchaseReturnFormPageState
         else
           for (final PurchaseItem item in items)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s8),
               child: _itemCard(
                 item: item,
                 alreadyReturned: returned[item.id] ?? 0,
@@ -626,19 +627,19 @@ class _PurchaseReturnFormPageState
                 unitName: _unitName(units, item.unitId),
               ),
             ),
-        const SizedBox(height: 16),
-                    const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
+                    const SizedBox(height: AppSpacing.s16),
                     AppTextField(
                       controller: _notesController,
                       label: 'ملاحظات (اختياري)',
                       maxLines: 2,
                       enabled: !_isSubmitting,
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpacing.s24),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               SizedBox(
                 width: 380,
                 child: Column(
@@ -646,16 +647,16 @@ class _PurchaseReturnFormPageState
                   children: <Widget>[
                     Expanded(
                       child: ListView(
-                        padding: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.only(top: AppSpacing.s12),
                         children: <Widget>[
                           _headerCard(purchase, suppliers, scheme),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.s16),
                           Text(
                             'طريقة الاسترداد',
                             style: theme.textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w800),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.s8),
                                   Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -675,7 +676,7 @@ class _PurchaseReturnFormPageState
               ),
           ],
         ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.s16),
                         ],
                       ),
                     ),
@@ -711,7 +712,7 @@ class _PurchaseReturnFormPageState
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s10, AppSpacing.s16, AppSpacing.s10),
           child: Row(
             children: <Widget>[
               Column(
@@ -731,7 +732,7 @@ class _PurchaseReturnFormPageState
                   ),
                 ],
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpacing.s16),
               Expanded(
                 child: AppButton(
                   label: 'تسجيل المرتجع',
@@ -763,7 +764,7 @@ class _PurchaseReturnFormPageState
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -772,12 +773,12 @@ class _PurchaseReturnFormPageState
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               'المورد: ${_supplierName(suppliers, purchase.supplierId)}',
               style: theme.textTheme.bodyMedium,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               'إجمالي الفاتورة: ${AppFormatters.money(purchase.total)}',
               style: theme.textTheme.bodyMedium,
@@ -805,7 +806,7 @@ class _PurchaseReturnFormPageState
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -818,7 +819,7 @@ class _PurchaseReturnFormPageState
                     style: theme.textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     'المشتريات: ${AppFormatters.quantity(item.quantity)} '
                     '$unitName · اترجّع: '
@@ -826,13 +827,13 @@ class _PurchaseReturnFormPageState
                     '${AppFormatters.quantity(remaining < 0 ? 0 : remaining)}',
                     style: theme.textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     'تكلفة الوحدة: ${AppFormatters.money(item.unitCost)}',
                     style: theme.textTheme.bodySmall,
                   ),
                   if (fullyReturned) ...<Widget>[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Text(
                       'اترجّع بالكامل',
                       style: theme.textTheme.bodySmall
@@ -842,7 +843,7 @@ class _PurchaseReturnFormPageState
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             SizedBox(
               width: 110,
               child: Column(
@@ -850,7 +851,7 @@ class _PurchaseReturnFormPageState
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4, right: 4),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s4, right: AppSpacing.s4),
                     child: Text('المرتجع', style: theme.textTheme.bodySmall),
                   ),
                   AppTextField(

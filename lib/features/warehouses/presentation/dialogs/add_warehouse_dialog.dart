@@ -7,6 +7,7 @@ import '../../../companies/domain/entities/branch.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../data/warehouse_admin_repository.dart';
 import '../providers/warehouse_providers.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// إضافة مخزن رئيسي في فرع.
 ///
@@ -129,7 +130,7 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
       title: Row(
         children: <Widget>[
           const Icon(Icons.add_business_outlined),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Expanded(child: Text('إضافة مخزن')),
           IconButton(
             tooltip: 'إغلاق',
@@ -148,8 +149,8 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
               if (_error != null) ...<Widget>[
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                    horizontal: AppSpacing.s12,
+                    vertical: AppSpacing.s10,
                   ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.errorContainer,
@@ -162,7 +163,7 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
                         size: 18,
                         color: theme.colorScheme.onErrorContainer,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                       Expanded(
                         child: Text(
                           _error!,
@@ -174,7 +175,7 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.s10),
               ],
               Text(
                 'الفرع: ${widget.branch.name}',
@@ -182,14 +183,14 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               Text(
                 'المخازن الرئيسية في الفرع',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               if (widget.existing.isEmpty)
                 Text(
                   'مفيش مخزن رئيسي في الفرع ده لسه.',
@@ -198,7 +199,7 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
               else
                 for (final WarehouseOption warehouse in widget.existing)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
                     child: Row(
                       children: <Widget>[
                         Icon(
@@ -206,7 +207,7 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
                           size: 16,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppSpacing.s6),
                         Expanded(
                           child: Text(
                             warehouse.name,
@@ -217,7 +218,7 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
                       ],
                     ),
                   ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               TextField(
                 controller: _name,
                 autofocus: true,
@@ -234,7 +235,7 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
                   errorText: _name.text.trim().isEmpty ? null : _inlineError,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 'المخزن بيتضاف رئيسي في الفرع ده، وينفع للبيع والتحويل.',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -254,7 +255,7 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
           onPressed: _canSave ? _save : null,
           child: _busy
               ? const SizedBox(
-                  width: 16,
+                  width: AppSpacing.s16,
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )

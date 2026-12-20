@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_empty.dart';
@@ -172,7 +173,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
                     : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         itemCount: movements.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
                         itemBuilder: (BuildContext context, int index) {
                           final StockMovement movement = movements[index];
                           final Product? product = productsById[movement.productId];
@@ -325,7 +326,7 @@ class _SearchAndFilters extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Divider(height: 1, color: scheme.outlineVariant),
       ],
     );
@@ -353,7 +354,7 @@ class _MovementCard extends StatelessWidget {
     final bool isIncrease = movement.isIncrease;
 
     // Green for incoming (increase), Red for outgoing (decrease)
-    final Color accent = isIncrease ? const Color(0xFF0F7B6C) : scheme.error;
+    final Color accent = isIncrease ? AppColors.tealAction : scheme.error;
 
     final NumberFormat numberFormat = NumberFormat.decimalPattern('en_US');
     final NumberFormat moneyFormat = NumberFormat.currency(
@@ -397,7 +398,7 @@ class _MovementCard extends StatelessWidget {
                     size: 20,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 // Product & Meta Info
                 Expanded(
                   child: Column(
@@ -411,7 +412,7 @@ class _MovementCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.s6),
                       Wrap(
                         spacing: 8,
                         runSpacing: 4,
@@ -444,7 +445,7 @@ class _MovementCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 // Quantity & Cost
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -457,7 +458,7 @@ class _MovementCard extends StatelessWidget {
                       ),
                     ),
                     if (movement.hasUnitCost) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         'تكلفة: ${moneyFormat.format(movement.unitCost!)}',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -470,9 +471,9 @@ class _MovementCard extends StatelessWidget {
               ],
             ),
             if (movement.hasNotes) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               const Divider(height: 1),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 movement.notes!,
                 style: theme.textTheme.bodySmall?.copyWith(

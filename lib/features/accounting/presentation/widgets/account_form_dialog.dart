@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../domain/entities/gl_account.dart';
 import '../providers/accounting_providers.dart';
 
@@ -114,13 +115,13 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
                   helperText: 'الكود مبيتغيرش بعد الإنشاء',
                 ),
               ),
-            if (!_isEdit) const SizedBox(height: 12),
+            if (!_isEdit) const SizedBox(height: AppSpacing.s12),
             TextField(
               controller: _name,
               decoration: const InputDecoration(labelText: 'اسم الحساب'),
             ),
             if (!_isEdit) ...<Widget>[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               DropdownButtonFormField<GlAccountKind>(
                 value: _kind,
                 decoration: const InputDecoration(labelText: 'النوع'),
@@ -137,7 +138,7 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
                   }
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               DropdownButtonFormField<GlNormalSide>(
                 value: _side,
                 decoration: const InputDecoration(
@@ -168,7 +169,7 @@ class _AccountFormDialogState extends ConsumerState<_AccountFormDialog> {
                 onChanged: (bool value) => setState(() => _active = value),
               ),
             if (_error != null) ...<Widget>[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
               Text(
                 _error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),

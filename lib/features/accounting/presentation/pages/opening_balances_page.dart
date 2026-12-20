@@ -1,6 +1,10 @@
 // lib/features/accounting/presentation/pages/opening_balances_page.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_empty.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -161,12 +165,16 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
       _note = null;
     });
     try {
-      final StockValuationReport stock =
-          await ref.read(stockValuationProvider.future);
-      final CashOverview cash = await ref.read(cashOverviewProvider.future);
-      final List<Customer> customers = await ref.read(customersProvider.future);
-      final Map<String, SupplierBalance> suppliers =
-          await ref.read(supplierBalancesProvider.future);
+      // الأربعة بيتقروا مع بعض مش واحد ورا التاني، وبسقف 15 ثانية:
+      // لو واحد منهم علّق، الزرار مايفضلش «...» للأبد.
+      final (StockValuationReport stock, CashOverview cash,
+          List<Customer> customers,
+          Map<String, SupplierBalance> suppliers) = await (
+        ref.read(stockValuationProvider.future),
+        ref.read(cashOverviewProvider.future),
+        ref.read(customersProvider.future),
+        ref.read(supplierBalancesProvider.future),
+      ).wait.timeout(const Duration(seconds: 15));
       final List<GlAccount> accounts =
           ref.read(glAccountsProvider).valueOrNull ?? const <GlAccount>[];
 
@@ -209,13 +217,21 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
         _note =
             suggestion.warnings.isEmpty ? null : suggestion.warnings.join('\n');
       });
+    } on TimeoutException {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _calculating = false;
+        _error = 'مقدرتش أقرا الأرصدة في الوقت المناسب، جرّب تاني.';
+      });
     } catch (error) {
       if (!mounted) {
         return;
       }
       setState(() {
         _calculating = false;
-        _error = 'تعذر قراءة الأرصدة الحالية: $error';
+        _error = 'مقدرتش أقرا الأرصدة، جرّب تاني.';
       });
     }
   }
@@ -252,12 +268,9 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                 .where((GlAccount a) => a.isPostable && a.isActive)
                 .toList(growable: false);
             if (accounts.isEmpty) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('مفيش دليل حسابات للشركة دي لسه.',
-                      textAlign: TextAlign.center),
-                ),
+              return const AppEmptyView(
+                icon: Icons.account_tree_outlined,
+                message: 'مفيش دليل حسابات للشركة دي لسه.',
               );
             }
             return OpeningBalancesDesktopLayout(
@@ -373,7 +386,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                     _note!,
                     style: TextStyle(
                         color: Theme.of(context).colorScheme.onErrorContainer,
-                        fontSize: 12),
+                        fontSize: AppFontSize.f12),
                   ),
                 ),
               const Divider(),
@@ -381,9 +394,10 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Row(
                   children: <Widget>[
-                    Expanded(child: Text('الحساب')),
-                    SizedBox(width: 76, child: Text('مدين')),
-                    SizedBox(width: 76, child: Text('دائن')),
+                    Expanded(flex: 3, child: Text('الحساب')),
+                    Expanded(flex: 2, child: Text('مدين', textAlign: TextAlign.end)),
+                    SizedBox(width: AppSpacing.s8),
+                    Expanded(flex: 2, child: Text('دائن', textAlign: TextAlign.end)),
                   ],
                 ),
               ),
@@ -394,17 +408,22 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                   child: Row(
                     children: <Widget>[
                       Expanded(
+                        flex: 3,
                         child: Text(
                           '${account.code} ${account.name}',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
-                      SizedBox(
-                        width: 76,
+                      // الخانات بتاخد نصيب من عرض السطر بدل 76px ثابتة:
+                      // الأرقام الكبيرة (20,757.00) كانت بتتقص.
+                      Expanded(
+                        flex: 2,
                         child: TextField(
                           controller: _controller(_debit, account.code),
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.bodyMedium,
                           decoration: const InputDecoration(
                             isDense: true,
                             hintText: '0',
@@ -412,13 +431,15 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                           onChanged: (_) => setState(() {}),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 76,
+                      const SizedBox(width: AppSpacing.s8),
+                      Expanded(
+                        flex: 2,
                         child: TextField(
                           controller: _controller(_credit, account.code),
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.bodyMedium,
                           decoration: const InputDecoration(
                             isDense: true,
                             hintText: '0',
@@ -499,10 +520,10 @@ class _PostedView extends ConsumerWidget {
               children: <Widget>[
                 Text('الأرصدة الافتتاحية مرحّلة',
                     style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 Text('قيد #${opening.entryNo} — '
                     '${DateFormat('yyyy-MM-dd').format(opening.entryDate.toLocal())}'),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text('مدين ${AppFormatters.money(opening.debitTotal.toDouble())} · '
                     'دائن ${AppFormatters.money(opening.creditTotal.toDouble())}'),
                 if (opening.debitTotal != opening.creditTotal)
@@ -517,12 +538,12 @@ class _PostedView extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Text(
           'لتعديل الأرصدة: اعكس القيد الأول، وبعدها الشاشة هترجع للنموذج من جديد.',
           style: theme.textTheme.bodySmall,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
         OutlinedButton.icon(
           onPressed: () async {
             try {
@@ -606,7 +627,7 @@ class _ImbalanceHint extends StatelessWidget {
                 size: 18,
                 color: AppColors.warning,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   suggested == null

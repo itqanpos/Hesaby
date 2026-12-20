@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/config/app_config.dart';
 import '../../../../app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +56,7 @@ class HomeReportsBanner extends ConsumerWidget {
                     size: 24,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpacing.s14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,7 +68,7 @@ class HomeReportsBanner extends ConsumerWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         'مبيعات · مخزون · أرباح · مدينون',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -116,7 +117,7 @@ class HomeSectionHeader extends StatelessWidget {
           ),
           child: Icon(icon, size: 18, color: scheme.primary),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
@@ -170,7 +171,7 @@ class HomeSectionCard extends StatelessWidget {
                   ),
                   child: Icon(icon, size: 16, color: accent),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Text(
                     title,
@@ -183,7 +184,7 @@ class HomeSectionCard extends StatelessWidget {
                 if (trailing != null) trailing!,
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             child,
           ],
         ),
@@ -218,7 +219,7 @@ class HomeSeeAllLink extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(width: 2),
+            const SizedBox(width: AppSpacing.s2),
             Icon(
               Icons.chevron_left,
               size: 14,
@@ -258,7 +259,7 @@ class HomeInfrastructureFooter extends StatelessWidget {
                 ? scheme.primary
                 : scheme.error,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           Text(
             config.isSupabaseConfigured
                 ? 'متصل بالخادم'
