@@ -77,6 +77,35 @@ class RestoreResult {
   final List<String> extraTablesInFile;
 }
 
+/// Where the restore is right now.
+enum RestorePhase {
+  /// The file is going up into staging. The company is untouched.
+  uploading,
+
+  /// The server is applying everything in one transaction. The company is
+  /// locked until it lands or rolls back.
+  applying,
+
+  /// Everything landed and the counts match the file.
+  done,
+}
+
+/// What the screen can show while a restore runs.
+class RestoreProgress {
+  const RestoreProgress({
+    required this.phase,
+    required this.done,
+    required this.total,
+  });
+
+  final RestorePhase phase;
+  final int done;
+  final int total;
+
+  /// 0..1 for a progress bar.
+  double get fraction => total <= 0 ? 0 : (done / total).clamp(0.0, 1.0);
+}
+
 /// Restoring a backup into the same company.
 abstract class BackupRestoreRepository {
   /// Reads the manifest only: the file's own list of tables and row counts.
@@ -86,14 +115,15 @@ abstract class BackupRestoreRepository {
     required Map<String, dynamic> manifest,
   });
 
-  /// Replaces the company's data with [payload] through the staged restore.
+  /// Replaces the company's data with [payload].
   ///
-  /// [safetyPayload] is the backup the app took just before this attempt. If
-  /// the restore fails twice, the company is put back from it, because a
-  /// restore that stops halfway leaves the company without its data.
+  /// The file is uploaded into staging first (the company is untouched), then
+  /// the server applies it in one transaction, so a failure at any point
+  /// leaves the company exactly as it was. [onProgress] is called as the
+  /// upload and the apply move along.
   Future<RestoreResult> restore({
     required String companyId,
     required Map<String, dynamic> payload,
-    Map<String, dynamic>? safetyPayload,
+    void Function(RestoreProgress progress)? onProgress,
   });
 }
