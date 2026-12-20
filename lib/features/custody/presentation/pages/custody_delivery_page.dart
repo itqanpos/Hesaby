@@ -369,7 +369,9 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                     )
                   : null,
               filled: true,
-              fillColor: Colors.white,
+              // نفس فل خانة البحث في نقطة البيع والمنتجات (رمادي من الثيم)،
+              // مش أبيض بإطار — الشكل واحد في كل التطبيق.
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               contentPadding: const EdgeInsets.symmetric(vertical: 14),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
