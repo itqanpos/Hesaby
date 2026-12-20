@@ -49,6 +49,11 @@ jobs:
         # ✅ يمنع فشل البناء بسبب تحذيرات الـ info
         run: flutter analyze --no-fatal-infos
 
+      - name: Design token gate
+        # يمنع لون أو مقاس صريح جديد. الموجود قبل كده مسجّل في
+        # tool/design_token_baseline.json، فأي ملف جديد = صفر تسامح.
+        run: dart run tool/design_token_gate.dart
+
       - name: Test
         run: flutter test
 
