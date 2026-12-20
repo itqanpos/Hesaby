@@ -1,6 +1,7 @@
 // lib/features/sales/presentation/widgets/standalone_return_hint.dart
 
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
 
 /// توضيح الفرق بين المرتجع المستقل والمرتجع على فاتورة.
 ///
@@ -19,7 +20,7 @@ class StandaloneReturnHint extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(8),
@@ -28,13 +29,13 @@ class StandaloneReturnHint extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Icon(Icons.info_outline, size: 16, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               text,
               maxLines: 3,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppFontSize.f13,
                 height: 1.45,
                 color: scheme.onSurfaceVariant,
               ),
