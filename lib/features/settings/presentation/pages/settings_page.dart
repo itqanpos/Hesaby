@@ -20,6 +20,7 @@ import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/company_devices_providers.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../companies/presentation/providers/subscription_providers.dart';
+import '../../../pos/data/services/pos_preferences.dart';
 import '../../../pos/domain/entities/printer_device.dart';
 import '../../../pos/presentation/providers/printer_providers.dart';
 import '../../../products/presentation/providers/category_providers.dart';
@@ -261,6 +262,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               trailing: _SettingSwitch(
                 value: settings.printDirectEnabled,
                 onChanged: (bool v) => save(printDirectEnabled: v),
+              ),
+            ),
+          if (can(MemberPermission.settingsPrinter))
+            _SettingRow(
+              title: 'زر فتح الدرج',
+              icon: Icons.point_of_sale_outlined,
+              aliases: <String>['درج', 'درج النقود', 'خزنة', 'drawer', 'نقود'],
+              // إعداد الجهاز زي الطباعة التلقائية: كل جهاز وليه درجه.
+              trailing: _SettingSwitch(
+                value: ref.watch(drawerButtonProvider).valueOrNull ?? false,
+                onChanged: (bool v) =>
+                    ref.read(drawerButtonProvider.notifier).setEnabled(v),
               ),
             ),
           if (can(MemberPermission.settingsPrinter))
