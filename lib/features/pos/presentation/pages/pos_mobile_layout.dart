@@ -34,19 +34,43 @@ import '../../../../app/theme/app_colors.dart';
 /// the cart. When the keyboard closes the block comes back, pinned at the
 /// bottom. The screen itself is built with `resizeToAvoidBottomInset: false`,
 /// so the keyboard height is subtracted here explicitly.
-class PosMobileLayout extends ConsumerWidget {
+class PosMobileLayout extends ConsumerStatefulWidget {
   const PosMobileLayout({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PosMobileLayout> createState() => _PosMobileLayoutState();
+}
+
+class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
+  /// مفتاح البلوك السفلي: بنقيس ارتفاعه الفعلي بدل ما نفترضه.
+  final GlobalKey _panelKey = GlobalKey();
+  double _panelHeight = 0;
+
+  /// قياس ارتفاع البلوك بعد كل بناء. القيمة بتتغيّر مع حجم خط المستخدم،
+  /// فمش صح نحسبها بثابت.
+  void _measurePanel() {
+    final RenderObject? box = _panelKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final double h = box.size.height;
+    if ((h - _panelHeight).abs() > 0.5 && mounted) {
+      setState(() => _panelHeight = h);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final PosSearchState search = ref.watch(posSearchProvider);
     final bool isSearching = search.isNotEmpty;
 
     // الشاشة (`resizeToAvoidBottomInset: false`) مش بتتصغّر مع الكيبور.
     final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
-    // المحتوى (بحث + نتايج + سلة) بيقف فوق الكيبور: بنطرح ارتفاعه هنا، عشان
-    // آخر صف سلة يبقى ظاهر ومحدش يغطيه.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measurePanel());
+
+    // ⚠️ شكل الشجرة **ثابت** في الحالتين (Stack فيه عنصرين). أي تبديل في شكل
+    // الشجرة لحظة ما الكيبورد بيفتح (Column ← Stack) بيعيد تركيب خانة البحث،
+    // وiOS Safari بيسيب الكيبورد أول ما الـinput بتاع Flutter يتنقل في الـDOM.
+    // النتيجة اللي محمد شافها: دوس على البحث → مفيش كيبورد خالص.
     final Widget content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -66,34 +90,25 @@ class PosMobileLayout extends ConsumerWidget {
       ],
     );
 
-    if (keyboard <= 0) {
-      // كيبور مقفول: البلوك السفلي في آخره زي ما هو.
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(child: content),
-          const PosBottomPanel(),
-        ],
-      );
-    }
+    // المحتوى بيقف فوق الكيبور لما يفتح (viewInsets)، وفوق البلوك السفلي لما
+    // يقفل. البلوك نفسه ثابت في آخر الشاشة الحقيقية، والكيبورد بيطلع فوقه
+    // فيغطيه — مش بنشيله ومش بنزنقه فوق الكيبورد.
+    final double contentBottom = keyboard > 0 ? keyboard : _panelHeight;
 
-    // كيبور مفتوح: البلوك السفلي بيفضل ملزوق في آخر الشاشة الحقيقية
-    // (`bottom: 0`) والكيبورد بيطلع فوقه فيغطيه — مش بنشيله من الشجرة ولا
-    // بنخفيه، ومش بنزنقه فوق الكيبور. والمحتوى كله واخد المساحة الفوقية.
     return Stack(
       children: <Widget>[
         Positioned(
           top: 0,
           left: 0,
           right: 0,
-          bottom: keyboard,
+          bottom: contentBottom,
           child: content,
         ),
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: PosBottomPanel(),
+          child: KeyedSubtree(key: _panelKey, child: const PosBottomPanel()),
         ),
       ],
     );
