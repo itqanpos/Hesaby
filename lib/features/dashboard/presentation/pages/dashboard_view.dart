@@ -34,6 +34,10 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   bool _exporting = false;
 
   Future<void> _refresh() async {
+    // المزوّد اللي فيه الشبكة لازم يتبطل هو كمان: إبطال `dashboardDataProvider`
+    // لوحده بيعيد تجميع **نفس** الداتا المحفوظة، فالزرار ماكانش بيعمل طلب شبكة
+    // أصلاً — أرقام الدرج والمرتجعات تفضل زي ما هي بعد أي حركة.
+    ref.invalidate(dashboardSalesProvider);
     ref.invalidate(dashboardDataProvider);
     ref.invalidate(lowStockProvider);
     ref.invalidate(receivablesProvider);

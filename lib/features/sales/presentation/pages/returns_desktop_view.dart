@@ -432,7 +432,7 @@ class _ReturnsTable extends StatelessWidget {
                         ),
                         DeskCell(
                           Text(
-                            DateFormat('dd/MM HH:mm', 'en_US').format(r.returnDate.toLocal()),
+                            DateFormat('dd/MM HH:mm', 'en_US').format(r.createdAt.toLocal()),
                             style: deskText(size: Desk.smallFontSize, color: scheme.onSurfaceVariant, tabular: true),
                             maxLines: 1,
                           ),
@@ -573,7 +573,7 @@ class _ReturnPanel extends ConsumerWidget {
             children: <Widget>[
               _row('العميل', customerName),
               _row('الفاتورة', invoiceNumber ?? 'مرتجع مستقل'),
-              _row('التاريخ', DateFormat('dd/MM/yyyy HH:mm', 'en_US').format(saleReturn.returnDate.toLocal())),
+              _row('التاريخ', DateFormat('dd/MM/yyyy HH:mm', 'en_US').format(saleReturn.createdAt.toLocal())),
               _row('طريقة الاسترداد', _refundMethodLabel(saleReturn.refundMethod)),
               const Divider(height: 16),
               Text('الأصناف', style: deskText(size: Desk.smallFontSize, weight: FontWeight.w700, color: scheme.onSurfaceVariant)),
