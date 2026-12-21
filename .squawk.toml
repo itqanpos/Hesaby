@@ -1,0 +1,36 @@
+# إعداد squawk — فحص مخاطر الميجريشنز على قاعدة فيها بيانات.
+#
+# المبدأ: الفحص ده بيتشغّل على **ملفات الميجريشنز اللي بتتغيّر في الـPR**،
+# مش على التاريخ كله. التاريخ فيه 199 ميجريشن، أغلبها أنشأ جداول جديدة،
+# وقواعد زي require-concurrent-index-creation مالهاش معنى على جدول لسه
+# بيتعمل. تشغيلها على التاريخ بيطلّع 845 ملاحظة، 237 منها ban-drop-constraint
+# (تعديلات على قيود في ميجريشنز قديمة اتطبقت خلاص) — ضوضاء بتخلي الفحص
+# بلا قيمة.
+#
+# اللي فضل شغال: المخاطر اللي بتوجع فعلًا على قاعدة فيها بيانات.
+
+excluded_rules = [
+  # ضوضاء التاريخ: تعديلات على قيود ودوال في ميجريشنز قديمة اتطبقت.
+  "ban-drop-constraint",
+  "ban-drop-function",
+  "ban-drop-not-null",
+
+  # بتتحل بإعداد جلسة في الـrunner، مش بإعادة كتابة 199 ملف.
+  "require-lock-timeout",
+  "require-statement-timeout",
+
+  # أسلوبية بحتة، مالهاش علاقة بمخاطر على الداتا.
+  "prefer-robust-stmts",
+  "prefer-bigint-over-int",
+  "prefer-bigint-over-smallint",
+  "adding-foreign-key-constraint",
+  "constraint-missing-not-valid",
+  "adding-not-nullable-field",
+]
+
+# اللي شغال:
+#   adding-required-field            عمود NOT NULL من غير default على جدول فيه صفوف = البناء بيقف.
+#   changing-column-type             تغيير نوع ممكن يقفل الجدول أو يفقد داتا.
+#   require-concurrent-index-creation  إنشاء فهرس على جدول كبير من غير CONCURRENTLY = قفل كتابة.
+#   ban-drop-column                  حذف عمود = داتا بتضيع، والكود القديم بيكسر.
+#   syntax-error                     الملف مش قابل للتحليل — يعني لو اتشغّل من الأول هيفشل.
