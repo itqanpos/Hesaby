@@ -19,6 +19,7 @@ import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class ReturnsDesktopView extends StatelessWidget {
   const ReturnsDesktopView({
@@ -36,6 +37,8 @@ class ReturnsDesktopView extends StatelessWidget {
     required this.onRefresh,
     required this.onNewReturn,
     required this.onPrint,
+    required this.onCancel,
+    required this.onDeleteDraft,
     required this.selectedReturnId,
     required this.onSelect,
   });
@@ -53,6 +56,12 @@ class ReturnsDesktopView extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final VoidCallback onNewReturn;
   final void Function(SaleReturn saleReturn) onPrint;
+
+  /// الغاء مرتجع مؤكد - نفس مسار شاشة الفاتورة.
+  final void Function(SaleReturn saleReturn) onCancel;
+
+  /// حذف مسودة مرتجع.
+  final void Function(SaleReturn saleReturn) onDeleteDraft;
   final String? selectedReturnId;
   final ValueChanged<String> onSelect;
 
@@ -126,6 +135,8 @@ class ReturnsDesktopView extends StatelessWidget {
                               ? null
                               : invoiceBySaleId[selectedReturn.saleId],
                           onPrint: () => onPrint(selectedReturn),
+                          onCancel: () => onCancel(selectedReturn),
+                          onDeleteDraft: () => onDeleteDraft(selectedReturn),
                         ),
                 ),
               ),
@@ -489,12 +500,16 @@ class _ReturnPanel extends ConsumerWidget {
     required this.customerName,
     required this.invoiceNumber,
     required this.onPrint,
+    required this.onCancel,
+    required this.onDeleteDraft,
   });
 
   final SaleReturn saleReturn;
   final String customerName;
   final String? invoiceNumber;
   final VoidCallback onPrint;
+  final VoidCallback onCancel;
+  final VoidCallback onDeleteDraft;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -528,6 +543,23 @@ class _ReturnPanel extends ConsumerWidget {
               _statusChip(saleReturn.status),
               const Spacer(),
               DeskIconButton(icon: Icons.print_outlined, tooltip: 'طباعة', onPressed: onPrint),
+              // اجراءات المستند على الديسكتوب: اللوحة هي مكان الاجراءات.
+              if (saleReturn.isConfirmed) ...<Widget>[
+                const SizedBox(width: AppSpacing.s6),
+                DeskIconButton(
+                  icon: Icons.cancel_outlined,
+                  tooltip: L10n.current.cancelReturn,
+                  onPressed: onCancel,
+                ),
+              ],
+              if (saleReturn.isDraft) ...<Widget>[
+                const SizedBox(width: AppSpacing.s6),
+                DeskIconButton(
+                  icon: Icons.delete_outline,
+                  tooltip: 'حذف المسودة',
+                  onPressed: onDeleteDraft,
+                ),
+              ],
             ],
           ),
         ),
