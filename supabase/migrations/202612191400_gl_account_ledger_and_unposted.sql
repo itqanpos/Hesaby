@@ -77,7 +77,7 @@ AS $function$
          (select normal_side from account) as normal_side
     from rows_in_window r
    order by r.entry_date, r.entry_no, r.line_no;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.gl_unposted_cash_movements(p_company_id uuid)

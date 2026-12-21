@@ -84,7 +84,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 
 -- ----------------------------------------------------------------------------
@@ -209,7 +209,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 -- ----------------------------------------------------------------------------
 -- 3) A return inserted already confirmed still moves the balance.

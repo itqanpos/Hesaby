@@ -324,7 +324,7 @@ begin
 
   return v_sale_id;
 end;
-$function$
+$function$;
 comment on function public.create_offline_sale(uuid, uuid, jsonb) is
   'Creates an offline-origin sale from a client payload: active membership, branch/customer in the same company, non-empty items, positive quantities, unit required, prices inside the product/unit bounds, discount/tax/paid bounds. Draft, payment legs, then confirm — the production flow, unchanged.';
 
