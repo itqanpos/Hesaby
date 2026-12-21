@@ -10,6 +10,7 @@
 --   2) مفيش سياسة مفتوحة USING (true) / WITH CHECK (true) على جدول فيه company_id.
 --   3) كل جدول فيه company_id عنده سياسة بتذكر company_id.
 --   4) كل دالة SECURITY DEFINER في public عندها search_path محدّد.
+--   5) مفيش دالة SECURITY DEFINER بتعدّل بيانات ومسموح لـ authenticated ينفّذها.
 --
 -- التشغيل
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f rls_invariants_test.sql
@@ -22,6 +23,8 @@
 -- القواعد
 -- * كله جوه transaction وبيترجع بـrollback: مفيش أي أثر على الداتا.
 -- * قراءة فقط من الكتالوج — مابيلمسش أي جدول بيانات.
+-- * مفيش أي `pg_catalog.` على تعبيرات مش دوال (coalesce / nullif / case
+--   مش دوال، ومينفعش يتكتب قبلهم اسم الـschema).
 -- ============================================================================
 
 \set ON_ERROR_STOP on
@@ -51,11 +54,14 @@ from pg_catalog.pg_class c
 join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public'
   and c.relkind = 'r'
-  and not c.relrowsecurity;
+  and not c.relrowsecurity
+  -- جداول الإكستنشنز مش بتاعتنا ومش بنتحكم في RLS بتاعها.
+  and c.relname not in ('spatial_ref_sys', 'pg_stat_statements');
 
 -- ----------------------------------------------------------------------------
 -- 2) سياسات مفتوحة على جداول فيها company_id
 --    (USING true أو WITH CHECK true = أي مستخدم مسجّل بيشوف كل الشركات)
+--    بنشيل الأقواس والمسافات عشان (true) و true يتعاملوا زي بعض.
 -- ----------------------------------------------------------------------------
 insert into rls_findings (kind, object, detail)
 select 'policy_always_true',
@@ -71,8 +77,8 @@ where p.schemaname = 'public'
           and col.column_name = 'company_id'
   )
   and (
-        pg_catalog.btrim(pg_catalog.coalesce(p.qual, '')) = 'true'
-     or pg_catalog.btrim(pg_catalog.coalesce(p.with_check, '')) = 'true'
+        btrim(btrim(coalesce(p.qual, '')), '()') = 'true'
+     or btrim(btrim(coalesce(p.with_check, '')), '()') = 'true'
   )
   and not exists (
         select 1
@@ -97,8 +103,8 @@ where not exists (
     where p.schemaname = 'public'
       and p.tablename = t.table_name
       and (
-            pg_catalog.coalesce(p.qual, '') like '%company_id%'
-         or pg_catalog.coalesce(p.with_check, '') like '%company_id%'
+            coalesce(p.qual, '') like '%company_id%'
+         or coalesce(p.with_check, '') like '%company_id%'
       )
 );
 
@@ -114,9 +120,28 @@ where n.nspname = 'public'
   and p.prosecdef
   and not exists (
         select 1
-        from pg_catalog.unnest(pg_catalog.coalesce(p.proconfig, '{}'::text[])) cfg
-        where cfg like 'search_path=%'
+        from pg_catalog.unnest(coalesce(p.proconfig, '{}'::text[])) as cfg(setting)
+        where cfg.setting like 'search_path=%'
   );
+
+-- ----------------------------------------------------------------------------
+-- 5) دوال SECURITY DEFINER بتعدّل بيانات، وأي مستخدم مسجّل يقدر يناديها
+--    ده أخطر فحص في الملف: الدالة بتشتغل بصلاحيات المالك وبتتخطى RLS، فلو
+--    دور client (authenticated) يقدر ينفّذها، أي حساب عادي يقدر يعدّل أو
+--    يمسح صفوف مش بتاعته — من غير أي hijack ولا search_path.
+--    (البداية دايمًا من «مين يقدر يناديها»، وبعدها «بتعمل إيه».)
+-- ----------------------------------------------------------------------------
+insert into rls_findings (kind, object, detail)
+select 'definer_writes_executable_by_client',
+       n.nspname || '.' || p.proname,
+       'SECURITY DEFINER بتعدّل بيانات، ومتاحة لـ authenticated'
+from pg_catalog.pg_proc p
+join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.prosecdef
+  and p.prosrc ~* '(delete[[:space:]]+from|insert[[:space:]]+into|update[[:space:]]+[a-z_"[:space:]]+set|truncate[[:space:]])'
+  and exists (select 1 from pg_catalog.pg_roles pr where pr.rolname = 'authenticated')
+  and has_function_privilege('authenticated'::name, p.oid, 'EXECUTE');
 
 -- ----------------------------------------------------------------------------
 -- التقرير
@@ -125,12 +150,32 @@ select kind, object, detail
 from rls_findings
 order by kind, object;
 
+-- ----------------------------------------------------------------------------
+-- قائمة مراجعة: كل دوال SECURITY DEFINER في public ومين يقدر ينفّذها.
+-- مش «نتائج» — دي قائمة كاملة عشان تتراجع واحدة واحدة. أي دالة عليها «نعم»
+-- محتاجة قرار: تفضل متاحة للعميل، ولا تتقفل على service_role.
+-- (الدوال اللي بتقرا بيانات كل الشركات زي get_all_tenants_data مابتنمسكش
+-- بقاعدة نصية — بتظهر هنا وبتتراجع بالإيد.)
+-- ----------------------------------------------------------------------------
+select n.nspname || '.' || p.proname as func,
+       pg_catalog.pg_get_function_identity_arguments(p.oid) as args,
+       case
+           when exists (select 1 from pg_catalog.pg_roles pr where pr.rolname = 'authenticated')
+           then has_function_privilege('authenticated'::name, p.oid, 'EXECUTE')
+           else false
+       end as authenticated_can_execute
+from pg_catalog.pg_proc p
+join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.prosecdef
+order by authenticated_can_execute desc, func;
+
 do $$
 declare
     v_total int;
     v_kinds text;
 begin
-    select count(*), pg_catalog.string_agg(distinct kind, ', ')
+    select count(*), string_agg(distinct kind, ', ')
       into v_total, v_kinds
     from rls_findings;
 
