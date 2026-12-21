@@ -97,9 +97,11 @@ Future<DeviceRegistrationResult> registerCurrentDevice({
 ///
 /// الـshell بيسمع النتيجة: لو `allowed=false` بيظهر رسالة الحد اللي جاية من
 /// السيرفر. مفيش أي فحص في التطبيق — القاعدة هي اللي بتحكم.
-final AutoDisposeFutureProvider<DeviceRegistrationResult?>
-    deviceRegistrationProvider =
-    FutureProvider.autoDispose<DeviceRegistrationResult?>((ref) async {
+/// مش autoDispose: النتيجة محتاجة تفضل محفوظة طول الجلسة. لو اتدفعت من جديد
+/// مع كل شاشة (الشل بيتبني في كل صفحة) كان كل تنقّل هيعمل نداء
+/// `register_device` جديد. `ref.invalidate` هو اللي بيعيد الفحص لما يلزم.
+final FutureProvider<DeviceRegistrationResult?> deviceRegistrationProvider =
+    FutureProvider<DeviceRegistrationResult?>((ref) async {
   final String? companyId = ref.watch(
     companyContextProvider.select(
       (CompanyContextState s) => s.currentCompany?.id,
