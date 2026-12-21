@@ -10,6 +10,7 @@ import '../../../../core/money/money.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -268,9 +269,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         continue;
       }
       if (item.unitId == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('اختر وحدة الصنف الأول.')),
-        );
+        showAppMessage(context, 'اختر وحدة الصنف الأول.');
         return null;
       }
       if (item.quantity <= 0 || item.unitPrice < 0) {
@@ -448,15 +447,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
       }
       // رسالة نجاح قبل الرجوع: الحفظ كان بينجح ويسيب المستخدم على القايمة من
       // غير أي تأكيد، فيفتكر إن الضغطة ماعملتش حاجة.
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              andConfirm ? 'تم حفظ الفاتورة وتأكيدها' : 'تم حفظ المسودة',
-            ),
-          ),
-        );
+      showAppMessage(context, andConfirm ? 'تم حفظ الفاتورة وتأكيدها' : 'تم حفظ المسودة');
       Navigator.of(context).pop(true);
     } on SaleException catch (error) {
       if (!mounted) {

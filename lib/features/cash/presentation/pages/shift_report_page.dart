@@ -230,26 +230,20 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
       if (!context.mounted) return;
       if (printed) return;
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              selectedSize == ReceiptPaperSize.a4
-                  ? kA4NotThermalMessage
-                  : kPrinterNotConnectedMessage,
-            ),
-            action: SnackBarAction(
-              label: 'مشاركة',
-              onPressed: () => handOffPdf(
-                bytes: bytes,
-                filename: fileName,
-                context: context,
-                kind: PdfHandoffKind.shiftReport,
-              ),
-            ),
-          ),
-        );
+      showAppMessage(
+        context,
+        selectedSize == ReceiptPaperSize.a4
+            ? kA4NotThermalMessage
+            : kPrinterNotConnectedMessage,
+        kind: AppMessageKind.error,
+        actionLabel: 'مشاركة',
+        onAction: () => handOffPdf(
+          bytes: bytes,
+          filename: fileName,
+          context: context,
+          kind: PdfHandoffKind.shiftReport,
+        ),
+      );
     } on Object {
       if (!context.mounted) return;
       showAppError(context, 'تعذّرت طباعة التقرير.');

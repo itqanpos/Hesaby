@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart'
     show ReceiptPaperSize;
 import '../../../settings/data/services/company_logo_loader.dart';
@@ -54,7 +55,7 @@ class _ReturnPrintDialog extends ConsumerStatefulWidget {
       _ReturnPrintDialogState();
 }
 
-class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
+class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> with SheetErrorHost<_ReturnPrintDialog> {
   late ReceiptPaperSize _selectedSize;
   bool _isPrinting = false;
   bool _isSharing = false;
@@ -180,16 +181,12 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
   }
 
   void _showFailure(String message, {VoidCallback? onShare}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: onShare == null
-              ? null
-              : SnackBarAction(label: 'مشاركة', onPressed: onShare),
-        ),
-      );
+    showSheetMessage(
+      message,
+      kind: AppMessageKind.error,
+      actionLabel: onShare == null ? null : 'مشاركة',
+      onAction: onShare,
+    );
   }
 
   String _fileName() {
@@ -232,6 +229,7 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            buildSheetError(),
             Center(
               child: SegmentedButton<ReceiptPaperSize>(
                 segments: const <ButtonSegment<ReceiptPaperSize>>[

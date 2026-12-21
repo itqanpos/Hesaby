@@ -166,12 +166,18 @@ class AppMessageBanner extends StatelessWidget {
     this.title,
     this.kind = AppMessageKind.info,
     this.onDismiss,
+    this.actionLabel,
+    this.onAction,
   });
 
   final String message;
   final String? title;
   final AppMessageKind kind;
   final VoidCallback? onDismiss;
+
+  /// فعل اختياري جوه الرسالة (زي «مشاركة» بعد فشل المشاركة).
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -221,6 +227,15 @@ class AppMessageBanner extends StatelessWidget {
                 ],
               ),
             ),
+            if (actionLabel != null && onAction != null)
+              TextButton(
+                onPressed: () {
+                  onDismiss?.call();
+                  onAction!();
+                },
+                style: TextButton.styleFrom(foregroundColor: foreground),
+                child: Text(actionLabel!),
+              ),
             if (onDismiss != null)
               Semantics(
                 button: true,
@@ -255,6 +270,8 @@ void showAppMessage(
   String? title,
   AppMessageKind kind = AppMessageKind.info,
   Duration duration = const Duration(seconds: 3),
+  String? actionLabel,
+  VoidCallback? onAction,
 }) {
   showAppMessageWith(
     ScaffoldMessenger.of(context),
@@ -263,6 +280,8 @@ void showAppMessage(
     title: title,
     kind: kind,
     duration: duration,
+    actionLabel: actionLabel,
+    onAction: onAction,
   );
 }
 
@@ -274,6 +293,8 @@ void showAppMessageWith(
   String? title,
   AppMessageKind kind = AppMessageKind.info,
   Duration duration = const Duration(seconds: 3),
+  String? actionLabel,
+  VoidCallback? onAction,
 }) {
   final bool isError = kind == AppMessageKind.error;
   final Color foreground = _messageForeground(kind, scheme);
@@ -313,6 +334,15 @@ void showAppMessageWith(
           ],
         ),
         actions: <Widget>[
+          if (actionLabel != null && onAction != null)
+            TextButton(
+              onPressed: () {
+                messenger.hideCurrentMaterialBanner();
+                onAction();
+              },
+              style: TextButton.styleFrom(foregroundColor: foreground),
+              child: Text(actionLabel),
+            ),
           if (isError)
             TextButton(
               onPressed: messenger.hideCurrentMaterialBanner,
@@ -329,7 +359,9 @@ void showAppMessageWith(
       ),
     );
 
-  if (!isError) {
+  // رسالة عليها فعل (زي «افتح وردية») مابتختفيش لوحدها — لو اختفت قبل ما
+  // المستخدم يدوس يبقى الفعل ضاع.
+  if (!isError && onAction == null) {
     _appMessageTimer = Timer(duration, () {
       messenger.hideCurrentMaterialBanner();
     });
@@ -346,6 +378,8 @@ mixin SheetErrorHost<T extends StatefulWidget> on State<T> {
   String? _sheetMessage;
   String? _sheetTitle;
   AppMessageKind _sheetKind = AppMessageKind.error;
+  String? _sheetActionLabel;
+  VoidCallback? _sheetAction;
   Timer? _sheetTimer;
 
   /// آخر رسالة معروضة جوّه الشيت (null = مفيش).
@@ -365,6 +399,8 @@ mixin SheetErrorHost<T extends StatefulWidget> on State<T> {
     String message, {
     AppMessageKind kind = AppMessageKind.info,
     String? title,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     if (!mounted) return;
     _sheetTimer?.cancel();
@@ -373,6 +409,8 @@ mixin SheetErrorHost<T extends StatefulWidget> on State<T> {
       _sheetMessage = message;
       _sheetTitle = title;
       _sheetKind = kind;
+      _sheetActionLabel = actionLabel;
+      _sheetAction = onAction;
     });
     if (kind != AppMessageKind.error) {
       _sheetTimer = Timer(const Duration(seconds: 3), () {
@@ -389,6 +427,8 @@ mixin SheetErrorHost<T extends StatefulWidget> on State<T> {
     setState(() {
       _sheetMessage = null;
       _sheetTitle = null;
+      _sheetActionLabel = null;
+      _sheetAction = null;
     });
   }
 
@@ -398,13 +438,15 @@ mixin SheetErrorHost<T extends StatefulWidget> on State<T> {
     if (message == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: _sheetKind == AppMessageKind.error
+      child: _sheetKind == AppMessageKind.error && _sheetAction == null
           ? AppErrorBanner(message: message, onDismiss: clearSheetError)
           : AppMessageBanner(
               message: message,
               title: _sheetTitle,
               kind: _sheetKind,
               onDismiss: clearSheetError,
+              actionLabel: _sheetActionLabel,
+              onAction: _sheetAction,
             ),
     );
   }

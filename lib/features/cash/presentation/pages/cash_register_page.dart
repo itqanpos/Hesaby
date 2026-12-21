@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../../app/theme/app_colors.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/router.dart';
 import '../../../../core/navigation/app_route_observer.dart';
 import '../../../../core/responsive/responsive_helper.dart';
@@ -112,7 +113,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   @override
@@ -637,9 +638,8 @@ class _CopyAmountButton extends StatelessWidget {
       onPressed: () async {
         await Clipboard.setData(ClipboardData(text: amount));
         if (!context.mounted) return;
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(content: Text('تم نسخ الإجمالي')),
-        );
+        if (!context.mounted) return;
+        showAppMessage(context, 'تم نسخ الإجمالي');
       },
     );
   }

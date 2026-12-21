@@ -671,7 +671,7 @@ class _ReturnPanel extends ConsumerWidget {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
     if (saleId == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('المرتجع المستقل لا يحتاج تأكيدًا.')));
+      showAppMessageWith(messenger, scheme, 'المرتجع المستقل لا يحتاج تأكيدًا.');
       return;
     }
     try {
@@ -681,7 +681,7 @@ class _ReturnPanel extends ConsumerWidget {
           );
       // التأكيد بيكتب حركات مخزون وبيلمس رصيد العميل.
       DataInvalidation.afterSale(ref);
-      messenger.showSnackBar(const SnackBar(content: Text('تم تأكيد المرتجع.')));
+      showAppMessageWith(messenger, scheme, 'تم تأكيد المرتجع.');
     } on Object catch (error, stackTrace) {
       // مسار فلوس: السبب لازم يتسجل ويتقال، مش يتشال بنص عام.
       AppLogger.error(

@@ -191,6 +191,10 @@ void main() {
           .last,
     );
     await tester.pumpAndSettle();
+    // رسالة النجاح بانر بيختفي لوحده بعد 3 ثواني — بنصرف المؤقت
+    // قبل نهاية الاختبار عشان ميفضلش timer معلّق.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
 
     expect(notifier.cancelled, <String>['sale-1'],
         reason: 'الإلغاء لازم يوصل للـnotifier بنفس رقم الفاتورة');

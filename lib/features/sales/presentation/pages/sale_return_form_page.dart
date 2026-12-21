@@ -12,6 +12,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../widgets/standalone_return_hint.dart';
@@ -290,17 +291,10 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
       ref.invalidate(returnsProvider);
 
       if (!mounted) return;
-      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop(true);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              andConfirm ? 'تم حفظ وتأكيد المرتجع.' : 'تم حفظ المرتجع كمسودة.',
-            ),
-          ),
-        );
+      showAppMessage(
+        context,
+        andConfirm ? 'تم حفظ وتأكيد المرتجع.' : 'تم حفظ المرتجع كمسودة.',
+      );
     } on ReturnException catch (error) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -318,9 +312,7 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
 
   void _snack(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(msg)));
+    showAppMessage(context, msg);
   }
 
   @override

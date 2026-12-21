@@ -12,6 +12,7 @@ import '../providers/custody_providers.dart';
 import '../../../../shared/widgets/quantity_field.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
 import '../../../pos/domain/services/barcode_scanner_service.dart';
 import '../../../pos/presentation/services/mobile_scanner_service.dart';
@@ -87,13 +88,11 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
   /// كتابة الكمية بالإيد: 0 أو فاضي = الصنف مش في التسليم.
   void _setQuantity(WarehouseStockItem item, double value) {
     if (value > item.quantityOnHand) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'المتاح من «${item.productName}» في المخزن '
-            '${_fmt(item.quantityOnHand)} فقط',
-          ),
-        ),
+      showAppMessage(
+        context,
+        'المتاح من «${item.productName}» في المخزن '
+        '${_fmt(item.quantityOnHand)} فقط',
+        kind: AppMessageKind.error,
       );
       value = item.quantityOnHand;
     }
@@ -156,11 +155,10 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
 
     if (match == null) {
       if (!quietIfMissing) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('الباركود $code مش موجود في مخزن '
-                '«${widget.sourceWarehouseName}».'),
-          ),
+        showAppMessage(
+          context,
+          'الباركود $code مش موجود في مخزن «${widget.sourceWarehouseName}».',
+          kind: AppMessageKind.error,
         );
         _resetSearch();
       }
@@ -220,9 +218,8 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(translateCustodyError(error))),
-      );
+      showAppMessage(context, translateCustodyError(error),
+          kind: AppMessageKind.error);
     }
   }
 
