@@ -243,6 +243,9 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                 },
                 onNewReturn: _openNewReturn,
                 onPrint: (SaleReturn r) => _printReturn(context, r),
+                onCancel: (SaleReturn r) => _confirmCancel(context, r),
+                onDeleteDraft: (SaleReturn r) =>
+                    _confirmDeleteDraft(context, r),
                 selectedReturnId: _selectedReturnId,
                 onSelect: (String id) =>
                     setState(() => _selectedReturnId = id),
