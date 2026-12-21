@@ -87,4 +87,46 @@ void main() {
       expect(rank('أرز بسمتي', 'شاي'), ArabicMatchRank.none);
     });
   });
+
+  // الحالات اللي طارق شافها على البريفيو (2026-12-21): الكاشير بيكتب بالكيبورد
+  // المصري — هاء بدل تاء مربوطة، ياء بدل ألف مقصورة، ألف من غير همزة، وشدة.
+  // كلها لازم تلاقي الصنف، والاسم في القاعدة بتبقى بالرسم التاني.
+  group('كتابة الكاشير المصري تلاقي رسم القاعدة', () {
+    ArabicMatchRank hit(String name, String query) {
+      final ArabicSearchText text = ArabicSearchText(name: name);
+      final String normalized = normalizeArabicForSearch(query);
+      return text.rank(normalized, arabicSearchSkeleton(normalized));
+    }
+
+    test('زيت عافيه (هاء) بيلاقي زيت عافية (تاء مربوطة)', () {
+      expect(hit('زيت عافية', 'زيت عافيه'), ArabicMatchRank.prefix);
+      expect(hit('زيت عافية 700 مل', 'زيت عافيه'), ArabicMatchRank.prefix);
+      expect(hit('زيت عافيه', 'زيت عافية'), ArabicMatchRank.prefix);
+    });
+
+    test('مصطفي بيلاقي مصطفى والعكس', () {
+      expect(hit('مصطفى كامل', 'مصطفي'), ArabicMatchRank.prefix);
+      expect(hit('مصطفي', 'مصطفى'), ArabicMatchRank.prefix);
+    });
+
+    test('احمد بيلاقي أحمد والعكس', () {
+      expect(hit('أحمد', 'احمد'), ArabicMatchRank.prefix);
+      expect(hit('احمد', 'أحمد'), ArabicMatchRank.prefix);
+    });
+
+    test('سكر بيلاقي سكّر والعكس', () {
+      expect(hit('سكّر', 'سكر'), ArabicMatchRank.prefix);
+      expect(hit('سكر', 'سكّر'), ArabicMatchRank.prefix);
+    });
+
+    test('مسافتين في النص بيلاقوا مسافة واحدة', () {
+      expect(hit('زيت عافية', 'زيت  عافية'), ArabicMatchRank.prefix);
+      expect(hit('زيت  عافية', 'زيت عافية'), ArabicMatchRank.prefix);
+    });
+
+    test('الحروف مختلطة: همزة + تاء + ياء في نفس الاسم', () {
+      expect(hit('أرز مصري', 'ارز مصري'), ArabicMatchRank.prefix);
+      expect(hit('شاى مصطفى', 'شاي مصطفي'), ArabicMatchRank.prefix);
+    });
+  });
 }

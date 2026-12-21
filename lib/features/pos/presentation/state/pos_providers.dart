@@ -284,7 +284,11 @@ final FutureProvider<List<Product>> posServerSearchProvider =
             companyId: companyId,
             offset: 0,
             limit: _maxResults,
-            searchQuery: search.normalizedQuery,
+            // النص زي ما الكاشير كتبه، مش المطبّع: البحث على السيرفر
+            // `ilike` على الاسم المخزّن بالرسم بتاعه، فلو بعتنا «زيت عافيه»
+            // مطبّعة مش هتلاقي «زيت عافية» في القاعدة. المطابقة الذكية
+            // (ة/ه · ى/ي · الهمزات · التشكيل) بتاعت الفهرس المحلي اللي فوق.
+            searchQuery: search.query.trim(),
             isActive: true,
             sortField: ProductSortField.name,
             sortAscending: true,
