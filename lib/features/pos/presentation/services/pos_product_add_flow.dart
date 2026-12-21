@@ -300,6 +300,7 @@ PosQuickAddResult posQuickAddProduct(
         // الأرضية: متوسط التكلفة في الفرع، وإلا cost_price بتاع الصنف —
         // نفس ترتيب الباك-إند.
         unitCost: _unitCost(ref, branchId, product),
+        cataloguePrice: product.sellingPrice,
         availableStock: availableStock,
       );
 

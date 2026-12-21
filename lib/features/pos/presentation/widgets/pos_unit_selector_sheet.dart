@@ -317,6 +317,7 @@ class _PosUnitSelectorSheetState extends ConsumerState<_PosUnitSelectorSheet>
           minSellingPrice: minPrice,
           maxSellingPrice: maxPrice,
           unitCost: _unitCost(unitId, conversionFactor),
+          cataloguePrice: _suggestedPrice(unitId, extras),
           // الفحص فوق بيتم بالوحدة الأساسية، فالـnotifier مايقارنش تاني
           // بكمية بالوحدة المختارة.
           availableStock: null,

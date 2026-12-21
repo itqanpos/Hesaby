@@ -34,6 +34,7 @@ class PosCartLine extends Equatable {
     this.minSellingPrice,
     this.maxSellingPrice,
     this.unitCost,
+    this.cataloguePrice,
     this.availableStock,
     this.notes,
   });
@@ -69,19 +70,39 @@ class PosCartLine extends Equatable {
   /// للفرع الحالي (ميجريشن 202612120023/24).
   final double? unitCost;
 
-  /// الأرضية الفعلية للسعر: أعلى قيمة من حد الصنف الأدنى والتكلفة.
+  /// السعر القياسي للوحدة المختارة (سعر الصنف × معامل التحويل).
   ///
-  /// التكلفة حماية أخيرة: صنف ملوش `min_price` مايتبيعش بأقل من تكلفته،
-  /// وصنف `min_price` بتاعه أقل من التكلفة الأرضية بتبقى التكلفة.
+  /// قاعدة محمد (2026-12-21): «امنع أي تعديل سعر أقل من التكلفة» — فالصنف
+  /// اللي سعره القياسي أصلاً تحت التكلفة بيفضل يتباع بسعره.
+  final double? cataloguePrice;
+
+  /// الأرضية الفعلية للسعر = **أقل** قيمة من السعر القياسي والتكلفة.
+  ///
+  ///   * قياسي 30 وتكلفة 25 → الأرضية 25: تعديل لـ26 يعدي، لـ24 يترفض.
+  ///   * قياسي 30 وتكلفة 33 → الأرضية 30: يتباع بـ30 عادي، وأي تنزيل يترفض.
+  ///   * قياسي مش معروف → صفر (السيرفر هو الحكم).
+  ///
+  /// نفس قاعدة `assert_sale_item_price_floor` في القاعدة بالحرف.
   double get priceFloor {
-    final double min = minSellingPrice ?? 0;
-    final double cost = unitCost ?? 0;
-    return cost > min ? cost : min;
+    final double minBound = minSellingPrice ?? 0;
+    final double costFloor = _costFloor;
+    return minBound > costFloor ? minBound : costFloor;
   }
 
-  /// هل الأرضية جاية من التكلفة (مش من حد الصنف)؟ بتحدد نص رسالة الرفض.
-  bool get floorIsCost =>
-      (unitCost ?? 0) > (minSellingPrice ?? 0);
+  /// أرضية «ممنوع أقل من التكلفة» وحدها = least(السعر القياسي, التكلفة).
+  /// صفر لما السعر القياسي مش معروف: ساعتها السيرفر هو الحكم.
+  double get _costFloor {
+    final double? catalogue = cataloguePrice;
+    if (catalogue == null) return 0;
+    final double cost = unitCost ?? 0;
+    return cost < catalogue ? cost : catalogue;
+  }
+
+  /// هل الأرضية الفعلية جاية من التكلفة (مش من حد الصنف)؟ بتحدد نص الرسالة.
+  bool get floorIsCost {
+    final double costFloor = _costFloor;
+    return costFloor > 0 && costFloor > (minSellingPrice ?? 0);
+  }
 
   /// Optional upper bound for [unitPrice]. When `null`, unbounded above.
   final double? maxSellingPrice;
@@ -181,6 +202,7 @@ class PosCartLine extends Equatable {
     bool clearAvailableStock = false,
     double? unitCost,
     bool clearUnitCost = false,
+    double? cataloguePrice,
     String? notes,
     bool clearNotes = false,
   }) {
@@ -199,6 +221,7 @@ class PosCartLine extends Equatable {
           ? null
           : (maxSellingPrice ?? this.maxSellingPrice),
       unitCost: clearUnitCost ? null : (unitCost ?? this.unitCost),
+      cataloguePrice: cataloguePrice ?? this.cataloguePrice,
       availableStock : clearAvailableStock
           ? null
           : (availableStock ?? this.availableStock),
@@ -218,6 +241,7 @@ class PosCartLine extends Equatable {
         minSellingPrice,
         maxSellingPrice,
         unitCost,
+        cataloguePrice,
         availableStock,
         notes,
       ];

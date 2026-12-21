@@ -25,6 +25,7 @@ class PosCartNotifier extends Notifier<PosCart> {
     double? minSellingPrice,
     double? maxSellingPrice,
     double? unitCost,
+    double? cataloguePrice,
     double? availableStock,
     String? notes,
   }) {
@@ -63,6 +64,7 @@ class PosCartNotifier extends Notifier<PosCart> {
           maxSellingPrice: maxSellingPrice,
           clearMaxSellingPrice: maxSellingPrice == null,
           unitCost: unitCost,
+          cataloguePrice: cataloguePrice,
           clearUnitCost: unitCost == null,
           availableStock: availableStock,
           clearAvailableStock: availableStock == null,
@@ -90,6 +92,7 @@ class PosCartNotifier extends Notifier<PosCart> {
           minSellingPrice: minSellingPrice,
           maxSellingPrice: maxSellingPrice,
           unitCost: unitCost,
+          cataloguePrice: cataloguePrice,
           availableStock: availableStock,
           notes: notes,
         ),
