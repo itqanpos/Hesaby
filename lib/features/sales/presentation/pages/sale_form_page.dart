@@ -28,6 +28,7 @@ import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Sale form page — creates or edits a draft sale.
 ///
@@ -1306,6 +1307,9 @@ class _FailureBanner extends StatelessWidget {
 // -----------------------------------------------------------------------------
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is SaleException) {
     return _failureMessage(error.type);
   }

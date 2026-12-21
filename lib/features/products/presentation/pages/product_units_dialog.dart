@@ -16,6 +16,7 @@ import '../providers/product_providers.dart';
 import '../providers/unit_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Opens the dialog that manages non-base unit conversions of a product.
 Future<void> showProductUnitsDialog({
@@ -607,6 +608,9 @@ Widget _buildLookupError(BuildContext context) {
 }
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is ProductException) {
     return _failureMessage(error.type);
   }

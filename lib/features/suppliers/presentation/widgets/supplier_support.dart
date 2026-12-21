@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/validators.dart';
 import '../../domain/repositories/supplier_repository.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 // ============================================================================
 // Enums
@@ -31,6 +32,9 @@ void showSupplierError(BuildContext context, SupplierException error) {
 }
 
 String supplierErrorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is SupplierException) {
     return supplierFailureMessage(error.type);
   }

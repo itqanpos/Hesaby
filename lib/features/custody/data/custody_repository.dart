@@ -8,6 +8,7 @@ import '../domain/entities/custody_dashboard.dart';
 import '../domain/entities/custody_ledger_entry.dart';
 import '../domain/entities/stock_item.dart';
 import '../domain/entities/stock_request.dart';
+import '../../../shared/utils/server_error_message.dart';
 
 class CustodyRepository {
   final SupabaseClient? _client;
@@ -299,6 +300,9 @@ class CustodyException implements Exception {
 }
 
 String translateCustodyError(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   final String msg =
       error is CustodyException ? error.message : error.toString();
   // الرسالة اللي بتوصل للمستخدم عربي قصيرة، وده معناه إن نص الخطأ الحقيقي

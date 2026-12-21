@@ -23,6 +23,7 @@ import '../widgets/desktop_catalog_layout.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Unit management page.
 ///
@@ -607,6 +608,9 @@ class _FailureBanner extends StatelessWidget {
 // -----------------------------------------------------------------------------
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is UnitException) {
     return _failureMessage(error.type);
   }

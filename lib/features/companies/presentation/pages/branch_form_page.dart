@@ -15,6 +15,7 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/entities/branch.dart';
 import '../../domain/repositories/company_repository.dart';
 import '../providers/company_context_provider.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Branch creation / edit form.
 ///
@@ -466,6 +467,8 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
   // ---------------------------------------------------------------------------
 
   static String _errorMessage(Object error) {
+    final String? server = serverMessageOf(error);
+    if (server != null) return server;
     if (error is CompanyException) {
       return _failureMessage(error.type);
     }

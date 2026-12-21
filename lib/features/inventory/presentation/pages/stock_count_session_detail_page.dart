@@ -18,6 +18,7 @@ import 'stock_count_session_detail_desktop_layout.dart';
 import '../../domain/entities/stock_count.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Detail page of a single stock-count session.
 ///
@@ -707,6 +708,9 @@ String _statusLabel(String status) {
 }
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is InventoryException) {
     return _failureMessage(error.type);
   }

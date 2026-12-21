@@ -16,6 +16,7 @@ import '../pages/shift_display_labels.dart';
 import '../providers/cash_providers.dart';
 import 'shift_cash_breakdown.dart';
 import 'shift_person.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// شيت قفل الوردية: الافتتاحي، وكل بند حرّك الدرج، وصافي النقد، والمتوقع،
 /// وبعدهم المعدود والفرق.
@@ -81,6 +82,9 @@ Future<Shift> submitShiftClose(
 
 /// رسالة الخطأ من إقفال وردية. القاعدة بترفض غير صاحب الوردية أو مدير.
 String closeShiftErrorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is CashException) {
     final String raw = (error.cause ?? '').toString().toLowerCase();
     if (raw.contains('shift_not_yours')) {

@@ -31,6 +31,7 @@ import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_providers.dart';
 import 'purchase_desktop_layout.dart';
 import 'purchase_mobile_layout.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 class PurchaseFormPage extends ConsumerStatefulWidget {
   const PurchaseFormPage({super.key, this.purchaseId});
@@ -478,6 +479,9 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
 }
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is PurchaseException) {
     return _failureMessage(error.type);
   }

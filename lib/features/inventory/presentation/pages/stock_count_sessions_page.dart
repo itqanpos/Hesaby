@@ -26,6 +26,7 @@ import '../../../warehouses/presentation/providers/warehouse_providers.dart';
 import '../../../warehouses/presentation/widgets/pos_warehouse_picker.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Lists the stock-count sessions of the current company.
 ///
@@ -619,6 +620,9 @@ _StatusAppearance _statusAppearance(String status, ColorScheme scheme) {
 // ============================================================================
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is InventoryException) {
     return _failureMessage(error.type);
   }

@@ -41,6 +41,7 @@ import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/return_support.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Returns list page.
 class ReturnsPage extends ConsumerStatefulWidget {
@@ -1344,6 +1345,9 @@ String _refundMethodLabel(String method) {
 }
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is ReturnException) {
     return _failureMessage(error.type);
   }

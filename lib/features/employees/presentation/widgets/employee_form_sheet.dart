@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/repositories/employee_repository.dart';
 import '../providers/employee_providers.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Opens the employee add/edit sheet.
 ///
@@ -56,6 +57,8 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
   bool _isActive = true;
   bool _isSubmitting = false;
   EmployeeFailureType? _failure;
+  // رسالة السيرفر الحقيقية لما تكون عربية ومفهومة (زي حد الباقة).
+  String? _failureDetail;
 
   bool get _isEdit => widget.existing != null;
 
@@ -170,12 +173,16 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
       setState(() {
         _isSubmitting = false;
         _failure = e.type;
+        // رسالة السيرفر العربية (حد الباقة، قيود البيانات) كانت بتضيع ورا
+        // النص العام، فمحدش يعرف سبب الرفض.
+        _failureDetail = serverMessageOf(e);
       });
-    } on Object {
+    } on Object catch (e) {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = EmployeeFailureType.unknown;
+        _failureDetail = serverMessageOf(e);
       });
     }
   }
@@ -394,7 +401,9 @@ class _EmployeeFormSheetState extends ConsumerState<_EmployeeFormSheet> {
 
                 if (_failure != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.s12),
-                  _FailureBanner(message: _failureMessage(_failure!)),
+                  _FailureBanner(
+                    message: _failureDetail ?? _failureMessage(_failure!),
+                  ),
                 ],
 
                 const SizedBox(height: AppSpacing.s20),
