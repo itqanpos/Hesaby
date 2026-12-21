@@ -89,9 +89,6 @@ class AdvancesPage extends ConsumerWidget {
     final AsyncValue<List<EmployeeAdvance>> async =
         ref.watch(advancesProvider);
     final bool onlyOpen = ref.watch(onlyOpenAdvancesProvider);
-    // القايمة الفاضية عندها زرارها في نص الحالة، فصف الفلتر بيسيب مكانه
-    // لها — زرار واحد دائمًا على الشاشة.
-    final bool hasRows = async.valueOrNull?.isNotEmpty ?? false;
 
     final bool desk = !embedded && isDeskLayout(context);
     return AppShell(
@@ -122,7 +119,7 @@ class AdvancesPage extends ConsumerWidget {
               // ده بديل الزرار العائم، وبديل بند ⋮ في وضع التابات (الهيدر
               // بيتخفي فيه).
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s8, AppSpacing.s14, AppSpacing.s0),
                 child: Row(
                   children: <Widget>[
                     TextButton.icon(
@@ -137,13 +134,6 @@ class AdvancesPage extends ConsumerWidget {
                       label: Text(onlyOpen ? 'غير المخصوم فقط' : 'كل السلف'),
                     ),
                     const Spacer(),
-                    // زر الإجراء الوحيد في وضع التابات (مفيش FAB).
-                    if (hasRows)
-                      FilledButton.icon(
-                        onPressed: () => _openForm(context),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('سلفة جديدة'),
-                      ),
                   ],
                 ),
               ),
@@ -190,12 +180,6 @@ class AdvancesPage extends ConsumerWidget {
                         label: Text(onlyOpen ? 'غير المخصوم فقط' : 'كل السلف'),
                       ),
                       const Spacer(),
-                      if (hasRows)
-                        FilledButton.icon(
-                          onPressed: () => _openForm(context),
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text('سلفة جديدة'),
-                        ),
                     ],
                   ),
                 ),
@@ -203,6 +187,21 @@ class AdvancesPage extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
                   child: _AdvancesTotalsKpi(
                     onRetry: () => ref.invalidate(advancesTotalsProvider),
+                  ),
+                ),
+                // الإجراء الأساسي في صف لوحده فوق القايمة مباشرة — مش جوّه
+                // صف الفلتر، والحالة الفاضية مابتعيدش نفس الزرار.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s0, AppSpacing.s14, AppSpacing.s8),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FilledButton.icon(
+                      onPressed: async.isLoading
+                          ? null
+                          : () => _openForm(context),
+                      icon: const Icon(Icons.add, size: AppSpacing.s18),
+                      label: const Text('سلفة جديدة'),
+                    ),
                   ),
                 ),
                 Expanded(
@@ -213,11 +212,7 @@ class AdvancesPage extends ConsumerWidget {
                           message: onlyOpen
                               ? 'لا توجد سلف غير مخصومة.'
                               : 'ابدأ بتسجيل أول سلفة لموظفيك.',
-                          action: AppButton(
-                            label: 'سلفة جديدة',
-                            icon: Icons.add,
-                            onPressed: () => _openForm(context),
-                          ),
+                          // الزرار فوق القايمة في كل الحالات.
                         )
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
@@ -263,6 +258,19 @@ class AdvancesPage extends ConsumerWidget {
                   onRetry: () => ref.invalidate(advancesTotalsProvider),
                 ),
               ),
+              // الإجراء الأساسي في صف لوحده فوق القايمة مباشرة — مش جوّه
+              // صف الفلتر، والحالة الفاضية مابتعيدش نفس الزرار.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s0, AppSpacing.s14, AppSpacing.s8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.icon(
+                    onPressed: async.isLoading ? null : () => _openForm(context),
+                    icon: const Icon(Icons.add, size: AppSpacing.s18),
+                    label: const Text('سلفة جديدة'),
+                  ),
+                ),
+              ),
               Expanded(
                 child: all.isEmpty
                     ? AppEmptyView(
@@ -271,11 +279,7 @@ class AdvancesPage extends ConsumerWidget {
                         message: onlyOpen
                             ? 'لا توجد سلف غير مخصومة.'
                             : 'ابدأ بتسجيل أول سلفة لموظفيك.',
-                        action: AppButton(
-                          label: 'سلفة جديدة',
-                          icon: Icons.add,
-                          onPressed: () => _openForm(context),
-                        ),
+                        // الزرار فوق القايمة — إجراء واحد بس من نوعه.
                       )
                     : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 90),

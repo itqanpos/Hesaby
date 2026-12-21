@@ -98,13 +98,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
       constrainContentWidth: !desktop,
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(title: const Text('الموردون')),
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'إضافة مورد',
-          onSelected: () => _openSupplierForm(context),
-        ),
-      ],
+      pageActions: const <PageAction>[],
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(suppliersProvider);
@@ -193,20 +187,16 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                 ),
               ),
 
-              // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
-              // كان مدفون جوّه قائمة ⋮ وضاع. والقايمة الفاضية بتشيله:
-              // الحالة الفاضية عندها زرارها.
-              if (suppliers.isNotEmpty)
-                Row(
-                  children: <Widget>[
-                    const Spacer(),
-                    FilledButton.icon(
-                      onPressed: () => _openSupplierForm(context),
-                      icon: const Icon(Icons.add, size: AppSpacing.s18),
-                      label: const Text('إضافة مورد'),
-                    ),
-                  ],
+              // الإجراء الأساسي في صف لوحده فوق القايمة مباشرة — بعد البحث
+              // والفلتر، مش في الهيدر ومش جوّاه. ظاهر حتى لما القايمة فاضية.
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.icon(
+                  onPressed: () => _openSupplierForm(context),
+                  icon: const Icon(Icons.add, size: AppSpacing.s18),
+                  label: const Text('إضافة مورد'),
                 ),
+              ),
 
               const SizedBox(height: AppSpacing.s8),
 
@@ -218,11 +208,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                         title: 'لا يوجد موردون',
                         message:
                             'ابدأ بإضافة أول مورد للشركة (مَن تشتري منه).',
-                        action: AppButton(
-                          label: 'إضافة مورد',
-                          icon: Icons.add,
-                          onPressed: () => _openSupplierForm(context),
-                        ),
+                        // الزرار فوق القايمة — إجراء واحد بس من نوعه في الشاشة.
                       )
                     : visible.isEmpty
                         ? AppEmptyView(
