@@ -1,0 +1,110 @@
+name: Migrations lint
+
+# فحص مخاطر الميجريشنز (squawk) — بيتشغّل على ملفات الميجريشنز اللي بتتغيّر
+# في الـPR بس، مش على التاريخ كله.
+#
+# ليه: التاريخ فيه 199 ميجريشن، أغلبها أنشأ جداول جديدة. تشغيل القواعد على
+# التاريخ كله بيطلّع 845 ملاحظة (237 منها تعديل قيود في ميجريشنز اتطبقت
+# خلاص) — ضوضاء بتخلي أي حد يتعوّد يتجاهل الفحص. على الملفات المتغيّرة بس،
+# كل ملاحظة بتخص تغيير لسه بيحصل = تستاهل وقفة.
+#
+# مفيش توكن، مفيش Docker، مفيش حساب. squawk برنامج واحد ثابت الإصدار.
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: migrations-lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SQUAWK_VERSION: '2.75.0'
+
+jobs:
+  squawk:
+    name: Migration safety (squawk)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # أداة مساعدة: مابتمنعش النشر.
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install squawk
+        run: |
+          set -euo pipefail
+          curl -sSfL -o /tmp/squawk \
+            "https://github.com/sbdchd/squawk/releases/download/v${SQUAWK_VERSION}/squawk-linux-x64"
+          chmod +x /tmp/squawk
+          /tmp/squawk --version
+
+      - name: Collect changed migrations
+        id: changed
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="origin/${{ github.base_ref }}"
+            range="${base}...HEAD"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            range="${{ github.event.before }}..${{ github.sha }}"
+          else
+            range=""
+          fi
+
+          files=""
+          if [ -n "$range" ]; then
+            files=$(git diff --name-only --diff-filter=AM "$range" -- 'supabase/migrations/*.sql' || true)
+          fi
+
+          if [ -z "$files" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Migrations lint"
+              echo ""
+              echo "مفيش ملفات ميجريشنز متغيّرة في ده — مفيش حاجة تتفحص."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "$files" > /tmp/changed.txt
+            echo "الملفات المتغيّرة:"; cat /tmp/changed.txt
+          fi
+
+      - name: Run squawk
+        if: steps.changed.outputs.found == 'true'
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2046
+          /tmp/squawk --config .squawk.toml $(cat /tmp/changed.txt) \
+            > /tmp/squawk.txt 2>&1 || true
+          cat /tmp/squawk.txt
+          {
+            echo "### Migrations lint (squawk)"
+            echo ""
+            echo '```'
+            tail -n 60 /tmp/squawk.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail visibly on findings (does not block the build)
+        if: steps.changed.outputs.found == 'true'
+        run: |
+          set -euo pipefail
+          if grep -q "Found [1-9]" /tmp/squawk.txt; then
+            echo "::warning title=Migration safety::squawk لقى ملاحظات على الميجريشنز المتغيّرة. شوف ملخص الـjob."
+          else
+            echo "::notice title=Migration safety::squawk: مفيش ملاحظات."
+          fi
