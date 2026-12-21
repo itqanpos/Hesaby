@@ -156,10 +156,12 @@ void main() {
     expect(tester.getRect(find.byType(PosBottomPanel)).top,
         greaterThanOrEqualTo(keyboardTop - 0.5));
     // وصف الصنف لازم يبقى ظاهر بارتفاع كامل فوق الكيبور، مش شرطة.
+    // السطر بقى مضغوط زي تطبيق المندوب (خانة 30px + حشو 4+4) = 38.5، والشرطة
+    // اللي محمد شافها كانت ~14 — فالحد 36 لسه بيمسك الانحدار ده.
     expect(find.byType(PosCartLineTile), findsOneWidget);
     expect(
       tester.getSize(find.byType(PosCartLineTile)).height,
-      greaterThan(40),
+      greaterThan(36),
     );
     expect(tester.getRect(find.byType(PosCartLineTile)).bottom,
         lessThanOrEqualTo(keyboardTop + 0.5));
@@ -188,7 +190,7 @@ void main() {
     expect(tester.getRect(find.byType(PosBottomPanel)).top,
         greaterThanOrEqualTo(keyboardTop - 0.5));
     expect(tester.getSize(find.byType(PosCartLineTile)).height,
-        greaterThan(40));
+        greaterThan(36));
     expect(tester.getSize(find.byType(PosResultsList)).height,
         greaterThan(20));
     expect(tester.getRect(find.byType(PosCartLineTile)).bottom,
@@ -223,6 +225,6 @@ void main() {
       textScale: 1.5,
     );
     expect(tester.getSize(find.byType(PosCartLineTile)).height,
-        greaterThan(40));
+        greaterThan(36));
   });
 }

@@ -10,6 +10,7 @@ import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/pos_available_label.dart';
 import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
+
 import 'package:flutter/foundation.dart' show mapEquals;
 
 import '../../../../core/money/number_input_formatter.dart';
@@ -19,6 +20,19 @@ import '../../../../l10n/app_localizations.dart';
 
 /// الملاحظة اللي بتتحفظ على بند الفاتورة لما الكاشير يأكد سعر صفر.
 const String kZeroPriceConfirmedNote = 'سعر صفر — تأكيد الكاشير';
+
+/// ارتفاع خانة الكمية/السعر (30) ونصف قطر حوافها (6) — منقولين من تطبيق
+/// المندوب زي ما هم. ثابت محلي هنا مش توكن عام: الشكل ده لسطر السلة في نقطة
+/// البيع بس. الـ30 حد أدنى مش ارتفاع مقفول: مع حجم خط المستخدم 1.5 الخانة
+/// بتطول بدل ما النص يتقص.
+const double _kFieldHeight = 30;
+const double _kFieldRadius = 6;
+
+OutlineInputBorder _fieldBorder(Color color, {double width = 1}) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(_kFieldRadius),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
 /// A single line in the POS cart — **single row layout**.
 class PosCartLineTile extends ConsumerStatefulWidget {
@@ -103,10 +117,12 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   /// Publishes this line's unreadable fields so the pay button can refuse to
   /// start while the screen shows a value the cart never accepted.
   void _publishIssues() {
-    final String? priceIssue =
-        readPastedNumber(_priceController.text, allowNegative: true).message;
-    final String? quantityIssue =
-        readPastedNumber(_quantityController.text).message;
+    final String? priceIssue = readPastedNumber(
+      _priceController.text,
+      allowNegative: true,
+    ).message;
+    final String? quantityIssue = readPastedNumber(_quantityController.text)
+        .message;
     final String? issue = priceIssue ?? quantityIssue;
 
     final Map<String, String> current = _inputIssues.state;
@@ -171,9 +187,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (!_quantityFocus.hasFocus) return;
-      SystemChannels.textInput
-          .invokeMethod<void>('TextInput.show')
-          .ignore();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show').ignore();
     });
   }
 
@@ -315,7 +329,9 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
 
     // سعر بقى موجب تاني: علامة «تأكيد الصفر» مبقاش لها معنى.
     if (parsed > 0 && widget.line.notes == kZeroPriceConfirmedNote) {
-      ref.read(posCartProvider.notifier).setLineNote(
+      ref
+          .read(posCartProvider.notifier)
+          .setLineNote(
             productId: widget.line.productId,
             unitId: widget.line.unitId,
             note: null,
@@ -327,9 +343,11 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       // الرسالة بتقول الحد نفسه بدل «خارج النطاق».
       final String rangeMessage = widget.line.priceRangeMessage;
       if (mounted) {
-        setState(() => _priceError = rangeMessage.isEmpty
-            ? L10n.current.outOfRange
-            : rangeMessage);
+        setState(
+          () => _priceError = rangeMessage.isEmpty
+              ? L10n.current.outOfRange
+              : rangeMessage,
+        );
       }
       _priceController.text = _formatNumber(widget.line.unitPrice);
       return;
@@ -414,7 +432,9 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     widget.onSetPrice(parsed);
     // التسجيل: الملاحظة بتتحفظ مع بند الفاتورة (`sale_items.notes`)، فالسجل
     // بيقول إن الصفر كان تأكيد مقصود.
-    ref.read(posCartProvider.notifier).setLineNote(
+    ref
+        .read(posCartProvider.notifier)
+        .setLineNote(
           productId: widget.line.productId,
           unitId: widget.line.unitId,
           note: kZeroPriceConfirmedNote,
@@ -450,13 +470,19 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   @override
   Widget build(BuildContext context) {
     // اختصارات الديسكتوب: F4 بيودّي على كمية أول سطر، وF6 على سعره.
-    ref.listen<String?>(posQuantityFocusProvider, (String? previous, String? next) {
+    ref.listen<String?>(posQuantityFocusProvider, (
+      String? previous,
+      String? next,
+    ) {
       if (next != null && next == widget.line.key) {
         _focusQuantitySelectAll();
         ref.read(posQuantityFocusProvider.notifier).state = null;
       }
     });
-    ref.listen<String?>(posPriceFocusProvider, (String? previous, String? next) {
+    ref.listen<String?>(posPriceFocusProvider, (
+      String? previous,
+      String? next,
+    ) {
       if (next != null && next == widget.line.key) {
         _priceFocus.requestFocus();
         _priceController.selection = TextSelection(
@@ -488,14 +514,21 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
         line.hasPriceRange && (_priceFocus.hasFocus || _priceError != null);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s8,
+        vertical: AppSpacing.s4,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (showPriceRangeOverlay)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s4, right: AppSpacing.s8, left: AppSpacing.s8),
+              padding: const EdgeInsets.only(
+                bottom: AppSpacing.s4,
+                right: AppSpacing.s8,
+                left: AppSpacing.s8,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: <Widget>[
@@ -513,9 +546,9 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                     // الأرضية المعروضة هي الفعلية: أعلى قيمة من حد الصنف
                     // الأدنى والتكلفة (قرار 19 ديسمبر).
                     L10n.current.allowedRange2(
-                          '${line.priceFloor <= 0 ? '—' : _money.format(line.priceFloor)} – '
-                          '${line.maxSellingPrice == null ? '—' : _money.format(line.maxSellingPrice!)}',
-                        ),
+                      '${line.priceFloor <= 0 ? '—' : _money.format(line.priceFloor)} – '
+                      '${line.maxSellingPrice == null ? '—' : _money.format(line.maxSellingPrice!)}',
+                    ),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: _priceError != null
                           ? scheme.error
@@ -531,7 +564,11 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
           // رسالة الحد بعرض السطر: «أقل سعر 28 وأعلى سعر 36».
           if (_priceError != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s4, right: AppSpacing.s8, left: AppSpacing.s8),
+              padding: const EdgeInsets.only(
+                bottom: AppSpacing.s4,
+                right: AppSpacing.s8,
+                left: AppSpacing.s8,
+              ),
               child: Text(
                 _priceError!,
                 textAlign: TextAlign.end,
@@ -541,97 +578,110 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                 ),
               ),
             ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              Expanded(
-                flex: 4,
-                // الاسم بياخد المساحة اللي فضلت من الأرقام، ولو طويل بيلف
-                // لحد ٣ سطور بدل «...». الكاشير بيقرا آخر الاسم (١ كجم ولا
-                // ٥ كجم)، فالقص خطر أكبر من ١٤ بكسل ارتفاع.
-                child: Text(
-                  line.productName,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontSize: AppFontSize.f12,
-                    height: 1.15,
+          Container(
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppColors.cardBorder, width: 0.5),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  flex: 4,
+                  // زي المندوب: اسم الصنف سطر واحد + «...»، واسم الوحدة سطر
+                  // صغير تحته. الوحدة في عمود لوحدها كانت بتاكل من عرض الاسم
+                  // بعد ما الخانتين كبروا لـ46/64.
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        line.productName,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontSize: AppFontSize.f12,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        line.unitName,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: AppFontSize.f10,
+                          height: 1.1,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s6),
+
+                SizedBox(
+                  width: 46,
+                  child: _CompactField(
+                    controller: _quantityController,
+                    focusNode: _quantityFocus,
+                    errorText: _quantityError,
+                    fontSize: AppFontSize.f13,
+                    fontWeight: FontWeight.w800,
+                    onSubmitted: _commitQuantity,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s4),
+
+                SizedBox(
+                  width: 64,
+                  child: _CompactField(
+                    controller: _priceController,
+                    focusNode: _priceFocus,
+                    hasError: _priceError != null,
+                    // A typed minus has to reach the parser: filtering it out
+                    // turned -5 into a silent 5.00.
+                    allowNegative: true,
+                    // صنف ملوش حدود مسجّلة: السعر مقفول في نقطة البيع — بيتعدّل
+                    // من شاشة الصنف بس (قرار محمد 19 ديسمبر).
+                    readOnly: !line.hasPriceRange,
+                    fontSize: AppFontSize.f12_5,
                     fontWeight: FontWeight.w700,
+                    onSubmitted: _commitPrice,
                   ),
-                  maxLines: 3,
-                  overflow: TextOverflow.visible,
                 ),
-              ),
-              const SizedBox(width: AppSpacing.s6),
+                const SizedBox(width: AppSpacing.s6),
 
-              SizedBox(
-                width: 34,
-                child: _CompactField(
-                  controller: _quantityController,
-                  focusNode: _quantityFocus,
-                  errorText: _quantityError,
-                  onSubmitted: _commitQuantity,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s4),
-
-              SizedBox(
-                width: 34,
-                child: Text(
-                  line.unitName,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s4),
-
-              SizedBox(
-                width: 52,
-                child: _CompactField(
-                  controller: _priceController,
-                  focusNode: _priceFocus,
-                  hasError: _priceError != null,
-                  // A typed minus has to reach the parser: filtering it out
-                  // turned -5 into a silent 5.00.
-                  allowNegative: true,
-                  // صنف ملوش حدود مسجّلة: السعر مقفول في نقطة البيع — بيتعدّل
-                  // من شاشة الصنف بس (قرار محمد 19 ديسمبر).
-                  readOnly: !line.hasPriceRange,
-                  onSubmitted: _commitPrice,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s6),
-
-              SizedBox(
-                // 88 = عرض «99,999.00 ج.م» بخط Cairo 14/800 مقيس بـTextPainter
-                // (85.7) + هامش. 62 كانت أقل من «330.00 ج.م» نفسها (66.6) فكان
-                // بيقطعها بـ«...». الـFittedBox شبكة أمان لأي رقم أكبر.
-                width: 88,
-                // العمود عرضه ثابت عشان الأرقام تفضل متحاذية، والـFittedBox
-                // بيصغّر النص بدل ما يقطعه بـ«...» لما المبلغ يطول.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Text(
-                    _money.format(line.lineTotal),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
+                SizedBox(
+                  // 88 = عرض «99,999.00 ج.م» بخط Cairo 14/800 مقيس بـTextPainter
+                  // (85.7) + هامش. 62 كانت أقل من «330.00 ج.م» نفسها (66.6) فكان
+                  // بيقطعها بـ«...». الـFittedBox شبكة أمان لأي رقم أكبر.
+                  width: 88,
+                  // العمود عرضه ثابت عشان الأرقام تفضل متحاذية، والـFittedBox
+                  // بيصغّر النص بدل ما يقطعه بـ«...» لما المبلغ يطول.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      _money.format(line.lineTotal),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
                     ),
-                    textAlign: TextAlign.end,
-                    maxLines: 1,
                   ),
                 ),
-              ),
 
-              _IconTap(
-                tooltip: L10n.current.removeFromCart,
-                icon: Icons.close,
-                onTap: widget.onRemove,
-              ),
-            ],
+                _IconTap(
+                  tooltip: L10n.current.removeFromCart,
+                  icon: Icons.close,
+                  onTap: widget.onRemove,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -648,6 +698,8 @@ class _CompactField extends StatefulWidget {
     this.hasError = false,
     this.allowNegative = false,
     this.readOnly = false,
+    this.fontSize = AppFontSize.f13,
+    this.fontWeight = FontWeight.w800,
   });
 
   final TextEditingController controller;
@@ -660,6 +712,10 @@ class _CompactField extends StatefulWidget {
   final bool hasError;
   final bool allowNegative;
   final bool readOnly;
+
+  /// مقاس ووزن الرقم جوه الخانة — الكمية 13/800 والسعر 12.5/700 زي المندوب.
+  final double fontSize;
+  final FontWeight fontWeight;
 
   @override
   State<_CompactField> createState() => _CompactFieldState();
@@ -700,9 +756,10 @@ class _CompactFieldState extends State<_CompactField> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final String? message =
-        readPastedNumber(widget.controller.text,
-                allowNegative: widget.allowNegative)
-            .message ??
+        readPastedNumber(
+          widget.controller.text,
+          allowNegative: widget.allowNegative,
+        ).message ??
         widget.errorText;
     final bool hasError = message != null || widget.hasError;
 
@@ -721,39 +778,39 @@ class _CompactFieldState extends State<_CompactField> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: <TextInputFormatter>[
             // بيحوّل الأرقام العربية، وبيبلّغ عن الفاصل الغامض بدل ما يشيله.
-            PasteSafeNumberInputFormatter(
-              allowNegative: widget.allowNegative,
-            ),
+            PasteSafeNumberInputFormatter(allowNegative: widget.allowNegative),
           ],
           textInputAction: TextInputAction.done,
           style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontSize: widget.fontSize,
+            fontWeight: widget.fontWeight,
+            // ارتفاع السطر مقفول: بوكس الخانة 30px، وخط الثيم الافتراضي كان
+            // بيطلّعها 31 فيقطع 1px.
+            height: 1.15,
           ),
           onSubmitted: (_) => widget.onSubmitted(),
           onTapOutside: (_) => FocusScope.of(context).unfocus(),
-          // من غير مربّع: السعر والكمية نص عادي، وخط تحت خفيف بس بيقول إنه
-          // بيتعدّل باللمس. المربّع كان بياكل مساحة اسم الصنف.
+          // صندوق صغير زي المندوب: فل فاتح + حواف مدوّرة + إطار رفيع.
+          // قبل كده كان مربّع من ثيم الحقول العام (46px) وده كان بياكل من
+          // ارتفاع السطر؛ الارتفاع هنا 30 مقفول من بره.
           decoration: InputDecoration(
             isDense: true,
+            filled: true,
+            fillColor: AppColors.line,
+            constraints: const BoxConstraints(minHeight: _kFieldHeight),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.s2,
-              vertical: AppSpacing.s8,
+              vertical: AppSpacing.s6,
             ),
-            border: InputBorder.none,
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: hasError
-                    ? theme.colorScheme.error
-                    : AppColors.cardBorder,
-              ),
+            border: _fieldBorder(
+              hasError ? theme.colorScheme.error : AppColors.cardBorder,
             ),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: hasError
-                    ? theme.colorScheme.error
-                    : AppColors.navy,
-                width: 1.4,
-              ),
+            enabledBorder: _fieldBorder(
+              hasError ? theme.colorScheme.error : AppColors.cardBorder,
+            ),
+            focusedBorder: _fieldBorder(
+              hasError ? theme.colorScheme.error : AppColors.navy,
+              width: 1.4,
             ),
           ),
         ),
@@ -775,11 +832,7 @@ class _CompactFieldState extends State<_CompactField> {
 }
 
 class _IconTap extends StatelessWidget {
-  const _IconTap({
-    required this.icon,
-    required this.onTap,
-    this.tooltip,
-  });
+  const _IconTap({required this.icon, required this.onTap, this.tooltip});
 
   final IconData icon;
   final VoidCallback onTap;
@@ -793,11 +846,7 @@ class _IconTap extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s4),
-        child: Icon(
-          icon,
-          size: 18,
-          color: scheme.onSurfaceVariant,
-        ),
+        child: Icon(icon, size: 18, color: scheme.onSurfaceVariant),
       ),
     );
 
