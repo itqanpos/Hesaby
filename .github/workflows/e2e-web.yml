@@ -1,0 +1,65 @@
+name: Web E2E
+
+# مسارات Playwright على نسخة الويب (hesaby.pages.dev).
+#
+# ليه مش على كل PR: المسارات دي بتشتغل على **الإنتاج**، مش على نسخة الـPR.
+# تشغيلها على كل PR بيدّي نتيجة مضلّلة (بيفحص حاجة غير اللي اتغيّرت) وبيبطّأ
+# كل PR. فبتشتغل: ليليًا + يدويًا، وأي وقت نبقى عايزينها على PR معيّن.
+#
+# مفيش بيانات دخول في الريبو: لو E2E_EMAIL / E2E_PASSWORD مش مضبوطين،
+# مسارات الدخول والبيع بتتخطى، ومسار «الصفحة بتفتح» بيفضل شغال.
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    name: Playwright (web)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # أداة مساعدة: نتيجتها تقرير، مش بوابة نشر.
+    continue-on-error: true
+    env:
+      E2E_BASE_URL: ${{ vars.E2E_BASE_URL || 'https://hesaby.pages.dev' }}
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        working-directory: e2e/web
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        working-directory: e2e/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run flows
+        working-directory: e2e/web
+        run: npx playwright test --reporter=list,html
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/web/playwright-report
+            e2e/web/test-results
+          retention-days: 14
+          if-no-files-found: ignore
