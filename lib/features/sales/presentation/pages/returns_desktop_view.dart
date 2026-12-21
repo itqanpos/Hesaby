@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
+import '../../../../shared/widgets/desktop/desktop_bars.dart' show DesktopBarButton;
 import '../../../products/domain/entities/product.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
@@ -527,7 +528,7 @@ class _ReturnPanel extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Container(
-          height: 34,
+          height: Desk.stripHeight,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
           decoration: BoxDecoration(
             color: DeskColors.headerBg,
@@ -544,19 +545,20 @@ class _ReturnPanel extends ConsumerWidget {
               const Spacer(),
               DeskIconButton(icon: Icons.print_outlined, tooltip: 'طباعة', onPressed: onPrint),
               // اجراءات المستند على الديسكتوب: اللوحة هي مكان الاجراءات.
+              // اجراء بيلمس مخزون ورصيد لازم يبقى مكتوب، مش ايقونة في كورنر.
               if (saleReturn.isConfirmed) ...<Widget>[
                 const SizedBox(width: AppSpacing.s6),
-                DeskIconButton(
-                  icon: Icons.cancel_outlined,
-                  tooltip: L10n.current.cancelReturn,
+                DesktopBarButton(
+                  icon: Icons.undo,
+                  label: L10n.current.cancelReturn,
                   onPressed: onCancel,
                 ),
               ],
               if (saleReturn.isDraft) ...<Widget>[
                 const SizedBox(width: AppSpacing.s6),
-                DeskIconButton(
+                DesktopBarButton(
                   icon: Icons.delete_outline,
-                  tooltip: 'حذف المسودة',
+                  label: 'حذف المسودة',
                   onPressed: onDeleteDraft,
                 ),
               ],

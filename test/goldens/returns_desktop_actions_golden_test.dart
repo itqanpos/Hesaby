@@ -64,8 +64,10 @@ void main() {
     await tester.tap(find.text('RET-0001').first);
     await tester.pumpAndSettle();
 
+    // الاجراء مكتوب بنصه، مش ايقونة غامضة في كورنر اللوحة.
+    expect(find.text('إلغاء المرتجع'), findsOneWidget);
     expect(find.byTooltip('إلغاء المرتجع'), findsOneWidget);
-    expect(find.byTooltip('حذف المسودة'), findsNothing);
+    expect(find.text('حذف المسودة'), findsNothing);
   });
 
   testWidgets('الديسكتوب — مسودة عندها حذف', (WidgetTester tester) async {
@@ -73,8 +75,9 @@ void main() {
     await tester.tap(find.text('RET-0002').first);
     await tester.pumpAndSettle();
 
+    expect(find.text('حذف المسودة'), findsOneWidget);
     expect(find.byTooltip('حذف المسودة'), findsOneWidget);
-    expect(find.byTooltip('إلغاء المرتجع'), findsNothing);
+    expect(find.text('إلغاء المرتجع'), findsNothing);
   });
 
   testWidgets('الديسكتوب — ملغي مالوش إجراء', (WidgetTester tester) async {
@@ -82,8 +85,8 @@ void main() {
     await tester.tap(find.text('RET-0003').first);
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('إلغاء المرتجع'), findsNothing);
-    expect(find.byTooltip('حذف المسودة'), findsNothing);
+    expect(find.text('إلغاء المرتجع'), findsNothing);
+    expect(find.text('حذف المسودة'), findsNothing);
     expect(find.byTooltip('طباعة'), findsWidgets);
 
     await expectLater(
@@ -100,6 +103,17 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/returns_desktop_confirmed_1280.png'),
+    );
+  });
+
+  testWidgets('الديسكتوب — رندر المسودة', (WidgetTester tester) async {
+    await _pump(tester);
+    await tester.tap(find.text('RET-0002').first);
+    await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/returns_desktop_draft_1280.png'),
     );
   });
 }
