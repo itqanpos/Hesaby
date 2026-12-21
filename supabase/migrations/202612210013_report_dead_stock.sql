@@ -73,4 +73,9 @@ begin
 end;
 $function$;
 
+-- الصلاحيات زي ما هي على الحي بالظبط: صاحب الدالة + authenticated + service_role.
+-- مفيش anon ومفيش public (اتأكدت من proacl على الحي).
+revoke all on function public.report_dead_stock(uuid, uuid, timestamptz, uuid) from public, anon;
+grant execute on function public.report_dead_stock(uuid, uuid, timestamptz, uuid) to authenticated, service_role;
+
 -- md5(prosrc) على الحي: 3e20c5430abb281da14ea8631793882d

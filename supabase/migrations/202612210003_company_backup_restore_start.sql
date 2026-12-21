@@ -55,4 +55,9 @@ begin
 end;
 $function$;
 
+-- الصلاحيات زي ما هي على الحي بالظبط: صاحب الدالة + authenticated + service_role.
+-- مفيش anon ومفيش public (اتأكدت من proacl على الحي).
+revoke all on function public.company_backup_restore_start(uuid) from public, anon;
+grant execute on function public.company_backup_restore_start(uuid) to authenticated, service_role;
+
 -- md5(prosrc) على الحي: 16ab629cde63d68507379ffcd11e3352

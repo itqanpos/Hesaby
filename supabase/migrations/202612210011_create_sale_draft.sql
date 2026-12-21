@@ -20,4 +20,9 @@ AS $function$
   );
 $function$;
 
+-- الصلاحيات زي ما هي على الحي بالظبط: صاحب الدالة + authenticated + service_role.
+-- مفيش anon ومفيش public (اتأكدت من proacl على الحي).
+revoke all on function public.create_sale_draft(uuid, uuid, uuid, timestamptz, numeric, numeric, numeric, text, text, jsonb, jsonb) from public, anon;
+grant execute on function public.create_sale_draft(uuid, uuid, uuid, timestamptz, numeric, numeric, numeric, text, text, jsonb, jsonb) to authenticated, service_role;
+
 -- md5(prosrc) على الحي: 24ee9a2cee63853aed4d6148422aeaf2

@@ -131,4 +131,9 @@ begin
 end;
 $function$;
 
+-- الصلاحيات زي ما هي على الحي بالظبط: صاحب الدالة + authenticated + service_role.
+-- مفيش anon ومفيش public (اتأكدت من proacl على الحي).
+revoke all on function public.create_purchase_with_payment(uuid, uuid, uuid, date, jsonb, numeric, numeric, numeric, text, text, text, uuid) from public, anon;
+grant execute on function public.create_purchase_with_payment(uuid, uuid, uuid, date, jsonb, numeric, numeric, numeric, text, text, text, uuid) to authenticated, service_role;
+
 -- md5(prosrc) على الحي: 9c1bb29bdb6f60af6fc8274e6dce3f25

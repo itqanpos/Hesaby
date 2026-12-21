@@ -103,4 +103,9 @@ begin
 end;
 $function$;
 
+-- الصلاحيات زي ما هي على الحي بالظبط: صاحب الدالة + authenticated + service_role.
+-- مفيش anon ومفيش public (اتأكدت من proacl على الحي).
+revoke all on function public.admin_renew_subscription(uuid, uuid, text, numeric, timestamptz, text) from public, anon;
+grant execute on function public.admin_renew_subscription(uuid, uuid, text, numeric, timestamptz, text) to authenticated, service_role;
+
 -- md5(prosrc) على الحي: 043829bbb64f4c3f590c165bbde66377
