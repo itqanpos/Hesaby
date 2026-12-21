@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/money.dart';
+import '../../../../core/text/arabic_search.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -184,7 +185,78 @@ final NotifierProvider<PosDiscountInputNotifier, PosDiscountInput>
 );
 
 // ============================================================================
-// Search results — server-side
+// Search results — client-side with an Arabic-aware matcher
+// ============================================================================
+
+/// الأصناف النشطة جاهزة للمطابقة: الاسم والكود مطبّعين والهيكل محسوب.
+///
+/// البناء بيحصل مرة واحدة عند تحميل الأصناف (مش مع كل حرف)، والقايمة دي
+/// بتتقرا بس عند البحث.
+@immutable
+class PosSearchEntry {
+  PosSearchEntry(this.product, {required String name, String? code})
+      : text = ArabicSearchText(name: name, code: code);
+
+  final Product product;
+  final ArabicSearchText text;
+}
+
+/// فهرس البحث: null = الأصناف لسه ما وصلتش، فالفلترة بترجع للسيرفر.
+final Provider<List<PosSearchEntry>?> posSearchIndexProvider =
+    Provider<List<PosSearchEntry>?>((ref) {
+  final List<Product>? products = ref.watch(productsProvider).valueOrNull;
+  if (products == null) return null;
+
+  final List<PosSearchEntry> index = <PosSearchEntry>[];
+  for (final Product product in products) {
+    if (!product.isActive) continue;
+    final String code = <String>[
+      if ((product.sku ?? '').isNotEmpty) product.sku!,
+      if ((product.barcode ?? '').isNotEmpty) product.barcode!,
+    ].join(' ');
+    index.add(PosSearchEntry(product, name: product.name, code: code));
+  }
+  return index;
+});
+
+/// بيرتّب نتايج البحث: (1) من أول الاسم، (2) أي جزء من الاسم، (3) هيكل
+/// الكلمة (حروف ناقصة/زيادة زي بسكوت/بسكويت)، (4) كود أو باركود.
+/// جوه كل درجة الترتيب أبجدي، والصنف بيظهر مرة واحدة بس.
+List<Product> rankPosSearchResults(
+  List<PosSearchEntry> index,
+  String query,
+) {
+  final String normalized = normalizeArabicForSearch(query);
+  if (normalized.isEmpty) return const <Product>[];
+  final String querySkeleton = arabicSearchSkeleton(normalized);
+
+  final List<({Product product, ArabicMatchRank rank, String name})> hits =
+      <({Product product, ArabicMatchRank rank, String name})>[];
+  for (final PosSearchEntry entry in index) {
+    final ArabicMatchRank rank = entry.text.rank(normalized, querySkeleton);
+    if (rank == ArabicMatchRank.none) continue;
+    hits.add((
+      product: entry.product,
+      rank: rank,
+      name: entry.text.normalizedName,
+    ));
+  }
+
+  hits.sort((a, b) {
+    final int byRank = a.rank.index.compareTo(b.rank.index);
+    if (byRank != 0) return byRank;
+    final int byName = a.name.compareTo(b.name);
+    if (byName != 0) return byName;
+    return a.product.id.compareTo(b.product.id);
+  });
+
+  return <Product>[
+    for (final hit in hits.take(_maxResults)) hit.product,
+  ];
+}
+
+// ============================================================================
+// Search results — server-side fallback
 // ============================================================================
 
 final FutureProvider<List<Product>> posServerSearchProvider =
@@ -212,7 +284,11 @@ final FutureProvider<List<Product>> posServerSearchProvider =
             companyId: companyId,
             offset: 0,
             limit: _maxResults,
-            searchQuery: search.normalizedQuery,
+            // النص زي ما الكاشير كتبه، مش المطبّع: البحث على السيرفر
+            // `ilike` على الاسم المخزّن بالرسم بتاعه، فلو بعتنا «زيت عافيه»
+            // مطبّعة مش هتلاقي «زيت عافية» في القاعدة. المطابقة الذكية
+            // (ة/ه · ى/ي · الهمزات · التشكيل) بتاعت الفهرس المحلي اللي فوق.
+            searchQuery: search.query.trim(),
             isActive: true,
             sortField: ProductSortField.name,
             sortAscending: true,
@@ -229,7 +305,21 @@ const int _maxResults = 50;
 
 final Provider<AsyncValue<List<Product>>> posSearchResultsProvider =
     Provider<AsyncValue<List<Product>>>((ref) {
-  return ref.watch(posServerSearchProvider);
+  final PosSearchState search = ref.watch(posSearchProvider);
+  if (search.isEmpty) {
+    return const AsyncValue<List<Product>>.data(<Product>[]);
+  }
+
+  // القايمة الكاملة هي الأساس: مطابقة عربية (همزات/تاء/تشكيل/هيكل) من غير
+  // رحلة شبكة على كل حرف. لو لسه ما اتحمّلتش، بنرجع للبحث على السيرفر.
+  final List<PosSearchEntry>? index = ref.watch(posSearchIndexProvider);
+  if (index == null) {
+    return ref.watch(posServerSearchProvider);
+  }
+
+  return AsyncValue<List<Product>>.data(
+    rankPosSearchResults(index, search.query),
+  );
 });
 
 final Provider<bool> posHasSearchResultsProvider = Provider<bool>((ref) {
