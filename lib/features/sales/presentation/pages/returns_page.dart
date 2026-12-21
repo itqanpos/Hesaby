@@ -407,18 +407,10 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
             saleId: saleReturn.saleId,
           );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(L10n.current.returnCancelled)),
-        );
+      showAppMessage(context, L10n.current.returnCancelled);
     } on ReturnException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(returnFailureMessage(error.type))),
-        );
+      showAppMessage(context, returnFailureMessage(error.type));
     }
   }
 
@@ -456,9 +448,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
           .read(returnsProvider.notifier)
           .deleteDraftReturn(saleReturn.id);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('المسودة اتحذفت')),
-      );
+      showAppMessage(context, 'المسودة اتحذفت');
     } on ReturnException catch (error) {
       if (!context.mounted) return;
       showAppError(context, _failureMessage(error.type));
@@ -1266,9 +1256,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
   Future<void> _confirm(BuildContext context, WidgetRef ref) async {
     final String? saleId = saleReturn.saleId;
     if (saleId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('المرتجع المستقل لا يحتاج تأكيدًا.')),
-      );
+      showAppMessage(context, 'المرتجع المستقل لا يحتاج تأكيدًا.');
       return;
     }
     try {
@@ -1280,9 +1268,7 @@ class _ReturnDetailSheet extends ConsumerWidget {
       DataInvalidation.afterSale(ref);
       if (!context.mounted) return;
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تأكيد المرتجع.')),
-      );
+      showAppMessage(context, 'تم تأكيد المرتجع.');
     } on Object catch (error, stackTrace) {
       // مسار فلوس: السبب لازم يتسجل ويتقال، مش يتشال بنص عام.
       AppLogger.error(

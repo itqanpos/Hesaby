@@ -58,11 +58,11 @@ Future<void> handleSalePrintFlow({
       final DirectSalePrintResult result = await _tryDirectThermalPrint(ref, receipt);
       if (result == DirectSalePrintResult.success) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال الفاتورة للطابعة.')));
+        showAppMessage(context, 'تم إرسال الفاتورة للطابعة.');
         return;
       }
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّرت الطباعة المباشرة. جاري فتح المشاركة...')));
+      showAppMessage(context, 'تعذّرت الطباعة المباشرة. جاري فتح المشاركة...');
     }
   }
 

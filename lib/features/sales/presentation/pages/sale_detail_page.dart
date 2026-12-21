@@ -10,6 +10,7 @@ import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
@@ -490,9 +491,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     try {
       await ref.read(salesProvider.notifier).confirmSale(sale.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.current.invoiceConfirmed)),
-      );
+      showAppMessage(context, L10n.current.invoiceConfirmed);
     } on SaleException catch (error) {
       if (!mounted) return;
       _showError(context, error);
@@ -535,9 +534,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     try {
       await ref.read(salesProvider.notifier).deleteDraft(sale.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('المسودة اتحذفت')),
-      );
+      showAppMessage(context, 'المسودة اتحذفت');
       if (!widget.embedded) {
         Navigator.of(context).maybePop();
       }
@@ -584,9 +581,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
     try {
       await ref.read(salesProvider.notifier).cancelSale(sale.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.current.invoiceCancelled)),
-      );
+      showAppMessage(context, L10n.current.invoiceCancelled);
     } on SaleException catch (error) {
       if (!mounted) return;
       _showError(context, error);
@@ -616,11 +611,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
 
     if (created != true || !mounted) return;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(L10n.current.returnRecorded)),
-      );
+    showAppMessage(context, L10n.current.returnRecorded);
   }
 
   Future<void> _handlePrint(
@@ -680,9 +671,7 @@ class _SaleDetailContentState extends ConsumerState<SaleDetailContent> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   static Customer? _findCustomer(List<Customer> customers, String? customerId) {
@@ -1333,25 +1322,15 @@ class _ReturnsCard extends ConsumerWidget {
             saleId: saleReturn.saleId ?? sale.id,
           );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(L10n.current.returnCancelled)),
-        );
+      showAppMessage(context, L10n.current.returnCancelled);
     } on ReturnException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(returnFailureMessage(error.type))),
-        );
+      showAppMessage(context, returnFailureMessage(error.type),
+          kind: AppMessageKind.error);
     } on Object {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(L10n.current.couldNotCancelTheReturnTryAgain)),
-        );
+      showAppMessage(context, L10n.current.couldNotCancelTheReturnTryAgain,
+          kind: AppMessageKind.error);
     }
   }
 }
@@ -1536,9 +1515,8 @@ void _showError(BuildContext context, SaleException error) {
     showShiftRequiredSnackBar(context);
     return;
   }
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(_failureMessage(error.type))),
-  );
+  showAppMessage(context, _failureMessage(error.type),
+      kind: AppMessageKind.error);
 }
 
 String _errorMessage(Object error) {

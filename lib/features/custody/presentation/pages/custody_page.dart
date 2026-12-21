@@ -10,6 +10,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
@@ -614,15 +615,12 @@ class _MainTreasuryCard extends ConsumerWidget {
                         if (!ctx.mounted) return;
                         Navigator.pop(ctx);
                         if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('تم الإيداع')),
-                        );
+                        showAppMessage(context, 'تم الإيداع');
                       } on Object catch (e) {
                         setSt(() => loading = false);
                         if (!ctx.mounted) return;
-                        ScaffoldMessenger.of(ctx).showSnackBar(
-                          SnackBar(content: Text(translateCustodyError(e))),
-                        );
+                        showAppMessage(ctx, translateCustodyError(e),
+                            kind: AppMessageKind.error);
                       }
                     },
               icon: loading

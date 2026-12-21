@@ -13,6 +13,7 @@ import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/theme/report_palette.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../../warehouse_transfer/presentation/providers/warehouse_transfer_providers.dart';
 import '../../domain/entities/stock_item.dart';
@@ -81,9 +82,7 @@ required bool approve,
 }) async {
   final companyId = ref.read(companyContextProvider).currentCompany?.id;
   if (companyId == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('لم يتم اختيار شركة.')),
-    );
+    showAppMessage(context, 'لم يتم اختيار شركة.', kind: AppMessageKind.error);
     return;
   }
 
@@ -93,9 +92,7 @@ required bool approve,
       final String? shortage = await _shortageMessage(ref, req, companyId);
       if (shortage != null) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(shortage)),
-        );
+        showAppMessage(context, shortage, kind: AppMessageKind.error);
         return;
       }
       await repository.adminApproveStockRequest(
@@ -112,9 +109,8 @@ required bool approve,
     ref.invalidate(custodyRepsProvider);
   } on Object catch (error) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_approvalError(req, error))),
-    );
+    showAppMessage(context, _approvalError(req, error),
+        kind: AppMessageKind.error);
   }
 }
 

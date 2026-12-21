@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/desktop/desktop_kit.dart' show DeskColors;
 import '../../../../shared/widgets/app_button.dart';
 import '../../../settings/domain/entities/company_settings.dart';
@@ -200,21 +201,15 @@ class CashShiftRequiredBanner extends StatelessWidget {
   }
 }
 
-/// Snack-bar variant for operations whose failure is reported outside a form.
+/// رسالة «الوردية مطلوبة» للعمليات اللي فشلها بيتعرض برّه فورم.
 void showShiftRequiredSnackBar(BuildContext context) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: const Text(
-          'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
-        ),
-        action: SnackBarAction(
-          label: 'افتح وردية',
-          onPressed: () => context.pushNamed(AppRouter.cashRegisterName),
-        ),
-      ),
-    );
+  showAppMessage(
+    context,
+    'لا يمكن تسجيل الحركة بدون وردية مفتوحة. افتح وردية ثم أعد المحاولة.',
+    kind: AppMessageKind.error,
+    actionLabel: 'افتح وردية',
+    onAction: () => context.pushNamed(AppRouter.cashRegisterName),
+  );
 }
 
 
@@ -232,22 +227,13 @@ void showShiftPreviousDayToast(
   BuildContext context,
   Shift shift,
 ) {
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 6),
-        // عايم وبهامش سفلي: التنبيه ميقعدش فوق شريط الدفع ويغطّي زرار
-        // «الدفع» في الست ثواني اللي هو ظاهر فيها.
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 104),
-        content: const Text(kShiftPreviousDayToast),
-        action: SnackBarAction(
-          label: 'اقفل الوردية',
-          onPressed: () => showCloseShiftDialog(context: context, shift: shift),
-        ),
-      ),
-    );
+  showAppMessageWith(
+    messenger,
+    Theme.of(context).colorScheme,
+    kShiftPreviousDayToast,
+    actionLabel: 'اقفل الوردية',
+    onAction: () => showCloseShiftDialog(context: context, shift: shift),
+  );
 }
 
 /// الشيب الصغير الدائم في شريط الوردية — بيظهر بس لو فيه وردية من يوم سابق،

@@ -224,13 +224,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          existing == null ? 'تم إضافة العميل' : 'تم تحديث العميل',
-        ),
-      ),
-    );
+    showAppMessage(context, existing == null ? 'تم إضافة العميل' : 'تم تحديث العميل');
   }
 
   Future<void> _toggleActive(
@@ -246,14 +240,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       
       if (!context.mounted) return;
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            newState ? 'تم تفعيل العميل' : 'تم تعطيل العميل',
-          ),
-          backgroundColor: newState ? AppColors.success : AppColors.danger,
-        ),
-      );
+      showAppMessage(context, newState ? 'تم تفعيل العميل' : 'تم تعطيل العميل');
     } on CustomerException catch (error) {
       if (!context.mounted) return;
       _showError(context, error);
@@ -295,9 +282,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حذف العميل')),
-      );
+      showAppMessage(context, 'تم حذف العميل');
     } on CustomerException catch (error) {
       if (!context.mounted) {
         return;

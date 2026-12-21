@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../pos/data/services/pdf_receipt_builder.dart';
 import '../../../pos/data/services/receipt_printer.dart';
 import '../../../pos/domain/entities/receipt.dart';
@@ -58,7 +59,7 @@ class _SalePrintDialog extends ConsumerStatefulWidget {
   ConsumerState<_SalePrintDialog> createState() => _SalePrintDialogState();
 }
 
-class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
+class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> with SheetErrorHost<_SalePrintDialog> {
   /// الطباعة المباشرة محتاجة الطابعة المحفوظة في التطبيق — بنبنيها بالـref
   /// عشان `printReceipt` تقدر توصلها.
   ReceiptPrinter get _printer => ReceiptPrinterImpl(
@@ -163,16 +164,12 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
   }
 
   void _showFailure(String message, {VoidCallback? onShare}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: onShare == null
-              ? null
-              : SnackBarAction(label: 'مشاركة', onPressed: onShare),
-        ),
-      );
+    showSheetMessage(
+      message,
+      kind: AppMessageKind.error,
+      actionLabel: onShare == null ? null : 'مشاركة',
+      onAction: onShare,
+    );
   }
 
   void _onSizeSelected(Set<ReceiptPaperSize> selection) {
@@ -209,6 +206,7 @@ class _SalePrintDialogState extends ConsumerState<_SalePrintDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            buildSheetError(),
             // ---- Receipt summary ----
             DecoratedBox(
               decoration: BoxDecoration(

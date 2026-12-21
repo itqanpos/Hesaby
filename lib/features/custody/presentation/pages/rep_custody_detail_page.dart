@@ -9,6 +9,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -569,14 +570,11 @@ class _Actions extends ConsumerWidget {
     try {
       await ref.read(custodyRepsProvider.notifier).grantCustody(rep.salesRepId);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تفعيل العهدة')),
-      );
+      showAppMessage(context, 'تم تفعيل العهدة');
     } on Object catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(translateCustodyError(e))),
-      );
+      showAppMessage(context, translateCustodyError(e),
+          kind: AppMessageKind.error);
     }
   }
 
@@ -590,9 +588,7 @@ class _Actions extends ConsumerWidget {
       ),
     );
     if (ok == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(dir == 'assign' ? 'تم التسليم' : 'تم الاسترجاع')),
-      );
+      showAppMessage(context, dir == 'assign' ? 'تم التسليم' : 'تم الاسترجاع');
     }
   }
 
@@ -634,12 +630,9 @@ class _Actions extends ConsumerWidget {
       ),
     );
     if (ok == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            dir == 'assign' ? 'تم تسليم البضاعة' : 'تم استرجاع البضاعة',
-          ),
-        ),
+      showAppMessage(
+        context,
+        dir == 'assign' ? 'تم تسليم البضاعة' : 'تم استرجاع البضاعة',
       );
     }
   }
