@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../cash/presentation/widgets/shift_gate.dart';
+import '../../../products/domain/entities/product.dart';
 import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../widgets/pos_bottom_panel.dart';
@@ -21,12 +22,18 @@ import '../../../../app/theme/app_colors.dart';
 /// * [PosSearchField]     — name / SKU / barcode search.
 /// * Middle area:
 ///     - **Not searching**: cart fills the entire middle area.
-///     - **Searching**:     search results (compact list, no cards) and cart
-///                          share the middle area using `Flexible`
-///                          (results 2/5, cart 3/5), so the cart stays
-///                          visible **and** the bottom panel is never
-///                          pushed above the keyboard.
-/// * [PosBottomPanel]     — compact totals + pay button.
+///     - **Searching**:     search results and cart share the middle area
+///                          equally; each keeps at least one visible row and
+///                          scrolls inside itself.
+/// * [PosBottomPanel]     — compact totals + pay button. **Keyboard closed
+///                          only** (see below).
+///
+/// Keyboard behaviour (Mohamed, 2026-12-21): while the cashier is typing, the
+/// totals/pay block is **removed from the layout**, not squeezed above the
+/// keyboard — the whole freed height goes to the search field, the results and
+/// the cart. When the keyboard closes the block comes back, pinned at the
+/// bottom. The screen itself is built with `resizeToAvoidBottomInset: false`,
+/// so the keyboard height is subtracted here explicitly.
 class PosMobileLayout extends ConsumerWidget {
   const PosMobileLayout({super.key});
 
@@ -35,31 +42,60 @@ class PosMobileLayout extends ConsumerWidget {
     final PosSearchState search = ref.watch(posSearchProvider);
     final bool isSearching = search.isNotEmpty;
 
-    // الشاشة (`resizeToAvoidBottomInset: false`) مش بتتصغّر لوحدها مع
-    // الكيبور، فاللستة كانت بتفضل بنفس الطول وآخر صف يختفي تحت الكيبور.
-    // بنطرح ارتفاع الكيبور من مساحة الشاشة، فالسلة (Expanded) بتتصغّر
-    // وبانل الإجمالي بيفضل فوق الكيبور.
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
+    // الشاشة (`resizeToAvoidBottomInset: false`) مش بتتصغّر مع الكيبور.
+    final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
+
+    // المحتوى (بحث + نتايج + سلة) بيقف فوق الكيبور: بنطرح ارتفاعه هنا، عشان
+    // آخر صف سلة يبقى ظاهر ومحدش يغطيه.
+    final Widget content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // شيب «اقفل وردية أمس» — بيظهر بس لما تكون فيه وردية من يوم سابق.
+        const Padding(
+          padding: EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s0),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ShiftPreviousDayChip(),
+          ),
+        ),
+        const PosCustomerBar(),
+        const PosSearchField(),
+        Expanded(
+          child: isSearching ? const _SplitView() : const _CartArea(),
+        ),
+      ],
+    );
+
+    if (keyboard <= 0) {
+      // كيبور مقفول: البلوك السفلي في آخره زي ما هو.
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // شيب «اقفل وردية أمس» — بيظهر بس لما تكون فيه وردية من يوم سابق.
-          const Padding(
-            padding: EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s0),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ShiftPreviousDayChip(),
-            ),
-          ),
-          const PosCustomerBar(),
-          const PosSearchField(),
-          Expanded(
-            child: isSearching ? const _SplitView() : const PosCartList(),
-          ),
+          Expanded(child: content),
           const PosBottomPanel(),
         ],
-      ),
+      );
+    }
+
+    // كيبور مفتوح: البلوك السفلي بيفضل ملزوق في آخر الشاشة الحقيقية
+    // (`bottom: 0`) والكيبورد بيطلع فوقه فيغطيه — مش بنشيله من الشجرة ولا
+    // بنخفيه، ومش بنزنقه فوق الكيبور. والمحتوى كله واخد المساحة الفوقية.
+    return Stack(
+      children: <Widget>[
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: keyboard,
+          child: content,
+        ),
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: PosBottomPanel(),
+        ),
+      ],
     );
   }
 }
@@ -68,38 +104,128 @@ class PosMobileLayout extends ConsumerWidget {
 // Split view — results + cart
 // ============================================================================
 
-class _SplitView extends StatelessWidget {
+class _SplitView extends ConsumerWidget {
   const _SplitView();
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        _SectionLabel(
-          icon: Icons.search,
-          label: L10n.current.searchResults,
-          tone: _LabelTone.accent,
-        ),
-        // ⬇️ compact: true — قائمة خطية بدون كروت على الهاتف
-        Flexible(
-          flex: 2,
-          child: PosResultsList(compact: true),
-        ),
-        _ThinDivider(),
-        _SectionLabel(
-          icon: Icons.shopping_cart_outlined,
-          label: L10n.current.cart,
-          tone: _LabelTone.neutral,
-        ),
-        Flexible(
-          flex: 3,
-          child: PosCartList(),
-        ),
-      ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    // النتايج والسلة بيتقاسموا المساحة بالتساوي، وكل واحد فيهم له حد أدنى
+    // صف ظاهر كامل وبيعمل سكرول جوّاه. لو المساحة أقل من صفين + العنوانين،
+    // العنوانين (ديكور) بيتشالوا والاتنين بيتحطّوا في منطقة بتتحرك.
+    final AsyncValue<List<Product>> results =
+        ref.watch(posSearchResultsProvider);
+    final int rows = results.valueOrNull?.length ?? 0;
+    final bool wantsResults = rows > 0 || results.isLoading;
+
+    final double cartFloor = _cartRowFloor(context);
+    final double resultsFloor = _resultsRowFloor(context);
+    final double halfFloor =
+        cartFloor > resultsFloor ? cartFloor : resultsFloor;
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double available = constraints.maxHeight;
+        final bool tight = available < _kLabelsHeight + 2 * halfFloor;
+
+        if (!wantsResults) {
+          // مفيش نتايج: السلة بتاخد المساحة كلها.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (!tight)
+                _SectionLabel(
+                  icon: Icons.shopping_cart_outlined,
+                  label: L10n.current.cart,
+                  tone: _LabelTone.neutral,
+                ),
+              const Expanded(child: _CartArea()),
+            ],
+          );
+        }
+
+        if (tight) {
+          // مساحة ضيقة جدًا: صف نتيجة + صف سلة، والمنطقة كلها بتتحرك.
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                SizedBox(
+                  height: resultsFloor,
+                  child: const PosResultsList(compact: true),
+                ),
+                const _ThinDivider(),
+                SizedBox(height: cartFloor, child: const PosCartList()),
+              ],
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _SectionLabel(
+              icon: Icons.search,
+              label: L10n.current.searchResults,
+              tone: _LabelTone.accent,
+            ),
+            const Expanded(
+              // ⬇️ compact: true — قائمة خطية بدون كروت على الهاتف
+              child: PosResultsList(compact: true),
+            ),
+            const _ThinDivider(),
+            _SectionLabel(
+              icon: Icons.shopping_cart_outlined,
+              label: L10n.current.cart,
+              tone: _LabelTone.neutral,
+            ),
+            const Expanded(child: _CartArea()),
+          ],
+        );
+      },
     );
   }
 }
+
+// ============================================================================
+// Cart area — صف صنف واحد على الأقل
+// ============================================================================
+
+/// السلة بتاخد المساحة اللي فضلت، لكن مش أقل من صف صنف كامل.
+///
+/// الكيبورد بياكل تلت الشاشة، والبلوك السفلي وخانة البحث بيكبروا مع حجم خط
+/// المستخدم، فكانت السلة بتتضغط لصفر والكاشير مايشوفش أصنافه (شرطة رفيعة
+/// مكان الصف). لو المساحة أقل من صف، بنديها صف وبنخليها تتحرك جوّاها.
+class _CartArea extends StatelessWidget {
+  const _CartArea();
+
+  @override
+  Widget build(BuildContext context) {
+    final double rowFloor = _cartRowFloor(context);
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (constraints.maxHeight >= rowFloor) return const PosCartList();
+        return SingleChildScrollView(
+          child: SizedBox(height: rowFloor, child: const PosCartList()),
+        );
+      },
+    );
+  }
+}
+
+/// ارتفاع صف نتيجة بحث واحدة (الصف ≈ ٥٦ + فاصل).
+const double _kResultRowHeight = 58;
+/// عنوانا «نتائج البحث» و«السلة».
+const double _kLabelsHeight = 48;
+/// ارتفاع صف صنف واحد في السلة (بدون حجم الخط).
+const double _kCartRowHeight = 56;
+
+/// حد صف السلة بحجم خط المستخدم نفسه.
+double _cartRowFloor(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(_kCartRowHeight);
+
+/// حد صف النتيجة بحجم خط المستخدم نفسه.
+double _resultsRowFloor(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(_kResultRowHeight);
 
 // ============================================================================
 // Small helpers
