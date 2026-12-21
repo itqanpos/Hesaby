@@ -68,11 +68,10 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
       }
       await notifier.upsert(employeeId: employee.id, status: status);
       _snack('${status.label}: ${employee.fullName}');
-    } on AttendanceException catch (error) {
-      _snack('مش اتسجل: ${error.cause ?? error.type.name}');
-    } on Object catch (error) {
-      // مؤقت: بنعرض السبب نفسه لحد ما نعرف الخطأ الحقيقي.
-      _snack('مش اتسجل: $error');
+    } on AttendanceException {
+      _snack('مش اتسجل. حاول تاني.');
+    } on Object {
+      _snack('مش اتسجل. حاول تاني.');
     }
   }
 
