@@ -29,6 +29,7 @@ class OpeningBalancesDesktopLayout extends StatefulWidget {
     this.onCalculate,
     this.calculating = false,
     this.note,
+    this.info,
   });
 
   final List<GlAccount> accounts;
@@ -45,6 +46,9 @@ class OpeningBalancesDesktopLayout extends StatefulWidget {
   final VoidCallback? onCalculate;
   final bool calculating;
   final String? note;
+
+  /// سطر معلوماتي (مش خطأ) — بيتعرض بسطح محايد مش أحمر.
+  final String? info;
 
   @override
   State<OpeningBalancesDesktopLayout> createState() =>
@@ -128,6 +132,24 @@ class _OpeningBalancesDesktopLayoutState
               ),
             ],
           ),
+          if (widget.info != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.s8),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(AppSpacing.s8),
+              ),
+              child: Text(
+                widget.info!,
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: AppFontSize.f12_5,
+                ),
+              ),
+            ),
+          ],
           if (widget.note != null) ...<Widget>[
             const SizedBox(height: AppSpacing.s8),
             Container(

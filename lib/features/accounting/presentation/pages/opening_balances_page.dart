@@ -49,6 +49,47 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
   bool _calculating = false;
   String? _error;
   String? _note;
+  String? _info;
+
+  /// التوليد الأوتوماتيك بيحصل مرة واحدة أول ما الشاشة تفتح.
+  bool _autoFilled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // أول فريم بس: لو الشركة عندها قيد افتتاحي محفوظ، أو المستخدم بدأ يكتب،
+    // مش بنلمس أي خانة.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoFillOnce());
+  }
+
+  /// «تتولد أوتوماتيك من وضع الشركة»: نفس زرار «احسب من الوضع الحالي»، بس
+  /// بيتنفذ لوحده أول ما الشاشة تفتح **لو مفيش قيد افتتاحي محفوظ**.
+  ///
+  /// ليه الأول وبس: بعد ما المستخدم يرحّل مرة، الخانات بتيجي من القيد المحفوظ،
+  /// والتشغيل التاني كان هيمسح تعديلاته اليدوية. والترحيل نفسه لسه زرار لوحده
+  /// — التوليد بيملا معاينة، مش بيرحّل.
+  Future<void> _autoFillOnce() async {
+    if (_autoFilled || !mounted) {
+      return;
+    }
+    _autoFilled = true;
+
+    OpeningBalances? saved;
+    try {
+      saved = await ref.read(openingBalancesProvider.future);
+    } catch (_) {
+      // مقدرناش نعرف إذا كان فيه قيد محفوظ: مانلمسش الخانات، المستخدم
+      // يقدر يدوس «احسب» بنفسه. التخمين هنا معناه مسح شغل يدوي.
+      return;
+    }
+    if (!mounted || saved != null) {
+      return;
+    }
+    if (_hasAnyInput) {
+      return;
+    }
+    await _calculateFromCurrent();
+  }
 
   @override
   void dispose() {
@@ -163,6 +204,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
       _calculating = true;
       _error = null;
       _note = null;
+      _info = null;
     });
     try {
       // الأربعة بيتقروا مع بعض مش واحد ورا التاني، وبسقف 15 ثانية:
@@ -178,20 +220,34 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
       final List<GlAccount> accounts =
           ref.read(glAccountsProvider).valueOrNull ?? const <GlAccount>[];
 
-      double receivables = 0;
+      // الإجمالي مش الصافي: الأرصدة المعكوسة (عميل دفع زيادة، مورد دفعنا له
+      // زيادة) بترحّل في الجهة المقابلة بدل ما تتشال وتتحوّل لرأس مال.
+      double receivablesDebit = 0;
+      double customerCredits = 0;
       for (final Customer c in customers) {
-        receivables += c.balance;
+        if (c.balance > 0) {
+          receivablesDebit += c.balance;
+        } else if (c.balance < 0) {
+          customerCredits += -c.balance;
+        }
       }
-      double payables = 0;
+      double payablesCredit = 0;
+      double supplierDebits = 0;
       for (final SupplierBalance b in suppliers.values) {
-        payables += b.balance;
+        if (b.balance > 0) {
+          payablesCredit += b.balance;
+        } else if (b.balance < 0) {
+          supplierDebits += -b.balance;
+        }
       }
 
       final OpeningSuggestion suggestion = suggestOpeningBalances(
         stockValue: stock.totalValue,
         cashTotal: cash.totalBalance,
-        receivables: receivables,
-        payables: payables,
+        receivables: receivablesDebit,
+        payables: payablesCredit,
+        customerCredits: customerCredits,
+        supplierDebits: supplierDebits,
         accountCodes: accounts.map((GlAccount a) => a.code).toSet(),
       );
 
@@ -216,6 +272,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
         _calculating = false;
         _note =
             suggestion.warnings.isEmpty ? null : suggestion.warnings.join('\n');
+        _info = suggestion.notes.isEmpty ? null : suggestion.notes.join('\n');
       });
     } on TimeoutException {
       if (!mounted) {
@@ -298,6 +355,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
               onCalculate: _calculateFromCurrent,
               calculating: _calculating,
               note: _note,
+              info: _info,
             );
           },
         ),
@@ -390,6 +448,24 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                   ],
                 ),
               ),
+              if (_info != null)
+                Container(
+                  margin: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s16, vertical: AppSpacing.s4),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
+                  decoration: BoxDecoration(
+                    // معلومة مش خطأ: سطح محايد، مش أحمر.
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppSpacing.s8),
+                  ),
+                  child: Text(
+                    _info!,
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: AppFontSize.f12),
+                  ),
+                ),
               if (_note != null)
                 Container(
                   margin:
