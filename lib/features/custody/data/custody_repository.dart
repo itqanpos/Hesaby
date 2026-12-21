@@ -382,5 +382,21 @@ String translateCustodyError(Object error) {
   if (msg.contains('not found for company')) {
     return 'المندوب مش تابع للشركة دي.';
   }
+  // مفيش نص معروف، بس فيه كود SQLSTATE: بنقول نوع المشكلة بالكود بدل
+  // «حدث خطأ غير متوقع» اللي مش بتقول للمستخدم يعمل إيه.
+  // النص الخام بيفضل في اللوج (AppLogger فوق).
+  final String? sqlState = error is PostgrestException ? error.code : null;
+  switch (sqlState) {
+    case '23502':
+      return 'بيانات ناقصة في الإعداد (خزنة/حساب نقدي). راجع إعداد العهدة مع الدعم.';
+    case '23503':
+      return 'فيه بيانات مربوطة مش موجودة. راجع الإعداد وأعد المحاولة.';
+    case '23505':
+      return 'فيه حاجة مكررة بنفس الاسم. احذف القديم أو غيّر الاسم.';
+    case '23514':
+      return 'القيمة مرفوضة. راجع البيانات وأعد المحاولة.';
+    case '42501':
+      return 'مالكش صلاحية للحركة دي.';
+  }
   return 'حدث خطأ غير متوقع.';
 }
