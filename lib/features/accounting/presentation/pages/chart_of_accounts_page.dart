@@ -110,7 +110,7 @@ class _ChartList extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(
                 AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, 0),
             child: Align(
-              alignment: AlignmentDirectional.centerEnd,
+              alignment: AlignmentDirectional.centerStart,
               child: AppButton(
                 label: 'حساب جديد',
                 icon: Icons.add,

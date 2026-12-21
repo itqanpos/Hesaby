@@ -236,7 +236,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               // صف الفلتر: الإضافة الأساسية فوق القايمة.
               if (pagedAsync.valueOrNull?.items.isNotEmpty ?? false)
                 Align(
-                  alignment: AlignmentDirectional.centerEnd,
+                  alignment: AlignmentDirectional.centerStart,
                   child: AppButton(
                     label: 'إضافة منتج',
                     icon: Icons.add,

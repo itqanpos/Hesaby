@@ -221,7 +221,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                 // Wrap مش Row: الزرارين جانب بعض على 1280، ولو العرض ضاق
                 // (390) بينزلوا سطرين بدل ما يفيضوا 2px.
                 Align(
-                  alignment: AlignmentDirectional.centerEnd,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Wrap(
                     spacing: AppSpacing.s8,
                     runSpacing: AppSpacing.s8,

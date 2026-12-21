@@ -318,7 +318,6 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               if (all.isNotEmpty)
                 Row(
                   children: <Widget>[
-                    const Spacer(),
                     FilledButton.icon(
                       onPressed: () => _openForm(),
                       icon: const Icon(Icons.add, size: AppSpacing.s18),

@@ -330,7 +330,6 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
               // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
               Row(
                 children: <Widget>[
-                  const Spacer(),
                   FilledButton.icon(
                     onPressed: employees.isEmpty
                         ? null

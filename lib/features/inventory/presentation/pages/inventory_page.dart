@@ -315,7 +315,6 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               if (balances.isNotEmpty)
                 Row(
                   children: <Widget>[
-                    const Spacer(),
                     FilledButton.icon(
                       onPressed: () => _openStockCount(context),
                       icon: const Icon(Icons.fact_check_outlined,
