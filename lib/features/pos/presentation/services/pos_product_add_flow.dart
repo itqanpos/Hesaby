@@ -18,6 +18,7 @@ import '../../../products/domain/entities/product_unit.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
+import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../dialogs/pos_unit_quick_add_sheet.dart';
@@ -134,13 +135,49 @@ Future<void> _openUnitSheet(
   WidgetRef ref,
   Product product,
 ) async {
+  // كميات السلة قبل الشيت: بعد ما الشيت يقفل بنعرف منه إذا كان زوّد كمية على
+  // بند موجود أصلًا، فالكاشير يشوف «الكمية بقت كام» زي مسار الوحدة الواحدة.
+  final Map<String, double> before = <String, double>{
+    for (final PosCartLine line in ref.read(posCartProvider).lines)
+      '${line.productId}|${line.unitId}': line.quantity,
+  };
+
   final bool? added = await showPosUnitQuickAddSheet(
     context: context,
     product: product,
   );
-  if (added == true) {
-    ref.read(posSearchProvider.notifier).clear();
+  if (added != true) return;
+
+  ref.read(posSearchProvider.notifier).clear();
+  if (!context.mounted) return;
+
+  final PosCartLine? merged =
+      findMergedCartLine(ref.read(posCartProvider), before, product.id);
+  if (merged != null) {
+    posShowDuplicateNotice(
+      context,
+      productName: merged.productName,
+      newQuantity: merged.quantity,
+      unitName: merged.unitName,
+    );
   }
+}
+
+/// البند اللي كانت كميته موجودة قبل شيت الوحدات وزادت بعده.
+///
+/// البند بيتعرّف بـ(الصنف، الوحدة)، فلو الشيت ضاف وحدة تانية للصنف نفسه،
+/// البند الجديد مش في [before] ومش بنعتبره تكرار.
+PosCartLine? findMergedCartLine(
+  PosCart cart,
+  Map<String, double> before,
+  String productId,
+) {
+  for (final PosCartLine line in cart.lines) {
+    if (line.productId != productId) continue;
+    final double? was = before['${line.productId}|${line.unitId}'];
+    if (was != null && line.quantity > was) return line;
+  }
+  return null;
 }
 
 /// Snack bar used by the add flow.
