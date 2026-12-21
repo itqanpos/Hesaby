@@ -47,6 +47,42 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
     }
   }
 
+  /// تسجيل/تعديل/إلغاء حضور موظف واحد.
+  ///
+  /// قبل كده كان `ref.read(...).upsert(...)` من غير `await` ولا `try/catch`،
+  /// فأي خطأ كان بيتبلع في صمت: مفيش توست ومفيش تغيير، والمستخدم يفتكر إنه
+  /// سجّل. والحضور بيدخل الرواتب، فالصمت هنا غلط.
+  ///
+  /// دوسة على الحالة النشطة تشيل التسجيل (إلغاء فردي).
+  Future<void> _setStatus(
+    Employee employee,
+    AttendanceRecord? current,
+    AttendanceStatus status,
+  ) async {
+    final AttendanceNotifier notifier = ref.read(attendanceProvider.notifier);
+    try {
+      if (current != null && current.status == status) {
+        await notifier.delete(current.id);
+        _snack('اتشال تسجيل ${employee.fullName}');
+        return;
+      }
+      await notifier.upsert(employeeId: employee.id, status: status);
+      _snack('${status.label}: ${employee.fullName}');
+    } on AttendanceException catch (error) {
+      _snack('مش اتسجل: ${error.cause ?? error.type.name}');
+    } on Object catch (error) {
+      // مؤقت: بنعرض السبب نفسه لحد ما نعرف الخطأ الحقيقي.
+      _snack('مش اتسجل: $error');
+    }
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _markAllPresent(List<Employee> employees) async {
     final bool? confirm = await showDialog<bool>(
       context: context,
@@ -243,15 +279,12 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                                           employee: emp,
                                           record: recordMap[emp.id],
                                           onStatusChanged:
-                                              (AttendanceStatus status) {
-                                            ref
-                                                .read(attendanceProvider
-                                                    .notifier)
-                                                .upsert(
-                                                  employeeId: emp.id,
-                                                  status: status,
-                                                );
-                                          },
+                                              (AttendanceStatus status) =>
+                                                  _setStatus(
+                                                    emp,
+                                                    recordMap[emp.id],
+                                                    status,
+                                                  ),
                                         ),
                                       ),
                                   ],
@@ -327,12 +360,8 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                           return _AttendanceCard(
                             employee: emp,
                             record: record,
-                            onStatusChanged: (AttendanceStatus status) {
-                              ref.read(attendanceProvider.notifier).upsert(
-                                    employeeId: emp.id,
-                                    status: status,
-                                  );
-                            },
+                            onStatusChanged: (AttendanceStatus status) =>
+                                _setStatus(emp, record, status),
                           );
                         },
                       ),
