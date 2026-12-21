@@ -203,7 +203,10 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (report.isEmpty) {
-      return const _EmptyState();
+      return const AppEmptyView(
+        icon: Icons.local_shipping_outlined,
+        message: 'لا توجد مشتريات مؤكدة',
+      );
     }
 
     return ListView(
@@ -381,14 +384,3 @@ class _SummaryCard extends StatelessWidget {
 }
 
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const AppEmptyView(
-      icon: Icons.local_shipping_outlined,
-      message: 'لا توجد مشتريات مؤكدة',
-    );
-  }
-}

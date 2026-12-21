@@ -94,35 +94,23 @@ class _TargetsPageState extends ConsumerState<TargetsPage> {
                 ),
               Expanded(
                 child: repId == null
-                    ? _EmptyTargets(canBrowse: canBrowse)
+                    ? (canBrowse
+                        ? const AppEmptyView(
+                            icon: Icons.flag_outlined,
+                            title: 'اختر مندوب',
+                            message: 'اختر مندوب من القائمة لعرض هدفه وعمولته.',
+                          )
+                        : const AppEmptyView(
+                            icon: Icons.flag_outlined,
+                            title: 'هذه الصفحة للمندوبين',
+                            message: 'حسابك غير مرتبط بمندوب، فمفيش أهداف تعرضها.',
+                          ))
                     : _RepTargetsView(repId: repId),
               ),
             ],
           );
         },
       ),
-    );
-  }
-}
-
-class _EmptyTargets extends StatelessWidget {
-  const _EmptyTargets({required this.canBrowse});
-
-  final bool canBrowse;
-
-  @override
-  Widget build(BuildContext context) {
-    if (canBrowse) {
-      return const AppEmptyView(
-        icon: Icons.flag_outlined,
-        title: 'اختر مندوب',
-        message: 'اختر مندوب من القائمة لعرض هدفه وعمولته.',
-      );
-    }
-    return const AppEmptyView(
-      icon: Icons.flag_outlined,
-      title: 'هذه الصفحة للمندوبين',
-      message: 'حسابك غير مرتبط بمندوب، فمفيش أهداف تعرضها.',
     );
   }
 }

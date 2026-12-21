@@ -274,7 +274,10 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return const _EmptyState();
+      return const AppEmptyView(
+        icon: Icons.check_circle_outline,
+        message: 'لا توجد منتجات راكدة',
+      );
     }
 
     double totalValue = 0;
@@ -434,14 +437,3 @@ class _SummaryStrip extends StatelessWidget {
 }
 
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const AppEmptyView(
-      icon: Icons.check_circle_outline,
-      message: 'لا توجد منتجات راكدة',
-    );
-  }
-}

@@ -16,6 +16,7 @@ import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
+import '../../../../shared/widgets/app_empty.dart';
 
 /// شاشة إدارة أجهزة الشركة.
 ///
@@ -162,12 +163,9 @@ class CompanyDevicesPage extends ConsumerWidget {
 
         if (active.isEmpty) {
           return const <Widget>[
-            Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('لا توجد أجهزة مسجّلة بعد. '
-                    'أول ما تدخل من جهاز، بيتسجل هنا تلقائيًا.'),
-              ),
+            AppEmptyView(
+              icon: Icons.devices_other_outlined,
+              message: 'لا توجد أجهزة مسجّلة بعد.',
             ),
           ];
         }

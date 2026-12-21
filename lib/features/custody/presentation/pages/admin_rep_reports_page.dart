@@ -11,6 +11,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/app_empty.dart';
 
 class AdminRepReportsPage extends ConsumerStatefulWidget {
   final String repId;
@@ -130,7 +131,10 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   ),
                 )
               : _data == null
-                  ? const Center(child: Text('لا توجد بيانات'))
+                  ? const AppEmptyView(
+                      icon: Icons.bar_chart_outlined,
+                      message: 'لا توجد بيانات',
+                    )
                   : _buildContent();
   }
 
