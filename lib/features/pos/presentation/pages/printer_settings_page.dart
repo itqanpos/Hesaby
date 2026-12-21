@@ -193,9 +193,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   static String _messageFor(PrinterFailureType type) {
@@ -747,11 +745,11 @@ class _ReceiptFooterSectionState
         _isSaving = false;
         _savedValue = trimmed;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم حفظ التذييل.')),
-        );
+      showAppMessage(
+        context,
+        'تم حفظ التذييل.',
+        kind: AppMessageKind.success,
+      );
     } on CompanySettingsException catch (e) {
       if (!mounted) return;
       setState(() {

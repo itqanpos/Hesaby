@@ -76,10 +76,17 @@ void main() {
         reason: 'فيه خانة لسه متصلة بالكيبورد بعد لمس السعر المقفول');
     expect(find.text(_lockedMessage), findsOneWidget,
         reason: 'مفيش رسالة بتقول إن السعر مقفول');
+    // الرسالة بقت بانر فوق الشاشة، مش سنيك بار تحت بيغطي الإجماليات.
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(MaterialBanner), findsOneWidget);
 
     final PosCartLine line = container.read(posCartProvider).lines.single;
     expect(line.quantity, 1);
     expect(line.unitPrice, 101);
+
+    // بانر التحذير بيختفي لوحده بعد 3 ثواني — بنصبر عليه في التيست.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   // (ب) الصنف اللي ليه حدود سعر: الخانة حقل إدخال عادي، بتتعدّل وبتغيّر

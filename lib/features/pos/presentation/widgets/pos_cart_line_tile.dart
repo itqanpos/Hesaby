@@ -17,6 +17,7 @@ import '../../../../core/money/number_input_formatter.dart';
 import '../../../../core/money/pasted_number.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// الملاحظة اللي بتتحفظ على بند الفاتورة لما الكاشير يأكد سعر صفر.
 const String kZeroPriceConfirmedNote = 'سعر صفر — تأكيد الكاشير';
@@ -272,18 +273,13 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
               : L10n.current.quantityRejected;
         });
 
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                availableText != null
-                    ? L10n.current.onlyIsAvailable(availableText)
-                    : L10n.current.thatQuantityIsNotAvailable,
-              ),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
+        showAppMessage(
+          context,
+          availableText != null
+              ? L10n.current.onlyIsAvailable(availableText)
+              : L10n.current.thatQuantityIsNotAvailable,
+          kind: AppMessageKind.error,
+        );
       }
       _quantityController.text = _formatQuantity(widget.line.quantity);
       return;
@@ -381,14 +377,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     if (!mounted) return;
     setState(() => _quantityError = message);
     _publishIssues();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+    showAppMessage(context, message, kind: AppMessageKind.error);
   }
 
   /// Shows why a value was refused, and leaves the text where it is.
@@ -396,14 +385,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     if (!mounted) return;
     setState(() => _priceError = message);
     _publishIssues();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+    showAppMessage(context, message, kind: AppMessageKind.error);
   }
 
   void _resetQuantity() {
@@ -776,11 +758,14 @@ class _CompactFieldState extends State<_CompactField> {
         final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
           context,
         );
-        messenger
-          ?..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text(L10n.current.priceLockedEditFromProduct)),
+        if (messenger != null) {
+          showAppMessageWith(
+            messenger,
+            theme.colorScheme,
+            L10n.current.priceLockedEditFromProduct,
+            kind: AppMessageKind.warning,
           );
+        }
       },
       child: Container(
         constraints: const BoxConstraints(minHeight: _kFieldHeight),

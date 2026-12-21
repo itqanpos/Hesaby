@@ -114,6 +114,16 @@ class _PosUnitQuickAddSheetState extends ConsumerState<_PosUnitQuickAddSheet>
                 extras: extrasAsync.valueOrNull ?? const <ProductUnit>[],
                 onAdded: () => Navigator.of(context).pop(true),
                 onError: showSheetError,
+                onDuplicate: (String name, double quantity, String unitName) {
+                  showSheetMessage(
+                    posDuplicateNoticeMessage(
+                      productName: name,
+                      newQuantity: quantity,
+                      unitName: unitName,
+                    ),
+                    title: posDuplicateNoticeTitle(),
+                  );
+                },
               ),
           ],
         ),
@@ -129,10 +139,15 @@ class _UnitsList extends ConsumerWidget {
     required this.extras,
     required this.onAdded,
     required this.onError,
+    required this.onDuplicate,
   });
 
   /// بتوصل لرسالة الخطأ اللي بتتعرض في أعلى الشيت.
   final ValueChanged<String> onError;
+
+  /// بتوصل لتنبيه «الصنف موجود في السلة» اللي بيتعرض فوق الشيت كمان.
+  final void Function(String productName, double newQuantity, String unitName)
+      onDuplicate;
 
   final Product product;
   final List<Unit> units;
@@ -268,12 +283,7 @@ class _UnitsList extends ConsumerWidget {
       ref.read(focusedCartLineProvider.notifier).state =
           '${product.id}::${choice.unitId}';
       if (existing != null) {
-        posShowDuplicateNotice(
-          context,
-          productName: product.name,
-          newQuantity: existing.quantity + 1,
-          unitName: choice.unitName,
-        );
+        onDuplicate(product.name, existing.quantity + 1, choice.unitName);
       }
       onAdded();
     } else {

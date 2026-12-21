@@ -1,6 +1,8 @@
 // lib/features/pos/presentation/pages/pos_page.dart
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_feedback.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -173,20 +175,18 @@ class PosPage extends ConsumerWidget {
     // The messenger and the colour are taken before the await, so nothing
     // touches the context afterwards.
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final Color errorColor = Theme.of(context).colorScheme.error;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final String? blocked = await PosPaymentGate.blockedReason(
       unfocus: () => FocusScope.of(context).unfocus(),
       readIssues: () => ref.read(posLineInputIssuesProvider),
     );
     if (blocked != null) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(blocked),
-            backgroundColor: errorColor,
-          ),
-        );
+      showAppMessageWith(
+        messenger,
+        scheme,
+        blocked,
+        kind: AppMessageKind.error,
+      );
       return;
     }
 

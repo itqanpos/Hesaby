@@ -23,6 +23,7 @@ import '../state/pos_search_notifier.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../services/pos_product_add_flow.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// POS search field — the cashier's primary input.
 ///
@@ -269,14 +270,7 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 3),
-        ),
-      );
+    showAppMessage(context, message);
   }
 
   void _finishQuickAdd() {
@@ -288,16 +282,10 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
   }
 
   void _showUnsupportedMessage() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            L10n.current.cameraScanningIsNotSupportedOnThisDeviceUseAnExt,
-          ),
-          duration: Duration(seconds: 3),
-        ),
-      );
+    showAppMessage(
+      context,
+      L10n.current.cameraScanningIsNotSupportedOnThisDeviceUseAnExt,
+    );
   }
 
   // ---------------------------------------------------------------------------

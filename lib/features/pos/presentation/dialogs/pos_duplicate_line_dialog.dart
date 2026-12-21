@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/app_feedback.dart';
+
 import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
 
@@ -28,6 +30,19 @@ PosCartLine? findExistingCartLine(
 /// الكاشير بيمسح نفس الباركود عشر مرات في الدقيقة، فسؤال «تزوّد الكمية؟» كل
 /// مرة بيوقف الطابور. التنبيه بيقول اللي حصل (الصنف كان موجود والكمية بقت
 /// كام) وبيسيبه يكمّل.
+String posDuplicateNoticeTitle() => 'الصنف موجود في السلة';
+
+/// نص التنبيه بدون تكرار العنوان: العنوان بيقول «موجود في السلة»، والنص بيقول
+/// إيه اللي حصل للكمية.
+String posDuplicateNoticeMessage({
+  required String productName,
+  required double newQuantity,
+  required String unitName,
+}) {
+  return '«$productName» — الكمية بقت '
+      '${_formatQuantity(newQuantity)} $unitName';
+}
+
 void posShowDuplicateNotice(
   BuildContext context, {
   required String productName,
@@ -35,17 +50,15 @@ void posShowDuplicateNotice(
   required String unitName,
 }) {
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(
-          '«$productName» موجود في السلة — الكمية بقت '
-          '${_formatQuantity(newQuantity)} $unitName',
-        ),
-        duration: const Duration(seconds: 3),
-      ),
-    );
+  showAppMessage(
+    context,
+    posDuplicateNoticeMessage(
+      productName: productName,
+      newQuantity: newQuantity,
+      unitName: unitName,
+    ),
+    title: posDuplicateNoticeTitle(),
+  );
 }
 
 String _formatQuantity(double value) {
