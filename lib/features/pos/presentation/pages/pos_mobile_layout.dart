@@ -175,6 +175,18 @@ class _SplitView extends ConsumerWidget {
           );
         }
 
+        // قسم النتايج بيتقاس على محتواه بسقف نص المساحة الوسطى: بنتيجة أو
+        // اتنين مبيبقاش فيه فراغ ميت بين آخر نتيجة والسلة، والسلة بتبدأ
+        // تحته مباشرة. لو النتايج أكتر من السقف، الليستة بتتحرك جوّاها.
+        final double room = available - _kLabelsHeight;
+        final double halfCap = room / 2;
+        final double cartKeep = cartFloor;
+        final double cap = halfCap < room - cartKeep ? halfCap : room - cartKeep;
+        final double desired =
+            rows > 0 ? rows * _kResultRowHeight + AppSpacing.s8 : resultsFloor;
+        final double resultsHeight =
+            desired < cap ? desired : (cap < resultsFloor ? resultsFloor : cap);
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -183,9 +195,10 @@ class _SplitView extends ConsumerWidget {
               label: L10n.current.searchResults,
               tone: _LabelTone.accent,
             ),
-            const Expanded(
+            SizedBox(
+              height: resultsHeight,
               // ⬇️ compact: true — قائمة خطية بدون كروت على الهاتف
-              child: PosResultsList(compact: true),
+              child: const PosResultsList(compact: true),
             ),
             const _ThinDivider(),
             _SectionLabel(
