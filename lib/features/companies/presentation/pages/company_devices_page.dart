@@ -35,6 +35,9 @@ class CompanyDevicesPage extends ConsumerWidget {
     final bool desk = isDeskLayout(context);
 
     return AppShell(
+      // الشاشة الوحيدة اللي بتتفتح والحجب شغال — منها المستخدم بيشيل جهاز
+      // قديم ويفضّي مكان، وبعدها «حاول تاني» بيدخّله.
+      enforceDeviceLimit: false,
       hideAppBar: desk,
       constrainContentWidth: !desk,
       backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,

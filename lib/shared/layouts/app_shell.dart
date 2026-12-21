@@ -9,17 +9,14 @@ import '../../core/responsive/responsive_helper.dart';
 import '../../core/app_config/app_config_provider.dart';
 import '../../features/companies/domain/entities/company_device.dart';
 import '../../features/companies/presentation/providers/company_devices_providers.dart';
-import '../../features/companies/presentation/widgets/plan_limit_dialog.dart';
 import '../../features/notifications/presentation/providers/notifications_live_provider.dart';
 import '../../features/sales/presentation/providers/customers_live_provider.dart';
 import '../widgets/company_status_banner.dart';
+import '../widgets/device_limit_gate.dart';
 import '../widgets/sync_status_indicator.dart';
 import 'app_navigation.dart';
 import 'app_top_bar.dart';
 import 'page_action.dart';
-
-/// رسالة رفض الجهاز بتتعرض مرة واحدة في الجلسة — مش مع كل شاشة.
-bool _deviceRejectionShown = false;
 
 class AppShell extends ConsumerWidget {
   const AppShell({
@@ -36,6 +33,7 @@ class AppShell extends ConsumerWidget {
     this.hideAppBar = false,
     this.pageActions = const <PageAction>[],
     this.appBarSubtitle,
+    this.enforceDeviceLimit = true,
   });
 
   final Widget body;
@@ -59,6 +57,12 @@ class AppShell extends ConsumerWidget {
   /// سطر فرعي تحت العنوان في الشريط الموحّد (مثال: «مندوب · الفرع»).
   final String? appBarSubtitle;
 
+  /// حجب التطبيق لو السيرفر رفض الجهاز (حد أجهزة الباقة).
+  ///
+  /// `false` لشاشة «إدارة الأجهزة» بس: هي الشاشة الوحيدة اللي لازم تتفتح
+  /// والحجب شغال، عشان المستخدم يقدر يشيل جهاز قديم ويفضّي مكان.
+  final bool enforceDeviceLimit;
+
   /// يخفي شريط التطبيق ويسيب التنقّل الجانبي شغّال — بتستخدمه شاشة اللوحة
   /// على الويندوز عشان تكسب ارتفاع.
   final bool hideAppBar;
@@ -73,25 +77,24 @@ class AppShell extends ConsumerWidget {
     // تسوية) بتوصل للشاشات المفتوحة على طول بدل ما تحتاج إعادة تحميل.
     ref.watch(customersLiveProvider);
 
-    // تسجيل الجهاز بعد الدخول: السيرفر هو اللي بيقرر لو فيه مكان.
-    // الرفض بيتعرض مرة واحدة في الجلسة برسالة السيرفر نفسها.
-    ref.listen<AsyncValue<DeviceRegistrationResult?>>(
-      deviceRegistrationProvider,
-      (AsyncValue<DeviceRegistrationResult?>? previous,
-          AsyncValue<DeviceRegistrationResult?> next) {
-        final DeviceRegistrationResult? result = next.valueOrNull;
-        if (result == null || result.allowed || _deviceRejectionShown) {
-          return;
-        }
-        _deviceRejectionShown = true;
-        final String message = result.message ?? 'وصلت إلى الحد الأقصى للأجهزة.';
-        PlanLimitDialog.showRejection(
-          context,
-          title: 'مش هينفع تدخل من الجهاز ده',
-          message: message,
-        );
-      },
-    );
+    // حد أجهزة الباقة: السيرفر هو اللي بيقرر لو فيه مكان للجهاز ده.
+    //
+    // الحجب بيحصل **قبل** أي حاجة تانية، فالصفحة اللي وراه ما بتتبنيش
+    // وبيانات الشركة ما بتتحمّلش.
+    //
+    // الحجب مشروط برد واضح من السيرفر `allowed: false` وبس:
+    //   • لسه بيحمّل → المحتوى بيظهر عادي
+    //   • استثناء/تايم أوت/شبكة مقطوعة → المحتوى بيظهر عادي (fail-open)
+    //   • مفيش شركة أو مفيش مستخدم → الدالة بترجّع null، مفيش فحص
+    // يعني مستحيل حد يتقفل بره التطبيق بسبب مشكلة شبكة.
+    if (enforceDeviceLimit) {
+      final DeviceRegistrationResult? registration =
+          ref.watch(deviceRegistrationProvider).valueOrNull;
+      if (registration != null && !registration.allowed) {
+        return DeviceLimitGate(result: registration);
+      }
+    }
+
 
     final DeviceType deviceType = context.deviceType;
     final double horizontalPadding = applyHorizontalPadding
