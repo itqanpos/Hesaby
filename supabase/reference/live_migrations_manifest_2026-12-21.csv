@@ -1,0 +1,49 @@
+file,function,args,md5,crlf
+202612210001_company_backup_restore_apply.sql,company_backup_restore_apply,"p_job_id uuid, p_debug boolean DEFAULT false",22bc49433e65439c2a8562824a50b29e,no
+202612210002_company_backup_restore_apply_tick.sql,company_backup_restore_apply_tick,,7c7bccb49ae83036187bc7996b432b16,no
+202612210003_company_backup_restore_start.sql,company_backup_restore_start,p_job_id uuid,16ab629cde63d68507379ffcd11e3352,no
+202612210004_company_backup_restore_status.sql,company_backup_restore_status,p_job_id uuid,d7797e4b20863cfa18cf1bcde51e54c0,no
+202612210005_company_backup_stage_begin.sql,company_backup_stage_begin,"p_company_id uuid, p_manifest jsonb",794f1145aa78f668750818a24744ad1f,no
+202612210006_company_backup_stage_upload.sql,company_backup_stage_upload,"p_job_id uuid, p_table text, p_rows jsonb, p_offset integer DEFAULT NULL::integer",a8779019d4f9cc6faf78b3108243ac67,no
+202612210007_admin_renew_subscription.sql,admin_renew_subscription,"p_company_id uuid, p_plan_id uuid, p_plan_name text, p_amount numeric, p_expiry_date timestamp with time zone, p_tier te",043829bbb64f4c3f590c165bbde66377,yes
+202612210008_company_backup_export.sql,company_backup_export,"p_company_id uuid, p_tables text[] DEFAULT NULL::text[], p_offset integer DEFAULT 0, p_limit integer DEFAULT NULL::integ",5b4475957d972b71ac24f7aecaa863ac,no
+202612210009_company_backup_restore.sql,company_backup_restore,"p_company_id uuid, p_payload jsonb, p_debug boolean DEFAULT false",bda8350f28e131e3176a01c5ec090947,no
+202612210010_create_purchase_with_payment.sql,create_purchase_with_payment,"p_company_id uuid, p_branch_id uuid, p_supplier_id uuid, p_purchase_date date, p_items jsonb, p_discount numeric DEFAULT",9c1bb29bdb6f60af6fc8274e6dce3f25,no
+202612210011_create_sale_draft.sql,create_sale_draft,"p_company_id uuid, p_branch_id uuid, p_customer_id uuid, p_sale_date timestamp with time zone, p_discount numeric, p_tax",24ee9a2cee63853aed4d6148422aeaf2,no
+202612210012_create_sale_draft.sql,create_sale_draft,"p_company_id uuid, p_branch_id uuid, p_customer_id uuid, p_sale_date timestamp with time zone, p_discount numeric, p_tax",48002b94f4ca13b74b4ec08ff3699f35,no
+202612210013_report_dead_stock.sql,report_dead_stock,"p_company_id uuid, p_branch_id uuid DEFAULT NULL::uuid, p_cutoff timestamp with time zone DEFAULT NULL::timestamp with t",3e20c5430abb281da14ea8631793882d,no
+202612210014_report_low_stock.sql,report_low_stock,"p_company_id uuid, p_branch_id uuid DEFAULT NULL::uuid, p_warehouse_id uuid DEFAULT NULL::uuid",5c02908065721d94c09f169c8abe7505,no
+202612210015_report_stock_valuation.sql,report_stock_valuation,"p_company_id uuid, p_branch_id uuid DEFAULT NULL::uuid, p_warehouse_id uuid DEFAULT NULL::uuid",9b39d54e0bf28617845502a2f7a79771,no
+202612210016_report_product_profit.sql,report_product_profit,"p_company_id uuid, p_from timestamp with time zone DEFAULT NULL::timestamp with time zone, p_to timestamp with time zone",1f71f4eadabc72d6f163fbd28343ddef,no
+202612210017_report_payables.sql,report_payables,"p_company_id uuid, p_from timestamp with time zone DEFAULT NULL::timestamp with time zone, p_to timestamp with time zone",af18e13832d9ca32457f54b94f9f70bb,no
+202612210018_report_profit_loss.sql,report_profit_loss,"p_company_id uuid, p_from timestamp with time zone DEFAULT NULL::timestamp with time zone, p_to timestamp with time zone",12010d6e938936bc8acda6536f310d45,no
+202612210019_get_sync_overview.sql,get_sync_overview,,9ceae570489fea73a291f1de21428ab0,yes
+202612210020_create_offline_expense.sql,create_offline_expense,"p_company_id uuid, p_client_uuid uuid, p_payload jsonb",b2c8ac8a468e183f65b37c6ce645fc12,yes
+202612210021_create_offline_customer_payment.sql,create_offline_customer_payment,"p_company_id uuid, p_client_uuid uuid, p_payload jsonb",4e624e82d50985e5ea90d68a7743d246,yes
+202612210022_create_offline_supplier_payment.sql,create_offline_supplier_payment,"p_company_id uuid, p_client_uuid uuid, p_payload jsonb",986bfdae92d39099f4bef4df42839113,yes
+202612210023_apply_purchase_status_change.sql,apply_purchase_status_change,,16bd082b2b0633a7e4862ddc3f0cba45,no
+202612210024_notify_send_push.sql,notify_send_push,,dae18c6c7db23419623b8f03d6d9978b,no
+202612210025_get_platform_overview.sql,get_platform_overview,,1ef45b4877c8e008771eedf368a3c00f,yes
+202612210026_cash_reverse_source.sql,cash_reverse_source,"p_company_id uuid, p_source_type text, p_source_id uuid, p_reference text, p_actor uuid",0dafd1b21e7ce048df5c1f965f3e038f,no
+202612210027_notify_app_release.sql,notify_app_release,,15576374ef194a4e848d0e666af56299,no
+202612210028_trg_cash_from_customer_payment.sql,trg_cash_from_customer_payment,,110abbf3da353353360049b036592970,no
+202612210029_apply_sale_return_status_change.sql,apply_sale_return_status_change,,8b9d737163cbb439d81baec445bee0d0,no
+202612210030_company_plan_limit.sql,company_plan_limit,"p_company_id uuid, p_kind text",e77baf17a9a73e48100e4e9421325804,no
+202612210031_handle_new_user.sql,handle_new_user,,a108bf768ff002ab7b1e3051aeca4781,yes
+202612210032_report_receivables.sql,report_receivables,p_company_id uuid,cb03ce9fdaf727f6804a41f564e7a855,no
+202612210033_update_sale_draft.sql,update_sale_draft,"p_sale_id uuid, p_company_id uuid, p_branch_id uuid, p_customer_id uuid, p_sale_date timestamp with time zone, p_discoun",af916089670de07feec8b1ebabffc3db,no
+202612210034_apply_sale_status_change.sql,apply_sale_status_change,,e19d0e7b7d3cd5d995feee72ff82321d,no
+202612210035_guard_company_subscription_columns.sql,guard_company_subscription_columns,,d8961d7e57fa1653416f737416a66cbe,no
+202612210036_register_device.sql,register_device,"p_company_id uuid, p_device_key text, p_platform text DEFAULT 'unknown'::text, p_app text DEFAULT 'hesaby'::text, p_labe",0770378036898616f4788524caca8bd3,no
+202612210037_register_device.sql,register_device,"p_device_key text, p_platform text DEFAULT NULL::text, p_app text DEFAULT NULL::text, p_app_version text DEFAULT NULL::t",d6d3c2362a0bfd546f5b097635889207,no
+202612210038_company_backup_restore_cancel.sql,company_backup_restore_cancel,p_job_id uuid,5a8867dcef8d656b87d52149cf608ceb,no
+202612210039_current_user_role.sql,current_user_role,,d0aebf1fc8b3860578bed47df4a19518,no
+202612210040_apply_sale_return_balance_on_insert.sql,apply_sale_return_balance_on_insert,,a543be07f6708b97d0b79e51fcaff905,yes
+202612210041_is_my_admin.sql,is_my_admin,,8e0610208b3e88d2559abcb638802416,no
+202612210042_create_admin_notification.sql,create_admin_notification,"p_title text, p_message text, p_type text, p_action_url text DEFAULT NULL::text",018e5087d57aed61538a5c87e500f74e,no
+202612210043_trg_cash_from_sale_return_card.sql,trg_cash_from_sale_return_card,,0a8211dc8f386e02faacbff4ce515ecf,no
+202612210044_confirm_stock_count_session.sql,confirm_stock_count_session,p_session_id uuid,a0c55caeb6884c0ddf33ee0a42f552d1,yes
+202612210045_guard_platform_admin_flag.sql,guard_platform_admin_flag,,db1264b645528fe59b2cff180ae8ecb7,yes
+202612210046_get_admin_users.sql,get_admin_users,,a65789bf698c898758cdb7e2d78c0033,yes
+202612210047_apply_customer_balance_adjustment.sql,apply_customer_balance_adjustment,,a4924c413bb09792d112664de3384af7,yes
+202612210048_check_product_unit_not_base.sql,check_product_unit_not_base,,a18752d52d6f3cfce9c9ad69d2411071,yes
