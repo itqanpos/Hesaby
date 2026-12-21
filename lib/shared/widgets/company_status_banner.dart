@@ -124,8 +124,8 @@ class CompanyBannerVisual {
   static const CompanyBannerVisual none = CompanyBannerVisual(
     kind: CompanyBannerKind.none,
     title: '',
-    background: Colors.transparent,
-    foreground: Colors.transparent,
+    background: AppColors.transparent,
+    foreground: AppColors.transparent,
     icon: Icons.info_outline,
   );
 }
@@ -143,8 +143,8 @@ CompanyBannerVisual companyBannerFor({
       subtitle: reason.isNotEmpty
           ? '$reason — جميع العمليات الجديدة معطلة.'
           : 'تواصل مع إدارة المنصة لإعادة التفعيل.',
-      background: const Color(0xFFFFEBEE),
-      foreground: const Color(0xFFB71C1C),
+      background: AppColors.dangerBgSoft,
+      foreground: AppColors.dangerDeep,
       icon: Icons.block,
     );
   }
@@ -155,8 +155,8 @@ CompanyBannerVisual companyBannerFor({
       kind: CompanyBannerKind.expired,
       title: 'انتهى اشتراكك — الحساب للقراءة فقط',
       subtitle: 'جدّد الآن لاستعادة البيع والشراء والتعديل.',
-      background: Color(0xFFFFEBEE),
-      foreground: Color(0xFFB71C1C),
+      background: AppColors.dangerBgSoft,
+      foreground: AppColors.dangerDeep,
       icon: Icons.error_outline,
       actionLabel: 'تجديد',
     );
@@ -177,8 +177,8 @@ CompanyBannerVisual companyBannerFor({
       subtitle: ending
           ? 'ارفع باقتك قبل ما الحساب يتوقف.'
           : 'اختر باقتك قبل انتهاء التجربة.',
-      background: ending ? const Color(0xFFFFE0B2) : const Color(0xFFFFF8E1),
-      foreground: ending ? const Color(0xFFE65100) : const Color(0xFF8D6E00),
+      background: ending ? AppColors.warningBgWarm : AppColors.warningBgCream,
+      foreground: ending ? AppColors.warningFgStrong : AppColors.warningFgMuted,
       icon: ending ? Icons.hourglass_bottom : Icons.card_giftcard_outlined,
       actionLabel: 'ترقية',
     );
@@ -194,8 +194,8 @@ CompanyBannerVisual companyBannerFor({
               ? 'اشتراكك ينتهي اليوم'
               : 'اشتراكك ينتهي بعد $days ${days == 1 ? "يوم" : "أيام"}',
       subtitle: 'جدّد الآن لتجنب توقف الخدمة.',
-      background: const Color(0xFFFFF8E1),
-      foreground: const Color(0xFF8D6E00),
+      background: AppColors.warningBgCream,
+      foreground: AppColors.warningFgMuted,
       icon: Icons.event_available_outlined,
       actionLabel: 'تجديد',
     );

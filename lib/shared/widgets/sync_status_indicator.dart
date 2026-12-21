@@ -47,7 +47,7 @@ class SyncStatusIndicator extends ConsumerWidget {
       return _SyncBanner(
         icon: Icons.sync,
         background: AppColors.info,
-        foreground: Colors.white,
+        foreground: AppColors.onBrand,
         title: 'جاري مزامنة $pending عملية...',
         subtitle: 'لا تغلق التطبيق',
         showSpinner: true,
@@ -57,8 +57,8 @@ class SyncStatusIndicator extends ConsumerWidget {
     if (!isOnline && pending > 0) {
       return _SyncBanner(
         icon: Icons.cloud_off_outlined,
-        background: const Color(0xFFEF6C00),
-        foreground: Colors.white,
+        background: AppColors.pending,
+        foreground: AppColors.onBrand,
         title: 'غير متصل — $pending عملية معلقة',
         subtitle: 'ستتم المزامنة تلقائياً عند عودة الإنترنت',
         onTap: () => _openSyncCenter(context),
@@ -213,7 +213,7 @@ class _SyncCenterSheet extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.s16),
                 Row(
                   children: <Widget>[
-                    Expanded(child: _SummaryCard(icon: Icons.schedule, color: const Color(0xFFEF6C00), label: 'معلقة', value: pending.length.toString())),
+                    Expanded(child: _SummaryCard(icon: Icons.schedule, color: AppColors.pending, label: 'معلقة', value: pending.length.toString())),
                     const SizedBox(width: AppSpacing.s8),
                     Expanded(child: _SummaryCard(icon: Icons.error_outline, color: scheme.error, label: 'فشلت', value: failed.length.toString())),
                   ],
@@ -247,7 +247,7 @@ class _SyncCenterSheet extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.s16),
                 ],
                 if (pending.isNotEmpty) ...<Widget>[
-                  _SectionTitle(title: 'قيد الانتظار (${pending.length})', color: const Color(0xFFEF6C00)),
+                  _SectionTitle(title: 'قيد الانتظار (${pending.length})', color: AppColors.pending),
                   const SizedBox(height: AppSpacing.s8),
                   for (final PendingOperation op in pending)
                     Padding(

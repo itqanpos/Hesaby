@@ -42,16 +42,16 @@ class StatementReconciliationBanner extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3CD),
+        color: AppColors.warningBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFFCC80)),
+        border: Border.all(color: AppColors.warningBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           const Icon(
             Icons.warning_amber_outlined,
-            color: Color(0xFFE65100),
+            color: AppColors.warningFgStrong,
             size: 20,
           ),
           const SizedBox(width: AppSpacing.s10),
@@ -64,7 +64,7 @@ class StatementReconciliationBanner extends StatelessWidget {
                   'الرصيد المخزَّن يختلف عن الرصيد المحسوب',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF5D4037),
+                    color: AppColors.textBrown,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.s4),
@@ -73,7 +73,7 @@ class StatementReconciliationBanner extends StatelessWidget {
                   'المحسوب: ${AppFormatters.money(computedBalance)}  ·  '
                   'الفرق: ${AppFormatters.signedMoney(diff)}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF5D4037),
+                    color: AppColors.textBrown,
                     height: 1.4,
                   ),
                 ),

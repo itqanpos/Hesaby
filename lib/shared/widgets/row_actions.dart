@@ -57,7 +57,7 @@ class RowActionsButton extends StatelessWidget {
       context: context,
       color: AppColors.surface,
       elevation: 12,
-      shadowColor: const Color(0x33172B66),
+      shadowColor: AppColors.shadowOverlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppColors.radiusSummary),
       ),

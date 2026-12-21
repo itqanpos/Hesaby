@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../features/companies/presentation/providers/company_context_provider.dart';
 import '../../../features/companies/presentation/providers/company_context_state.dart';
 import '../operation_queue_providers.dart';
+import '../../../app/theme/app_colors.dart';
 import 'pending_operations_page.dart';
 
 /// Small AppBar action that shows how many offline operations are queued
@@ -110,7 +111,7 @@ class _Badge extends StatelessWidget {
           label,
           style: TextStyle(
             color: foreground,
-            fontSize: 10,
+            fontSize: AppFontSize.f10,
             fontWeight: FontWeight.w800,
             height: 1.2,
           ),

@@ -26,7 +26,7 @@ Future<void> showA4ReportPreviewDialog({
             color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
             child: Row(
               children: [
-                const Icon(Icons.picture_as_pdf, color: Colors.red),
+                const Icon(Icons.picture_as_pdf, color: AppColors.danger),
                 const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(

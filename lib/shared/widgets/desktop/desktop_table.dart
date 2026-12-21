@@ -411,7 +411,7 @@ class _DesktopTableRow extends StatelessWidget {
     }
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
         hoverColor: scheme.primary.withValues(alpha: 0.07),
