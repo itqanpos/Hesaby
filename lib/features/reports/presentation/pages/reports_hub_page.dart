@@ -484,71 +484,71 @@ class _ReportTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: scheme.outlineVariant),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: entry.color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(entry.icon, color: entry.color, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        entry.title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        entry.subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 2,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (!isEnabled)
-                  DecoratedBox(
+          child: ConstrainedBox(
+            // كارت التقرير سطر واحد: أيقونة + عنوان + سهم. سطر الوصف اللي كان
+            // تحت العنوان اتشال — الشاشة فيها عناوين بس، والوصف مش معلومة.
+            // الارتفاع بقى 56 بدل ~72، فبيبان كارت زيادة فوق الطية.
+            constraints: const BoxConstraints(minHeight: AppColors.sizeListRow),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s14,
+                vertical: AppSpacing.s8,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: AppColors.sizeActionButton,
+                    height: AppColors.sizeActionButton,
                     decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(999),
+                      color: entry.color.withValues(alpha: 0.12),
+                      borderRadius:
+                          BorderRadius.circular(AppColors.radiusIconBox),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                    child: Icon(
+                      entry.icon,
+                      color: entry.color,
+                      size: AppSpacing.s20,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s12),
+                  Expanded(
+                    child: Text(
+                      entry.title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                      child: Text(
-                        'قريبًا',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  if (!isEnabled)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          'قريبًا',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_left,
+                      color: scheme.onSurfaceVariant,
                     ),
-                  )
-                else
-                  Icon(
-                    Icons.chevron_left,
-                    color: scheme.onSurfaceVariant,
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
