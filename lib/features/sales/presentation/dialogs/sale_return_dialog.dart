@@ -17,6 +17,7 @@ import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
+import '../widgets/return_failure_text.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../app/theme/app_colors.dart';
 
@@ -455,7 +456,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
     if (_loadError != null) {
       return AlertDialog(
         title: const Text('تعذّر تحميل بيانات المرتجع'),
-        content: Text(_errorMessage(_loadError!)),
+        content: Text(returnFailureText(_loadError!)),
         actions: <Widget>[
           AppButton(
             label: 'إغلاق',
@@ -478,7 +479,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
 
     final String? validationError = _validationError();
     final String? failureMessage = _serverFailure != null
-        ? _failureMessageFor(_serverFailure!)
+        ? returnFailureMessageFor(_serverFailure!)
         : null;
     final String? displayError = failureMessage ?? validationError;
     final bool canSubmit = !_isSubmitting && validationError == null;
@@ -1073,44 +1074,3 @@ class _ErrorBanner extends StatelessWidget {
 // Localization
 // ============================================================================
 
-String _errorMessage(Object error) {
-  if (error is ReturnException) {
-    return _failureMessageFor(error.type);
-  }
-  return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
-}
-
-String _failureMessageFor(ReturnFailureType type) {
-  switch (type) {
-    case ReturnFailureType.network:
-      return 'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.';
-    case ReturnFailureType.unauthorized:
-      return 'انتهت صلاحية الجلسة أو لا تملك صلاحية.';
-    case ReturnFailureType.notFound:
-      return 'المرتجع أو الفاتورة الأصلية غير موجودة.';
-    case ReturnFailureType.saleNotConfirmed:
-      return 'لا يمكن إنشاء مرتجع لفاتورة غير مؤكدة.';
-    case ReturnFailureType.emptyReturn:
-      return 'لا يمكن حفظ مرتجع بدون بنود.';
-    case ReturnFailureType.excessiveQuantity:
-      return 'الكمية المُرجَعة أكبر من المتاح للإرجاع.';
-    case ReturnFailureType.standaloneReturnRequiresCustomer:
-      return 'اختر عميلًا للمرتجع المستقل.';
-    case ReturnFailureType.refundExceedsCollected:
-      return 'قيمة المرتجع أكبر من المدفوع على الفاتورة، ومفيش عميل يتقيّد على رصيده.';
-    case ReturnFailureType.creditNoteRequiresCustomer:
-      return 'خصم من الرصيد يتطلب عميلًا مسجلًا على الفاتورة.';
-    case ReturnFailureType.invalidStatusTransition:
-      return 'لا يمكن تعديل المرتجع في حالته الحالية.';
-    case ReturnFailureType.immutableConfirmedReturn:
-      return 'لا يمكن تعديل مرتجع مؤكد (باستثناء الملاحظات).';
-    case ReturnFailureType.referenceNotFound:
-      return 'أحد البنود المرجعية غير موجود.';
-    case ReturnFailureType.shiftRequired: return 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
-    case ReturnFailureType.shiftPreviousDayOpen: return 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
-    case ReturnFailureType.invalidResponse:
-      return 'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.';
-    case ReturnFailureType.unknown:
-      return 'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.';
-  }
-}
