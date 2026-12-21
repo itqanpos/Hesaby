@@ -258,6 +258,20 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
   }
 
   @override
+  @override
+  Future<int> countRelatedRecords(String employeeId) async {
+    try {
+      return await _remote.countRelatedRecords(employeeId);
+    } on supabase.PostgrestException catch (e, s) {
+      throw _postgrest(e, s, 'countRelatedRecords');
+    } on EmployeeException {
+      rethrow;
+    } on Object catch (e, s) {
+      throw _unknown(e, s, 'countRelatedRecords');
+    }
+  }
+
+  @override
   Future<void> deleteEmployee(String employeeId) async {
     try {
       await _remote.deleteEmployee(employeeId);

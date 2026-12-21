@@ -77,6 +77,12 @@ abstract interface class EmployeeRepository {
 
   Future<void> deleteEmployee(String employeeId);
 
+  /// عدد السجلات المرتبطة بالموظف (حضور/سلف/رواتب).
+  ///
+  /// الحذف بيترفض لو فيه أي سجل: الحضور بيتمسح بـ`CASCADE` في القاعدة،
+  /// فالفحص ده هو اللي بيمنع مسح سجل بالغلط.
+  Future<int> countRelatedRecords(String employeeId);
+
   /// Provisions a login account for [employeeId].
   ///
   /// Creates an auth user with email `{code}@hesaby.local` and a

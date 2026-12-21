@@ -22,8 +22,13 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../employees/domain/entities/employee.dart';
 import '../../../employees/domain/entities/sales_rep.dart';
+import '../../../employees/domain/entities/sales_rep_candidate.dart';
+import '../../../employees/domain/repositories/employee_repository.dart';
 import '../../../employees/presentation/providers/employee_providers.dart';
 import '../../../employees/presentation/providers/sales_rep_providers.dart';
+import '../../../employees/presentation/widgets/employee_form_sheet.dart';
+import '../../../employees/presentation/widgets/employee_support.dart';
+import '../../../employees/presentation/widgets/sales_rep_form_sheet.dart';
 import '../../../settings/domain/entities/company_settings.dart';
 
 /// Members management page.
@@ -279,6 +284,8 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                         : desk
                             ? _MembersTable(
                                 people: people,
+                                onEditPerson: _editPerson,
+                                onDeletePerson: _deletePerson,
                                 onEditPermissions: (CompanyMember member) =>
                                     context.pushNamed(
                                   AppRouter.memberPermissionsName,
@@ -388,6 +395,112 @@ class _MembersPageState extends ConsumerState<MembersPage> {
     return rows;
   }
 
+  /// تعديل موظف/مندوب من جدول الديسكتوب - نفس الشيت المستخدم في شاشاته.
+  Future<void> _editPerson(_PersonRow person) async {
+    final Employee? employee = person.employee;
+    if (employee != null) {
+      final bool? saved = await showEmployeeFormSheet(
+        context: context,
+        existing: employee,
+      );
+      if (saved == true) ref.invalidate(employeesProvider);
+      return;
+    }
+    final SalesRep? rep = person.rep;
+    if (rep != null) {
+      final List<SalesRepCandidate> candidates =
+          ref.read(repCandidatesProvider).valueOrNull ??
+              const <SalesRepCandidate>[];
+      final bool? saved = await showSalesRepFormSheet(
+        context: context,
+        candidates: candidates,
+        existing: rep,
+      );
+      if (saved == true) ref.invalidate(salesRepsProvider);
+    }
+  }
+
+  /// حذف موظف من جدول الديسكتوب.
+  ///
+  /// بيترفض لو فيه اي سجل مرتبط: الحضور في القاعدة بيتمسح بـCASCADE
+  /// والرواتب/السلف بـRESTRICT، فالفحص هنا هو اللي بيمنع مسح سجل بالغلط.
+  Future<void> _deletePerson(_PersonRow person) async {
+    final Employee? employee = person.employee;
+    if (employee == null) {
+      _snack('حذف المناديب مش متاح. عطّل المندوب من شاشة العهدة.');
+      return;
+    }
+
+    int related;
+    try {
+      related = await ref
+          .read(employeeRepositoryProvider)
+          .countRelatedRecords(employee.id);
+    } on EmployeeException catch (e) {
+      _snack(employeeFailureMessage(e.type));
+      return;
+    }
+    if (!mounted) return;
+
+    if (related > 0) {
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext ctx) => AlertDialog(
+          title: const Text('مش ممكن الحذف'),
+          content: Text(
+            '"${employee.fullName}" عليه $related سجل مرتبط '
+            '(حضور أو سلف أو رواتب).\n'
+            'لو مسحت الموظف السجلات دي هتضيع. عطّله بدل ما تحذفه.',
+          ),
+          actions: <Widget>[
+            AppButton(
+              label: 'تمام',
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('حذف الموظف'),
+        content: Text(
+          'هل تريد حذف "${employee.fullName}"؟\n'
+          'لا يمكن التراجع عن هذا الإجراء.',
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: 'إلغاء',
+            variant: AppButtonVariant.text,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          AppButton(
+            label: 'حذف',
+            variant: AppButtonVariant.danger,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(employeesProvider.notifier).delete(employee.id);
+      _snack('تم حذف الموظف');
+    } on EmployeeException catch (e) {
+      _snack(employeeFailureMessage(e.type));
+    }
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   /// شيت اختيار يوم راحة العضو — نفس شيت الإعدادات بس على مستوى العضو.
   Future<void> _editRestDay(BuildContext context, CompanyMember member) async {
     final Object? picked = await showModalBottomSheet<Object>(
@@ -483,6 +596,8 @@ class _MembersTable extends StatelessWidget {
     required this.people,
     required this.onEditPermissions,
     required this.onToggleActive,
+    required this.onEditPerson,
+    required this.onDeletePerson,
   });
 
   /// نفس اللستة اللي الموبايل والعدّاد بيقروا منها: الأعضاء + المناديب +
@@ -491,6 +606,8 @@ class _MembersTable extends StatelessWidget {
   final List<_PersonRow> people;
   final void Function(CompanyMember member) onEditPermissions;
   final void Function(CompanyMember member) onToggleActive;
+  final void Function(_PersonRow person) onEditPerson;
+  final void Function(_PersonRow person) onDeletePerson;
 
   @override
   Widget build(BuildContext context) {
@@ -532,6 +649,8 @@ class _MembersTable extends StatelessWidget {
                   return _PersonTableRow(
                     person: person,
                     isLast: index == people.length - 1,
+                    onEdit: () => onEditPerson(person),
+                    onDelete: () => onDeletePerson(person),
                   );
                 }
                 return _MembersTableRow(
@@ -727,10 +846,17 @@ class _MembersTableRow extends StatelessWidget {
 /// مالوش صلاحيات ولا تفعيل من هنا (دي بتتدار من شاشة الموظفين/المناديب)،
 /// بس لازم يبان: السجل موجود في القاعدة، ولو مش ظاهر مفيش طريقة توصله.
 class _PersonTableRow extends StatelessWidget {
-  const _PersonTableRow({required this.person, required this.isLast});
+  const _PersonTableRow({
+    required this.person,
+    required this.isLast,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final _PersonRow person;
   final bool isLast;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -834,7 +960,36 @@ class _PersonTableRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: _kActionsColumnWidth),
+          SizedBox(
+            width: _kActionsColumnWidth,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: <Widget>[
+                IconButton(
+                  onPressed: onEdit,
+                  tooltip: 'تعديل',
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: AppSpacing.s28,
+                    minHeight: AppSpacing.s28,
+                  ),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                IconButton(
+                  onPressed: onDelete,
+                  tooltip: 'حذف',
+                  iconSize: 16,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: AppSpacing.s28,
+                    minHeight: AppSpacing.s28,
+                  ),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
