@@ -643,7 +643,8 @@ class _PosCartPanel extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s2, AppSpacing.s12, AppSpacing.s12),
             child: Row(
               children: <Widget>[
-                const PosDrawerButton(compact: true),
+                // على الديسكتوب في مساحة للاسم، فالزر بيظهر مكتوب.
+                const PosDrawerButton(),
                 const Expanded(
                   child: SizedBox(height: 44, child: PosPayButton()),
                 ),
