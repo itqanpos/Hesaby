@@ -180,6 +180,14 @@ class AccountingHubPage extends ConsumerWidget {
               onTap: () =>
                   context.goNamed(AppRouter.accountingBalanceSheetName),
             ),
+            AccountingHubEntry(
+              icon: Icons.trending_up_outlined,
+              color: AppColors.success,
+              title: 'قائمة الدخل',
+              subtitle: 'الإيرادات والمصروفات من الدفاتر',
+              onTap: () => context
+                  .goNamed(AppRouter.accountingIncomeStatementName),
+            ),
           ],
         ),
       );
@@ -272,6 +280,13 @@ class AccountingHubPage extends ConsumerWidget {
             title: 'الميزانية',
             subtitle: 'الأصول في مواجهة الخصوم وحقوق الملكية',
             routeName: AppRouter.accountingBalanceSheetName,
+          ),
+          _Tile(
+            icon: Icons.summarize_outlined,
+            color: AppColors.success,
+            title: 'قائمة الدخل',
+            subtitle: 'الإيرادات والمصروفات من الدفاتر',
+            routeName: AppRouter.accountingIncomeStatementName,
           ),
           // المصروفات من هنا، مش من الإعدادات (قرار 19 ديسمبر). آخر القايمة
           // عن قصد: الترتيب اللي فوق زي ما هو، فمفيش كارت بيتزحزح عن مكانه.
