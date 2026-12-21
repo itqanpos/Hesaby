@@ -15,6 +15,7 @@ class ShiftRefreshStats {
   const ShiftRefreshStats({
     this.visibilityHits = 0,
     this.resumedHits = 0,
+    this.refreshHits = 0,
     this.lastAt,
   });
 
@@ -24,17 +25,22 @@ class ShiftRefreshStats {
   /// عدد مرات `AppLifecycleState.resumed` اللي وصلت (موبايل/ويب).
   final int resumedHits;
 
+  /// عدد مرات تنفيذ `_refreshShift` (الابطال الفعلي).
+  final int refreshHits;
+
   /// وقت آخر تحديث.
   final DateTime? lastAt;
 
   ShiftRefreshStats copyWith({
     int? visibilityHits,
     int? resumedHits,
+    int? refreshHits,
     DateTime? lastAt,
   }) =>
       ShiftRefreshStats(
         visibilityHits: visibilityHits ?? this.visibilityHits,
         resumedHits: resumedHits ?? this.resumedHits,
+        refreshHits: refreshHits ?? this.refreshHits,
         lastAt: lastAt ?? this.lastAt,
       );
 }
@@ -75,6 +81,14 @@ class ShiftRefreshDebug {
     );
   }
 
+  /// بتتنادى من `_refreshShift` نفسها - الرقم ده اللي بيقول هل الدالة اتنفذت.
+  void noteRefresh() {
+    stats.value = stats.value.copyWith(
+      refreshHits: stats.value.refreshHits + 1,
+      lastAt: _now,
+    );
+  }
+
   void noteResumed() {
     stats.value = stats.value.copyWith(
       resumedHits: stats.value.resumedHits + 1,
@@ -85,7 +99,10 @@ class ShiftRefreshDebug {
 
 /// سطر صغير فوق الشاشة، بيظهر بس لما التشخيص مفتوح.
 class ShiftRefreshDebugBadge extends StatelessWidget {
-  const ShiftRefreshDebugBadge({super.key});
+  const ShiftRefreshDebugBadge({super.key, required this.shiftState});
+
+  /// اللي الصفحة شايفاه دلوقتي من `activeShiftProvider`.
+  final String shiftState;
 
   static String _time(DateTime? at) {
     if (at == null) return '—';
@@ -108,7 +125,7 @@ class ShiftRefreshDebugBadge extends StatelessWidget {
               ),
               child: Text(
                 'vis:${s.visibilityHits} res:${s.resumedHits} '
-                '${_time(s.lastAt)}',
+                'ref:${s.refreshHits} $shiftState ${_time(s.lastAt)}',
                 textDirection: TextDirection.ltr,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: AppColors.onBrand,
