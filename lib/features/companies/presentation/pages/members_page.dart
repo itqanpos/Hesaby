@@ -965,27 +965,19 @@ class _PersonTableRow extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: <Widget>[
-                IconButton(
-                  onPressed: onEdit,
+                // نفس زرار إجراءات باقي جداول الديسكتوب: DeskIconButton
+                // بيدّي الزرار **اسم** في شجرة الوصول. الأيقونة اللي بتتعمل
+                // بالإيد كانت بتظهر في شجرة الوصول كزرار من غير اسم.
+                DeskIconButton(
+                  icon: Icons.edit_outlined,
                   tooltip: 'تعديل',
-                  iconSize: 16,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: AppSpacing.s28,
-                    minHeight: AppSpacing.s28,
-                  ),
-                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: onEdit,
                 ),
-                IconButton(
-                  onPressed: onDelete,
+                const SizedBox(width: AppSpacing.s4),
+                DeskIconButton(
+                  icon: Icons.delete_outline,
                   tooltip: 'حذف',
-                  iconSize: 16,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: AppSpacing.s28,
-                    minHeight: AppSpacing.s28,
-                  ),
-                  icon: const Icon(Icons.delete_outline),
+                  onPressed: onDelete,
                 ),
               ],
             ),
