@@ -761,6 +761,63 @@ class _CompactFieldState extends State<_CompactField> {
     setState(() => _pasteIssue = issue);
   }
 
+  /// خانة مقفولة: عرض ثابت مش حقل إدخال — مفيش فوكس، مفيش مؤشر كتابة، مفيش
+  /// كيبورد. `AbsorbPointer` جوه `TextField` مامنعش الفوكس، فالحل إننا
+  /// مانستخدمش `TextField` خالص. نفس مقاسات ولون الخانة القابلة للتعديل.
+  Widget _lockedField(ThemeData theme, bool hasError) {
+    final Color borderColor =
+        hasError ? theme.colorScheme.error : _fieldBorderColor(theme);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        // اللمس على خانة مقفولة ماياخدش فوكس، وبيشيل الفوكس من الخانة
+        // التانية كمان عشان الأرقام ما تتسرّبش لخانة الكمية.
+        FocusManager.instance.primaryFocus?.unfocus();
+        final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
+          context,
+        );
+        messenger
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(L10n.current.priceLockedEditFromProduct)),
+          );
+      },
+      child: Container(
+        constraints: const BoxConstraints(minHeight: _kFieldHeight),
+        // نفس محاذاة النص جوه الـTextField: من فوق مع حشو 6، مش في نص
+        // الصندوق — غير كده الرقم بينزل 2px والجولدن بيتغيّر.
+        alignment: Alignment.topCenter,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s2,
+          vertical: AppSpacing.s6,
+        ),
+        decoration: BoxDecoration(
+          color: _fieldFillColor(theme),
+          borderRadius: BorderRadius.circular(_kFieldRadius),
+          border: Border.all(color: borderColor),
+        ),
+        // الرقم بيتقرا من الكونترولر نفسه: لو حد غيّر السعر من بره الويدجت
+        // من غير rebuild، الخانة ما تفضلش على رقم قديم.
+        child: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: widget.controller,
+          builder: (BuildContext context, TextEditingValue value, Widget? _) {
+            return Text(
+              value.text,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: widget.fontSize,
+                fontWeight: widget.fontWeight,
+                height: 1.15,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -775,77 +832,59 @@ class _CompactFieldState extends State<_CompactField> {
     // ولا يوصّل كتابة، وبيشيل الفوكس من أي خانة تانية. قبل كده الكاشير كان
     // يدوس على السعر المقفول ويكتب، فالأرقام تروح لخانة الكمية — يعني يقصد
     // يعدّل السعر فيزوّد الكمية.
-    Widget field = TextField(
-      controller: widget.controller,
-      focusNode: widget.focusNode,
-      // صنف ملوش حدود سعر: الرقم بيتعرض ومش بيتعدّل من هنا.
-      readOnly: widget.readOnly,
-      canRequestFocus: !widget.readOnly,
-      showCursor: !widget.readOnly,
-      enableInteractiveSelection: !widget.readOnly,
-      textAlign: TextAlign.center,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: <TextInputFormatter>[
-        // بيحوّل الأرقام العربية، وبيبلّغ عن الفاصل الغامض بدل ما يشيله.
-        PasteSafeNumberInputFormatter(allowNegative: widget.allowNegative),
-      ],
-      textInputAction: TextInputAction.done,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        fontSize: widget.fontSize,
-        fontWeight: widget.fontWeight,
-        // ارتفاع السطر مقفول: بوكس الخانة 30px، وخط الثيم الافتراضي كان
-        // بيطلّعها 31 فيقطع 1px.
-        height: 1.15,
-      ),
-      onSubmitted: (_) => widget.onSubmitted(),
-      onTapOutside: (_) => FocusScope.of(context).unfocus(),
-      // صندوق صغير زي المندوب: فل + حواف مدوّرة + إطار رفيع.
-      // قبل كده كان مربّع من ثيم الحقول العام (46px) وده كان بياكل من
-      // ارتفاع السطر؛ الارتفاع هنا 30 حد أدنى من بره. الألوان من الثيم
-      // عشان الوضع الغامق.
-      decoration: InputDecoration(
-        isDense: true,
-        filled: true,
-        fillColor: _fieldFillColor(theme),
-        constraints: const BoxConstraints(minHeight: _kFieldHeight),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s2,
-          vertical: AppSpacing.s6,
-        ),
-        border: _fieldBorder(
-          hasError ? theme.colorScheme.error : _fieldBorderColor(theme),
-        ),
-        enabledBorder: _fieldBorder(
-          hasError ? theme.colorScheme.error : _fieldBorderColor(theme),
-        ),
-        focusedBorder: _fieldBorder(
-          hasError ? theme.colorScheme.error : _fieldFocusColor(theme),
-          width: 1.4,
-        ),
-      ),
-    );
-
-    if (widget.readOnly) {
-      field = GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          // اللمس على خانة مقفولة ماياخدش فوكس، وبيشيل الفوكس من الخانة
-          // التانية كمان عشان الأرقام ما تتسرّبش لخانة الكمية — الكاشير
-          // بيقصد يعدّل السعر فيزوّد الكمية من غير ما ياخد باله.
-          FocusManager.instance.primaryFocus?.unfocus();
-          final ScaffoldMessengerState? messenger =
-              ScaffoldMessenger.maybeOf(context);
-          messenger
-            ?..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(L10n.current.priceLockedEditFromProduct),
+    final Widget field = widget.readOnly
+        ? _lockedField(theme, hasError)
+        : TextField(
+            controller: widget.controller,
+            focusNode: widget.focusNode,
+            // صنف ملوش حدود سعر: الرقم بيتعرض ومش بيتعدّل من هنا.
+            readOnly: widget.readOnly,
+            canRequestFocus: !widget.readOnly,
+            showCursor: !widget.readOnly,
+            enableInteractiveSelection: !widget.readOnly,
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: <TextInputFormatter>[
+              // بيحوّل الأرقام العربية، وبيبلّغ عن الفاصل الغامض بدل ما يشيله.
+              PasteSafeNumberInputFormatter(
+                allowNegative: widget.allowNegative,
               ),
-            );
-        },
-        child: AbsorbPointer(child: field),
-      );
-    }
+            ],
+            textInputAction: TextInputAction.done,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: widget.fontSize,
+              fontWeight: widget.fontWeight,
+              // ارتفاع السطر مقفول: بوكس الخانة 30px، وخط الثيم الافتراضي كان
+              // بيطلّعها 31 فيقطع 1px.
+              height: 1.15,
+            ),
+            onSubmitted: (_) => widget.onSubmitted(),
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
+            // صندوق صغير زي المندوب: فل + حواف مدوّرة + إطار رفيع.
+            // قبل كده كان مربّع من ثيم الحقول العام (46px) وده كان بياكل من
+            // ارتفاع السطر؛ الارتفاع هنا 30 حد أدنى من بره. الألوان من الثيم
+            // عشان الوضع الغامق.
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: _fieldFillColor(theme),
+              constraints: const BoxConstraints(minHeight: _kFieldHeight),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s2,
+                vertical: AppSpacing.s6,
+              ),
+              border: _fieldBorder(
+                hasError ? theme.colorScheme.error : _fieldBorderColor(theme),
+              ),
+              enabledBorder: _fieldBorder(
+                hasError ? theme.colorScheme.error : _fieldBorderColor(theme),
+              ),
+              focusedBorder: _fieldBorder(
+                hasError ? theme.colorScheme.error : _fieldFocusColor(theme),
+                width: 1.4,
+              ),
+            ),
+          );
 
     return Column(
       mainAxisSize: MainAxisSize.min,

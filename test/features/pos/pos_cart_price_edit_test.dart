@@ -2,11 +2,11 @@
 //
 // خانة السعر في سطر السلة.
 //
-// السياق: طارق لقى إن كتابة سعر في «صنف استيراد ١» (101) مش بتتحفظ. السبب إن
-// الصنف ملوش حدود سعر مسجّلة، والخانة مقفولة بالكود (قرار محمد 19 ديسمبر)،
-// فالأرقام كانت تروح لخانة الكمية اللي عليها فوكس — الكاشير يقصد يعدّل السعر
-// فيزوّد الكمية. محمد أكّد (21 ديسمبر) إن القفل يفضل، والباتش ده بيمنع التسريب
-// وبيقوله السبب. الصنف اللي ليه حدود سعره بيتعدّل عادي جوه الحدود.
+// السياق: «صنف استيراد ١» (101) ملوش حدود سعر مسجّلة، فالسعر مقفول في نقطة
+// البيع (قرار محمد 19 ديسمبر، وأكّده 21 ديسمبر). القفل الأول كان `TextField`
+// بـ`readOnly`، وطارق أثبت على 1087 إن الخانة لسه بتاخد فوكس وبتقبل كتابة —
+// فالبيانات محمية بس الخانة بتوهم الكاشير. دلوقتي الخانة المقفولة عرض `Text`
+// مش حقل إدخال: مفيش فوكس ولا كيبورد خالص.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,9 +49,8 @@ PosCartLine _line({double? minPrice, double? maxPrice}) => PosCartLine(
     );
 
 void main() {
-  // (أ) و(ب): صنف ملوش حدود → الخانة مقفولة، والكتابة مش بتغيّر لا الكمية
-  // ولا السعر، والرسالة بتقول السبب.
-  testWidgets('خانة سعر مقفولة: الكتابة مش بتغيّر الكمية ولا السعر',
+  // (أ) الخانة المقفولة: مش حقل إدخال أصلاً، ومفيش فوكس ولا كتابة.
+  testWidgets('خانة سعر مقفولة: مفيش فوكس ولا كتابة والرسالة بتظهر',
       (WidgetTester tester) async {
     final ProviderContainer container = _seeded(_line());
     addTearDown(container.dispose);
@@ -59,21 +58,22 @@ void main() {
     await tester.pumpWidget(_cartApp(container));
     await tester.pumpAndSettle();
 
-    final Finder qtyField = find.byType(TextField).at(0);
-    final Finder priceField = find.byType(TextField).at(1);
+    // السطر فيه حقل إدخال واحد بس — الكمية. السعر عرض ثابت.
+    expect(find.byType(TextField), findsOneWidget,
+        reason: 'خانة السعر لسه حقل إدخال وهي مقفولة');
+    expect(find.text('101'), findsOneWidget);
 
-    // الكاشير بيبدأ في خانة الكمية — زي ما بيحصل بعد إضافة صنف.
+    final Finder qtyField = find.byType(TextField).first;
     await tester.tap(qtyField);
     await tester.pumpAndSettle();
     expect(tester.testTextInput.hasAnyClients, isTrue);
 
-    // بيدوس على خانة السعر المقفولة (بالإحداثيات: الخانة نفسها مش بتستقبل
-    // لمس، اللمس بيوصّل للـGestureDetector اللي فوقها).
-    await tester.tapAt(tester.getCenter(priceField));
+    // بيدوس على السعر المقفول (على الإحداثيات: النص نفسه مش قابل للّمس).
+    await tester.tapAt(tester.getCenter(find.text('101')));
     await tester.pumpAndSettle();
 
     expect(tester.testTextInput.hasAnyClients, isFalse,
-        reason: 'خانة الكمية فضلت متصلة بالكيبورد، فالكتابة هتغيّر الكمية');
+        reason: 'فيه خانة لسه متصلة بالكيبورد بعد لمس السعر المقفول');
     expect(find.text(_lockedMessage), findsOneWidget,
         reason: 'مفيش رسالة بتقول إن السعر مقفول');
 
@@ -82,8 +82,9 @@ void main() {
     expect(line.unitPrice, 101);
   });
 
-  // (ج) الصنف اللي ليه حدود سعر: الخانة بتتعدّل عادي وبتغيّر إجمالي البند.
-  testWidgets('صنف ليه حدود سعر: كتابة سعر جوه الحد بتتحفظ وبتغيّر الإجمالي',
+  // (ب) الصنف اللي ليه حدود سعر: الخانة حقل إدخال عادي، بتتعدّل وبتغيّر
+  // إجمالي البند.
+  testWidgets('صنف ليه حدود سعر: الخانة بتتعدّل وبتغيّر الإجمالي',
       (WidgetTester tester) async {
     final ProviderContainer container =
         _seeded(_line(minPrice: 80, maxPrice: 200));
@@ -91,6 +92,9 @@ void main() {
 
     await tester.pumpWidget(_cartApp(container));
     await tester.pumpAndSettle();
+
+    // حقلين إدخال: الكمية والسعر.
+    expect(find.byType(TextField), findsNWidgets(2));
 
     final Finder priceField = find.byType(TextField).at(1);
     await tester.tap(priceField);
