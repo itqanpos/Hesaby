@@ -769,12 +769,27 @@ jobs:
           # page. Replacing only its asset left the release dated 2026-10-07 and
           # marked pre-release, which kept the "Latest" badge on v1.0.3 (build 48,
           # October) while the current APK sat in a release that looked stale.
+          #
+          # كل خطوة هنا idempotent: بتشتغل سواء الـrelease موجود أو لأ، وسواء
+          # الـtag موجود أو لأ. قبل كده `gh release delete --cleanup-tag` كان
+          # بينجح في حذف الـrelease (والـtag بيتشال معاه تلقائي)، وبعدها بيحاول
+          # يمسح الـtag كـref لوحده فيرجع 422 (Reference does not exist) —
+          # فالخطوة تفشل، والنشر يتسكيب، ولينك التحميل يبقى 404.
+          set -uo pipefail
+
           if gh release view apk-latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "Deleting the previous apk-latest release (tag included)."
-            gh release delete apk-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+            # الفشل هنا مش قاتل: الخطوة اللي بعدها بتعمل الـrelease من الأول،
+            # ولو الـrelease فضل موجود softprops بيحدّثه.
+            gh release delete apk-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
           else
             echo "No apk-latest release yet."
           fi
+
+          # الـtag ممكن يفضل معلّق لو الحذف فشل في نصه. لو موجود بنمسحه، ولو مش
+          # موجود (الحالة العادية) بنكمّل عادي.
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/apk-latest" > /dev/null 2>&1 || true
+          echo "apk-latest is clear; the next step publishes it fresh."
 
       - name: Publish to "apk-latest" release
         if: github.ref == 'refs/heads/main'
