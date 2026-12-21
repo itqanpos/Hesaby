@@ -276,6 +276,8 @@ class _UnitsList extends ConsumerWidget {
           minSellingPrice: choice.minSellingPrice,
           maxSellingPrice: choice.maxSellingPrice,
           unitCost: _unitCost(ref, product, choice.conversionFactor),
+          cataloguePrice:
+              product.sellingPrice * choice.conversionFactor,
           availableStock: stock, // ⬅️ تمرير المخزون
         );
 
