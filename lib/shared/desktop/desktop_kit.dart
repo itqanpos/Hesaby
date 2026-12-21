@@ -739,22 +739,28 @@ class DeskIconButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       waitDuration: const Duration(milliseconds: 400),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: onPressed,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
-          ),
-          child: Icon(
-            icon,
-            size: 15,
-            color: onPressed == null
-                ? scheme.onSurfaceVariant.withValues(alpha: 0.4)
-                : (color ?? scheme.onSurfaceVariant),
+      // الاسم للقارئ الصوتي: أيقونة لوحدها من غير `semanticLabel` بتظهر في شجرة
+      // الوصول كزرار من غير اسم، والـtooltip لوحده مش كفاية لكل قارئ.
+      child: Semantics(
+        label: tooltip,
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: onPressed,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
+            ),
+            child: Icon(
+              icon,
+              size: 15,
+              color: onPressed == null
+                  ? scheme.onSurfaceVariant.withValues(alpha: 0.4)
+                  : (color ?? scheme.onSurfaceVariant),
+            ),
           ),
         ),
       ),
