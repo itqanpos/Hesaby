@@ -33,12 +33,18 @@ PosCartLine _line(String name, String unit, double qty, double price) =>
       unitPrice: price,
     );
 
-Future<void> _open(WidgetTester tester, PosCart cart) => pumpGolden(
+Future<void> _open(
+  WidgetTester tester,
+  PosCart cart, {
+  Brightness brightness = Brightness.light,
+}) =>
+    pumpGolden(
       tester,
       const Scaffold(body: PosCartList()),
       overrides: <Override>[
         posCartProvider.overrideWith(() => _FakeCart(cart)),
       ],
+      brightness: brightness,
     );
 
 void main() {
@@ -66,6 +72,27 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/pos_cart_three_lines_390.png'),
+    );
+  });
+
+  // الوضع الغامق: الخانتين كانوا فل فاتح ثابت والنص أبيض، فالأرقام كانت
+  // بتختفي (باج محمد على 1085). الجولدن ده بيثبّت إن الأرقام باينة في الغامق.
+  testWidgets('سلة نقطة البيع — 3 سطور 390 (غامق)',
+      (WidgetTester tester) async {
+    await _open(
+      tester,
+      PosCart(
+        lines: <PosCartLine>[
+          _line('أرز بسمتي', 'كيلو', 2, 38.50),
+          _line('لبن كامل الدسم 1 لتر', 'علبة', 3, 115.50),
+          _line('سكر ناعم 1 كجم', 'كيس', 1, 42),
+        ],
+      ),
+      brightness: Brightness.dark,
+    );
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/pos_cart_three_lines_390_dark.png'),
     );
   });
 }

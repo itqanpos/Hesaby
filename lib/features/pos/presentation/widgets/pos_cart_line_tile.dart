@@ -34,6 +34,23 @@ OutlineInputBorder _fieldBorder(Color color, {double width = 1}) =>
       borderSide: BorderSide(color: color, width: width),
     );
 
+/// فل الخانة. في الوضع الفاتح لون المندوب نفسه؛ في الغامق لون سطحي من الثيم.
+/// قبل كده كان الفل الفاتح ثابت في الحالتين، والنص في الغامق أبيض — يعني
+/// رقم الكمية والسعر كانوا أبيض على أبيض ومش باينين.
+Color _fieldFillColor(ThemeData theme) => theme.brightness == Brightness.dark
+    ? theme.colorScheme.surfaceContainerHighest
+    : AppColors.line;
+
+/// إطار الخانة والفاصل بين السطور — من الثيم في الغامق.
+Color _fieldBorderColor(ThemeData theme) => theme.brightness == Brightness.dark
+    ? theme.colorScheme.outlineVariant
+    : AppColors.cardBorder;
+
+/// إطار الخانة وقت الكتابة.
+Color _fieldFocusColor(ThemeData theme) => theme.brightness == Brightness.dark
+    ? theme.colorScheme.primary
+    : AppColors.navy;
+
 /// A single line in the POS cart — **single row layout**.
 class PosCartLineTile extends ConsumerStatefulWidget {
   const PosCartLineTile({
@@ -55,10 +72,10 @@ class PosCartLineTile extends ConsumerStatefulWidget {
 
 class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   static NumberFormat get _money => NumberFormat.currency(
-    locale: 'en_US',
-    symbol: AppFormatters.amountPrefix,
-    decimalDigits: 2,
-  );
+        locale: 'en_US',
+        symbol: AppFormatters.amountPrefix,
+        decimalDigits: 2,
+      );
 
   late final TextEditingController _quantityController;
   late final TextEditingController _priceController;
@@ -121,8 +138,8 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       _priceController.text,
       allowNegative: true,
     ).message;
-    final String? quantityIssue = readPastedNumber(_quantityController.text)
-        .message;
+    final String? quantityIssue =
+        readPastedNumber(_quantityController.text).message;
     final String? issue = priceIssue ?? quantityIssue;
 
     final Map<String, String> current = _inputIssues.state;
@@ -329,9 +346,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
 
     // سعر بقى موجب تاني: علامة «تأكيد الصفر» مبقاش لها معنى.
     if (parsed > 0 && widget.line.notes == kZeroPriceConfirmedNote) {
-      ref
-          .read(posCartProvider.notifier)
-          .setLineNote(
+      ref.read(posCartProvider.notifier).setLineNote(
             productId: widget.line.productId,
             unitId: widget.line.unitId,
             note: null,
@@ -344,9 +359,8 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
       final String rangeMessage = widget.line.priceRangeMessage;
       if (mounted) {
         setState(
-          () => _priceError = rangeMessage.isEmpty
-              ? L10n.current.outOfRange
-              : rangeMessage,
+          () => _priceError =
+              rangeMessage.isEmpty ? L10n.current.outOfRange : rangeMessage,
         );
       }
       _priceController.text = _formatNumber(widget.line.unitPrice);
@@ -432,9 +446,7 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     widget.onSetPrice(parsed);
     // التسجيل: الملاحظة بتتحفظ مع بند الفاتورة (`sale_items.notes`)، فالسجل
     // بيقول إن الصفر كان تأكيد مقصود.
-    ref
-        .read(posCartProvider.notifier)
-        .setLineNote(
+    ref.read(posCartProvider.notifier).setLineNote(
           productId: widget.line.productId,
           unitId: widget.line.unitId,
           note: kZeroPriceConfirmedNote,
@@ -579,9 +591,9 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
               ),
             ),
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: AppColors.cardBorder, width: 0.5),
+                bottom: BorderSide(color: _fieldBorderColor(theme), width: 0.5),
               ),
             ),
             child: Row(
@@ -620,7 +632,6 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s6),
-
                 SizedBox(
                   width: 46,
                   child: _CompactField(
@@ -633,7 +644,6 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s4),
-
                 SizedBox(
                   width: 64,
                   child: _CompactField(
@@ -652,7 +662,6 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s6),
-
                 SizedBox(
                   // 88 = عرض «99,999.00 ج.م» بخط Cairo 14/800 مقيس بـTextPainter
                   // (85.7) + هامش. 62 كانت أقل من «330.00 ج.م» نفسها (66.6) فكان
@@ -674,7 +683,6 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                     ),
                   ),
                 ),
-
                 _IconTap(
                   tooltip: L10n.current.removeFromCart,
                   icon: Icons.close,
@@ -755,8 +763,7 @@ class _CompactFieldState extends State<_CompactField> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final String? message =
-        readPastedNumber(
+    final String? message = readPastedNumber(
           widget.controller.text,
           allowNegative: widget.allowNegative,
         ).message ??
@@ -790,26 +797,27 @@ class _CompactFieldState extends State<_CompactField> {
           ),
           onSubmitted: (_) => widget.onSubmitted(),
           onTapOutside: (_) => FocusScope.of(context).unfocus(),
-          // صندوق صغير زي المندوب: فل فاتح + حواف مدوّرة + إطار رفيع.
+          // صندوق صغير زي المندوب: فل + حواف مدوّرة + إطار رفيع.
           // قبل كده كان مربّع من ثيم الحقول العام (46px) وده كان بياكل من
-          // ارتفاع السطر؛ الارتفاع هنا 30 مقفول من بره.
+          // ارتفاع السطر؛ الارتفاع هنا 30 حد أدنى من بره. الألوان من الثيم
+          // عشان الوضع الغامق.
           decoration: InputDecoration(
             isDense: true,
             filled: true,
-            fillColor: AppColors.line,
+            fillColor: _fieldFillColor(theme),
             constraints: const BoxConstraints(minHeight: _kFieldHeight),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.s2,
               vertical: AppSpacing.s6,
             ),
             border: _fieldBorder(
-              hasError ? theme.colorScheme.error : AppColors.cardBorder,
+              hasError ? theme.colorScheme.error : _fieldBorderColor(theme),
             ),
             enabledBorder: _fieldBorder(
-              hasError ? theme.colorScheme.error : AppColors.cardBorder,
+              hasError ? theme.colorScheme.error : _fieldBorderColor(theme),
             ),
             focusedBorder: _fieldBorder(
-              hasError ? theme.colorScheme.error : AppColors.navy,
+              hasError ? theme.colorScheme.error : _fieldFocusColor(theme),
               width: 1.4,
             ),
           ),
