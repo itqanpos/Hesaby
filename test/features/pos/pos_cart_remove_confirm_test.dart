@@ -91,9 +91,15 @@ void main() {
     await tester.tap(find.text('add'));
     await tester.pump();
 
-    expect(
-      find.text('«$_name» موجود في السلة — الكمية بقت 3 كيس'),
-      findsOneWidget,
-    );
+    // الشكل الجديد: عنوان + نص، في بانر فوق الشاشة مش سنيك بار تحت.
+    expect(find.text('الصنف موجود في السلة'), findsOneWidget);
+    expect(find.text('«$_name» — الكمية بقت 3 كيس'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing,
+        reason: 'لسه بيستخدم السنيك بار القديم');
+
+    // الرسالة غير الخطأ بتختفي لوحدها بعد 3 ثواني.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('«$_name» — الكمية بقت 3 كيس'), findsNothing);
   });
 }

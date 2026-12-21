@@ -3,6 +3,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/logger.dart';
@@ -47,7 +49,7 @@ class _PosPrintPreviewDialog extends ConsumerStatefulWidget {
 }
 
 class _PosPrintPreviewDialogState
-    extends ConsumerState<_PosPrintPreviewDialog> {
+    extends ConsumerState<_PosPrintPreviewDialog> with SheetErrorHost {
   ReceiptPrinter get _pdfPrinter => ReceiptPrinterImpl(
         savedPrinter: () => ref.read(savedPrinterProvider.future),
         printerService: ref.read(printerServiceProvider),
@@ -198,12 +200,15 @@ class _PosPrintPreviewDialogState
       await service.sendBytes(bytes);
 
       if (!mounted) return;
+      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+      final ColorScheme scheme = Theme.of(context).colorScheme;
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم إرسال الإيصال للطابعة.')),
-        );
+      showAppMessageWith(
+        messenger,
+        scheme,
+        'تم إرسال الإيصال للطابعة.',
+        kind: AppMessageKind.success,
+      );
     } on PrinterException catch (error) {
       AppLogger.error('Bluetooth print failed', error);
       if (!mounted) return;
@@ -246,16 +251,8 @@ class _PosPrintPreviewDialogState
   }
 
   void _showFailure(String message, {VoidCallback? onShare}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: onShare == null
-              ? null
-              : SnackBarAction(label: 'مشاركة', onPressed: onShare),
-        ),
-      );
+    // «مشاركة» موجودة كزرار في نفس الديالوج، فالرسالة بتقول السبب بس.
+    showSheetMessage(message, kind: AppMessageKind.error);
   }
 
   ReceiptPaperSize _currentPaperSize() {
@@ -293,9 +290,16 @@ class _PosPrintPreviewDialogState
       content: SizedBox(
         width: (MediaQuery.sizeOf(context).width - 96).clamp(260.0, 420.0)
             .toDouble(),
-        child: ThermalReceiptPreview(
-          receipt: receipt,
-          maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            buildSheetError(),
+            ThermalReceiptPreview(
+              receipt: receipt,
+              maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+            ),
+          ],
         ),
       ),
       actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s16),

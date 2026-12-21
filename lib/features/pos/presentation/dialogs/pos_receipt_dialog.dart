@@ -1,6 +1,8 @@
 // lib/features/pos/presentation/dialogs/pos_receipt_dialog.dart
 
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_feedback.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/formatters.dart';
@@ -33,7 +35,8 @@ class PosReceiptDialog extends ConsumerStatefulWidget {
   ConsumerState<PosReceiptDialog> createState() => PosReceiptDialogState();
 }
 
-class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
+class PosReceiptDialogState extends ConsumerState<PosReceiptDialog>
+    with SheetErrorHost {
   static const ReceiptPrinter _pdfPrinter = ReceiptPrinterImpl();
 
   bool _isSharing = false;
@@ -75,16 +78,18 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
       setState(() => _isSharing = false);
 
       if (!ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L10n.current.couldNotShareTheReceipt)),
+        showSheetMessage(
+          L10n.current.couldNotShareTheReceipt,
+          kind: AppMessageKind.error,
         );
       }
     } on Object catch (error, stackTrace) {
       AppLogger.error('POS payment dialog: handled failure', error, stackTrace);
       if (!mounted) return;
       setState(() => _isSharing = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.current.couldNotShareTheReceipt)),
+      showSheetMessage(
+        L10n.current.couldNotShareTheReceipt,
+        kind: AppMessageKind.error,
       );
     }
   }
@@ -123,6 +128,7 @@ class PosReceiptDialogState extends ConsumerState<PosReceiptDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              buildSheetError(),
               // A visible way out. The dialog is not barrier-dismissible (a
               // stray tap must not lose the receipt), so without this the
               // cashier is stuck on the card after the sale already saved.

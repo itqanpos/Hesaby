@@ -1,5 +1,7 @@
 // lib/shared/widgets/app_feedback.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 
@@ -119,6 +121,221 @@ void hideAppError(BuildContext context) {
   ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
 }
 
+/// نوع الرسالة اللي بتظهر فوق: كل نوع ليه أيقونته ولونه من توكنات التطبيق.
+enum AppMessageKind { success, info, warning, error }
+
+Color _messageBackground(AppMessageKind kind, ColorScheme scheme) {
+  switch (kind) {
+    case AppMessageKind.success:
+      return AppColors.success;
+    case AppMessageKind.warning:
+      return AppColors.warning;
+    case AppMessageKind.info:
+      return AppColors.info;
+    case AppMessageKind.error:
+      return scheme.error;
+  }
+}
+
+Color _messageForeground(AppMessageKind kind, ColorScheme scheme) {
+  return kind == AppMessageKind.error ? scheme.onError : AppColors.onBrand;
+}
+
+IconData _messageIcon(AppMessageKind kind) {
+  switch (kind) {
+    case AppMessageKind.success:
+      return Icons.check_circle_outline;
+    case AppMessageKind.warning:
+      return Icons.warning_amber_rounded;
+    case AppMessageKind.info:
+      return Icons.info_outline;
+    case AppMessageKind.error:
+      return Icons.error_outline;
+  }
+}
+
+/// الشكل الواحد لأي رسالة فوق الشاشة: أيقونة + عنوان اختياري + نص + زر إغلاق.
+///
+/// نفس الشكل بيستخدم في مكانين: البانر اللي فوق الصفحة (`showAppMessage`)،
+/// والرسالة اللي جوه شيت/ديالوج (`SheetErrorHost`). الألوان كلها من
+/// [AppColors] أو `colorScheme` — مفيش لون جديد.
+class AppMessageBanner extends StatelessWidget {
+  const AppMessageBanner({
+    super.key,
+    required this.message,
+    this.title,
+    this.kind = AppMessageKind.info,
+    this.onDismiss,
+  });
+
+  final String message;
+  final String? title;
+  final AppMessageKind kind;
+  final VoidCallback? onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color background = _messageBackground(kind, scheme);
+    final Color foreground = _messageForeground(kind, scheme);
+
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.s12,
+          AppSpacing.s10,
+          AppSpacing.s8,
+          AppSpacing.s10,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(_messageIcon(kind), size: 18, color: foreground),
+            const SizedBox(width: AppSpacing.s8),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (title != null)
+                    Text(
+                      title!,
+                      style: TextStyle(
+                        color: foreground,
+                        fontSize: AppFontSize.f13,
+                        height: 1.35,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  Text(
+                    message,
+                    style: TextStyle(
+                      color: foreground,
+                      fontSize: AppFontSize.f13,
+                      height: 1.35,
+                      fontWeight: title == null ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (onDismiss != null)
+              Semantics(
+                button: true,
+                label: 'إغلاق الرسالة',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onDismiss,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s4),
+                    child: Icon(Icons.close, size: 16, color: foreground),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// مؤقت إخفاء آخر رسالة غير خطأ — رسالة جديدة بتلغي مؤقت اللي قبلها.
+Timer? _appMessageTimer;
+
+/// يعرض رسالة فوق الشاشة (تحت الهيدر) عبر `MaterialBanner`.
+///
+/// البانر جزء من تخطيط الصفحة: بياخد مكانه في أعلى جسم الصفحة فبيدفع المحتوى
+/// تحته، يعني مستحيل يغطي خانة إدخال أو زر. الرسائل غير الخطأ بتختفي لوحدها
+/// بعد [duration] (افتراضي 3 ثواني)، والأخطاء بتفضل لحد «إغلاق».
+void showAppMessage(
+  BuildContext context,
+  String message, {
+  String? title,
+  AppMessageKind kind = AppMessageKind.info,
+  Duration duration = const Duration(seconds: 3),
+}) {
+  showAppMessageWith(
+    ScaffoldMessenger.of(context),
+    Theme.of(context).colorScheme,
+    message,
+    title: title,
+    kind: kind,
+    duration: duration,
+  );
+}
+
+/// نفس [showAppMessage] بس لما الـmessenger والألوان يكونوا متمسكين قبل await.
+void showAppMessageWith(
+  ScaffoldMessengerState messenger,
+  ColorScheme scheme,
+  String message, {
+  String? title,
+  AppMessageKind kind = AppMessageKind.info,
+  Duration duration = const Duration(seconds: 3),
+}) {
+  final bool isError = kind == AppMessageKind.error;
+  final Color foreground = _messageForeground(kind, scheme);
+
+  _appMessageTimer?.cancel();
+  _appMessageTimer = null;
+
+  messenger
+    ..hideCurrentMaterialBanner()
+    ..showMaterialBanner(
+      MaterialBanner(
+        backgroundColor: _messageBackground(kind, scheme),
+        surfaceTintColor: AppColors.transparent,
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.s16,
+          AppSpacing.s10,
+          AppSpacing.s8,
+          AppSpacing.s10,
+        ),
+        leading: Icon(_messageIcon(kind), color: foreground),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (title != null)
+              Text(
+                title,
+                style: TextStyle(
+                  color: foreground,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            Text(
+              message,
+              style: TextStyle(color: foreground, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          if (isError)
+            TextButton(
+              onPressed: messenger.hideCurrentMaterialBanner,
+              style: TextButton.styleFrom(foregroundColor: foreground),
+              child: const Text('إغلاق'),
+            )
+          else
+            IconButton(
+              onPressed: messenger.hideCurrentMaterialBanner,
+              tooltip: 'إغلاق',
+              icon: Icon(Icons.close, color: foreground, size: 18),
+            ),
+        ],
+      ),
+    );
+
+  if (!isError) {
+    _appMessageTimer = Timer(duration, () {
+      messenger.hideCurrentMaterialBanner();
+    });
+  }
+}
+
 /// مكان خطأ موحّد لأي شيت أو ديالوج.
 ///
 /// البانر العلوي بتاع [showAppError] بيطلع في أعلى الصفحة، ولما يكون فيه شيت
@@ -126,30 +343,75 @@ void hideAppError(BuildContext context) {
 /// نقطة البيع) بتستخدم الـmixin ده: بتحتفظ بآخر رسالة وبتعرضها فوق **جوّه**
 /// الشيت، فوق أي حقل إدخال، ولوحة المفاتيح مش بتوصلها.
 mixin SheetErrorHost<T extends StatefulWidget> on State<T> {
-  String? _sheetError;
+  String? _sheetMessage;
+  String? _sheetTitle;
+  AppMessageKind _sheetKind = AppMessageKind.error;
+  Timer? _sheetTimer;
 
-  /// آخر رسالة خطأ معروضة جوّه الشيت (null = مفيش).
-  String? get sheetError => _sheetError;
+  /// آخر رسالة معروضة جوّه الشيت (null = مفيش).
+  String? get sheetError => _sheetMessage;
 
-  /// يعرض رسالة في أعلى الشيت — بيستبدل اللي قبلها.
+  /// يعرض رسالة خطأ في أعلى الشيت — بيستبدل اللي قبلها.
   void showSheetError(String message) {
-    if (!mounted) return;
-    setState(() => _sheetError = message);
+    showSheetMessage(message, kind: AppMessageKind.error);
   }
 
-  /// يقفل رسالة الخطأ.
+  /// يعرض أي نوع رسالة في أعلى الشيت/الديالوج.
+  ///
+  /// البانر بتاع الصفحة (`showAppMessage`) بيطلع في أعلى الصفحة، ولما يكون
+  /// فيه شيت أو ديالوج مفتوح بيبقى وراه، فالشيتات بتعرض رسايلها جواها.
+  /// الرسائل غير الخطأ بتختفي لوحدها بعد 3 ثواني.
+  void showSheetMessage(
+    String message, {
+    AppMessageKind kind = AppMessageKind.info,
+    String? title,
+  }) {
+    if (!mounted) return;
+    _sheetTimer?.cancel();
+    _sheetTimer = null;
+    setState(() {
+      _sheetMessage = message;
+      _sheetTitle = title;
+      _sheetKind = kind;
+    });
+    if (kind != AppMessageKind.error) {
+      _sheetTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) clearSheetError();
+      });
+    }
+  }
+
+  /// يقفل الرسالة.
   void clearSheetError() {
     if (!mounted) return;
-    setState(() => _sheetError = null);
+    _sheetTimer?.cancel();
+    _sheetTimer = null;
+    setState(() {
+      _sheetMessage = null;
+      _sheetTitle = null;
+    });
   }
 
   /// الشكل الجاهز: يتنادى في أول عمود الشيت.
   Widget buildSheetError() {
-    final String? message = _sheetError;
+    final String? message = _sheetMessage;
     if (message == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: AppErrorBanner(message: message, onDismiss: clearSheetError),
+      child: _sheetKind == AppMessageKind.error
+          ? AppErrorBanner(message: message, onDismiss: clearSheetError)
+          : AppMessageBanner(
+              message: message,
+              title: _sheetTitle,
+              kind: _sheetKind,
+              onDismiss: clearSheetError,
+            ),
     );
+  }
+
+  @override
+  void dispose() {
+    _sheetTimer?.cancel();
+    super.dispose();
   }
 }

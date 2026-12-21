@@ -22,6 +22,7 @@ import '../../domain/entities/pos_cart_line.dart';
 import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../dialogs/pos_unit_quick_add_sheet.dart';
 import '../state/pos_providers.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 
 /// Adds [product] to the cart, or opens the unit sheet when the product has
 /// more than one selling unit.
@@ -149,19 +150,11 @@ void posShowMessage(
   bool isError = false,
 }) {
   if (!context.mounted) return;
-  final ThemeData theme = Theme.of(context);
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: isError ? TextStyle(color: theme.colorScheme.onError) : null,
-        ),
-        backgroundColor: isError ? theme.colorScheme.error : null,
-        duration: Duration(seconds: isError ? 5 : 3),
-      ),
-    );
+  showAppMessage(
+    context,
+    message,
+    kind: isError ? AppMessageKind.error : AppMessageKind.info,
+  );
 }
 
 /// رصيد [productId] في المخزن اللي نقطة البيع بتشتغل عليه، أو null لو

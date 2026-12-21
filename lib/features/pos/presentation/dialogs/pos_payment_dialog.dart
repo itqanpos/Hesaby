@@ -3,6 +3,8 @@
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_feedback.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/money/pasted_number.dart';
@@ -92,7 +94,8 @@ class _PosPaymentSheet extends ConsumerStatefulWidget {
   ConsumerState<_PosPaymentSheet> createState() => _PosPaymentSheetState();
 }
 
-class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
+class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
+    with SheetErrorHost {
   late final PosCart _cart;
   late final PosTotals _totals;
 
@@ -307,11 +310,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     FocusScope.of(context).unfocus();
 
     if (!ref.read(companyCanWriteProvider)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(L10n.current.theSaleCannotGoThroughTheAccountIsSuspendedOrIts),
-          backgroundColor: AppColors.danger,
-        ),
+      showSheetMessage(
+        L10n.current.theSaleCannotGoThroughTheAccountIsSuspendedOrIts,
+        kind: AppMessageKind.error,
       );
       return;
     }
@@ -590,12 +591,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         _refreshFailure = false;
         _isRefreshingAfterSale = false;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-              content: Text(L10n.current.saleRecordedAndTheDataRefreshedFromTheServer)),
-        );
+      showSheetMessage(
+        L10n.current.saleRecordedAndTheDataRefreshedFromTheServer,
+        kind: AppMessageKind.success,
+      );
       // The transaction is confirmed. Close the payment sheet instead of
       // leaving an enabled submit button that could charge the same sale twice.
       Navigator.of(context).pop(true);
@@ -721,17 +720,12 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     try {
       if (!_printReceipt) {
         if (mounted) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(
-                  isOffline
-                      ? L10n.current.savedOnThisDeviceWithoutPrinting
-                      : L10n.current.saleCompletedWithoutPrinting,
-                ),
-              ),
-            );
+          showSheetMessage(
+            isOffline
+                ? L10n.current.savedOnThisDeviceWithoutPrinting
+                : L10n.current.saleCompletedWithoutPrinting,
+            kind: AppMessageKind.success,
+          );
         }
         return;
       }
@@ -757,27 +751,23 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
             style: style,
           );
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                ok
-                    ? (isOffline
-                        ? L10n.current.savedOnThisDeviceAndPrinted
-                        : L10n.current.saleCompletedAndPrinted)
-                    : (isOffline
-                        ? L10n.current.savedOnThisDeviceButPrintingFailed
-                        : L10n.current.saleCompletedButPrintingFailed),
-              ),
-            ),
+          showSheetMessage(
+            ok
+                ? (isOffline
+                    ? L10n.current.savedOnThisDeviceAndPrinted
+                    : L10n.current.saleCompletedAndPrinted)
+                : (isOffline
+                    ? L10n.current.savedOnThisDeviceButPrintingFailed
+                    : L10n.current.saleCompletedButPrintingFailed),
+            kind: ok ? AppMessageKind.success : AppMessageKind.warning,
           );
         } on Object catch (error, stackTrace) {
           AppLogger.error(
               'POS payment dialog: handled failure', error, stackTrace);
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(L10n.current.savedButSomethingWentWrongWhilePrinting),
-            ),
+          showSheetMessage(
+            L10n.current.savedButSomethingWentWrongWhilePrinting,
+            kind: AppMessageKind.error,
           );
         }
       } else {
@@ -797,10 +787,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
         stackTrace,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(L10n.current.invoiceSavedButTheReceiptCouldNotBeShown),
-          ),
+        showSheetMessage(
+          L10n.current.invoiceSavedButTheReceiptCouldNotBeShown,
+          kind: AppMessageKind.error,
         );
       }
     } finally {
@@ -1205,6 +1194,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     _headerRow(context, withHandle: false),
+                    buildSheetError(),
                     const SizedBox(height: AppSpacing.s16),
                     PosCustomerRow(customerName: _cart.customerName),
                     const SizedBox(height: AppSpacing.s14),
@@ -1270,6 +1260,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   _headerRow(context, withHandle: true),
+                  buildSheetError(),
                   PosCustomerRow(customerName: _cart.customerName),
                   const SizedBox(height: AppSpacing.s12),
                   balancesCard,

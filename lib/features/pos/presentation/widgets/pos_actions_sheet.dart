@@ -18,6 +18,7 @@ import '../dialogs/pos_print_settings_sheet.dart';
 import '../state/pos_providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/app_feedback.dart';
 import '../dialogs/pos_invoice_lines_dialog.dart';
 
 /// Opens the POS actions menu — نفس منيو ⋮ اللي في هيدر الفواتير.
@@ -168,26 +169,30 @@ class _PosActions {
 
     ref.read(posCartProvider.notifier).updateCustomerBalance(updated.balance);
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(L10n.current.paymentRecorded)),
-      );
+    showAppMessage(
+      context,
+      L10n.current.paymentRecorded,
+      kind: AppMessageKind.success,
+    );
   }
 
   /// بيعلّق السلة الحالية (وبيحفظها على الجهاز) ثم يفرغ السلة.
   Future<void> _holdCart(BuildContext context, WidgetRef ref) async {
     final PosCart cart = ref.read(posCartProvider);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final NavigatorState navigator = Navigator.of(context);
     await ref.read(heldCartProvider.notifier).hold(cart);
     ref.read(posCartProvider.notifier).reset();
     navigator.pop();
     // الرسالة بعد الـpop كانت بتتنادى على context اتشال من الشجرة، فماكانتش
     // بتظهر خالص. بنمسك الـmessenger قبل الـpop.
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(L10n.current.invoiceHeld)));
+    showAppMessageWith(
+      messenger,
+      scheme,
+      L10n.current.invoiceHeld,
+      kind: AppMessageKind.success,
+    );
   }
 
   /// يستعيد السلة المعلقة.
@@ -195,13 +200,17 @@ class _PosActions {
     final PosCart? heldCart = ref.read(heldCartProvider);
     if (heldCart == null) return;
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final NavigatorState navigator = Navigator.of(context);
     ref.read(posCartProvider.notifier).restore(heldCart);
     await ref.read(heldCartProvider.notifier).clear();
     navigator.pop();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(L10n.current.heldCartRestored)));
+    showAppMessageWith(
+      messenger,
+      scheme,
+      L10n.current.heldCartRestored,
+      kind: AppMessageKind.success,
+    );
   }
 
   Future<void> _viewCurrentReceipt(BuildContext context, WidgetRef ref) async {
@@ -215,9 +224,7 @@ class _PosActions {
     final salesAsync = ref.read(salesProvider);
     final sales = salesAsync.valueOrNull;
     if (sales == null || sales.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L10n.current.noEarlierInvoices)),
-      );
+      showAppMessage(context, L10n.current.noEarlierInvoices);
       return;
     }
 
