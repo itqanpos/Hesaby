@@ -51,6 +51,46 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
   String? _note;
   String? _info;
 
+  /// التوليد الأوتوماتيك بيحصل مرة واحدة أول ما الشاشة تفتح.
+  bool _autoFilled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // أول فريم بس: لو الشركة عندها قيد افتتاحي محفوظ، أو المستخدم بدأ يكتب،
+    // مش بنلمس أي خانة.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoFillOnce());
+  }
+
+  /// «تتولد أوتوماتيك من وضع الشركة»: نفس زرار «احسب من الوضع الحالي»، بس
+  /// بيتنفذ لوحده أول ما الشاشة تفتح **لو مفيش قيد افتتاحي محفوظ**.
+  ///
+  /// ليه الأول وبس: بعد ما المستخدم يرحّل مرة، الخانات بتيجي من القيد المحفوظ،
+  /// والتشغيل التاني كان هيمسح تعديلاته اليدوية. والترحيل نفسه لسه زرار لوحده
+  /// — التوليد بيملا معاينة، مش بيرحّل.
+  Future<void> _autoFillOnce() async {
+    if (_autoFilled || !mounted) {
+      return;
+    }
+    _autoFilled = true;
+
+    OpeningBalances? saved;
+    try {
+      saved = await ref.read(openingBalancesProvider.future);
+    } catch (_) {
+      // مقدرناش نعرف إذا كان فيه قيد محفوظ: مانلمسش الخانات، المستخدم
+      // يقدر يدوس «احسب» بنفسه. التخمين هنا معناه مسح شغل يدوي.
+      return;
+    }
+    if (!mounted || saved != null) {
+      return;
+    }
+    if (_hasAnyInput) {
+      return;
+    }
+    await _calculateFromCurrent();
+  }
+
   @override
   void dispose() {
     for (final TextEditingController c in _debit.values) {
