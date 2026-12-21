@@ -282,15 +282,6 @@ class SalariesPage extends ConsumerWidget {
                         ),
                       ),
                       const Spacer(),
-                      // القايمة الفاضية عندها زرارها، فمايتكررش هنا.
-                      if (salaries.isNotEmpty)
-                        FilledButton.icon(
-                          onPressed: anyLoading
-                              ? null
-                              : () => _generateDrafts(context, ref),
-                          icon: const Icon(Icons.auto_awesome, size: 18),
-                          label: const Text('توليد المسودات'),
-                        ),
                     ],
                   ),
                 ),
@@ -300,6 +291,21 @@ class SalariesPage extends ConsumerWidget {
                     onRetry: () => ref.invalidate(payrollTotalsProvider),
                   ),
                 ),
+                // الإجراء الأساسي في صف لوحده فوق القايمة — مش جوّه صف
+                // الشهر، والحالة الفاضية مابتعيدش نفس الزرار.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s0, AppSpacing.s14, AppSpacing.s8),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FilledButton.icon(
+                      onPressed: anyLoading
+                          ? null
+                          : () => _generateDrafts(context, ref),
+                      icon: const Icon(Icons.auto_awesome, size: AppSpacing.s18),
+                      label: const Text('توليد المسودات'),
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: salaries.isEmpty
                       ? AppEmptyView(
@@ -307,11 +313,7 @@ class SalariesPage extends ConsumerWidget {
                           title: 'لا توجد رواتب لهذا الشهر',
                           message: 'اضغط «توليد المسودات» لإنشاء سجلات '
                               'لكل الموظفين النشطين.',
-                          action: AppButton(
-                            label: 'توليد المسودات',
-                            icon: Icons.auto_awesome,
-                            onPressed: () => _generateDrafts(context, ref),
-                          ),
+                          // الزرار فوق القايمة في كل الحالات.
                         )
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
@@ -360,22 +362,6 @@ class SalariesPage extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              if (!desk && salaries.isNotEmpty)
-                // صف الإجراء فوق القايمة (مفيش زرار عائم ولا زرار في الهيدر).
-                // والقايمة الفاضية بتشيله: الحالة الفاضية عندها زرارها.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: FilledButton.icon(
-                      onPressed: anyLoading
-                          ? null
-                          : () => _generateDrafts(context, ref),
-                      icon: const Icon(Icons.auto_awesome, size: 18),
-                      label: const Text('توليد المسودات'),
-                    ),
-                  ),
-                ),
               // ---- Month selector ----
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 12),
@@ -397,6 +383,21 @@ class SalariesPage extends ConsumerWidget {
                 ),
               ),
 
+              // الإجراء الأساسي في صف لوحده فوق القايمة مباشرة — مش جوّه صف
+              // الشهر، والحالة الفاضية مابتعيدش نفس الزرار.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s0, AppSpacing.s14, AppSpacing.s8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.icon(
+                    onPressed:
+                        anyLoading ? null : () => _generateDrafts(context, ref),
+                    icon: const Icon(Icons.auto_awesome, size: AppSpacing.s18),
+                    label: const Text('توليد المسودات'),
+                  ),
+                ),
+              ),
+
               // ---- List ----
               Expanded(
                 child: salaries.isEmpty
@@ -405,11 +406,7 @@ class SalariesPage extends ConsumerWidget {
                         title: 'لا توجد رواتب لهذا الشهر',
                         message: 'اضغط "توليد المسودات" لإنشاء سجلات '
                             'لكل الموظفين النشطين.',
-                        action: AppButton(
-                          label: 'توليد المسودات',
-                          icon: Icons.auto_awesome,
-                          onPressed: () => _generateDrafts(context, ref),
-                        ),
+                        // الزرار فوق القايمة في كل الحالات.
                       )
                     : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 90),
@@ -599,7 +596,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.summarize_outlined,
                 label: 'الإجمالي',
                 value: AppFormatters.money(total),
-                color: const Color(0xFF6A1B9A),
+                color: DeskColors.invoice,
               ),
             ),
           ],
@@ -621,7 +618,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.pending_outlined,
                 label: 'غير مدفوع',
                 value: AppFormatters.money(unpaid),
-                color: const Color(0xFFE65100),
+                color: AppColors.warningFgStrong,
               ),
             ),
           ],
@@ -721,7 +718,7 @@ class _SalaryCard extends StatelessWidget {
     final bool paid = salary.isPaid;
 
     final Color statusColor =
-        paid ? const Color(0xFF2E7D32) : const Color(0xFFE65100);
+        paid ? DeskColors.success : AppColors.warningFgStrong;
 
     return Material(
       color: scheme.surface,
@@ -807,13 +804,13 @@ class _SalaryCard extends StatelessWidget {
                   if (salary.deductions > 0)
                     _Badge(
                       label: '−${AppFormatters.money(salary.deductions)}',
-                      color: const Color(0xFFC62828),
+                      color: DeskColors.danger,
                     ),
                   if (salary.advancesDeducted > 0)
                     _Badge(
                       label: 'سلف: '
                           '${AppFormatters.money(salary.advancesDeducted)}',
-                      color: const Color(0xFF6A1B9A),
+                      color: DeskColors.invoice,
                     ),
                 ],
               ),

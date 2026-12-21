@@ -47,7 +47,7 @@ class StatementTableHeader extends StatelessWidget {
     const TextStyle style = TextStyle(
       fontSize: AppFontSize.f11,
       fontWeight: FontWeight.w800,
-      color: Colors.grey,
+      color: AppColors.neutralGrey,
     );
 
     return Container(

@@ -115,7 +115,7 @@ class _PrimaryActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color foreground = onDark ? Colors.white : scheme.onSurface;
+    final Color foreground = onDark ? AppColors.onBrand : scheme.onSurface;
 
     return SizedBox(
       height: PageActionsMenu.buttonHeight,
@@ -132,7 +132,7 @@ class _PrimaryActionButton extends StatelessWidget {
         ),
         style: TextButton.styleFrom(
           backgroundColor: onDark
-              ? Colors.white.withValues(alpha: 0.13)
+              ? AppColors.onBrand.withValues(alpha: 0.13)
               : scheme.primary.withValues(alpha: 0.08),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           shape: RoundedRectangleBorder(
@@ -162,7 +162,7 @@ Future<int?> showPageActionsMenu({
       context: context,
       color: AppColors.surface,
       elevation: 12,
-      shadowColor: const Color(0x33172B66),
+      shadowColor: AppColors.shadowOverlay,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PageActionsMenu.menuRadius),
       ),
@@ -241,7 +241,7 @@ class _ActionsMenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color foreground = onDark ? Colors.white : scheme.onSurface;
+    final Color foreground = onDark ? AppColors.onBrand : scheme.onSurface;
 
     return Tooltip(
       message: 'إجراءات',
@@ -250,7 +250,7 @@ class _ActionsMenuButton extends StatelessWidget {
         height: PageActionsMenu.buttonHeight,
         child: Material(
           color: onDark
-              ? Colors.white.withValues(alpha: 0.13)
+              ? AppColors.onBrand.withValues(alpha: 0.13)
               : scheme.primary.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(PageActionsMenu.buttonRadius),
           child: InkWell(

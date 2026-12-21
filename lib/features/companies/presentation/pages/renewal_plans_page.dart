@@ -555,7 +555,7 @@ class LegacyPlanCard extends StatelessWidget {
                 ),
                 const _Tag(
                   text: 'باقتك الحالية',
-                  background: Color(0xFFE3F2EF),
+                  background: AppColors.tealSurface,
                   foreground: AppColors.tealAction,
                 ),
               ],
@@ -662,7 +662,7 @@ class PlanCard extends StatelessWidget {
           if (isCurrent) ...<Widget>[
             const _Tag(
               text: 'باقتك الحالية',
-              background: Color(0xFFE3F2EF),
+              background: AppColors.tealSurface,
               foreground: AppColors.tealAction,
             ),
             const SizedBox(width: AppSpacing.s6),
@@ -670,7 +670,7 @@ class PlanCard extends StatelessWidget {
           if (selected) ...<Widget>[
             const _Tag(
               text: 'مختارة',
-              background: Color(0xFFE3F2EF),
+              background: AppColors.tealSurface,
               foreground: AppColors.tealAction,
             ),
             const SizedBox(width: AppSpacing.s6),
@@ -725,7 +725,7 @@ class PlanCard extends StatelessWidget {
                   const SizedBox(height: AppSpacing.s4),
                   const _Tag(
                     text: 'باقتك الحالية',
-                    background: Color(0xFFE3F2EF),
+                    background: AppColors.tealSurface,
                     foreground: AppColors.tealAction,
                   ),
                 ],
@@ -818,7 +818,7 @@ class PlanCard extends StatelessWidget {
         const SizedBox(height: AppSpacing.s8),
         _Tag(
           text: 'وفّر $savingPercent٪ عن الشهري',
-          background: const Color(0xFFE3F2EF),
+          background: AppColors.tealSurface,
           foreground: AppColors.tealAction,
         ),
       ],

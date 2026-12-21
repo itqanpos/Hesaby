@@ -105,23 +105,30 @@ class _StockCountSessionsPageState
         children: <Widget>[
           // صف الـchips اتشال: زرار فلتر واحد بيفتح شيت فيه حالة الجلسة.
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s8),
             child: Row(
               children: <Widget>[
                 AppFilterButton(
                   count: _statusFilter == null ? 0 : 1,
                   onPressed: () => _openStatusFilter(context),
                 ),
-                const Spacer(),
-                // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
-                // والقايمة الفاضية عندها زرارها، فمايتكررش هنا.
-                if (sessionsAsync.valueOrNull?.isNotEmpty ?? false)
-                  FilledButton.icon(
-                    onPressed: () => _createSession(context, branchId),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('جرد جديد'),
-                  ),
               ],
+            ),
+          ),
+          // الإجراء الأساسي في صف لوحده فوق القايمة مباشرة — مش في صف
+          // الفلتر ومش عائم. ظاهر دايماً، ومعطّل وقت التحميل عشان مايرقصش،
+          // والحالة الفاضية مابتعيدش نفس الزرار.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s8),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.icon(
+                onPressed: sessionsAsync.isLoading
+                    ? null
+                    : () => _createSession(context, branchId),
+                icon: const Icon(Icons.add, size: AppSpacing.s18),
+                label: const Text('جرد جديد'),
+              ),
             ),
           ),
           Expanded(
@@ -143,11 +150,7 @@ class _StockCountSessionsPageState
                     message: _statusFilter == null
                         ? 'ابدأ بإنشاء جلسة جرد جديدة لفرعك الحالي.'
                         : 'لا توجد جلسات بالحالة المختارة.',
-                    action: AppButton(
-                      label: 'جرد جديد',
-                      icon: Icons.add,
-                      onPressed: () => _createSession(context, branchId),
-                    ),
+                    // الزرار فوق القايمة في كل الحالات — مفيش نسخة تانية هنا.
                   );
                 }
 
@@ -584,15 +587,15 @@ _StatusAppearance _statusAppearance(String status, ColorScheme scheme) {
       return _StatusAppearance(
         label: 'مسودة — قابلة للتعديل',
         icon: Icons.edit_note_outlined,
-        background: const Color(0xFFE65100).withValues(alpha: 0.12),
-        foreground: const Color(0xFFE65100),
+        background: AppColors.warningFgStrong.withValues(alpha: 0.12),
+        foreground: AppColors.warningFgStrong,
       );
     case StockCountStatus.confirmed:
       return _StatusAppearance(
         label: 'معتمدة',
         icon: Icons.check_circle_outline,
-        background: const Color(0xFF2E7D32).withValues(alpha: 0.12),
-        foreground: const Color(0xFF2E7D32),
+        background: DeskColors.success.withValues(alpha: 0.12),
+        foreground: DeskColors.success,
       );
     case StockCountStatus.cancelled:
       return _StatusAppearance(

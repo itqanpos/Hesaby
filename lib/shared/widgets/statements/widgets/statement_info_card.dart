@@ -54,7 +54,7 @@ class StatementInfoCard extends StatelessWidget {
     final Color balanceColor = weOwe
         ? scheme.error
         : theyOweUs
-            ? const Color(0xFF1B5E20)
+            ? AppColors.successDeep
             : scheme.onSurfaceVariant;
 
     return DecoratedBox(

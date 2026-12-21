@@ -750,9 +750,9 @@ class _SubscriptionContextCard extends ConsumerWidget {
   static _CardStyle _resolveStyle(CompanySubscription sub) {
     if (sub.isExpired) {
       return const _CardStyle(
-        background: Color(0xFFFFEBEE),
+        background: AppColors.dangerBgSoft,
         iconBackground: Color(0xFFFFCDD2),
-        foreground: Color(0xFFB71C1C),
+        foreground: AppColors.dangerDeep,
         icon: Icons.error_outline,
         title: 'اشتراكك منتهي — الحساب للقراءة فقط',
         subtitle: 'اضغط للاطلاع على طرق التجديد',
@@ -763,9 +763,9 @@ class _SubscriptionContextCard extends ConsumerWidget {
       final int? days = sub.daysRemaining;
       if (days != null && days <= 3) {
         return _CardStyle(
-          background: const Color(0xFFFFE0B2),
-          iconBackground: const Color(0xFFFFCC80),
-          foreground: const Color(0xFFE65100),
+          background: AppColors.warningBgWarm,
+          iconBackground: AppColors.warningBorder,
+          foreground: AppColors.warningFgStrong,
           icon: Icons.hourglass_bottom_outlined,
           title: days == 0
               ? 'تجربتك تنتهي اليوم'
@@ -774,9 +774,9 @@ class _SubscriptionContextCard extends ConsumerWidget {
         );
       }
       return _CardStyle(
-        background: const Color(0xFFFFF8E1),
+        background: AppColors.warningBgCream,
         iconBackground: const Color(0xFFFFECB3),
-        foreground: const Color(0xFF8D6E00),
+        foreground: AppColors.warningFgMuted,
         icon: Icons.card_giftcard_outlined,
         title: days == null
             ? 'أنت في الفترة التجريبية'
@@ -787,9 +787,9 @@ class _SubscriptionContextCard extends ConsumerWidget {
 
     final int? days = sub.daysRemaining;
     return _CardStyle(
-      background: const Color(0xFFFFF8E1),
+      background: AppColors.warningBgCream,
       iconBackground: const Color(0xFFFFECB3),
-      foreground: const Color(0xFF8D6E00),
+      foreground: AppColors.warningFgMuted,
       icon: Icons.event_available_outlined,
       title: days == null
           ? 'اشتراكك يقترب من الانتهاء'

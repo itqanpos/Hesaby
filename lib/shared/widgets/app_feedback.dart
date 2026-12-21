@@ -96,7 +96,7 @@ void showAppErrorWith(
     ..showMaterialBanner(
       MaterialBanner(
         backgroundColor: scheme.error,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: AppColors.transparent,
         padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 8, 10),
         leading: Icon(Icons.error_outline, color: scheme.onError),
         content: Text(

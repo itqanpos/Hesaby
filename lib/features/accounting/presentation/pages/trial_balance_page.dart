@@ -144,7 +144,7 @@ class _TrialBalanceView extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFBEAEA),
+              color: AppColors.dangerSurface,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(

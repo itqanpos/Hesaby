@@ -44,9 +44,9 @@ class _BannerBody extends StatelessWidget {
     // Amber palette — follows Material's warning convention and reads
     // clearly in both light and dark themes.
     final Color background =
-        isDark ? const Color(0xFF4A3B00) : const Color(0xFFFFF3CD);
+        isDark ? AppColors.warningBgDark : AppColors.warningBg;
     final Color foreground =
-        isDark ? const Color(0xFFFFE082) : const Color(0xFF7A5C00);
+        isDark ? AppColors.warningFgOnDark : AppColors.warningFgDeep;
 
     return Material(
       color: background,

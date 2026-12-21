@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 
 import '../../../../core/utils/formatters.dart';
@@ -67,7 +68,7 @@ class _StockCountSessionDetailDesktopLayoutState
         _ => const DeskBadge(
             label: 'غير معروفة',
             foreground: DeskColors.neutral,
-            background: Color(0xFFF3F6F5),
+            background: AppColors.surfaceMuted,
           ),
       };
 
@@ -174,7 +175,7 @@ class _StockCountSessionDetailDesktopLayoutState
               : const DeskBadge(
                   label: 'لم يُعد',
                   foreground: DeskColors.neutral,
-                  background: Color(0xFFF3F6F5),
+                  background: AppColors.surfaceMuted,
                 ),
         ),
         DesktopDataColumn<StockCountItem>(

@@ -35,6 +35,7 @@ class AppShell extends ConsumerWidget {
     this.includeNavigation = true,
     this.hideAppBar = false,
     this.pageActions = const <PageAction>[],
+    this.appBarSubtitle,
   });
 
   final Widget body;
@@ -54,6 +55,9 @@ class AppShell extends ConsumerWidget {
   /// وبتاخده على الديسكتوب كمان لما تبعت `pageActions` — عشان الإجراءات
   /// تتحوّل لنفس الزرار على كل المقاسات.
   final List<PageAction> pageActions;
+
+  /// سطر فرعي تحت العنوان في الشريط الموحّد (مثال: «مندوب · الفرع»).
+  final String? appBarSubtitle;
 
   /// يخفي شريط التطبيق ويسيب التنقّل الجانبي شغّال — بتستخدمه شاشة اللوحة
   /// على الويندوز عشان تكسب ارتفاع.
@@ -127,6 +131,7 @@ class AppShell extends ConsumerWidget {
           bar.automaticallyImplyLeading;
       effectiveAppBar = AppTopBar.fromAppBar(
         bar,
+        subtitle: appBarSubtitle,
         leading: showBack ? BackButton(color: bar.foregroundColor) : bar.leading,
         showMenuButton: allowDrawer && !showBack,
         pageActions: pageActions,
@@ -245,10 +250,10 @@ class _AnnouncementBanner extends StatelessWidget {
     final Color bg; final Color fg; final IconData icon;
 
     switch (severity) {
-      case 'critical': bg = const Color(0xFFC62828); fg = Colors.white; icon = Icons.dangerous_outlined; break;
+      case 'critical': bg = AppColors.dangerRich; fg = AppColors.onBrand; icon = Icons.dangerous_outlined; break;
       case 'warning': bg = const Color(0xFFF9A825); fg = Colors.black87; icon = Icons.warning_amber_outlined; break;
       case 'info':
-      default: bg = AppColors.info; fg = Colors.white; icon = Icons.info_outline; break;
+      default: bg = AppColors.info; fg = AppColors.onBrand; icon = Icons.info_outline; break;
     }
 
     return Material(

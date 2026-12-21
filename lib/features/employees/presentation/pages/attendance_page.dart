@@ -330,7 +330,6 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
               // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار عائم.
               Row(
                 children: <Widget>[
-                  const Spacer(),
                   FilledButton.icon(
                     onPressed: employees.isEmpty
                         ? null
@@ -498,7 +497,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.check_circle_outline,
                 label: 'حاضر',
                 value: present.toString(),
-                color: const Color(0xFF2E7D32),
+                color: DeskColors.success,
               ),
             ),
             const SizedBox(width: AppSpacing.s6),
@@ -507,7 +506,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.schedule_outlined,
                 label: 'متأخر',
                 value: late.toString(),
-                color: const Color(0xFFE65100),
+                color: AppColors.warningFgStrong,
               ),
             ),
             const SizedBox(width: AppSpacing.s6),
@@ -529,7 +528,7 @@ class _KpiRow extends StatelessWidget {
                 value: absent.toString(),
                 color: restDay
                     ? AppColors.meta
-                    : const Color(0xFFC62828),
+                    : DeskColors.danger,
               ),
             ),
           ],
@@ -615,11 +614,11 @@ class _AttendanceCard extends StatelessWidget {
     Color getColor(AttendanceStatus status) {
       switch (status) {
         case AttendanceStatus.present:
-          return const Color(0xFF2E7D32);
+          return DeskColors.success;
         case AttendanceStatus.absent:
-          return const Color(0xFFC62828);
+          return DeskColors.danger;
         case AttendanceStatus.late:
-          return const Color(0xFFE65100);
+          return AppColors.warningFgStrong;
         case AttendanceStatus.leave:
           return AppColors.info;
       }
@@ -705,7 +704,7 @@ class _AttendanceCard extends StatelessWidget {
                               ? color.withValues(alpha: 0.15)
                               : scheme.surfaceContainerHighest,
                           border: Border.all(
-                            color: isSelected ? color : Colors.transparent,
+                            color: isSelected ? color : AppColors.transparent,
                           ),
                           borderRadius: BorderRadius.circular(8),
                         ),

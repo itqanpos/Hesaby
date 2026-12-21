@@ -147,7 +147,10 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (products.isEmpty) {
-      return _EmptyState(period: period);
+      return const AppEmptyView(
+        icon: Icons.inventory_2_outlined,
+        message: 'لا توجد مبيعات في هذه الفترة',
+      );
     }
 
     final double totalRevenue = Money.sum(
@@ -262,15 +265,3 @@ class _SummaryStrip extends StatelessWidget {
 }
 
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.period});
-  final ReportPeriod period;
-
-  @override
-  Widget build(BuildContext context) {
-    return const AppEmptyView(
-      icon: Icons.inventory_2_outlined,
-      message: 'لا توجد مبيعات في هذه الفترة',
-    );
-  }
-}

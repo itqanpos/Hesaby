@@ -221,7 +221,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                 // Wrap مش Row: الزرارين جانب بعض على 1280، ولو العرض ضاق
                 // (390) بينزلوا سطرين بدل ما يفيضوا 2px.
                 Align(
-                  alignment: AlignmentDirectional.centerEnd,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Wrap(
                     spacing: AppSpacing.s8,
                     runSpacing: AppSpacing.s8,
@@ -1032,7 +1032,7 @@ class _KpiRow extends StatelessWidget {
         Expanded(
           child: _KpiCard(
             icon: Icons.pause_circle_outline,
-            color: const Color(0xFF7B5E3A),
+            color: AppColors.brownSoft,
             label: 'معطّل',
             value: inactive.toString(),
             emphasize: inactive > 0,
@@ -1291,13 +1291,13 @@ class _MemberCard extends StatelessWidget {
       case MemberRole.owner:
         return (const Color(0xFFF57F17).withValues(alpha: 0.15), const Color(0xFFF57F17));
       case MemberRole.admin:
-        return (const Color(0xFF6A1B9A).withValues(alpha: 0.15), const Color(0xFF6A1B9A));
+        return (DeskColors.invoice.withValues(alpha: 0.15), DeskColors.invoice);
       case MemberRole.manager:
-        return (const Color(0xFF00838F).withValues(alpha: 0.15), const Color(0xFF00838F));
+        return (AppColors.infoDeep.withValues(alpha: 0.15), AppColors.infoDeep);
       case MemberRole.cashier:
         return (AppColors.tealAction.withValues(alpha: 0.15), AppColors.tealAction);
       case MemberRole.inventoryClerk:
-        return (const Color(0xFF5D4037).withValues(alpha: 0.15), const Color(0xFF5D4037));
+        return (AppColors.textBrown.withValues(alpha: 0.15), AppColors.textBrown);
       default:
         return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
     }

@@ -315,7 +315,6 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               if (balances.isNotEmpty)
                 Row(
                   children: <Widget>[
-                    const Spacer(),
                     FilledButton.icon(
                       onPressed: () => _openStockCount(context),
                       icon: const Icon(Icons.fact_check_outlined,
@@ -675,8 +674,8 @@ class _SummaryRow extends ConsumerWidget {
               label: 'نواقص',
               value: known ? AppFormatters.integer(lowStock) : '—',
               color: known && lowStock > 0
-                  ? Colors.orange
-                  : const Color(0xFF7B5E3A),
+                  ? AppColors.warningVivid
+                  : AppColors.brownSoft,
               emphasize: known && lowStock > 0,
             ),
           ),
@@ -689,8 +688,8 @@ class _SummaryRow extends ConsumerWidget {
               // فبيظهر حتى لو التقرير لسه بيحمّل.
               value: AppFormatters.integer(outOfStock),
               color: outOfStock > 0
-                  ? const Color(0xFFC62828)
-                  : const Color(0xFF7B5E3A),
+                  ? DeskColors.danger
+                  : AppColors.brownSoft,
               emphasize: outOfStock > 0,
             ),
           ),

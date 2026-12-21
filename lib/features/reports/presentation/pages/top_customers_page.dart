@@ -159,7 +159,10 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (customers.isEmpty) {
-      return const _EmptyState();
+      return const AppEmptyView(
+        icon: Icons.people_outline,
+        message: 'لا توجد مبيعات لعميل مسجل',
+      );
     }
 
     double totalSpent = 0;
@@ -298,14 +301,3 @@ class _SummaryStrip extends StatelessWidget {
 }
 
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const AppEmptyView(
-      icon: Icons.people_outline,
-      message: 'لا توجد مبيعات لعميل مسجل',
-    );
-  }
-}

@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/layouts/app_top_bar.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -21,6 +20,7 @@ import '../widgets/custody_transfer_dialog.dart';
 import 'admin_rep_reports_page.dart';
 import 'custody_delivery_page.dart';
 import 'custody_requests_page.dart';
+import '../../../../shared/layouts/app_shell.dart';
 
 class RepCustodyDetailPage extends ConsumerStatefulWidget {
   const RepCustodyDetailPage({required this.rep, super.key});
@@ -46,30 +46,32 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
     final AsyncValue<List<CustodyLedgerEntry>> ledgerAsync =
         ref.watch(custodyRepLedgerProvider(rep.salesRepId));
 
-    return Scaffold(
-      // الشريط الموحّد: رجوع + العنوان + سطر «مندوب · الفرع» + ⋮ بس.
-      // «تقرير الأداء» بقى بند جوه ⋮ بدل أيقونة في الهيدر.
-      appBar: AppTopBar(
+    return AppShell(
+      // الهندسة زي ما كانت: الهيدر بس هو اللي بيتوحّد.
+      applyHorizontalPadding: false,
+      constrainContentWidth: false,
+      // الشريط الموحّد الوحيد في التطبيق: رجوع + العنوان + سطر «مندوب · الفرع»
+      // + ⋮ بس. «تقرير الأداء» بند جوه ⋮.
+      appBarSubtitle: 'مندوب · ${_branchName(context, ref)}',
+      appBar: AppBar(
         title: Text(rep.fullName),
-        subtitle: 'مندوب · ${_branchName(context, ref)}',
         leading: const BackButton(),
-        showMenuButton: false,
-        pageActions: <PageAction>[
-          PageAction(
-            icon: Icons.bar_chart_outlined,
-            label: 'تقرير الأداء',
-            onSelected: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => AdminRepReportsPage(
-                  repId: rep.salesRepId,
-                  repName: rep.fullName,
-                ),
+      ),
+      pageActions: <PageAction>[
+        PageAction(
+          icon: Icons.bar_chart_outlined,
+          label: 'تقرير الأداء',
+          onSelected: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => AdminRepReportsPage(
+                repId: rep.salesRepId,
+                repName: rep.fullName,
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
       body: RefreshIndicator(
         onRefresh: () async =>
             ref.invalidate(custodyRepLedgerProvider(rep.salesRepId)),

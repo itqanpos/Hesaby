@@ -318,7 +318,6 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               if (all.isNotEmpty)
                 Row(
                   children: <Widget>[
-                    const Spacer(),
                     FilledButton.icon(
                       onPressed: () => _openForm(),
                       icon: const Icon(Icons.add, size: AppSpacing.s18),
@@ -404,7 +403,7 @@ class _KpiRow extends StatelessWidget {
             icon: Icons.trending_down_outlined,
             label: filtered ? 'إجمالي النتائج المفلترة' : 'الإجمالي',
             value: AppFormatters.money(total),
-            color: const Color(0xFFC62828),
+            color: DeskColors.danger,
           ),
         ),
       ],

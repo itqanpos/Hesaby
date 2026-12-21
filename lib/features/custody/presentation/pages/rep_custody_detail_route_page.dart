@@ -18,6 +18,7 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../domain/entities/custody_dashboard.dart';
 import '../providers/custody_providers.dart';
 import 'rep_custody_detail_page.dart';
+import '../../../../shared/layouts/app_shell.dart';
 
 class RepCustodyDetailRoutePage extends ConsumerWidget {
   const RepCustodyDetailRoutePage({required this.salesRepId, super.key});
@@ -30,7 +31,9 @@ class RepCustodyDetailRoutePage extends ConsumerWidget {
         ref.watch(custodyRepsProvider);
 
     return repsAsync.when(
-      loading: () => Scaffold(
+      loading: () => AppShell(
+        applyHorizontalPadding: false,
+        constrainContentWidth: false,
         appBar: AppBar(
           title: const Text('عهدة المندوب'),
           leading: BackButton(
@@ -39,7 +42,9 @@ class RepCustodyDetailRoutePage extends ConsumerWidget {
         ),
         body: const Center(child: AppLoader()),
       ),
-      error: (Object error, StackTrace stackTrace) => Scaffold(
+      error: (Object error, StackTrace stackTrace) => AppShell(
+        applyHorizontalPadding: false,
+        constrainContentWidth: false,
         appBar: AppBar(
           title: const Text('عهدة المندوب'),
           leading: BackButton(
@@ -62,7 +67,9 @@ class RepCustodyDetailRoutePage extends ConsumerWidget {
 
         if (found == null) {
           // طرف مش موجود ≠ تحميل: رسالة وزرار رجوع، مش سبينر.
-          return Scaffold(
+          return AppShell(
+            applyHorizontalPadding: false,
+            constrainContentWidth: false,
             appBar: AppBar(
               title: const Text('عهدة المندوب'),
               leading: BackButton(

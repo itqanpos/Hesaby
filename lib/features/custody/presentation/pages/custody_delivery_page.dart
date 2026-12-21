@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
@@ -272,23 +273,23 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
     return AppShell(
       backgroundColor: _D.bg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         elevation: 0,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: AppColors.transparent,
         iconTheme: const IconThemeData(color: _D.text),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
               '${_isAssign ? 'تسليم عهدة' : 'استرجاع عهدة'} — ${widget.repName}',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: AppFontSize.f16, fontWeight: FontWeight.w800),
             ),
             if (summary != null)
               Text(
                 'عهدته الحالية: ${summary.distinctProducts} أصناف · '
                 '${AppFormatters.money(summary.cashBalance)}',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppFontSize.f11_5,
                   color: _D.textSecondary,
                 ),
               ),
@@ -391,7 +392,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
               Text(
                 'من مخزن: ${widget.sourceWarehouseName}',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppFontSize.f11_5,
                   color: _D.textSecondary,
                 ),
               ),
@@ -418,7 +419,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                 child: Text(
                   'الصنف',
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppFontSize.f11_5,
                     fontWeight: FontWeight.w700,
                     color: _D.textSecondary,
                   ),
@@ -429,7 +430,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                 child: Text(
                   'الوحدة',
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppFontSize.f11_5,
                     fontWeight: FontWeight.w700,
                     color: _D.textSecondary,
                   ),
@@ -441,7 +442,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                   'المتاح',
                   textAlign: TextAlign.end,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppFontSize.f11_5,
                     fontWeight: FontWeight.w700,
                     color: _D.textSecondary,
                   ),
@@ -454,7 +455,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppFontSize.f11,
                     fontWeight: FontWeight.w700,
                     color: _D.textSecondary,
                   ),
@@ -493,7 +494,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
   Widget _buildSummary() {
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppColors.onBrand,
         border: Border(top: BorderSide(color: _D.border)),
       ),
       child: SafeArea(
@@ -520,7 +521,7 @@ class _CustodyDeliveryPageState extends ConsumerState<CustodyDeliveryPage> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -576,7 +577,7 @@ class _DeliveryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool picked = quantity > 0;
     return Container(
-      color: picked ? _D.pickedBg : Colors.white,
+      color: picked ? _D.pickedBg : AppColors.onBrand,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
         children: <Widget>[
@@ -586,7 +587,7 @@ class _DeliveryRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppFontSize.f13,
                 fontWeight: FontWeight.w700,
                 color: _D.text,
               ),
@@ -596,7 +597,7 @@ class _DeliveryRow extends StatelessWidget {
             width: 64,
             child: Text(
               item.unitName ?? '—',
-              style: const TextStyle(fontSize: 11.5, color: _D.textSecondary),
+              style: const TextStyle(fontSize: AppFontSize.f11_5, color: _D.textSecondary),
             ),
           ),
           SizedBox(
@@ -604,7 +605,7 @@ class _DeliveryRow extends StatelessWidget {
             child: Text(
               _fmt(item.quantityOnHand),
               textAlign: TextAlign.end,
-              style: const TextStyle(fontSize: 11.5, color: _D.textSecondary),
+              style: const TextStyle(fontSize: AppFontSize.f11_5, color: _D.textSecondary),
             ),
           ),
           SizedBox(

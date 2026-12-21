@@ -144,7 +144,7 @@ class CategoriesPage extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Align(
-                alignment: AlignmentDirectional.centerEnd,
+                alignment: AlignmentDirectional.centerStart,
                 child: AppButton(
                   label: 'إضافة تصنيف',
                   icon: Icons.add,

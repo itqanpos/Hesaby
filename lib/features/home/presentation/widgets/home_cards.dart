@@ -304,7 +304,7 @@ class HomePosHeroBanner extends ConsumerWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),

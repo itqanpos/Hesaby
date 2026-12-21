@@ -115,7 +115,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               // تفضى — الحالة الفاضية عندها زرارها.
               if (customers.isNotEmpty)
                 Align(
-                  alignment: AlignmentDirectional.centerEnd,
+                  alignment: AlignmentDirectional.centerStart,
                   child: AppButton(
                     label: 'إضافة عميل',
                     icon: Icons.add,

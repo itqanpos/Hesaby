@@ -250,7 +250,7 @@ class _AssistantSectionState extends State<AssistantSection> {
       ),
       child: Theme(
         // الشكل الخارجي هو اللي بيرسم الحدود، فبنشيل خط ExpansionTile.
-        data: theme.copyWith(dividerColor: Colors.transparent),
+        data: theme.copyWith(dividerColor: AppColors.transparent),
         child: ExpansionTile(
           shape: const Border(),
           collapsedShape: const Border(),

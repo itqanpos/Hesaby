@@ -233,7 +233,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                   ),
                   error: (_, __) => const Text(
                     'تعذّر تحميل الفروع',
-                    style: TextStyle(color: Colors.red),
+                    style: TextStyle(color: AppColors.dangerVivid),
                   ),
                   data: (branches) => DropdownButtonFormField<String>(
                     initialValue: _selectedBranchId,

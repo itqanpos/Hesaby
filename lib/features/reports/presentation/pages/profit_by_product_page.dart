@@ -15,6 +15,7 @@ import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../shared/widgets/report_rows_view.dart';
+import '../../../../shared/widgets/app_empty.dart';
 
 /// "Profit by product" report — gross profit per product over a period.
 ///
@@ -210,7 +211,11 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (report.isEmpty) {
-      return const _EmptyState();
+      return const AppEmptyView(
+        icon: Icons.trending_up_outlined,
+        title: 'لا توجد مبيعات في هذه الفترة',
+        message: 'جرّب تغيير الفترة من الشريط العلوي.',
+      );
     }
 
     final List<ProductProfit> visible = _visibleItems;
@@ -558,42 +563,3 @@ class _FilterBar extends StatelessWidget {
 // Empty state
 // ============================================================================
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              Icons.trending_up_outlined,
-              size: 48,
-              color: scheme.outline,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'لا توجد مبيعات في هذه الفترة',
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'جرّب تغيير الفترة من الشريط العلوي.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

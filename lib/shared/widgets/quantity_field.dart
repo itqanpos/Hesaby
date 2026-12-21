@@ -115,7 +115,7 @@ class _QuantityFieldState extends State<QuantityField> {
           hintStyle: const TextStyle(
             fontSize: AppFontSize.f13,
             fontWeight: FontWeight.w400,
-            color: Color(0xFF9AA5AE),
+            color: AppColors.placeholderGrey,
           ),
           contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

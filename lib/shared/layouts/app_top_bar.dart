@@ -132,7 +132,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     final Color barBackground =
         lightHeader ? scheme.surface : AppColors.navy;
     final Color barForeground =
-        foregroundColor ?? (lightHeader ? scheme.onSurface : Colors.white);
+        foregroundColor ?? (lightHeader ? scheme.onSurface : AppColors.onBrand);
 
     // على الشاشات العريضة السايد بار ظاهر، فزرار القايمة مالوش لازمة —
     // بيتشال من الشريط نهائيًا فوق 1024، وعلى الموبايل بيفضل زي ما هو.
@@ -237,7 +237,7 @@ class _BarTitle extends ConsumerWidget {
     final String sub = parts.join(' · ');
 
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color titleColor = light ? scheme.onSurface : Colors.white;
+    final Color titleColor = light ? scheme.onSurface : AppColors.onBrand;
     final TextStyle titleStyle = TextStyle(
       fontSize: AppColors.typeHeaderTitle, // 21
       fontWeight: FontWeight.w800,
@@ -302,7 +302,7 @@ class _DrawerMenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color glyphColor = light ? scheme.onSurface : Colors.white;
+    final Color glyphColor = light ? scheme.onSurface : AppColors.onBrand;
 
     return Center(
       child: Semantics(
@@ -317,7 +317,7 @@ class _DrawerMenuButton extends StatelessWidget {
             decoration: BoxDecoration(
               color: light
                   ? scheme.primary.withValues(alpha: 0.08)
-                  : Colors.white.withValues(alpha: 0.13),
+                  : AppColors.onBrand.withValues(alpha: 0.13),
               borderRadius:
                   BorderRadius.circular(AppColors.radiusActionButton),
             ),

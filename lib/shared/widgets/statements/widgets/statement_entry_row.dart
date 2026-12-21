@@ -22,7 +22,7 @@ import 'statement_table_header.dart';
 
 /// Red: the customer owes more. Green: the customer owes less.
 const Color kStatementDebitColor = AppColors.danger;
-const Color kStatementCreditColor = Color(0xFF1E8E63);
+const Color kStatementCreditColor = AppColors.creditGreen;
 
 class StatementEntryRow extends StatelessWidget {
   const StatementEntryRow({
@@ -169,13 +169,13 @@ class _TypeBadge extends StatelessWidget {
         return kStatementDebitColor;
       case StatementEntryKind.saleReversal:
       case StatementEntryKind.purchaseReturn:
-        return const Color(0xFFB26A00);
+        return AppColors.debitAmber;
       case StatementEntryKind.payment:
         return kStatementCreditColor;
       case StatementEntryKind.adjustment:
-        return const Color(0xFF4A6FA5);
+        return AppColors.mutedBlue;
       case StatementEntryKind.unknown:
-        return const Color(0xFF6B7B78);
+        return AppColors.mutedSlate;
     }
   }
 

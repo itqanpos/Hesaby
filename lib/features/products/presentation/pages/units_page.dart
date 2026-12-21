@@ -50,13 +50,6 @@ class UnitsPage extends ConsumerWidget {
 
         title: const Text('الوحدات'),
       ),
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'إضافة وحدة',
-          onSelected: () => _openUnitForm(context, ref),
-        ),
-      ],
       body: desktop
           ? unitsAsync.when(
               loading: () => const DeskLoading(),
@@ -141,7 +134,6 @@ class UnitsPage extends ConsumerWidget {
               // فالحالة الفاضية هي اللي عندها الزرار — زرار واحد دايمًا.
               Row(
                 children: <Widget>[
-                  const Spacer(),
                   FilledButton.icon(
                     onPressed: () => _openUnitForm(context, ref),
                     icon: const Icon(Icons.add, size: AppSpacing.s18),

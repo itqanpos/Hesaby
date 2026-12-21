@@ -42,7 +42,7 @@ class DesktopKpiStrip extends StatelessWidget {
       DesktopKpiTone.success => AppColors.success,
       DesktopKpiTone.warning => AppColors.warning,
       DesktopKpiTone.danger => AppColors.danger,
-      DesktopKpiTone.info => const Color(0xFF0369A1),
+      DesktopKpiTone.info => AppColors.infoSky,
     };
   }
 
@@ -278,7 +278,7 @@ class DesktopBarButton extends StatelessWidget {
       message: tooltip ?? label,
       waitDuration: const Duration(milliseconds: 600),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: onPressed,
@@ -402,7 +402,7 @@ class DesktopSegmented<T> extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: option.$1 == selected
                       ? scheme.surface
-                      : Colors.transparent,
+                      : AppColors.transparent,
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: option.$1 == selected
                       ? <BoxShadow>[
@@ -447,7 +447,7 @@ class DesktopTag extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(6),
         onTap: onTap,

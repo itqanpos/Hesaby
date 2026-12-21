@@ -170,7 +170,7 @@ class AppFilterButton extends StatelessWidget {
                     fontSize: AppFontSize.f9,
                     height: 1.1,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: AppColors.onBrand,
                   ),
                 ),
               ),

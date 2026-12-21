@@ -26,8 +26,8 @@ import '../widgets/role_gate.dart';
 /// وإلا الحبر الغامق. ألوان العناصر فيها ألوان فاتحة (برتقالي #EF6C00،
 /// أزرق #0288D1) أبيض عليها تباينه 2.74 و3.28 — أقل من AA.
 Color _inkOn(Color background, ColorScheme scheme) =>
-    _contrastRatio(Colors.white, background) >= 4.5
-        ? Colors.white
+    _contrastRatio(AppColors.onBrand, background) >= 4.5
+        ? AppColors.onBrand
         : scheme.onSurface;
 
 double _relativeLuminance(Color c) {
@@ -125,7 +125,7 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'الفواتير',
         path: '/sales',
         icon: Icons.receipt_long_outlined,
-        color: Color(0xFF6A1B9A),
+        color: AppColors.invoiceDeep,
       ),
       _NavDestination(
         label: 'المشتريات',
@@ -147,13 +147,13 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'المرتجعات',
         path: '/returns',
         icon: Icons.assignment_return_outlined,
-        color: Color(0xFF00838F),
+        color: AppColors.infoDeep,
       ),
       _NavDestination(
         label: 'الخزنة',
         path: '/cash',
         icon: Icons.account_balance_wallet_outlined,
-        color: Color(0xFFEF6C00),
+        color: AppColors.pending,
       ),
     ],
   ),
@@ -164,13 +164,13 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'العملاء',
         path: '/customers',
         icon: Icons.people_outline,
-        color: Color(0xFFEF6C00),
+        color: AppColors.pending,
       ),
       _NavDestination(
         label: 'الموردون',
         path: '/suppliers',
         icon: Icons.local_shipping_outlined,
-        color: Color(0xFF00838F),
+        color: AppColors.infoDeep,
       ),
       // الفريق جنب العملاء والموردين: كلهم ناس الشركة بتتعامل معاهم، وصاحب
       // المحل بيدوّر على مناديبه في نفس المكان. الصفحة نفسها مالهاش بوابة
@@ -180,20 +180,20 @@ const List<_NavSection> _sections = <_NavSection>[
         label: 'الفريق',
         path: '/employees',
         icon: Icons.groups_outlined,
-        color: Color(0xFF6A1B9A),
+        color: AppColors.invoiceDeep,
         requiredRoles: teamPageRoles,
       ),
       _NavDestination(
         label: 'المحاسبة',
         path: '/accounting',
         icon: Icons.calculate_outlined,
-        color: Color(0xFF00695C),
+        color: AppColors.tealStrong,
       ),
       _NavDestination(
         label: 'التقارير',
         path: '/reports',
         icon: Icons.analytics_outlined,
-        color: Color(0xFFB71C1C),
+        color: AppColors.dangerDeep,
         featureFlagKey: 'reports',
       ),
       // الأهداف والعمولات بقت تبويب في صفحة الفريق (لكل مندوب على حدة).
@@ -581,7 +581,7 @@ class _MobileNavTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
       child: Material(
-        color: isActive ? AppColors.drawerActivePill : Colors.transparent,
+        color: isActive ? AppColors.drawerActivePill : AppColors.transparent,
         borderRadius: BorderRadius.circular(11),
         child: InkWell(
           borderRadius: BorderRadius.circular(11),
@@ -967,7 +967,7 @@ class _NavigationTile extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     // نفس pill العنصر المفعّل في الدرج — واضح على السطح الفاتح.
-    final Color background = isActive ? AppColors.drawerActivePill : Colors.transparent;
+    final Color background = isActive ? AppColors.drawerActivePill : AppColors.transparent;
     final Color badgeBackground = isActive ? destination.color.withValues(alpha: 0.16) : destination.color.withValues(alpha: 0.10);
     final Color iconColor = isActive ? destination.color : destination.color.withValues(alpha: 0.75);
     final Color titleColor = isActive ? scheme.onSurface : scheme.onSurfaceVariant;

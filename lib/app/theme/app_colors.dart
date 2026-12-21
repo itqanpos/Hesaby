@@ -122,6 +122,97 @@ abstract final class AppColors {
   /// أبيض 54% — حدود وعناصر ثانوية فوق نفس الخلفية.
   static const Color onBrandSubtle = Color(0x8AFFFFFF);
 
+  // --- قيم الطبقة المشتركة (lib/shared) — منقولة بالحرف، صفر تغيير بصري. ---
+
+  /// خلفية تنبيه على الوضع الداكن.
+  static const Color warningBgDark = Color(0xFF4A3B00);
+
+  /// خلفية تنبيه فاتحة.
+  static const Color warningBg = Color(0xFFFFF3CD);
+
+  /// نص تنبيه على الوضع الداكن.
+  static const Color warningFgOnDark = Color(0xFFFFE082);
+
+  /// نص تنبيه غامق.
+  static const Color warningFgDeep = Color(0xFF7A5C00);
+
+  /// ظل الأزرار العائمة.
+  static const Color shadowOverlay = Color(0x33172B66);
+
+  /// لون «قيد الانتظار».
+  static const Color pending = Color(0xFFEF6C00);
+
+  /// نص إرشادي رمادي.
+  static const Color placeholderGrey = Color(0xFF9AA5AE);
+
+  /// خلفية خطر فاتحة.
+  static const Color dangerBgSoft = Color(0xFFFFEBEE);
+
+  /// نص خطر غامق.
+  static const Color dangerDeep = Color(0xFFB71C1C);
+
+  /// خلفية «قرب ينتهي».
+  static const Color warningBgWarm = Color(0xFFFFE0B2);
+
+  /// خلفية «قرب الانتهاء».
+  static const Color warningBgCream = Color(0xFFFFF8E1);
+
+  /// نص تحذير بارز.
+  static const Color warningFgStrong = Color(0xFFE65100);
+
+  /// نص تحذير هادي.
+  static const Color warningFgMuted = Color(0xFF8D6E00);
+
+  /// أزرق سماوي للمعلومات.
+  static const Color infoSky = Color(0xFF0369A1);
+
+  /// أخضر غامق.
+  static const Color successDeep = Color(0xFF1B5E20);
+
+  /// حد تحذير.
+  static const Color warningBorder = Color(0xFFFFCC80);
+
+  /// نص بني.
+  static const Color textBrown = Color(0xFF5D4037);
+
+  /// تركواز غامق.
+  static const Color tealDeep = Color(0xFF016B5D);
+
+  /// أخضر «دائن» في كشف الحساب.
+  static const Color creditGreen = Color(0xFF1E8E63);
+
+  /// برتقالي «مدين» في كشف الحساب.
+  static const Color debitAmber = Color(0xFFB26A00);
+
+  /// أزرق هادي.
+  static const Color mutedBlue = Color(0xFF4A6FA5);
+
+  /// رمادي مائل للأخضر.
+  static const Color mutedSlate = Color(0xFF6B7B78);
+
+  /// رمادي محايد.
+  static const Color neutralGrey = Color(0xFF9E9E9E);
+
+
+  // ---------------------------------------------------------------------------
+  // ألوان متكررة (3 مرات أو أكتر) في شاشات التطبيق — نفس القيم بالحرف.
+  // ---------------------------------------------------------------------------
+  static const Color tealInk = Color(0xFF0B5D52);
+  static const Color dangerSurface = Color(0xFFFBEAEA);
+  static const Color dangerVivid = Color(0xFFF44336);
+  static const Color infoDeep = Color(0xFF00838F);
+  static const Color tealStrong = Color(0xFF00695C);
+  static const Color mutedDeep = Color(0xFF5F716E);
+  static const Color warningVivid = Color(0xFFFF9800);
+  static const Color brownSoft = Color(0xFF7B5E3A);
+  static const Color surfaceMuted = Color(0xFFF3F6F5);
+  static const Color successVivid = Color(0xFF4CAF50);
+  static const Color inkDeep = Color(0xFF263633);
+
+  static const Color dangerRich = Color(0xFFC62828);
+  static const Color tealSurface = Color(0xFFE3F2EF);
+  static const Color invoiceDeep = Color(0xFF6A1B9A);
+
   /// التوكنز الرقمية (نصف القطر · المقاسات · المسافات · الخطوط) — نفس المصدر.
 
   static const double radiusHeader = 26;
@@ -256,4 +347,9 @@ abstract final class AppFontSize {
   static const double f20 = 20;
   static const double f21 = 21;
   static const double f24 = 24;
+  static const double f8_5 = 8.5;
+  static const double f14_5 = 14.5;
+  static const double f19 = 19;
+  static const double f26 = 26;
+
 }

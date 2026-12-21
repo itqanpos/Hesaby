@@ -111,7 +111,7 @@ class HomeKpiGrid extends ConsumerWidget {
               Expanded(
                 child: HomeKpiCard(
                   icon: Icons.warning_amber_outlined,
-                  color: const Color(0xFFE65100),
+                  color: AppColors.warningFgStrong,
                   label: 'مخزون منخفض',
                   value: lowStockAsync.hasValue ? '$lowStockCount' : '—',
                   emphasize: lowStockAsync.hasValue && lowStockCount > 0,
@@ -123,7 +123,7 @@ class HomeKpiGrid extends ConsumerWidget {
               Expanded(
                 child: HomeKpiCard(
                   icon: Icons.account_balance_wallet_outlined,
-                  color: const Color(0xFFC62828),
+                  color: AppColors.dangerRich,
                   label: 'رصيد العملاء',
                   value: receivablesKnown ? _money.format(receivables) : '—',
                   emphasize: receivablesKnown && receivables > 0,
@@ -250,14 +250,14 @@ class HomeQuickActionsGrid extends ConsumerWidget {
     ),
     (
       Icons.people_outline,
-      Color(0xFFEF6C00),
+      AppColors.pending,
       'العملاء',
       AppRouter.customersName,
       AppRouter.customersPath,
     ),
     (
       Icons.analytics_outlined,
-      Color(0xFF6A1B9A),
+      AppColors.invoiceDeep,
       'التقارير',
       AppRouter.reportsName,
       AppRouter.reportsPath,
@@ -398,7 +398,7 @@ class HomeLowStockSection extends ConsumerWidget {
         return HomeSectionCard(
           title: 'مخزون منخفض',
           icon: Icons.warning_amber_outlined,
-          accent: const Color(0xFFE65100),
+          accent: AppColors.warningFgStrong,
           trailing: hasMore
               ? HomeSeeAllLink(
                   label: 'عرض الكل',
@@ -437,7 +437,7 @@ class HomeLowStockRow extends StatelessWidget {
           width: 6,
           height: 6,
           decoration: const BoxDecoration(
-            color: Color(0xFFE65100),
+            color: AppColors.warningFgStrong,
             shape: BoxShape.circle,
           ),
         ),
@@ -499,7 +499,7 @@ class HomeReceivablesSection extends ConsumerWidget {
         return HomeSectionCard(
           title: 'أعلى العملاء مدينين',
           icon: Icons.account_balance_wallet_outlined,
-          accent: const Color(0xFFC62828),
+          accent: AppColors.dangerRich,
           trailing: hasMore
               ? HomeSeeAllLink(
                   label: 'عرض الكل',
@@ -539,7 +539,7 @@ class HomeReceivableRow extends StatelessWidget {
           width: 6,
           height: 6,
           decoration: const BoxDecoration(
-            color: Color(0xFFC62828),
+            color: AppColors.dangerRich,
             shape: BoxShape.circle,
           ),
         ),

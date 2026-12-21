@@ -452,7 +452,7 @@ class _PendingRequestsBanner extends ConsumerWidget {
     if (pendingCount == 0) return const SizedBox.shrink();
 
     return Material(
-      color: const Color(0xFFEF6C00),
+      color: AppColors.pending,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -461,16 +461,16 @@ class _PendingRequestsBanner extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: <Widget>[
-              const Icon(Icons.notifications_active, color: Colors.white),
+              const Icon(Icons.notifications_active, color: AppColors.onBrand),
               const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   'لديك $pendingCount طلب توريد بضاعة جديد',
                   style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.bold),
+                      color: AppColors.onBrand, fontWeight: FontWeight.bold),
                 ),
               ),
-              const Icon(Icons.chevron_left, color: Colors.white),
+              const Icon(Icons.chevron_left, color: AppColors.onBrand),
             ],
           ),
         ),
@@ -496,7 +496,7 @@ class _MainTreasuryCard extends ConsumerWidget {
       data: (double balance) {
         final bool low = balance < 100;
         final Color color =
-            low ? const Color(0xFFE65100) : AppColors.tealAction;
+            low ? AppColors.warningFgStrong : AppColors.tealAction;
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(

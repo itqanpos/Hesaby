@@ -158,7 +158,7 @@ class DashSalesChart extends StatelessWidget {
                             style: TextStyle(
                               fontSize: AppFontSize.f9_5,
                               color: i == daily.length - 1
-                                  ? const Color(0xFF0B5D52)
+                                  ? AppColors.tealInk
                                   : DashColors.mutedSoft,
                               fontWeight: i == daily.length - 1 ? FontWeight.w700 : FontWeight.w400,
                             ),
@@ -253,13 +253,13 @@ class _AreaChartPainter extends CustomPainter {
       canvas.drawCircle(
         points[i],
         last ? 4 : 3,
-        Paint()..color = last ? const Color(0xFF0B5D52) : AppColors.brandPrimary,
+        Paint()..color = last ? AppColors.tealInk : AppColors.brandPrimary,
       );
       canvas.drawCircle(
         points[i],
         last ? 4 : 3,
         Paint()
-          ..color = Colors.white
+          ..color = AppColors.onBrand
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5,
       );

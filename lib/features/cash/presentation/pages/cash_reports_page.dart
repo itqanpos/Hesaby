@@ -241,7 +241,7 @@ class _SummaryView extends StatelessWidget {
                   icon: Icons.arrow_upward,
                   label: 'إجمالي الصادر',
                   value: AppFormatters.money(s.totalOut),
-                  color: const Color(0xFFC62828),
+                  color: AppColors.dangerRich,
                 ),
               ),
             ],
@@ -268,7 +268,7 @@ class _SummaryView extends StatelessWidget {
                   value: AppFormatters.money(s.netChange),
                   color: s.netChange >= 0
                       ? AppColors.tealAction
-                      : const Color(0xFFC62828),
+                      : AppColors.dangerRich,
                 ),
               ),
             ],
@@ -337,19 +337,19 @@ class _FlowCard extends StatelessWidget {
               _FlowRow(
                 label: 'الصادر (−)',
                 value: AppFormatters.money(summary.totalOut),
-                color: const Color(0xFFC62828),
+                color: AppColors.dangerRich,
               ),
               // Sub-rows for outgoing breakdown
               _FlowRow(
                 label: '  منها نقدي',
                 value: AppFormatters.money(summary.cashOut),
-                color: const Color(0xFFC62828),
+                color: AppColors.dangerRich,
                 small: true,
               ),
               _FlowRow(
                 label: '  منها بطاقة',
                 value: AppFormatters.money(summary.cardOut),
-                color: const Color(0xFFC62828),
+                color: AppColors.dangerRich,
                 small: true,
               ),
               const Divider(height: 20),
@@ -570,7 +570,7 @@ class _BreakdownCard extends StatelessWidget {
                     child: _MiniStat(
                       label: 'صادر',
                       value: AppFormatters.money(totalOut),
-                      color: const Color(0xFFC62828),
+                      color: AppColors.dangerRich,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.s8),
@@ -580,7 +580,7 @@ class _BreakdownCard extends StatelessWidget {
                       value: AppFormatters.money(net),
                       color: net >= 0
                           ? AppColors.tealAction
-                          : const Color(0xFFC62828),
+                          : AppColors.dangerRich,
                     ),
                   ),
                 ],

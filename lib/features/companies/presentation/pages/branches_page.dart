@@ -79,13 +79,6 @@ class BranchesPage extends ConsumerWidget {
       hideAppBar: desk,
       constrainContentWidth: !desk,
       applyHorizontalPadding: !desk,
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'إضافة فرع',
-          onSelected: () => context.pushNamed(AppRouter.branchNewName),
-        ),
-      ],
       appBar: desk ? null : AppBar(
         leading: BackButton(
           onPressed: () => context.goNamed(AppRouter.settingsName),
@@ -205,7 +198,6 @@ class BranchesPage extends ConsumerWidget {
               // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
               Row(
                 children: <Widget>[
-                  const Spacer(),
                   FilledButton.icon(
                     onPressed: () =>
                         context.pushNamed(AppRouter.branchNewName),

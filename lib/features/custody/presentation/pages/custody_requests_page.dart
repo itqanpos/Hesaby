@@ -685,7 +685,7 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (String label, Color color, Color bg) = switch (status) {
       'approved' => ('تمت الموافقة', ReportPalette.green, const Color(0xFFE8F3EC)),
-      'rejected' => ('مرفوض', ReportPalette.red, const Color(0xFFFBEAEA)),
+      'rejected' => ('مرفوض', ReportPalette.red, AppColors.dangerSurface),
       _ => ('قيد الانتظار', ReportPalette.orange, const Color(0xFFFDF3E6)),
     };
     return Container(

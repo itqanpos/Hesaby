@@ -169,13 +169,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       appBar: AppBar(
         title: const Text('المرتجعات'),
       ),
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'مرتجع جديد',
-          onSelected: _openNewReturn,
-        ),
-      ],
+      pageActions: const <PageAction>[],
       body: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(returnsProvider);
@@ -292,20 +286,16 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                     ],
                   ),
                 ),
-                // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في
-                // الهيدر — الهيدر: رجوع + عنوان + ⋮ بس.
-                // والقايمة الفاضية بتشيله: الحالة الفاضية عندها زرارها.
-                if (allReturns.isNotEmpty)
-                  Row(
-                    children: <Widget>[
-                      const Spacer(),
-                      FilledButton.icon(
-                        onPressed: _openNewReturn,
-                        icon: const Icon(Icons.add, size: AppSpacing.s18),
-                        label: const Text('مرتجع جديد'),
-                      ),
-                    ],
+                // الإجراء الأساسي في صف لوحده فوق القايمة مباشرة — مش في
+                // الهيدر ومش جوّه صف البحث/الفلتر. ظاهر حتى لما القايمة فاضية.
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.icon(
+                    onPressed: _openNewReturn,
+                    icon: const Icon(Icons.add, size: AppSpacing.s18),
+                    label: const Text('مرتجع جديد'),
                   ),
+                ),
                 if (_filter.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.s8),
@@ -582,11 +572,7 @@ class _EmptyReturns extends StatelessWidget {
       icon: Icons.assignment_return_outlined,
       title: 'لا توجد مرتجعات',
       message: 'لم يتم تسجيل أي مرتجع حتى الآن.',
-      action: AppButton(
-        label: 'إنشاء مرتجع جديد',
-        icon: Icons.add,
-        onPressed: onCreateNew,
-      ),
+      // الزرار فوق القايمة في كل الحالات — مفيش نسخة تانية هنا.
     );
   }
 }

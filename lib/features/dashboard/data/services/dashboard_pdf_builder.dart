@@ -210,7 +210,7 @@ abstract final class DashboardPdfBuilder {
         child: pw.Text(
           text,
           style: pw.TextStyle(
-            fontSize: 8.5,
+            fontSize: AppFontSize.f8_5,
             fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
           ),
         ),

@@ -109,7 +109,7 @@ class StatementFilterBar extends StatelessWidget {
                 : const Icon(Icons.print_outlined, size: 18),
             label: const Text('طباعة'),
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF016B5D),
+              backgroundColor: AppColors.tealDeep,
               padding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             ),
@@ -180,7 +180,7 @@ class _Segmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    const Color teal = Color(0xFF016B5D);
+    const Color teal = AppColors.tealDeep;
 
     return Container(
       padding: const EdgeInsets.all(3),
@@ -202,7 +202,7 @@ class _Segmented extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(
-                    color: filter == active ? scheme.surface : Colors.transparent,
+                    color: filter == active ? scheme.surface : AppColors.transparent,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(

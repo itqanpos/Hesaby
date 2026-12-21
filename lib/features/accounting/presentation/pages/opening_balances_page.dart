@@ -309,7 +309,25 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
         title: const Text('الأرصدة الافتتاحية'),
         leading: BackButton(onPressed: () => context.go('/accounting')),
       ),
-      body: openingAsync.when(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // إجراء الترحيل في صف لوحده فوق القايمة مباشرة — مش في الهيدر ولا
+          // آخر القايمة. بيختفي بعد الترحيل (شاشة الأرصدة المرحّلة بتحل محلها).
+          if (openingAsync.valueOrNull == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton(
+                  onPressed:
+                      (openingAsync.isLoading || _saving) ? null : _save,
+                  child: Text(_saving ? '...' : 'ترحيل الأرصدة الافتتاحية'),
+                ),
+              ),
+            ),
+          Expanded(
+            child: openingAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace _) => Center(
           child: Padding(
@@ -362,7 +380,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                   children: <Widget>[
                     TextButton.icon(
                       onPressed: _calculating ? null : _calculateFromCurrent,
-                      icon: const Icon(Icons.calculate_outlined, size: 18),
+                      icon: const Icon(Icons.calculate_outlined, size: AppSpacing.s18),
                       label: Text(_calculating
                           ? '...'
                           : (_hasAnyInput
@@ -484,16 +502,12 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
                     style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(_saving ? '...' : 'ترحيل الأرصدة الافتتاحية'),
-                ),
-              ),
             ],
           );
         },
+      ),
+          ),
+        ],
       ),
     );
   }
@@ -610,7 +624,7 @@ class _ImbalanceHint extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s0, AppSpacing.s16, AppSpacing.s8),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.warning.withValues(alpha: 0.10),
