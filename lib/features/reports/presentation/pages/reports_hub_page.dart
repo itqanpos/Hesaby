@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
@@ -135,34 +136,90 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   ),
 ];
 
-/// Reports hub — a single entry point that groups every report by theme.
-class ReportsHubPage extends StatelessWidget {
+/// Reports hub — a single entry point that lists every report.
+///
+/// On a phone every report is one flat list with a filter row on top: the
+/// report stays one tap away, and the filter narrows the list without hiding
+/// anything behind a second screen.
+class ReportsHubPage extends StatefulWidget {
   const ReportsHubPage({super.key});
+
+  @override
+  State<ReportsHubPage> createState() => _ReportsHubPageState();
+}
+
+class _ReportsHubPageState extends State<ReportsHubPage> {
+  /// `null` means «الكل» — every report.
+  String? _section;
 
   @override
   Widget build(BuildContext context) {
     if (context.isDesktopOrWider) {
       return const _DesktopReportsHub();
     }
+    final ThemeData theme = Theme.of(context);
+    final List<_ReportEntry> visible = _section == null
+        ? _flatEntries
+        : _entries
+            .where((_ReportEntry e) => e.section == _section)
+            .toList(growable: false);
+
     return AppShell(
       appBar: AppBar(title: const Text('التقارير')),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 8, bottom: 24),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          for (final String section in _sections)
-            _Section(
-              title: section,
-              tiles: <Widget>[
-                for (final _ReportEntry entry
-                    in _entries.where((_ReportEntry e) => e.section == section))
-                  _ReportTile(entry: entry),
-              ],
+          _FilterRow(
+            selected: _section,
+            onSelect: (String? section) => setState(() => _section = section),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s4,
+              AppSpacing.s0,
+              AppSpacing.s4,
+              AppSpacing.s6,
             ),
+            child: Text(
+              '${visible.length} تقرير',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s24),
+              itemCount: visible.length,
+              separatorBuilder: (BuildContext context, int index) =>
+                  const SizedBox(height: AppSpacing.s8),
+              itemBuilder: (BuildContext context, int index) =>
+                  _ReportTile(entry: visible[index]),
+            ),
+          ),
         ],
       ),
     );
   }
 }
+
+/// Every report in one list, ordered by section so related reports stay next to
+/// each other even though the section headers are gone.
+List<_ReportEntry> get _flatEntries => <_ReportEntry>[
+      for (final String section in _sections)
+        ..._entries.where((_ReportEntry e) => e.section == section),
+    ];
+
+/// Chip labels for the filter row. The section names are too long for a phone
+/// row and would be cut off, so the row says «مبيعات» where the section says
+/// «المبيعات».
+const Map<String, String> _chipLabels = <String, String>{
+  'المبيعات': 'مبيعات',
+  'الأرباح': 'أرباح',
+  'المخزون': 'مخزون',
+  'العملاء والموردون': 'عملاء',
+  'الخزنة': 'خزنة',
+};
 
 /// ترتيب المجموعات زي ما محمد طلبه: المبيعات، الأرباح، المخزون، العملاء
 /// والموردون، الخزنة. الترتيب هنا مش من ترتيب القايمة، عشان لو تقرير اتحرك
@@ -323,47 +380,69 @@ class _DesktopReportsHubState extends State<_DesktopReportsHub> {
 // Mobile
 // ============================================================================
 
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.tiles});
+class _FilterRow extends StatelessWidget {
+  const _FilterRow({required this.selected, required this.onSelect});
 
-  final String title;
-  final List<Widget> tiles;
+  /// `null` means «الكل».
+  final String? selected;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+      child: Wrap(
+        spacing: AppSpacing.s8,
+        runSpacing: AppSpacing.s8,
+        children: <Widget>[
+          _FilterChip(
+            label: 'الكل',
+            selected: selected == null,
+            onTap: () => onSelect(null),
+          ),
+          for (final String section in _sections)
+            _FilterChip(
+              label: _chipLabels[section] ?? section,
+              selected: selected == section,
+              onTap: () => onSelect(section),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 4,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-        for (int i = 0; i < tiles.length; i++) ...<Widget>[
-          tiles[i],
-          if (i < tiles.length - 1) const SizedBox(height: 8),
-        ],
-      ],
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (bool _) => onTap(),
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      labelStyle: theme.textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+      ),
+      selectedColor: scheme.primary,
+      backgroundColor: scheme.surface,
+      side: BorderSide(
+        color: selected ? scheme.primary : scheme.outlineVariant,
+      ),
+      shape: const StadiumBorder(),
     );
   }
 }
@@ -405,71 +484,71 @@ class _ReportTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: scheme.outlineVariant),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: entry.color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(entry.icon, color: entry.color, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        entry.title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        entry.subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 2,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (!isEnabled)
-                  DecoratedBox(
+          child: ConstrainedBox(
+            // كارت التقرير سطر واحد: أيقونة + عنوان + سهم. سطر الوصف اللي كان
+            // تحت العنوان اتشال — الشاشة فيها عناوين بس، والوصف مش معلومة.
+            // الارتفاع بقى 56 بدل ~72، فبيبان كارت زيادة فوق الطية.
+            constraints: const BoxConstraints(minHeight: AppColors.sizeListRow),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s14,
+                vertical: AppSpacing.s8,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: AppColors.sizeActionButton,
+                    height: AppColors.sizeActionButton,
                     decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(999),
+                      color: entry.color.withValues(alpha: 0.12),
+                      borderRadius:
+                          BorderRadius.circular(AppColors.radiusIconBox),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                    child: Icon(
+                      entry.icon,
+                      color: entry.color,
+                      size: AppSpacing.s20,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s12),
+                  Expanded(
+                    child: Text(
+                      entry.title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                      child: Text(
-                        'قريبًا',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  if (!isEnabled)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          'قريبًا',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_left,
+                      color: scheme.onSurfaceVariant,
                     ),
-                  )
-                else
-                  Icon(
-                    Icons.chevron_left,
-                    color: scheme.onSurfaceVariant,
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
