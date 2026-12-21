@@ -451,7 +451,7 @@ SaleException _mapSalePostgrest(
   StackTrace stackTrace, {
   required String operation,
 }) {
-  final SalesFailureType type = _classifySalePostgrest(error);
+  final SalesFailureType type = classifySalePostgrest(error);
 
   AppLogger.warning(
     'Sale PostgREST error during "$operation" mapped to ${type.name} '
@@ -504,7 +504,7 @@ SaleException _mapSaleUnknown(
   );
 }
 
-SalesFailureType _classifySalePostgrest(
+SalesFailureType classifySalePostgrest(
   supabase.PostgrestException error,
 ) {
   final String code = (error.code ?? '').toUpperCase();
@@ -551,6 +551,14 @@ SalesFailureType _classifySalePostgrest(
       return SalesFailureType.notFound;
     }
     return SalesFailureType.notFound;
+  }
+
+  // عهدة المندوب: القاعدة بترفض الحركة لما مخزن العهدة مالوش رصيد كفاية.
+  // النص "insufficient custody stock" مش فيه "insufficient stock" ورا بعض،
+  // فكان بيقع على التصنيف العام بدل رسالة «الكمية مش كافية».
+  if (message.contains('insufficient custody stock') ||
+      full.contains('insufficient custody stock')) {
+    return SalesFailureType.insufficientStock;
   }
 
   if (code == '23514') {
