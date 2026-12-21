@@ -23,6 +23,7 @@ import '../providers/inventory_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Stock movements ledger page.
 class StockMovementsPage extends ConsumerStatefulWidget {
@@ -509,6 +510,9 @@ String _movementTypeLabel(String type) => switch (type) {
     };
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is InventoryException) {
     return _failureMessage(error.type);
   }

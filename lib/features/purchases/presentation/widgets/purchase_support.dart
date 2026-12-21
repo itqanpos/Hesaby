@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 // ============================================================================
 // Localization helpers
@@ -48,6 +49,9 @@ void showPurchaseError(BuildContext context, PurchaseException error) {
 }
 
 String purchaseErrorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is PurchaseException) {
     return purchaseFailureMessage(error.type);
   }

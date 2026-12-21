@@ -23,6 +23,7 @@ import '../../domain/entities/company_settings.dart';
 import '../../domain/repositories/company_settings_repository.dart';
 import '../providers/company_settings_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Company settings page — business defaults + logo.
 ///
@@ -609,6 +610,8 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
   // ---------------------------------------------------------------------------
 
   static String _errorMessage(Object error) {
+    final String? server = serverMessageOf(error);
+    if (server != null) return server;
     if (error is CompanySettingsException) {
       return _failureMessage(error.type);
     }

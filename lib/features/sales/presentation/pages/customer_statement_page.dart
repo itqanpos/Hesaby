@@ -41,6 +41,7 @@ import '../../../../core/utils/file_names.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/printing/paper_size_resolver.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 class CustomerStatementPage extends ConsumerWidget {
   const CustomerStatementPage({
@@ -319,6 +320,9 @@ Future<void> _print(
 // ============================================================================
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is CustomerException) {
     return _failureMessage(error.type);
   }

@@ -29,6 +29,7 @@ import 'product_units_dialog.dart';
 import 'products_desktop_layout.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Product management page.
 ///
@@ -1125,6 +1126,9 @@ class _Badge extends StatelessWidget {
 // ============================================================================
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is ProductException) {
     return _failureMessage(error.type);
   }

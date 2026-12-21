@@ -3,18 +3,33 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../app/theme/app_colors.dart';
+import '../../../../shared/utils/server_error_message.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../companies/presentation/pages/renewal_plans_page.dart';
 import '../../domain/entities/sales_rep.dart';
 import '../../domain/entities/sales_rep_candidate.dart';
 import '../../domain/repositories/sales_rep_repository.dart';
 import '../providers/sales_rep_providers.dart';
 
-Future<bool?> showSalesRepFormSheet({
+/// نتيجة فورم المندوب: هوية المندوب اللي اتحفظ ونوعه.
+///
+/// الفورم كان بيرجّع `true` بس، فمكانش في طريقة تعرف إن المندوب الجديد
+/// نوعه «عهدة» عشان توديه على تفعيل العهدة على طول. دلوقتي بيرجّع الاتنين.
+class SalesRepFormResult {
+  const SalesRepFormResult({required this.repId, required this.repType});
+
+  final String repId;
+  final String repType;
+
+  bool get isCustody => repType == 'custody';
+}
+
+Future<SalesRepFormResult?> showSalesRepFormSheet({
   required BuildContext context,
   required List<SalesRepCandidate> candidates,
   SalesRep? existing,
 }) {
-  return showModalBottomSheet<bool>(
+  return showModalBottomSheet<SalesRepFormResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -52,6 +67,9 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
   bool _isActive = true;
   bool _isSubmitting = false;
   SalesRepFailureType? _failure;
+  // رسالة السيرفر الحقيقية لما تكون عربية ومفهومة (زي حد الباقة).
+  String? _failureDetail;
+  bool _planLimit = false;
 
   bool get _isEdit => widget.existing != null;
 
@@ -93,13 +111,19 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    if (_failure != null) setState(() => _failure = null);
+    if (_failure != null) {
+      setState(() {
+        _failure = null;
+        _failureDetail = null;
+        _planLimit = false;
+      });
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_selectedUserId == null || _selectedBranchId == null) return;
 
     setState(() => _isSubmitting = true);
     try {
-      await ref.read(salesRepsProvider.notifier).upsert(
+      final String repId = await ref.read(salesRepsProvider.notifier).upsert(
             userId: _selectedUserId!,
             repType: _repType,
             branchId: _selectedBranchId!,
@@ -109,18 +133,26 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
             isActive: _isActive,
           );
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(
+        SalesRepFormResult(repId: repId, repType: _repType),
+      );
     } on SalesRepException catch (e) {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = e.type;
+        // الباك-إند بيرجّع رسالة عربية واضحة (حد الباقة مثلًا)؛ كانت بتضيع
+        // وبيظهر مكانها «حدث خطأ غير متوقع» فمحدش يعرف السبب.
+        _failureDetail = serverMessageOf(e);
+        _planLimit = isPlanLimitError(e);
       });
-    } on Object {
+    } on Object catch (e) {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = SalesRepFailureType.unknown;
+        _failureDetail = serverMessageOf(e);
+        _planLimit = isPlanLimitError(e);
       });
     }
   }
@@ -345,21 +377,43 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Icon(
-                            Icons.error_outline,
-                            color: scheme.onErrorContainer,
-                          ),
-                          const SizedBox(width: AppSpacing.s8),
-                          Expanded(
-                            child: Text(
-                              _failureMessage(_failure!),
-                              style: TextStyle(
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Icon(
+                                Icons.error_outline,
                                 color: scheme.onErrorContainer,
                               ),
-                            ),
+                              const SizedBox(width: AppSpacing.s8),
+                              Expanded(
+                                child: Text(
+                                  _failureDetail ?? _failureMessage(_failure!),
+                                  style: TextStyle(
+                                    color: scheme.onErrorContainer,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
+                          // لو السبب حد الباقة، الزرار بيوّدي لشاشة الباقات
+                          // بدل ما المستخدم يقعد يخمّن.
+                          if (_planLimit)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: TextButton.icon(
+                                onPressed: () => Navigator.push<bool>(
+                                  context,
+                                  MaterialPageRoute<bool>(
+                                    builder: (_) => const RenewalPlansPage(),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.upgrade, size: 16),
+                                label: const Text('ترقية الباقة'),
+                              ),
+                            ),
                         ],
                       ),
                     ),

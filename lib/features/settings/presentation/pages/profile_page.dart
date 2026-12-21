@@ -19,6 +19,7 @@ import '../../domain/repositories/user_profile_repository.dart';
 import '../providers/user_profile_providers.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Personal profile page — user's display name, phone, email, and password.
 class ProfilePage extends ConsumerStatefulWidget {
@@ -410,6 +411,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   static String _errorMessage(Object error) {
+    final String? server = serverMessageOf(error);
+    if (server != null) return server;
     if (error is UserProfileException) {
       return _profileFailureMessage(error.type);
     }

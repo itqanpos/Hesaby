@@ -129,11 +129,17 @@ class AppShell extends ConsumerWidget {
       final bool showBack = routeCanPop &&
           bar.leading == null &&
           bar.automaticallyImplyLeading;
+      // قاعدة محمد: أي شاشة فيها زرار رجوع مش بتحتاج ☰ — المستخدم راجع مش
+      // فاتح السايد بار. الشاشات اللي بتبعت `leading` بنفسها (زي صفحات
+      // المحاسبة اللي بتحدد وجهة الرجوع) كانت بتاخد ☰ جنب الرجوع لأن
+      // `showBack` بيبقى false وقتها. دلوقتي وجود `leading` من الشاشة
+      // كافي عشان القايمة تختفي، والشاشات الجذرية (مالهاش رجوع) بتفضل
+      // فيها ☰ عشان دي الطريق الوحيدة للسايد بار.
       effectiveAppBar = AppTopBar.fromAppBar(
         bar,
         subtitle: appBarSubtitle,
         leading: showBack ? BackButton(color: bar.foregroundColor) : bar.leading,
-        showMenuButton: allowDrawer && !showBack,
+        showMenuButton: allowDrawer && !showBack && bar.leading == null,
         pageActions: pageActions,
       );
     }

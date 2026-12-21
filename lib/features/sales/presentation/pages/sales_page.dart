@@ -35,6 +35,7 @@ import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../widgets/sales_kpi_row.dart';
 import 'sales_desktop_view.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Sales list page.
 class SalesPage extends ConsumerStatefulWidget {
@@ -1017,6 +1018,9 @@ class _PaymentBadge extends StatelessWidget {
 // -----------------------------------------------------------------------------
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is SaleException) {
     return _failureMessage(error.type);
   }

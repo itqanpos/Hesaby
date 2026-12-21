@@ -36,6 +36,7 @@ import '../../../reports/domain/entities/inventory_reports.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../pos/presentation/widgets/pos_warehouse_chip.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Inventory page: current stock levels for the selected branch.
 class InventoryPage extends ConsumerStatefulWidget {
@@ -928,6 +929,9 @@ class _BalanceCard extends StatelessWidget {
 // -----------------------------------------------------------------------------
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is InventoryException) {
     return _failureMessage(error.type);
   }

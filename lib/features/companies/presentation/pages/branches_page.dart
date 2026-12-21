@@ -26,6 +26,7 @@ import '../providers/company_context_state.dart';
 import '../providers/members_providers.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Branches management page.
 ///
@@ -564,6 +565,9 @@ class _InactiveBadge extends StatelessWidget {
 // ============================================================================
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is CompanyException) {
     return _failureMessage(error.type);
   }

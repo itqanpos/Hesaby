@@ -24,6 +24,7 @@ import '../providers/employee_providers.dart';
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 class AttendancePage extends ConsumerStatefulWidget {
   const AttendancePage({super.key});
@@ -171,7 +172,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
               title: 'تعذّر تحميل الحضور',
               message: error is AttendanceException
                   ? _failureMessage(error.type)
-                  : 'حدث خطأ غير متوقع.',
+                  : (serverMessageOf(error) ?? 'حدث خطأ غير متوقع.'),
               retryLabel: 'إعادة المحاولة',
               onRetry: () {
                 ref.invalidate(attendanceProvider);

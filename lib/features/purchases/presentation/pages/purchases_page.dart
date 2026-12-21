@@ -29,6 +29,7 @@ import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
 import '../purchase_cancel_message.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/utils/server_error_message.dart';
 
 /// Purchases list page.
 ///
@@ -1127,6 +1128,9 @@ void _showError(BuildContext context, PurchaseException error) {
 }
 
 String _errorMessage(Object error) {
+  // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
+  final String? server = serverMessageOf(error);
+  if (server != null) return server;
   if (error is PurchaseException) {
     return _failureMessage(error.type);
   }

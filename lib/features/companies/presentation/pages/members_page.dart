@@ -411,12 +411,12 @@ class _MembersPageState extends ConsumerState<MembersPage> {
       final List<SalesRepCandidate> candidates =
           ref.read(repCandidatesProvider).valueOrNull ??
               const <SalesRepCandidate>[];
-      final bool? saved = await showSalesRepFormSheet(
+      final SalesRepFormResult? saved = await showSalesRepFormSheet(
         context: context,
         candidates: candidates,
         existing: rep,
       );
-      if (saved == true) ref.invalidate(salesRepsProvider);
+      if (saved != null) ref.invalidate(salesRepsProvider);
     }
   }
 
