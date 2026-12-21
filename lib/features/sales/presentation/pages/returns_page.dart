@@ -37,6 +37,8 @@ import '../widgets/cancelled_by_row.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../widgets/return_support.dart';
 
 /// Returns list page.
 class ReturnsPage extends ConsumerStatefulWidget {
@@ -348,6 +350,9 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
                                   onDelete: r.isDraft
                                       ? () => _confirmDeleteDraft(context, r)
                                       : null,
+                                  onCancel: r.isConfirmed
+                                      ? () => _confirmCancel(context, r)
+                                      : null,
                                 );
                               },
                             ),
@@ -371,6 +376,56 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
   }
 
   /// حذف مسودة مرتجع نهائيًا. المؤكد بيتلغي (وبيرجّع الكميات) مش بيتحذف.
+  /// الغاء مرتجع مؤكد من قايمة المرتجعات - نفس مسار شاشة الفاتورة.
+  Future<void> _confirmCancel(
+    BuildContext context,
+    SaleReturn saleReturn,
+  ) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(L10n.current.cancelReturn),
+        content: Text(
+          L10n.current.theReturnWillBeCancelledAndTheQuantitiesPutBackI2,
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: L10n.current.back2,
+            variant: AppButtonVariant.text,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          AppButton(
+            label: L10n.current.cancelReturn,
+            variant: AppButtonVariant.danger,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref.read(returnsProvider.notifier).cancelReturn(
+            returnId: saleReturn.id,
+            saleId: saleReturn.saleId,
+          );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(L10n.current.returnCancelled)),
+        );
+    } on ReturnException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(returnFailureMessage(error.type))),
+        );
+    }
+  }
+
   Future<void> _confirmDeleteDraft(
     BuildContext context,
     SaleReturn saleReturn,
@@ -820,6 +875,7 @@ class _ReturnCard extends StatelessWidget {
     required this.onTap,
     required this.onPrint,
     this.onDelete,
+    this.onCancel,
   });
 
   final SaleReturn saleReturn;
@@ -828,6 +884,9 @@ class _ReturnCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onPrint;
   final VoidCallback? onDelete;
+
+  /// الغاء مرتجع مؤكد. null على المرتجع الملغي أو المسودة.
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -913,13 +972,17 @@ class _ReturnCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: AppSpacing.s4),
-                    Row(
+                    // Wrap مش Row: مع اجراء زيادة في الصف المساحة ضاقت
+                    // والسطر كان بيفيض 10px على 390.
+                    Wrap(
+                      spacing: AppSpacing.s8,
+                      runSpacing: AppSpacing.s2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         Text(
                           date.format(saleReturn.returnDate.toLocal()),
                           style: theme.textTheme.bodySmall,
                         ),
-                        const SizedBox(width: AppSpacing.s12),
                         Text(
                           money.format(saleReturn.total),
                           style: theme.textTheme.titleSmall?.copyWith(
@@ -927,7 +990,6 @@ class _ReturnCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.s8),
                         Text(
                           '· ${_refundMethodLabel(saleReturn.refundMethod)}',
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -945,12 +1007,28 @@ class _ReturnCard extends StatelessWidget {
                 color: scheme.primary,
                 onPressed: onPrint,
               ),
-              if (onDelete != null)
-                IconButton(
-                  tooltip: 'حذف المسودة',
-                  icon: const Icon(Icons.delete_outline),
-                  color: scheme.error,
-                  onPressed: onDelete,
+              // اجراءات ثانوية في قائمة: الالغاء والحذف مش لازم ياخدوا
+              // ايقونة في الصف - الصف ضاق على 390 لما زادوا.
+              if (onCancel != null || onDelete != null)
+                PopupMenuButton<String>(
+                  tooltip: 'المزيد',
+                  icon: Icon(Icons.more_vert, color: scheme.onSurfaceVariant),
+                  onSelected: (String value) {
+                    if (value == 'cancel') onCancel?.call();
+                    if (value == 'delete') onDelete?.call();
+                  },
+                  itemBuilder: (BuildContext _) => <PopupMenuEntry<String>>[
+                    if (onCancel != null)
+                      PopupMenuItem<String>(
+                        value: 'cancel',
+                        child: Text(L10n.current.cancelReturn),
+                      ),
+                    if (onDelete != null)
+                      const PopupMenuItem<String>(
+                        value: 'delete',
+                        child: Text('حذف المسودة'),
+                      ),
+                  ],
                 ),
             ],
           ),

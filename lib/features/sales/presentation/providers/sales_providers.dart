@@ -779,16 +779,18 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     return confirmed;
   }
 
+  /// [saleId] بيبقى null للمرتجع المستقل (اللي مالوش فاتورة) — ساعتها
+  /// مفيش فاتورة تتحدث، والباقي زي ما هو.
   Future<SaleReturn> cancelReturn(
-      {required String returnId, required String saleId}) async {
+      {required String returnId, String? saleId}) async {
     final SaleReturn cancelled =
         await ref.read(returnsRepositoryProvider).cancelReturn(returnId);
     ref.invalidate(returnItemsProvider(returnId));
-    ref.invalidate(saleReturnsProvider(saleId));
+    if (saleId != null) ref.invalidate(saleReturnsProvider(saleId));
     ref.invalidate(customerStatementProvider);
     ref.invalidate(customersProvider);
     DataInvalidation.afterStockMovementFromNotifier(ref);
-    ref.invalidate(saleByIdProvider(saleId));
+    if (saleId != null) ref.invalidate(saleByIdProvider(saleId));
     await _reload();
     return cancelled;
   }
