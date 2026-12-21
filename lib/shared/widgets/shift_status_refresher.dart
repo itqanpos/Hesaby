@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/cash/domain/entities/cash_entities.dart';
 import '../../features/cash/presentation/providers/cash_providers.dart';
 import 'app_visibility_stub.dart'
     if (dart.library.html) 'app_visibility_web.dart';
@@ -37,6 +38,7 @@ class _ShiftStatusRefresherState extends ConsumerState<ShiftStatusRefresher>
 
   void _refreshShift() {
     if (!mounted) return;
+    ShiftRefreshDebug.instance.noteRefresh();
     ref.invalidate(activeShiftProvider);
   }
 
@@ -65,6 +67,18 @@ class _ShiftStatusRefresherState extends ConsumerState<ShiftStatusRefresher>
     }
   }
 
+  /// الحالة اللي الشاشة شايفاها دلوقتي، للعداد التشخيصي.
+  String _shiftLabel() {
+    final AsyncValue<Shift?> value = ref.watch(activeShiftProvider);
+    if (value.isLoading) return 'loading';
+    if (value.hasError) return 'error';
+    final Shift? shift = value.valueOrNull;
+    if (shift == null) return 'closed';
+    final String id = shift.id;
+    final String tail = id.length > 4 ? id.substring(id.length - 4) : id;
+    return 'open#$tail';
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!ShiftRefreshDebug.enabled) return widget.child;
@@ -72,10 +86,12 @@ class _ShiftStatusRefresherState extends ConsumerState<ShiftStatusRefresher>
     return Stack(
       children: <Widget>[
         widget.child,
-        const PositionedDirectional(
+        PositionedDirectional(
           bottom: 0,
           start: 0,
-          child: SafeArea(child: ShiftRefreshDebugBadge()),
+          child: SafeArea(
+            child: ShiftRefreshDebugBadge(shiftState: _shiftLabel()),
+          ),
         ),
       ],
     );
