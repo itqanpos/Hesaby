@@ -32,6 +32,7 @@ import '../providers/sales_providers.dart';
 import '../seller_names.dart';
 import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../widgets/return_support.dart';
 import '../widgets/cancelled_by_row.dart';
 import '../../../../shared/widgets/invoice_items_table.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -1342,7 +1343,7 @@ class _ReturnsCard extends ConsumerWidget {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(_returnFailureMessage(error.type))),
+          SnackBar(content: Text(returnFailureMessage(error.type))),
         );
     } on Object {
       if (!context.mounted) return;
@@ -1587,39 +1588,3 @@ String _failureMessage(SalesFailureType type) => switch (type) {
       SalesFailureType.unknown => L10n.current.thatDidNotGoThroughTryAgain,
     };
 
-String _returnFailureMessage(ReturnFailureType type) {
-  switch (type) {
-    case ReturnFailureType.network:
-      return L10n.current.couldNotReachTheServer;
-    case ReturnFailureType.unauthorized:
-      return L10n.current.theSessionExpiredOrYouDoNotHavePermission;
-    case ReturnFailureType.notFound:
-      return L10n.current.theReturnDoesNotExist;
-    case ReturnFailureType.saleNotConfirmed:
-      return L10n.current.theOriginalInvoiceIsNotConfirmed;
-    case ReturnFailureType.emptyReturn:
-      return L10n.current.theReturnHasNoLines;
-    case ReturnFailureType.excessiveQuantity:
-      return L10n.current.theQuantityIsMoreThanWhatIsAvailable;
-    case ReturnFailureType.standaloneReturnRequiresCustomer:
-      return 'اختر عميلًا للمرتجع المستقل.';
-    case ReturnFailureType.refundExceedsCollected:
-      return 'قيمة المرتجع أكبر من المدفوع على الفاتورة، ومفيش عميل يتقيّد على رصيده.';
-    case ReturnFailureType.creditNoteRequiresCustomer:
-      return L10n.current.refundingABalanceNeedsACustomer;
-    case ReturnFailureType.invalidStatusTransition:
-      return L10n.current.itCannotBeEditedInItsCurrentState;
-    case ReturnFailureType.immutableConfirmedReturn:
-      return L10n.current.aConfirmedReturnCannotBeEdited;
-    case ReturnFailureType.referenceNotFound:
-      return L10n.current.oneOfTheReferencesDoesNotExist;
-    case ReturnFailureType.shiftRequired:
-      return L10n.current.cashCannotBeRecordedWithoutAnOpenShiftOpenAShift;
-    case ReturnFailureType.shiftPreviousDayOpen:
-      return L10n.current.aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou;
-    case ReturnFailureType.invalidResponse:
-      return L10n.current.couldNotReadTheData;
-    case ReturnFailureType.unknown:
-      return L10n.current.thatDidNotGoThrough;
-  }
-}
