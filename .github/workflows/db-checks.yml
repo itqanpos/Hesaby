@@ -1,0 +1,84 @@
+name: DB checks
+
+# فحص صلاحيات قاعدة البيانات (RLS) — أهم فحص عندنا، لأن أي خطأ هنا معناه
+# بيانات شركة بتظهر لشركة تانية.
+#
+# ليه workflow منفصل ومش جزء من Flutter CI:
+# * محتاج اتصال بقاعدة بيانات، وFlutter CI مالوش علاقة بقاعدة البيانات.
+# * مابيشتغلش غير لو فيه TEST_DB_URL — يعني مفيش أي سر في المستودع،
+#   ولو السر مش مضبوط الـjob بيتخطّى بهدوء بدل ما يفشل.
+#
+# المطلوب مرة واحدة (بموافقة محمد): مشروع Supabase اختبار منفصل، وبعدين
+# GitHub secret اسمه TEST_DB_URL فيه connection string بتاعه.
+# لحد ما ده يحصل: الملف supabase/tests/rls_invariants_test.sql يتشغّل يدويًا
+# في SQL Editor (نفس طريقة شغلنا الحالية) — التقرير بيطلع جدول بالنتائج.
+#
+# ⛔ ممنوع نهائيًا وضع connection string الإنتاج هنا.
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: db-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rls-invariants:
+    name: RLS invariants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # فحص مساعد: مابيمنعش النشر.
+    continue-on-error: true
+    env:
+      TEST_DB_URL: ${{ secrets.TEST_DB_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Skip notice (no test database configured)
+        if: env.TEST_DB_URL == ''
+        run: |
+          echo "### فحص RLS متخطّى" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "مافيش \`TEST_DB_URL\` مضبوط، فمفيش قاعدة اختبار نشتغل عليها. الفحص بيشتغل أول ما السر ده يتضاف." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run RLS invariants (report mode)
+        if: env.TEST_DB_URL != ''
+        run: |
+          set -euo pipefail
+          psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/tests/rls_invariants_test.sql
+
+      - name: Run Splinter lints (read-only)
+        if: env.TEST_DB_URL != ''
+        run: |
+          set -euo pipefail
+          # splinter.sql ملف SQL واحد من supabase/splinter — قراءة فقط،
+          # بيطبع صفوف بالملاحظات (سياسات مكشوفة، فهارس ناقصة، إلخ).
+          psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -f supabase/checks/splinter.sql \
+            > splinter-report.txt || true
+          echo "### Splinter" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"
+          head -60 splinter-report.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always() && env.TEST_DB_URL != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-checks
+          path: splinter-report.txt
+          retention-days: 30
+          if-no-files-found: ignore

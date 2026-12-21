@@ -1,0 +1,140 @@
+name: Security
+
+# فحص الأسرار المسرّبة على كل push وPR.
+#
+# مبادئ التصميم:
+# * job منفصل تمامًا عن Flutter CI — فشل الفحص مابيمنعش النشر ولا بيكسر البناء.
+# * مفيش أي سر أو توكن مطلوب: gitleaks CLI مجاني ومفتوح، بيتنزّل من GitHub Releases.
+# * مفيش Docker.
+# * النتيجة الكاملة بتتحفظ في artifact (SARIF) — اللوج نفسه مابيعرضش أي سر،
+#   بيعرض أعداد بس. اللي محتاج التفاصيل يفتح الـartifact.
+# * المدة: ~6 ثواني على تاريخ كامل (3127 كوميت) — أقل من دقيقة بكتير.
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  security-events: write
+
+env:
+  # مثبّت يدويًا (مش latest) عشان نتيجة الفحص ماتتغيّرش من غير ما نعرف.
+  GITLEAKS_VERSION: '8.30.1'
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # الفحص أداة مساعدة: لو وقع أو اتأخر، البناء والنشر مكملين عادي.
+    continue-on-error: true
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          set -euo pipefail
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o /tmp/gitleaks.tar.gz "$url"
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks version
+
+      - name: Scan full history
+        run: |
+          set -euo pipefail
+          # --exit-code 0: مابنفشلش الـjob. العدد والتقرير هما اللي بيهم.
+          # --redact: مفيش أي قيمة سر بتظهر في اللوج.
+          /tmp/gitleaks detect \
+            --source . \
+            --config .gitleaks.toml \
+            --report-format sarif \
+            --report-path gitleaks.sarif \
+            --redact \
+            --no-banner \
+            --exit-code 0
+
+      - name: Summarize (counts only, no secret values)
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          path = 'gitleaks.sarif'
+          if not os.path.exists(path):
+              print('## فحص الأسرار\n\nمافيش تقرير — الأداة ماشتغلتش (شوف اللوج فوق).')
+              raise SystemExit(0)
+          data = json.load(open(path, encoding='utf-8'))
+          results = []
+          for run in data.get('runs', []):
+              results.extend(run.get('results', []))
+          print('## فحص الأسرار (gitleaks)')
+          print()
+          if not results:
+              print('**صفر نتائج.** مافيش أي سر مسرّب في تاريخ المستودع.')
+              raise SystemExit(0)
+          print(f'**{len(results)} نتيجة محتاجة مراجعة.** التفاصيل في artifact `gitleaks-sarif` (مش في اللوج).')
+          print()
+          print('| القاعدة | الملف | السطر |')
+          print('| --- | --- | --- |')
+          seen = set()
+          for r in results:
+              rule = r.get('ruleId', '?')
+              for loc in r.get('locations', [])[:1]:
+                  uri = loc.get('physicalLocation', {}).get('artifactLocation', {}).get('uri', '?')
+                  line = loc.get('physicalLocation', {}).get('region', {}).get('startLine', '?')
+                  key = (rule, uri, line)
+                  if key in seen:
+                      continue
+                  seen.add(key)
+                  print(f'| {rule} | `{uri}` | {line} |')
+          PY
+
+      - name: Annotate pull request
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          python3 - <<'PY'
+          import json, os
+          if not os.path.exists('gitleaks.sarif'):
+              raise SystemExit(0)
+          data = json.load(open('gitleaks.sarif', encoding='utf-8'))
+          n = sum(len(run.get('results', [])) for run in data.get('runs', []))
+          if n:
+              print(f'::warning title=Secret scan::gitleaks رصد {n} نتيجة محتاجة مراجعة. التفاصيل في artifact gitleaks-sarif.')
+          else:
+              print('::notice title=Secret scan::gitleaks: صفر نتائج.')
+          PY
+
+
+      - name: Upload to code scanning (free on public repos)
+        # بيحط النتائج في تبويب Security بدل ما تفضل حبيسة artifact.
+        # لو المنظمة مش مفعّل عندها code scanning، الخطوة بتفشل بهدوء
+        # والـartifact بيفضل موجود.
+        if: always() && hashFiles('gitleaks.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: gitleaks.sarif
+          category: gitleaks
+
+      - name: Upload SARIF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-sarif
+          path: gitleaks.sarif
+          retention-days: 30
+          if-no-files-found: ignore
