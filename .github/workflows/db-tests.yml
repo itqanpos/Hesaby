@@ -1,0 +1,119 @@
+name: DB tests
+
+# اختبارات قاعدة البيانات على قاعدة مؤقتة في CI.
+#
+# الهدف المزدوج:
+#   1) هل الميجريشنز تقدر تبني قاعدة من الأول؟ (ده سؤال مفتوح، والـjob ده
+#      هو اللي بيجاوب عليه — مش تخمين.)
+#   2) لو القاعدة اتبنت، نشغّل اختبارات pgTAP للصلاحيات.
+#
+# Postgres 15 كـservice container (الدوكر على الـrunner مش عندنا)، وpgTAP
+# بيتسطّب جوه الـcontainer. مفيش أي سر ومفيش أي اتصال بأي مشروع شغال.
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: db-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Rebuild DB + pgTAP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # تشخيصي: مابيمنعش النشر.
+    continue-on-error: true
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hesabi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      DB_URL: postgresql://postgres:postgres@localhost:5432/hesabi_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pgTAP inside the database container
+        run: |
+          set -euo pipefail
+          cid="${{ job.services.postgres.id }}"
+          docker exec "$cid" bash -lc '
+            apt-get update -qq &&
+            (apt-get install -y -qq postgresql-15-pgtap ||
+             (apt-get install -y -qq git build-essential postgresql-server-dev-15 &&
+              git clone --depth 1 --branch v1.3.3 https://github.com/theory/pgtap.git /tmp/pgtap &&
+              cd /tmp/pgtap && make && make install))
+          '
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c 'create extension if not exists pgtap;'
+
+      - name: Apply Supabase shim
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f ci/supabase-shim.sql
+
+      - name: Replay migrations (diagnostic)
+        id: replay
+        run: |
+          set -uo pipefail
+          ok=0; failed=0; first_fail=""
+          : > /tmp/replay.log
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            if psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" >/dev/null 2>/tmp/err.txt; then
+              ok=$((ok+1))
+            else
+              failed=$((failed+1))
+              if [ -z "$first_fail" ]; then first_fail="$f"; fi
+              echo "FAILED: $f" >> /tmp/replay.log
+              head -5 /tmp/err.txt >> /tmp/replay.log
+            fi
+          done
+          echo "applied=$ok failed=$failed first=$first_fail"
+          {
+            echo "### إعادة بناء القاعدة من الميجريشنز"
+            echo ""
+            echo "- اشتغلت: **$ok** ملف"
+            echo "- فشلت: **$failed** ملف"
+            if [ -n "$first_fail" ]; then
+              echo "- أول فشل: \`$first_fail\`"
+              echo ""
+              echo '```'
+              head -40 /tmp/replay.log
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+
+      - name: Run pgTAP permissions tests
+        if: steps.replay.outputs.failed == '0'
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pgtap/permissions_test.sql
+
+      - name: Skip notice when the rebuild failed
+        if: steps.replay.outputs.failed != '0'
+        run: |
+          {
+            echo ""
+            echo "اختبارات pgTAP ماتشغّلتش: القاعدة ماتبنتش من الميجريشنز."
+            echo "ده في نفسه النتيجة الأهم — لازم الميجريشنز تبني قاعدة نضيفة الأول."
+          } >> "$GITHUB_STEP_SUMMARY"
