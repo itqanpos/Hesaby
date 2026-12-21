@@ -1,0 +1,42 @@
+# إعداد gitleaks لمستودع حسابي.
+#
+# الهدف: صفر ضوضاء. أي نتيجة تطلع من الفحص لازم تكون سر حقيقي، عشان محدش
+# يتعوّد على تجاهل التحذيرات.
+#
+# أول تشغيل على تاريخ المستودع (3127 كوميت) طلّع 6 نتائج، كلها نفس المفتاح:
+#   gcp-api-key في ci/google-services/hesabi.json و lib/core/push/push_config.dart
+#   و web/firebase-messaging-sw.js
+# ده مفتاح Firebase Web API — معرّف عام مش سر: بيحدد المشروع بس، والحماية
+# بتتظبط من قواعد Firebase وتقييد الدومين، مش من إخفائه. الكود نفسه مكتوب
+# فيه التعليق ده. فالاستثناء تحت مقصود ومحدود بمسار الملفات دي بالظبط.
+#
+# أي مفتاح تاني — Supabase service-role، توكن GitHub، أي سر حقيقي — لسه
+# بيتمسك عادي، حتى لو كان في نفس الملفات.
+
+[extend]
+useDefault = true
+
+# مفتاح Firebase Web العام (AIza...) في الملفات الثلاثة المعروفة بس.
+# condition = "AND" يعني لازم المسار *و* شكل القيمة يتحققوا مع بعض؛
+# مفيش استثناء لأي سر تاني في نفس الملف.
+[[allowlists]]
+description = "Firebase Web API key — public project identifier, not a credential"
+condition = "AND"
+paths = [
+  '''^ci/google-services/.*\.json$''',
+  '''^lib/core/push/push_config\.dart$''',
+  '''^web/firebase-messaging-sw\.js$''',
+]
+regexTarget = "secret"
+regexes = ['''^AIza[0-9A-Za-z_\-]{35}$''']
+
+# مفتاح كاش في اختبار قديم: key: 'pos.catalogue.c1.b1' — قاعدة generic-api-key
+# بتشوف كلمة key ومعاها نص طويل فبتفتكرها سر. الاستثناء مربوط باسم النطاق
+# pos.catalogue.* بس (مش أي key:)، وكمان مسار الاختبارات بس — عشان أي سر
+# حقيقي شكله قريب يفضل بيتلقط.
+[[allowlists]]
+description = "Cache key literals in tests, namespaced to pos.catalogue.* only"
+condition = "AND"
+paths = ['''^test/.*\.dart$''']
+regexTarget = "match"
+regexes = ['''key:\s*['"]pos\.catalogue\.[a-z0-9._]+['"]''']
