@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/invalidation/data_invalidation.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
@@ -29,6 +30,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../dialogs/return_print_dialog.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
+import '../widgets/return_failure_text.dart';
 import 'sale_return_form_page.dart'; // ⬅️ المدخل الجديد
 import '../seller_names.dart';
 import 'returns_desktop_view.dart';
@@ -1294,9 +1296,15 @@ class _ReturnDetailSheet extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تأكيد المرتجع.')),
       );
-    } on Object {
+    } on Object catch (error, stackTrace) {
+      // مسار فلوس: السبب لازم يتسجل ويتقال، مش يتشال بنص عام.
+      AppLogger.error(
+        'confirmReturn failed: ${serverDetail(error) ?? error}',
+        error,
+        stackTrace,
+      );
       if (!context.mounted) return;
-      showAppError(context, 'تعذّر تأكيد المرتجع.');
+      showAppError(context, returnFailureText(error));
     }
   }
 }

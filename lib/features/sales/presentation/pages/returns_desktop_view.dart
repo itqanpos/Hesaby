@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/invalidation/data_invalidation.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart' show DesktopBarButton;
 import '../../../products/domain/entities/product.dart';
@@ -18,6 +19,7 @@ import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/sale_return.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
+import '../widgets/return_failure_text.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -680,8 +682,14 @@ class _ReturnPanel extends ConsumerWidget {
       // التأكيد بيكتب حركات مخزون وبيلمس رصيد العميل.
       DataInvalidation.afterSale(ref);
       messenger.showSnackBar(const SnackBar(content: Text('تم تأكيد المرتجع.')));
-    } on Object {
-      showAppErrorWith(messenger, scheme, 'تعذّر تأكيد المرتجع.');
+    } on Object catch (error, stackTrace) {
+      // مسار فلوس: السبب لازم يتسجل ويتقال، مش يتشال بنص عام.
+      AppLogger.error(
+        'confirmReturn failed: ${serverDetail(error) ?? error}',
+        error,
+        stackTrace,
+      );
+      showAppErrorWith(messenger, scheme, returnFailureText(error));
     }
   }
 
