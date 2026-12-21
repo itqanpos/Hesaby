@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
@@ -173,7 +174,12 @@ class _ReportsHubPageState extends State<ReportsHubPage> {
             onSelect: (String? section) => setState(() => _section = section),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s4,
+              AppSpacing.s0,
+              AppSpacing.s4,
+              AppSpacing.s6,
+            ),
             child: Text(
               '${visible.length} تقرير',
               style: theme.textTheme.labelMedium?.copyWith(
@@ -183,10 +189,10 @@ class _ReportsHubPageState extends State<ReportsHubPage> {
           ),
           Expanded(
             child: ListView.separated(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s24),
               itemCount: visible.length,
               separatorBuilder: (BuildContext context, int index) =>
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
               itemBuilder: (BuildContext context, int index) =>
                   _ReportTile(entry: visible[index]),
             ),
@@ -383,11 +389,11 @@ class _FilterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(vertical: 8),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+      child: Wrap(
+        spacing: AppSpacing.s8,
+        runSpacing: AppSpacing.s8,
         children: <Widget>[
           _FilterChip(
             label: 'الكل',
@@ -395,13 +401,10 @@ class _FilterRow extends StatelessWidget {
             onTap: () => onSelect(null),
           ),
           for (final String section in _sections)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 8),
-              child: _FilterChip(
-                label: _chipLabels[section] ?? section,
-                selected: selected == section,
-                onTap: () => onSelect(section),
-              ),
+            _FilterChip(
+              label: _chipLabels[section] ?? section,
+              selected: selected == section,
+              onTap: () => onSelect(section),
             ),
         ],
       ),
