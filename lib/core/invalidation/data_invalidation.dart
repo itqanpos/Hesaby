@@ -6,6 +6,7 @@ import '../../features/accounting/presentation/providers/accounting_providers.da
 import '../../features/cash/presentation/providers/cash_providers.dart';
 import '../../features/custody/presentation/providers/custody_providers.dart'
     as custody;
+import '../../features/dashboard/presentation/providers/dashboard_providers.dart';
 import '../../features/cash/presentation/providers/cash_report_providers.dart';
 import '../../features/inventory/presentation/providers/inventory_providers.dart';
 import '../../features/reports/presentation/providers/reports_providers.dart';
@@ -350,6 +351,11 @@ abstract final class DataInvalidation {
     todayShiftsProvider,
     shiftByIdProvider,
     shiftTransactionsProvider,
+    // كارت «ملخص الوردية» في الداشبورد بيقرا حركات الوردية من نفس الجدول،
+    // وكان بيفضل على أرقامه القديمة بعد أي بيع أو مرتجع أو مصروف لحد ما
+    // المستخدم يعمل إعادة تحميل كاملة. المرتجع النقدي بالذات كان بيتسجل في
+    // القاعدة (حركة out مربوطة بالوردية) والداشبورد لسه بيقول مرتجعات 0.
+    dashboardSalesProvider,
   ];
 
   static void _afterCashMovement(WidgetRef ref) {
