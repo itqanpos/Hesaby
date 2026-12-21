@@ -174,7 +174,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                 const SizedBox(height: AppSpacing.s8),
               ],
               const SizedBox(height: AppSpacing.s8),
-              _KpiRow(members: visible),
+              _KpiRow(people: people),
               const SizedBox(height: AppSpacing.s12),
               AppTextField(
                 controller: _searchController,
@@ -710,18 +710,20 @@ class _MembersTableRow extends StatelessWidget {
 // ============================================================================
 
 class _KpiRow extends StatelessWidget {
-  const _KpiRow({required this.members});
+  const _KpiRow({required this.people});
 
-  /// الأعضاء بس. العدّاد كان بيعدّ الصفوف المدمجة (عضو + موظف + مندوب لنفس
-  /// الشخص) فيطلع أكبر من عدد الناس الحقيقي.
-  final List<CompanyMember> members;
+  /// نفس اللستة اللي بتترسم تحت: الأعضاء + المناديب + الموظفين، **بعد**
+  /// إزالة التكرار. العدّاد كان بيعدّ الأعضاء بس، فالموظف اللي ماعندوش عضوية
+  /// (زي «لا يوجد حساب دخول») كان ظاهر في القايمة ومش محسوب في الإجمالي —
+  /// 4 صفوف و«الإجمالي 3».
+  final List<_PersonRow> people;
 
   @override
   Widget build(BuildContext context) {
     int active = 0;
     int inactive = 0;
-    for (final CompanyMember m in members) {
-      if (m.isActive) {
+    for (final _PersonRow p in people) {
+      if (p.isActive) {
         active++;
       } else {
         inactive++;
@@ -735,7 +737,7 @@ class _KpiRow extends StatelessWidget {
             icon: Icons.groups_outlined,
             color: AppColors.info,
             label: 'الإجمالي',
-            value: members.length.toString(),
+            value: people.length.toString(),
           ),
         ),
         const SizedBox(width: AppSpacing.s8),
