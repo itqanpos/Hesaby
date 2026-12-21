@@ -76,18 +76,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get actionGoHome => 'العودة للرئيسية';
   // ---- POS, invoices and printing (phase 1 catalog) ----
   @override
-  String get aConfirmedReturnCannotBeEdited => 'المرتجع المؤكد غير قابل للتعديل.';
+  String get aConfirmedReturnCannotBeEdited =>
+      'المرتجع المؤكد غير قابل للتعديل.';
   @override
-  String get aCreditSaleNeedsASavedCustomer => 'البيع الآجل يتطلب اختيار عميل مسجل.';
+  String get aCreditSaleNeedsASavedCustomer =>
+      'البيع الآجل يتطلب اختيار عميل مسجل.';
 
   @override
   String get creditSaleDisabled => 'البيع الآجل مقفول من إعدادات الشركة.';
   @override
-  String get aPartialPaymentNeedsASavedCustomer => 'الدفع الجزئي يتطلب اختيار عميل مسجل.';
+  String get aPartialPaymentNeedsASavedCustomer =>
+      'الدفع الجزئي يتطلب اختيار عميل مسجل.';
   @override
   String get aSaleNeedsAtLeastOneLine => 'لا يمكن إتمام بيع بدون بنود.';
   @override
-  String get aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou => 'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
+  String get aShiftFromAnEarlierDayIsStillOpenCloseItFirstCou =>
+      'فيه وردية مفتوحة من يوم سابق. اقفلها الأول (المعدود والفرق).';
   @override
   String get thisInvoiceHasNoPaymentsRecordedEnterThePaymentsFirst =>
       'الفاتورة دي مفيهاش دفعات مسجلة — أدخل الدفعات الأول.';
@@ -112,11 +116,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get am => 'ص';
   @override
-  String get anInvoiceNeedsAtLeastOneLineToBeConfirmed => 'لا يمكن تأكيد فاتورة بدون بنود. أضف منتجًا واحدًا على الأقل.';
+  String get anInvoiceNeedsAtLeastOneLineToBeConfirmed =>
+      'لا يمكن تأكيد فاتورة بدون بنود. أضف منتجًا واحدًا على الأقل.';
   @override
-  String get andAnyBalanceAppliedToTheCustomerWillBeReversed => 'وسيُعاد أي رصيد مُخصَّص للعميل.';
+  String get andAnyBalanceAppliedToTheCustomerWillBeReversed =>
+      'وسيُعاد أي رصيد مُخصَّص للعميل.';
   @override
-  String get anotherInvoiceInThisCompanyAlreadyHasThatNumber => 'يوجد فاتورة أخرى بنفس الرقم في هذه الشركة.';
+  String get anotherInvoiceInThisCompanyAlreadyHasThatNumber =>
+      'يوجد فاتورة أخرى بنفس الرقم في هذه الشركة.';
   @override
   String available(Object p1) => 'المتاح $p1';
   @override
@@ -130,17 +137,21 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get balance => 'رصيد';
   @override
-  String get balanceFiguresWereNotSavedForThisInvoice => 'أرقام الرصيد مش محفوظة للفاتورة دي';
+  String get balanceFiguresWereNotSavedForThisInvoice =>
+      'أرقام الرصيد مش محفوظة للفاتورة دي';
   @override
   String get bankTransfer => 'تحويل بنكي';
   @override
-  String barcodeIsNotInTheCatalog(Object p1) => 'الباركود $p1 غير موجود في الكتالوج.';
+  String barcodeIsNotInTheCatalog(Object p1) =>
+      'الباركود $p1 غير موجود في الكتالوج.';
   @override
   String get bluetoothPrinter => 'طابعة بلوتوث';
   @override
-  String get cameraScanningIsNotSupportedOnThisDevice => 'المسح بالكاميرا غير مدعوم على هذا الجهاز. ';
+  String get cameraScanningIsNotSupportedOnThisDevice =>
+      'المسح بالكاميرا غير مدعوم على هذا الجهاز. ';
   @override
-  String get cameraScanningIsNotSupportedOnThisDeviceUseAnExt => 'المسح بالكاميرا غير مدعوم على هذا الجهاز. استخدم قارئ باركود خارجي أو اكتب الرقم يدويًا.';
+  String get cameraScanningIsNotSupportedOnThisDeviceUseAnExt =>
+      'المسح بالكاميرا غير مدعوم على هذا الجهاز. استخدم قارئ باركود خارجي أو اكتب الرقم يدويًا.';
   @override
   String get cancel => 'إلغاء';
   @override
@@ -148,7 +159,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get cancelReturn => 'إلغاء المرتجع';
   @override
-  String get cancelTheCurrentInvoiceAndRemoveEveryLine => 'هل أنت متأكد من إلغاء الفاتورة الحالية وحذف جميع الأصناف؟';
+  String get cancelTheCurrentInvoiceAndRemoveEveryLine =>
+      'هل أنت متأكد من إلغاء الفاتورة الحالية وحذف جميع الأصناف؟';
   @override
   String get cancelled => 'ملغاة';
   @override
@@ -160,7 +172,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get cash => 'نقدي';
   @override
-  String get cashCannotBeRecordedWithoutAnOpenShiftOpenAShift => 'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
+  String get cashCannotBeRecordedWithoutAnOpenShiftOpenAShift =>
+      'لا يمكن تسجيل حركة كاش بدون وردية مفتوحة. افتح وردية وكمّل.';
   @override
   String get posSellingFrom => 'البيع من';
   @override
@@ -181,9 +194,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get changeForTheCustomer2 => 'الباقي للعميل';
   @override
-  String get checkThatBluetoothIsOnAndThePrinterIsPaired => 'تأكد من تشغيل البلوتوث وإقران الطابعة.';
+  String get checkThatBluetoothIsOnAndThePrinterIsPaired =>
+      'تأكد من تشغيل البلوتوث وإقران الطابعة.';
   @override
-  String get checkThatThePrinterIsConnectedByUsbAndInstalledO => 'تأكد من توصيل الطابعة بكابل USB وتعريفها في النظام.';
+  String get checkThatThePrinterIsConnectedByUsbAndInstalledO =>
+      'تأكد من توصيل الطابعة بكابل USB وتعريفها في النظام.';
   @override
   String get chooseACustomer => 'اختيار العميل';
   @override
@@ -191,7 +206,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get chooseTheBranch => 'اختر الفرع';
   @override
-  String get chooseTheBranchBeforeAddingProducts => 'اختر الفرع أولاً قبل إضافة المنتجات.';
+  String get chooseTheBranchBeforeAddingProducts =>
+      'اختر الفرع أولاً قبل إضافة المنتجات.';
   @override
   String get clearSearch => 'مسح البحث';
   @override
@@ -215,13 +231,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String couldNotAdd(Object p1) => 'تعذّرت إضافة «$p1». ';
   @override
-  String couldNotAddTheQuantityMayNotBeEnoughOrThePriceIs(Object p1) => 'تعذّرت إضافة «$p1». قد تكون الكمية غير كافية أو السعر خارج النطاق المسموح.';
+  String couldNotAddTheQuantityMayNotBeEnoughOrThePriceIs(Object p1) =>
+      'تعذّرت إضافة «$p1». قد تكون الكمية غير كافية أو السعر خارج النطاق المسموح.';
   @override
   String couldNotAddToTheCart(Object p1) => 'تعذّرت إضافة «$p1» إلى السلة.';
   @override
-  String get couldNotCancelTheReturnTryAgain => 'تعذّر إلغاء المرتجع. حاول مرة أخرى.';
+  String get couldNotCancelTheReturnTryAgain =>
+      'تعذّر إلغاء المرتجع. حاول مرة أخرى.';
   @override
-  String get couldNotLoadTheCustomersTryAgain => 'تعذّر تحميل العملاء. حاول مرة أخرى.';
+  String get couldNotLoadTheCustomersTryAgain =>
+      'تعذّر تحميل العملاء. حاول مرة أخرى.';
   @override
   String get couldNotLoadTheInvoice => 'تعذّر تحميل الفاتورة';
   @override
@@ -231,25 +250,31 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get couldNotLoadTheStock => 'تعذّر تحميل المخزون';
   @override
-  String get couldNotPrepareTheInvoiceForPrinting => 'تعذّر تحضير الفاتورة للطباعة.';
+  String get couldNotPrepareTheInvoiceForPrinting =>
+      'تعذّر تحضير الفاتورة للطباعة.';
   @override
   String get couldNotReachTheServer => 'تعذّر الاتصال بالخادم.';
   @override
-  String get couldNotReachTheServerCheckYourInternetConnectio => 'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.';
+  String get couldNotReachTheServerCheckYourInternetConnectio =>
+      'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.';
   @override
   String get couldNotReadTheData => 'تعذّر قراءة البيانات.';
   @override
-  String get couldNotReadTheDataTryAgain => 'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.';
+  String get couldNotReadTheDataTryAgain =>
+      'تعذّر قراءة البيانات. يرجى المحاولة مجددًا.';
   @override
-  String get couldNotReadTheInvoiceDataTryAgainLater => 'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.';
+  String get couldNotReadTheInvoiceDataTryAgainLater =>
+      'تعذّر قراءة بيانات الفواتير. يرجى المحاولة لاحقًا.';
   @override
-  String get couldNotSearchForPrintersCheckThatBluetoothIsOnO => 'تعذّر البحث عن الطابعات. تأكد من تشغيل البلوتوث أو توصيل كابل USB.';
+  String get couldNotSearchForPrintersCheckThatBluetoothIsOnO =>
+      'تعذّر البحث عن الطابعات. تأكد من تشغيل البلوتوث أو توصيل كابل USB.';
   @override
   String get couldNotShareTheInvoice => 'تعذّرت مشاركة الفاتورة.';
   @override
   String get couldNotShareTheReceipt => 'تعذّرت مشاركة الإيصال.';
   @override
-  String get couldNotWorkOutTheDefaultUnitForThisProduct => 'تعذّر تحديد الوحدة الافتراضية لهذا المنتج.';
+  String get couldNotWorkOutTheDefaultUnitForThisProduct =>
+      'تعذّر تحديد الوحدة الافتراضية لهذا المنتج.';
   @override
   String get createAReturn => 'إنشاء مرتجع';
   @override
@@ -281,7 +306,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get deletedProduct => 'منتج محذوف';
   @override
-  String get directPrintingIsNotSupportedInAWebBrowser => 'الطباعة المباشرة غير مدعومة على متصفح الويب.';
+  String get directPrintingIsNotSupportedInAWebBrowser =>
+      'الطباعة المباشرة غير مدعومة على متصفح الويب.';
   @override
   String get discount => 'الخصم';
   @override
@@ -293,11 +319,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get enterAValidPrice => 'أدخل سعراً صحيحاً.';
   @override
-  String get enterAnAmountAboveZeroOnOneOfThePayments => 'أدخل مبلغاً أكبر من صفر في إحدى الدفعات.';
+  String get enterAnAmountAboveZeroOnOneOfThePayments =>
+      'أدخل مبلغاً أكبر من صفر في إحدى الدفعات.';
   @override
-  String extraGoesOntoTheCustomerBalance(Object p1) => 'زيادة تُضاف لرصيد العميل: $p1';
+  String extraGoesOntoTheCustomerBalance(Object p1) =>
+      'زيادة تُضاف لرصيد العميل: $p1';
   @override
-  String extraWhatDoYouWantToDoWithIt(Object p1) => 'الزيادة $p1 — تعمل فيها إيه؟';
+  String extraWhatDoYouWantToDoWithIt(Object p1) =>
+      'الزيادة $p1 — تعمل فيها إيه؟';
   @override
   String get friday => 'الجمعة';
   @override
@@ -317,8 +346,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get paymentAmount => 'المبلغ';
 
   @override
-  String get enterTheAmountToCompleteTheSale =>
-      'اكتب المبلغ عشان تكمّل البيع';
+  String get enterTheAmountToCompleteTheSale => 'اكتب المبلغ عشان تكمّل البيع';
   @override
   String get invoiceCancelled => 'تم إلغاء الفاتورة';
   @override
@@ -332,19 +360,24 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String invoiceNumberN(Object p1) => 'رقم الفاتورة: $p1\n';
   @override
-  String invoiceNumberNdate(Object p1, Object p2) => 'رقم الفاتورة: $p1\nالتاريخ: $p2';
+  String invoiceNumberNdate(Object p1, Object p2) =>
+      'رقم الفاتورة: $p1\nالتاريخ: $p2';
   @override
-  String get invoiceSavedButTheReceiptCouldNotBeShown => 'تم حفظ الفاتورة، لكن تعذّر عرض الإيصال.';
+  String get invoiceSavedButTheReceiptCouldNotBeShown =>
+      'تم حفظ الفاتورة، لكن تعذّر عرض الإيصال.';
   @override
   String get invoiceTotal => 'إجمالي الفاتورة';
   @override
   String get itCannotBeEditedAfterConfirming => 'لا يمكن التعديل بعد التأكيد.';
   @override
-  String get itCannotBeEditedInItsCurrentState => 'لا يمكن التعديل في الحالة الحالية.';
+  String get itCannotBeEditedInItsCurrentState =>
+      'لا يمكن التعديل في الحالة الحالية.';
   @override
-  String get itMayHaveBeenDeletedOrYouDoNotHaveAccessToIt => 'ربما تم حذفها أو لا تملك صلاحية الوصول إليها.';
+  String get itMayHaveBeenDeletedOrYouDoNotHaveAccessToIt =>
+      'ربما تم حذفها أو لا تملك صلاحية الوصول إليها.';
   @override
-  String get itWillBeSentAutomaticallyWhenTheConnectionIsBack => 'سيُرسل تلقائياً عند عودة الاتصال';
+  String get itWillBeSentAutomaticallyWhenTheConnectionIsBack =>
+      'سيُرسل تلقائياً عند عودة الاتصال';
   @override
   String get item => 'الصنف';
   @override
@@ -366,7 +399,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get monday => 'الإثنين';
   @override
-  String get moreThanOneProductMatchesPickTheProductFromTheLi => 'يوجد أكثر من منتج مطابق. اختر المنتج من القائمة.';
+  String get moreThanOneProductMatchesPickTheProductFromTheLi =>
+      'يوجد أكثر من منتج مطابق. اختر المنتج من القائمة.';
   @override
   String get net => 'الصافي';
   @override
@@ -416,19 +450,24 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String noStockLeftFor(Object p1) => 'لا يوجد مخزون متاح من «$p1».';
   @override
-  String get notEnoughStockLowerTheQuantityOrRefreshTheStock => 'الرصيد غير كافٍ. يرجى تقليل الكمية أو تحديث المخزون.';
+  String get notEnoughStockLowerTheQuantityOrRefreshTheStock =>
+      'الرصيد غير كافٍ. يرجى تقليل الكمية أو تحديث المخزون.';
   @override
-  String get notEnoughStockTheInvoiceCannotGoThrough => 'الرصيد غير كافٍ. لا يمكن إتمام الفاتورة.';
+  String get notEnoughStockTheInvoiceCannotGoThrough =>
+      'الرصيد غير كافٍ. لا يمكن إتمام الفاتورة.';
   @override
   String get notYetOffline => 'لسه — أوفلاين';
   @override
-  String get oneOfTheProductsIsNotAvailableRemoveItAndTryAgai => 'أحد المنتجات غير متاح. يرجى إزالته وإعادة المحاولة.';
+  String get oneOfTheProductsIsNotAvailableRemoveItAndTryAgai =>
+      'أحد المنتجات غير متاح. يرجى إزالته وإعادة المحاولة.';
   @override
   String get oneOfTheReferencesDoesNotExist => 'أحد المراجع غير موجود.';
   @override
-  String get oneOfTheSelectedProductsIsNotAvailable => 'أحد المنتجات المختارة غير متاح.';
+  String get oneOfTheSelectedProductsIsNotAvailable =>
+      'أحد المنتجات المختارة غير متاح.';
   @override
-  String get oneOfTheSelectedUnitsIsNotAvailable => 'إحدى الوحدات المختارة غير متاحة.';
+  String get oneOfTheSelectedUnitsIsNotAvailable =>
+      'إحدى الوحدات المختارة غير متاحة.';
   @override
   String get oneOfTheUnitsIsNotAvailable => 'إحدى الوحدات غير متاحة.';
   @override
@@ -436,7 +475,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String onlyAvailable(Object p1, Object p2) => '«$p1»: المتاح $p2 فقط.';
   @override
-  String onlyAvailableAndYouAlreadyHaveInTheCart(Object p1, Object p2, Object p3) => '«$p1»: المتاح $p2 فقط، ولديك بالفعل $p3 في السلة.';
+  String onlyAvailableAndYouAlreadyHaveInTheCart(
+          Object p1, Object p2, Object p3) =>
+      '«$p1»: المتاح $p2 فقط، ولديك بالفعل $p3 في السلة.';
   @override
   String onlyIsAvailable(Object p1) => 'عذراً، الكمية المتاحة هي $p1 فقط.';
   @override
@@ -474,7 +515,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get paymentRecorded => 'تم تسجيل الدفعة بنجاح.';
   @override
-  String get pickAProductFromTheCategoriesOrSearchForIt => 'اختر منتجاً من التصنيفات أو ابحث عنه';
+  String get pickAProductFromTheCategoriesOrSearchForIt =>
+      'اختر منتجاً من التصنيفات أو ابحث عنه';
   @override
   String get pointOfSale => 'نقطة البيع';
   @override
@@ -507,6 +549,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get removeCustomer => 'إزالة العميل';
   @override
   String get removeFromCart => 'حذف من السلة';
+
+  @override
+  String get priceLockedEditFromProduct =>
+      'السعر مقفول للصنف ده. عدّله من شاشة الصنف.';
   @override
   String get reprint => 'إعادة الطباعة';
   @override
@@ -514,9 +560,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get restoreCart => 'استعادة السلة';
   @override
-  String restoreTheHeldCartItems(Object p1) => 'استعادة السلة المعلقة ($p1 صنف).';
+  String restoreTheHeldCartItems(Object p1) =>
+      'استعادة السلة المعلقة ($p1 صنف).';
   @override
-  String get resultsAppearHereAndTheCartStaysInThePanelNextTo => 'ستظهر النتائج هنا، وتبقى السلة في اللوحة المجاورة.';
+  String get resultsAppearHereAndTheCartStaysInThePanelNextTo =>
+      'ستظهر النتائج هنا، وتبقى السلة في اللوحة المجاورة.';
   @override
   String get returnCancelled => 'تم إلغاء المرتجع.';
   @override
@@ -524,53 +572,66 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String returns(Object p1) => 'المرتجعات ($p1)';
   @override
-  String get reviewTheLinesOnTheCurrentInvoice => 'مراجعة بنود الفاتورة الحالية';
+  String get reviewTheLinesOnTheCurrentInvoice =>
+      'مراجعة بنود الفاتورة الحالية';
   @override
   String get saleCompleted => 'تم البيع بنجاح';
   @override
   String get saleCompletedAndPrinted => 'تم إتمام البيع والطباعة المباشرة.';
   @override
-  String get saleCompletedButPrintingFailed => 'تم إتمام البيع، لكن تعذّرت الطباعة.';
+  String get saleCompletedButPrintingFailed =>
+      'تم إتمام البيع، لكن تعذّرت الطباعة.';
   @override
   String get saleCompletedWithoutPrinting => 'تم إتمام البيع بدون طباعة.';
   @override
-  String get saleRecordedAndTheDataRefreshedFromTheServer => 'تم تسجيل البيع وتحديث البيانات من الخادم.';
+  String get saleRecordedAndTheDataRefreshedFromTheServer =>
+      'تم تسجيل البيع وتحديث البيانات من الخادم.';
   @override
-  String get saleRecordedButSomeDataCouldNotBeRefreshedDoNotS => 'تم تسجيل البيع، لكن تعذّر تحديث بعض البيانات. لا تعِد البيع، أعد التحديث فقط.';
+  String get saleRecordedButSomeDataCouldNotBeRefreshedDoNotS =>
+      'تم تسجيل البيع، لكن تعذّر تحديث بعض البيانات. لا تعِد البيع، أعد التحديث فقط.';
   @override
-  String get saleRecordedButTheDataCouldNotBeRefreshedDoNotSe => 'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.';
+  String get saleRecordedButTheDataCouldNotBeRefreshedDoNotSe =>
+      'تم تسجيل البيع، لكن تعذّر تحديث البيانات. لا تعِد البيع، أعد تحديث البيانات فقط.';
   @override
   String get salesInvoice => 'فاتورة مبيعات';
   @override
   String get saturday => 'السبت';
   @override
-  String get saveTheCartAsideAndStartANewOne => 'حفظ السلة مؤقتاً وبدء سلة جديدة.';
+  String get saveTheCartAsideAndStartANewOne =>
+      'حفظ السلة مؤقتاً وبدء سلة جديدة.';
   @override
-  String get savedButSomethingWentWrongWhilePrinting => 'تم الحفظ، لكن حدث خطأ أثناء الطباعة.';
+  String get savedButSomethingWentWrongWhilePrinting =>
+      'تم الحفظ، لكن حدث خطأ أثناء الطباعة.';
   @override
   String get savedOnThisDevice => 'تم الحفظ محلياً';
   @override
-  String get savedOnThisDeviceAndPrinted => 'تم الحفظ محلياً والطباعة المباشرة.';
+  String get savedOnThisDeviceAndPrinted =>
+      'تم الحفظ محلياً والطباعة المباشرة.';
   @override
-  String get savedOnThisDeviceButPrintingFailed => 'تم الحفظ محلياً، لكن تعذّرت الطباعة.';
+  String get savedOnThisDeviceButPrintingFailed =>
+      'تم الحفظ محلياً، لكن تعذّرت الطباعة.';
   @override
   String get savedOnThisDeviceWithoutPrinting => 'تم الحفظ محلياً بدون طباعة.';
   @override
-  String get savingAppliesToThisSessionOnly => 'الحفظ يُطبق على الجلسة الحالية فقط.';
+  String get savingAppliesToThisSessionOnly =>
+      'الحفظ يُطبق على الجلسة الحالية فقط.';
   @override
   String get scanBarcode => 'مسح الباركود';
   @override
   String get searchAgain => 'بحث مرة أخرى';
   @override
-  String get searchByNameCodeOrScanTheBarcode => 'ابحث بالاسم أو الكود أو امسح الباركود';
+  String get searchByNameCodeOrScanTheBarcode =>
+      'ابحث بالاسم أو الكود أو امسح الباركود';
   @override
   String get searchByNamePhoneOrCode => 'ابحث بالاسم أو الهاتف أو الكود...';
   @override
   String get searchForAProduct => 'ابحث عن منتج';
   @override
-  String get searchForAProductOrScanItsBarcodeToAddIt => 'ابحث عن منتج أو امسح الباركود لإضافته.';
+  String get searchForAProductOrScanItsBarcodeToAddIt =>
+      'ابحث عن منتج أو امسح الباركود لإضافته.';
   @override
-  String get searchForAProductOrScanTheBarcode => 'ابحث عن منتج أو امسح الباركود';
+  String get searchForAProductOrScanTheBarcode =>
+      'ابحث عن منتج أو امسح الباركود';
   @override
   String get searchResults => 'نتائج البحث';
   @override
@@ -586,9 +647,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get shoppingCart => 'سلة المشتريات';
   @override
-  String get somethingUnexpectedWentWrongTryAgain => 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
+  String get somethingUnexpectedWentWrongTryAgain =>
+      'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
   @override
-  String get somethingWentWrongWhileLoadingTheProductList => 'حدث خطأ أثناء تحميل قائمة المنتجات.';
+  String get somethingWentWrongWhileLoadingTheProductList =>
+      'حدث خطأ أثناء تحميل قائمة المنتجات.';
   @override
   String stillDue(Object p1) => 'المتبقي: $p1';
   @override
@@ -608,98 +671,131 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get text => 'م';
   @override
-  String text2(Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7) => '$p1، $p2/$p3/$p4 — $p5:$p6 $p7';
+  String text2(Object p1, Object p2, Object p3, Object p4, Object p5, Object p6,
+          Object p7) =>
+      '$p1، $p2/$p3/$p4 — $p5:$p6 $p7';
   @override
   String get thankYouForShoppingWithUs => 'شكرًا لتعاملكم معنا';
   @override
   String get thatDidNotGoThrough => 'تعذّر إتمام العملية.';
   @override
-  String get thatDidNotGoThroughTryAgain => 'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.';
+  String get thatDidNotGoThroughTryAgain =>
+      'تعذّر إتمام العملية. يرجى المحاولة مرة أخرى.';
   @override
   String get theServerIsBehindTheAppTryAgain =>
       'تعذّر حفظ التعديل، جرّب تاني. لو اتكرر كلّم المسؤول.';
   @override
-  String get thatInvoiceDoesNotExistOrWasDeleted => 'الفاتورة المطلوبة غير موجودة أو تم حذفها.';
+  String get thatInvoiceDoesNotExistOrWasDeleted =>
+      'الفاتورة المطلوبة غير موجودة أو تم حذفها.';
   @override
   String get thatInvoiceNumberIsAlreadyUsed => 'رقم الفاتورة مستخدم بالفعل.';
   @override
-  String get thatPaymentIsNotValidCheckTheAmountAndTheMethod => 'قيمة الدفع غير صحيحة. يرجى مراجعة المبلغ والطريقة.';
+  String get thatPaymentIsNotValidCheckTheAmountAndTheMethod =>
+      'قيمة الدفع غير صحيحة. يرجى مراجعة المبلغ والطريقة.';
   @override
   String get thatQuantityIsNotAvailable => 'الكمية المطلوبة غير متاحة.';
   @override
-  String get theAmountPaidIsMoreThanTheInvoiceTotal => 'المبلغ المدفوع أكبر من إجمالي الفاتورة.';
+  String get theAmountPaidIsMoreThanTheInvoiceTotal =>
+      'المبلغ المدفوع أكبر من إجمالي الفاتورة.';
   @override
-  String get theBranchIsNotAvailablePickItAgain => 'الفرع غير متاح. يرجى إعادة اختياره.';
+  String get theBranchIsNotAvailablePickItAgain =>
+      'الفرع غير متاح. يرجى إعادة اختياره.';
   @override
   String get theCartIsEmpty => 'السلة فارغة';
   @override
-  String get theCartIsEmptyAddAProductBeforePaying => 'السلة فارغة. أضف منتجاً قبل الدفع.';
+  String get theCartIsEmptyAddAProductBeforePaying =>
+      'السلة فارغة. أضف منتجاً قبل الدفع.';
   @override
-  String get theDiscountIsLargerThanTheInvoiceSubtotal => 'الخصم أكبر من المجموع الفرعي للفاتورة.';
+  String get theDiscountIsLargerThanTheInvoiceSubtotal =>
+      'الخصم أكبر من المجموع الفرعي للفاتورة.';
   @override
-  String theDiscountIsLargerThanTheTotal(Object p1) => 'الخصم أكبر من الإجمالي ($p1).';
+  String theDiscountIsLargerThanTheTotal(Object p1) =>
+      'الخصم أكبر من الإجمالي ($p1).';
   @override
-  String theDiscountIsLargerThanTheTotal2(Object p1) => 'الخصم أكبر من الإجمالي ($p1).';
+  String theDiscountIsLargerThanTheTotal2(Object p1) =>
+      'الخصم أكبر من الإجمالي ($p1).';
   @override
-  String get theFullInvoiceAmountGoesOntoTheCustomerSBalance => 'سيتم إضافة كامل قيمة الفاتورة إلى رصيد العميل.';
+  String get theFullInvoiceAmountGoesOntoTheCustomerSBalance =>
+      'سيتم إضافة كامل قيمة الفاتورة إلى رصيد العميل.';
   @override
   String get theInvoiceDoesNotExist => 'الفاتورة غير موجودة.';
   @override
   String get theInvoiceDoesNotExist2 => 'الفاتورة غير موجودة';
   @override
-  String get theInvoiceTotalHasToBeMoreThanZero => 'إجمالي الفاتورة يجب أن يكون أكبر من صفر.';
+  String get theInvoiceTotalHasToBeMoreThanZero =>
+      'إجمالي الفاتورة يجب أن يكون أكبر من صفر.';
   @override
-  String get theInvoiceWillBeCancelledAndTheQuantitiesReturne => 'سيتم إلغاء الفاتورة وإرجاع الكميات إلى المخزون.';
+  String get theInvoiceWillBeCancelledAndTheQuantitiesReturne =>
+      'سيتم إلغاء الفاتورة وإرجاع الكميات إلى المخزون.';
   @override
-  String get theInvoiceWillBeCancelledThisCannotBeUndone => 'سيتم إلغاء الفاتورة. لا يمكن التراجع عن هذا الإجراء.';
+  String get theInvoiceWillBeCancelledThisCannotBeUndone =>
+      'سيتم إلغاء الفاتورة. لا يمكن التراجع عن هذا الإجراء.';
   @override
-  String get theInvoiceWillBeConfirmedAndTheQuantitiesTakenOu => 'سيتم تأكيد الفاتورة وخصم الكميات من المخزون. ';
+  String get theInvoiceWillBeConfirmedAndTheQuantitiesTakenOu =>
+      'سيتم تأكيد الفاتورة وخصم الكميات من المخزون. ';
   @override
-  String get theInvoiceWillBeConfirmedAndTheQuantitiesTakenOu2 => 'سيتم تأكيد الفاتورة وخصم الكميات من المخزون. لا يمكن التعديل بعد التأكيد.';
+  String get theInvoiceWillBeConfirmedAndTheQuantitiesTakenOu2 =>
+      'سيتم تأكيد الفاتورة وخصم الكميات من المخزون. لا يمكن التعديل بعد التأكيد.';
   @override
   String get theOriginalInvoiceIsNotConfirmed => 'الفاتورة الأصلية غير مؤكدة.';
   @override
-  String get thePreviousBalanceCoversThisInvoiceNothingToPay => 'الرصيد السابق يغطي الفاتورة — لا مبلغ مطلوب';
+  String get thePreviousBalanceCoversThisInvoiceNothingToPay =>
+      'الرصيد السابق يغطي الفاتورة — لا مبلغ مطلوب';
   @override
   String get thePriceCannotBeNegative => 'السعر لا يمكن أن يكون سالباً.';
   @override
   String get thePriceIsOutOfTheAllowedRange => 'السعر خارج النطاق المسموح.';
   @override
-  String get theQuantityHasToBeMoreThanZero => 'الكمية يجب أن تكون أكبر من صفر.';
+  String get theQuantityHasToBeMoreThanZero =>
+      'الكمية يجب أن تكون أكبر من صفر.';
   @override
   String get theQuantityIsMoreThanWhatIsAvailable => 'الكمية تتجاوز المتاح.';
   @override
-  String get theQuantityMayNotBeEnoughOrThePriceIsOutOfTheAll => 'قد تكون الكمية غير كافية أو السعر خارج النطاق المسموح.';
+  String get theQuantityMayNotBeEnoughOrThePriceIsOutOfTheAll =>
+      'قد تكون الكمية غير كافية أو السعر خارج النطاق المسموح.';
   @override
   String get theReturnDoesNotExist => 'المرتجع غير موجود.';
   @override
   String get theReturnHasNoLines => 'المرتجع بدون بنود.';
   @override
-  String get theReturnWillBeCancelledAndTheQuantitiesPutBackI => 'سيتم إلغاء المرتجع وإرجاع الكميات للمخزون، ';
+  String get theReturnWillBeCancelledAndTheQuantitiesPutBackI =>
+      'سيتم إلغاء المرتجع وإرجاع الكميات للمخزون، ';
   @override
-  String get theReturnWillBeCancelledAndTheQuantitiesPutBackI2 => 'سيتم إلغاء المرتجع وإرجاع الكميات للمخزون، وسيُعاد أي رصيد مُخصَّص للعميل.';
+  String get theReturnWillBeCancelledAndTheQuantitiesPutBackI2 =>
+      'سيتم إلغاء المرتجع وإرجاع الكميات للمخزون، وسيُعاد أي رصيد مُخصَّص للعميل.';
   @override
-  String get theReturnWillBeCancelledThisCannotBeUndone => 'سيتم إلغاء المرتجع. لا يمكن التراجع عن هذا الإجراء.';
+  String get theReturnWillBeCancelledThisCannotBeUndone =>
+      'سيتم إلغاء المرتجع. لا يمكن التراجع عن هذا الإجراء.';
   @override
-  String get theSaleCannotGoThroughTheAccountIsSuspendedOrIts => 'لا يمكن إتمام البيع. الحساب موقوف أو اشتراكه منتهي.';
+  String get theSaleCannotGoThroughTheAccountIsSuspendedOrIts =>
+      'لا يمكن إتمام البيع. الحساب موقوف أو اشتراكه منتهي.';
   @override
-  String get theSaleDidNotGoThroughTryAgain => 'تعذّر إتمام البيع. يرجى المحاولة مرة أخرى.';
+  String get theSaleDidNotGoThroughTryAgain =>
+      'تعذّر إتمام البيع. يرجى المحاولة مرة أخرى.';
   @override
-  String get theSelectedBranchIsNotAvailablePickItAgain => 'الفرع المختار غير متاح. يرجى إعادة اختياره.';
+  String get theSelectedBranchIsNotAvailablePickItAgain =>
+      'الفرع المختار غير متاح. يرجى إعادة اختياره.';
   @override
-  String get theSelectedCustomerIsNotAvailablePickThemAgain => 'العميل المختار غير متاح. يرجى إعادة اختياره.';
+  String get theSelectedCustomerIsNotAvailablePickThemAgain =>
+      'العميل المختار غير متاح. يرجى إعادة اختياره.';
   @override
-  String get theSessionExpiredOrYouDoNotHavePermission => 'انتهت صلاحية الجلسة أو لا تملك صلاحية.';
+  String get theSessionExpiredOrYouDoNotHavePermission =>
+      'انتهت صلاحية الجلسة أو لا تملك صلاحية.';
   @override
-  String get theSessionExpiredOrYouDoNotHavePermissionSignInA => 'انتهت صلاحية الجلسة أو لا تملك صلاحية. يرجى تسجيل الدخول مجددًا.';
+  String get theSessionExpiredOrYouDoNotHavePermissionSignInA =>
+      'انتهت صلاحية الجلسة أو لا تملك صلاحية. يرجى تسجيل الدخول مجددًا.';
   @override
-  String get theSessionHasExpiredSignInAgain => 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجددًا.';
+  String get theSessionHasExpiredSignInAgain =>
+      'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجددًا.';
   @override
-  String get theUnitsAreStillLoadingTryAgain => 'جاري تحميل بيانات الوحدات، حاول مرة أخرى.';
+  String get theUnitsAreStillLoadingTryAgain =>
+      'جاري تحميل بيانات الوحدات، حاول مرة أخرى.';
   @override
-  String get thisCannotBeDoneInTheCurrentState => 'لا يمكن إتمام العملية في الحالة الحالية.';
+  String get thisCannotBeDoneInTheCurrentState =>
+      'لا يمكن إتمام العملية في الحالة الحالية.';
   @override
-  String get thisCannotBeDoneToTheInvoiceInItsCurrentState => 'لا يمكن إجراء هذه العملية على الفاتورة في حالتها الحالية.';
+  String get thisCannotBeDoneToTheInvoiceInItsCurrentState =>
+      'لا يمكن إجراء هذه العملية على الفاتورة في حالتها الحالية.';
   @override
   String get thursday => 'الخميس';
   @override
@@ -713,7 +809,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get tuesday => 'الثلاثاء';
   @override
-  String get typeTheProductNameOrCodeOrScanTheBarcode => 'اكتب اسم المنتج أو الكود أو امسح الباركود.';
+  String get typeTheProductNameOrCodeOrScanTheBarcode =>
+      'اكتب اسم المنتج أو الكود أو امسح الباركود.';
   @override
   String get unavailable => 'غير متاح';
   @override
@@ -727,7 +824,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get usbPrinter => 'طابعة USB';
   @override
-  String get useAnExternalBarcodeReaderOrTypeTheNumberIn => 'استخدم قارئ باركود خارجي أو اكتب الرقم يدويًا.';
+  String get useAnExternalBarcodeReaderOrTypeTheNumberIn =>
+      'استخدم قارئ باركود خارجي أو اكتب الرقم يدويًا.';
   @override
   String get wednesday => 'الأربعاء';
   @override

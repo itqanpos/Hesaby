@@ -131,6 +131,7 @@ abstract class AppLocalizations {
   String get cart;
   String get cash;
   String get cashCannotBeRecordedWithoutAnOpenShiftOpenAShift;
+
   /// شريط مخزن نقطة البيع.
   String get posSellingFrom;
   String get posChooseWarehouse;
@@ -284,7 +285,8 @@ abstract class AppLocalizations {
   String get oneOfTheUnitsIsNotAvailable;
   String only(Object p1);
   String onlyAvailable(Object p1, Object p2);
-  String onlyAvailableAndYouAlreadyHaveInTheCart(Object p1, Object p2, Object p3);
+  String onlyAvailableAndYouAlreadyHaveInTheCart(
+      Object p1, Object p2, Object p3);
   String onlyIsAvailable(Object p1);
   String onlyLeft(Object p1);
   String get options;
@@ -320,6 +322,9 @@ abstract class AppLocalizations {
   String get refundingABalanceNeedsACustomer;
   String get removeCustomer;
   String get removeFromCart;
+
+  /// خانة السعر مقفولة لصنف ملوش حدود سعر مسجّلة.
+  String get priceLockedEditFromProduct;
   String get reprint;
   String get reprintReceipt;
   String get restoreCart;
@@ -370,7 +375,8 @@ abstract class AppLocalizations {
   String get tax;
   String taxNumber(Object p1);
   String get text;
-  String text2(Object p1, Object p2, Object p3, Object p4, Object p5, Object p6, Object p7);
+  String text2(Object p1, Object p2, Object p3, Object p4, Object p5, Object p6,
+      Object p7);
   String get thankYouForShoppingWithUs;
   String get thatDidNotGoThrough;
   String get thatDidNotGoThroughTryAgain;
@@ -437,7 +443,6 @@ abstract class AppLocalizations {
   String get zoomIn;
   String get zoomOut;
   // ---- end phase 1 catalog ----
-
 }
 
 class _AppLocalizationsDelegate

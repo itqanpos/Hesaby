@@ -62,6 +62,13 @@ Future<void> loadGoldenFonts() async {
   await icons.load();
 }
 
+/// ثيم التطبيق الحقيقي بنفس الوضع المطلوب، بخط Cairo.
+ThemeData _theme(Brightness brightness) {
+  final ThemeData base =
+      brightness == Brightness.dark ? AppTheme.dark() : AppTheme.light();
+  return base.copyWith(textTheme: base.textTheme.apply(fontFamily: 'Cairo'));
+}
+
 /// بيجهّز الشاشة على المقاس والثيم واللغة المرجعيين.
 ///
 /// [size] للشاشات العريضة (ديسكتوب): نفس الهارنس، مقاس مختلف — عشان الاختبار
@@ -71,6 +78,7 @@ Future<void> pumpGolden(
   Widget home, {
   List<Override> overrides = const <Override>[],
   Size size = kGoldenSize,
+  Brightness brightness = Brightness.light,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -94,9 +102,7 @@ Future<void> pumpGolden(
         debugShowCheckedModeBanner: false,
         // ثيم التطبيق الحقيقي مش ThemeData افتراضي: الافتراضي بياخد بنفسجي
         // Material، فأي رندر بيورّي لون زرار مش اللي المستخدم بيشوفه.
-        theme: AppTheme.light().copyWith(
-          textTheme: AppTheme.light().textTheme.apply(fontFamily: 'Cairo'),
-        ),
+        theme: _theme(brightness),
         locale: const Locale('ar', 'EG'),
         supportedLocales: const <Locale>[Locale('ar', 'EG')],
         localizationsDelegates: const <LocalizationsDelegate<dynamic>>[

@@ -16,7 +16,9 @@ class _FakeCart extends PosCartNotifier {
 }
 
 void main() {
-  testWidgets('اسم الصنف في صف السلة بيتلف لحد 3 سطور', (WidgetTester tester) async {
+  // مطابقة لتطبيق المندوب: الاسم سطر واحد + «...»، واسم الوحدة بقى سطر
+  // صغير تحته — التلات سطور كانت بتاكل ارتفاع السطر من غير فايدة.
+  testWidgets('اسم الصنف في صف السلة سطر واحد + «...»', (WidgetTester tester) async {
     const String name = 'جبنة رومي (كيلو) مقاس كبير للتجربة';
     const PosCart cart = PosCart(
       lines: <PosCartLine>[
@@ -47,8 +49,8 @@ void main() {
     await tester.pump();
 
     final Text label = tester.widget<Text>(find.text(name));
-    expect(label.maxLines, 3);
-    expect(label.overflow, TextOverflow.visible);
+    expect(label.maxLines, 1);
+    expect(label.overflow, TextOverflow.ellipsis);
     expect(tester.takeException(), isNull);
   });
 
