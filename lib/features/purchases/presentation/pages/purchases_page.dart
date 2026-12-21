@@ -92,14 +92,6 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       appBar: AppBar(
         title: const Text('فواتير الشراء'),
       ),
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'إضافة فاتورة',
-          isEnabled: !(anyLoading || firstError != null || branchId == null),
-          onSelected: () => context.goNamed(AppRouter.purchaseNewName),
-        ),
-      ],
       body: desktop
           ? _buildDesktopBody(
               context,
@@ -182,7 +174,6 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
               if (allPurchases.isNotEmpty)
                 Row(
                   children: <Widget>[
-                    const Spacer(),
                     FilledButton.icon(
                       onPressed: () =>
                           context.goNamed(AppRouter.purchaseNewName),

@@ -268,18 +268,6 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
               ),
       ),
       pageActions: <PageAction>[
-        if (!desktop && tabIndex == 0) ...<PageAction>[
-          PageAction(
-            icon: Icons.person_add_alt,
-            label: 'موظف جديد',
-            onSelected: _openForm,
-          ),
-          PageAction(
-            icon: Icons.storefront_outlined,
-            label: 'مندوب جديد',
-            onSelected: _openRepForm,
-          ),
-        ],
         PageAction(
           icon: Icons.calendar_month_outlined,
           label: 'سجل الحضور',

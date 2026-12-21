@@ -19,7 +19,6 @@ import '../../domain/entities/company_ticket.dart';
 import '../../domain/repositories/company_ticket_repository.dart';
 import '../providers/company_ticket_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
-import '../../../../shared/layouts/page_action.dart';
 import '../../../../app/theme/app_colors.dart';
 
 // ============================================================================
@@ -47,13 +46,6 @@ class CompanySupportPage extends ConsumerWidget {
       hideAppBar: desk,
       constrainContentWidth: !desk,
       backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'تذكرة جديدة',
-          onSelected: () => _showNewTicketDialog(context, ref),
-        ),
-      ],
       appBar: AppBar(title: const Text('الدعم الفني')),
       body: PullToRefresh(
         onRefresh: () async {
@@ -155,7 +147,6 @@ class CompanySupportPage extends ConsumerWidget {
               // صف الفلتر: الإجراء الأساسي فوق القايمة، مفيش زرار في الهيدر.
               Row(
                 children: <Widget>[
-                  const Spacer(),
                   FilledButton.icon(
                     onPressed: () => _showNewTicketDialog(context, ref),
                     icon: const Icon(Icons.add, size: AppSpacing.s18),

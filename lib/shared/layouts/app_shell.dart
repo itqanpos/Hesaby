@@ -35,6 +35,7 @@ class AppShell extends ConsumerWidget {
     this.includeNavigation = true,
     this.hideAppBar = false,
     this.pageActions = const <PageAction>[],
+    this.appBarSubtitle,
   });
 
   final Widget body;
@@ -54,6 +55,9 @@ class AppShell extends ConsumerWidget {
   /// وبتاخده على الديسكتوب كمان لما تبعت `pageActions` — عشان الإجراءات
   /// تتحوّل لنفس الزرار على كل المقاسات.
   final List<PageAction> pageActions;
+
+  /// سطر فرعي تحت العنوان في الشريط الموحّد (مثال: «مندوب · الفرع»).
+  final String? appBarSubtitle;
 
   /// يخفي شريط التطبيق ويسيب التنقّل الجانبي شغّال — بتستخدمه شاشة اللوحة
   /// على الويندوز عشان تكسب ارتفاع.
@@ -127,6 +131,7 @@ class AppShell extends ConsumerWidget {
           bar.automaticallyImplyLeading;
       effectiveAppBar = AppTopBar.fromAppBar(
         bar,
+        subtitle: appBarSubtitle,
         leading: showBack ? BackButton(color: bar.foregroundColor) : bar.leading,
         showMenuButton: allowDrawer && !showBack,
         pageActions: pageActions,

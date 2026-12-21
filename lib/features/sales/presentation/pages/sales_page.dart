@@ -280,16 +280,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     // على الديسكتوب الجدول بيمتد على العرض كله.
     return AppShell(
       constrainContentWidth: !isDesktopLayout,
-      // «بيع جديد» هو إجراء الصفحة الوحيد، فمكانه جوه قائمة ⋮ زي باقي
-      // الشاشات — مش أيقونة «+» ظاهرة في الهيدر.
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.add,
-          label: 'بيع جديد',
-          isEnabled: !anyLoading && firstError == null && branchId != null,
-          onSelected: _openPos,
-        ),
-      ],
       appBar: AppBar(
         title: const Text('فواتير البيع'),
         actions: <Widget>[
@@ -532,6 +522,21 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   child: _ActiveFilterChips(
                     filter: _filter,
                     onClearAll: _clearAllFilters,
+                  ),
+                ),
+              // صف الإجراء الأساسي: «بيع جديد» فوق القايمة مباشرة — مش في
+              // الهيدر ولا مدفون في قائمة ⋮. القايمة الفاضية عندها زرارها
+              // في الحالة الفاضية.
+              if (filtered.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppButton(
+                      label: 'بيع جديد',
+                      icon: Icons.add,
+                      onPressed: _openPos,
+                    ),
                   ),
                 ),
               Expanded(
