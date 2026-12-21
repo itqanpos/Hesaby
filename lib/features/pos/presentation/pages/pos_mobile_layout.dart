@@ -22,9 +22,9 @@ import '../../../../app/theme/app_colors.dart';
 /// * [PosSearchField]     — name / SKU / barcode search.
 /// * Middle area:
 ///     - **Not searching**: cart fills the entire middle area.
-///     - **Searching**:     search results and cart share the middle area
-///                          equally; each keeps at least one visible row and
-///                          scrolls inside itself.
+///     - **Searching**:     a floating results dropdown hangs under the
+///                          search field, over the cart; picking a product
+///                          closes it and the cart keeps its place.
 /// * [PosBottomPanel]     — compact totals + pay button. **Keyboard closed
 ///                          only** (see below).
 ///
@@ -46,6 +46,13 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
   final GlobalKey _panelKey = GlobalKey();
   double _panelHeight = 0;
 
+  /// مفتاح الـStack: بندي الطبقة العائمة إحداثياتها بالنسبة له.
+  final GlobalKey _stackKey = GlobalKey();
+
+  /// مفتاح خانة البحث: قائمة النتايج بتتعلّق تحت آخرها بالظبط.
+  final GlobalKey _searchKey = GlobalKey();
+  double _searchBottom = 0;
+
   /// قياس ارتفاع البلوك بعد كل بناء. القيمة بتتغيّر مع حجم خط المستخدم،
   /// فمش صح نحسبها بثابت.
   void _measurePanel() {
@@ -57,6 +64,18 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
     }
   }
 
+  /// آخر خانة البحث بالنسبة للـStack — الطبقة العائمة بتتعلّق تحته مباشرة.
+  void _measureSearch() {
+    final RenderObject? field = _searchKey.currentContext?.findRenderObject();
+    final RenderObject? stack = _stackKey.currentContext?.findRenderObject();
+    if (field is! RenderBox || stack is! RenderBox || !field.hasSize) return;
+    final double bottom =
+        field.localToGlobal(Offset(0, field.size.height), ancestor: stack).dy;
+    if ((bottom - _searchBottom).abs() > 0.5 && mounted) {
+      setState(() => _searchBottom = bottom);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final PosSearchState search = ref.watch(posSearchProvider);
@@ -65,7 +84,10 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
     // الشاشة (`resizeToAvoidBottomInset: false`) مش بتتصغّر مع الكيبور.
     final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measurePanel());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measurePanel();
+      _measureSearch();
+    });
 
     // ⚠️ شكل الشجرة **ثابت** في الحالتين (Stack فيه عنصرين). أي تبديل في شكل
     // الشجرة لحظة ما الكيبورد بيفتح (Column ← Stack) بيعيد تركيب خانة البحث،
@@ -83,10 +105,10 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
           ),
         ),
         const PosCustomerBar(),
-        const PosSearchField(),
-        Expanded(
-          child: isSearching ? const _SplitView() : const _CartArea(),
-        ),
+        KeyedSubtree(key: _searchKey, child: const PosSearchField()),
+        // السلة دايمًا هي المحتوى؛ نتايج البحث بتيجي طبقة عائمة فوقها.
+        // عنوان «السلة» بيظهر وقت البحث بس (زي الشاشة اللي محمد شافها).
+        Expanded(child: _CartSection(showLabel: isSearching)),
       ],
     );
 
@@ -95,121 +117,157 @@ class _PosMobileLayoutState extends ConsumerState<PosMobileLayout> {
     // فيغطيه — مش بنشيله ومش بنزنقه فوق الكيبورد.
     final double contentBottom = keyboard > 0 ? keyboard : _panelHeight;
 
-    return Stack(
-      children: <Widget>[
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: contentBottom,
-          child: content,
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: KeyedSubtree(key: _panelKey, child: const PosBottomPanel()),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final AsyncValue<List<Product>> results =
+            ref.watch(posSearchResultsProvider);
+        final int rows = results.valueOrNull?.length ?? 0;
+        final bool wantsResults = isSearching && (rows > 0 || results.isLoading);
+
+        // الطبقة العائمة: تحت خانة البحث، وفوق السلة، ومسقوفة عشان متغطيش
+        // بلوك الإجماليات المثبّت في الآخر.
+        final double stackHeight = constraints.maxHeight;
+        final double areaBottom = stackHeight - contentBottom;
+        final double layerTop = _searchBottom + AppSpacing.s4;
+        final double roomForLayer = areaBottom - layerTop - AppSpacing.s8;
+        final double screenCap = MediaQuery.sizeOf(context).height * 0.4;
+        final double layerCap = roomForLayer < screenCap ? roomForLayer : screenCap;
+
+        final Widget? resultsLayer =
+            wantsResults && _searchBottom > 0 && layerCap > _kResultRowHeight
+                ? _ResultsDropdown(
+                    top: layerTop,
+                    maxHeight: layerCap,
+                    rows: rows,
+                  )
+                : null;
+
+        return Stack(
+          key: _stackKey,
+          children: <Widget>[
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: contentBottom,
+              child: content,
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: KeyedSubtree(key: _panelKey, child: const PosBottomPanel()),
+            ),
+            // ⬇️ آخر عنصر في الـStack: إضافته أو شيله مش بتحرّك عناصر قبله،
+            // فخانة البحث مش بتتعمل من جديد.
+            if (resultsLayer != null) resultsLayer,
+          ],
+        );
+      },
     );
   }
 }
 
 // ============================================================================
-// Split view — results + cart
+// Cart section — السلة + عنوانها وقت البحث
 // ============================================================================
 
-class _SplitView extends ConsumerWidget {
-  const _SplitView();
+class _CartSection extends StatelessWidget {
+  const _CartSection({required this.showLabel});
+
+  final bool showLabel;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // النتايج والسلة بيتقاسموا المساحة بالتساوي، وكل واحد فيهم له حد أدنى
-    // صف ظاهر كامل وبيعمل سكرول جوّاه. لو المساحة أقل من صفين + العنوانين،
-    // العنوانين (ديكور) بيتشالوا والاتنين بيتحطّوا في منطقة بتتحرك.
-    final AsyncValue<List<Product>> results =
-        ref.watch(posSearchResultsProvider);
-    final int rows = results.valueOrNull?.length ?? 0;
-    final bool wantsResults = rows > 0 || results.isLoading;
-
-    final double cartFloor = _cartRowFloor(context);
-    final double resultsFloor = _resultsRowFloor(context);
-    final double halfFloor =
-        cartFloor > resultsFloor ? cartFloor : resultsFloor;
-
+  Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final double available = constraints.maxHeight;
-        final bool tight = available < _kLabelsHeight + 2 * halfFloor;
-
-        if (!wantsResults) {
-          // مفيش نتايج: السلة بتاخد المساحة كلها.
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (!tight)
-                _SectionLabel(
-                  icon: Icons.shopping_cart_outlined,
-                  label: L10n.current.cart,
-                  tone: _LabelTone.neutral,
-                ),
-              const Expanded(child: _CartArea()),
-            ],
-          );
-        }
-
-        if (tight) {
-          // مساحة ضيقة جدًا: صف نتيجة + صف سلة، والمنطقة كلها بتتحرك.
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                SizedBox(
-                  height: resultsFloor,
-                  child: const PosResultsList(compact: true),
-                ),
-                const _ThinDivider(),
-                SizedBox(height: cartFloor, child: const PosCartList()),
-              ],
-            ),
-          );
-        }
-
-        // قسم النتايج بيتقاس على محتواه بسقف نص المساحة الوسطى: بنتيجة أو
-        // اتنين مبيبقاش فيه فراغ ميت بين آخر نتيجة والسلة، والسلة بتبدأ
-        // تحته مباشرة. لو النتايج أكتر من السقف، الليستة بتتحرك جوّاها.
-        final double room = available - _kLabelsHeight;
-        final double halfCap = room / 2;
-        final double cartKeep = cartFloor;
-        final double cap = halfCap < room - cartKeep ? halfCap : room - cartKeep;
-        final double desired =
-            rows > 0 ? rows * _kResultRowHeight + AppSpacing.s8 : resultsFloor;
-        final double resultsHeight =
-            desired < cap ? desired : (cap < resultsFloor ? resultsFloor : cap);
-
+        final bool tight = constraints.maxHeight <
+            _kLabelsHeight + _cartRowFloor(context);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            _SectionLabel(
-              icon: Icons.search,
-              label: L10n.current.searchResults,
-              tone: _LabelTone.accent,
-            ),
-            SizedBox(
-              height: resultsHeight,
-              // ⬇️ compact: true — قائمة خطية بدون كروت على الهاتف
-              child: const PosResultsList(compact: true),
-            ),
-            const _ThinDivider(),
-            _SectionLabel(
-              icon: Icons.shopping_cart_outlined,
-              label: L10n.current.cart,
-              tone: _LabelTone.neutral,
-            ),
+            if (showLabel && !tight)
+              _SectionLabel(
+                icon: Icons.shopping_cart_outlined,
+                label: L10n.current.cart,
+                tone: _LabelTone.neutral,
+              ),
             const Expanded(child: _CartArea()),
           ],
         );
       },
+    );
+  }
+}
+
+// ============================================================================
+// Results dropdown — قائمة منسدلة تحت خانة البحث
+// ============================================================================
+
+/// نتايج البحث كقائمة منسدلة عائمة: خلفية + حواف مدوّرة + ظل، بتقعد تحت
+/// خانة البحث مباشرة وفوق السلة، وبتختفي خالص أول ما الكاشير يختار صنف.
+///
+/// الارتفاع على قد المحتوى بسقف محسوب (٤٠٪ من الشاشة، ومايعدّيش بداية بلوك
+/// الإجماليات)، ولو النتايج أكتر من السقف بتتمرّر جوّاها.
+class _ResultsDropdown extends StatelessWidget {
+  const _ResultsDropdown({
+    required this.top,
+    required this.maxHeight,
+    required this.rows,
+  });
+
+  final double top;
+  final double maxHeight;
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    // عنوان الطبقة + حشوها الرأسي.
+    const double chrome = _kLabelsHeight / 2 + AppSpacing.s8;
+    final int fitRows = ((maxHeight - chrome) / _kResultRowHeight).floor();
+    final int shownRows = rows > 0
+        ? (rows < fitRows ? rows : (fitRows < 1 ? 1 : fitRows))
+        : 1;
+    final double listHeight = shownRows * _kResultRowHeight + AppSpacing.s8;
+
+    return Positioned(
+      top: top,
+      left: AppSpacing.s8,
+      right: AppSpacing.s8,
+      child: Material(
+        color: scheme.surface,
+        elevation: 8,
+        borderRadius: BorderRadius.circular(AppColors.radiusCard),
+        clipBehavior: Clip.antiAlias,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppColors.radiusCard),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _SectionLabel(
+                  icon: Icons.search,
+                  label: L10n.current.searchResults,
+                  tone: _LabelTone.accent,
+                ),
+                SizedBox(
+                  height: listHeight,
+                  // ⬇️ compact: true — قائمة خطية بدون كروت على الهاتف
+                  child: const PosResultsList(compact: true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -251,9 +309,6 @@ const double _kCartRowHeight = 56;
 double _cartRowFloor(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(_kCartRowHeight);
 
-/// حد صف النتيجة بحجم خط المستخدم نفسه.
-double _resultsRowFloor(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(_kResultRowHeight);
 
 // ============================================================================
 // Small helpers
@@ -309,16 +364,3 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-class _ThinDivider extends StatelessWidget {
-  const _ThinDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Container(
-      height: 1,
-      margin: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
-      color: scheme.outlineVariant.withValues(alpha: 0.5),
-    );
-  }
-}
