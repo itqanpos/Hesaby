@@ -33,6 +33,7 @@ import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/receipt_balance.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
+import '../../../custody/presentation/providers/custody_providers.dart';
 import '../../domain/entities/receipt.dart';
 import '../../domain/pos_payment_legs.dart';
 import '../../pos_payment_split.dart';
@@ -297,6 +298,33 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     }
 
     return null;
+  }
+
+  /// الفشل اللي الكاشير مش هيقدر يصلحه من جوه شيت الدفع: لازم يعدّل السلة أو
+  /// يفتح وردية. الزرار بيتقفل عليه بدل ما يفضل شكله شغال ويدوس من غير أي رد.
+  bool get _isBlockingFailure => switch (_serverFailure) {
+        SalesFailureType.insufficientStock ||
+        SalesFailureType.productNotFound ||
+        SalesFailureType.unitNotFound ||
+        SalesFailureType.emptySale ||
+        SalesFailureType.shiftRequired ||
+        SalesFailureType.shiftPreviousDayOpen =>
+          true,
+        _ => false,
+      };
+
+  /// هل اللي بيبيع مندوب عهدة؟ ساعتها «الرصيد غير كافٍ» معناها إن الكمية مش في
+  /// عهدته، مش إن مخزن الفرع ناقص — والنص لازم يقول كده.
+  bool _sellerHasCustody() =>
+      ref.watch(ownCustodyDashboardProvider).valueOrNull?.isCustody ?? false;
+
+  String? _failureText() {
+    final SalesFailureType? failure = _serverFailure;
+    if (failure == null) return null;
+    if (failure == SalesFailureType.insufficientStock && _sellerHasCustody()) {
+      return 'الكمية دي مش في عهدتك. راجع عهدتك أو اطلب تحويل من المخزن.';
+    }
+    return posFailureMessageFor(failure);
   }
 
   // ---------------------------------------------------------------------------
@@ -1149,14 +1177,14 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet> {
     final double keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
 
     final String? validationError = _validationError();
-    final String? failureMessage =
-        _serverFailure != null ? posFailureMessageFor(_serverFailure!) : null;
+    final String? failureMessage = _failureText();
     final String? displayError =
         failureMessage ?? (_touchedPayment ? validationError : null);
     final bool canSubmit = !_isSubmitting &&
         !_refreshFailure &&
         _confirmedSale == null &&
-        validationError == null;
+        validationError == null &&
+        !_isBlockingFailure;
 
     final Widget balancesCard = PosTotalsCard(
       saleTotal: _saleTotal,
