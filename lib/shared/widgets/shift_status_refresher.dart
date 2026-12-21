@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/cash/presentation/providers/cash_providers.dart';
 import 'app_visibility_stub.dart'
     if (dart.library.html) 'app_visibility_web.dart';
+import 'shift_refresh_debug.dart';
 
 /// بيجدّد حالة الوردية لما التطبيق يرجع من الخلفية.
 ///
@@ -31,12 +32,24 @@ class _ShiftStatusRefresherState extends ConsumerState<ShiftStatusRefresher>
     WidgetsBinding.instance.addObserver(this);
     // على الويب التاب المخفي مابيرجعش `resumed` بشكل موثوق، فبنسمع
     // `visibilitychange` كمان. على الموبايل ده no-op.
-    listenToVisibilityChange(_refreshShift);
+    listenToVisibilityChange(_onVisibility);
   }
 
   void _refreshShift() {
     if (!mounted) return;
     ref.invalidate(activeShiftProvider);
+  }
+
+  /// مسار الويب: `visibilitychange` على المستند.
+  void _onVisibility() {
+    ShiftRefreshDebug.instance.noteVisibility();
+    _refreshShift();
+  }
+
+  /// مسار دورة الحياة: `resumed`.
+  void _onResumed() {
+    ShiftRefreshDebug.instance.noteResumed();
+    _refreshShift();
   }
 
   @override
@@ -48,10 +61,23 @@ class _ShiftStatusRefresherState extends ConsumerState<ShiftStatusRefresher>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _refreshShift();
+      _onResumed();
     }
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    if (!ShiftRefreshDebug.enabled) return widget.child;
+    // مؤقت: شريط تشخيص رفيع فوق الشاشة، بيظهر بس مع `?shiftdebug=1`.
+    return Stack(
+      children: <Widget>[
+        widget.child,
+        const PositionedDirectional(
+          bottom: 0,
+          start: 0,
+          child: SafeArea(child: ShiftRefreshDebugBadge()),
+        ),
+      ],
+    );
+  }
 }
