@@ -106,7 +106,7 @@ begin
          sal.v
     from s, r, m, e, sal;
 end;
-$function$
+$function$;
 
 
 -- ==== public.report_product_profit ====
@@ -204,7 +204,7 @@ begin
     full join mv on mv.product_id = si.product_id
    order by coalesce(si.rev, 0) - coalesce(mv.c, 0) desc;
 end;
-$function$
+$function$;
 
 
 -- ==== public.apply_sale_status_change ====
@@ -298,7 +298,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 
 -- ==== public.report_low_stock ====
@@ -339,7 +339,7 @@ begin
      )
    order by coalesce(p.min_stock, 0) - coalesce(b.qty, 0) desc;
 end;
-$function$
+$function$;
 
 
 -- ==== public.sales_uncollected_total ====
@@ -378,7 +378,7 @@ begin
     from scope
   );
 end;
-$function$
+$function$;
 
 
 -- ==== public.admin_list_warehouse_stock ====

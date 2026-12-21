@@ -36,7 +36,7 @@ begin
     end;
   end loop;
 end;
-$function$
+$function$;
 
 -- Then the trigger. drop first so re-running the file is safe.
 drop event trigger if exists revoke_public_execute_on_new_function;
