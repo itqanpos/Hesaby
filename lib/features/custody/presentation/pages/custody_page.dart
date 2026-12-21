@@ -17,7 +17,7 @@ import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../providers/custody_providers.dart';
 
-class CustodyPage extends ConsumerWidget {
+class CustodyPage extends ConsumerStatefulWidget {
   const CustodyPage({super.key, this.onAddRep});
 
   /// فتح فورم «مندوب جديد» — جاي من صفحة «الفريق» عشان الحالة الفاضية
@@ -25,7 +25,25 @@ class CustodyPage extends ConsumerWidget {
   final VoidCallback? onAddRep;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CustodyPage> createState() => _CustodyPageState();
+}
+
+class _CustodyPageState extends ConsumerState<CustodyPage> {
+  @override
+  void initState() {
+    super.initState();
+    // القايمة بتتبني من admin_list_rep_custody مرة واحدة وقت أول قراءة.
+    // الشاشة بتتفتح من تاب «العهدة» بعد ما المستخدم يضيف مندوب من «الفريق»،
+    // وساعتها البيانات المتخزنة قديمة والمندوب الجديد مش بيظهر غير بعد
+    // refresh كامل للصفحة. فبنعيد التحميل كل مرة الشاشة تتفتح.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(custodyRepsProvider);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(custodyRepsProvider);
     return async.when(
       loading: () => const AppLoader(),
@@ -41,12 +59,12 @@ class CustodyPage extends ConsumerWidget {
             icon: Icons.inventory_2_outlined,
             title: 'لا يوجد مندوبين',
             message: 'ضيف مندوبين من صفحة الفريق الأول.',
-            action: onAddRep == null
+            action: widget.onAddRep == null
                 ? null
                 : AppButton(
                     label: 'إضافة مندوب',
                     icon: Icons.person_add_alt,
-                    onPressed: onAddRep!,
+                    onPressed: widget.onAddRep!,
                   ),
           );
         }

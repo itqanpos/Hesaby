@@ -10,6 +10,7 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/pages/members_page.dart';
 import '../../../custody/presentation/pages/custody_page.dart';
+import '../../../custody/presentation/providers/custody_providers.dart';
 import 'advances_page.dart';
 import 'salaries_page.dart';
 import '../../domain/entities/employee.dart';
@@ -193,12 +194,12 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
     if (!mounted) return;
     final candidates =
         ref.read(repCandidatesProvider).valueOrNull ?? const [];
-    final bool? saved = await showSalesRepFormSheet(
+    final SalesRepFormResult? result = await showSalesRepFormSheet(
       context: context,
       candidates: candidates,
       existing: existing,
     );
-    if (saved == true && mounted) {
+    if (result != null && mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -208,6 +209,21 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
                 : 'تم تحديث بيانات المندوب'),
           ),
         );
+
+      // أي إضافة/تعديل مندوب لازم تنعكس على تاب «العهدة» فوراً — كان
+      // بيتنادى admin_list_rep_custody مرة واحدة وبيفضل قديم لحد refresh كامل.
+      ref.invalidate(custodyRepsProvider);
+
+      // «عهدة» على الفورم مش بتعمل خزنة ولا مخزن ولا حساب نقدي — ده بيحصل
+      // بس في «تفعيل العهدة». قبل كده المستخدم كان بيختار «عهدة»، ياخد
+      // «تم الإضافة»، ويلاقي المندوب «لسه ماتقفلش · مفيش خزنة · 0.00»
+      // ومش عارف الخطوة اللي بعدها. فبنوديه على شاشة التفعيل على طول.
+      if (existing == null && result.isCustody) {
+        context.goNamed(
+          AppRouter.repCustodyDetailName,
+          pathParameters: <String, String>{'id': result.repId},
+        );
+      }
     }
   }
 

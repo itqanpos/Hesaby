@@ -9,12 +9,25 @@ import '../../domain/entities/sales_rep_candidate.dart';
 import '../../domain/repositories/sales_rep_repository.dart';
 import '../providers/sales_rep_providers.dart';
 
-Future<bool?> showSalesRepFormSheet({
+/// نتيجة فورم المندوب: هوية المندوب اللي اتحفظ ونوعه.
+///
+/// الفورم كان بيرجّع `true` بس، فمكانش في طريقة تعرف إن المندوب الجديد
+/// نوعه «عهدة» عشان توديه على تفعيل العهدة على طول. دلوقتي بيرجّع الاتنين.
+class SalesRepFormResult {
+  const SalesRepFormResult({required this.repId, required this.repType});
+
+  final String repId;
+  final String repType;
+
+  bool get isCustody => repType == 'custody';
+}
+
+Future<SalesRepFormResult?> showSalesRepFormSheet({
   required BuildContext context,
   required List<SalesRepCandidate> candidates,
   SalesRep? existing,
 }) {
-  return showModalBottomSheet<bool>(
+  return showModalBottomSheet<SalesRepFormResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -99,7 +112,7 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
 
     setState(() => _isSubmitting = true);
     try {
-      await ref.read(salesRepsProvider.notifier).upsert(
+      final String repId = await ref.read(salesRepsProvider.notifier).upsert(
             userId: _selectedUserId!,
             repType: _repType,
             branchId: _selectedBranchId!,
@@ -109,7 +122,9 @@ class _SalesRepFormSheetState extends ConsumerState<_SalesRepFormSheet> {
             isActive: _isActive,
           );
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(
+        SalesRepFormResult(repId: repId, repType: _repType),
+      );
     } on SalesRepException catch (e) {
       if (!mounted) return;
       setState(() {
