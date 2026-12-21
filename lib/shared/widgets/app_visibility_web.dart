@@ -16,4 +16,6 @@ void listenToVisibilityChange(void Function() onVisible) {
       onVisible();
     }
   });
+  // التركيز كمان: المتصفحات مش متسقة، وفيه حالات بتبعت واحدة بس.
+  html.window.addEventListener('focus', (html.Event _) => onVisible());
 }

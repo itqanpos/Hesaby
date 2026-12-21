@@ -1,6 +1,7 @@
 // lib/features/employees/data/datasources/employee_remote_datasource.dart
 
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show CountOption, PostgrestResponse, SupabaseClient;
 
 import '../../domain/repositories/employee_repository.dart';
 
@@ -51,6 +52,34 @@ class EmployeeRemoteDataSource {
         .eq('id', employeeId)
         .select()
         .maybeSingle();
+  }
+
+  /// عدد السجلات المرتبطة بالموظف في الجداول اللي الحذف بيتوقف عليها.
+  ///
+  /// الرواتب والسلف عندها `ON DELETE RESTRICT` في القاعدة، والحضور عنده
+  /// `CASCADE` — يعني من غير الفحص ده الحضور بيتمسح بصمت. الفحص بيقرا بس،
+  /// مفيش أي منطق جديد.
+  Future<int> countRelatedRecords(String employeeId) async {
+    final SupabaseClient client = _requireClient();
+    final List<PostgrestResponse<dynamic>> results =
+        await Future.wait(<Future<PostgrestResponse<dynamic>>>[
+      client
+          .from('attendance_records')
+          .select('id')
+          .eq('employee_id', employeeId)
+          .count(CountOption.exact),
+      client
+          .from('employee_advances')
+          .select('id')
+          .eq('employee_id', employeeId)
+          .count(CountOption.exact),
+      client
+          .from('employee_salaries')
+          .select('id')
+          .eq('employee_id', employeeId)
+          .count(CountOption.exact),
+    ]);
+    return results.fold<int>(0, (int sum, PostgrestResponse<dynamic> r) => sum + r.count);
   }
 
   Future<void> deleteEmployee(String employeeId) async {

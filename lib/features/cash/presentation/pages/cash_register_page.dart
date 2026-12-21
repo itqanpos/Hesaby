@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
+import '../../../../core/navigation/app_route_observer.dart';
 import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -47,9 +48,29 @@ double? liveExpectedCash(WidgetRef ref, Shift? shift) {
       .valueOrNull;
 }
 
-class _CashRegisterPageState extends ConsumerState<CashRegisterPage> {
+class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
+    with RouteAware {
   static NumberFormat get _money => NumberFormat.currency(locale: 'en_US', symbol: AppFormatters.amountPrefix, decimalDigits: 2);
   static final DateFormat _dateTime = DateFormat('yyyy/MM/dd HH:mm');
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ModalRoute<Object?>? route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  /// رجعنا للشاشة دي من شاشة تانية — حالة الوردية ممكن تكون اتغيرت هناك.
+  @override
+  void didPopNext() {
+    if (mounted) _refresh();
+  }
 
   Future<void> _refresh() async {
     ref.invalidate(cashOverviewProvider);
