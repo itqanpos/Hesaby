@@ -596,7 +596,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.summarize_outlined,
                 label: 'الإجمالي',
                 value: AppFormatters.money(total),
-                color: const Color(0xFF6A1B9A),
+                color: DeskColors.invoice,
               ),
             ),
           ],
@@ -618,7 +618,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.pending_outlined,
                 label: 'غير مدفوع',
                 value: AppFormatters.money(unpaid),
-                color: const Color(0xFFE65100),
+                color: AppColors.warningFgStrong,
               ),
             ),
           ],
@@ -718,7 +718,7 @@ class _SalaryCard extends StatelessWidget {
     final bool paid = salary.isPaid;
 
     final Color statusColor =
-        paid ? const Color(0xFF2E7D32) : const Color(0xFFE65100);
+        paid ? DeskColors.success : AppColors.warningFgStrong;
 
     return Material(
       color: scheme.surface,
@@ -804,13 +804,13 @@ class _SalaryCard extends StatelessWidget {
                   if (salary.deductions > 0)
                     _Badge(
                       label: '−${AppFormatters.money(salary.deductions)}',
-                      color: const Color(0xFFC62828),
+                      color: DeskColors.danger,
                     ),
                   if (salary.advancesDeducted > 0)
                     _Badge(
                       label: 'سلف: '
                           '${AppFormatters.money(salary.advancesDeducted)}',
-                      color: const Color(0xFF6A1B9A),
+                      color: DeskColors.invoice,
                     ),
                 ],
               ),

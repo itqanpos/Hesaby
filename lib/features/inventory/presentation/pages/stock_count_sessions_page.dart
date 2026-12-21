@@ -587,15 +587,15 @@ _StatusAppearance _statusAppearance(String status, ColorScheme scheme) {
       return _StatusAppearance(
         label: 'مسودة — قابلة للتعديل',
         icon: Icons.edit_note_outlined,
-        background: const Color(0xFFE65100).withValues(alpha: 0.12),
-        foreground: const Color(0xFFE65100),
+        background: AppColors.warningFgStrong.withValues(alpha: 0.12),
+        foreground: AppColors.warningFgStrong,
       );
     case StockCountStatus.confirmed:
       return _StatusAppearance(
         label: 'معتمدة',
         icon: Icons.check_circle_outline,
-        background: const Color(0xFF2E7D32).withValues(alpha: 0.12),
-        foreground: const Color(0xFF2E7D32),
+        background: DeskColors.success.withValues(alpha: 0.12),
+        foreground: DeskColors.success,
       );
     case StockCountStatus.cancelled:
       return _StatusAppearance(

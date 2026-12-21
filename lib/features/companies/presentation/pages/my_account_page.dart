@@ -121,7 +121,7 @@ class _SubscriptionCard extends StatelessWidget {
     final Color statusColor = subscription?.isExpired == true
         ? scheme.error
         : (daysLeft != null && daysLeft <= 7
-              ? const Color(0xFFEF6C00)
+              ? AppColors.pending
               : AppColors.tealAction);
 
     return Container(
@@ -346,7 +346,7 @@ class _TicketCard extends StatelessWidget {
               ticket.statusLabel,
               style: TextStyle(
                 color: ticket.status == 'resolved'
-                    ? const Color(0xFF1B5E20)
+                    ? AppColors.successDeep
                     : scheme.onErrorContainer,
                 fontSize: AppFontSize.f10,
                 fontWeight: FontWeight.bold,

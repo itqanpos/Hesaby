@@ -31,7 +31,7 @@ class AuthScaffold extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return AppShell(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       applyHorizontalPadding: false,
       constrainContentWidth: false,
       // AppShell centres its body with loose constraints, so the frame has to
@@ -302,11 +302,11 @@ class AuthLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: onBrandPanel ? Colors.white : scheme.surface,
+        color: onBrandPanel ? AppColors.onBrand : scheme.surface,
         borderRadius: BorderRadius.circular(size * 0.28),
         border: Border.all(
           color: onBrandPanel
-              ? Colors.white.withValues(alpha: 0.6)
+              ? AppColors.onBrand.withValues(alpha: 0.6)
               : scheme.outlineVariant.withValues(alpha: 0.6),
         ),
       ),
@@ -365,8 +365,8 @@ class AuthBrandPanel extends StatelessWidget {
                     Text(
                       'حسابي',
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
+                        color: AppColors.onBrand,
+                        fontSize: AppFontSize.f26,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
                       ),
@@ -377,7 +377,7 @@ class AuthBrandPanel extends StatelessWidget {
                 Text(
                   'كل حساباتك في مكان واحد',
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
+                    color: AppColors.onBrand,
                     fontWeight: FontWeight.w800,
                     height: 1.3,
                   ),
@@ -386,7 +386,7 @@ class AuthBrandPanel extends StatelessWidget {
                 Text(
                   'من أول فاتورة لآخر جرد: بيع، مخزون، مناديب، وتقارير أرباح.',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.78),
+                    color: AppColors.onBrand.withValues(alpha: 0.78),
                     height: 1.7,
                   ),
                 ),
@@ -428,18 +428,18 @@ class _Feature extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
+              color: AppColors.onBrand.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 19, color: Colors.white),
+            child: Icon(icon, size: 19, color: AppColors.onBrand),
           ),
           const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Text(
               text,
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.92),
-                fontSize: 14.5,
+                color: AppColors.onBrand.withValues(alpha: 0.92),
+                fontSize: AppFontSize.f14_5,
                 height: 1.5,
               ),
             ),
@@ -463,7 +463,7 @@ class _Glow extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: opacity),
+        color: AppColors.onBrand.withValues(alpha: opacity),
       ),
     );
   }

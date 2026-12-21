@@ -146,7 +146,7 @@ class _ChartList extends ConsumerWidget {
               title: Text(
                 account.name,
                 style: TextStyle(
-                  color: account.isActive ? null : Colors.grey,
+                  color: account.isActive ? null : AppColors.neutralGrey,
                   decoration: account.isActive
                       ? null
                       : TextDecoration.lineThrough,
@@ -157,7 +157,7 @@ class _ChartList extends ConsumerWidget {
                   : const Text('حساب تجميعي — ميقبلش قيود'),
               trailing: account.isActive
                   ? const Icon(Icons.chevron_left, size: 18)
-                  : const Icon(Icons.block, size: 18, color: Colors.grey),
+                  : const Icon(Icons.block, size: 18, color: AppColors.neutralGrey),
               onTap: memberCan(ref, MemberPermission.accountingManage)
                   ? () => showAccountFormDialog(context, ref, account: account)
                   : null,

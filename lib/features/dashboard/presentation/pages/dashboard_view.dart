@@ -294,7 +294,7 @@ class _KpiStrip extends ConsumerWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.onBrand,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: DashColors.border),
       ),

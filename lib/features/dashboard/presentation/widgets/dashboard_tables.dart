@@ -31,7 +31,7 @@ class DashRecentInvoices extends StatelessWidget {
               onTap: () => context.go(AppRouter.salesPath),
               child: const Text(
                 'عرض الكل ←',
-                style: TextStyle(fontSize: AppFontSize.f10_5, fontWeight: FontWeight.w700, color: Color(0xFF0B5D52)),
+                style: TextStyle(fontSize: AppFontSize.f10_5, fontWeight: FontWeight.w700, color: AppColors.tealInk),
               ),
             ),
           ),
@@ -122,7 +122,7 @@ class _InvoiceRowView extends StatelessWidget {
       height: 29,
       padding: const EdgeInsets.symmetric(horizontal: 9),
       decoration: BoxDecoration(
-        color: index.isEven ? const Color(0xFFFCFDFD) : Colors.white,
+        color: index.isEven ? const Color(0xFFFCFDFD) : AppColors.onBrand,
         border: const Border(bottom: BorderSide(color: DashColors.lineSoft)),
       ),
       child: Row(
@@ -136,7 +136,7 @@ class _InvoiceRowView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: AppFontSize.f11,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF0B5D52),
+                color: AppColors.tealInk,
               ),
             ),
           ),

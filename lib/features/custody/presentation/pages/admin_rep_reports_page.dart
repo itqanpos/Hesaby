@@ -223,7 +223,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   title: 'المرتجعات',
                   value: returnsTotal.toStringAsFixed(2),
                   subtitle: '$returnsCount مرتجع',
-                  color: const Color(0xFFC62828),
+                  color: DeskColors.danger,
                 ),
               ),
               const SizedBox(width: AppSpacing.s8),
@@ -233,7 +233,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                   title: 'المديونيات',
                   value: debtsTotal.toStringAsFixed(2),
                   subtitle: 'إجمالي مستحقات العملاء',
-                  color: const Color(0xFFEF6C00),
+                  color: AppColors.pending,
                 ),
               ),
             ],
@@ -245,7 +245,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: <Color>[AppColors.tealAction, Color(0xFF00695C)],
+                colors: <Color>[AppColors.tealAction, AppColors.tealStrong],
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
               ),
@@ -254,13 +254,13 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
             child: Row(
               children: <Widget>[
                 const Icon(Icons.analytics_outlined,
-                    color: Colors.white, size: 32),
+                    color: AppColors.onBrand, size: 32),
                 const SizedBox(width: AppSpacing.s12),
                 const Expanded(
                   child: Text(
                     'صافي المبيعات',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.onBrand,
                       fontWeight: FontWeight.w700,
                       fontSize: AppFontSize.f14,
                     ),
@@ -269,7 +269,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
                 Text(
                   '${netTotal.toStringAsFixed(2)}${AppFormatters.amountSuffix}',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.onBrand,
                     fontWeight: FontWeight.w900,
                     fontSize: AppFontSize.f20,
                   ),
@@ -411,7 +411,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
             '${_num(m['balance']).toStringAsFixed(2)}${AppFormatters.amountSuffix}',
             style: const TextStyle(
               fontWeight: FontWeight.w700,
-              color: Colors.red,
+              color: AppColors.dangerVivid,
             ),
           ),
         );

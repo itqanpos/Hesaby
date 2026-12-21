@@ -403,7 +403,7 @@ class _KpiRow extends StatelessWidget {
             icon: Icons.trending_down_outlined,
             label: filtered ? 'إجمالي النتائج المفلترة' : 'الإجمالي',
             value: AppFormatters.money(total),
-            color: const Color(0xFFC62828),
+            color: DeskColors.danger,
           ),
         ),
       ],

@@ -193,6 +193,26 @@ abstract final class AppColors {
   /// رمادي محايد.
   static const Color neutralGrey = Color(0xFF9E9E9E);
 
+
+  // ---------------------------------------------------------------------------
+  // ألوان متكررة (3 مرات أو أكتر) في شاشات التطبيق — نفس القيم بالحرف.
+  // ---------------------------------------------------------------------------
+  static const Color tealInk = Color(0xFF0B5D52);
+  static const Color dangerSurface = Color(0xFFFBEAEA);
+  static const Color dangerVivid = Color(0xFFF44336);
+  static const Color infoDeep = Color(0xFF00838F);
+  static const Color tealStrong = Color(0xFF00695C);
+  static const Color mutedDeep = Color(0xFF5F716E);
+  static const Color warningVivid = Color(0xFFFF9800);
+  static const Color brownSoft = Color(0xFF7B5E3A);
+  static const Color surfaceMuted = Color(0xFFF3F6F5);
+  static const Color successVivid = Color(0xFF4CAF50);
+  static const Color inkDeep = Color(0xFF263633);
+
+  static const Color dangerRich = Color(0xFFC62828);
+  static const Color tealSurface = Color(0xFFE3F2EF);
+  static const Color invoiceDeep = Color(0xFF6A1B9A);
+
   /// التوكنز الرقمية (نصف القطر · المقاسات · المسافات · الخطوط) — نفس المصدر.
 
   static const double radiusHeader = 26;
@@ -327,4 +347,9 @@ abstract final class AppFontSize {
   static const double f20 = 20;
   static const double f21 = 21;
   static const double f24 = 24;
+  static const double f8_5 = 8.5;
+  static const double f14_5 = 14.5;
+  static const double f19 = 19;
+  static const double f26 = 26;
+
 }

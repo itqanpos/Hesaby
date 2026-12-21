@@ -432,7 +432,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
                     subtitle: Text('${tx.accountName} · ${AppFormatters.time(tx.transactionDate)}'),
                     trailing: Text(
                       '${tx.direction == CashDirection.inFlow ? '+' : '-'}${AppFormatters.money(tx.amount)}',
-                      style: TextStyle(color: tx.direction == CashDirection.inFlow ? Colors.green : Colors.red, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: tx.direction == CashDirection.inFlow ? AppColors.successVivid : AppColors.dangerVivid, fontWeight: FontWeight.bold),
                     ),
                   ),
             ],
@@ -499,7 +499,7 @@ class _SummaryCard extends StatelessWidget {
             const Divider(),
             _row('المتوقع', signed(expected)),
             _row('الفعلي (المعدود)', _actualText()),
-            _row('الفرق', _diffText(), isBold: true, color: (diff ?? 0) < 0 ? Colors.red : Colors.green),
+            _row('الفرق', _diffText(), isBold: true, color: (diff ?? 0) < 0 ? AppColors.dangerVivid : AppColors.successVivid),
           ],
         ),
       ),

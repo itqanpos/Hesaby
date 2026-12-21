@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../app/theme/app_colors.dart';
 import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../domain/entities/cash_entities.dart';
@@ -94,7 +95,7 @@ class ShiftRoleAvatar extends StatelessWidget {
     final Color background =
         isRep ? const Color(0xFFE0F2FE) : const Color(0xFFFCE4EC);
     final Color foreground =
-        isRep ? const Color(0xFF0369A1) : const Color(0xFFAD1457);
+        isRep ? AppColors.infoSky : const Color(0xFFAD1457);
     return Container(
       width: size,
       height: size,
@@ -145,7 +146,7 @@ class ShiftPreviousDayChip extends StatelessWidget {
       child: Text(
         'من يوم سابق',
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: const Color(0xFFE65100),
+              color: AppColors.warningFgStrong,
               fontWeight: FontWeight.w700,
             ),
       ),

@@ -256,7 +256,7 @@ class _EntryRow extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: reversed
-                            ? const Color(0xFFFBEAEA)
+                            ? AppColors.dangerSurface
                             : const Color(0xFFE8F3EC),
                         borderRadius: BorderRadius.circular(6),
                       ),

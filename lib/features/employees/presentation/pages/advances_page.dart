@@ -406,7 +406,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.pending_outlined,
                 label: 'غير مخصومة',
                 value: AppFormatters.integer(openCount),
-                color: const Color(0xFFE65100),
+                color: AppColors.warningFgStrong,
               ),
             ),
           ],
@@ -419,7 +419,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.money_off_outlined,
                 label: 'متبقٍ للخصم',
                 value: AppFormatters.money(openRemaining),
-                color: const Color(0xFFC62828),
+                color: DeskColors.danger,
               ),
             ),
             const SizedBox(width: AppSpacing.s8),
@@ -428,7 +428,7 @@ class _KpiRow extends StatelessWidget {
                 icon: Icons.summarize_outlined,
                 label: 'إجمالي المصروف',
                 value: AppFormatters.money(totalPaid),
-                color: const Color(0xFF6A1B9A),
+                color: DeskColors.invoice,
               ),
             ),
           ],
@@ -526,9 +526,9 @@ class _AdvanceCard extends StatelessWidget {
     final bool fullyDeducted = advance.isFullyDeducted;
 
     final Color statusColor = switch (advance.status) {
-      AdvanceStatus.open => const Color(0xFFE65100),
+      AdvanceStatus.open => AppColors.warningFgStrong,
       AdvanceStatus.partiallyDeducted => const Color(0xFFF9A825),
-      AdvanceStatus.deducted => const Color(0xFF2E7D32),
+      AdvanceStatus.deducted => DeskColors.success,
     };
 
     return Material(

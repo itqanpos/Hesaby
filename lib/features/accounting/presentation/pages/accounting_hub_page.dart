@@ -111,7 +111,7 @@ class AccountingHubPage extends ConsumerWidget {
             if (memberCan(ref, MemberPermission.expensesView))
               AccountingHubEntry(
                 icon: Icons.receipt_long_outlined,
-                color: const Color(0xFFE65100),
+                color: AppColors.warningFgStrong,
                 title: 'المصروفات',
                 subtitle: 'الإيجار والكهرباء والصيانة ومصاريف التشغيل',
                 group: 'المصاريف',
@@ -127,14 +127,14 @@ class AccountingHubPage extends ConsumerWidget {
             ),
             AccountingHubEntry(
               icon: Icons.menu_book_outlined,
-              color: const Color(0xFF6A1B9A),
+              color: DeskColors.invoice,
               title: 'دفتر اليومية',
               subtitle: 'كل قيد بطرفيه، وقيد يدوي',
               onTap: () => context.goNamed(AppRouter.accountingJournalName),
             ),
             AccountingHubEntry(
               icon: Icons.menu_book_outlined,
-              color: const Color(0xFF00695C),
+              color: AppColors.tealStrong,
               title: 'دفتر الأستاذ',
               subtitle: 'حركة حساب واحد بالرصيد الجاري',
               onTap: () =>
@@ -142,7 +142,7 @@ class AccountingHubPage extends ConsumerWidget {
             ),
             AccountingHubEntry(
               icon: Icons.report_problem_outlined,
-              color: const Color(0xFFC62828),
+              color: DeskColors.danger,
               title: 'أخطاء الترحيل',
               subtitle: 'مستندات اتحفظت من غير قيد',
               onTap: () => context.goNamed(AppRouter.accountingErrorsName),
@@ -164,7 +164,7 @@ class AccountingHubPage extends ConsumerWidget {
             ),
             AccountingHubEntry(
               icon: Icons.trending_up_outlined,
-              color: const Color(0xFF2E7D32),
+              color: DeskColors.success,
               title: 'الأرباح والخسائر',
               subtitle: 'الإيرادات في مواجهة التكاليف',              // الأرباح والخسائر شاشة تقارير ليها مدخلين: من هنا بنروح
               // ليها كراوت حقيقي (المسار بيتغيّر والتحديث بيفضل عليها)،
@@ -174,7 +174,7 @@ class AccountingHubPage extends ConsumerWidget {
             ),
             AccountingHubEntry(
               icon: Icons.account_balance_outlined,
-              color: const Color(0xFFB71C1C),
+              color: AppColors.dangerDeep,
               title: 'الميزانية',
               subtitle: 'الأصول في مواجهة الخصوم وحقوق الملكية',
               onTap: () =>
@@ -226,14 +226,14 @@ class AccountingHubPage extends ConsumerWidget {
           ),
           _Tile(
             icon: Icons.menu_book_outlined,
-            color: const Color(0xFF6A1B9A),
+            color: DeskColors.invoice,
             title: 'دفتر اليومية',
             subtitle: 'كل قيد بطرفيه، وقيد يدوي',
             routeName: AppRouter.accountingJournalName,
           ),
           _Tile(
             icon: Icons.report_problem_outlined,
-            color: const Color(0xFFC62828),
+            color: DeskColors.danger,
             title: 'أخطاء الترحيل',
             subtitle: 'مستندات اتحفظت من غير قيد',
             routeName: AppRouter.accountingErrorsName,
@@ -247,7 +247,7 @@ class AccountingHubPage extends ConsumerWidget {
           ),
           _Tile(
             icon: Icons.menu_book_outlined,
-            color: const Color(0xFF00695C),
+            color: AppColors.tealStrong,
             title: 'دفتر الأستاذ',
             subtitle: 'حركة حساب واحد بالرصيد الجاري',
             routeName: AppRouter.accountingLedgerName,
@@ -261,14 +261,14 @@ class AccountingHubPage extends ConsumerWidget {
           ),
           _Tile(
             icon: Icons.trending_up_outlined,
-            color: const Color(0xFF2E7D32),
+            color: DeskColors.success,
             title: 'الأرباح والخسائر',
             subtitle: 'الإيرادات في مواجهة التكاليف',
             routeName: AppRouter.reportProfitLossName,
           ),
           _Tile(
             icon: Icons.account_balance_outlined,
-            color: const Color(0xFFB71C1C),
+            color: AppColors.dangerDeep,
             title: 'الميزانية',
             subtitle: 'الأصول في مواجهة الخصوم وحقوق الملكية',
             routeName: AppRouter.accountingBalanceSheetName,
@@ -280,7 +280,7 @@ class AccountingHubPage extends ConsumerWidget {
             const _GroupLabel('المصاريف'),
             _Tile(
               icon: Icons.receipt_long_outlined,
-              color: const Color(0xFFE65100),
+              color: AppColors.warningFgStrong,
               title: 'المصروفات',
               subtitle: 'الإيجار والكهرباء والصيانة ومصاريف التشغيل',
               routeName: AppRouter.expensesName,

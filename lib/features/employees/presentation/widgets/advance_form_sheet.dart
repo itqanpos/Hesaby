@@ -324,7 +324,7 @@ class _AmountPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    const Color tone = Color(0xFFC62828);
+    const Color tone = AppColors.dangerRich;
 
     return DecoratedBox(
       decoration: BoxDecoration(

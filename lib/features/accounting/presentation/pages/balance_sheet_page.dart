@@ -124,7 +124,7 @@ class _SheetView extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
-              color: const Color(0xFFFBEAEA),
+              color: AppColors.dangerSurface,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -456,7 +456,7 @@ const Color _bsTeal = AppColors.tealAction;
 const Color _bsOrange = Color(0xFF9A560A);
 const Color _bsGreen = AppColors.success;
 const Color _bsRed = AppColors.danger;
-const Color _bsGray = Color(0xFF5F716E);
+const Color _bsGray = AppColors.mutedDeep;
 const Color _bsInk = Color(0xFF14201D);
 const Color _bsDivider = Color(0xFFE3E8E6);
 const Color _bsHighlight = AppColors.cream;

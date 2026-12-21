@@ -235,7 +235,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     final bool ok = await showModalBottomSheet<bool>(
           context: context,
           isScrollControlled: true,
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.surface,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
           ),

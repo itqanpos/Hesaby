@@ -50,7 +50,7 @@ class DashCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.onBrand,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: DashColors.border),
       ),
@@ -144,8 +144,8 @@ class DashPill extends StatelessWidget {
     final (Color bg, Color fg) = switch (tone) {
       'ok' => (DashColors.greenSoft, AppColors.success),
       'warn' => (DashColors.amberSoft, const Color(0xFFB35C00)),
-      'bad' => (DashColors.redSoft, const Color(0xFFC62828)),
-      'info' => (DashColors.brandSoft, const Color(0xFF0B5D52)),
+      'bad' => (DashColors.redSoft, AppColors.dangerRich),
+      'info' => (DashColors.brandSoft, AppColors.tealInk),
       _ => (const Color(0xFFF0F3F2), DashColors.muted),
     };
     return Container(
@@ -297,7 +297,7 @@ class DashKpiTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 19,
+                    fontSize: AppFontSize.f19,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.3,
                     color: DashColors.text,
@@ -387,7 +387,7 @@ class DashboardTopBar extends ConsumerWidget {
       height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.onBrand,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: DashColors.border),
       ),
@@ -396,7 +396,7 @@ class DashboardTopBar extends ConsumerWidget {
           const Text(
             'لوحة التحكم',
             style: TextStyle(
-                fontSize: 14.5,
+                fontSize: AppFontSize.f14_5,
                 fontWeight: FontWeight.w800,
                 color: DashColors.text),
           ),
@@ -455,7 +455,7 @@ class DashboardTopBar extends ConsumerWidget {
                   : const Icon(Icons.ios_share, size: 14),
               label: const Text('تصدير'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF263633),
+                foregroundColor: AppColors.inkDeep,
                 side: const BorderSide(color: DashColors.border),
                 minimumSize: const Size(0, 29),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -553,7 +553,7 @@ class _TopBarChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(icon, size: 14, color: const Color(0xFF263633)),
+            Icon(icon, size: 14, color: AppColors.inkDeep),
             const SizedBox(width: AppSpacing.s6),
             Text(label,
                 style:
@@ -564,7 +564,7 @@ class _TopBarChip extends StatelessWidget {
               style: const TextStyle(
                   fontSize: AppFontSize.f11_5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF263633)),
+                  color: AppColors.inkDeep),
             ),
             const SizedBox(width: AppSpacing.s4),
             const Icon(Icons.expand_more,
@@ -603,7 +603,7 @@ class DashboardPeriodBar extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.onBrand,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: DashColors.border),
             ),
@@ -683,7 +683,7 @@ class _PeriodChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.brandPrimary : Colors.transparent,
+          color: selected ? AppColors.brandPrimary : AppColors.transparent,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
@@ -691,7 +691,7 @@ class _PeriodChip extends StatelessWidget {
           style: TextStyle(
             fontSize: AppFontSize.f11_5,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : DashColors.muted,
+            color: selected ? AppColors.onBrand : DashColors.muted,
           ),
         ),
       ),
@@ -761,7 +761,7 @@ class DashShiftCard extends StatelessWidget {
                 _ShiftRow(
                   label: 'مرتجعات نقدية',
                   value: '-${dashMoney(d.cashOut)}',
-                  color: const Color(0xFFC62828),
+                  color: AppColors.dangerRich,
                 ),
                 _ShiftRow(
                   label: 'المتوقع في الدرج',
@@ -846,7 +846,7 @@ class _ShiftRow extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: AppFontSize.f11_5,
-                color: highlight ? const Color(0xFF0B5D52) : DashColors.muted,
+                color: highlight ? AppColors.tealInk : DashColors.muted,
                 fontWeight: highlight ? FontWeight.w700 : FontWeight.w400,
               ),
             ),
@@ -857,7 +857,7 @@ class _ShiftRow extends StatelessWidget {
                 fontSize: highlight ? 13 : 11.5,
                 fontWeight: FontWeight.w700,
                 color: color ??
-                    (highlight ? const Color(0xFF0B5D52) : DashColors.text),
+                    (highlight ? AppColors.tealInk : DashColors.text),
               ),
             ),
           ],
