@@ -278,7 +278,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                           )
                         : desk
                             ? _MembersTable(
-                                members: visible,
+                                people: people,
                                 onEditPermissions: (CompanyMember member) =>
                                     context.pushNamed(
                                   AppRouter.memberPermissionsName,
@@ -474,15 +474,21 @@ class _MembersPageState extends ConsumerState<MembersPage> {
 // Dense members table (desktop)
 // ============================================================================
 
+/// عرض عمود الأزرار في جدول الأعضاء - عمود واحد في الهيدر وكل صف.
+const double _kActionsColumnWidth = 96;
+
 /// جدول الأعضاء على الويندوز: صف ٣٠px، أعمدة ثابتة، والإجراءات في آخر عمود.
 class _MembersTable extends StatelessWidget {
   const _MembersTable({
-    required this.members,
+    required this.people,
     required this.onEditPermissions,
     required this.onToggleActive,
   });
 
-  final List<CompanyMember> members;
+  /// نفس اللستة اللي الموبايل والعدّاد بيقروا منها: الأعضاء + المناديب +
+  /// الموظفين بعد إزالة التكرار. الجدول كان بيعرض الأعضاء بس، فالموظف اللي
+  /// ماعندوش حساب دخول كان في القاعدة ومش ظاهر في أي مكان على الديسكتوب.
+  final List<_PersonRow> people;
   final void Function(CompanyMember member) onEditPermissions;
   final void Function(CompanyMember member) onToggleActive;
 
@@ -511,19 +517,26 @@ class _MembersTable extends StatelessWidget {
                 _headerCell('الدور', flex: 2),
                 _headerCell('الحالة', flex: 2),
                 _headerCell('الهاتف', flex: 3),
-                const SizedBox(width: 96),
+                const SizedBox(width: _kActionsColumnWidth),
               ],
             ),
           ),
           Expanded(
             child: ListView.builder(
               padding: EdgeInsets.zero,
-              itemCount: members.length,
+              itemCount: people.length,
               itemBuilder: (BuildContext context, int index) {
-                final CompanyMember member = members[index];
+                final _PersonRow person = people[index];
+                final CompanyMember? member = person.member;
+                if (member == null) {
+                  return _PersonTableRow(
+                    person: person,
+                    isLast: index == people.length - 1,
+                  );
+                }
                 return _MembersTableRow(
                   member: member,
-                  isLast: index == members.length - 1,
+                  isLast: index == people.length - 1,
                   onEditPermissions: () => onEditPermissions(member),
                   onToggleActive: () => onToggleActive(member),
                 );
@@ -708,6 +721,125 @@ class _MembersTableRow extends StatelessWidget {
 // ============================================================================
 // KPI row
 // ============================================================================
+
+/// صف في جدول الديسكتوب لشخص مش عضو: موظف أو مندوب.
+///
+/// مالوش صلاحيات ولا تفعيل من هنا (دي بتتدار من شاشة الموظفين/المناديب)،
+/// بس لازم يبان: السجل موجود في القاعدة، ولو مش ظاهر مفيش طريقة توصله.
+class _PersonTableRow extends StatelessWidget {
+  const _PersonTableRow({required this.person, required this.isLast});
+
+  final _PersonRow person;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final bool isEmployee = person.employee != null;
+
+    return Container(
+      height: Desk.rowHeight,
+      padding: const EdgeInsets.symmetric(horizontal: Desk.cellPadding),
+      decoration: BoxDecoration(
+        border: isLast
+            ? null
+            : Border(
+                bottom: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+                ),
+              ),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            flex: 4,
+            child: Row(
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 10,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  foregroundColor: scheme.onSurfaceVariant,
+                  child: Text(
+                    person.name.characters.first.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: Desk.smallFontSize,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                Flexible(
+                  child: Text(
+                    person.name,
+                    style: TextStyle(
+                      fontSize: Desk.fontSize,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                Flexible(
+                  child: Text(
+                    'لا يوجد حساب دخول',
+                    style: TextStyle(
+                      fontSize: Desk.smallFontSize,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _Chip(
+                label: isEmployee ? 'موظف' : 'مندوب',
+                background: scheme.surfaceContainerHighest,
+                foreground: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _Chip(
+                label: person.isActive ? 'نشط' : 'معطّل',
+                background: person.isActive
+                    ? scheme.primaryContainer
+                    : scheme.errorContainer,
+                foreground: person.isActive
+                    ? scheme.onPrimaryContainer
+                    : scheme.onErrorContainer,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              person.employee?.phone ?? person.rep?.phone ?? '—',
+              style: TextStyle(
+                fontSize: Desk.smallFontSize,
+                color: scheme.onSurfaceVariant,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: _kActionsColumnWidth),
+        ],
+      ),
+    );
+  }
+}
 
 class _KpiRow extends StatelessWidget {
   const _KpiRow({required this.people});

@@ -102,4 +102,37 @@ void main() {
       matchesGoldenFile('goldens/members_kpi_390.png'),
     );
   });
+
+  testWidgets('الفريق — الديسكتوب: الموظف بدون حساب دخول ظاهر في الجدول', (
+    WidgetTester tester,
+  ) async {
+    await pumpGolden(
+      tester,
+      const MembersPage(),
+      size: const Size(1280, 800),
+      overrides: <Override>[
+        membersProvider.overrideWith(
+          () => _FakeMembers(<CompanyMember>[
+            _member('m1', 'عضو أول'),
+            _member('m2', 'عضو تاني'),
+          ]),
+        ),
+        employeesProvider.overrideWith(
+          () => _FakeEmployees(<Employee>[
+            _employeeNoAccount('e1', 'موظف بدون حساب دخول'),
+          ]),
+        ),
+        salesRepsProvider.overrideWith(() => _FakeReps(const <SalesRep>[])),
+      ],
+    );
+
+    // الجدول على الديسكتوب لازم يعرض نفس صفوف العداد والقايمة.
+    expect(find.text('موظف بدون حساب دخول'), findsOneWidget);
+    expect(find.text('عضو أول'), findsOneWidget);
+
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/members_table_desktop_1280.png'),
+    );
+  });
 }
