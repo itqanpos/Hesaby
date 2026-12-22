@@ -285,7 +285,7 @@ class AuthBrandHeader extends StatelessWidget {
 }
 
 /// The product mark in a rounded tile. Same tile on both screens.
-class AuthLogo extends StatelessWidget {
+class AuthLogo extends StatefulWidget {
   const AuthLogo({super.key, required this.size, this.onBrandPanel = false});
 
   final double size;
@@ -295,8 +295,27 @@ class AuthLogo extends StatelessWidget {
   final bool onBrandPanel;
 
   @override
+  State<AuthLogo> createState() => _AuthLogoState();
+}
+
+class _AuthLogoState extends State<AuthLogo> {
+  /// العلامة بتتحمّل قبل أول فريم عشان التايل ما يبانش فاضي على نت ضعيف.
+  static bool _precached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_precached) {
+      _precached = true;
+      precacheImage(const AssetImage('assets/images/mark.webp'), context);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final double size = widget.size;
+    final bool onBrandPanel = widget.onBrandPanel;
 
     return Container(
       width: size,
@@ -312,7 +331,7 @@ class AuthLogo extends StatelessWidget {
       ),
       padding: EdgeInsets.all(size * 0.16),
       child: Image.asset(
-        'assets/images/splash_image.png',
+        'assets/images/mark.webp',
         fit: BoxFit.contain,
       ),
     );
