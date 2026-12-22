@@ -93,9 +93,12 @@ void main() {
       ),
     );
 
-    // صورة الإيصال جوه الكارت بتترسم بشكل غير متزامن؛ بنسيبها تخلص.
-    await tester.pumpAndSettle(const Duration(seconds: 2));
-    await tester.pump(const Duration(seconds: 1));
+    // مفيش pumpAndSettle: صورة الإيصال بتترسم بشكل غير متزامن، وأثناء
+    // التحميل فيه مؤشر لفّ مابيخلصش — فـpumpAndSettle بيقف لحد الـtimeout.
+    // بنعمل عدد محدد من الـpumps بمدة معروفة، وده كفاية إن الصورة تترسم.
+    for (int i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     while (tester.takeException() != null) {}
 
     await expectLater(
