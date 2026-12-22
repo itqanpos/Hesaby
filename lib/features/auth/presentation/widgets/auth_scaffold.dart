@@ -307,7 +307,7 @@ class _AuthLogoState extends State<AuthLogo> {
     super.didChangeDependencies();
     if (!_precached) {
       _precached = true;
-      precacheImage(const AssetImage('assets/images/mark.webp'), context);
+      precacheImage(const AssetImage('assets/images/mark.png'), context);
     }
   }
 
@@ -331,7 +331,7 @@ class _AuthLogoState extends State<AuthLogo> {
       ),
       padding: EdgeInsets.all(size * 0.16),
       child: Image.asset(
-        'assets/images/mark.webp',
+        'assets/images/mark.png',
         fit: BoxFit.contain,
       ),
     );

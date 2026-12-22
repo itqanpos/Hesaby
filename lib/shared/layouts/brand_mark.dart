@@ -3,7 +3,7 @@
 // علامة حسابي (اللوجو) جوه مربع بحواف مدورة — الشكل اللي بيظهر في هيدر
 // السايد بار على الموبايل والديسكتوب.
 //
-// الأصل المستخدم شفاف (`assets/images/mark.webp`) مش الأيقونة
+// الأصل المستخدم شفاف (`assets/images/mark.png`) مش الأيقونة
 // المليانة، عشان الورقة البيضا في اللوجو تفضل باينة فوق خلفية السايد بار
 // الغامقة. المربع أبيض بإطار رفيع زي كارت اللوجو في شاشة الدخول.
 //
@@ -42,7 +42,7 @@ class _BrandMarkTileState extends State<BrandMarkTile> {
     super.didChangeDependencies();
     if (!_precached) {
       _precached = true;
-      precacheImage(const AssetImage('assets/images/mark.webp'), context);
+      precacheImage(const AssetImage('assets/images/mark.png'), context);
     }
   }
 
@@ -62,7 +62,7 @@ class _BrandMarkTileState extends State<BrandMarkTile> {
       ),
       padding: EdgeInsets.all(size * _kPadFactor),
       child: Image.asset(
-        'assets/images/mark.webp',
+        'assets/images/mark.png',
         fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
       ),
