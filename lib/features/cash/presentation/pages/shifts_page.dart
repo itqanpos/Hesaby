@@ -24,6 +24,7 @@ import '../widgets/close_shift_dialog.dart';
 import '../widgets/shift_close_panel.dart';
 import '../widgets/shift_person.dart';
 import 'shift_display_labels.dart';
+import '../../../../core/invalidation/data_invalidation.dart';
 
 /// شاشة الورديات: نقد الدرج، وتحذير وردية يوم سابق، والورديات المفتوحة
 /// بأرقامها، واللي اتقفل النهاردة بفرقه.
@@ -50,9 +51,7 @@ class _ShiftsPageState extends ConsumerState<ShiftsPage> {
   }
 
   Future<void> _refresh() async {
-    ref.invalidate(todayShiftsProvider);
-    ref.invalidate(openShiftsProvider);
-    ref.invalidate(drawerCashProvider);
+    DataInvalidation.afterShiftChange(ref);
     await Future.wait<void>(<Future<void>>[
       ref.read(todayShiftsProvider.future),
       ref.read(openShiftsProvider.future),

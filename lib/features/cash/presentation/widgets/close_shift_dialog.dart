@@ -17,6 +17,7 @@ import '../providers/cash_providers.dart';
 import 'shift_cash_breakdown.dart';
 import 'shift_person.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../core/invalidation/data_invalidation.dart';
 
 /// شيت قفل الوردية: الافتتاحي، وكل بند حرّك الدرج، وصافي النقد، والمتوقع،
 /// وبعدهم المعدود والفرق.
@@ -65,16 +66,10 @@ Future<Shift> submitShiftClose(
         countedCash: countedCash,
         notes: notes,
       );
-  ref.invalidate(todayShiftsProvider);
-  ref.invalidate(openShiftsProvider);
-  ref.invalidate(activeShiftProvider);
-  ref.invalidate(treasuryBalancesProvider);
-  ref.invalidate(drawerCashProvider);
   // قفل وردية مش حركة فلوس، فالحسابات ما بتتغيرش؛ اللي بيتغير حالة الوردية
-  // والدرج. اللي بيتأثر بيتحدّث هنا صراحةً.
-  ref.invalidate(cashOverviewProvider);
-  ref.invalidate(cashDayTotalsProvider);
-  ref.invalidate(cashTransactionsProvider);
+  // والدرج. `afterShiftChange` بتنضّف قايمة الخزنة الموحّدة كلها، بدل القايمة
+  // اللي كانت مكتوبة هنا بالإيد وناقصة `cashReportsProvider`.
+  DataInvalidation.afterShiftChange(ref);
   // قفل وردية يوم سابق بيفكّ طابور العمليات اللي كان مستني.
   await ref.read(operationTriggerProvider).triggerIfPossible();
   return closed;

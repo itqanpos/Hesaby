@@ -156,11 +156,12 @@ abstract final class DataInvalidation {
     _afterCashMovement(ref);
   }
 
-  /// Same as [afterSale] but for a notifier, which holds a `Ref` rather than a
-  /// `WidgetRef`. Confirming or cancelling an invoice from the sales screens
-  /// runs inside the notifier, and it used to refresh only the sales list: the
-  /// stock balance and the drawer kept their pre-cancellation numbers until a
-  /// full reload or the next shift close.
+  /// نفس [afterSale] لكن من notifier (بيمسك `Ref` مش `WidgetRef`).
+  ///
+  /// **القاعدة:** النوتيفاير ما بينضّفش نفسه؛ اللي ناداه هو اللي ينضّفه بعد
+  /// ما يرجع. تنضيف النوتيفاير لنفسه وهو لسه شغال بيهدّ حالته من تحته،
+  /// والصح إن الشاشة تعمل `ref.invalidate` بعد الـ`await`، أو النوتيفاير
+  /// يعمل `refresh()` لنفسه في الآخر زي ما هو مكتوب هنا.
   static void afterSaleFromNotifier(Ref ref) {
     _afterAccountingChangeFromNotifier(ref);
     for (final ProviderOrFamily provider in _saleProviders) {
@@ -335,28 +336,61 @@ abstract final class DataInvalidation {
   // Cash
   // ---------------------------------------------------------------------------
 
-  /// After anything that moves money in or out of an account.
+  /// كل حاجة بتتغيّر لما فلوس تتحرك في الخزنة أو الوردية.
   ///
-  /// الخزنة caches its balance and its movement list. Without this, recording a
-  /// supplier payment and then opening الخزنة in the same session showed the
-  /// old, higher balance with no payment line until a full page reload, which
-  /// invites paying the same supplier twice.
+  /// الخزنة بتكاش رصيدها وقايمة حركاتها، والورديات بتحسب الدرج. قبل كده كل
+  /// شاشة كانت بتنضّف قايمة مختلفة بإيديها — `cash_register_page` 7 مزوّدات،
+  /// `close_shift_dialog` 8، `shifts_page` 3 — وكل واحدة ناقصة حاجة:
+  /// `cashReportsProvider` كان ناقص من التلاتة، فتقفيل وردية أو مصروف بيسيب
+  /// تقرير الخزنة على أرقامه القديمة لحد ما الشاشة تتقفل وتتفتح.
+  /// `treasuryBalancesProvider` و`drawerCashProvider` و`cashDayTotalsProvider`
+  /// و`openShiftsProvider` كانوا ناقصين من شاشة الخزنة نفسها.
+  ///
+  /// القايمة هنا **واحدة**، وأي شاشة بتكتب فلوس بتنادي `afterCashMovement`
+  /// أو `afterShiftChange` — مش `ref.invalidate` لمزوّد أو اتنين. المزوّد
+  /// اللي بيتنسى ما بيبانش كخطأ، بيبان كرقم قديم على شاشة تانية بعد ساعة.
   static final List<ProviderOrFamily> _cashProviders = <ProviderOrFamily>[
+    // الرصيد والحركات.
     cashOverviewProvider,
     cashTransactionsProvider,
-    // تقرير الخزنة بالمدى الزمني: كان ناقص، فتقفيل وردية أو مصروف ماكانش
-    // بيحدّثه لحد ما الشاشة تتقفل وتتفتح.
-    cashReportsProvider,
+    treasuryBalancesProvider,
+    drawerCashProvider,
+    cashAccountsProvider,
+    cashCategoriesProvider,
+    // الورديات.
     activeShiftProvider,
     todayShiftsProvider,
+    openShiftsProvider,
     shiftByIdProvider,
     shiftTransactionsProvider,
+    // تقارير الخزنة بالمدى الزمني.
+    cashReportsProvider,
+    cashDayTotalsProvider,
     // كارت «ملخص الوردية» في الداشبورد بيقرا حركات الوردية من نفس الجدول،
     // وكان بيفضل على أرقامه القديمة بعد أي بيع أو مرتجع أو مصروف لحد ما
     // المستخدم يعمل إعادة تحميل كاملة. المرتجع النقدي بالذات كان بيتسجل في
     // القاعدة (حركة out مربوطة بالوردية) والداشبورد لسه بيقول مرتجعات 0.
     dashboardSalesProvider,
   ];
+
+  /// بعد أي حركة نقد فعلية: مصروف، تحصيل، إيداع، سحب، أو بيع/مرتجع نقدي.
+  ///
+  /// بتنضّف الخزنة **والحسابات**: الحركة النقدية بتعمل قيد، والقيد بيغيّر
+  /// ميزان المراجعة والأرباح والخسائر.
+  static void afterCashMovement(WidgetRef ref) {
+    _afterCashMovement(ref);
+  }
+
+  /// بعد فتح أو تقفيل وردية.
+  ///
+  /// نفس قايمة الخزنة، **من غير** تنضيف مزوّدات الحسابات: الوردية بتغيّر
+  /// حالة الدرج وحالة الوردية، مش القيود — وده كان مكتوب صراحةً في دالة
+  /// تقفيل الوردية، فمحترمينه بدل ما نوسّع التنضيف بلا سبب.
+  static void afterShiftChange(WidgetRef ref) {
+    for (final ProviderOrFamily provider in _cashProviders) {
+      ref.invalidate(provider);
+    }
+  }
 
   static void _afterCashMovement(WidgetRef ref) {
     _afterAccountingChange(ref);
@@ -371,9 +405,19 @@ abstract final class DataInvalidation {
   /// بس، فتقرير الخزنة (`cashReportsProvider`) يفضل بأرقامه القديمة لحد ما
   /// الشاشة تتقفل وتتفتح. الاختبار الحي هو اللي كشفها: الخزنة 742→747
   /// والتقرير واقف على 742.
-  static void afterCashMovementFromNotifier(Ref ref) {
+  ///
+  /// **القاعدة:** النوتيفاير ما بينضّفش نفسه؛ اللي ناداه هو اللي ينضّفه بعد
+  /// ما يرجع. تنضيف النوتيفاير لنفسه وهو لسه شغال بيهدّ حالته من تحته،
+  /// والصح إن الشاشة تعمل `ref.invalidate` بعد الـ`await`، أو النوتيفاير
+  /// يعمل `refresh()` لنفسه في الآخر زي ما هو مكتوب هنا. عشان كده [caller]
+  /// بيتخطّى.
+  static void afterCashMovementFromNotifier(
+    Ref ref, {
+    ProviderOrFamily? caller,
+  }) {
     _afterAccountingChangeFromNotifier(ref);
     for (final ProviderOrFamily provider in _cashProviders) {
+      if (provider == caller) continue;
       ref.invalidate(provider);
     }
   }
