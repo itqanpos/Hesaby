@@ -31,16 +31,21 @@ abstract final class EscPosReceiptBuilder {
   static String? _mediumFamily;
 
   /// بيبني بافر ESC/POS كامل للإيصال: تهيئة، صورة الإيصال، تغذية وقطع،
-  /// وبعدهم نبضة درج النقود.
+  /// ونبضة درج النقود **لو [pulseDrawer] بtrue**.
   ///
-  /// نبضة الدرج جوه نفس البافر عن قصد: أي مسار بيطبع إيصال حراري بياخدها
-  /// معاه أوتوماتيك، ومسار الـPDF مبيعديش من هنا خالص فمفيش نبضة على الورق.
+  /// النبضة مش أوتوماتيك على كل طباعة: إعادة طباعة فاتورة قديمة أو كشف أو
+  /// تقرير مش بيع، ومينفعش يفتح درج الكاشير. الافتراضي `false` — أي مسار
+  /// جديد لازم يقول صريح إنه بيع عشان الدرج يفتح.
+  ///
+  /// أول طباعة وقت البيع (`pos_payment_dialog`) بتبعت `true`، وإعادة الطباعة
+  /// (`sale_print_dialog`, `sale_print_actions`, معاينة الطباعة) بتسيبها.
   static Future<List<int>> build({
     required Receipt receipt,
     int paperWidthDots = widthMm80,
     Uint8List? logoBytes,
     double fontScale = 1.0,
     PrintFontWeight fontWeight = PrintFontWeight.normal,
+    bool pulseDrawer = false,
   }) async {
     final ui.Image image = await renderToImage(
       receipt: receipt,
@@ -53,10 +58,23 @@ abstract final class EscPosReceiptBuilder {
     final List<int> raster = await _encodeRaster(image);
     image.dispose();
 
-    // نبضة الدرج في آخر نفس البافر: بعد القطع بالظبط. الطابعة اللي مفيهاش
-    // درج بتتجاهل الأمر، فمفيش أي احتمال إنها تكسر الطباعة.
-    return <int>[..._init, ...raster, ..._feedAndCut, ...CashDrawer.kickBytes];
+    return compose(raster: raster, pulseDrawer: pulseDrawer);
   }
+
+  /// تركيب البافر النهائي من الصورة: تهيئة، الصورة، تغذية وقطع، ونبضة
+  /// الدرج لو مطلوبة. مفصولة عن الرسم عشان تتختبر من غير محرّك رسم:
+  /// نبضة الدرج في آخر نفس البافر بعد القطع بالظبط، والطابعة اللي مفيهاش درج
+  /// بتتجاهل الأمر فمفيش أي احتمال إنها تكسر الطباعة.
+  static List<int> compose({
+    required List<int> raster,
+    bool pulseDrawer = false,
+  }) =>
+      <int>[
+        ..._init,
+        ...raster,
+        ..._feedAndCut,
+        if (pulseDrawer) ...CashDrawer.kickBytes,
+      ];
 
   static Future<ui.Image> renderToImage({
     required Receipt receipt,
