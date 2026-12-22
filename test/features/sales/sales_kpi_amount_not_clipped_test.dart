@@ -8,6 +8,7 @@
 // عرض مدعوم، وبتتأكد إن الرقم كامل زي ما هو من غير تقريب ولا اختصار.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,8 +50,9 @@ void main() {
     required double monthTotal,
     required double monthPaid,
     required double uncollected,
+    double width = 360,
   }) async {
-    tester.view.physicalSize = const Size(360, 800);
+    tester.view.physicalSize = Size(width, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -127,8 +129,10 @@ void main() {
       uncollected: 99999,
     );
 
-    // «مبيعات» و«متبقي»: عدد الفواتير بس. «مدفوع»: الشهر.
-    expect(find.text('19 فاتورة'), findsNWidgets(2));
+    // «مبيعات»: عدد فواتير الشهر. «متبقي»: عدد الفواتير اللي عليها متبقي.
+    // «مدفوع»: الشهر.
+    expect(find.text('فواتير الشهر 19'), findsOneWidget);
+    expect(find.text('متبقي 19 فاتورة'), findsOneWidget);
     expect(find.text('الشهر'), findsOneWidget);
     expect(find.textContaining('•'), findsNothing);
     expect(find.textContaining('كل الفترات'), findsNothing);
@@ -137,6 +141,36 @@ void main() {
       isEmpty,
       reason: 'مفيش نص في الكروت بيتقصّ',
     );
+  });
+
+  testWidgets('الوصف بيدخل كامل — مش بيتقصّ بـ«…» على ٣٦٠ ولا ٣٩٠',
+      (WidgetTester tester) async {
+    for (final double width in <double>[360, 390]) {
+      await pumpAt360(
+        tester,
+        monthTotal: 11125,
+        monthPaid: 10214,
+        uncollected: 99999,
+        width: width,
+      );
+
+      // «متبقي 19 فاتورة» أطول وصف في الكروت، وعلى 390 الكارت ثلث الشاشة
+      // (~118) ناقص الـpadding. لازم يدخل كامل في السطرين المخصصين له.
+      for (final String text in <String>[
+        'فواتير الشهر 19',
+        'متبقي 19 فاتورة',
+      ]) {
+        final Finder finder = find.text(text);
+        expect(finder, findsOneWidget, reason: 'على $width');
+        final RenderParagraph paragraph =
+            tester.renderObject<RenderParagraph>(finder);
+        expect(
+          paragraph.didExceedMaxLines,
+          isFalse,
+          reason: '«$text» اتقصّ على عرض $width',
+        );
+      }
+    }
   });
 
   testWidgets('الوحدة أصغر من الرقم وملزوقة بيه في نفس السطر',

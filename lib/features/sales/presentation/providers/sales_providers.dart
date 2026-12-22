@@ -18,6 +18,8 @@ import '../../data/repositories/customer_repository_impl.dart';
 import '../../data/repositories/returns_repository_impl.dart';
 import '../../data/repositories/sales_repository_impl.dart';
 import '../../data/services/sales_cache_service.dart';
+import '../../domain/sales_kpi_error.dart';
+
 import '../../domain/entities/customer_adjustment.dart';
 import '../../domain/entities/customer_payment.dart';
 import '../../domain/entities/customer_statement.dart';
@@ -26,6 +28,10 @@ import '../../domain/sale_paid_totals.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../../domain/entities/sale_return.dart';
 import '../../domain/repositories/sales_repository.dart';
+
+/// عدد مرات فشل كروت شاشة الفواتير من آخر تحميل ناجح. بيتطبع في اللوج مع
+/// السبب، عشان «حصل تاني» يبقى معروف من غير مراقبة أخطاء.
+int _salesKpiFailureAttempt = 0;
 
 final Provider<CustomerRepository> customerRepositoryProvider =
     Provider<CustomerRepository>((ref) {
@@ -993,9 +999,16 @@ final AutoDisposeFutureProviderFamily<SalesDayMonthTotals?, SalesDayMonthArgs>
       );
     } on Object catch (error) {
       // Not swallowed: the KPI cards show an explicit gap and a retry instead
-      // of a number summed from the loaded page.
-      AppLogger.warning('dashboard_totals غير متاح لشاشة الفواتير: $error');
-      rethrow;
+      // of a number summed from the loaded page. والسبب بقى معروف بالاسم:
+      // الكارت بيقول «انتهت المدة / مش مسموح / الشبكة / خطأ»، والسطر الكامل
+      // بيتكتب في اللوج عشان يتقري بعدين.
+      _salesKpiFailureAttempt += 1;
+      final SalesKpiError wrapped = classifySalesKpiError(
+        error,
+        attempt: _salesKpiFailureAttempt,
+      );
+      AppLogger.warning('dashboard_totals فشل — ${wrapped.logLine}');
+      throw wrapped;
     }
   },
 );
@@ -1102,9 +1115,14 @@ final AutoDisposeFutureProviderFamily<SalesUncollectedTotals?,
       );
     } on Object catch (error, stackTrace) {
       // Surface it: a wrong money figure is worse than a visible gap.
-      AppLogger.warning('sales_uncollected_total failed: $error');
+      _salesKpiFailureAttempt += 1;
+      final SalesKpiError wrapped = classifySalesKpiError(
+        error,
+        attempt: _salesKpiFailureAttempt,
+      );
+      AppLogger.warning('sales_uncollected_total فشل — ${wrapped.logLine}');
       AppLogger.debug('$stackTrace');
-      rethrow;
+      throw wrapped;
     }
   },
 );

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../providers/sales_providers.dart';
+import '../../domain/sales_kpi_error.dart';
 
 /// A 2×2 grid of KPI cards shown at the top of the sales page. Every card is
 /// server-backed; none of them is computed from the rows the list has loaded.
@@ -66,14 +67,19 @@ class SalesKpiRow extends StatelessWidget {
     final String moneyUnit = AppFormatters.amountSymbol;
     if (dayMonthFailed) {
       monthValue = '—';
-      monthSubtitle = 'تعذّر التحميل';
+      // السبب بكلمتين بدل «تعذّر التحميل»: المستخدم بيبعت سكرين، والسبب
+      // بيبقى باين من الصورة.
+      monthSubtitle = _failureLabel(serverDayMonth);
     } else if (dayMonth == null) {
       final bool loading = serverDayMonth?.isLoading ?? false;
       monthValue = '—';
       monthSubtitle = loading ? 'جارٍ التحميل…' : 'تعذّر التحميل';
     } else {
       monthValue = AppFormatters.moneyPlain(dayMonth.monthTotal);
-      monthSubtitle = '${AppFormatters.integer(dayMonth.monthCount)} فاتورة';
+      // الرقم لوحده تحت «مبيعات» كان بيتقري كعدد الفواتير كلها. بنقول
+      // صريح إنه عدد فواتير الشهر، ومكانه في وصف الكارت.
+      monthSubtitle =
+          'فواتير الشهر ${AppFormatters.integer(dayMonth.monthCount)}';
     }
     final SalesUncollectedTotals? uncollected = serverUncollected?.valueOrNull;
     final bool uncollectedFailed = serverUncollected?.hasError ?? false;
@@ -81,7 +87,7 @@ class SalesKpiRow extends StatelessWidget {
     final String uncollectedSubtitle;
     if (uncollectedFailed) {
       uncollectedValue = '—';
-      uncollectedSubtitle = 'تعذّر التحميل';
+      uncollectedSubtitle = _failureLabel(serverUncollected);
     } else if (uncollected == null) {
       uncollectedValue = '—';
       // Loading and "answered with nothing" are different states. Treating
@@ -94,7 +100,10 @@ class SalesKpiRow extends StatelessWidget {
       uncollectedValue = AppFormatters.moneyPlain(uncollected.total);
       // معلومة واحدة قصيرة: عدد الفواتير. الفترة نفسها ظاهرة في فلتر
       // القايمة فوق، ومكانها مش سطر الكارت.
-      uncollectedSubtitle = '${AppFormatters.integer(uncollected.count)} فاتورة';
+      // وده عدد الفواتير اللي عليها متبقي — مش عدد الفواتير. الفرق بين
+      // الرقمين هو اللي كان بيخلي رقمين مختلفين يبانوا لنفس الحاجة.
+      uncollectedSubtitle =
+          'متبقي ${AppFormatters.integer(uncollected.count)} فاتورة';
     }
 
     final SalesUncollectedTotals? uncollectedAllTime =
@@ -322,7 +331,8 @@ class _KpiCard extends StatelessWidget {
                 fontSize: AppColors.typeItemMeta,
                 color: scheme.onSurfaceVariant,
               ),
-              maxLines: 1,
+              // سطرين: الوصف بقى بيقول بيعدّ إيه، وميصحّش يتقص.
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ],
@@ -330,4 +340,14 @@ class _KpiCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// كلمتين تتعرض في الكارت لما التحميل يفشل. أي خطأ مش مغلّف بيتقال عنه «خطأ»،
+/// ونصه الأصلي في اللوج (`SalesKpiError.logLine`).
+String _failureLabel(AsyncValue<Object?>? value) {
+  final Object? error = value?.error;
+  if (error is SalesKpiError) {
+    return error.label;
+  }
+  return 'خطأ';
 }

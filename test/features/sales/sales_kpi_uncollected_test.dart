@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/core/utils/formatters.dart';
 import 'package:hesabi/features/sales/domain/entities/sale_entities.dart';
+import 'package:hesabi/features/sales/domain/sales_kpi_error.dart';
 import 'package:hesabi/features/sales/presentation/providers/sales_providers.dart';
 import 'package:hesabi/features/sales/presentation/widgets/sales_kpi_row.dart';
 
@@ -65,7 +66,9 @@ void main() {
     );
 
     expect(find.text(_kpiText(265.0), findRichText: true), findsOneWidget);
-    expect(find.textContaining('12 فاتورة'), findsOneWidget);
+    // الكارت بيقول إن الرقم ده عدد الفواتير اللي عليها متبقي — مش رقم سايب
+    // تحت «متبقي» من غير ما يقول هو بيعُدّ إيه.
+    expect(find.textContaining('متبقي 12 فاتورة'), findsOneWidget);
     // The loaded rows add up to 2,400 — that number must not appear.
     expect(find.text(_kpiText(2400.0), findRichText: true), findsNothing);
   });
@@ -113,8 +116,15 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         SalesKpiRow(
+          // «متبقي» فشل بخطأ معروف السبب: الكارت بيقول السبب بكلمتين بدل
+          // «تعذّر التحميل» اللي مش بتقول حاجة.
           serverUncollected: AsyncError<SalesUncollectedTotals?>(
-            Exception('rpc failed'),
+            SalesKpiError(
+              kind: SalesKpiErrorKind.timeout,
+              raw: 'canceling statement due to statement timeout',
+              at: DateTime(2026, 12, 22, 10),
+              attempt: 1,
+            ),
             StackTrace.empty,
           ),
           onRetryUncollected: () => retries++,
@@ -122,16 +132,54 @@ void main() {
       ),
     );
 
-    // تلات كروت: مبيعات · مدفوع · متبقي — كلهم فجوة صريحة.
+    // تلات كروت: مبيعات · مدفوع · متبقي — كلهم فجوة صريحة، مفيش رقم مخترع.
     expect(find.text('—', findRichText: true), findsNWidgets(3));
-    // «مبيعات» و«متبقي» فجوة تحميل، و«مدفوع» فجوة حقل مش موجود — كلهم نص
-    // قصير من غير «…» عشان مفيش قص في وصف الكارت.
-    expect(find.text('تعذّر التحميل'), findsNWidgets(2));
+    // «مبيعات» مالهاش إجابة من السيرفر خالص (فاضي، مش فاشل) → بتقول إنها
+    // مش عارفة. «مدفوع» الحقل مش موجود في الـRPC → «غير متاح».
+    expect(find.text('تعذّر التحميل'), findsOneWidget);
     expect(find.text('غير متاح'), findsOneWidget);
+    // «متبقي» فشل فعلاً → بيقول السبب. «مفيش بيانات» و«فشل» حالتين مختلفتين
+    // ومينفعش يتعرضوا بنفس النص.
+    expect(find.text('انتهت المدة'), findsOneWidget);
 
-    await tester.tap(find.text('تعذّر التحميل').last);
+    await tester.tap(find.text('انتهت المدة'));
     await tester.pump();
     expect(retries, 1);
+  });
+
+  testWidgets('كل كارت فاشل بيقول سببه لوحده — سببين مختلفين في نفس الوقت',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        SalesKpiRow(
+          serverDayMonth: AsyncError<SalesDayMonthTotals?>(
+            SalesKpiError(
+              kind: SalesKpiErrorKind.forbidden,
+              raw: 'permission denied for function dashboard_totals',
+              at: DateTime(2026, 12, 22, 10),
+              attempt: 1,
+            ),
+            StackTrace.empty,
+          ),
+          serverUncollected: AsyncError<SalesUncollectedTotals?>(
+            SalesKpiError(
+              kind: SalesKpiErrorKind.network,
+              raw: 'Failed host lookup',
+              at: DateTime(2026, 12, 22, 10),
+              attempt: 2,
+            ),
+            StackTrace.empty,
+          ),
+        ),
+      ),
+    );
+
+    // كارتين فشلوا لأسباب مختلفة، وكل واحد بيقول السبب بتاعه — مش نص عام
+    // واحد يخلي المستخدم يفتكر إن المشكلة واحدة.
+    expect(find.text('مش مسموح'), findsOneWidget);
+    expect(find.text('الشبكة'), findsOneWidget);
+    expect(find.text('تعذّر التحميل'), findsNothing);
+    expect(find.text('—', findRichText: true), findsNWidgets(3));
   });
 
   testWidgets('the day and month cards come from the server too',
