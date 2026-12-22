@@ -27,6 +27,7 @@ import '../widgets/add_cash_transaction_sheet.dart';
 import '../widgets/close_shift_dialog.dart';
 import '../widgets/open_shift_dialog.dart';
 import '../../../../shared/layouts/page_action.dart';
+import '../../../../core/invalidation/data_invalidation.dart';
 
 class CashRegisterPage extends ConsumerStatefulWidget {
   const CashRegisterPage({super.key});
@@ -74,13 +75,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
   }
 
   Future<void> _refresh() async {
-    ref.invalidate(cashOverviewProvider);
-    ref.invalidate(cashTransactionsProvider);
-    ref.invalidate(shiftByIdProvider);
-    ref.invalidate(shiftTransactionsProvider);
-    ref.invalidate(cashAccountsProvider);
-    ref.invalidate(cashCategoriesProvider);
-    ref.invalidate(activeShiftProvider);
+    DataInvalidation.afterCashMovement(ref);
     await Future.wait([
       ref.read(cashOverviewProvider.future),
       ref.read(cashTransactionsProvider.future),

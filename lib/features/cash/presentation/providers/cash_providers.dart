@@ -78,7 +78,12 @@ class CashTransactionsNotifier extends AsyncNotifier<List<CashTransaction>> {
     final companyId = _requireCompanyId();
     await ref.read(cashRepositoryProvider).recordManualTransaction(companyId: companyId, accountId: accountId, branchId: branchId, categoryId: categoryId, direction: direction, amount: amount, reference: reference, notes: notes, transactionDate: transactionDate, counterpartCode: counterpartCode);
     // الحركة بتحرّك الخزنة **وتقرير الخزنة** وحركات الوردية المفتوحة.
-    DataInvalidation.afterCashMovementFromNotifier(ref);
+    // `caller` عشان النوتيفاير ما ينضّفش نفسه: `refresh()` تحت هي اللي
+    // بتحدّث القايمة دي.
+    DataInvalidation.afterCashMovementFromNotifier(
+      ref,
+      caller: cashTransactionsProvider,
+    );
     await refresh();
   }
   String _requireCompanyId() {
@@ -183,7 +188,10 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
     if (current == null) throw const CashException(type: CashFailureType.notFound, cause: 'No active shift');
     final shift = await ref.read(cashRepositoryProvider).closeShift(shiftId: current.id, countedCash: countedCash, notes: notes);
     await refresh();
-    DataInvalidation.afterCashMovementFromNotifier(ref);
+    DataInvalidation.afterCashMovementFromNotifier(
+      ref,
+      caller: activeShiftProvider,
+    );
     ref.invalidate(todayShiftsProvider);
     // Closing the shift of an earlier day unblocks the queue as well.
     await ref.read(operationTriggerProvider).triggerIfPossible();
