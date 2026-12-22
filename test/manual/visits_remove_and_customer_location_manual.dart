@@ -6,7 +6,6 @@
 // PNGs land in test/manual/goldens/.
 
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +18,15 @@ import 'package:hesabi/features/sales/presentation/widgets/customer_location_fie
 import 'package:hesabi/features/visits/domain/entities/visit_entities.dart';
 import 'package:hesabi/features/visits/presentation/widgets/remove_from_plan_dialog.dart';
 import 'package:hesabi/features/visits/presentation/widgets/visit_widgets.dart';
+import 'package:hesabi/features/visits/presentation/pages/reps_map_page.dart';
+import 'package:hesabi/features/visits/presentation/providers/visits_providers.dart';
+import 'package:hesabi/features/visits/data/repositories/visits_repository.dart';
+import 'package:hesabi/features/employees/domain/entities/sales_rep.dart';
+import 'package:hesabi/features/employees/presentation/providers/sales_rep_providers.dart';
+import 'package:hesabi/features/companies/domain/entities/company.dart';
+import 'package:hesabi/features/companies/presentation/providers/company_context_provider.dart';
+import 'package:hesabi/features/companies/presentation/providers/company_context_state.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hesabi/shared/widgets/app_text_field.dart';
 
 Future<void> _loadFonts() async {
@@ -127,7 +135,7 @@ void main() {
   setUpAll(_loadFonts);
 
   testWidgets('customer form — location empty', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(520, 700);
+    tester.view.physicalSize = const Size(520, 900);
     tester.view.devicePixelRatio = 1;
     final TextEditingController lat = TextEditingController();
     final TextEditingController lng = TextEditingController();
@@ -148,7 +156,7 @@ void main() {
   });
 
   testWidgets('customer form — location filled', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(520, 700);
+    tester.view.physicalSize = const Size(520, 900);
     tester.view.devicePixelRatio = 1;
     final TextEditingController lat =
         TextEditingController(text: '31.040948');
@@ -167,6 +175,34 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/customer_location_filled.png'),
+    );
+  });
+
+  testWidgets('reps map — last visit per rep', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(520, 900);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          companyContextProvider.overrideWith(_MapContext.new),
+          salesRepsProvider.overrideWith(_MapReps.new),
+          visitsRepositoryProvider.overrideWithValue(_MapRepo()),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          locale: const Locale('ar'),
+          home: const Directionality(
+            textDirection: TextDirection.rtl,
+            child: RepsMapPage(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/reps_map.png'),
     );
   });
 
@@ -209,4 +245,81 @@ void main() {
       matchesGoldenFile('goldens/visits_remove_confirm.png'),
     );
   });
+}
+
+// ---------------------------------------------------------------------------
+// خريطة المناديب
+// ---------------------------------------------------------------------------
+
+final Company _mapCompany = Company(
+  id: 'co-1',
+  name: 'شركة النور',
+  currency: 'EGP',
+  timezone: 'Africa/Cairo',
+  isActive: true,
+  createdAt: DateTime(2026, 1, 1),
+  updatedAt: DateTime(2026, 1, 1),
+);
+
+SalesRep _mapRep(String id, String name) => SalesRep(
+      id: id,
+      companyId: 'co-1',
+      userId: 'u-$id',
+      fullName: name,
+      repType: 'custody',
+      branchId: 'b-1',
+      branchName: 'الفرع الرئيسي',
+      isActive: true,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+
+class _MapContext extends CompanyContextNotifier {
+  @override
+  CompanyContextState build() => CompanyContextState(
+        status: CompanyContextStatus.ready,
+        companies: <Company>[_mapCompany],
+        currentCompany: _mapCompany,
+      );
+}
+
+class _MapReps extends SalesRepsNotifier {
+  @override
+  Future<List<SalesRep>> build() async => <SalesRep>[
+        _mapRep('r1', 'طارق'),
+        _mapRep('r2', 'محمود'),
+        _mapRep('r3', 'سيد'),
+        _mapRep('r4', 'حسن'),
+      ];
+}
+
+class _MapRepo extends VisitsRepository {
+  _MapRepo() : super(null);
+
+  @override
+  Future<RepLastVisit?> lastVisit({
+    required String companyId,
+    required String salesRepId,
+    required String repName,
+    int withinDays = 90,
+  }) async {
+    const Map<String, (String, double, double, int, int)> data =
+        <String, (String, double, double, int, int)>{
+      'r1': ('أحمد محمود السيد', 31.0409, 31.3785, 22, 10),
+      'r2': ('منى عبد الرحمن', 31.0455, 31.3900, 22, 9),
+      'r3': ('محمود فتحي', 31.0350, 31.3700, 21, 16),
+    };
+    final (String, double, double, int, int)? hit = data[salesRepId];
+    if (hit == null) {
+      return null;
+    }
+    return RepLastVisit(
+      repId: salesRepId,
+      repName: repName,
+      customerName: hit.$1,
+      at: DateTime(2026, 12, hit.$4, hit.$5, 30),
+      latitude: hit.$2,
+      longitude: hit.$3,
+    );
+  }
 }

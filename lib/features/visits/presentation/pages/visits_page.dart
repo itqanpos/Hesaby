@@ -12,13 +12,16 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/widgets/role_gate.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
 import '../../../employees/domain/entities/sales_rep.dart';
 import '../../../employees/presentation/providers/sales_rep_providers.dart';
 import '../../data/repositories/visits_repository.dart';
 import '../../domain/entities/visit_entities.dart';
 import '../widgets/remove_from_plan_dialog.dart';
+import 'reps_map_page.dart';
 
 import '../providers/visits_providers.dart';
 import '../widgets/add_to_plan_sheet.dart';
@@ -92,7 +95,20 @@ class _VisitsPageState extends ConsumerState<VisitsPage>
   @override
   Widget build(BuildContext context) {
     return AppShell(
-      appBar: AppBar(title: const Text('الزيارات')),
+      appBar: AppBar(
+        title: const Text('الزيارات'),
+        actions: <Widget>[
+          // مواقع الزيارات: مالك/أدمن بس.
+          if (RoleGate.allows(
+              ref.watch(currentMemberProvider).valueOrNull,
+              const <String>['owner', 'admin']))
+            IconButton(
+              tooltip: 'مواقع الزيارات',
+              icon: const Icon(Icons.map_outlined),
+              onPressed: () => Navigator.of(context).push(RepsMapPage.route()),
+            ),
+        ],
+      ),
       body: Column(
         children: <Widget>[
           const VisitRepFilterBar(),

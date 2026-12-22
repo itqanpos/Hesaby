@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show PostgrestException, SupabaseClient;
 
 import '../../../../core/utils/logger.dart';
+import '../../../employees/domain/entities/sales_rep.dart';
 import '../../domain/entities/visit_entities.dart';
 
 /// قراءة وكتابة خطة الزيارات وتوزيع العملاء على المناديب.
@@ -196,6 +197,114 @@ class VisitsRepository {
       'تعذّر إضافة العميل للخطة',
     );
     return result is String ? result : '';
+  }
+
+  /// آخر زيارة لمندوب واحد، بمكانها — أو null لو مفيش زيارة بموقع.
+  ///
+  /// بتستخدم `get_rep_visits_v2` الموجودة (بترجّع الإحداثيات والنتيجة).
+  /// الزيارة اللي من غير إحداثيات بتتخطى: صف بلا مكان مش بيفيد خريطة.
+  Future<RepLastVisit?> lastVisit({
+    required String companyId,
+    required String salesRepId,
+    required String repName,
+    int withinDays = 90,
+  }) async {
+    final DateTime to = DateTime.now();
+    final DateTime from = to.subtract(Duration(days: withinDays));
+    final List<dynamic> rows = await _call<List<dynamic>>(
+      'get_rep_visits_v2',
+      <String, dynamic>{
+        'p_company_id': companyId,
+        'p_sales_rep_id': salesRepId,
+        'p_from_date': _date(from),
+        'p_to_date': _date(to),
+      },
+      'تعذّر تحميل زيارات المندوبين',
+    );
+
+    RepLastVisit? latest;
+    for (final dynamic raw in rows) {
+      final Map<String, dynamic> row = Map<String, dynamic>.from(raw as Map);
+      final Object? lat = row['latitude'];
+      final Object? lng = row['longitude'];
+      if (lat is! num || lng is! num) {
+        continue;
+      }
+      final Object? stamp = row['visit_date'];
+      final DateTime? at =
+          stamp is String ? DateTime.tryParse(stamp)?.toLocal() : null;
+      if (at == null) {
+        continue;
+      }
+      if (latest != null && !at.isAfter(latest.at)) {
+        continue;
+      }
+      latest = RepLastVisit(
+        repId: salesRepId,
+        repName: repName,
+        customerName: (row['customer_name'] as String?) ?? 'عميل',
+        at: at,
+        latitude: lat.toDouble(),
+        longitude: lng.toDouble(),
+        outcome: row['outcome'] as String?,
+      );
+    }
+    return latest;
+  }
+
+  /// كل زيارات نطاق تاريخ — بإحداثياتها أو من غيرها، بنداء واحد للشركة.
+  ///
+  /// بتستخدم `get_company_visit_points` (ميجريشن 202612222900). الزيارة بلا
+  /// إحداثيات بترجع زي ما هي (lat/lng = null) عشان الشاشة تعرضها في قايمة
+  /// «الموقع مش متسجل» بدل ما تختفي.
+  Future<List<VisitPoint>> visitsInRange({
+    required String companyId,
+    required DateTime from,
+    required DateTime to,
+    List<SalesRep> reps = const <SalesRep>[],
+    String? salesRepId,
+  }) async {
+    final List<dynamic> rows = await _call<List<dynamic>>(
+      'get_company_visit_points',
+      <String, dynamic>{
+        'p_company_id': companyId,
+        'p_from': _date(from),
+        'p_to': _date(to),
+        'p_rep_id': salesRepId,
+      },
+      'تعذّر تحميل زيارات المناديب',
+    );
+
+    // الاسم جاي من الدالة نفسها؛ خريطة المناديب بتستخدمها للفلتر بس.
+    final Map<String, String> nameById = <String, String>{
+      for (final SalesRep r in reps) r.id: r.fullName,
+    };
+
+    final List<VisitPoint> out = <VisitPoint>[];
+    for (final dynamic raw in rows) {
+      final Map<String, dynamic> row = Map<String, dynamic>.from(raw as Map);
+      final Object? stamp = row['visit_date'];
+      final DateTime? at =
+          stamp is String ? DateTime.tryParse(stamp)?.toLocal() : null;
+      if (at == null) continue;
+      final Object? lat = row['latitude'];
+      final Object? lng = row['longitude'];
+      final String repId = (row['sales_rep_id'] as String?) ?? '';
+      out.add(VisitPoint(
+        visitId: (row['visit_id'] as String?) ?? '$repId-${at.toIso8601String()}',
+        repId: repId,
+        repName: (row['rep_name'] as String?) ??
+            nameById[repId] ??
+            'بدون اسم',
+        customerName: (row['customer_name'] as String?) ?? 'عميل',
+        at: at,
+        latitude: lat is num ? lat.toDouble() : null,
+        longitude: lng is num ? lng.toDouble() : null,
+        outcome: row['outcome'] as String?,
+      ));
+    }
+    out.sort((VisitPoint a, VisitPoint b) => b.at.compareTo(a.at));
+    return out;
   }
 
   /// «شيل من الخطة» — الدالة الحيّة بتعلّم الصف `cancelled` مش بتشيله.

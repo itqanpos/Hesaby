@@ -19,6 +19,7 @@ class AppTextField extends StatelessWidget {
     this.obscureText = false,
     this.maxLines = 1,
     this.enabled = true,
+    this.readOnly = false,
     this.autofocus = false,
     this.prefixIcon,
     this.suffixIcon,
@@ -39,6 +40,9 @@ class AppTextField extends StatelessWidget {
   final bool obscureText;
   final int maxLines;
   final bool enabled;
+
+  /// خانة للعرض بس — بتفضل بشكلها العادي لكن مش بتتقري.
+  final bool readOnly;
   final bool autofocus;
   final IconData? prefixIcon;
   final Widget? suffixIcon;
@@ -55,6 +59,7 @@ class AppTextField extends StatelessWidget {
       controller: controller,
       focusNode: focusNode,
       enabled: enabled,
+      readOnly: readOnly,
       autofocus: autofocus,
       obscureText: obscureText,
       maxLines: obscureText ? 1 : maxLines,

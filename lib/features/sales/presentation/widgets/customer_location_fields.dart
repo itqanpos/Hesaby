@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -8,16 +10,20 @@ import '../../../../shared/widgets/app_text_field.dart';
 typedef ResolvedLocation = ({double latitude, double longitude});
 
 /// مصدر الموقع الحالي — قابل للاستبدال في التست والمعاينة.
-/// الافتراضي بيتوصّل بالجهاز/المتصفح من برّه الويدجت، فالتست مش محتاج
-/// أي صلاحية موقع ولا بلوجن.
 typedef LocationResolver = Future<ResolvedLocation?> Function();
+
+/// مركز الخريطة لما العميل لسه من غير موقع (القاهرة).
+const LatLng kDefaultMapCenter = LatLng(30.0444, 31.2357);
 
 /// قسم «الموقع» في نموذج العميل.
 ///
-/// ثلاث حالات مقصودة:
-///   * مفيش إحداثيات  → «الموقع غير محدد» (مش سطر فاضي بيسكت)
-///   * إحداثيات       → لينك «افتح في الخرائط» للتحقق
-///   * الجهاز رفض    → سبب الرفض مكتوب، مش زرار بيسكت
+/// الخريطة هي الأساس: تضغط على المكان فيتحدد الموقع والإحداثيات تتكتب لوحدها.
+/// الحقلين فاضلين للعرض والتأكيد، مش للإدخال.
+///
+/// ثلاث حالات مقصودة، ومفيش حالة رابعة:
+///   * مفيش إحداثيات → «الموقع غير محدد» + خريطة على المركز الافتراضي
+///   * فيه إحداثيات  → ماركر + «افتح في الخرائط» + الإحداثيات معروضة
+///   * الجهاز رفض   → سبب الرفض مكتوب، والخريطة فاضلة تشتغل بالضغط
 class CustomerLocationFields extends StatefulWidget {
   const CustomerLocationFields({
     required this.latitudeController,
@@ -25,8 +31,13 @@ class CustomerLocationFields extends StatefulWidget {
     this.enabled = true,
     this.resolveCurrentLocation,
     this.openMap,
+    this.tileUrlTemplate = kOsmTileUrlTemplate,
     super.key,
   });
+
+  /// قالب بلاطات OpenStreetMap — مجاني وبدون مفتاح، والإسناد تحت الخريطة.
+  static const String kOsmTileUrlTemplate =
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
   final TextEditingController latitudeController;
   final TextEditingController longitudeController;
@@ -36,6 +47,9 @@ class CustomerLocationFields extends StatefulWidget {
   /// فتح الخرائط — افتراضيًا لينك جوجل مابس، وقابل للاستبدال في التست.
   final Future<bool> Function(Uri uri)? openMap;
 
+  /// قالب البلاطات — بيتغيّر في التست عشان مفيش شبكة.
+  final String tileUrlTemplate;
+
   @override
   State<CustomerLocationFields> createState() => _CustomerLocationFieldsState();
 }
@@ -43,6 +57,7 @@ class CustomerLocationFields extends StatefulWidget {
 class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
   bool _locating = false;
   String? _failure;
+  late final MapController _map = MapController();
 
   @override
   void initState() {
@@ -55,6 +70,7 @@ class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
   void dispose() {
     widget.latitudeController.removeListener(_refresh);
     widget.longitudeController.removeListener(_refresh);
+    _map.dispose();
     super.dispose();
   }
 
@@ -67,15 +83,32 @@ class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
   double? get _lat => double.tryParse(widget.latitudeController.text.trim());
   double? get _lng => double.tryParse(widget.longitudeController.text.trim());
 
-  bool get _hasPoint => _lat != null && _lng != null;
-
-  Uri? get _mapUri {
+  LatLng? get _point {
     final double? lat = _lat;
     final double? lng = _lng;
     if (lat == null || lng == null) {
       return null;
     }
-    return Uri.parse('https://maps.google.com/?q=$lat,$lng');
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return null;
+    }
+    return LatLng(lat, lng);
+  }
+
+  Uri? get _mapUri {
+    final LatLng? point = _point;
+    if (point == null) {
+      return null;
+    }
+    return Uri.parse('https://maps.google.com/?q=${point.latitude},${point.longitude}');
+  }
+
+  void _setPoint(LatLng point) {
+    widget.latitudeController.text = point.latitude.toStringAsFixed(6);
+    widget.longitudeController.text = point.longitude.toStringAsFixed(6);
+    setState(() {
+      _failure = null;
+    });
   }
 
   Future<void> _useCurrentLocation() async {
@@ -91,24 +124,22 @@ class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
       _failure = null;
     });
     try {
-      final ResolvedLocation? point = await resolver();
+      final ResolvedLocation? found = await resolver();
       if (!mounted) {
         return;
       }
-      if (point == null) {
+      if (found == null) {
         setState(() {
           _locating = false;
-          _failure = 'مقدرناش نقرا موقعك — اكتب الإحداثيات بنفسك';
+          _failure = 'مقدرناش نقرا موقعك — اضغط على الخريطة أو اكتب الإحداثيات';
         });
         return;
       }
-      widget.latitudeController.text =
-          point.latitude.toStringAsFixed(6);
-      widget.longitudeController.text =
-          point.longitude.toStringAsFixed(6);
+      final LatLng point = LatLng(found.latitude, found.longitude);
+      _setPoint(point);
+      _map.move(point, 16);
       setState(() {
         _locating = false;
-        _failure = null;
       });
     } on Object {
       if (!mounted) {
@@ -116,7 +147,7 @@ class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
       }
       setState(() {
         _locating = false;
-        _failure = 'مقدرناش نقرا موقعك — اكتب الإحداثيات بنفسك';
+        _failure = 'مقدرناش نقرا موقعك — اضغط على الخريطة أو اكتب الإحداثيات';
       });
     }
   }
@@ -134,9 +165,17 @@ class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Future<void> _openOsmCopyright() async {
+    await launchUrl(
+      Uri.parse('https://www.openstreetmap.org/copyright'),
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final LatLng? point = _point;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -165,6 +204,70 @@ class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
           ],
         ),
         const SizedBox(height: AppSpacing.s4),
+        Text(
+          'اضغط على الخريطة عند مكان العميل — الإحداثيات تتكتب لوحدها.',
+          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.label),
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: AspectRatio(
+            aspectRatio: 16 / 10,
+            child: FlutterMap(
+              mapController: _map,
+              options: MapOptions(
+                initialCenter: point ?? kDefaultMapCenter,
+                initialZoom: point == null ? 11 : 16,
+                onTap: widget.enabled
+                    ? (TapPosition _, LatLng tapped) => _setPoint(tapped)
+                    : null,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                ),
+              ),
+              children: <Widget>[
+                TileLayer(
+                  urlTemplate: widget.tileUrlTemplate,
+                  userAgentPackageName: 'com.itqan.hesaby',
+                  // بدون كاش داخلي: الكاش بيستخدم path_provider، ومش مدعوم
+                  // على الويب. وبدون استثناءات: بلاطة مش جاية تبقى شفافة
+                  // بدل ما الشاشة تقع.
+                  tileProvider: NetworkTileProvider(
+                    cachingProvider: const DisabledMapCachingProvider(),
+                    silenceExceptions: true,
+                  ),
+                ),
+                if (point != null)
+                  MarkerLayer(
+                    markers: <Marker>[
+                      Marker(
+                        point: point,
+                        width: AppSpacing.s32,
+                        height: AppSpacing.s32,
+                        child: Icon(
+                          Icons.location_on,
+                          size: AppSpacing.s32,
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: _openOsmCopyright,
+            child: Text(
+              '© OpenStreetMap',
+              style: theme.textTheme.labelSmall
+                  ?.copyWith(color: AppColors.label),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -174,6 +277,7 @@ class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
                 label: 'خط العرض',
                 hint: '30.044400',
                 enabled: widget.enabled,
+                readOnly: true,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                   signed: true,
@@ -187,6 +291,7 @@ class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
                 label: 'خط الطول',
                 hint: '31.235700',
                 enabled: widget.enabled,
+                readOnly: true,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                   signed: true,
@@ -202,7 +307,7 @@ class _CustomerLocationFieldsState extends State<CustomerLocationFields> {
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.error),
           )
-        else if (!_hasPoint)
+        else if (point == null)
           Text(
             'الموقع غير محدد',
             style: theme.textTheme.bodySmall?.copyWith(color: AppColors.label),
