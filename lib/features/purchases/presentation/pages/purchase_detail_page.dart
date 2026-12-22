@@ -40,6 +40,7 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../domain/purchase_paid_totals.dart';
 import '../purchase_cancel_message.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Read-only view of a single purchase order, with actions to edit,
 /// confirm, cancel, record payments, and print the receipt.
@@ -561,11 +562,10 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
         return;
       }
       final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+      final ColorScheme scheme = Theme.of(context).colorScheme;
       // الصفحة دي بتعرض مسودة مش موجودة بعد الحذف، فالرجوع للقائمة أنضف.
       context.pop();
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('المسودة اتحذفت')));
+      showAppMessageWith(messenger, scheme, 'المسودة اتحذفت');
     } on PurchaseException catch (error) {
       if (!context.mounted) {
         return;
@@ -621,9 +621,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تأكيد الفاتورة')),
-      );
+      showAppMessage(context, 'تم تأكيد الفاتورة');
     } on PurchaseException catch (error) {
       if (!context.mounted) {
         return;
@@ -679,9 +677,7 @@ class _PurchaseDetailPageState extends ConsumerState<PurchaseDetailPage> {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إلغاء الفاتورة')),
-      );
+      showAppMessage(context, 'تم إلغاء الفاتورة');
     } on PurchaseException catch (error) {
       if (!context.mounted) {
         return;

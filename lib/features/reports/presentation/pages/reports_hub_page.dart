@@ -9,6 +9,7 @@ import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/desktop/desktop_bars.dart';
 import '../../../../shared/widgets/desktop/desktop_table.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// One report as it appears in the hub.
 @immutable
@@ -260,9 +261,7 @@ class _DesktopReportsHubState extends State<_DesktopReportsHub> {
   void _open(_ReportEntry entry) {
     final String? route = entry.routeName;
     if (route == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('هذا التقرير قريبًا.')));
+      showAppMessage(context, 'هذا التقرير قريبًا.');
       return;
     }
     // كل تقرير بقى راوت حقيقي: المسار بيتغيّر، والتحديث بيفضل على نفس
@@ -455,11 +454,7 @@ class _ReportTile extends StatelessWidget {
   void _handleTap(BuildContext context) {
     final String? route = entry.routeName;
     if (route == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('هذا التقرير قريبًا.')),
-        );
+      showAppMessage(context, 'هذا التقرير قريبًا.');
       return;
     }
     // الكارت كان بيعمل pushNamed: المحتوى بيفتح صح بس المسار بيفضل

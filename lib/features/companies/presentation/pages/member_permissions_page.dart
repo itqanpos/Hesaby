@@ -103,11 +103,7 @@ class _MemberPermissionsPageState
             deniedPermissions: _denied.toList(growable: false),
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم حفظ الصلاحيات.')),
-        );
+      showAppMessage(context, 'تم حفظ الصلاحيات.');
       if (context.mounted) context.pop();
     } on MemberException catch (error) {
       if (!mounted) return;

@@ -534,9 +534,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           .read(purchasesProvider.notifier)
           .confirmPurchase(purchase.id);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تأكيد الفاتورة')),
-      );
+      showAppMessage(context, 'تم تأكيد الفاتورة');
     } on PurchaseException catch (error) {
       if (!context.mounted) return;
       _showError(context, error);
@@ -576,9 +574,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     try {
       await ref.read(purchasesProvider.notifier).deleteDraft(purchase.id);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('المسودة اتحذفت')),
-      );
+      showAppMessage(context, 'المسودة اتحذفت');
     } on PurchaseException catch (error) {
       if (!context.mounted) return;
       _showError(context, error);
@@ -620,9 +616,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           .read(purchasesProvider.notifier)
           .cancelPurchase(purchase.id);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إلغاء الفاتورة')),
-      );
+      showAppMessage(context, 'تم إلغاء الفاتورة');
     } on PurchaseException catch (error) {
       if (!context.mounted) return;
       _showError(context, error);

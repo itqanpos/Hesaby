@@ -82,7 +82,7 @@ class _AppPrintPreviewDialogState extends ConsumerState<_AppPrintPreviewDialog>
     setState(() => _isPrintingThermal = false);
     if (success) {
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال الإيصال للطابعة الحرارية.')));
+      showAppMessage(context, 'تم إرسال الإيصال للطابعة الحرارية.');
     } else {
       showSheetError('تعذّرت الطباعة. تأكد من اتصال الطابعة.');
     }

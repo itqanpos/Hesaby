@@ -20,6 +20,7 @@ import '../../../support/presentation/providers/company_ticket_providers.dart';
 import '../../domain/entities/company_subscription.dart';
 import '../providers/subscription_providers.dart';
 import 'renewal_plans_page.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 class MyAccountPage extends ConsumerStatefulWidget {
   const MyAccountPage({super.key});
@@ -40,11 +41,7 @@ class _MyAccountPageState extends ConsumerState<MyAccountPage> {
     );
     if (!mounted || sent != true) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('تم إرسال طلب التجديد. فريق المنصة هيتواصل معاك.'),
-      ),
-    );
+    showAppMessage(context, 'تم إرسال طلب التجديد. فريق المنصة هيتواصل معاك.');
     ref.invalidate(companyTicketsProvider);
   }
 

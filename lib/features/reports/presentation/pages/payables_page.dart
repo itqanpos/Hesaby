@@ -17,6 +17,7 @@ import '../widgets/report_page_scaffold.dart';
 import '../widgets/report_layout.dart';
 import '../widgets/report_print_action.dart';
 import '../../../../shared/widgets/report_rows_view.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// رصيد المورد بيتعرض باسمه: «مستحق للمورد» لما يكون علينا، و«دفعة مقدمة»
 /// لما يكون لصالحنا. مفيش رقم سالب في خانة الرصيد.
@@ -63,15 +64,8 @@ class _PayablesPageState extends ConsumerState<PayablesPage> {
   /// واحد بس (المشتريات مثلًا) هي اللي كانت بتطلّع أرقام مستحيلة.
   Future<void> _changePeriod(ReportPeriod newPeriod) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'رصيد الموردين تراكمي من بداية الشركة — مش بيتفلتر بالفترة.',
-          ),
-        ),
-      );
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    showAppMessageWith(messenger, scheme, 'رصيد الموردين تراكمي من بداية الشركة — مش بيتفلتر بالفترة.');
   }
 
   ReportDocument? _buildDocument(

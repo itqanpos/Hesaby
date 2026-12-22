@@ -410,7 +410,7 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       showAppMessage(context, L10n.current.returnCancelled);
     } on ReturnException catch (error) {
       if (!context.mounted) return;
-      showAppMessage(context, returnFailureMessage(error.type));
+      showAppMessage(context, returnFailureMessage(error.type), kind: AppMessageKind.error);
     }
   }
 

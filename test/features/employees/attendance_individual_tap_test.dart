@@ -90,5 +90,9 @@ void main() {
     expect(fake.upserts, 1);
     expect(fake.lastStatus, AttendanceStatus.present);
     expect(find.textContaining('موظف أول'), findsWidgets);
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 }

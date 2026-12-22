@@ -20,6 +20,7 @@ import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../providers/payroll_providers.dart';
 import '../widgets/advance_form_sheet.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Advances management page.
 class AdvancesPage extends ConsumerWidget {
@@ -32,11 +33,7 @@ class AdvancesPage extends ConsumerWidget {
   Future<void> _openForm(BuildContext context) async {
     final bool? saved = await showAdvanceFormSheet(context: context);
     if (saved == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم تسجيل السلفة.')),
-        );
+      showAppMessage(context, 'تم تسجيل السلفة.');
     }
   }
 
@@ -73,14 +70,10 @@ class AdvancesPage extends ConsumerWidget {
     try {
       await ref.read(advancesProvider.notifier).delete(advance.id);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حذف السلفة.')),
-      );
+      showAppMessage(context, 'تم حذف السلفة.');
     } on AdvanceException catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_failureMessage(e.type))),
-      );
+      showAppMessage(context, _failureMessage(e.type), kind: AppMessageKind.error);
     }
   }
 

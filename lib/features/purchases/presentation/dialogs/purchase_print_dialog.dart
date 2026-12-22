@@ -20,6 +20,7 @@ import '../../../pos/presentation/providers/printer_providers.dart';
 import '../../../../core/printing/print_messages.dart';
 import '../../../../shared/printing/paper_size_resolver.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Opens the print dialog for a purchase receipt.
 ///
@@ -174,16 +175,7 @@ class _PurchasePrintDialogState
   }
 
   void _showFailure(String message, {VoidCallback? onShare}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: onShare == null
-              ? null
-              : SnackBarAction(label: 'مشاركة', onPressed: onShare),
-        ),
-      );
+    showAppMessage(context, message, actionLabel: 'مشاركة', onAction: onShare);
   }
 
   void _onSizeSelected(Set<ReceiptPaperSize> selection) {

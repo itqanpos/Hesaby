@@ -15,6 +15,7 @@ import '../../domain/entities/supplier_payment.dart';
 import '../../domain/repositories/supplier_payment_repository.dart';
 import '../providers/supplier_payment_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Opens the supplier-payment dialog.
 ///
@@ -166,15 +167,7 @@ class _SupplierPaymentSheetState
 
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'تم تسجيل الدفعة: ${AppFormatters.money(amount)}',
-            ),
-          ),
-        );
+      showAppMessage(context, 'تم تسجيل الدفعة: ${AppFormatters.money(amount)}');
     } on SupplierPaymentException catch (error) {
       // Network error → fall back to the offline queue.
       if (error.type == SupplierPaymentFailureType.network) {
@@ -215,16 +208,8 @@ class _SupplierPaymentSheetState
     }
 
     Navigator.of(context).pop(true);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'تم حفظ الدفعة محليًا: ${AppFormatters.money(amount)} — '
-            'ستُرسل تلقائيًا عند عودة الاتصال.',
-          ),
-        ),
-      );
+    showAppMessage(context, 'تم حفظ الدفعة محليًا: ${AppFormatters.money(amount)} — '
+            'ستُرسل تلقائيًا عند عودة الاتصال.');
   }
 
   static String? _nullIfEmpty(String value) {

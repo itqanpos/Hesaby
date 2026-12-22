@@ -15,6 +15,7 @@ import '../../domain/entities/unposted_cash.dart';
 import '../providers/accounting_providers.dart';
 import '../widgets/ledger_table.dart';
 import 'accounting_hub_desktop_layout.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// مدخل المحاسبة: أربع شاشات، وإعداد السنة المالية للشركة.
 class AccountingHubPage extends ConsumerWidget {
@@ -75,9 +76,7 @@ class AccountingHubPage extends ConsumerWidget {
       ref.invalidate(fiscalYearStartProvider);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$error')),
-        );
+        showAppMessage(context, '$error', kind: AppMessageKind.error);
       }
     }
   }

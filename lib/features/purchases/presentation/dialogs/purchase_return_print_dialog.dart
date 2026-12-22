@@ -23,6 +23,7 @@ import '../../data/services/pdf_purchase_return_builder.dart';
 import '../../domain/entities/purchase_return_receipt.dart';
 import '../../../../shared/printing/paper_size_resolver.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// معاينة وطباعة مستند مرتجع الشراء.
 ///
@@ -165,16 +166,7 @@ class _PurchaseReturnPrintDialogState
   }
 
   void _showFailure(String message, {VoidCallback? onShare}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          action: onShare == null
-              ? null
-              : SnackBarAction(label: 'مشاركة', onPressed: onShare),
-        ),
-      );
+    showAppMessage(context, message, actionLabel: 'مشاركة', onAction: onShare);
   }
 
   void _onSizeSelected(Set<ReceiptPaperSize> selection) {

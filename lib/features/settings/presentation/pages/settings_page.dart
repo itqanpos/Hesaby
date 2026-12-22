@@ -28,6 +28,7 @@ import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/company_settings.dart';
 import '../providers/company_settings_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// الإعدادات: سبعة أقسام، كل قسم كارت بعنوان وعدّاد، والصفوف جوّه بتتحكم
 /// في مكانها وبتتحفظ فورًا — نفس إعدادات الشاشات اللي بتفتح منها.
@@ -444,6 +445,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     bool clearRestWeekday = false,
   }) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     try {
       await ref.read(companySettingsProvider.notifier).updateSettings(
             defaultTaxRate: defaultTaxRate,
@@ -452,11 +454,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             clearRestWeekday: clearRestWeekday,
           );
     } on Object {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تعذّر الحفظ — جرّب تاني')),
-        );
+      showAppMessageWith(messenger, scheme, 'تعذّر الحفظ — جرّب تاني');
     }
   }
 
