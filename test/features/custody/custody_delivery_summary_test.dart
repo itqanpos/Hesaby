@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/features/custody/domain/entities/stock_item.dart';
 import 'package:hesabi/features/custody/presentation/widgets/custody_delivery_summary.dart';
 
+import '../../support/test_fonts.dart';
+
 WarehouseStockItem _item(int i) => WarehouseStockItem(
       productId: 'p$i',
       productName: 'صنف $i',
@@ -14,6 +16,8 @@ WarehouseStockItem _item(int i) => WarehouseStockItem(
     );
 
 void main() {
+  setUpAll(loadAppFonts);
+
   testWidgets('الشريط المقفول سطر واحد ومابيكبرش مع عدد الأصناف',
       (WidgetTester tester) async {
     Future<double> pumpBar(int lines) async {

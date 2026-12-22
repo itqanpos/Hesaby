@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/shared/desktop/desktop_kit.dart';
+
+import '../../support/test_fonts.dart';
 
 Widget _cell(String label, double width) => Directionality(
       textDirection: TextDirection.rtl,
@@ -27,20 +26,8 @@ Widget _cell(String label, double width) => Directionality(
       ),
     );
 
-Future<void> _loadCairo() async {
-  final FontLoader loader = FontLoader('Cairo');
-  for (final String file in <String>[
-    'assets/fonts/Cairo-Regular.ttf',
-    'assets/fonts/Cairo-Bold.ttf',
-  ]) {
-    final Uint8List bytes = File(file).readAsBytesSync();
-    loader.addFont(Future<ByteData>.value(ByteData.view(bytes.buffer)));
-  }
-  await loader.load();
-}
-
 void main() {
-  setUpAll(_loadCairo);
+  setUpAll(loadAppFonts);
 
   const List<String> labels = <String>['غير مدفوعة', 'مدفوعة', 'جزئية'];
 
