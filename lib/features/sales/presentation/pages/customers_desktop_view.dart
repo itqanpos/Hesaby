@@ -27,6 +27,7 @@ class CustomersDesktopView extends ConsumerStatefulWidget {
     required this.onStatement,
     required this.onToggleActive,
     required this.onDelete,
+    this.onAssign,
   });
 
   /// Rows after the page's own search filter.
@@ -42,6 +43,10 @@ class CustomersDesktopView extends ConsumerStatefulWidget {
   final void Function(Customer customer) onStatement;
   final void Function(Customer customer) onToggleActive;
   final void Function(Customer customer) onDelete;
+
+  /// توزيع العملاء على المناديب — بيتبعت من الصفحة لما الدور يسمح.
+  /// على الديسكتوب مفيش AppBar، فالإجراء لازم يترسم في شريط الصفحة نفسه.
+  final VoidCallback? onAssign;
 
   @override
   ConsumerState<CustomersDesktopView> createState() => _CustomersDesktopViewState();
@@ -111,6 +116,13 @@ class _CustomersDesktopViewState extends ConsumerState<CustomersDesktopView> {
                 ),
               ],
               actions: <Widget>[
+                if (widget.onAssign != null)
+                  DeskIconAction(
+                    icon: Icons.person_add_alt,
+                    tooltip: 'توزيع على مندوب',
+                    label: 'توزيع على مندوب',
+                    onPressed: widget.onAssign,
+                  ),
                 DeskIconAction(
                   icon: Icons.receipt_long_outlined,
                   tooltip: 'كشف حساب (Enter)',
