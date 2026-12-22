@@ -348,6 +348,10 @@ class _FollowupsTabState extends ConsumerState<_FollowupsTab> {
         ),
         Expanded(
           child: rowsAsync.when(
+            // لو عندنا قايمة من اختيار سابق، فشل تحديث عابر (أو نتيجة طلب
+            // اتساب بعد تبديل المندوب) ما يمسحهاش ويقلب الشاشة على «تعذّر
+            // تحميل المتابعة». الخطأ بيظهر بس لما مفيش أي بيانات أصلًا.
+            skipError: true,
             loading: () => const AppLoader(),
             error: (Object error, StackTrace _) => AppErrorView(
               title: 'تعذّر تحميل المتابعة',
