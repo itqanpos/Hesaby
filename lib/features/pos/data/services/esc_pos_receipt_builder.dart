@@ -14,6 +14,7 @@ import '../../domain/services/receipt_number_format.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../app/theme/app_colors.dart';
+import 'cash_drawer.dart';
 
 abstract final class EscPosReceiptBuilder {
   static const List<int> _init = <int>[0x1B, 0x40];
@@ -29,6 +30,11 @@ abstract final class EscPosReceiptBuilder {
   static String? _boldFamily;
   static String? _mediumFamily;
 
+  /// بيبني بافر ESC/POS كامل للإيصال: تهيئة، صورة الإيصال، تغذية وقطع،
+  /// وبعدهم نبضة درج النقود.
+  ///
+  /// نبضة الدرج جوه نفس البافر عن قصد: أي مسار بيطبع إيصال حراري بياخدها
+  /// معاه أوتوماتيك، ومسار الـPDF مبيعديش من هنا خالص فمفيش نبضة على الورق.
   static Future<List<int>> build({
     required Receipt receipt,
     int paperWidthDots = widthMm80,
@@ -47,7 +53,9 @@ abstract final class EscPosReceiptBuilder {
     final List<int> raster = await _encodeRaster(image);
     image.dispose();
 
-    return <int>[..._init, ...raster, ..._feedAndCut];
+    // نبضة الدرج في آخر نفس البافر: بعد القطع بالظبط. الطابعة اللي مفيهاش
+    // درج بتتجاهل الأمر، فمفيش أي احتمال إنها تكسر الطباعة.
+    return <int>[..._init, ...raster, ..._feedAndCut, ...CashDrawer.kickBytes];
   }
 
   static Future<ui.Image> renderToImage({
