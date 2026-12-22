@@ -16,7 +16,6 @@ import '../../domain/entities/pos_discount_input.dart';
 import 'pos_discount_mode_toggle.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
-import 'pos_drawer_button.dart';
 import '../../../../app/theme/app_colors.dart';
 
 /// Compact bottom panel used by the POS **mobile** layout.
@@ -332,8 +331,6 @@ class _ActionButtons extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Row(
       children: <Widget>[
-        // زر الدرج: بيظهر بس لما يتفعّل من الإعدادات (بيشيل نفسه لوحده).
-        const PosDrawerButton(compact: true),
         Expanded(
           child: AppButton(
             label: L10n.current.cancel,

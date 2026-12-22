@@ -34,7 +34,6 @@ import '../state/pos_search_notifier.dart';
 import '../widgets/pos_cart_list.dart';
 import '../widgets/pos_categories_bar.dart' show posSelectedCategoryProvider;
 import '../widgets/pos_customer_bar.dart';
-import '../widgets/pos_drawer_button.dart';
 import '../widgets/pos_pay_button.dart';
 import '../widgets/pos_results_list.dart' show posStockMapProvider;
 import '../widgets/pos_search_field.dart';
@@ -641,15 +640,7 @@ class _PosCartPanel extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s2, AppSpacing.s12, AppSpacing.s12),
-            child: Row(
-              children: <Widget>[
-                // على الديسكتوب في مساحة للاسم، فالزر بيظهر مكتوب.
-                const PosDrawerButton(),
-                const Expanded(
-                  child: SizedBox(height: 44, child: PosPayButton()),
-                ),
-              ],
-            ),
+            child: SizedBox(height: 44, child: const PosPayButton()),
           ),
         ],
       ),

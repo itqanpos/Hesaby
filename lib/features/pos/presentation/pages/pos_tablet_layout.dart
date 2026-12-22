@@ -7,7 +7,6 @@ import '../state/pos_providers.dart';
 import '../state/pos_search_notifier.dart';
 import '../widgets/pos_cart_list.dart';
 import '../widgets/pos_customer_bar.dart';
-import '../widgets/pos_drawer_button.dart';
 import '../widgets/pos_pay_button.dart';
 import '../widgets/pos_results_list.dart';
 import '../widgets/pos_search_field.dart';
@@ -64,12 +63,7 @@ class PosTabletLayout extends ConsumerWidget {
                   top: false,
                   child: SizedBox(
                     height: 56,
-                    child: Row(
-                      children: <Widget>[
-                        const PosDrawerButton(compact: true),
-                        const Expanded(child: PosPayButton()),
-                      ],
-                    ),
+                    child: PosPayButton(),
                   ),
                 ),
               ),

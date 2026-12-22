@@ -10,10 +10,6 @@ abstract final class PosPreferences {
   static const String savedPrinterKey = 'pos.saved_printer';
   static const String autoPrintKey = 'pos.auto_print';
 
-  /// ظهور زر «فتح الدرج» في نقطة البيع. مخفي افتراضيًا، والكاشير/المدير/
-  /// المالك بيفعّلوه من الإعدادات على الجهاز اللي عليه الدرج.
-  static const String drawerButtonKey = 'pos.drawer_button';
-
   static const ReceiptPaperSize defaultPaperSize = ReceiptPaperSize.mm80;
 
   /// 58 mm is retired in Hesaby: receipts print on 80 mm only. A device that
@@ -117,44 +113,4 @@ class AutoPrintNotifier extends AsyncNotifier<bool> {
 
 final autoPrintProvider = AsyncNotifierProvider<AutoPrintNotifier, bool>(
   AutoPrintNotifier.new,
-);
-
-// ============================================================================
-// زر فتح الدرج
-// ============================================================================
-
-/// بيحفظ ظهور زر «فتح الدرج» على الجهاز ده (زي الطباعة التلقائية بالظبط:
-/// إعداد الجهاز، مش إعداد الشركة — كل جهاز وليه درجه).
-class DrawerButtonNotifier extends AsyncNotifier<bool> {
-  bool _isDisposed = false;
-
-  @override
-  Future<bool> build() async {
-    _isDisposed = false;
-    ref.onDispose(() => _isDisposed = true);
-
-    final PreferencesStorage storage =
-        await ref.watch(preferencesStorageProvider.future);
-    final String? raw =
-        await storage.readString(key: PosPreferences.drawerButtonKey);
-
-    return raw == 'true';
-  }
-
-  Future<void> setEnabled(bool value) async {
-    if (!_isDisposed) {
-      state = AsyncData<bool>(value);
-    }
-
-    final PreferencesStorage storage =
-        await ref.read(preferencesStorageProvider.future);
-    await storage.writeString(
-      key: PosPreferences.drawerButtonKey,
-      value: value.toString(),
-    );
-  }
-}
-
-final drawerButtonProvider = AsyncNotifierProvider<DrawerButtonNotifier, bool>(
-  DrawerButtonNotifier.new,
 );
