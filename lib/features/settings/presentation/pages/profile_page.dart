@@ -20,6 +20,7 @@ import '../providers/user_profile_providers.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Personal profile page — user's display name, phone, email, and password.
 class ProfilePage extends ConsumerStatefulWidget {
@@ -99,11 +100,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         _savedName = _fullNameController.text;
         _savedPhone = _phoneController.text;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم حفظ الملف الشخصي.')),
-        );
+      showAppMessage(context, 'تم حفظ الملف الشخصي.');
     } on UserProfileException catch (error) {
       if (!mounted) return;
       setState(() => _saveFailure = error.type);
@@ -486,11 +483,7 @@ class _ChangePasswordSheetState
 
     if (failure == null) {
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم تحديث كلمة المرور.')),
-        );
+      showAppMessage(context, 'تم تحديث كلمة المرور.');
       return;
     }
 

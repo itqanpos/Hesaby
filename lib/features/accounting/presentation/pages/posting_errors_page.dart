@@ -15,6 +15,7 @@ import '../../domain/entities/posting_error.dart';
 import '../providers/accounting_providers.dart';
 import 'posting_errors_desktop_layout.dart';
 import '../../../../shared/layouts/page_action.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// مستندات اتحفظت من غير قيد. البيع أو المرتجع بيكمل عادي (من 073)، والسطر
 /// هنا هو الإشارة الوحيدة إن الحسابات ناقصاها.
@@ -132,19 +133,16 @@ class PostingErrorsPage extends ConsumerWidget {
       return;
     }
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     try {
       await AccountingActions(ref).retryPosting(
         companyId: companyId,
         sourceType: error.sourceType,
         sourceId: error.sourceId!,
       );
-      messenger.showSnackBar(
-        const SnackBar(
-            content: Text(
-                'المستند مش محتاج ترحيل — القيد موجود بالفعل، والسطر اتشال.')),
-      );
+      showAppMessageWith(messenger, scheme, 'المستند مش محتاج ترحيل — القيد موجود بالفعل، والسطر اتشال.');
     } catch (message) {
-      messenger.showSnackBar(SnackBar(content: Text('$message')));
+      showAppMessageWith(messenger, scheme, '$message');
     }
   }
 }

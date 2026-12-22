@@ -21,6 +21,7 @@ import '../../domain/entities/expense.dart';
 import '../../domain/repositories/expense_repository.dart';
 import '../providers/expense_providers.dart';
 import '../widgets/expense_form_sheet.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Expenses list page.
 ///
@@ -59,15 +60,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       existing: existing,
     );
     if (saved == true && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(existing == null
+      showAppMessage(context, existing == null
                 ? 'تم تسجيل المصروف'
-                : 'تم تحديث المصروف'),
-          ),
-        );
+                : 'تم تحديث المصروف');
     }
   }
 
@@ -99,14 +94,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     try {
       await ref.read(expensesProvider.notifier).delete(expense.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حذف المصروف')),
-      );
+      showAppMessage(context, 'تم حذف المصروف');
     } on ExpenseException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_failureMessage(e.type))),
-      );
+      showAppMessage(context, _failureMessage(e.type), kind: AppMessageKind.error);
     }
   }
 

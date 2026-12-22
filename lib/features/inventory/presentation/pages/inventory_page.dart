@@ -37,6 +37,7 @@ import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../pos/presentation/widgets/pos_warehouse_chip.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Inventory page: current stock levels for the selected branch.
 class InventoryPage extends ConsumerStatefulWidget {
@@ -71,9 +72,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     if (done != true || !context.mounted) return;
 
     ref.invalidate(inventoryBalancesProvider(branchId));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم التحويل واتحدّثت الأرصدة')),
-    );
+    showAppMessage(context, 'تم التحويل واتحدّثت الأرصدة');
   }
 
   /// فلتر المخزون بقى جوّه زرار الفلتر اللي جنب البحث، مش سطر شرائح تحته.

@@ -79,15 +79,9 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       existing: existing,
     );
     if (saved == true && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(existing == null
+      showAppMessage(context, existing == null
                 ? 'تم إضافة الموظف'
-                : 'تم تحديث بيانات الموظف'),
-          ),
-        );
+                : 'تم تحديث بيانات الموظف');
     }
   }
 
@@ -97,11 +91,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       employee: employee,
     );
     if (saved == true && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم إنشاء حساب الدخول.')),
-        );
+      showAppMessage(context, 'تم إنشاء حساب الدخول.');
     }
   }
 
@@ -132,14 +122,10 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
     try {
       await ref.read(employeesProvider.notifier).delete(employee.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حذف الموظف')),
-      );
+      showAppMessage(context, 'تم حذف الموظف');
     } on EmployeeException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(employeeFailureMessage(e.type))),
-      );
+      showAppMessage(context, employeeFailureMessage(e.type), kind: AppMessageKind.error);
     }
   }
 
@@ -150,18 +136,10 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
             isActive: !employee.isActive,
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            employee.isActive ? 'تم تعطيل الموظف' : 'تم تفعيل الموظف',
-          ),
-        ),
-      );
+      showAppMessage(context, employee.isActive ? 'تم تعطيل الموظف' : 'تم تفعيل الموظف');
     } on EmployeeException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(employeeFailureMessage(e.type))),
-      );
+      showAppMessage(context, employeeFailureMessage(e.type), kind: AppMessageKind.error);
     }
   }
 
@@ -175,9 +153,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       repName: rep.fullName,
     );
     if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حفظ الهدف والعمولة.')),
-      );
+      showAppMessage(context, 'تم حفظ الهدف والعمولة.');
     }
   }
 
@@ -200,15 +176,9 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
       existing: existing,
     );
     if (result != null && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(existing == null
+      showAppMessage(context, existing == null
                 ? 'تم إضافة المندوب'
-                : 'تم تحديث بيانات المندوب'),
-          ),
-        );
+                : 'تم تحديث بيانات المندوب');
 
       // أي إضافة/تعديل مندوب لازم تنعكس على تاب «العهدة» فوراً — كان
       // بيتنادى admin_list_rep_custody مرة واحدة وبيفضل قديم لحد refresh كامل.
@@ -231,18 +201,10 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
     try {
       await ref.read(salesRepsProvider.notifier).toggleActive(rep);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            rep.isActive ? 'تم تعطيل المندوب' : 'تم تفعيل المندوب',
-          ),
-        ),
-      );
+      showAppMessage(context, rep.isActive ? 'تم تعطيل المندوب' : 'تم تفعيل المندوب');
     } on SalesRepException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(salesRepFailureMessage(e.type))),
-      );
+      showAppMessage(context, salesRepFailureMessage(e.type), kind: AppMessageKind.error);
     }
   }
 

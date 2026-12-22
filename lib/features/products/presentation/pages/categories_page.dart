@@ -224,13 +224,7 @@ class CategoriesPage extends ConsumerWidget {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          category == null ? 'تم إضافة التصنيف' : 'تم تحديث التصنيف',
-        ),
-      ),
-    );
+    showAppMessage(context, category == null ? 'تم إضافة التصنيف' : 'تم تحديث التصنيف');
   }
 
   Future<void> _toggleActive(
@@ -246,13 +240,7 @@ class CategoriesPage extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            category.isActive ? 'تم تعطيل التصنيف' : 'تم تفعيل التصنيف',
-          ),
-        ),
-      );
+      showAppMessage(context, category.isActive ? 'تم تعطيل التصنيف' : 'تم تفعيل التصنيف');
     } on CategoryException catch (error) {
       if (!context.mounted) {
         return;
@@ -297,9 +285,7 @@ class CategoriesPage extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حذف التصنيف')),
-      );
+      showAppMessage(context, 'تم حذف التصنيف');
     } on CategoryException catch (error) {
       if (!context.mounted) {
         return;

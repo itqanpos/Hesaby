@@ -201,11 +201,7 @@ class UnitsPage extends ConsumerWidget {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(unit == null ? 'تم إضافة الوحدة' : 'تم تحديث الوحدة'),
-      ),
-    );
+    showAppMessage(context, unit == null ? 'تم إضافة الوحدة' : 'تم تحديث الوحدة');
   }
 
   Future<void> _toggleActive(
@@ -221,11 +217,7 @@ class UnitsPage extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(unit.isActive ? 'تم تعطيل الوحدة' : 'تم تفعيل الوحدة'),
-        ),
-      );
+      showAppMessage(context, unit.isActive ? 'تم تعطيل الوحدة' : 'تم تفعيل الوحدة');
     } on UnitException catch (error) {
       if (!context.mounted) {
         return;
@@ -270,9 +262,7 @@ class UnitsPage extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حذف الوحدة')),
-      );
+      showAppMessage(context, 'تم حذف الوحدة');
     } on UnitException catch (error) {
       if (!context.mounted) {
         return;

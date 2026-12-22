@@ -130,17 +130,9 @@ class NotificationsPage extends ConsumerWidget {
     try {
       final int marked =
           await ref.read(notificationsProvider.notifier).markAllRead();
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              marked > 0
+      showAppMessageWith(messenger, scheme, marked > 0
                   ? 'تم تعليم $marked إشعار كمقروء.'
-                  : 'كل الإشعارات مقروءة.',
-            ),
-          ),
-        );
+                  : 'كل الإشعارات مقروءة.');
     } on Object {
       showAppErrorWith(messenger, scheme, 'تعذّر تعليم الإشعارات كمقروءة.');
     }

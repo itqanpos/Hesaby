@@ -224,9 +224,7 @@ class _ProductUnitsDialogState extends ConsumerState<_ProductUnitsDialog>
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حذف الوحدة الإضافية')),
-      );
+      showAppMessage(context, 'تم حذف الوحدة الإضافية');
     } on ProductException catch (error) {
       if (!context.mounted) {
         return;

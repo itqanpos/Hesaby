@@ -200,34 +200,18 @@ Future<void> _print(
 
     if (!context.mounted) return;
     if (printed) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم إرسال الكشف للطابعة.')),
-        );
+      showAppMessage(context, 'تم إرسال الكشف للطابعة.');
       return;
     }
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            selectedSize == ReceiptPaperSize.a4
+    showAppMessage(context, selectedSize == ReceiptPaperSize.a4
                 ? kA4NotThermalMessage
-                : kPrinterNotConnectedMessage,
-          ),
-          action: SnackBarAction(
-            label: 'مشاركة',
-            onPressed: () => handOffPdf(
+                : kPrinterNotConnectedMessage, actionLabel: 'مشاركة', onAction: () => handOffPdf(
               context: context,
               bytes: bytes,
               filename: fileName,
               kind: PdfHandoffKind.statement,
-            ),
-          ),
-        ),
-      );
+            ));
   } on Object catch (e) {
     AppLogger.warning('Supplier statement print failed: $e');
     if (!context.mounted) return;

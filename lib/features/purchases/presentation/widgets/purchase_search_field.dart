@@ -85,16 +85,8 @@ class _PurchaseSearchFieldState
   Future<void> _handleScan() async {
     if (!_scanner.isSupported) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'المسح بالكاميرا غير مدعوم. استخدم قارئ باركود خارجي '
-              'أو اكتب الرقم يدويًا.',
-            ),
-          ),
-        );
+      showAppMessage(context, 'المسح بالكاميرا غير مدعوم. استخدم قارئ باركود خارجي '
+              'أو اكتب الرقم يدويًا.');
       return;
     }
 
@@ -169,11 +161,7 @@ class _PurchaseSearchFieldState
 
       if (pickedUnit == null) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('وحدة المنتج غير متاحة.')),
-          );
+        showAppMessage(context, 'وحدة المنتج غير متاحة.');
         return;
       }
 

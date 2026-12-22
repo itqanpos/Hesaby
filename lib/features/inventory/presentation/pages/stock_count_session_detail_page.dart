@@ -19,6 +19,7 @@ import '../../domain/entities/stock_count.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Detail page of a single stock-count session.
 ///
@@ -260,14 +261,10 @@ class _StockCountSessionDetailPageState
           .read(stockCountItemsProvider(widget.sessionId).notifier)
           .setActual(itemId: item.id, actualQuantity: value);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تسجيل الكمية الفعلية')),
-      );
+      showAppMessage(context, 'تم تسجيل الكمية الفعلية');
     } on InventoryException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_failureMessage(error.type))),
-      );
+      showAppMessage(context, _failureMessage(error.type), kind: AppMessageKind.error);
     }
   }
 
@@ -307,17 +304,11 @@ class _StockCountSessionDetailPageState
       ref.invalidate(stockCountSessionProvider(session.id));
       ref.invalidate(inventoryBalancesProvider(session.branchId));
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('تم الاعتماد — $count حركة'),
-        ),
-      );
+      showAppMessage(context, 'تم الاعتماد — $count حركة');
       Navigator.of(context).pop();
     } on InventoryException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_failureMessage(error.type))),
-      );
+      showAppMessage(context, _failureMessage(error.type), kind: AppMessageKind.error);
     }
   }
 
@@ -355,15 +346,11 @@ class _StockCountSessionDetailPageState
       ));
       ref.invalidate(stockCountSessionProvider(session.id));
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إلغاء الجلسة')),
-      );
+      showAppMessage(context, 'تم إلغاء الجلسة');
       Navigator.of(context).pop();
     } on InventoryException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_failureMessage(error.type))),
-      );
+      showAppMessage(context, _failureMessage(error.type), kind: AppMessageKind.error);
     }
   }
 }

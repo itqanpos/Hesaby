@@ -106,9 +106,8 @@ class PendingOperationsPage extends ConsumerWidget {
     String companyId,
   ) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('جاري إرسال العمليات...')),
-    );
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    showAppMessageWith(messenger, scheme, 'جاري إرسال العمليات...');
 
     final int delivered = await runPendingOperations(
       ref,
@@ -116,17 +115,9 @@ class PendingOperationsPage extends ConsumerWidget {
     );
 
     if (!context.mounted) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            delivered > 0
+    showAppMessageWith(messenger, scheme, delivered > 0
                 ? 'تم إرسال $delivered عملية.'
-                : 'لم يتم إرسال أي عملية.',
-          ),
-        ),
-      );
+                : 'لم يتم إرسال أي عملية.');
   }
 
   Future<void> _onRefresh(WidgetRef ref, String companyId) async {
@@ -355,9 +346,7 @@ class _OperationTile extends ConsumerWidget {
       clientUuid: operation.clientUuid,
     );
     if (ok) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('تم إرسال العملية.')),
-      );
+      showAppMessageWith(messenger, scheme, 'تم إرسال العملية.');
     } else {
       showAppErrorWith(messenger, scheme, 'تعذّر إرسال العملية. حاول مرة أخرى.');
     }
@@ -390,13 +379,12 @@ class _OperationTile extends ConsumerWidget {
     if (!context.mounted) return;
 
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     await discardPendingOperation(
       ref,
       clientUuid: operation.clientUuid,
     );
-    messenger.showSnackBar(
-      const SnackBar(content: Text('تم حذف العملية.')),
-    );
+    showAppMessageWith(messenger, scheme, 'تم حذف العملية.');
   }
 }
 

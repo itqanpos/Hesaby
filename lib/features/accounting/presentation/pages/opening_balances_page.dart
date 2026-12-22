@@ -27,6 +27,7 @@ import '../../domain/opening_balance_suggestion.dart';
 import '../../domain/entities/opening_balances.dart';
 import '../providers/accounting_providers.dart';
 import 'opening_balances_desktop_layout.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// الأرصدة الافتتاحية: قيد واحد متوازن في بداية السنة المالية.
 ///
@@ -640,8 +641,7 @@ class _PostedView extends ConsumerWidget {
               await AccountingActions(ref).reverseEntry(opening.entryId);
             } catch (error) {
               if (context.mounted) {
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text('$error')));
+                showAppMessage(context, '$error', kind: AppMessageKind.error);
               }
             }
           },

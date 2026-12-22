@@ -12,6 +12,7 @@ import '../../domain/repositories/auth_repository.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/google_sign_in_button.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// صفحة إنشاء حساب جديد لصاحب شركة جديدة — مسارين على نفس الكارت.
 ///
@@ -83,14 +84,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
       if (session != null) {
         // تأكيد البريد معطّل — المستخدم مسجّل الدخول فوراً
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text('تم إنشاء الحساب بنجاح. مرحباً بك!'),
-              backgroundColor: Color(0xFF2E7D32),
-            ),
-          );
+        showAppMessage(context, 'تم إنشاء الحساب بنجاح. مرحباً بك!');
         context.goNamed(AppRouter.homeName);
       } else {
         // تأكيد البريد مطلوب: مفيش جلسة قبل ما يفتح الرسالة.
@@ -127,11 +121,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           .resendConfirmationEmail(email: email);
       if (!mounted) return;
       setState(() => _resending = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('بعتنالك رسالة تأكيد تانية على $email')),
-        );
+      showAppMessage(context, 'بعتنالك رسالة تأكيد تانية على $email');
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() {

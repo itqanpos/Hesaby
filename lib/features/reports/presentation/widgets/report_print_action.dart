@@ -89,11 +89,7 @@ Future<void> printReportToReceipt(
   ReportDocument? raw,
 ) async {
   if (raw == null) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('لا توجد بيانات كافية للطباعة.')),
-      );
+    showAppMessage(context, 'لا توجد بيانات كافية للطباعة.');
     return;
   }
 
@@ -136,11 +132,7 @@ Future<void> printReportToReceipt(
     if (!context.mounted) return;
     // النجاح SnackBar زي ما هو؛ الفشل بانر فوق.
     if (printed) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم إرسال ملخص التقرير للطابعة.')),
-        );
+      showAppMessage(context, 'تم إرسال ملخص التقرير للطابعة.');
     } else {
       showAppError(
         context,
@@ -188,11 +180,7 @@ Future<void> printReportDocument(
   ReportDocument? raw,
 ) async {
   if (raw == null) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('لا توجد بيانات كافية للطباعة.')),
-      );
+    showAppMessage(context, 'لا توجد بيانات كافية للطباعة.');
     return;
   }
 
@@ -345,9 +333,7 @@ class _PrintDialogState extends ConsumerState<_PrintDialog> {
   }
 
   void _showFailure(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   void _onSizeSelected(Set<ReceiptPaperSize> selection) {

@@ -94,11 +94,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
             isActive: !member.isActive,
           );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(member.isActive ? 'تم تعطيل العضو' : 'تم تفعيل العضو'),
-        ),
-      );
+      showAppMessage(context, member.isActive ? 'تم تعطيل العضو' : 'تم تفعيل العضو');
     } on MemberException catch (e) {
       if (!context.mounted) return;
       showAppError(context, 'تعذّر تغيير الحالة: ${e.type.name}');
@@ -496,13 +492,15 @@ class _MembersPageState extends ConsumerState<MembersPage> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   /// شيت اختيار يوم راحة العضو — نفس شيت الإعدادات بس على مستوى العضو.
   Future<void> _editRestDay(BuildContext context, CompanyMember member) async {
+    // التمساك بالـmessenger والألوان قبل أي await: بعد الـawait الـcontext
+    // ممكن ما يبقاش صالح.
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final Object? picked = await showModalBottomSheet<Object>(
       context: context,
       showDragHandle: true,
@@ -550,7 +548,6 @@ class _MembersPageState extends ConsumerState<MembersPage> {
     );
 
     if (picked is! int) return;
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(membersProvider.notifier).updateMember(
             memberId: member.id,
@@ -558,11 +555,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
             clearRestWeekday: picked == 0,
           );
     } on Object {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تعذّر حفظ يوم الراحة — جرّب تاني')),
-        );
+      showAppMessageWith(messenger, scheme, 'تعذّر حفظ يوم الراحة — جرّب تاني');
     }
   }
 
