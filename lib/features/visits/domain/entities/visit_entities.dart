@@ -132,6 +132,7 @@ class VisitFollowupRow extends Equatable {
     this.lastOutcome,
     this.planId,
     this.planDate,
+    this.inTodayPlan = false,
   });
 
   factory VisitFollowupRow.fromMap(Map<String, dynamic> map) => VisitFollowupRow(
@@ -148,6 +149,7 @@ class VisitFollowupRow extends Equatable {
         planDate: map['plan_date'] == null
             ? null
             : DateTime.tryParse(map['plan_date'] as String),
+        inTodayPlan: (map['in_today_plan'] as bool?) ?? false,
       );
 
   /// due = محتاج زيارة · missed = خطة ما تمتش
@@ -163,12 +165,16 @@ class VisitFollowupRow extends Equatable {
   final String? planId;
   final DateTime? planDate;
 
+  /// العميل عنده صف خطة `planned` بتاريخ النهاردة للمندوب ده — يعني مضاف
+  /// بالفعل، فالشاشة بتعرض شارة بدل زرار «أضف للخطة».
+  final bool inTodayPlan;
+
   bool get isMissed => kind == 'missed';
   String get lastVisitText => lastVisitLabel(lastVisitAt);
 
   @override
   List<Object?> get props =>
-      <Object?>[kind, salesRepId, customerId, planId, balance];
+      <Object?>[kind, salesRepId, customerId, planId, balance, inTodayPlan];
 }
 
 /// زيارة اتسجلت فعلًا.
