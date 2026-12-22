@@ -55,6 +55,16 @@ jobs:
           echo "تشغيل ${#files[@]} ملف تست (من غير goldens)"
           flutter test "${files[@]}"
 
+      - name: Upload golden failures (لو حصلت)
+        # لو أي golden فشل في التشغيل ده، الصور بتتحفظ في failures/ — بنرفعها
+        # عشان نقدر نشخّص الفرق (إزاحة ولا حواف) من غير ما نعيد التشغيل.
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: failures/
+          if-no-files-found: ignore
+
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
