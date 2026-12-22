@@ -22,6 +22,7 @@ import 'package:hesabi/features/visits/data/repositories/visits_repository.dart'
 import 'package:hesabi/features/visits/domain/entities/visit_entities.dart';
 import 'package:hesabi/features/visits/presentation/pages/visits_page.dart';
 import 'package:hesabi/features/visits/presentation/providers/visits_providers.dart';
+import 'package:hesabi/features/visits/presentation/widgets/visit_widgets.dart';
 
 final Company _company = Company(
   id: 'co-1',
@@ -93,8 +94,18 @@ class _ServerRepo extends VisitsRepository {
     required String companyId,
     required DateTime start,
     String? salesRepId,
-  }) async =>
-      const <VisitDayStat>[];
+  }) async {
+    // العدّاد بيتبع نفس اللي القاعدة هترجّعه: الصف الملغي مش محسوب.
+    final List<VisitPlanRow> visible = server.visibleRows();
+    return <VisitDayStat>[
+      VisitDayStat(
+        day: DateTime(2026, 12, 22),
+        planned: visible.length,
+        done: 0,
+        collected: 0,
+      ),
+    ];
+  }
 
   @override
   Future<void> removePlanRow(String planId) async {
@@ -132,6 +143,7 @@ void main() {
     await tester.pumpWidget(_page(server));
     await tester.pumpAndSettle();
     expect(find.text('أحمد محمود السيد'), findsOneWidget);
+    expect(_plannedOnScreen(tester), 1);
 
     // ١) الشيل من الزرار، والتأكيد
     await tester.tap(find.byTooltip('شيل من الخطة'));
@@ -140,8 +152,9 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'شيل'));
     await tester.pumpAndSettle();
 
-    // ٢) الصف مش معروض
+    // ٢) الصف مش معروض **والعدّاد نزل** — من غير reload
     expect(find.text('أحمد محمود السيد'), findsNothing);
+    expect(_plannedOnScreen(tester), 0);
 
     // ٣) الصف **لسه موجود** في القاعدة ومعلَّم cancelled — مش متشال
     expect(server.hasRow, isTrue);
@@ -155,5 +168,14 @@ void main() {
 
     expect(find.text('أحمد محمود السيد'), findsNothing);
     expect(server.rowStatus, 'cancelled');
+    expect(_plannedOnScreen(tester), 0);
   });
+}
+
+/// الرقم اللي الشاشة بتقوله دلوقتي في «الخطة».
+int? _plannedOnScreen(WidgetTester tester) {
+  final VisitStatsRow row = tester.widget<VisitStatsRow>(
+    find.byType(VisitStatsRow),
+  );
+  return row.stat?.planned;
 }

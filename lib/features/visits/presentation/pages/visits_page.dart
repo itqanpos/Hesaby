@@ -44,8 +44,16 @@ Future<void> _removePlanRow(
 
   try {
     await ref.read(visitsRepositoryProvider).removePlanRow(row.planId);
+    // القايمة والعدادات حاجتين مختلفين: الصف بييجي من visitsPlanProvider،
+    // والرقم فوق (شيب اليوم + كارت «الخطة») بييجي من visitsWeekProvider.
+    // تنضيف واحد بس كان بيخلي الصف يختفي والرقم يفضل قديم — «الزرار شغال»
+    // بس الرقم بيقول العكس.
     ref.invalidate(visitsPlanProvider);
-    await ref.read(visitsPlanProvider.future);
+    ref.invalidate(visitsWeekProvider);
+    await Future.wait(<Future<void>>[
+      ref.read(visitsPlanProvider.future),
+      ref.read(visitsWeekProvider.future),
+    ]);
     if (!context.mounted) {
       return;
     }
