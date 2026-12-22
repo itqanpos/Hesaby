@@ -132,6 +132,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(refreshes, isNotEmpty, reason: 'الريتري لازم يعيد تحميل حمولة الشركة');
+    // ضغطة واحدة مش حلقة: refresh() بتنادي _loadFromScratch اللي بيحط loading،
+    // ولو حاجة بتراقب الـstate وتعيد النداء هيبقى loop.
+    expect(refreshes.length, 1, reason: 'ضغطة واحدة بس، مش حلقة إعادة محاولة');
 
     // 3) والنتيجة: الخطة ظهرت، والرسالة اختفت.
     expect(find.text('عميل الشارع'), findsOneWidget);
