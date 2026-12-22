@@ -10,6 +10,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hesabi/features/products/domain/entities/product.dart';
+import 'package:hesabi/features/products/domain/entities/unit.dart';
+import 'package:hesabi/features/products/presentation/providers/product_providers.dart';
+import 'package:hesabi/features/products/presentation/providers/unit_providers.dart';
+import 'package:hesabi/features/sales/domain/entities/sale_entities.dart';
 import 'package:hesabi/features/sales/domain/entities/sale_return.dart';
 import 'package:hesabi/features/sales/presentation/pages/returns_page.dart';
 import 'package:hesabi/features/sales/presentation/providers/sales_providers.dart';
@@ -32,11 +37,55 @@ SaleReturn _ret(String id, String number, String status) => SaleReturn(
       returnNumber: number,
     );
 
+// كل مصدر غير متزامن في الصفحة بيتحط هنا ببيانات ثابتة.
+//
+// السبب: `pumpAndSettle` بينضّف الفريمات المجدولة، لكن مصدر بيرجّع Future
+// بيخلص على مؤقّت حقيقي — في رن سريع بيخلص قبل اللقطة، وفي رن بطيء بيخلص
+// بعدها، فالصورة تختلف بـ1-2 بكسل (رن CI فشل بـ0.06٪ ونجح في رن تاني).
+// القاعدة: الـgolden ما يعتمدش على توقيت — كل حاجة جاهزة قبل أول pump.
+class _FakeSales extends SalesNotifier {
+  @override
+  Future<List<Sale>> build() async => const <Sale>[];
+}
+
+class _FakeCustomers extends CustomersNotifier {
+  @override
+  Future<List<Customer>> build() async => const <Customer>[];
+}
+
+class _FakeProducts extends ProductsNotifier {
+  @override
+  Future<List<Product>> build() async => const <Product>[];
+}
+
+class _FakeUnits extends UnitsNotifier {
+  @override
+  Future<List<Unit>> build() async => const <Unit>[];
+}
+
+class _FakeReturnItems extends ReturnItemsNotifier {
+  @override
+  Future<List<SaleReturnItem>> build(String returnId) async =>
+      const <SaleReturnItem>[];
+}
+
 class _FakeReturns extends ReturnsNotifier {
   _FakeReturns(this._rows);
   final List<SaleReturn> _rows;
   @override
   Future<List<SaleReturn>> build() async => _rows;
+}
+
+/// لقطة حتمية: بنصوّر بعد عدد فريمات ثابت بدل ما نسيب أي حاجة معلّقة.
+///
+/// `pumpAndSettle` بينضّف الفريمات المجدولة بس؛ أي Future بيخلص على مؤقّت
+/// حقيقي (طلب فاشل، صورة، مزوّد بيانات) ممكن يوصل بعد آخر فريم في رن سريع
+/// وقبلها في رن بطيء — وده اللي عمل فرق ٠.٠٦٪ بين رنّين على نفس الكوميت.
+/// كل المصادر هنا متحطة ببيانات ثابتة، والـpump ده بيثبّت آخر فريم كمان.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 Future<void> _pump(WidgetTester tester) async {
@@ -45,6 +94,11 @@ Future<void> _pump(WidgetTester tester) async {
     const ReturnsPage(),
     size: const Size(1280, 800),
     overrides: <Override>[
+      salesProvider.overrideWith(_FakeSales.new),
+      customersProvider.overrideWith(_FakeCustomers.new),
+      productsProvider.overrideWith(_FakeProducts.new),
+      unitsProvider.overrideWith(_FakeUnits.new),
+      returnItemsProvider.overrideWith(_FakeReturnItems.new),
       returnsProvider.overrideWith(
         () => _FakeReturns(<SaleReturn>[
           _ret('r1', 'RET-0001', ReturnStatus.confirmed),
@@ -83,7 +137,7 @@ void main() {
   testWidgets('الديسكتوب — ملغي مالوش إجراء', (WidgetTester tester) async {
     await _pump(tester);
     await tester.tap(find.text('RET-0003').first);
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     expect(find.text('إلغاء المرتجع'), findsNothing);
     expect(find.text('حذف المسودة'), findsNothing);
@@ -98,7 +152,7 @@ void main() {
   testWidgets('الديسكتوب — رندر التأكيد على المؤكد', (WidgetTester tester) async {
     await _pump(tester);
     await tester.tap(find.text('RET-0001').first);
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     await expectLater(
       find.byType(MaterialApp),
@@ -109,7 +163,7 @@ void main() {
   testWidgets('الديسكتوب — رندر المسودة', (WidgetTester tester) async {
     await _pump(tester);
     await tester.tap(find.text('RET-0002').first);
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     await expectLater(
       find.byType(MaterialApp),
