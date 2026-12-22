@@ -439,6 +439,14 @@ class VisitFollowupTile extends StatelessWidget {
                   onPressed: onCancelPlan,
                   child: const Text('إلغاء الخطة'),
                 )
+              // العميل مضاف لخطة النهاردة بالفعل: شارة بدل زرار بيعمل حاجة
+              // هي معمولة أصلاً.
+              else if (row.inTodayPlan)
+                _ChipShell(
+                  label: 'في خطة اليوم',
+                  background: AppColors.tealActionSurface,
+                  foreground: AppColors.success,
+                )
               else if (onAddToPlan != null)
                 TextButton(
                   onPressed: onAddToPlan,
