@@ -519,12 +519,16 @@ class DeskBadge extends StatelessWidget {
 
 /// Inline KPI used in the thin strip above a table: muted label, bold value.
 class DeskKpi {
-  const DeskKpi(this.label, this.value, {this.color, this.icon});
+  const DeskKpi(this.label, this.value, {this.color, this.icon, this.note});
 
   final String label;
   final String value;
   final Color? color;
   final IconData? icon;
+
+  /// جملة قصيرة ورا الرقم بتقول الرقم ده بيعدّ إيه («3 فواتير هذا الشهر»).
+  /// اختيارية: العناصر اللي مش محتاجة شرح مابتغيّرش شكلها.
+  final String? note;
 }
 
 class DesktopKpiStrip extends StatelessWidget {
@@ -572,6 +576,13 @@ class DesktopKpiStrip extends StatelessWidget {
                 tabular: true,
               ),
             ),
+            if ((items[i].note ?? '').isNotEmpty) ...<Widget>[
+              const SizedBox(width: AppSpacing.s4),
+              Text(
+                items[i].note!,
+                style: deskText(size: Desk.smallFontSize, color: scheme.onSurfaceVariant),
+              ),
+            ],
           ],
           const Spacer(),
           ...trailing,

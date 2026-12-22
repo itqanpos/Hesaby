@@ -51,6 +51,8 @@ void main() {
     required double monthPaid,
     required double uncollected,
     double width = 360,
+    int monthCount = 19,
+    int uncollectedCount = 19,
   }) async {
     tester.view.physicalSize = Size(width, 800);
     tester.view.devicePixelRatio = 1;
@@ -62,13 +64,13 @@ void main() {
             _totals(
               monthTotal: monthTotal,
               monthPaid: monthPaid,
-              monthCount: 19,
+              monthCount: monthCount,
             ),
           ),
           serverUncollected:
               AsyncData<SalesUncollectedTotals?>(SalesUncollectedTotals(
             total: uncollected,
-            count: 19,
+            count: uncollectedCount,
           )),
         ),
       ),
@@ -129,9 +131,10 @@ void main() {
       uncollected: 99999,
     );
 
-    // «مبيعات»: عدد فواتير الشهر. «متبقي»: عدد الفواتير اللي عليها متبقي.
-    // «مدفوع»: الشهر.
-    expect(find.text('فواتير الشهر 19'), findsOneWidget);
+    // «مبيعات»: عدد فواتير الشهر (من غير «هذا الشهر» — الشاشة كلها على الشهر).
+    // «متبقي»: عدد الفواتير اللي عليها متبقي. «مدفوع»: الشهر.
+    // الصيغة بتحترم العربي: 19 مفرد، 3–10 جمع.
+    expect(find.text('19 فاتورة'), findsOneWidget);
     expect(find.text('متبقي 19 فاتورة'), findsOneWidget);
     expect(find.text('الشهر'), findsOneWidget);
     expect(find.textContaining('•'), findsNothing);
@@ -143,8 +146,10 @@ void main() {
     );
   });
 
-  testWidgets('الوصف بيدخل كامل — مش بيتقصّ بـ«…» على ٣٦٠ ولا ٣٩٠',
+  testWidgets('الوصف بيدخل كامل — مش بيتقصّ على ٣٦٠ ولا ٣٩٠',
       (WidgetTester tester) async {
+    // الوصف مسموح له ٣ سطور ومفيش عليه ellipsis. «متبقي 19 فاتورة» (15 حرف)
+    // هو أطول وصف في الكروت بعد ما شيلنا «هذا الشهر» من الموبايل.
     for (final double width in <double>[360, 390]) {
       await pumpAt360(
         tester,
@@ -154,10 +159,8 @@ void main() {
         width: width,
       );
 
-      // «متبقي 19 فاتورة» أطول وصف في الكروت، وعلى 390 الكارت ثلث الشاشة
-      // (~118) ناقص الـpadding. لازم يدخل كامل في السطرين المخصصين له.
       for (final String text in <String>[
-        'فواتير الشهر 19',
+        '19 فاتورة',
         'متبقي 19 فاتورة',
       ]) {
         final Finder finder = find.text(text);
@@ -169,8 +172,35 @@ void main() {
           isFalse,
           reason: '«$text» اتقصّ على عرض $width',
         );
+        expect(
+          paragraph.text.toPlainText(),
+          isNot(contains('…')),
+          reason: '«$text» فيه علامة قص على عرض $width',
+        );
       }
     }
+  });
+
+  testWidgets('صفر فواتير: «لا فواتير» كاملة، و«متبقي» من غير سطر',
+      (WidgetTester tester) async {
+    await pumpAt360(
+      tester,
+      monthTotal: 0,
+      monthPaid: 0,
+      uncollected: 0,
+      monthCount: 0,
+      uncollectedCount: 0,
+    );
+
+    // أقصر جملة للصفر: لازم تدخل كاملة على ٣٦٠ من غير قص.
+    final Finder zero = find.text('لا فواتير');
+    expect(zero, findsOneWidget);
+    final RenderParagraph paragraph =
+        tester.renderObject<RenderParagraph>(zero);
+    expect(paragraph.didExceedMaxLines, isFalse);
+
+    // صفر فواتير عليها متبقي = مفيش سطر خالص تحت الرقم.
+    expect(find.textContaining('متبقي 0'), findsNothing);
   });
 
   testWidgets('الوحدة أصغر من الرقم وملزوقة بيه في نفس السطر',
