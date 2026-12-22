@@ -39,7 +39,12 @@ final visitsPlanProvider =
     ),
   );
   if (companyId == null) {
-    throw const VisitsException(message: 'لم يتم اختيار شركة.');
+    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
+    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
+    final CompanyContextState ctx = ref.read(companyContextProvider);
+    throw VisitsContextNotReadyException(
+      hasError: ctx.status == CompanyContextStatus.error,
+    );
   }
   final DateTime day = ref.watch(visitsDayProvider);
   final String? repId = ref.watch(visitsRepFilterProvider);
@@ -57,7 +62,12 @@ final visitsWeekProvider =
     ),
   );
   if (companyId == null) {
-    throw const VisitsException(message: 'لم يتم اختيار شركة.');
+    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
+    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
+    final CompanyContextState ctx = ref.read(companyContextProvider);
+    throw VisitsContextNotReadyException(
+      hasError: ctx.status == CompanyContextStatus.error,
+    );
   }
   final DateTime day = ref.watch(visitsDayProvider);
   final String? repId = ref.watch(visitsRepFilterProvider);
@@ -77,7 +87,12 @@ final visitsWeekPlanProvider = FutureProvider.autoDispose<
     ),
   );
   if (companyId == null) {
-    throw const VisitsException(message: 'لم يتم اختيار شركة.');
+    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
+    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
+    final CompanyContextState ctx = ref.read(companyContextProvider);
+    throw VisitsContextNotReadyException(
+      hasError: ctx.status == CompanyContextStatus.error,
+    );
   }
   final DateTime day = ref.watch(visitsDayProvider);
   final String? repId = ref.watch(visitsRepFilterProvider);
@@ -110,7 +125,12 @@ final visitsFollowupsProvider =
     ),
   );
   if (companyId == null) {
-    throw const VisitsException(message: 'لم يتم اختيار شركة.');
+    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
+    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
+    final CompanyContextState ctx = ref.read(companyContextProvider);
+    throw VisitsContextNotReadyException(
+      hasError: ctx.status == CompanyContextStatus.error,
+    );
   }
   final String? repId = ref.watch(visitsRepFilterProvider);
   return ref
@@ -127,7 +147,12 @@ final visitsHistoryProvider =
     ),
   );
   if (companyId == null) {
-    throw const VisitsException(message: 'لم يتم اختيار شركة.');
+    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
+    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
+    final CompanyContextState ctx = ref.read(companyContextProvider);
+    throw VisitsContextNotReadyException(
+      hasError: ctx.status == CompanyContextStatus.error,
+    );
   }
   final String? repId = ref.watch(visitsRepFilterProvider);
   final DateTime to = DateUtils.dateOnly(DateTime.now());
@@ -148,7 +173,12 @@ final customerAssignmentsProvider =
     ),
   );
   if (companyId == null) {
-    throw const VisitsException(message: 'لم يتم اختيار شركة.');
+    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
+    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
+    final CompanyContextState ctx = ref.read(companyContextProvider);
+    throw VisitsContextNotReadyException(
+      hasError: ctx.status == CompanyContextStatus.error,
+    );
   }
   return ref.read(visitsRepositoryProvider).assignments(companyId: companyId);
 });

@@ -233,6 +233,26 @@ class VisitsException implements Exception {
   String toString() => message;
 }
 
+/// الشركة لسه ما اتحمّلتش — مش «مفيش خطة».
+///
+/// الفرق مهم: `visitsPlanProvider` كان بيرمي `VisitsException` عامة لما
+/// `currentCompany` يبقى فاضي، والرسالة العامة («تعذّر تحميل الخطة») كانت
+/// بتخلي المستخدم يفهم إن الخطة فاضية أو إن الشاشة بايظة. الحقيقة إن حمولة
+/// الشركة نفسها لسه ما وصلتش (شبكة بطيئة أو فشلت أول ما التطبيق فتح).
+///
+/// النوع ده بيتترجم لرسالة تقول للمستخدم إن اللي ناقص هو التحميل، والزرار
+/// بيعيد تحميل حمولة الشركة **قبل** ما يعيد قراءة الخطة.
+class VisitsContextNotReadyException implements Exception {
+  const VisitsContextNotReadyException({this.hasError = false});
+
+  /// حمولة الشركة فشلت فعلًا (مش بس لسه بتتحمّل).
+  final bool hasError;
+
+  @override
+  String toString() =>
+      hasError ? 'شركة فشلت في التحميل' : 'شركة لسه بتتحمّل';
+}
+
 /// يحوّل أي فشل لنص عربي مفهوم.
 /// نص الخطأ الخام من السيرفر، لشاشة الزيارات.
 ///
@@ -251,6 +271,11 @@ String? visitsErrorDetail(Object error) {
 }
 
 String translateVisitsError(Object error, [String? fallback]) {
+  if (error is VisitsContextNotReadyException) {
+    return error.hasError
+        ? 'تعذّر تحميل بيانات الشركة. اضغط إعادة المحاولة.'
+        : 'بيانات الشركة لسه بتتحمّل. اضغط إعادة المحاولة.';
+  }
   final String message =
       error is VisitsException ? error.message : error.toString();
   if (message.contains('does not exist') ||

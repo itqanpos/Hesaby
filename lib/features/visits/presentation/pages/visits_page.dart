@@ -12,6 +12,8 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../employees/domain/entities/sales_rep.dart';
 import '../../../employees/presentation/providers/sales_rep_providers.dart';
 import '../../data/repositories/visits_repository.dart';
@@ -216,10 +218,10 @@ class _DayPlanList extends ConsumerWidget {
         retryLabel: 'إعادة المحاولة',
         // الزرار كان بينضّف الخطة بس، والعدّادات فوقه — اللي هي نفسها فشلت —
         // بتفضل على حالها. ضغطة واحدة بقت بتنضّف الاتنين.
-        onRetry: () {
-          ref.invalidate(visitsPlanProvider);
-          ref.invalidate(visitsWeekProvider);
-        },
+        onRetry: () => _retry(ref, <ProviderOrFamily>[
+          visitsPlanProvider,
+          visitsWeekProvider,
+        ]),
       ),
       data: (List<VisitPlanRow> rows) {
         if (rows.isEmpty) {
@@ -274,10 +276,10 @@ class _WeekPlanList extends ConsumerWidget {
           error,
         ),
         retryLabel: 'إعادة المحاولة',
-        onRetry: () {
-          ref.invalidate(visitsWeekPlanProvider);
-          ref.invalidate(visitsWeekProvider);
-        },
+        onRetry: () => _retry(ref, <ProviderOrFamily>[
+          visitsWeekPlanProvider,
+          visitsWeekProvider,
+        ]),
       ),
       data: (Map<DateTime, List<VisitPlanRow>> days) {
         final List<DateTime> ordered = days.keys.toList()..sort();
@@ -502,4 +504,20 @@ String _messageWithDetail(String message, Object error) {
   final String? detail = visitsErrorDetail(error);
   if (detail == null || detail.isEmpty) return message;
   return '$message\n\n$detail';
+}
+
+
+/// إعادة المحاولة الحقيقية: حمولة الشركة الأول لو ناقصة، وبعدها البيانات.
+///
+/// الزرار كان بينضّف مزوّدات الزيارات بس. لو `currentCompany` فاضي لأن حمولة
+/// الشركة نفسها فشلت أو لسه بتوصل، التنضيف بيرجّع نفس الخطأ في نفس اللحظة —
+/// فالضغطة بتبان كأنها مش شغالة، والحل الوحيد كان reload كامل.
+Future<void> _retry(WidgetRef ref, List<ProviderOrFamily> providers) async {
+  final CompanyContextState context = ref.read(companyContextProvider);
+  if (context.currentCompany == null) {
+    await ref.read(companyContextProvider.notifier).refresh();
+  }
+  for (final ProviderOrFamily provider in providers) {
+    ref.invalidate(provider);
+  }
 }
