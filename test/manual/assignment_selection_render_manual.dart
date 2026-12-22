@@ -112,7 +112,6 @@ class _Customers extends CustomersNotifier {
 class _Links extends VisitsRepository {
   _Links() : super(null);
 
-  @override
   Future<Map<String, List<CustomerRepLink>>> customerRepLinks({
     required String companyId,
   }) async =>
