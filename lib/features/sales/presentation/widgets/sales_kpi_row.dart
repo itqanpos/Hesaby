@@ -7,6 +7,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../providers/sales_providers.dart';
 import '../../domain/sales_kpi_error.dart';
+import '../../domain/sales_kpi_text.dart';
 
 /// A 2×2 grid of KPI cards shown at the top of the sales page. Every card is
 /// server-backed; none of them is computed from the rows the list has loaded.
@@ -78,8 +79,7 @@ class SalesKpiRow extends StatelessWidget {
       monthValue = AppFormatters.moneyPlain(dayMonth.monthTotal);
       // الرقم لوحده تحت «مبيعات» كان بيتقري كعدد الفواتير كلها. بنقول
       // صريح إنه عدد فواتير الشهر، ومكانه في وصف الكارت.
-      monthSubtitle =
-          'فواتير الشهر ${AppFormatters.integer(dayMonth.monthCount)}';
+      monthSubtitle = monthInvoicesLabel(dayMonth.monthCount);
     }
     final SalesUncollectedTotals? uncollected = serverUncollected?.valueOrNull;
     final bool uncollectedFailed = serverUncollected?.hasError ?? false;
@@ -103,7 +103,7 @@ class SalesKpiRow extends StatelessWidget {
       // وده عدد الفواتير اللي عليها متبقي — مش عدد الفواتير. الفرق بين
       // الرقمين هو اللي كان بيخلي رقمين مختلفين يبانوا لنفس الحاجة.
       uncollectedSubtitle =
-          'متبقي ${AppFormatters.integer(uncollected.count)} فاتورة';
+          uncollectedInvoicesSubtitle(uncollected.count) ?? '';
     }
 
     final SalesUncollectedTotals? uncollectedAllTime =
@@ -123,53 +123,58 @@ class SalesKpiRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: GestureDetector(
-                onTap: dayMonthFailed ? onRetryDayMonth : null,
-                child: _KpiCard(
-                  icon: Icons.point_of_sale_outlined,
-                  iconColor: AppColors.accent,
-                  label: 'مبيعات',
-                  value: monthValue,
-                  unit: monthValue == '—' ? '' : moneyUnit,
-                  subtitle: monthSubtitle,
-                  emphasize: (dayMonth?.monthTotal ?? 0) > 0,
+        // الكروت التلاتة بنفس الطول: الوصف ممكن ياخد سطر أو سطرين، ومن غير
+        // كده كارت «مدفوع» اللي وصفه كلمة واحدة يبقى أقصر من اللي جنبه.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: GestureDetector(
+                  onTap: dayMonthFailed ? onRetryDayMonth : null,
+                  child: _KpiCard(
+                    icon: Icons.point_of_sale_outlined,
+                    iconColor: AppColors.accent,
+                    label: 'مبيعات',
+                    value: monthValue,
+                    unit: monthValue == '—' ? '' : moneyUnit,
+                    subtitle: monthSubtitle,
+                    emphasize: (dayMonth?.monthTotal ?? 0) > 0,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.s8),
-            Expanded(
-              child: GestureDetector(
-                onTap: dayMonthFailed ? onRetryDayMonth : null,
-                child: _KpiCard(
-                  icon: Icons.payments_outlined,
-                  iconColor: AppColors.success,
-                  label: 'مدفوع',
-                  value: paidValue,
-                  unit: paidValue == '—' ? '' : moneyUnit,
-                  subtitle: paidSubtitle,
-                  emphasize: (dayMonth?.monthPaid ?? 0) > 0,
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: GestureDetector(
+                  onTap: dayMonthFailed ? onRetryDayMonth : null,
+                  child: _KpiCard(
+                    icon: Icons.payments_outlined,
+                    iconColor: AppColors.success,
+                    label: 'مدفوع',
+                    value: paidValue,
+                    unit: paidValue == '—' ? '' : moneyUnit,
+                    subtitle: paidSubtitle,
+                    emphasize: (dayMonth?.monthPaid ?? 0) > 0,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.s8),
-            Expanded(
-              child: GestureDetector(
-                onTap: uncollectedFailed ? onRetryUncollected : null,
-                child: _KpiCard(
-                  icon: Icons.account_balance_wallet_outlined,
-                  iconColor: AppColors.warning,
-                  label: 'متبقي',
-                  value: uncollectedValue,
-                  unit: uncollectedValue == '—' ? '' : moneyUnit,
-                  subtitle: uncollectedSubtitle,
-                  emphasize: (uncollected?.total ?? 0) > 0,
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: GestureDetector(
+                  onTap: uncollectedFailed ? onRetryUncollected : null,
+                  child: _KpiCard(
+                    icon: Icons.account_balance_wallet_outlined,
+                    iconColor: AppColors.warning,
+                    label: 'متبقي',
+                    value: uncollectedValue,
+                    unit: uncollectedValue == '—' ? '' : moneyUnit,
+                    subtitle: uncollectedSubtitle,
+                    emphasize: (uncollected?.total ?? 0) > 0,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         // «متبقي» = مستحق فواتير الشهر ناقص الإشعارات الدائنة، فبنقول الخصم بدل
         // ما الرقم يبان أقل من مجموع المبيعات من غير سبب.
@@ -323,18 +328,20 @@ class _KpiCard extends StatelessWidget {
                 softWrap: false,
               ),
             ),
-            const SizedBox(height: AppSpacing.s2),
-            // الوصف هو الوحيد المسموح له بـellipsis.
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: AppColors.typeItemMeta,
-                color: scheme.onSurfaceVariant,
+            if (subtitle.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppSpacing.s2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: AppColors.typeItemMeta,
+                  color: scheme.onSurfaceVariant,
+                ),
+                // الوصف بيقول بيعدّ إيه، وميصحّش يتقصّ خالص: مفيش ellipsis،
+                // والسقف ٣ سطور عشان أطول جملة («لا فواتير هذا الشهر») تدخل
+                // كاملة حتى في أضيق خط وأضيق عرض. على الجهاز بتدخل في سطرين.
+                maxLines: 3,
               ),
-              // سطرين: الوصف بقى بيقول بيعدّ إيه، وميصحّش يتقص.
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+            ],
           ],
         ),
       ),

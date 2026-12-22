@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/sales_kpi_text.dart';
 import '../dialogs/sales_filter_sheet.dart';
 import '../providers/sales_providers.dart';
 import '../seller_names.dart';
@@ -374,31 +375,55 @@ class _KpiRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String avg = (day == null || day!.todayCount == 0)
-        ? '—'
-        : DeskFormat.money(day!.todayTotal / day!.todayCount);
+    // نفس التلات كروت اللي فوق في الموبايل: نفس الأرقام، نفس الفترة (الشهر)،
+    // ونفس الجملة تحت كل رقم — من `sales_kpi_text.dart` المشترك.
+    // قبل كده الشريط ده كان بيحسب «اليوم» والكروت بتحسب «الشهر»، فكان في صف
+    // واحد رقمين لنفس الحاجة بفترتين مختلفتين.
+    final String monthValue =
+        day == null ? '—' : DeskFormat.money(day!.monthTotal);
+    final String monthNote =
+        day == null ? '' : monthInvoicesNote(day!.monthCount);
+    final String paidValue =
+        day?.monthPaid == null ? '—' : DeskFormat.money(day!.monthPaid!);
+    final String paidNote = day?.monthPaid == null ? 'غير متاح' : 'الشهر';
+    final String uncollectedValue =
+        uncollected == null ? '—' : DeskFormat.money(uncollected!.total);
+    final String uncollectedNote = uncollected == null
+        ? ''
+        : (uncollectedInvoicesSubtitle(uncollected!.count) ?? '');
     // الفرق بين إجمالي كل الفترات ورقم الشهر: مستحق على فواتير خارج الشهر.
     final double outsidePeriod =
         (uncollectedAllTime?.total ?? 0) - (uncollected?.total ?? 0);
     return DesktopKpiStrip(
       items: <DeskKpi>[
-        DeskKpi('فواتير اليوم', day == null ? '—' : DeskFormat.count(day!.todayCount), icon: Icons.receipt_long_outlined),
-        DeskKpi('مبيعات اليوم', day == null ? '—' : DeskFormat.money(day!.todayTotal), color: DeskColors.invoice),
-        // «متبقي» على فواتير الشهر — نفس نطاق «مبيعات الشهر» و«مدفوع الشهر»
-        // اللي جنبه. كان «إجمالي غير محصل» على كل الفترات، فكان في صف واحد
-        // رقم على الشهر ورقم على كل التاريخ.
-        DeskKpi('متبقي', uncollected == null ? '—' : DeskFormat.money(uncollected!.total), color: DeskColors.warning),
-        DeskKpi('فواتير عليها رصيد', uncollected == null ? '—' : DeskFormat.count(uncollected!.count)),
-        DeskKpi('ملغاة هذا الشهر', day?.cancelledThisMonthCount == null ? '—' : DeskFormat.count(day!.cancelledThisMonthCount!), color: DeskColors.danger),
-        DeskKpi('متوسط فاتورة اليوم', avg),
+        DeskKpi('مبيعات', monthValue,
+            color: DeskColors.invoice, note: monthNote),
+        DeskKpi('مدفوع', paidValue, note: paidNote),
+        DeskKpi('متبقي', uncollectedValue,
+            color: DeskColors.warning, note: uncollectedNote),
       ],
       trailing: <Widget>[
+        if (uncollected == null)
+          GestureDetector(
+            onTap: onRetryUncollected,
+            child: Text(
+              'إعادة المحاولة',
+              style: deskText(size: Desk.smallFontSize, color: DeskColors.warning),
+            ),
+          ),
         if (outsidePeriod > 0.005)
           Text(
             'منها ${DeskFormat.money(outsidePeriod)} مستحق على فواتير خارج الشهر',
             style: deskText(size: Desk.smallFontSize, color: DeskColors.warning),
           ),
         Text('الفترة: $periodLabel', style: deskText(size: Desk.smallFontSize, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        // معلومة زيادة للديسكتوب بس: الموبايل مش بيعرضها، والتلات أرقام
+        // الأساسية فوق لازم تفضل مطابقة للموبايل بالحرف.
+        if (day?.cancelledThisMonthCount != null)
+          Text(
+            'ملغاة هذا الشهر ${DeskFormat.count(day!.cancelledThisMonthCount!)}',
+            style: deskText(size: Desk.smallFontSize, color: DeskColors.danger),
+          ),
       ],
     );
   }
