@@ -187,6 +187,13 @@ class AccountingHubPage extends ConsumerWidget {
               onTap: () => context
                   .goNamed(AppRouter.accountingIncomeStatementName),
             ),
+            AccountingHubEntry(
+              icon: Icons.receipt_outlined,
+              color: AppColors.warningFgStrong,
+              title: 'ضريبة القيمة المضافة',
+              subtitle: 'المخرجات والمدخلات ومطابقة الفواتير',
+              onTap: () => context.goNamed(AppRouter.accountingVatName),
+            ),
           ],
         ),
       );
@@ -286,6 +293,13 @@ class AccountingHubPage extends ConsumerWidget {
             title: 'قائمة الدخل',
             subtitle: 'الإيرادات والمصروفات من الدفاتر',
             routeName: AppRouter.accountingIncomeStatementName,
+          ),
+          _Tile(
+            icon: Icons.receipt_outlined,
+            color: AppColors.warningFgStrong,
+            title: 'ضريبة القيمة المضافة',
+            subtitle: 'المخرجات والمدخلات ومطابقة الفواتير',
+            routeName: AppRouter.accountingVatName,
           ),
           // المصروفات من هنا، مش من الإعدادات (قرار 19 ديسمبر). آخر القايمة
           // عن قصد: الترتيب اللي فوق زي ما هو، فمفيش كارت بيتزحزح عن مكانه.

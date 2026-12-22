@@ -22,6 +22,7 @@ import '../features/cash/presentation/pages/shifts_page.dart';
 import '../features/accounting/presentation/pages/accounting_hub_page.dart';
 import '../features/accounting/presentation/pages/balance_sheet_page.dart';
 import '../features/accounting/presentation/pages/income_statement_page.dart';
+import '../features/accounting/presentation/pages/vat_report_page.dart';
 import '../features/accounting/presentation/pages/chart_of_accounts_page.dart';
 import '../features/accounting/presentation/pages/journal_page.dart';
 import '../features/accounting/presentation/pages/ledger_page.dart';
@@ -328,6 +329,8 @@ abstract final class AppRouter {
 
   static const String accountingIncomeStatementPath = '/accounting/income-statement';
   static const String accountingIncomeStatementName = 'accounting-income-statement';
+  static const String accountingVatPath = '/accounting/vat';
+  static const String accountingVatName = 'accounting-vat';
 
   static const String reportsPath = '/reports';
   static const String reportsName = 'reports';
@@ -1099,6 +1102,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.accountingIncomeStatementName,
         builder: (BuildContext context, GoRouterState state) =>
             const IncomeStatementPage(),
+      ),
+      GoRoute(
+        path: AppRouter.accountingVatPath,
+        name: AppRouter.accountingVatName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const VatReportPage(),
       ),
       GoRoute(
         path: AppRouter.reportsPath,

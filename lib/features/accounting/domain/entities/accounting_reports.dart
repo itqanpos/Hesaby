@@ -234,3 +234,66 @@ class IncomeStatement extends Equatable {
   @override
   List<Object?> get props => <Object?>[rows];
 }
+
+/// تقرير ضريبة القيمة المضافة (`gl_vat_report`).
+///
+/// [outputGl] و[inputGl] من الدفاتر (2101 و1401)، و[outputDocs] و[inputDocs]
+/// من ضريبة الفواتير المؤكدة. الفرق بينهم هو [outputGap] و[inputGap].
+@immutable
+class VatReport extends Equatable {
+  const VatReport({
+    required this.outputGl,
+    required this.inputGl,
+    required this.outputDocs,
+    required this.inputDocs,
+    required this.salesCount,
+    required this.purchaseCount,
+  });
+
+  factory VatReport.fromJson(Map<String, dynamic> json) => VatReport(
+        outputGl: _money(json['output_gl']),
+        inputGl: _money(json['input_gl']),
+        outputDocs: _money(json['output_docs']),
+        inputDocs: _money(json['input_docs']),
+        salesCount: (json['sales_count'] as num?)?.toInt() ?? 0,
+        purchaseCount: (json['purchase_count'] as num?)?.toInt() ?? 0,
+      );
+
+  static const VatReport empty = VatReport(
+    outputGl: Money.zero,
+    inputGl: Money.zero,
+    outputDocs: Money.zero,
+    inputDocs: Money.zero,
+    salesCount: 0,
+    purchaseCount: 0,
+  );
+
+  final Money outputGl;
+  final Money inputGl;
+  final Money outputDocs;
+  final Money inputDocs;
+  final int salesCount;
+  final int purchaseCount;
+
+  Money get netDue => outputGl - inputGl;
+
+  Money get outputGap => outputGl - outputDocs;
+
+  Money get inputGap => inputGl - inputDocs;
+
+  bool get isEmpty =>
+      outputGl.isZero &&
+      inputGl.isZero &&
+      outputDocs.isZero &&
+      inputDocs.isZero;
+
+  @override
+  List<Object?> get props => <Object?>[
+        outputGl,
+        inputGl,
+        outputDocs,
+        inputDocs,
+        salesCount,
+        purchaseCount,
+      ];
+}

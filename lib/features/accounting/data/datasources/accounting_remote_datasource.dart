@@ -192,6 +192,26 @@ class AccountingRemoteDataSource {
     }
   }
 
+  Future<Map<String, dynamic>> vatReport({
+    required String companyId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    try {
+      final dynamic result = await _requireClient.rpc(
+        'gl_vat_report',
+        params: <String, dynamic>{
+          'p_company_id': companyId,
+          'p_from': _date(from),
+          'p_to': _date(to),
+        },
+      );
+      return Map<String, dynamic>.from(result as Map<dynamic, dynamic>);
+    } catch (error) {
+      _fail(error, 'تعذّر حساب ضريبة القيمة المضافة.');
+    }
+  }
+
   Future<int> fiscalYearStartMonth(String companyId) async {
     try {
       final Map<String, dynamic>? row = await _requireClient
