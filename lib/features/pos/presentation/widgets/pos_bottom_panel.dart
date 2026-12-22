@@ -10,6 +10,7 @@ import '../../../../core/money/number_input_formatter.dart';
 import '../../../companies/presentation/widgets/subscription_guard.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../domain/entities/pos_cart.dart';
+import '../../domain/entities/pos_cart_line.dart';
 import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_providers.dart';
 import '../../domain/entities/pos_discount_input.dart';
@@ -19,7 +20,15 @@ import '../../../../l10n/app_localizations.dart';
 import 'pos_drawer_button.dart';
 import '../../../../app/theme/app_colors.dart';
 
-/// Compact bottom panel used by the POS **mobile** layout.
+/// شريط نقطة البيع السفلي في **الموبايل** — الشكل المعتمد من محمد (٢٢/١٢).
+///
+/// صفّين بس، من غير أي شرح مكتوب:
+/// * فوق: «أصناف» و«كمية» (عدد) و«الخصم» (خانة + شريحة ج.م | %) والدرج.
+/// * تحت: كارت «الصافي» (خلفية خضرا فاتحة + الإجمالي قبله)، زرار «دفع»
+///   تركواز، وزرار «إلغاء».
+///
+/// كل الأرقام من `posCartProvider` و`posTotalsProvider` — نفس مصدر الدفع
+/// والإيصال، فمفيش رقم محسوب هنا لوحده.
 class PosBottomPanel extends ConsumerWidget {
   const PosBottomPanel({super.key});
 
@@ -30,8 +39,6 @@ class PosBottomPanel extends ConsumerWidget {
     final PosCart cart = ref.watch(posCartProvider);
     final PosTotals totals = ref.watch(posTotalsProvider);
     final double maxDiscountPercent = ref.watch(maxDiscountPercentProvider);
-
-    // Same total as the payment dialog and the receipt.
     final double maxDiscountValue = cart.subtotal * maxDiscountPercent / 100;
 
     return DecoratedBox(
@@ -44,51 +51,41 @@ class PosBottomPanel extends ConsumerWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s8, AppSpacing.s12, AppSpacing.s8),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s12,
+            AppPosBar.barTopPadding,
+            AppSpacing.s12,
+            AppSpacing.s6,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              _TopRow(
+              // رسائل الحماية بتظهر بس لما يكون فيه مشكلة: الخصم فوق سقف
+              // الشركة أو أكبر من الإجمالي. مش جزء من الشكل العادي.
+              if (ref.watch(posDiscountInputProvider).overCap)
+                _GuardLine(
+                  text:
+                      'الحد الأقصى للخصم ${maxDiscountPercent == maxDiscountPercent.roundToDouble() ? maxDiscountPercent.toInt() : maxDiscountPercent}%',
+                ),
+              if (cart.discount > cart.subtotal)
+                _GuardLine(
+                  text: L10n.current.theDiscountIsLargerThanTheTotal(
+                    _Money.text(cart.subtotal),
+                  ),
+                ),
+              _StatsRow(
                 lineCount: cart.lines.length,
+                quantity: cart.lines.fold<double>(
+                  0,
+                  (double sum, PosCartLine line) => sum + line.quantity,
+                ),
                 discount: cart.discount,
-                maxDiscountValue: maxDiscountValue,
+                maxAllowed: maxDiscountValue,
+                maxPercent: maxDiscountPercent,
               ),
-              // With a discount on, the pre-discount total has to stay visible:
-              // otherwise the customer sees one number and no way to check it.
-              if (cart.discount > 0) ...<Widget>[
-                const SizedBox(height: AppSpacing.s2),
-                _SummaryLine(label: L10n.current.total, value: cart.subtotal),
-              ],
-              // الخصم فوق سقف الشركة: الرقم بيتقصّ، والرسالة بتقول الحد.
-              if (ref.watch(posDiscountInputProvider).overCap) ...<Widget>[
-                const SizedBox(height: AppSpacing.s2),
-                Text(
-                  'الحد الأقصى للخصم ${maxDiscountPercent == maxDiscountPercent.roundToDouble() ? maxDiscountPercent.toInt() : maxDiscountPercent}%',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.error,
-                  ),
-                  textAlign: TextAlign.end,
-                ),
-              ],
-              if (cart.discount > cart.subtotal) ...<Widget>[
-                const SizedBox(height: AppSpacing.s2),
-                Text(
-                  L10n.current.theDiscountIsLargerThanTheTotal(_SummaryLine.format(cart.subtotal)),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.error,
-                  ),
-                  textAlign: TextAlign.end,
-                ),
-              ],
               const SizedBox(height: AppSpacing.s6),
-              if (totals.taxAmount > 0) ...<Widget>[
-                _TaxRow(tax: totals.taxAmount),
-                const SizedBox(height: AppSpacing.s2),
-              ],
-              _TotalRow(total: totals.total),
-              const SizedBox(height: AppSpacing.s8),
-              _ActionButtons(isEmpty: cart.isEmpty),
+              _ActionsRow(isEmpty: cart.isEmpty, totals: totals),
             ],
           ),
         ),
@@ -97,196 +94,233 @@ class PosBottomPanel extends ConsumerWidget {
   }
 }
 
-class _TopRow extends ConsumerWidget {
-  const _TopRow({
+/// تنسيق المبالغ في الشريط — نفس اللي الدفع والإيصال بيستخدموه.
+abstract final class _Money {
+  static NumberFormat get _format => NumberFormat.currency(
+        locale: 'en_US',
+        symbol: AppFormatters.amountPrefix,
+        decimalDigits: 2,
+      );
+
+  static String text(double value) => _format.format(value);
+
+  /// من غير رمز العملة: الرمز بيتعرض كعنصر أصغر جنب الرقم.
+  static String plain(double value) => NumberFormat.currency(
+        locale: 'en_US',
+        symbol: '',
+        decimalDigits: 2,
+      ).format(value);
+}
+
+class _GuardLine extends StatelessWidget {
+  const _GuardLine({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+      child: Text(
+        text,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.error,
+        ),
+        textAlign: TextAlign.end,
+      ),
+    );
+  }
+}
+
+/// الصف الأول: أصناف · كمية · الخصم · الدرج — محزوم من اليمين.
+class _StatsRow extends ConsumerWidget {
+  const _StatsRow({
     required this.lineCount,
+    required this.quantity,
     required this.discount,
-    required this.maxDiscountValue,
+    required this.maxAllowed,
+    required this.maxPercent,
   });
 
   final int lineCount;
+  final double quantity;
   final double discount;
-  final double maxDiscountValue;
+  final double maxAllowed;
+  final double maxPercent;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // ارتفاع أدنى مش ارتفاع ثابت: لما المستخدم يكبّر الخط (١.٥) المحتوى بيكبر
+    // والصف بيمدّ نفسه بدل ما يعمل overflow. الكروت بتتمدد معاه كلها بنفس
+    // الطول لأن الـRow بيـstretch جوه IntrinsicHeight.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppPosBar.rowHeight),
+      child: IntrinsicHeight(
+        child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: <Widget>[
+          _StatCard(
+            label: 'أصناف',
+            value: AppFormatters.integer(lineCount),
+            width: AppPosBar.statCardWidth,
+          ),
+          const SizedBox(width: AppSpacing.s6),
+          _StatCard(
+            label: 'كمية',
+            value: AppFormatters.quantity(quantity),
+            width: AppPosBar.statCardWidth,
+          ),
+          const SizedBox(width: AppSpacing.s6),
+          _DiscountCard(
+            discount: discount,
+            maxAllowed: maxAllowed,
+            maxPercent: maxPercent,
+          ),
+          const SizedBox(width: AppSpacing.s6),
+          const PosDrawerButton(
+            compact: true,
+            compactSize: AppPosBar.drawerSize,
+            trailingGap: AppSpacing.s0,
+          ),
+        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.label,
+    required this.value,
+    required this.width,
+  });
+
+  final String label;
+  final String value;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Container(
+      width: width,
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: AppFontSize.f11,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: scheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// كارت الخصم: «الخصم» + شريحة ج.م | % + الخانة.
+class _DiscountCard extends ConsumerWidget {
+  const _DiscountCard({
+    required this.discount,
+    required this.maxAllowed,
+    required this.maxPercent,
+  });
+
+  final double discount;
+  final double maxAllowed;
+  final double maxPercent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
+    final PosDiscountInput input = ref.watch(posDiscountInputProvider);
 
-    return Row(
-      children: <Widget>[
-        Icon(
-          Icons.shopping_bag_outlined,
-          size: 16,
-          color: scheme.onSurfaceVariant,
-        ),
-        const SizedBox(width: AppSpacing.s4),
-        Text(
-          L10n.current.items(lineCount),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+    return Container(
+      width: AppPosBar.discountCardWidth,
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      // ٦ مش ٨: على ٣٩٠ المحتوى محتاج ١٢٦.٢ والمتاح كان ١٢٤ — فرق ٢.٢ بكسل
+      // كان بيعمل overflow في صف كارت الخصم.
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
+      child: Row(
+        children: <Widget>[
+          // النص مرن: لو ضاق المكان بيتقصّ بـ«…» بدل ما يطلع بره الصف.
+          Flexible(
+            child: Text(
+              L10n.current.discount,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: AppFontSize.f11,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
           ),
-        ),
-        const Spacer(),
-        Text(
-          L10n.current.discount,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
+          const SizedBox(width: AppSpacing.s4),
+          PosDiscountModeToggle(
+            mode: input.mode,
+            cellWidth: AppPosBar.toggleCellWidth,
+            height: AppPosBar.fieldHeight,
+            onChanged: (PosDiscountMode mode) =>
+                ref.read(posDiscountInputProvider.notifier).setMode(mode),
           ),
-        ),
-        const SizedBox(width: AppSpacing.s6),
-        // شريحة ج.م | % — الخصم مبلغ أو نسبة (قرار محمد).
-        PosDiscountModeToggle(
-          mode: ref.watch(posDiscountInputProvider).mode,
-          onChanged: (PosDiscountMode mode) =>
-              ref.read(posDiscountInputProvider.notifier).setMode(mode),
-        ),
-        const SizedBox(width: AppSpacing.s6),
-        _DiscountField(
-          discount: discount,
-          maxAllowed: maxDiscountValue,
-          maxPercent: ref.watch(maxDiscountPercentProvider),
-          mode: ref.watch(posDiscountInputProvider).mode,
-          percent: ref.watch(posDiscountInputProvider).percent,
-          onAmount: (double value) =>
-              ref.read(posDiscountInputProvider.notifier).setAmount(value),
-          onPercent: (double value) =>
-              ref.read(posDiscountInputProvider.notifier).setPercent(value),
-        ),
-        const SizedBox(width: AppSpacing.s4),
-        Text(
-          AppFormatters.amountSymbol,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
+          const SizedBox(width: AppSpacing.s4),
+          _DiscountField(
+            discount: discount,
+            maxAllowed: maxAllowed,
+            maxPercent: maxPercent,
+            mode: input.mode,
+            percent: input.percent,
+            width: AppPosBar.fieldWidth,
+            height: AppPosBar.fieldHeight,
+            onAmount: (double value) =>
+                ref.read(posDiscountInputProvider.notifier).setAmount(value),
+            onPercent: (double value) =>
+                ref.read(posDiscountInputProvider.notifier).setPercent(value),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-/// A quiet one-line total, used for the pre-discount الإجمالي.
-class _SummaryLine extends StatelessWidget {
-  const _SummaryLine({required this.label, required this.value});
-
-  final String label;
-  final double value;
-
-  static NumberFormat get _money => NumberFormat.currency(
-    locale: 'en_US',
-    symbol: AppFormatters.amountPrefix,
-    decimalDigits: 2,
-  );
-
-  static String format(double value) => _money.format(value);
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return Row(
-      children: <Widget>[
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const Spacer(),
-        Text(
-          format(value),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TaxRow extends StatelessWidget {
-  const _TaxRow({required this.tax});
-
-  final double tax;
-
-  static NumberFormat get _money => NumberFormat.currency(
-    locale: 'en_US',
-    symbol: AppFormatters.amountPrefix,
-    decimalDigits: 2,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return Row(
-      children: <Widget>[
-        Text(
-          L10n.current.tax,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const Spacer(),
-        Text(
-          _money.format(tax),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TotalRow extends StatelessWidget {
-  const _TotalRow({required this.total});
-
-  final double total;
-
-  static NumberFormat get _money => NumberFormat.currency(
-    locale: 'en_US',
-    symbol: AppFormatters.amountPrefix,
-    decimalDigits: 2,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        Text(
-          L10n.current.net,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const Spacer(),
-        Text(
-          _money.format(total),
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: scheme.primary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// أزرار أسفل الشاشة: إلغاء + دفع
-class _ActionButtons extends ConsumerWidget {
-  const _ActionButtons({required this.isEmpty});
+/// الصف التاني: الصافي · دفع · إلغاء.
+class _ActionsRow extends ConsumerWidget {
+  const _ActionsRow({required this.isEmpty, required this.totals});
 
   final bool isEmpty;
+  final PosTotals totals;
 
   Future<void> _handleCancel(BuildContext context, WidgetRef ref) async {
     if (isEmpty) return;
@@ -330,32 +364,171 @@ class _ActionButtons extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Row(
-      children: <Widget>[
-        // زر الدرج: بيظهر بس لما يتفعّل من الإعدادات (بيشيل نفسه لوحده).
-        const PosDrawerButton(compact: true),
-        Expanded(
-          child: AppButton(
-            label: L10n.current.cancel,
-            icon: Icons.delete_outline,
-            variant: AppButtonVariant.outline,
-            expanded: true,
-            size: AppButtonSize.large,
-            onPressed: isEmpty ? null : () => _handleCancel(context, ref),
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    // نفس القاعدة: ارتفاع أدنى ٥٦، والصف بيكبر مع الخط بدل ما يعمل overflow.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppPosBar.actionHeight),
+      child: IntrinsicHeight(
+        child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(
+            child: _NetCard(
+              total: totals.total,
+              subtotal: totals.subtotal,
+              showSubtotal: totals.discount > 0,
+            ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.s8),
-        Expanded(
-          flex: 2,
-          child: AppButton(
-            label: L10n.current.pay,
-            icon: Icons.check_circle_outline,
-            expanded: true,
-            size: AppButtonSize.large,
-            onPressed: isEmpty ? null : () => _handlePay(context, ref),
+          const SizedBox(width: AppSpacing.s8),
+          SizedBox(
+            width: AppPosBar.payWidth,
+            child: Material(
+              color: isEmpty ? scheme.outlineVariant : AppColors.accent,
+              borderRadius: BorderRadius.circular(AppRadius.r12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.r12),
+                onTap: isEmpty ? null : () => _handlePay(context, ref),
+                child: Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Icon(
+                        Icons.check_circle_outline,
+                        color: scheme.onPrimary,
+                        size: AppFontSize.f18,
+                      ),
+                      const SizedBox(width: AppSpacing.s6),
+                      Text(
+                        L10n.current.pay,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: scheme.onPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
+          const SizedBox(width: AppSpacing.s8),
+          SizedBox(
+            width: AppPosBar.cancelWidth,
+            child: Material(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.r12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.r12),
+                onTap: isEmpty ? null : () => _handleCancel(context, ref),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.r12),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: Center(
+                    child: Text(
+                      L10n.current.cancel,
+                      maxLines: 1,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: isEmpty
+                            ? scheme.onSurfaceVariant
+                            : scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
         ),
-      ],
+      ),
+    );
+  }
+}
+
+/// كارت «الصافي»: الرقم هو اللي بيتدفع، وتحته الإجمالي قبل الخصم لو فيه خصم.
+class _NetCard extends StatelessWidget {
+  const _NetCard({
+    required this.total,
+    required this.subtotal,
+    required this.showSubtotal,
+  });
+
+  final double total;
+  final double subtotal;
+  final bool showSubtotal;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.posNetFill,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: AppColors.posNetBorder),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s10,
+        vertical: AppSpacing.s4,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          Text(
+            L10n.current.net,
+            maxLines: 1,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: AppFontSize.f11,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerEnd,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: <Widget>[
+                Text(
+                  _Money.plain(total),
+                  style: TextStyle(
+                    fontSize: AppPosBar.netValueSize,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.accent,
+                  ),
+                ),
+                if (AppFormatters.amountSymbol.isNotEmpty) ...<Widget>[
+                  const SizedBox(width: AppSpacing.s4),
+                  Text(
+                    AppFormatters.amountSymbol,
+                    style: TextStyle(
+                      fontSize: AppFontSize.f11,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (showSubtotal)
+            Text(
+              '${L10n.current.total} ${_Money.plain(subtotal)}',
+              maxLines: 1,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: AppFontSize.f10_5,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -369,6 +542,8 @@ class _DiscountField extends StatefulWidget {
     required this.percent,
     required this.onAmount,
     required this.onPercent,
+    this.width = 84,
+    this.height = 32,
   });
 
   final double discount;
@@ -380,6 +555,8 @@ class _DiscountField extends StatefulWidget {
   final double percent;
   final ValueChanged<double> onAmount;
   final ValueChanged<double> onPercent;
+  final double width;
+  final double height;
 
   @override
   State<_DiscountField> createState() => _DiscountFieldState();
@@ -454,8 +631,8 @@ class _DiscountFieldState extends State<_DiscountField> {
     final ThemeData theme = Theme.of(context);
 
     return SizedBox(
-      width: 84,
-      height: 32,
+      width: widget.width,
+      height: widget.height,
       child: TextField(
         controller: _controller,
         focusNode: _focusNode,
@@ -470,10 +647,10 @@ class _DiscountFieldState extends State<_DiscountField> {
         ),
         decoration: InputDecoration(
           hintText: '0',
-          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
           isDense: true,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.r8),
           ),
         ),
       ),
