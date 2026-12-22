@@ -1,0 +1,54 @@
+name: Refresh goldens (manual)
+
+# مؤقت: بيولّد الـgoldens ويرفعها كـartifact. مفيش commit تلقائي.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Regenerate goldens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Regenerate goldens
+        run: flutter test --no-pub --update-goldens test/goldens
+
+      - name: Render POS success card 390x844
+        continue-on-error: true
+        run: flutter test --no-pub --update-goldens test/manual/pos_sale_success_card_render_manual.dart
+
+      - name: Upload goldens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldens
+          path: test/goldens
+          if-no-files-found: warn
+
+      - name: Upload success card render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: success-card
+          path: test/manual/goldens
+          if-no-files-found: warn
+
+      - name: Show what changed
+        if: always()
+        run: git status --porcelain test/ || true
