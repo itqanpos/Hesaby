@@ -17,6 +17,8 @@ import 'package:hesabi/core/utils/formatters.dart';
 import 'package:hesabi/features/sales/presentation/providers/sales_providers.dart';
 import 'package:hesabi/features/sales/presentation/widgets/sales_kpi_row.dart';
 
+import '../../support/test_fonts.dart';
+
 /// الرقم وبعده الوحدة، زي ما بيتعرضوا في الكارت.
 String _kpiText(double value) => '${AppFormatters.moneyPlain(value)} ج.م';
 
@@ -45,6 +47,8 @@ List<String> _renderedTexts(WidgetTester tester) => tester
     .toList(growable: false);
 
 void main() {
+  setUpAll(loadAppFonts);
+
   Future<void> pumpAt360(
     WidgetTester tester, {
     required double monthTotal,

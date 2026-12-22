@@ -14,6 +14,8 @@ import 'package:hesabi/features/pos/presentation/dialogs/pos_payment_entry.dart'
 import 'package:hesabi/features/pos/presentation/dialogs/pos_payment_widgets.dart';
 import 'package:hesabi/shared/widgets/app_input_theme.dart';
 
+import '../../support/test_fonts.dart';
+
 Widget _host(Widget child) => MaterialApp(
       theme: AppTheme.light(),
       home: Directionality(
@@ -23,6 +25,8 @@ Widget _host(Widget child) => MaterialApp(
     );
 
 void main() {
+  setUpAll(loadAppFonts);
+
   testWidgets('الستايل المشترك على مستوى الثيم: ارتفاع 46 ونصف قطر 15',
       (WidgetTester tester) async {
     await tester.pumpWidget(_host(const SizedBox()));

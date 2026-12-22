@@ -254,9 +254,15 @@ class _ReportRow extends StatelessWidget {
                 ),
               ],
               const SizedBox(width: AppSpacing.s10),
+              // الرقم والوحدة سطر واحد ومستحيل يتفصلوا: المسافة بينهم مسافة
+              // غير قابلة للكسر (U+00A0) بدل المسافة العادية، فمفيش لفّ عندها
+              // لو الصف ضاق. الرقم هنا مالوش ellipsis عن قصد: الفلوس بتاخد
+              // أولويتها في الصف (بتتقاس قبل الاسم)، والاسم هو اللي بيتقص.
               Text(
-                amount,
+                _unbreakable(amount),
                 textDirection: TextDirection.ltr,
+                maxLines: 1,
+                softWrap: false,
                 style: TextStyle(
                   fontSize: ReportPalette.valueSize,
                   fontWeight: FontWeight.w800,
@@ -301,3 +307,7 @@ class _ReportRow extends StatelessWidget {
     );
   }
 }
+
+/// مسافة غير قابلة للكسر بين الرقم والوحدة: «11,125.00 ج.م» بتفضل سطر واحد
+/// مهما ضاق العمود. أي مسافة تانية في النص بتتحول لنفس الحرف.
+String _unbreakable(String value) => value.replaceAll(RegExp(r'\s+'), '\u00A0');

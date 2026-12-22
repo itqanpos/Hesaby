@@ -8,6 +8,8 @@ import 'package:hesabi/features/pos/presentation/state/pos_cart_notifier.dart';
 import 'package:hesabi/features/pos/presentation/state/pos_providers.dart';
 import 'package:hesabi/features/pos/presentation/widgets/pos_cart_list.dart';
 
+import '../../support/test_fonts.dart';
+
 class _FakeCart extends PosCartNotifier {
   _FakeCart(this.cart);
   final PosCart cart;
@@ -16,6 +18,8 @@ class _FakeCart extends PosCartNotifier {
 }
 
 void main() {
+  setUpAll(loadAppFonts);
+
   // مطابقة لتطبيق المندوب: الاسم سطر واحد + «...»، واسم الوحدة بقى سطر
   // صغير تحته — التلات سطور كانت بتاكل ارتفاع السطر من غير فايدة.
   testWidgets('اسم الصنف في صف السلة سطر واحد + «...»', (WidgetTester tester) async {
