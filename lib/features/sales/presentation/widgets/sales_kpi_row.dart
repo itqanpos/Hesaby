@@ -103,7 +103,7 @@ class SalesKpiRow extends StatelessWidget {
       // وده عدد الفواتير اللي عليها متبقي — مش عدد الفواتير. الفرق بين
       // الرقمين هو اللي كان بيخلي رقمين مختلفين يبانوا لنفس الحاجة.
       uncollectedSubtitle =
-          'فواتير عليها متبقي ${AppFormatters.integer(uncollected.count)}';
+          'متبقي ${AppFormatters.integer(uncollected.count)} فاتورة';
     }
 
     final SalesUncollectedTotals? uncollectedAllTime =
