@@ -119,6 +119,9 @@ abstract interface class AccountingRepository {
   /// The opening entry of the company, or null when there is none yet.
   Future<OpeningBalances?> getOpeningBalances(String companyId);
 
+  /// سطور القيد الافتتاحي (كود الحساب، اسمه، مدين، دائن).
+  Future<List<OpeningLine>> getOpeningLines(String companyId);
+
   /// Posts the opening entry. [asOf] defaults to the fiscal year start.
   /// Returns the entry id; a second call returns the same entry.
   Future<String> postOpeningBalances({

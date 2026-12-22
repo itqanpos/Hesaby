@@ -230,6 +230,13 @@ class AccountingRepositoryImpl implements AccountingRepository {
   }
 
   @override
+  Future<List<OpeningLine>> getOpeningLines(String companyId) async {
+    final List<Map<String, dynamic>> rows =
+        await _remote.openingLines(companyId);
+    return rows.map(OpeningLine.fromJson).toList(growable: false);
+  }
+
+  @override
   Future<String> postOpeningBalances({
     required String companyId,
     required List<JournalLine> lines,

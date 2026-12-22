@@ -379,6 +379,22 @@ class AccountingRemoteDataSource {
     }
   }
 
+  /// سطور القيد الافتتاحي بالكود والاسم.
+  ///
+  /// `gl_opening_balances` بترجّع الإجماليين بس، فمن غير الدالة دي الشاشة
+  /// بتوري «مرحّل» من غير ما تعرف المخزون ولا العملاء ولا النقدية.
+  Future<List<Map<String, dynamic>>> openingLines(String companyId) async {
+    try {
+      final dynamic result = await _requireClient.rpc(
+        'gl_opening_lines',
+        params: <String, dynamic>{'p_company_id': companyId},
+      );
+      return _rows(result);
+    } catch (error) {
+      _fail(error, 'تعذّر قراءة سطور الأرصدة الافتتاحية.');
+    }
+  }
+
   Future<String> postOpeningBalances({
     required String companyId,
     required List<Map<String, Object?>> lines,

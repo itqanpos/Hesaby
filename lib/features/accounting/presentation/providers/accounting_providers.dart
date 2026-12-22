@@ -1,3 +1,4 @@
+import 'dart:async';
 // lib/features/accounting/presentation/providers/accounting_providers.dart
 
 import 'package:equatable/equatable.dart';
@@ -57,11 +58,36 @@ final FutureProvider<List<GlAccount>> glAccountsProvider =
 /// The opening entry of the company, or null when none is posted.
 final FutureProvider<OpeningBalances?> openingBalancesProvider =
     FutureProvider<OpeningBalances?>((ref) async {
-  final String? companyId = _companyId(ref);
+  final CompanyContextState context = ref.watch(companyContextProvider);
+  final String? companyId = context.currentCompany?.id;
+
   if (companyId == null) {
+    // **الشركة لسه مش معروفة ≠ مفيش قيد افتتاحي.**
+    //
+    // `null` معناها «الشركة اتقرأت، ومفيش قيد افتتاحي» — الشاشة بتعرض الفورم
+    // فاضي في الحالة دي، وده صح. لكن لما الشركة نفسها لسه بتتحمّل، إرجاع
+    // `null` بيخلي الشاشة تعرض فورم بأصفار وكأن الشركة مفيهاش قيد — وهي
+    // ماقرأتش القاعدة أصلًا. ده اللي محمد شافه: قيد مرحّل فيه 172 ألف،
+    // والشاشة بتوري أصفار.
+    //
+    // فبنفضل في حالة انتظار لحد ما الشركة توصل؛ Riverpod بيعيد تشغيل
+    // الـprovider لوحده لما `currentCompany` أو `status` يتغيّروا.
+    if (context.status == CompanyContextStatus.initial ||
+        context.status == CompanyContextStatus.loadingCompanies) {
+      return Completer<OpeningBalances?>().future;
+    }
+    // الشركة اتقرأت فعلًا ومفيش شركة مختارة (مستخدم بلا شركة) — مفيش قيد.
     return null;
   }
   return ref.watch(accountingRepositoryProvider).getOpeningBalances(companyId);
+});
+
+/// سطور القيد الافتتاحي المرحّل (للعرض).
+final AutoDisposeFutureProviderFamily<List<OpeningLine>, String>
+    openingLinesProvider =
+    FutureProvider.autoDispose.family<List<OpeningLine>, String>(
+        (Ref ref, String companyId) async {
+  return ref.watch(accountingRepositoryProvider).getOpeningLines(companyId);
 });
 
 /// Documents whose journal entry could not be posted.
