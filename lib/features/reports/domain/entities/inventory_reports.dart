@@ -20,12 +20,20 @@ class StockValuationItem extends Equatable {
     required this.quantityOnHand,
     required this.averageCost,
     required this.totalValue,
+    required this.warehouseQty,
+    required this.custodyQty,
     this.unitName,
   });
 
   final String productId;
   final String productName;
   final double quantityOnHand;
+
+  /// الكمية اللي في مخزن الفرع.
+  final double warehouseQty;
+
+  /// الكمية اللي في عهدة المناديب.
+  final double custodyQty;
   final double averageCost;
 
   /// `quantityOnHand × averageCost`.
@@ -39,6 +47,8 @@ class StockValuationItem extends Equatable {
         productId,
         productName,
         quantityOnHand,
+        warehouseQty,
+        custodyQty,
         averageCost,
         totalValue,
         unitName,

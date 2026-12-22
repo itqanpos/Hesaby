@@ -477,7 +477,10 @@ class ReportsRemoteDataSource {
     required String companyId,
     required String? branchId,
   }) =>
-      _rpcRows('report_stock_valuation', <String, dynamic>{
+      // الدالة اللي بترجّع التفصيل: في المخزن + مع المناديب + الإجمالي.
+      // `report_stock_valuation` لسه موجودة وبتشتغل، بس بترجّع كمية واحدة
+      // مدموجة، والتقرير محتاج يفصلها.
+      _rpcRows('stock_valuation_detail', <String, dynamic>{
         'p_company_id': companyId,
         'p_branch_id': branchId,
       });
