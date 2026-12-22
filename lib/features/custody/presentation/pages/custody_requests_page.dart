@@ -130,7 +130,7 @@ class _CustodyRequestsPageState extends ConsumerState<CustodyRequestsPage> {
   /// «الكل» فبتعرض صفّين مقابل بادج ١ — تناقض ظاهري مش باج في العدّاد
   /// (الطلب المعتمد 2026/12/14 كان لسه ظاهر مع المعلّق). الفلتر بقى بيفتح
   /// على المعلّق، والأرقام على كل شيب بتفسّر الفرق.
-  String _filter = _filterPending;
+  String _filter = _filterAll;
   String? _expandedId;
 
   static const String _filterPending = 'pending';
@@ -312,17 +312,17 @@ class _SummaryBar extends StatelessWidget {
             const _SummaryDivider(),
             Expanded(
               child: _SummaryCell(
-                label: 'تمت الموافقة',
-                value: '${count('approved')}',
-                color: ReportPalette.green,
+                label: 'مستنية موافقتك',
+                value: '${count('pending')}',
+                color: ReportPalette.orange,
               ),
             ),
             const _SummaryDivider(),
             Expanded(
               child: _SummaryCell(
-                label: 'مرفوض',
-                value: '${count('rejected')}',
-                color: ReportPalette.red,
+                label: 'تمت الموافقة',
+                value: '${count('approved')}',
+                color: ReportPalette.green,
               ),
             ),
           ],
@@ -396,8 +396,8 @@ class _StatusFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const List<(String, String)> options = <(String, String)>[
-      ('pending', 'قيد الانتظار'),
       ('all', 'الكل'),
+      ('pending', 'مستنية'),
       ('approved', 'تمت الموافقة'),
       ('rejected', 'مرفوض'),
     ];
@@ -482,81 +482,102 @@ class _RequestTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final DateTime local = req.createdAt.toLocal();
-    final double pieces = req.items.fold<double>(
-      0,
-      (double sum, StockRequestItem i) => sum + i.quantity,
-    );
+    final bool pending = req.status == 'pending';
 
     return _Tile(
       selected: expanded,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          InkWell(
-            onTap: onTap,
-            child: SizedBox(
-              height: 56,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(
-                  children: <Widget>[
-                    Text(
-                      DateFormat('yyyy/MM/dd').format(local),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // السطر الأول: اسم المندوب يمين، والمبلغ شمال.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      req.repName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: ReportPalette.valueSize,
+                        fontSize: AppFontSize.f15,
                         fontWeight: FontWeight.w800,
                         color: ReportPalette.ink,
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      DateFormat('HH:mm').format(local),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Text(
+                    // «—» لما المبلغ مش معروف، مش 0.00.
+                    req.hasAmount
+                        ? AppFormatters.moneyPlain(req.amount!)
+                        : '—',
+                    textDirection: ui.TextDirection.ltr,
+                    style: const TextStyle(
+                      fontSize: AppFontSize.f15,
+                      fontWeight: FontWeight.w800,
+                      color: ReportPalette.ink,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s6),
+              Row(
+                children: <Widget>[
+                  _StatusBadge(status: req.status),
+                  const SizedBox(width: AppSpacing.s6),
+                  Expanded(
+                    child: Text(
+                      _contextLine(req, local),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: ReportPalette.labelSize,
+                        fontSize: AppFontSize.f11_5,
                         color: ReportPalette.gray,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.s6),
-                    Expanded(
-                      child: Text(
-                        '${req.items.length} ${_itemsWord(req.items.length)}'
-                        ' · ${_fmtQty(pieces)} ${_piecesWord(pieces)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.clip,
-                        softWrap: false,
-                        style: const TextStyle(
-                          fontSize: AppFontSize.f11_5,
-                          color: ReportPalette.gray,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.s4),
-                    _StatusBadge(status: req.status),
-                    const SizedBox(width: AppSpacing.s2),
-                    Icon(
-                      expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                      size: 18,
-                      color: ReportPalette.gray,
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s6),
+              Text(
+                _itemsSummary(req),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: AppFontSize.f11_5,
+                  color: ReportPalette.gray,
                 ),
               ),
-            ),
-          ),
-          if (expanded) ...<Widget>[
-            const Divider(height: 0.5, thickness: 0.5, color: ReportPalette.divider),
-            const _ItemsHeader(),
-            for (int i = 0; i < req.items.length; i++)
-              _ItemRow(
-                item: req.items[i],
-                showDivider: i != req.items.length - 1,
-              ),
-            if (req.status == 'pending')
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                child: Row(
+              if (expanded) ...<Widget>[
+                const SizedBox(height: AppSpacing.s8),
+                for (int i = 0; i < req.items.length; i++)
+                  _ItemRow(
+                    item: req.items[i],
+                    showDivider: i != req.items.length - 1,
+                  ),
+                if (req.adminNotes != null && req.adminNotes!.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.s6),
+                    child: Text(
+                      'ملاحظات: ${req.adminNotes}',
+                      style: const TextStyle(
+                        fontSize: AppFontSize.f11_5,
+                        color: ReportPalette.gray,
+                      ),
+                    ),
+                  ),
+              ],
+              // الأزرار ظاهرة على الطلب المستني بس — المعتمد ملهاش زرار.
+              if (pending) ...<Widget>[
+                const SizedBox(height: AppSpacing.s10),
+                Row(
                   children: <Widget>[
                     Expanded(
+                      flex: 2,
                       child: FilledButton.icon(
                         onPressed: () => _updateRequestStatus(
                           context,
@@ -564,7 +585,7 @@ class _RequestTile extends ConsumerWidget {
                           req,
                           approve: true,
                         ),
-                        icon: const Icon(Icons.check, size: 18),
+                        icon: const Icon(Icons.check, size: AppSpacing.s18),
                         label: const Text('موافقة'),
                       ),
                     ),
@@ -577,51 +598,60 @@ class _RequestTile extends ConsumerWidget {
                           req,
                           approve: false,
                         ),
-                        icon: const Icon(Icons.close, size: 18),
+                        icon: const Icon(Icons.close, size: AppSpacing.s18),
                         label: const Text('رفض'),
                       ),
                     ),
                   ],
                 ),
-              ),
-          ],
-        ],
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _ItemsHeader extends StatelessWidget {
-  const _ItemsHeader();
+/// «فرع المنصورة · مندوب · منذ ساعتين» — الفرع بيختفي لو مش موجود.
+String _contextLine(StockRequest req, DateTime local) {
+  final List<String> parts = <String>[
+    if (req.branchName != null && req.branchName!.trim().isNotEmpty)
+      'فرع ${req.branchName}',
+    'مندوب',
+    _agoLabel(local),
+  ];
+  return parts.join(' · ');
+}
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFFEFF5F4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: const Row(
-        children: <Widget>[
-          Text(
-            'الصنف',
-            style: TextStyle(
-              fontSize: ReportPalette.labelSize,
-              fontWeight: FontWeight.w700,
-              color: ReportPalette.ink,
-            ),
-          ),
-          Spacer(),
-          Text(
-            'الكمية',
-            style: TextStyle(
-              fontSize: ReportPalette.labelSize,
-              fontWeight: FontWeight.w700,
-              color: ReportPalette.ink,
-            ),
-          ),
-        ],
-      ),
-    );
+String _agoLabel(DateTime local) {
+  final Duration diff = DateTime.now().difference(local);
+  if (diff.inMinutes < 1) {
+    return 'الآن';
   }
+  if (diff.inMinutes < 60) {
+    return 'منذ ${diff.inMinutes} دقيقة';
+  }
+  if (diff.inHours < 24) {
+    return 'منذ ${diff.inHours} ${diff.inHours == 1 ? 'ساعة' : 'ساعات'}';
+  }
+  if (diff.inDays == 1) {
+    return 'منذ يوم';
+  }
+  return DateFormat('d MMMM').format(local);
+}
+
+/// «3 أصناف · أرز 40× · سكر 1ك 24× …» — أول تلاتة وبعدها «…».
+String _itemsSummary(StockRequest req) {
+  final String head = '${req.items.length} ${_itemsWord(req.items.length)}';
+  final Iterable<String> shown = req.items.take(3).map((StockRequestItem i) {
+    final String unit = i.unitName == null || i.unitName!.isEmpty
+        ? ''
+        : ' ${i.unitName}';
+    return '${i.productName}$unit ${_fmtQty(i.quantity)}×';
+  });
+  final String tail = req.items.length > 3 ? ' …' : '';
+  return '$head · ${shown.join(' · ')}$tail';
 }
 
 class _ItemRow extends StatelessWidget {
@@ -803,13 +833,6 @@ class _RequestCard extends ConsumerWidget {
 String _itemsWord(int count) => count == 1 ? 'صنف' : 'أصناف';
 
 /// عدد القطع: 1 قطعة، 2 قطعتان، 3-10 قطع، وأكتر قطعة.
-String _piecesWord(double count) {
-  if (count == 1) return 'قطعة';
-  if (count == 2) return 'قطعتان';
-  if (count >= 3 && count <= 10) return 'قطع';
-  return 'قطعة';
-}
-
 /// رقم الكمية بشكل مقروء: 49 مش 49.0، و2.5 زي ما هي — **بأرقام لاتينية**.
 ///
 /// كان `toInt().toString()` محلي؛ بقى `AppFormatters.quantity` عشان كل
