@@ -3,7 +3,7 @@
 // علامة حسابي (اللوجو) جوه مربع بحواف مدورة — الشكل اللي بيظهر في هيدر
 // السايد بار على الموبايل والديسكتوب.
 //
-// الأصل المستخدم شفاف (`assets/images/splash_image.png`) مش الأيقونة
+// الأصل المستخدم شفاف (`assets/images/mark.webp`) مش الأيقونة
 // المليانة، عشان الورقة البيضا في اللوجو تفضل باينة فوق خلفية السايد بار
 // الغامقة. المربع أبيض بإطار رفيع زي كارت اللوجو في شاشة الدخول.
 //
@@ -20,7 +20,7 @@ const double _kPadFactor = 0.12;
 /// نسبة استدارة الحواف من ضلع المربع.
 const double _kRadiusFactor = 0.28;
 
-class BrandMarkTile extends StatelessWidget {
+class BrandMarkTile extends StatefulWidget {
   const BrandMarkTile({super.key, this.size = 42, this.radius});
 
   /// طول ضلع المربع.
@@ -30,8 +30,27 @@ class BrandMarkTile extends StatelessWidget {
   final double? radius;
 
   @override
+  State<BrandMarkTile> createState() => _BrandMarkTileState();
+}
+
+class _BrandMarkTileState extends State<BrandMarkTile> {
+  /// العلامة بتتحمّل قبل أول فريم، فالمربع ما بيبانش فاضي.
+  static bool _precached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_precached) {
+      _precached = true;
+      precacheImage(const AssetImage('assets/images/mark.webp'), context);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final double size = widget.size;
+    final double? radius = widget.radius;
 
     return Container(
       width: size,
@@ -43,7 +62,7 @@ class BrandMarkTile extends StatelessWidget {
       ),
       padding: EdgeInsets.all(size * _kPadFactor),
       child: Image.asset(
-        'assets/images/splash_image.png',
+        'assets/images/mark.webp',
         fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
       ),
