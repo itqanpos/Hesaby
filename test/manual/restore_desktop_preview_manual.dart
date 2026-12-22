@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/core/network/network_status_provider.dart';
 import 'package:hesabi/features/auth/presentation/providers/auth_provider.dart';
+import 'package:hesabi/app/theme/app_theme.dart';
 import 'package:hesabi/features/backup/data/services/backup_file_service_base.dart';
 import 'package:hesabi/features/backup/presentation/pages/restore_page.dart';
 import 'package:hesabi/features/backup/presentation/providers/backup_providers.dart';
@@ -82,8 +83,6 @@ class _FakeFileService implements BackupFileService {
   Future<void> saveDriveRecord(String fileName, BackupDriveRecord record) async {}
 }
 
-const _teal = Color(0xff0f7b6c);
-
 void main() {
   testWidgets('preview restore desktop', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -123,11 +122,10 @@ void main() {
           supportedLocales: const <Locale>[Locale('ar')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            fontFamily: 'Cairo',
-            colorScheme: ColorScheme.fromSeed(seedColor: _teal)
-                .copyWith(surface: Colors.white),
-            scaffoldBackgroundColor: const Color(0xfff5f7f7),
+          // الثيم الحقيقي بتاع التطبيق، مش ثيم مبني بالإيد: المعاينة لازم
+          // تشوف نفس الألوان والمقاسات اللي المستخدم بيشوفها.
+          theme: AppTheme.light().copyWith(
+            textTheme: AppTheme.light().textTheme.apply(fontFamily: 'Cairo'),
           ),
           home: const RestorePage(),
         ),
