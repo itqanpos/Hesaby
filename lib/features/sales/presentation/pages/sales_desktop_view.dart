@@ -421,7 +421,10 @@ class _KpiRow extends StatelessWidget {
         (uncollectedAllTime?.total ?? 0) - (uncollected?.total ?? 0);
     return DesktopKpiStrip(
       items: <DeskKpi>[
-        DeskKpi('مبيعات', monthValue,
+        // «مبيعات الشهر» مش «مبيعات»: الرقم على الشهر، ووجود «الشهر» في
+        // العنوان بيمنع أي قراءة على إنه رقم اليوم (شريحة الفلتر جنبه فيها
+        // «اليوم»). «مدفوع» و«متبقي» بيفضلوا زي الموبايل بالحرف.
+        DeskKpi('مبيعات الشهر', monthValue,
             color: DeskColors.invoice, note: monthNote),
         DeskKpi('مدفوع', paidValue, note: paidNote),
         DeskKpi('متبقي', uncollectedValue,
