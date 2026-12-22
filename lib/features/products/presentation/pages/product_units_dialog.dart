@@ -224,7 +224,8 @@ class _ProductUnitsDialogState extends ConsumerState<_ProductUnitsDialog>
       if (!context.mounted) {
         return;
       }
-      showAppMessage(context, 'تم حذف الوحدة الإضافية');
+      // الديالوج لسه مفتوح: الرسالة بتتعرض جوّاه فوق القايمة.
+      showSheetMessage('تم حذف الوحدة الإضافية', kind: AppMessageKind.success);
     } on ProductException catch (error) {
       if (!context.mounted) {
         return;

@@ -48,7 +48,8 @@ class _AddToPlanSheet extends ConsumerStatefulWidget {
   ConsumerState<_AddToPlanSheet> createState() => _AddToPlanSheetState();
 }
 
-class _AddToPlanSheetState extends ConsumerState<_AddToPlanSheet> {
+class _AddToPlanSheetState extends ConsumerState<_AddToPlanSheet>
+    with SheetErrorHost<_AddToPlanSheet> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
   String? _busyCustomerId;
@@ -92,11 +93,8 @@ class _AddToPlanSheetState extends ConsumerState<_AddToPlanSheet> {
     } on VisitsException catch (error) {
       if (!mounted) return;
       setState(() => _busyCustomerId = null);
-      showAppMessage(
-        context,
-        error.message,
-        kind: AppMessageKind.error,
-      );
+      // الشيت لسه مفتوح (الاختيار فشل): البانر بتاع الصفحة بيبقى وراه.
+      showSheetError(error.message);
     }
   }
 
@@ -118,6 +116,7 @@ class _AddToPlanSheetState extends ConsumerState<_AddToPlanSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               const SizedBox(height: AppSpacing.s8),
+              buildSheetError(),
               Center(
                 child: Container(
                   width: 42,
