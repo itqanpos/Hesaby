@@ -222,10 +222,13 @@ abstract final class Telemetry {
   /// يسجّل الجهاز مرة واحدة لكل جهاز (upsert على (user_id, device_key)).
   ///
   /// المفتاح بيتولّد مرة وبيتحفظ في التخزين المحلي، فمش عشوائي كل تشغيل.
-  /// الفشل هنا مش بيوقف الدخول: السقف على عدد الأجهزة (3 افتراضيًا) ممكن
-  /// يرفض جهاز رابع، والتطبيق بيكمّل عادي.
-  static Future<void> registerDevice() async {
-    if (!_ready) return;
+  ///
+  /// بيرجّع نتيجة السيرفر بدل ما يبلعها: `deviceLimitExceeded` بتطلع true لما
+  /// القاعدة ترفض الجهاز بحد الباقة (`device_limit_reached`)، والشل بيحجب
+  /// الدخول على أساسها. أي فشل تاني (نت مقطوع، تايم أوت، خطأ غير متوقع)
+  /// بيسيبها false عشان المستخدم ما يتقفلش بره التطبيق بسبب الشبكة.
+  static Future<DeviceRegistrationOutcome> registerDevice() async {
+    if (!_ready) return const DeviceRegistrationOutcome.unknown();
     try {
       final String key = await _deviceKey();
       final String version = _appVersion ??
@@ -237,8 +240,19 @@ abstract final class Telemetry {
         'p_app': kTelemetryApp,
         'p_app_version': version,
       }).timeout(const Duration(seconds: 8));
+      return const DeviceRegistrationOutcome.allowed();
+    } on PostgrestException catch (error) {
+      final String message = error.message.toLowerCase();
+      final bool overLimit = error.code == '42501' &&
+          (message.contains('device_limit_reached') ||
+              message.contains('device_blocked'));
+      return DeviceRegistrationOutcome(
+        deviceLimitExceeded: overLimit,
+        message: overLimit ? error.message : null,
+      );
     } on Object {
-      // جهاز مرفوض أو نت مقطوع: التطبيق بيكمّل.
+      // نت مقطوع أو تايم أوت: مش بنقفل التطبيق.
+      return const DeviceRegistrationOutcome.unknown();
     }
   }
 
@@ -462,4 +476,21 @@ Map<String, Object?> saleFailureContext(
 String saleFailureServerMessage(Object error) {
   if (error is PostgrestException) return error.message;
   return error.runtimeType.toString();
+}
+
+/// نتيجة تسجيل الجهاز من مسار التتبع.
+///
+/// `deviceLimitExceeded` هي الوحيدة اللي بتوقف الدخول؛ أي حالة تانية بتسيب
+/// التطبيق يشتغل عادي.
+class DeviceRegistrationOutcome {
+  const DeviceRegistrationOutcome({
+    this.deviceLimitExceeded = false,
+    this.message,
+  });
+
+  const DeviceRegistrationOutcome.allowed() : this();
+  const DeviceRegistrationOutcome.unknown() : this();
+
+  final bool deviceLimitExceeded;
+  final String? message;
 }
