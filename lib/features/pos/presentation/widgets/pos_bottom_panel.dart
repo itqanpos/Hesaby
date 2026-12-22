@@ -14,7 +14,6 @@ import '../../domain/entities/pos_cart_line.dart';
 import '../dialogs/pos_payment_dialog.dart';
 import '../state/pos_providers.dart';
 import '../../domain/entities/pos_discount_input.dart';
-import 'pos_discount_mode_toggle.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'pos_drawer_button.dart';
@@ -161,22 +160,29 @@ class _StatsRow extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.end,
         children: <Widget>[
-          _StatCard(
-            label: 'أصناف',
-            value: AppFormatters.integer(lineCount),
-            width: AppPosBar.statCardWidth,
+          // التلات كروت بعرض متساوي (flex 1 كل واحد) والدرج مقاسه ثابت —
+          // قبل كده كانوا بعروض ثابتة (٦٢/٦٢/١٤٢) والكارت الأخير كان بيضيق
+          // فالعنوان يتقصّ.
+          Expanded(
+            child: _StatCard(
+              label: 'أصناف',
+              value: AppFormatters.integer(lineCount),
+            ),
           ),
           const SizedBox(width: AppSpacing.s6),
-          _StatCard(
-            label: 'كمية',
-            value: AppFormatters.quantity(quantity),
-            width: AppPosBar.statCardWidth,
+          Expanded(
+            child: _StatCard(
+              label: 'كمية',
+              value: AppFormatters.quantity(quantity),
+            ),
           ),
           const SizedBox(width: AppSpacing.s6),
-          _DiscountCard(
+          Expanded(
+            child: _DiscountCard(
             discount: discount,
             maxAllowed: maxAllowed,
             maxPercent: maxPercent,
+            ),
           ),
           const SizedBox(width: AppSpacing.s6),
           const PosDrawerButton(
@@ -195,19 +201,16 @@ class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.label,
     required this.value,
-    required this.width,
   });
 
   final String label;
   final String value;
-  final double width;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     return Container(
-      width: width,
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.r12),
@@ -264,50 +267,74 @@ class _DiscountCard extends ConsumerWidget {
     final PosDiscountInput input = ref.watch(posDiscountInputProvider);
 
     return Container(
-      width: AppPosBar.discountCardWidth,
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.r12),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      // ٦ مش ٨: على ٣٩٠ المحتوى محتاج ١٢٦.٢ والمتاح كان ١٢٤ — فرق ٢.٢ بكسل
-      // كان بيعمل overflow في صف كارت الخصم.
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
-      child: Row(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s6,
+        vertical: AppSpacing.s4,
+      ),
+      // العنوان فوق والخانة والنسبة تحته جوه نفس الكارت: الكارت بقى بنفس
+      // عرض الكروت التانية، فالمساحة الأفقية مش كفاية للاتنين في سطر واحد.
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          // النص مرن: لو ضاق المكان بيتقصّ بـ«…» بدل ما يطلع بره الصف.
-          Flexible(
+          FittedBox(
+            fit: BoxFit.scaleDown,
             child: Text(
               L10n.current.discount,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(
                 fontSize: AppFontSize.f11,
                 color: scheme.onSurfaceVariant,
               ),
             ),
           ),
-          const SizedBox(width: AppSpacing.s4),
-          PosDiscountModeToggle(
-            mode: input.mode,
-            cellWidth: AppPosBar.toggleCellWidth,
-            height: AppPosBar.fieldHeight,
-            onChanged: (PosDiscountMode mode) =>
-                ref.read(posDiscountInputProvider.notifier).setMode(mode),
+          const SizedBox(height: AppSpacing.s2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+          // مفيش أي عرض ثابت في الصف ده: الشريحتين والخانة كلهم مرنين،
+          // فتكبير الخط بيوزّع المساحة بينهم بدل ما يفيض.
+          Flexible(
+            child: _ModeChip(
+              label: AppFormatters.currencySymbol,
+              selected: input.mode == PosDiscountMode.amount,
+              onTap: () => ref
+                  .read(posDiscountInputProvider.notifier)
+                  .setMode(PosDiscountMode.amount),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s2),
+          Flexible(
+            child: _ModeChip(
+              label: '%',
+              selected: input.mode == PosDiscountMode.percent,
+              onTap: () => ref
+                  .read(posDiscountInputProvider.notifier)
+                  .setMode(PosDiscountMode.percent),
+            ),
           ),
           const SizedBox(width: AppSpacing.s4),
-          _DiscountField(
+          Flexible(
+            flex: 2,
+            child: _DiscountField(
             discount: discount,
             maxAllowed: maxAllowed,
             maxPercent: maxPercent,
             mode: input.mode,
             percent: input.percent,
-            width: AppPosBar.fieldWidth,
             height: AppPosBar.fieldHeight,
             onAmount: (double value) =>
                 ref.read(posDiscountInputProvider.notifier).setAmount(value),
             onPercent: (double value) =>
                 ref.read(posDiscountInputProvider.notifier).setPercent(value),
+            ),
+          ),
+            ],
           ),
         ],
       ),
@@ -374,7 +401,10 @@ class _ActionsRow extends ConsumerWidget {
         child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          // كل حاجة مرنة بنسب: مفيش عرض ثابت يقدر يطلع بره الشاشة، ولا زر
+          // بيتقصّ على ٣٩٠ أو مع تكبير الخط.
           Expanded(
+            flex: 5,
             child: _NetCard(
               total: totals.total,
               subtotal: totals.subtotal,
@@ -382,8 +412,8 @@ class _ActionsRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.s8),
-          SizedBox(
-            width: AppPosBar.payWidth,
+          Expanded(
+            flex: 6,
             child: Material(
               color: isEmpty ? scheme.outlineVariant : AppColors.accent,
               borderRadius: BorderRadius.circular(AppRadius.r12),
@@ -414,8 +444,8 @@ class _ActionsRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.s8),
-          SizedBox(
-            width: AppPosBar.cancelWidth,
+          Expanded(
+            flex: 3,
             child: Material(
               color: scheme.surface,
               borderRadius: BorderRadius.circular(AppRadius.r12),
@@ -533,6 +563,53 @@ class _NetCard extends StatelessWidget {
   }
 }
 
+/// شريحة صغيرة «ج.م» / «%» بكلمة واحدة — بدل الشريحة المقسمة اللي كانت
+/// بتزنق النص في كارت بعرض الكروت التانية.
+class _ModeChip extends StatelessWidget {
+  const _ModeChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.r8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s6,
+          vertical: AppSpacing.s2,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.accent : AppColors.posFieldFill,
+          borderRadius: BorderRadius.circular(AppRadius.r8),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: AppFontSize.f11,
+              fontWeight: FontWeight.w700,
+              color: selected
+                  ? theme.colorScheme.onPrimary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DiscountField extends StatefulWidget {
   const _DiscountField({
     required this.discount,
@@ -542,7 +619,7 @@ class _DiscountField extends StatefulWidget {
     required this.percent,
     required this.onAmount,
     required this.onPercent,
-    this.width = 84,
+    this.width,
     this.height = 32,
   });
 
@@ -555,7 +632,8 @@ class _DiscountField extends StatefulWidget {
   final double percent;
   final ValueChanged<double> onAmount;
   final ValueChanged<double> onPercent;
-  final double width;
+  /// null = العرض من الأب (Flexible). مفيش عرض ثابت للخانة.
+  final double? width;
   final double height;
 
   @override
