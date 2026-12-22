@@ -274,3 +274,72 @@ class CustomerRepLink extends Equatable {
   @override
   List<Object?> get props => <Object?>[customerId, salesRepId, visitWeekday];
 }
+
+/// آخر زيارة مسجّلة لمندوب، بمكانها.
+///
+/// المكان هو اللي اتسجل **لحظة الزيارة** — مفيش تتبع مستمر للمندوب،
+/// فالشاشة بتقول «آخر زيارة» مش «موقع دلوقتي».
+class RepLastVisit extends Equatable {
+  const RepLastVisit({
+    required this.repId,
+    required this.repName,
+    required this.customerName,
+    required this.at,
+    required this.latitude,
+    required this.longitude,
+    this.outcome,
+  });
+
+  final String repId;
+  final String repName;
+  final String customerName;
+  final DateTime at;
+  final double latitude;
+  final double longitude;
+  final String? outcome;
+
+  @override
+  List<Object?> get props => <Object?>[
+        repId,
+        repName,
+        customerName,
+        at,
+        latitude,
+        longitude,
+        outcome,
+      ];
+}
+
+/// زيارة واحدة في نطاق تاريخ — للخريطة. الإحداثيات **nullable**: الزيارة
+/// اللي اتسجلت من غير موقع بتفضل موجودة، وبتتعرض في قايمة «الموقع مش متسجل»
+/// بدل ما تختفي من الشاشة.
+class VisitPoint extends Equatable {
+  const VisitPoint({
+    required this.visitId,
+    required this.repId,
+    required this.repName,
+    required this.customerName,
+    required this.at,
+    this.latitude,
+    this.longitude,
+    this.outcome,
+  });
+
+  final String visitId;
+  final String repId;
+  final String repName;
+  final String customerName;
+
+  /// وقت الزيارة كما اتسجل في القاعدة (`visit_date`) — مش وقت وصولها للسيرفر.
+  final DateTime at;
+
+  final double? latitude;
+  final double? longitude;
+  final String? outcome;
+
+  bool get hasLocation => latitude != null && longitude != null;
+
+  @override
+  List<Object?> get props =>
+      <Object?>[visitId, repId, repName, customerName, at, latitude, longitude, outcome];
+}
