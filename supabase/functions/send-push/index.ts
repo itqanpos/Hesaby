@@ -228,7 +228,7 @@ function message(
             : `${siteOrigin(token.app)}/`,
         },
         notification: {
-          icon: `${siteOrigin(token.app)}/icons/Icon-192.png`,
+          icon: `${siteOrigin(token.app)}/icons/notification-icon-192.png`,
         },
       },
     },
