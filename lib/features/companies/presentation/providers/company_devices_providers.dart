@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/devices/device_identity.dart';
-import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/network/supabase_client_provider.dart';
+import '../../../../core/telemetry/telemetry.dart';
 import '../../data/datasources/company_devices_remote_datasource.dart';
 import '../../domain/entities/company_device.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
