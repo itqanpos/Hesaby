@@ -184,6 +184,15 @@ const List<_NavSection> _sections = <_NavSection>[
         color: AppColors.invoiceDeep,
         requiredRoles: teamPageRoles,
       ),
+      // الزيارات جنب الفريق: نفس الجمهور (مالك/أدمن/مدير)، ونفس الناس
+      // اللي بيتابعوا شغل المناديب.
+      _NavDestination(
+        label: 'الزيارات',
+        path: '/visits',
+        icon: Icons.event_note_outlined,
+        color: AppColors.tealStrong,
+        requiredRoles: teamPageRoles,
+      ),
       _NavDestination(
         label: 'المحاسبة',
         path: '/accounting',

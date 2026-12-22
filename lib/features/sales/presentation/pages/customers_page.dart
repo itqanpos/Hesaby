@@ -24,6 +24,9 @@ import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../companies/domain/entities/company_member.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
+import '../../../../shared/widgets/role_gate.dart';
 
 /// Customer management page.
 class CustomersPage extends ConsumerStatefulWidget {
@@ -49,6 +52,11 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
         ref.watch(customersProvider);
 
     final bool desktop = isDeskLayout(context);
+    // توزيع العملاء على المناديب لنفس جمهور صفحة الفريق — الكاشير ما يشوفهاش.
+    final CompanyMember? member =
+        ref.watch(currentMemberProvider).valueOrNull;
+    final bool canAssign =
+        member != null && teamPageRoles.contains(member.role);
 
     return AppShell(
       hideAppBar: desktop,
@@ -58,6 +66,13 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
         title: const Text('العملاء'),
       ),
       pageActions: <PageAction>[
+        if (canAssign)
+          PageAction(
+            icon: Icons.person_add_alt,
+            label: 'توزيع على مندوب',
+            onSelected: () =>
+                context.goNamed(AppRouter.customerAssignmentName),
+          ),
       ],
       body: PullToRefresh(
         onRefresh: () async {
