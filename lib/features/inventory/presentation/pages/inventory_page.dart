@@ -135,7 +135,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
 
     if (branchId == null) {
       return AppShell(
-        appBar: AppBar(title: const Text('المخزون')),
+        appBar: AppBar(title: const Text('مخزون الفرع')),
         body: const AppEmptyView(
           icon: Icons.store_mall_directory_outlined,
           title: 'لم يتم اختيار فرع',
@@ -186,7 +186,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       // إجراءات الصفحة كداتا: الشريط الموحّد بيحوّلها لزرار «إجراءات» واحد
       // بدل أربع أزرار بتزحم العنوان على الموبايل.
-      appBar: AppBar(title: const Text('المخزون')),
+      appBar: AppBar(title: const Text('مخزون الفرع')),
       pageActions: <PageAction>[
         // الجرد أول إجراء: هو المسار الوحيد لتصحيح كمية — مفيش إدخال كمية
         // مباشر من كارت الصنف بعد 19 ديسمبر.

@@ -252,7 +252,7 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             DeskPageBar(
-              title: 'المخزون',
+              title: 'مخزون الفرع',
               subtitle: '${rows.length} من ${widget.balances.length} صنف',
               chips: <Widget>[
                 DeskTopChip(

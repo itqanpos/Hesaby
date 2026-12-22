@@ -54,6 +54,8 @@ mixin InventoryReportQueries on ReportsQueriesBase implements ReportsRepository 
             productId: pid,
             productName: name.isNotEmpty ? name : 'منتج محذوف',
             quantityOnHand: qty,
+            warehouseQty: reportAsDouble(row['warehouse_qty']),
+            custodyQty: reportAsDouble(row['custody_qty']),
             averageCost: cost,
             totalValue: value,
             unitName: unitNames[pid],
