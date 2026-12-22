@@ -307,23 +307,62 @@ List<_NavSection> _visibleSections(WidgetRef ref) {
 // ============================================================================
 
 class AppSidebar extends StatelessWidget {
-  const AppSidebar({super.key});
+  const AppSidebar({super.key, this.collapsed = false});
+
+  /// مطوي = سكة أيقونات بعرض ٦٨ بكسل (تحت ١٢٠٠ بكسل). الاسم بيبان في
+  /// tooltip، وفيه زرار فوق بيفتح الشريط الكامل كطبقة فوق المحتوى.
+  final bool collapsed;
+
   static const double width = 260;
+  static const double railWidth = 68;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
-      width: width,
+      width: collapsed ? railWidth : width,
       decoration: BoxDecoration(
         color: scheme.surface,
         border: BorderDirectional(
           end: BorderSide(color: scheme.outlineVariant, width: 0.5),
         ),
       ),
-      child: const SafeArea(child: _NavigationBody()),
+      child: SafeArea(child: _NavigationBody(collapsed: collapsed)),
     );
   }
+}
+
+/// بيفتح الشريط الكامل كطبقة فوق المحتوى — للسكة المطوية بس.
+Future<void> showFullSidebar(BuildContext context) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'إغلاق القائمة',
+    barrierColor: const Color(0x66041613),
+    transitionDuration: const Duration(milliseconds: 160),
+    pageBuilder: (BuildContext ctx, Animation<double> a, Animation<double> b) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Material(
+          color: Theme.of(ctx).colorScheme.surface,
+          child: SizedBox(
+            width: AppSidebar.width,
+            height: double.infinity,
+            child: const SafeArea(child: AppSidebar()),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (BuildContext ctx, Animation<double> a, Animation<double> b, Widget child) {
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(-1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: a, curve: Curves.easeOut)),
+        child: child,
+      );
+    },
+  );
 }
 
 // ============================================================================
@@ -734,7 +773,8 @@ class _MobileDrawerFooter extends ConsumerWidget {
 // ============================================================================
 
 class _NavigationBody extends ConsumerStatefulWidget {
-  const _NavigationBody();
+  const _NavigationBody({this.collapsed = false});
+  final bool collapsed;
 
   @override
   ConsumerState<_NavigationBody> createState() => _NavigationBodyState();
@@ -800,6 +840,53 @@ class _NavigationBodyState extends ConsumerState<_NavigationBody> {
     if (_revealedFor != location) {
       _revealedFor = location;
       _revealActive(visible, location);
+    }
+
+    if (widget.collapsed) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const SizedBox(height: AppSpacing.s8),
+          Tooltip(
+            message: 'القائمة',
+            child: IconButton(
+              icon: const Icon(Icons.menu, size: AppSpacing.s20),
+              onPressed: () => showFullSidebar(context),
+            ),
+          ),
+          Divider(height: AppSpacing.s8, color: scheme.outlineVariant.withValues(alpha: 0.6)),
+          Expanded(
+            child: Scrollbar(
+              controller: _controller,
+              thumbVisibility: true,
+              child: ListView(
+                controller: _controller,
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+                children: <Widget>[
+                  for (final _NavSection section in visible) ...<Widget>[
+                    for (final _NavDestination destination in section.items)
+                      _RailTile(
+                        destination: destination,
+                        isActive: _isActive(location, destination.path),
+                        badgeCount: destination.countsPendingRequests
+                            ? ref.watch(pendingStockRequestsCountProvider)
+                            : 0,
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          Divider(height: 1, color: scheme.outlineVariant.withValues(alpha: 0.6)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
+            child: Center(
+              child: Icon(Icons.account_circle_outlined,
+                  size: AppSpacing.s20, color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      );
     }
 
     return Column(
@@ -925,6 +1012,71 @@ class _SectionGroup extends ConsumerWidget {
                   : 0,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// عنصر في السكة المطوية: أيقونة بس، والاسم في tooltip.
+class _RailTile extends StatelessWidget {
+  const _RailTile({
+    required this.destination,
+    required this.isActive,
+    this.badgeCount = 0,
+  });
+
+  final _NavDestination destination;
+  final bool isActive;
+  final int badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color background = isActive ? AppColors.drawerActivePill : AppColors.transparent;
+    final Color iconColor = isActive ? destination.color : destination.color.withValues(alpha: 0.75);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
+      child: Tooltip(
+        message: destination.label,
+        waitDuration: const Duration(milliseconds: 350),
+        child: Material(
+          color: background,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => context.go(destination.path),
+            child: SizedBox(
+              height: AppSpacing.s32 + AppSpacing.s12,
+              child: Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  Icon(destination.icon, size: AppSpacing.s20, color: iconColor),
+                  if (badgeCount > 0)
+                    PositionedDirectional(
+                      top: 6,
+                      end: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+                        decoration: BoxDecoration(
+                          color: scheme.error,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '$badgeCount',
+                          style: TextStyle(
+                            color: scheme.onError,
+                            fontSize: AppFontSize.f10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

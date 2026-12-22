@@ -196,7 +196,11 @@ class AppShell extends ConsumerWidget {
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const AppSidebar(),
+                // تحت ١٢٠٠ السايدبار بيتطوى لسكة أيقونات ٦٨ بكسل، والمحتوى
+                // بياخد المساحة اللي كانت مهدورة. فوق ١٢٠٠ زي ما هو.
+                AppSidebar(
+                  collapsed: MediaQuery.sizeOf(context).width < 1200,
+                ),
                 Expanded(child: content),
               ],
             )
