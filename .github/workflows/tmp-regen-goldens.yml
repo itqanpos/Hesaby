@@ -1,5 +1,7 @@
 name: tmp regen goldens
-on: workflow_dispatch
+on:
+  push:
+    branches: [tmp-regen]
 jobs:
   regen:
     runs-on: ubuntu-24.04
