@@ -47,15 +47,6 @@ abstract final class AppColors {
   /// محمد سمّاه بدل ما تلمس `accent` القديم.
   static const Color tealAction = Color(0xFF0F7B6C);
 
-  /// خلفية الخانات المحايدة في شاشة الدفع. `surfaceContainerHighest` في
-  /// Material 3 بيطلع بلمسة لافندر، ومحمد رفضها («الألوان مش شبه التطبيق»).
-  static const Color posFieldFill = Color(0xFFF4F6F8);
-  static const Color posFieldBorder = Color(0xFFE2E6EA);
-
-  /// كارت «الصافي» في شريط نقطة البيع: خلفية خضرا فاتحة وحد أخضر أغمق.
-  static const Color posNetFill = Color(0xFFEDF7F4);
-  static const Color posNetBorder = Color(0xFFCFE8E1);
-
   /// خلفية العنصر المحدد بلون الأكشن (شيبس/خلية مختارة).
   static const Color tealActionSurface = Color(0xFFEDF7F4);
 
@@ -355,35 +346,6 @@ abstract final class AppSpacing {
 ///
 /// الشاشات اللي بتستخدم `TextTheme` بتفضل عليه؛ ده للنصوص اللي محتاجة
 /// مقاس محدد صريح بدل ستايل الثيم.
-/// أنصاف أقطار الزوايا المستخدمة في الشريط والكروت.
-abstract final class AppRadius {
-  static const double r8 = 8;
-  static const double r12 = 12;
-}
-
-/// مقاسات شريط نقطة البيع السفلي في الموبايل (الشكل المعتمد من محمد ٢٢/١٢).
-///
-/// الأرقام دي مقاسة من التصميم المعتمد على ٣٩٠ بكسل، ومش تقديرات: الكروت
-/// ٦٢ و٦٢ و١٤٢، بينهم ٦، والدرج ٤٠×٤٠، وصف الأزرار ٥٦.
-abstract final class AppPosBar {
-  static const double statCardWidth = 62;
-  static const double discountCardWidth = 142;
-  static const double drawerSize = 40;
-  static const double rowHeight = 44;
-  static const double actionHeight = 56;
-  static const double cancelWidth = 60;
-  static const double payWidth = 164;
-  static const double netValueSize = 21;
-  static const double barTopPadding = 9;
-  static const double fieldWidth = 40;
-  static const double fieldHeight = 28;
-  static const double toggleCellWidth = 26;
-
-  /// ارتفاع صورة الإيصال جوه كارت النجاح — الإيصال نفسه أطول، والصورة
-  /// بتتقص من غير ما تاخد الشاشة كلها.
-  static const double receiptPreviewHeight = 260;
-}
-
 abstract final class AppFontSize {
   static const double f9 = 9;
   static const double f9_5 = 9.5;

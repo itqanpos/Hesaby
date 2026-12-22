@@ -21,7 +21,6 @@ class AppPrintEngine {
     required int paperWidthDots,
     Uint8List? logoBytes,
     required PrintStyleSettings style,
-    bool pulseDrawer = false,
   }) async {
     try {
       // Await the notifier: on a cold start `.valueOrNull` is still null
@@ -41,7 +40,6 @@ class AppPrintEngine {
         logoBytes: logoBytes,
         fontScale: style.fontScale,
         fontWeight: style.fontWeight,
-        pulseDrawer: pulseDrawer,
       );
 
       await service.sendBytes(bytes);
