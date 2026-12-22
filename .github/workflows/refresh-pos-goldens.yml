@@ -1,0 +1,33 @@
+name: Refresh POS goldens
+
+on:
+  push:
+    branches:
+      - ci/pos-goldens2
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Regenerate POS goldens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Regenerate goldens
+        run: flutter test --no-pub --update-goldens test/goldens
+      - name: Upload goldens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldens
+          path: test/goldens
+          if-no-files-found: warn
