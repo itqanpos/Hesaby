@@ -214,7 +214,7 @@ class _SummaryStrip extends StatelessWidget {
                 color: scheme.onPrimary.withValues(alpha: 0.9),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             Wrap(
               spacing: 18,
               runSpacing: 6,
@@ -269,7 +269,7 @@ class _SplitChip extends StatelessWidget {
             color: onPrimary.withValues(alpha: 0.75),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.s4),
         Text(
           value,
           style: theme.textTheme.bodyMedium?.copyWith(
