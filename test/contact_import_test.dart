@@ -298,6 +298,8 @@ class _FakeCustomers implements CustomerRepository {
     String? email,
     String? address,
     String? notes,
+    double? latitude,
+    double? longitude,
   }) async {
     final Customer customer = Customer(
       id: 'c-${created.length + 1}',

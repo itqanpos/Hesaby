@@ -98,6 +98,8 @@ class CustomerRepositoryImpl implements CustomerRepository {
     String? email,
     String? address,
     String? notes,
+    double? latitude,
+    double? longitude,
   }) async {
     try {
       final CustomerModel model = await _remoteDataSource.createCustomer(
@@ -108,6 +110,8 @@ class CustomerRepositoryImpl implements CustomerRepository {
         email: email,
         address: address,
         notes: notes,
+        latitude: latitude,
+        longitude: longitude,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {
@@ -149,6 +153,9 @@ class CustomerRepositoryImpl implements CustomerRepository {
     bool clearAddress = false,
     String? notes,
     bool clearNotes = false,
+    double? latitude,
+    double? longitude,
+    bool clearLocation = false,
     bool? isActive,
   }) async {
     try {
@@ -165,6 +172,9 @@ class CustomerRepositoryImpl implements CustomerRepository {
         clearAddress: clearAddress,
         notes: notes,
         clearNotes: clearNotes,
+        latitude: latitude,
+        longitude: longitude,
+        clearLocation: clearLocation,
         isActive: isActive,
       );
       return model.toEntity();

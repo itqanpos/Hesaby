@@ -44,6 +44,8 @@ class Customer extends Equatable {
     this.email,
     this.address,
     this.notes,
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -54,6 +56,8 @@ class Customer extends Equatable {
   final String? email;
   final String? address;
   final String? notes;
+  final double? latitude;
+  final double? longitude;
   final double balance;
   final bool isActive;
   final DateTime createdAt;
@@ -64,6 +68,10 @@ class Customer extends Equatable {
   bool get hasEmail => email != null && email!.trim().isNotEmpty;
   bool get hasAddress => address != null && address!.trim().isNotEmpty;
   bool get hasNotes => notes != null && notes!.trim().isNotEmpty;
+
+  /// العميل متسجل له موقع فعلاً. مهم نفرّق بين «مفيش موقع» و«(0,0)»:
+  /// عميل من غير موقع لازم يفضل null، مايتحولش لصفر.
+  bool get hasLocation => latitude != null && longitude != null;
   bool get hasContactInfo => hasPhone || hasEmail;
   bool get hasOutstandingBalance => balance > 0;
   bool get isDebtor => balance > 0;
@@ -84,6 +92,9 @@ class Customer extends Equatable {
     double? balance,
     bool? isActive,
     DateTime? updatedAt,
+    double? latitude,
+    double? longitude,
+    bool clearLocation = false,
   }) {
     return Customer(
       id: id,
@@ -94,6 +105,8 @@ class Customer extends Equatable {
       email: clearEmail ? null : (email ?? this.email),
       address: clearAddress ? null : (address ?? this.address),
       notes: clearNotes ? null : (notes ?? this.notes),
+      latitude: clearLocation ? null : (latitude ?? this.latitude),
+      longitude: clearLocation ? null : (longitude ?? this.longitude),
       balance: balance ?? this.balance,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt,
@@ -111,6 +124,8 @@ class Customer extends Equatable {
         email,
         address,
         notes,
+        latitude,
+        longitude,
         balance,
         isActive,
         createdAt,

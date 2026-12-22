@@ -116,6 +116,8 @@ class CachedCustomerRepositoryImpl implements CustomerRepository {
     String? email,
     String? address,
     String? notes,
+    double? latitude,
+    double? longitude,
   }) {
     return _remote.createCustomer(
       companyId: companyId,
@@ -125,6 +127,8 @@ class CachedCustomerRepositoryImpl implements CustomerRepository {
       email: email,
       address: address,
       notes: notes,
+      latitude: latitude,
+      longitude: longitude,
     );
   }
 
@@ -142,6 +146,9 @@ class CachedCustomerRepositoryImpl implements CustomerRepository {
     bool clearAddress = false,
     String? notes,
     bool clearNotes = false,
+    double? latitude,
+    double? longitude,
+    bool clearLocation = false,
     bool? isActive,
   }) {
     return _remote.updateCustomer(
@@ -157,6 +164,9 @@ class CachedCustomerRepositoryImpl implements CustomerRepository {
       clearAddress: clearAddress,
       notes: notes,
       clearNotes: clearNotes,
+      latitude: latitude,
+      longitude: longitude,
+      clearLocation: clearLocation,
       isActive: isActive,
     );
   }

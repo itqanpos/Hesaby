@@ -69,6 +69,8 @@ abstract interface class CustomerRepository {
     String? email,
     String? address,
     String? notes,
+    double? latitude,
+    double? longitude,
   });
 
   Future<Customer> updateCustomer({
@@ -84,6 +86,9 @@ abstract interface class CustomerRepository {
     bool clearAddress = false,
     String? notes,
     bool clearNotes = false,
+    double? latitude,
+    double? longitude,
+    bool clearLocation = false,
     bool? isActive,
   });
 

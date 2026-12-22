@@ -198,6 +198,17 @@ class VisitsRepository {
     return result is String ? result : '';
   }
 
+  /// «شيل من الخطة» — الدالة الحيّة بتعلّم الصف `cancelled` مش بتشيله.
+  /// الصف بيفضل في القاعدة (تاريخ محفوظ)، والقراءة بتستبعده، والـensure
+  /// مش بتولّد بديل لأن شرطها «مفيش صف بالتاريخ ده» بيفشل.
+  Future<void> removePlanRow(String planId) async {
+    await _call<Object?>(
+      'remove_rep_visit_plan',
+      <String, dynamic>{'p_plan_id': planId},
+      'تعذّر شيل العميل من الخطة',
+    );
+  }
+
   Future<T> _call<T>(
     String function,
     Map<String, dynamic> params,

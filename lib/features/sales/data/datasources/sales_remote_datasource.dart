@@ -74,6 +74,8 @@ class SalesRemoteDataSource {
     String? email,
     String? address,
     String? notes,
+    double? latitude,
+    double? longitude,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -86,6 +88,9 @@ class SalesRemoteDataSource {
       if (address != null && address.trim().isNotEmpty)
         'address': address.trim(),
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      // null بيفضل null — مفيش تحويل لصفر.
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
     };
 
     final Map<String, dynamic> row = await client
@@ -110,6 +115,9 @@ class SalesRemoteDataSource {
     bool clearAddress = false,
     String? notes,
     bool clearNotes = false,
+    double? latitude,
+    double? longitude,
+    bool clearLocation = false,
     bool? isActive,
   }) async {
     final SupabaseClient client = _requireClient();
@@ -126,6 +134,10 @@ class SalesRemoteDataSource {
       if (!clearAddress && address != null) 'address': address.trim(),
       if (clearNotes) 'notes': null,
       if (!clearNotes && notes != null) 'notes': notes.trim(),
+      if (clearLocation) 'latitude': null,
+      if (clearLocation) 'longitude': null,
+      if (!clearLocation && latitude != null) 'latitude': latitude,
+      if (!clearLocation && longitude != null) 'longitude': longitude,
       if (isActive != null) 'is_active': isActive,
     };
 
