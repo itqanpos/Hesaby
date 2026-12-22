@@ -77,17 +77,6 @@ class _BalanceSheetPageState extends ConsumerState<BalanceSheetPage> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: _pickDate,
-                icon: const Icon(Icons.event, size: 18),
-                label: Text('كما في ${DateFormat('yyyy-MM-dd').format(_asOf)}'),
-              ),
-            ),
-          ),
           Expanded(child: _sheetBody(sheetAsync)),
         ],
       ),
@@ -103,21 +92,46 @@ class _BalanceSheetPageState extends ConsumerState<BalanceSheetPage> {
             child: Text('$error', textAlign: TextAlign.center),
           ),
         ),
-      data: (BalanceSheet sheet) => _SheetView(sheet: sheet),
+      data: (BalanceSheet sheet) => _SheetView(
+        sheet: sheet,
+        asOf: _asOf,
+        onPickDate: _pickDate,
+      ),
     );
   }
 }
 
 class _SheetView extends StatelessWidget {
-  const _SheetView({required this.sheet});
+  const _SheetView({
+    required this.sheet,
+    required this.asOf,
+    required this.onPickDate,
+  });
 
   final BalanceSheet sheet;
+  final DateTime asOf;
+  final VoidCallback onPickDate;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 2, 12, 16),
       children: <Widget>[
+        // شيبين فوق المحتوى: التاريخ اللي الميزانية عليه، وحالة التوازن.
+        // «متوازنة» بتظهر كحالة إيجابية، ومش بتظهر خالص لو مش متوازنة —
+        // ساعتها التحذير الأحمر تحت بيقول الرقم، ومش بنقولها مرتين.
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+          child: Row(
+            children: <Widget>[
+              _AsOfChip(asOf: sheet.asOf, onTap: onPickDate),
+              if (sheet.isBalanced) ...<Widget>[
+                const SizedBox(width: AppSpacing.s8),
+                const _BalancedChip(),
+              ],
+            ],
+          ),
+        ),
         // تحذير بس لما الدفاتر نفسها مش متوازنة — مش شرح، رقم وخلاص.
         if (!sheet.isBalanced)
           Container(
@@ -168,6 +182,95 @@ class _SheetView extends StatelessWidget {
           total: sheet.totalEquity,
         ),
       ],
+    );
+  }
+}
+
+/// «كما في 21 ديسمبر» — التاريخ بيفتح منتقي التاريخ.
+class _AsOfChip extends StatelessWidget {
+  const _AsOfChip({required this.asOf, required this.onTap});
+
+  final DateTime asOf;
+  final VoidCallback onTap;
+
+  static const List<String> _months = <String>[
+    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return _Chip(
+      icon: Icons.event,
+      label: 'كما في ${asOf.day} ${_months[asOf.month - 1]}',
+      color: _bsTeal,
+      onTap: onTap,
+    );
+  }
+}
+
+/// «متوازنة» — بعلامة صح. مش بتظهر لما الدفاتر مش متوازنة.
+class _BalancedChip extends StatelessWidget {
+  const _BalancedChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _Chip(
+      icon: Icons.check,
+      label: 'متوازنة',
+      color: _bsGreen,
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.icon,
+    required this.label,
+    required this.color,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget body = Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s10,
+        vertical: AppSpacing.s6,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSpacing.s20),
+        border: Border.all(color: color.withValues(alpha: 0.55)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: AppSpacing.s16, color: color),
+          const SizedBox(width: AppSpacing.s4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: AppFontSize.f12,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) {
+      return body;
+    }
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppSpacing.s20),
+      child: body,
     );
   }
 }
@@ -330,16 +433,6 @@ class _SectionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpacing.s8),
-                Text(
-                  AppFormatters.moneyPlain(total.toDouble()),
-                  textDirection: ui.TextDirection.ltr,
-                  style: TextStyle(
-                    fontSize: AppFontSize.f15,
-                    fontWeight: FontWeight.w800,
-                    color: total.toDouble() < -0.005 ? _bsRed : _bsInk,
-                  ),
-                ),
               ],
             ),
           ),
@@ -354,6 +447,43 @@ class _SectionCard extends StatelessWidget {
                 row: rows[i],
                 showDivider: i != rows.length - 1,
               ),
+          // صف الإجمالي بخلفية ملوّنة — نفس لون القسم، أفتح.
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.10),
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(14),
+                bottomRight: Radius.circular(14),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'إجمالي $title',
+                    style: TextStyle(
+                      fontSize: AppFontSize.f13,
+                      fontWeight: FontWeight.w800,
+                      color: color,
+                    ),
+                  ),
+                ),
+                Text(
+                  AppFormatters.moneyPlain(total.toDouble()),
+                  textDirection: ui.TextDirection.ltr,
+                  style: TextStyle(
+                    fontSize: AppFontSize.f13,
+                    fontWeight: FontWeight.w800,
+                    color: total.toDouble() < -0.005 ? _bsRed : color,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
