@@ -329,7 +329,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
           ),
           data: (OpeningBalances? opening) {
             if (opening != null) {
-              return _PostedView(opening: opening);
+              return OpeningPostedView(opening: opening);
             }
             final List<GlAccount> accounts = (accountsAsync.valueOrNull ??
                     const <GlAccount>[])
@@ -406,7 +406,7 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
         ),
         data: (OpeningBalances? opening) {
           if (opening != null) {
-            return _PostedView(opening: opening);
+            return OpeningPostedView(opening: opening);
           }
           final List<GlAccount> accounts = (accountsAsync.valueOrNull ??
                   const <GlAccount>[])
@@ -602,14 +602,18 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
 
 /// After the opening entry is posted the form is replaced by it, so it cannot
 /// be posted twice. To change it, reverse it and post again.
-class _PostedView extends ConsumerWidget {
-  const _PostedView({required this.opening});
+class OpeningPostedView extends ConsumerWidget {
+  const OpeningPostedView({required this.opening, super.key});
 
   final OpeningBalances opening;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
+    final String? companyId = ref.watch(activeCompanyIdProvider);
+    final AsyncValue<List<OpeningLine>> linesAsync = companyId == null
+        ? const AsyncValue<List<OpeningLine>>.data(<OpeningLine>[])
+        : ref.watch(openingLinesProvider(companyId));
     return ListView(
       padding: const EdgeInsets.all(16),
       children: <Widget>[
@@ -638,6 +642,110 @@ class _PostedView extends ConsumerWidget {
               ],
             ),
           ),
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        // السطور نفسها: «مرحّل» + إجمالي واحد مش معلومة كافية. المستخدم لازم
+        // يشوف المخزون والعملاء والنقدية والموردين بأرقامهم.
+        linesAsync.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.s12),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (Object error, StackTrace _) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+            child: Row(
+              children: <Widget>[
+                const Expanded(
+                  child: Text('مش قادر أجيب سطور القيد'),
+                ),
+                TextButton(
+                  onPressed: () {
+                    if (companyId != null) {
+                      ref.invalidate(openingLinesProvider(companyId));
+                    }
+                  },
+                  child: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          ),
+          data: (List<OpeningLine> lines) {
+            if (lines.isEmpty) {
+              return const SizedBox.shrink();
+            }
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text('تفصيل الحسابات',
+                        style: theme.textTheme.titleSmall),
+                    const SizedBox(height: AppSpacing.s8),
+                    // عناوين الأعمدة: من غيرها المستخدم بيشوف رقمين جانب بعض
+                    // ومايعرفش أنهي مدين وأنهي دائن.
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.s6),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            flex: 4,
+                            child: Text('الحساب',
+                                style: theme.textTheme.labelMedium),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text('مدين',
+                                textAlign: TextAlign.right,
+                                style: theme.textTheme.labelMedium),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text('دائن',
+                                textAlign: TextAlign.right,
+                                style: theme.textTheme.labelMedium),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    const SizedBox(height: AppSpacing.s6),
+                    for (final OpeningLine line in lines)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.s6),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              flex: 4,
+                              child: Text(
+                                '${line.accountCode} — ${line.accountName}',
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                AppFormatters.money(line.debit),
+                                textAlign: TextAlign.right,
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                AppFormatters.money(line.credit),
+                                textAlign: TextAlign.right,
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
         const SizedBox(height: AppSpacing.s8),
         Text(
