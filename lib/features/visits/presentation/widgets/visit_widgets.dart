@@ -192,9 +192,27 @@ class _DayCell extends StatelessWidget {
 
 /// تلات أرقام اليوم: الخطة · اتعملت · تحصيل.
 class VisitStatsRow extends StatelessWidget {
-  const VisitStatsRow({required this.stat, super.key});
+  const VisitStatsRow({
+    required this.stat,
+    this.failed = false,
+    this.loading = false,
+    super.key,
+  });
 
   final VisitDayStat? stat;
+
+  /// أرقام الأسبوع فشلت في التحميل.
+  ///
+  /// **مش صفر.** المندوب اللي بيشوف «0» بيفتكر إن مفيش شغل النهاردة ويقفل
+  /// التطبيق. الرقم اللي مش معروف لازم يبان مش معروف، مش صفر.
+  final bool failed;
+
+  /// الأرقام لسه بتتحمّل.
+  final bool loading;
+
+  bool get _unknown => failed || loading;
+
+  String _count(int? value) => _unknown ? '—' : '${value ?? 0}';
 
   @override
   Widget build(BuildContext context) {
@@ -208,7 +226,7 @@ class VisitStatsRow extends StatelessWidget {
           Expanded(
             child: _StatCard(
               label: 'الخطة',
-              value: '${stat?.planned ?? 0}',
+              value: _count(stat?.planned),
               color: AppColors.blue,
             ),
           ),
@@ -216,7 +234,7 @@ class VisitStatsRow extends StatelessWidget {
           Expanded(
             child: _StatCard(
               label: 'اتعملت',
-              value: '${stat?.done ?? 0}',
+              value: _count(stat?.done),
               color: AppColors.ink,
             ),
           ),
@@ -224,7 +242,9 @@ class VisitStatsRow extends StatelessWidget {
           Expanded(
             child: _StatCard(
               label: 'تحصيل',
-              value: AppFormatters.moneyPlain(stat?.collected ?? 0),
+              value: _unknown
+                  ? '—'
+                  : AppFormatters.moneyPlain(stat?.collected ?? 0),
               color: AppColors.tealAction,
             ),
           ),
