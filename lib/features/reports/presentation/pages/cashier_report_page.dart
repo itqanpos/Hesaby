@@ -1,6 +1,7 @@
 // lib/features/reports/presentation/pages/cashier_report_page.dart
 
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -354,7 +355,7 @@ class _SummaryGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.receipt_long_outlined,
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.accent,
                 label: 'إجمالي المبيعات',
                 value: AppFormatters.money(totalSales),
               ),
@@ -363,7 +364,7 @@ class _SummaryGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.account_balance_wallet_outlined,
-                color: const Color(0xFF2E7D32),
+                color: AppColors.moneyPositive,
                 label: 'المحصَّل',
                 value: AppFormatters.money(totalPaid),
               ),
@@ -376,7 +377,7 @@ class _SummaryGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.receipt_outlined,
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
                 label: 'عدد الفواتير',
                 value: AppFormatters.integer(totalInvoices),
               ),
@@ -385,7 +386,7 @@ class _SummaryGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.people_outline,
-                color: const Color(0xFF6A1B9A),
+                color: AppColors.invoiceDeep,
                 label: 'عدد الكاشير',
                 value: AppFormatters.integer(cashierCount),
               ),

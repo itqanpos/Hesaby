@@ -1,6 +1,7 @@
 // lib/features/reports/presentation/pages/profit_by_product_page.dart
 
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
@@ -291,8 +292,8 @@ class _HeroCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final bool isProfit = report.totalProfit >= 0;
     final Color tone = isProfit
-        ? const Color(0xFF0F7B6C)
-        : const Color(0xFFC62828);
+        ? AppColors.accent
+        : AppColors.dangerRich;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -378,7 +379,7 @@ class _StatsGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.attach_money_outlined,
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.accent,
                 label: 'الإيراد',
                 value: AppFormatters.money(report.totalRevenue),
               ),
@@ -387,7 +388,7 @@ class _StatsGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.shopping_bag_outlined,
-                color: const Color(0xFFC62828),
+                color: AppColors.dangerRich,
                 label: 'التكلفة',
                 value: AppFormatters.money(report.totalCost),
               ),
@@ -400,7 +401,7 @@ class _StatsGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.inventory_2_outlined,
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
                 label: 'عدد المنتجات',
                 value: AppFormatters.integer(report.productCount),
               ),
@@ -410,8 +411,8 @@ class _StatsGrid extends StatelessWidget {
               child: _StatCard(
                 icon: Icons.warning_amber_outlined,
                 color: report.productsWithLoss > 0
-                    ? const Color(0xFFC62828)
-                    : const Color(0xFF7B5E3A),
+                    ? AppColors.dangerRich
+                    : AppColors.brownSoft,
                 label: 'منتجات بخسارة',
                 value: AppFormatters.integer(report.productsWithLoss),
                 emphasize: report.productsWithLoss > 0,

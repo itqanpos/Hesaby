@@ -1,6 +1,7 @@
 // lib/features/reports/presentation/pages/sales_summary_page.dart
 
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
 
 import '../../../../shared/widgets/app_empty.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -455,7 +456,7 @@ class _StatsGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.receipt_long_outlined,
-                color: const Color(0xFF0F7B6C),
+                color: AppColors.accent,
                 label: 'إجمالي المبيعات',
                 value: AppFormatters.money(summary.totalSales),
               ),
@@ -464,7 +465,7 @@ class _StatsGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.account_balance_wallet_outlined,
-                color: const Color(0xFF2E7D32),
+                color: AppColors.moneyPositive,
                 label: 'المحصَّل',
                 value: AppFormatters.money(summary.totalPaid),
               ),
@@ -477,7 +478,7 @@ class _StatsGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.error_outline,
-                color: const Color(0xFFC62828),
+                color: AppColors.dangerRich,
                 label: 'غير محصَّل',
                 value: AppFormatters.money(summary.totalDue),
                 emphasize: summary.totalDue > 0,
@@ -487,7 +488,7 @@ class _StatsGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.calculate_outlined,
-                color: const Color(0xFF0288D1),
+                color: AppColors.info,
                 label: 'متوسط الفاتورة',
                 value: AppFormatters.money(summary.averageInvoice),
               ),
@@ -501,14 +502,14 @@ class _StatsGrid extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 const Icon(Icons.info_outline,
-                    size: 14, color: Color(0xFF6B7783)),
+                    size: 14, color: AppColors.metaMuted),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     'غير المحصَّل صافي بعد خصم إشعارات دائنة '
                     '${AppFormatters.money(summary.creditNotesTotal)}',
                     style:
-                        const TextStyle(fontSize: 12, color: Color(0xFF6B7783)),
+                        const TextStyle(fontSize: 12, color: AppColors.metaMuted),
                   ),
                 ),
               ],

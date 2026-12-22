@@ -1,6 +1,7 @@
 // lib/features/reports/presentation/pages/payables_page.dart
 
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -247,7 +248,7 @@ class _SummaryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
           colors: <Color>[
-            const Color(0xFF00838F),
+            AppColors.infoDeep,
             const Color(0xFF4DD0E1),
           ],
           begin: AlignmentDirectional.topStart,
@@ -255,7 +256,7 @@ class _SummaryCard extends StatelessWidget {
         ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: const Color(0xFF00838F).withValues(alpha: 0.25),
+            color: AppColors.infoDeep.withValues(alpha: 0.25),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
