@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/devices/device_identity.dart';
+import '../../../../core/telemetry/telemetry.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../data/datasources/company_devices_remote_datasource.dart';
 import '../../domain/entities/company_device.dart';
@@ -115,5 +116,24 @@ final FutureProvider<DeviceRegistrationResult?> deviceRegistrationProvider =
     return null;
   }
 
-  return registerCurrentDevice(ref: ref, companyId: companyId);
+  final DeviceRegistrationResult result =
+      await registerCurrentDevice(ref: ref, companyId: companyId);
+
+  // الفحص التاني: مسار التتبع (`register_device` بمفتاح الجهاز) بيقرا حد
+  // الباقة برضه، وبيرفض الجهاز الزيادة بـ`device_limit_reached`. بنمرّر
+  // الرفض ده للشل عشان الحجب يشتغل من أول لحظة حتى لو مسار الشركة عدّى.
+  // أي فشل تاني (نت/تايم أوت) مش بيحجب حد.
+  final DeviceRegistrationOutcome outcome = await Telemetry.registerDevice();
+  if (outcome.deviceLimitExceeded) {
+    return DeviceRegistrationResult(
+      allowed: false,
+      usage: result.usage,
+      limit: result.limit,
+      deviceId: result.deviceId,
+      reactivated: result.reactivated,
+      message: outcome.message ??
+          'وصلت إلى الحد الأقصى لعدد الأجهزة في باقة الشركة.',
+    );
+  }
+  return result;
 });
