@@ -409,6 +409,17 @@ class _FollowupsTabState extends ConsumerState<_FollowupsTab> {
       salesRepName: row.salesRepName,
       day: ref.read(visitsDayProvider),
     );
+    if (!mounted) return;
+    // القايمة بتتحدّث بعد الإضافة: الشارة «في خطة اليوم» لازم تبان على طول،
+    // مش بعد ما المدير يعمل refresh بنفسه. الشيت بيعمل invalidate برضه، بس
+    // الاعتماد على ده لوحده ساب الصف بزرار «أضف للخطة» في التيست.
+    ref.invalidate(visitsFollowupsProvider);
+    try {
+      await ref.read(visitsFollowupsProvider.future);
+    } on Object {
+      // الفشل هنا مش مهم: التاب بيعرض القايمة القديمة (skipError) والـrefresh
+      // اليدوي لسه متاح.
+    }
   }
 }
 
