@@ -1,0 +1,32 @@
+name: Returns golden flake check
+
+on:
+  push:
+    branches:
+      - ci/returns-check
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repeat:
+    name: Returns test x3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Run 1
+        run: flutter test --no-pub test/goldens/returns_desktop_actions_golden_test.dart
+      - name: Run 2
+        run: flutter test --no-pub test/goldens/returns_desktop_actions_golden_test.dart
+      - name: Run 3
+        run: flutter test --no-pub test/goldens/returns_desktop_actions_golden_test.dart
+      - name: Full suite (same as Analyze & Test)
+        run: flutter test
