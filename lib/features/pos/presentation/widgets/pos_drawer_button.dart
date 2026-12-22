@@ -18,23 +18,11 @@ import '../../data/services/pos_preferences.dart';
 /// * الدرج بيتفتح من الطابعة، فلو مفيش طابعة متصلة أو محفوظة بنقول للمستخدم
 ///   يوصّل الطابعة الأول بدل ما نسيب الزرار يعمل حاجة من غير ما يقول.
 class PosDrawerButton extends ConsumerStatefulWidget {
-  const PosDrawerButton({
-    super.key,
-    this.compact = false,
-    this.compactSize = 56,
-    this.trailingGap = AppSpacing.s8,
-  });
+  const PosDrawerButton({super.key, this.compact = false});
 
   /// نسخة مربعة بأيقونة بس — للصفوف اللي فيها أزرار تانية (شريط السفلية
   /// في الموبايل، وجنب زر الدفع على التابلت والديسكتوب).
   final bool compact;
-
-  /// مقاس النسخة المربعة (أيقونة بس). الشريط السفلي في الموبايل بيستخدم 40،
-  /// والتابلت والديسكتوب بيفضلوا 56.
-  final double compactSize;
-
-  /// المسافة اللي الزر بيسيبها بعده. صفر لما يكون جوه صف بيتحكم في المسافات.
-  final double trailingGap;
 
   @override
   ConsumerState<PosDrawerButton> createState() => _PosDrawerButtonState();
@@ -75,15 +63,15 @@ class _PosDrawerButtonState extends ConsumerState<PosDrawerButton> {
 
     final Widget button = widget.compact
         ? SizedBox(
-            width: widget.compactSize,
-            height: widget.compactSize,
+            width: 56,
+            height: 56,
             child: Tooltip(
               message: 'فتح الدرج',
               child: OutlinedButton(
                 onPressed: _busy ? null : _open,
                 style: OutlinedButton.styleFrom(
                   padding: EdgeInsets.zero,
-                  minimumSize: Size(widget.compactSize, widget.compactSize),
+                  minimumSize: const Size(56, 56),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: _busy
@@ -105,9 +93,8 @@ class _PosDrawerButtonState extends ConsumerState<PosDrawerButton> {
           );
 
     // المسافة بعد الزر بتطلع معاه بس، فمفيش فراغ لما يكون مخفي.
-    if (widget.trailingGap <= 0) return button;
     return Padding(
-      padding: EdgeInsetsDirectional.only(end: widget.trailingGap),
+      padding: const EdgeInsetsDirectional.only(end: AppSpacing.s8),
       child: button,
     );
   }

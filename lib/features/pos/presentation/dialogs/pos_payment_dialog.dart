@@ -1,5 +1,7 @@
 // lib/features/pos/presentation/dialogs/pos_payment_dialog.dart
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../../../../shared/widgets/app_feedback.dart';
@@ -42,7 +44,6 @@ import '../state/pos_providers.dart';
 import 'pos_payment_entry.dart';
 import 'pos_payment_widgets.dart';
 import 'pos_receipt_dialog.dart';
-import 'pos_sale_success_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../app/theme/app_colors.dart';
 
@@ -760,50 +761,44 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
       final bool directPrint =
           ref.read(companySettingsProvider).valueOrNull?.printDirectEnabled ??
               false;
+      final bool isDesktop = defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.macOS;
       final bool hasSavedPrinter =
           (await ref.read(savedPrinterProvider.future)) != null;
 
-      // «إتمام البيع» زرار واحد بيعمل التلاتة: يسجل، يطبع، ويفتح الدرج —
-      // على الموبايل كمان مش على الديسكتوب بس. معاينة الإيصال بقت للحالات
-      // اللي الطباعة مش ممكنة فيها بس (مفيش طابعة محفوظة أو الطباعة فشلت)،
-      // عشان مايبقاش فيه مسارين طباعة بيعملوا فروق.
-      bool printed = false;
-      if (directPrint && hasSavedPrinter) {
+      if (directPrint && isDesktop && hasSavedPrinter) {
         try {
           final engine = ref.read(appPrintEngineProvider);
           final logo = await _loadLogoBytes();
           final style = _readStyle();
-          printed = await engine.printThermal(
+          final bool ok = await engine.printThermal(
             receipt: receipt,
             paperWidthDots: _thermalWidthDots(),
             logoBytes: logo,
             style: style,
-            // أول طباعة وقت البيع: الدرج بيفتح. إعادة الطباعة لأ.
-            pulseDrawer: true,
+          );
+          if (!mounted) return;
+          showSheetMessage(
+            ok
+                ? (isOffline
+                    ? L10n.current.savedOnThisDeviceAndPrinted
+                    : L10n.current.saleCompletedAndPrinted)
+                : (isOffline
+                    ? L10n.current.savedOnThisDeviceButPrintingFailed
+                    : L10n.current.saleCompletedButPrintingFailed),
+            kind: ok ? AppMessageKind.success : AppMessageKind.warning,
           );
         } on Object catch (error, stackTrace) {
           AppLogger.error(
               'POS payment dialog: handled failure', error, stackTrace);
-          printed = false;
-        }
-      }
-
-      if (!mounted) return;
-      if (printed) {
-        // الطباعة خلصت: كارت النجاح — علامة صح، رقم الفاتورة، الإجمالي،
-        // ومشاركة/حفظ. مفيش رسالة نصية ولا معاينة في المسار العادي.
-        await PosSaleSuccessCard.show(context, receipt);
-      } else {
-        // مفيش طابعة، أو الطباعة فشلت، أو الطباعة المباشرة مقفولة في
-        // إعدادات الشركة: معاينة الإيصال هي المخرج.
-        if (directPrint && hasSavedPrinter) {
+          if (!mounted) return;
           showSheetMessage(
-            isOffline
-                ? L10n.current.savedOnThisDeviceButPrintingFailed
-                : L10n.current.saleCompletedButPrintingFailed,
-            kind: AppMessageKind.warning,
+            L10n.current.savedButSomethingWentWrongWhilePrinting,
+            kind: AppMessageKind.error,
           );
         }
+      } else {
         await showDialog<void>(
           context: context,
           barrierDismissible: false,

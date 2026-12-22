@@ -125,8 +125,6 @@ class _ReturnPrintDialogState extends ConsumerState<_ReturnPrintDialog> with She
           await ThermalPdfPrinter(
             savedPrinter: () => ref.read(savedPrinterProvider.future),
             printerService: ref.read(printerServiceProvider),
-            // المرتجع حركة نقدية: الدرج بيفتح معاه زي البيع.
-            pulseDrawer: true,
           ).printPdf(
             pdfBytes: bytes,
             paperWidthDots:

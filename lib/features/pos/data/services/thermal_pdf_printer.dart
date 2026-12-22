@@ -7,7 +7,6 @@ import 'package:printing/printing.dart' show PdfRaster, Printing;
 
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/printer_device.dart';
-import 'cash_drawer.dart';
 import 'esc_pos_receipt_builder.dart';
 import 'printer_service.dart';
 
@@ -24,26 +23,14 @@ class ThermalPdfPrinter {
   const ThermalPdfPrinter({
     required this.savedPrinter,
     required this.printerService,
-    this.pulseDrawer = false,
   });
 
   final Future<SavedPrinter?> Function() savedPrinter;
   final PrinterService printerService;
 
-  /// نبضة درج النقود بعد الطباعة. بتتحط للمرتجع بس (قرار محمد: المرتجع بيفتح
-  /// الدرج زي البيع). الكشوف والتقارير وفاتورة المشتريات مابيفتحوهوش.
-  final bool pulseDrawer;
-
   /// عرض رأس الطابعة بالنقط: 576 لـ80 مم و384 لـ58 مم.
   static int dpiForWidth(int paperWidthDots) =>
       paperWidthDots == 384 ? 168 : 182;
-
-  /// نفس تركيب البافر: النبضة آخر حاجة بعد الصورة. مفصولة عشان تتختبر
-  /// من غير طابعة ولا PDF.
-  static List<int> withPulse(List<int> payload, bool pulseDrawer) =>
-      pulseDrawer
-          ? <int>[...payload, ...CashDrawer.kickBytes]
-          : payload;
 
   Future<bool> printPdf({
     required Uint8List pdfBytes,
@@ -74,7 +61,7 @@ class ThermalPdfPrinter {
         return false;
       }
 
-      await printerService.sendBytes(withPulse(payload, pulseDrawer));
+      await printerService.sendBytes(payload);
       return true;
     } on Object catch (error, stackTrace) {
       AppLogger.error('Thermal PDF print failed', error, stackTrace);
