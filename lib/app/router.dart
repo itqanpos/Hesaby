@@ -91,6 +91,8 @@ import '../features/settings/presentation/pages/settings_page.dart';
 import '../features/settings/presentation/providers/user_profile_providers.dart';
 import '../features/suppliers/presentation/pages/suppliers_page.dart';
 import '../features/targets/presentation/pages/targets_page.dart';
+import '../features/visits/presentation/pages/customer_assignment_page.dart';
+import '../features/visits/presentation/pages/visits_page.dart';
 import '../features/backup/presentation/pages/restore_page.dart';
 import '../features/product_import/domain/entities/contact_import.dart';
 import '../features/product_import/presentation/pages/contact_import_page.dart';
@@ -367,6 +369,14 @@ abstract final class AppRouter {
 
   static const String targetsPath = '/targets';
   static const String targetsName = 'targets';
+
+  /// خطة الزيارات والمتابعة لكل المناديب (نفس جمهور صفحة الفريق).
+  static const String visitsPath = '/visits';
+  static const String visitsName = 'visits';
+
+  /// توزيع العملاء على المناديب.
+  static const String customerAssignmentPath = '/customers/assignment';
+  static const String customerAssignmentName = 'customer-assignment';
 
   static const String posPath = '/pos';
   static const String posName = 'pos';
@@ -691,6 +701,23 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         name: AppRouter.targetsName,
         builder: (BuildContext context, GoRouterState state) =>
             const TargetsPage(),
+      ),
+      GoRoute(
+        path: AppRouter.visitsPath,
+        name: AppRouter.visitsName,
+        // نفس بوابة صفحة الفريق: مالك/أدمن/مدير.
+        builder: (BuildContext context, GoRouterState state) => const RoleGate(
+          roles: teamPageRoles,
+          child: VisitsPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRouter.customerAssignmentPath,
+        name: AppRouter.customerAssignmentName,
+        builder: (BuildContext context, GoRouterState state) => const RoleGate(
+          roles: teamPageRoles,
+          child: CustomerAssignmentPage(),
+        ),
       ),
       // السلف والرواتب بيتقفلوا بالصلاحية مش بالدور: الكارت في الإعدادات
       // بيختفي، والصفحة نفسها لازم ترفض كمان لو حد فتحها بالرابط.

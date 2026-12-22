@@ -1,0 +1,458 @@
+// lib/features/visits/presentation/pages/visits_page.dart
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/app_error.dart';
+import '../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/widgets/app_loader.dart';
+import '../../../employees/domain/entities/sales_rep.dart';
+import '../../../employees/presentation/providers/sales_rep_providers.dart';
+import '../../data/repositories/visits_repository.dart';
+import '../../domain/entities/visit_entities.dart';
+import '../providers/visits_providers.dart';
+import '../widgets/add_to_plan_sheet.dart';
+import '../widgets/visit_widgets.dart';
+
+/// خطة الزيارات والمتابعة لكل المناديب من «حسابي».
+///
+/// نفس البيانات اللي تطبيق المندوب بيشتغل عليها، بس من ناحية المدير: يختار
+/// مندوب أو يشوف الكل، يقرا خطة اليوم والأسبوع، ويتابع اللي فات.
+class VisitsPage extends ConsumerStatefulWidget {
+  const VisitsPage({super.key});
+
+  @override
+  ConsumerState<VisitsPage> createState() => _VisitsPageState();
+}
+
+class _VisitsPageState extends ConsumerState<VisitsPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 3, vsync: this);
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppShell(
+      appBar: AppBar(title: const Text('الزيارات')),
+      body: Column(
+        children: <Widget>[
+          const VisitRepFilterBar(),
+          TabBar(
+            controller: _tabs,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: const <Widget>[
+              Tab(text: 'خطة اليوم'),
+              Tab(text: 'المتابعة'),
+              Tab(text: 'السجل'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
+              children: const <Widget>[
+                _PlanTab(),
+                _FollowupsTab(),
+                _HistoryTab(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// خطة اليوم / الأسبوع
+// ---------------------------------------------------------------------------
+class _PlanTab extends ConsumerStatefulWidget {
+  const _PlanTab();
+
+  @override
+  ConsumerState<_PlanTab> createState() => _PlanTabState();
+}
+
+class _PlanTabState extends ConsumerState<_PlanTab> {
+  bool _week = false;
+
+  String? _selectedRepName() {
+    final String? repId = ref.read(visitsRepFilterProvider);
+    if (repId == null) return null;
+    final List<SalesRep> reps =
+        ref.read(salesRepsProvider).valueOrNull ?? const <SalesRep>[];
+    for (final SalesRep rep in reps) {
+      if (rep.id == repId) return rep.fullName;
+    }
+    return null;
+  }
+
+  Future<void> _addToPlan() async {
+    final String? repId = ref.read(visitsRepFilterProvider);
+    final String? repName = _selectedRepName();
+    if (repId == null || repName == null) {
+      showAppMessage(
+        context,
+        'اختار مندوب الأول عشان تضيف العميل لخطته.',
+        kind: AppMessageKind.error,
+      );
+      return;
+    }
+    await showAddToPlanSheet(
+      context,
+      salesRepId: repId,
+      salesRepName: repName,
+      day: ref.read(visitsDayProvider),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final DateTime selectedDay = ref.watch(visitsDayProvider);
+    final AsyncValue<List<VisitDayStat>> weekAsync =
+        ref.watch(visitsWeekProvider);
+
+    VisitDayStat? stat;
+    final List<VisitDayStat> stats =
+        weekAsync.valueOrNull ?? const <VisitDayStat>[];
+    for (final VisitDayStat item in stats) {
+      if (DateUtils.isSameDay(item.day, selectedDay)) stat = item;
+    }
+
+    return Column(
+      children: <Widget>[
+        VisitWeekStrip(
+          start: visitsWeekStart(selectedDay),
+          stats: stats,
+          selectedDay: selectedDay,
+          onSelect: (DateTime day) =>
+              ref.read(visitsDayProvider.notifier).state = day,
+        ),
+        VisitStatsRow(stat: stat),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s14,
+            vertical: AppSpacing.s6,
+          ),
+          child: Row(
+            children: <Widget>[
+              ChoiceChip(
+                label: const Text('اليوم'),
+                selected: !_week,
+                showCheckmark: false,
+                onSelected: (bool _) => setState(() => _week = false),
+              ),
+              const SizedBox(width: AppSpacing.s6),
+              ChoiceChip(
+                label: const Text('الأسبوع'),
+                selected: _week,
+                showCheckmark: false,
+                onSelected: (bool _) => setState(() => _week = true),
+              ),
+              const Spacer(),
+              Text(
+                AppFormatters.date(selectedDay),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _week ? const _WeekPlanList() : const _DayPlanList(),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s14,
+              AppSpacing.s8,
+              AppSpacing.s14,
+              AppSpacing.s12,
+            ),
+            child: AppButton(
+              label: 'أضف عميل للخطة',
+              icon: Icons.add,
+              expanded: true,
+              onPressed: _addToPlan,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DayPlanList extends ConsumerWidget {
+  const _DayPlanList();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<List<VisitPlanRow>> planAsync =
+        ref.watch(visitsPlanProvider);
+
+    return planAsync.when(
+      loading: () => const AppLoader(),
+      error: (Object error, StackTrace _) => AppErrorView(
+        title: 'تعذّر تحميل الخطة',
+        message: translateVisitsError(error, 'تعذّر تحميل الخطة'),
+        retryLabel: 'إعادة المحاولة',
+        onRetry: () => ref.invalidate(visitsPlanProvider),
+      ),
+      data: (List<VisitPlanRow> rows) {
+        if (rows.isEmpty) {
+          return const AppEmptyView(
+            icon: Icons.event_available_outlined,
+            title: 'مفيش خطة لليوم ده',
+            message: 'ضيف عميل للخطة أو غيّر اليوم من شريط الأسبوع.',
+          );
+        }
+        final bool showRep = ref.watch(visitsRepFilterProvider) == null;
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(visitsPlanProvider);
+            ref.invalidate(visitsWeekProvider);
+            await ref.read(visitsPlanProvider.future);
+          },
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s14,
+              AppSpacing.s4,
+              AppSpacing.s14,
+              AppSpacing.s16,
+            ),
+            itemCount: rows.length,
+            itemBuilder: (BuildContext context, int index) => VisitPlanTile(
+              row: rows[index],
+              showRepName: showRep,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _WeekPlanList extends ConsumerWidget {
+  const _WeekPlanList();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<Map<DateTime, List<VisitPlanRow>>> weekAsync =
+        ref.watch(visitsWeekPlanProvider);
+    final bool showRep = ref.watch(visitsRepFilterProvider) == null;
+    final ThemeData theme = Theme.of(context);
+
+    return weekAsync.when(
+      loading: () => const AppLoader(),
+      error: (Object error, StackTrace _) => AppErrorView(
+        title: 'تعذّر تحميل خطة الأسبوع',
+        message: translateVisitsError(error, 'تعذّر تحميل خطة الأسبوع'),
+        retryLabel: 'إعادة المحاولة',
+        onRetry: () => ref.invalidate(visitsWeekPlanProvider),
+      ),
+      data: (Map<DateTime, List<VisitPlanRow>> days) {
+        final List<DateTime> ordered = days.keys.toList()..sort();
+        final bool allEmpty =
+            ordered.every((DateTime day) => (days[day] ?? const <VisitPlanRow>[]).isEmpty);
+        if (allEmpty) {
+          return const AppEmptyView(
+            icon: Icons.event_available_outlined,
+            title: 'مفيش خطة في الأسبوع ده',
+            message: 'ضيف عملاء للخطة أو وزّعهم على المناديب.',
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s14,
+            AppSpacing.s4,
+            AppSpacing.s14,
+            AppSpacing.s16,
+          ),
+          children: <Widget>[
+            for (final DateTime day in ordered)
+              if ((days[day] ?? const <VisitPlanRow>[]).isNotEmpty) ...<Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.s8,
+                    bottom: AppSpacing.s6,
+                  ),
+                  child: Text(
+                    '${kVisitWeekdayLabels[visitWeekdayOf(day)]} · ${AppFormatters.date(day)}',
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                for (final VisitPlanRow row in days[day] ?? const <VisitPlanRow>[])
+                  VisitPlanTile(row: row, showRepName: showRep),
+              ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// المتابعة
+// ---------------------------------------------------------------------------
+class _FollowupsTab extends ConsumerStatefulWidget {
+  const _FollowupsTab();
+
+  @override
+  ConsumerState<_FollowupsTab> createState() => _FollowupsTabState();
+}
+
+class _FollowupsTabState extends ConsumerState<_FollowupsTab> {
+  bool _missedOnly = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final AsyncValue<List<VisitFollowupRow>> rowsAsync =
+        ref.watch(visitsFollowupsProvider);
+
+    return Column(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s14,
+            vertical: AppSpacing.s8,
+          ),
+          child: Row(
+            children: <Widget>[
+              ChoiceChip(
+                label: const Text('محتاج زيارة'),
+                selected: !_missedOnly,
+                showCheckmark: false,
+                onSelected: (bool _) => setState(() => _missedOnly = false),
+              ),
+              const SizedBox(width: AppSpacing.s6),
+              ChoiceChip(
+                label: const Text('مخطط ما تمش'),
+                selected: _missedOnly,
+                showCheckmark: false,
+                onSelected: (bool _) => setState(() => _missedOnly = true),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: rowsAsync.when(
+            loading: () => const AppLoader(),
+            error: (Object error, StackTrace _) => AppErrorView(
+              title: 'تعذّر تحميل المتابعة',
+              message: translateVisitsError(error, 'تعذّر تحميل المتابعة'),
+              retryLabel: 'إعادة المحاولة',
+              onRetry: () => ref.invalidate(visitsFollowupsProvider),
+            ),
+            data: (List<VisitFollowupRow> rows) {
+              final List<VisitFollowupRow> filtered = rows
+                  .where((VisitFollowupRow row) =>
+                      row.isMissed == _missedOnly)
+                  .toList();
+              if (filtered.isEmpty) {
+                return AppEmptyView(
+                  icon: Icons.task_alt,
+                  title: _missedOnly ? 'مفيش خطط فاتت' : 'مفيش متابعات',
+                  message: _missedOnly
+                      ? 'كل الزيارات المخططة اتعملت.'
+                      : 'كل العملاء اتزاروا في الفترة الأخيرة.',
+                );
+              }
+              return RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(visitsFollowupsProvider);
+                  await ref.read(visitsFollowupsProvider.future);
+                },
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s14,
+                    0,
+                    AppSpacing.s14,
+                    AppSpacing.s16,
+                  ),
+                  itemCount: filtered.length,
+                  itemBuilder: (BuildContext context, int index) {
+                    final VisitFollowupRow row = filtered[index];
+                    return VisitFollowupTile(
+                      row: row,
+                      onAddToPlan: () => _addToPlan(row),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _addToPlan(VisitFollowupRow row) async {
+    await showAddToPlanSheet(
+      context,
+      salesRepId: row.salesRepId,
+      salesRepName: row.salesRepName,
+      day: ref.read(visitsDayProvider),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// السجل
+// ---------------------------------------------------------------------------
+class _HistoryTab extends ConsumerWidget {
+  const _HistoryTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<List<VisitHistoryRow>> rowsAsync =
+        ref.watch(visitsHistoryProvider);
+
+    return rowsAsync.when(
+      loading: () => const AppLoader(),
+      error: (Object error, StackTrace _) => AppErrorView(
+        title: 'تعذّر تحميل السجل',
+        message: translateVisitsError(error, 'تعذّر تحميل السجل'),
+        retryLabel: 'إعادة المحاولة',
+        onRetry: () => ref.invalidate(visitsHistoryProvider),
+      ),
+      data: (List<VisitHistoryRow> rows) {
+        if (rows.isEmpty) {
+          return const AppEmptyView(
+            icon: Icons.history,
+            title: 'مفيش زيارات',
+            message: 'مفيش زيارات مسجلة في آخر 30 يوم.',
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(visitsHistoryProvider);
+            await ref.read(visitsHistoryProvider.future);
+          },
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s14,
+              AppSpacing.s8,
+              AppSpacing.s14,
+              AppSpacing.s16,
+            ),
+            itemCount: rows.length,
+            itemBuilder: (BuildContext context, int index) =>
+                VisitHistoryTile(row: rows[index]),
+          ),
+        );
+      },
+    );
+  }
+}
