@@ -43,6 +43,18 @@ class _CustomerAssignmentPageState
   bool _unassignedOnly = false;
 
   @override
+  void initState() {
+    super.initState();
+    // `customersProvider` مشترك وبيفضل محتفظ بالليستة، وشاشة «العملاء» هي اللي
+    // بتعمله تحديث بعد الإضافة. فعميل جديد يتعمل هناك ويروح يتوزّع هنا ما كانش
+    // بيظهر لحد ما التطبيق يتقفل ويتفتح. بنعيد التحميل مرة مع دخول الشاشة.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(customersProvider);
+    });
+  }
+
+  @override
   void dispose() {
     _search.dispose();
     super.dispose();
