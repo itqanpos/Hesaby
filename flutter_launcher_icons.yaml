@@ -24,8 +24,17 @@ flutter_launcher_icons:
   # The master logo.png already carries the mark at a radius that stays inside
   # the maskable safe circle (80% of the canvas), so the full-bleed copies this
   # tool writes for Icon-maskable-* are safe: no post-processing needed.
+  # web: generate: false — **مقصود**.
+  #
+  # المولّد بيكتب فوق `web/favicon.png` و`web/icons/Icon-*` و`apple-touch-icon`
+  # من الماستر في كل بناء (الـdeploy والـAPK بيشغّلوه)، فالملفات اللي في الريبو
+  # ما كانتش بتوصل للدومين. الأثر اللي شفناه: favicon طلع 16×16 بـ94 لون،
+  # والـmaskable بقى نسخة طبق الأصل من الأيقونة العادية.
+  #
+  # قرار: الأندرويد يتولّد بالأداة، والويب ملك الريبو. أي تعديل على أيقونات
+  # الويب يتم في `web/` مباشرة، وبيتحقق بعد النشر بمقارنة md5 مع الدومين.
   web:
-    generate: true
+    generate: false
     image_path: "assets/images/logo.png"
     background_color: "#121212"
     theme_color: "#20C38A"
