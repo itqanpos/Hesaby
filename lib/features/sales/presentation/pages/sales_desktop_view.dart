@@ -95,6 +95,7 @@ class SalesDesktopView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool showSidePanel = MediaQuery.sizeOf(context).width >= 1100;
     final String? selected = selectedSaleId ??
         (sales.isNotEmpty ? sales.first.id : null);
 
@@ -148,9 +149,14 @@ class SalesDesktopView extends StatelessWidget {
                   ),
                 ),
               ),
+              // أقل من ١١٠٠ اللوحة الجانبية بتتشال خالص والجدول بياخد العرض
+              // كله: على ١٠٢٤ الجدول + اللوحة مش بيسدّوا مع بعض، فكانت
+              // الأعمدة بتتقطع (التاريخ والبائع بيختفوا). الضغط على الصف
+              // بيفتح صفحة الفاتورة كاملة أصلاً، فاللوحة هنا زيادة.
+              if (showSidePanel) ...<Widget>[
               const SizedBox(width: AppSpacing.s8),
               SizedBox(
-                width: 382,
+                width: MediaQuery.sizeOf(context).width < 1200 ? 300 : 382,
                 child: Container(
                   decoration: BoxDecoration(
                     color: scheme.surface,
@@ -166,6 +172,7 @@ class SalesDesktopView extends StatelessWidget {
                       : SaleDetailContent(saleId: selected, embedded: true),
                 ),
               ),
+              ],
             ],
           ),
         ),
@@ -221,90 +228,104 @@ class _FilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // أقل من ١٢٠٠: الشرايط بتتلف في سكرول أفقي والبحث بيضيق، بدل ما الصف
+    // يتقص عند حافة السايدبار. فوق ١٢٠٠ الشكل زي ما هو بالحرف.
+    final bool compact = MediaQuery.sizeOf(context).width < 1200;
+    final List<Widget> chips = <Widget>[
+      DeskChip(
+        label: 'اليوم',
+        selected: filter.dateFilter == SalesDateFilter.today,
+        onTap: () => onFilterChanged(
+          SalesFilter(dateFilter: SalesDateFilter.today, status: filter.status, payment: filter.payment),
+        ),
+      ),
+      const SizedBox(width: AppSpacing.s4),
+      DeskChip(
+        label: 'هذا الأسبوع',
+        selected: filter.dateFilter == SalesDateFilter.thisWeek,
+        onTap: () => onFilterChanged(
+          SalesFilter(dateFilter: SalesDateFilter.thisWeek, status: filter.status, payment: filter.payment),
+        ),
+      ),
+      const SizedBox(width: AppSpacing.s4),
+      DeskChip(
+        label: 'هذا الشهر',
+        selected: filter.dateFilter == SalesDateFilter.thisMonth,
+        onTap: () => onFilterChanged(
+          SalesFilter(dateFilter: SalesDateFilter.thisMonth, status: filter.status, payment: filter.payment),
+        ),
+      ),
+      const SizedBox(width: AppSpacing.s4),
+      DeskChip(
+        label: 'كل الفترات',
+        selected: filter.dateFilter == SalesDateFilter.all,
+        onTap: () => onFilterChanged(
+          SalesFilter(status: filter.status, payment: filter.payment),
+        ),
+      ),
+      Container(
+        width: 1,
+        height: 18,
+        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
+        color: Theme.of(context).colorScheme.outlineVariant,
+      ),
+      DeskChip(
+        label: 'الكل',
+        selected: filter.payment == null,
+        onTap: () => onFilterChanged(SalesFilter(
+          dateFilter: filter.dateFilter,
+          customRange: filter.customRange,
+          status: filter.status,
+        )),
+      ),
+      const SizedBox(width: AppSpacing.s4),
+      DeskChip(
+        label: 'مدفوع',
+        selected: filter.payment == PaymentStatus.paid,
+        onTap: () => onFilterChanged(SalesFilter(
+          dateFilter: filter.dateFilter,
+          customRange: filter.customRange,
+          status: filter.status,
+          payment: PaymentStatus.paid,
+        )),
+      ),
+      const SizedBox(width: AppSpacing.s4),
+      DeskChip(
+        label: 'جزئي',
+        selected: filter.payment == PaymentStatus.partial,
+        onTap: () => onFilterChanged(SalesFilter(
+          dateFilter: filter.dateFilter,
+          customRange: filter.customRange,
+          status: filter.status,
+          payment: PaymentStatus.partial,
+        )),
+      ),
+      const SizedBox(width: AppSpacing.s4),
+      DeskChip(
+        label: 'غير مدفوع',
+        selected: filter.payment == PaymentStatus.unpaid,
+        onTap: () => onFilterChanged(SalesFilter(
+          dateFilter: filter.dateFilter,
+          customRange: filter.customRange,
+          status: filter.status,
+          payment: PaymentStatus.unpaid,
+        )),
+      ),
+    ];
+
     return Row(
       children: <Widget>[
-        DeskChip(
-          label: 'اليوم',
-          selected: filter.dateFilter == SalesDateFilter.today,
-          onTap: () => onFilterChanged(
-            SalesFilter(dateFilter: SalesDateFilter.today, status: filter.status, payment: filter.payment),
+        // الشرايط بتاخد المساحة الفاضية وبتبقى قابلة للسحب أفقيًا. على
+        // ١٣٦٦ المحتوى بيسع فمفيش سكرول ظاهر، والشكل ما بيتغيرش.
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: chips),
           ),
         ),
-        const SizedBox(width: AppSpacing.s4),
-        DeskChip(
-          label: 'هذا الأسبوع',
-          selected: filter.dateFilter == SalesDateFilter.thisWeek,
-          onTap: () => onFilterChanged(
-            SalesFilter(dateFilter: SalesDateFilter.thisWeek, status: filter.status, payment: filter.payment),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.s4),
-        DeskChip(
-          label: 'هذا الشهر',
-          selected: filter.dateFilter == SalesDateFilter.thisMonth,
-          onTap: () => onFilterChanged(
-            SalesFilter(dateFilter: SalesDateFilter.thisMonth, status: filter.status, payment: filter.payment),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.s4),
-        DeskChip(
-          label: 'كل الفترات',
-          selected: filter.dateFilter == SalesDateFilter.all,
-          onTap: () => onFilterChanged(
-            SalesFilter(status: filter.status, payment: filter.payment),
-          ),
-        ),
-        Container(
-          width: 1,
-          height: 18,
-          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
-        DeskChip(
-          label: 'الكل',
-          selected: filter.payment == null,
-          onTap: () => onFilterChanged(SalesFilter(
-            dateFilter: filter.dateFilter,
-            customRange: filter.customRange,
-            status: filter.status,
-          )),
-        ),
-        const SizedBox(width: AppSpacing.s4),
-        DeskChip(
-          label: 'مدفوع',
-          selected: filter.payment == PaymentStatus.paid,
-          onTap: () => onFilterChanged(SalesFilter(
-            dateFilter: filter.dateFilter,
-            customRange: filter.customRange,
-            status: filter.status,
-            payment: PaymentStatus.paid,
-          )),
-        ),
-        const SizedBox(width: AppSpacing.s4),
-        DeskChip(
-          label: 'جزئي',
-          selected: filter.payment == PaymentStatus.partial,
-          onTap: () => onFilterChanged(SalesFilter(
-            dateFilter: filter.dateFilter,
-            customRange: filter.customRange,
-            status: filter.status,
-            payment: PaymentStatus.partial,
-          )),
-        ),
-        const SizedBox(width: AppSpacing.s4),
-        DeskChip(
-          label: 'غير مدفوع',
-          selected: filter.payment == PaymentStatus.unpaid,
-          onTap: () => onFilterChanged(SalesFilter(
-            dateFilter: filter.dateFilter,
-            customRange: filter.customRange,
-            status: filter.status,
-            payment: PaymentStatus.unpaid,
-          )),
-        ),
-        const Spacer(),
+        const SizedBox(width: AppSpacing.s6),
         SizedBox(
-          width: 260,
+          width: compact ? 190 : 260,
           child: DesktopSearchBox(
             controller: searchController,
             hint: 'رقم الفاتورة أو اسم العميل',
@@ -473,22 +494,25 @@ class _SalesTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool compact = MediaQuery.sizeOf(context).width < 1200;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const DesktopTableHeader(
+        DesktopTableHeader(
           columns: <DesktopColumn>[
-            DesktopColumn('رقم الفاتورة', width: 100),
-            DesktopColumn('العميل', flex: 3),
-            DesktopColumn('البائع', width: 72),
-            DesktopColumn('التاريخ', width: 92),
+            // أقل من ١٢٠٠: كل الأعمدة بتقسم العرض بنسبة، فبتضيق بدل ما
+            // تتقطع. التاريخ والبائع بيفضلوا موجودين — مش بيتخفوا.
+            DesktopColumn('رقم الفاتورة', width: compact ? null : 100, flex: compact ? 4 : 1),
+            DesktopColumn('العميل', flex: compact ? 4 : 3),
+            DesktopColumn('البائع', width: compact ? null : 72, flex: compact ? 3 : 1),
+            DesktopColumn('التاريخ', width: compact ? null : 92, flex: compact ? 4 : 1),
             // 100 مش 84: «غير مدفوعة» أوسع شارة في العمود، وقِستها بخط Cairo
             // 11/700 = 80.0 مع الحشو والنقطة، والـ84 كانت بتسيب 68 بس
             // فالشارة كانت بتطلع «غير مد...».
-            DesktopColumn('الدفع', width: 100),
-            DesktopColumn('الإجمالي', width: 80, align: TextAlign.end),
-            DesktopColumn('صافي المستحق', width: 108, align: TextAlign.end),
-            DesktopColumn('الحالة', width: 104),
+            DesktopColumn('الدفع', width: compact ? null : 100, flex: compact ? 3 : 1),
+            DesktopColumn('الإجمالي', width: compact ? null : 80, flex: compact ? 3 : 1, align: TextAlign.end),
+            DesktopColumn('صافي المستحق', width: compact ? null : 108, flex: compact ? 4 : 1, align: TextAlign.end),
+            DesktopColumn('الحالة', width: compact ? null : 104, flex: compact ? 3 : 1),
           ],
         ),
         Expanded(
@@ -530,7 +554,8 @@ class _SalesTable extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          width: 100,
+                          width: compact ? null : 100,
+                          flex: compact ? 4 : 1,
                         ),
                         DeskCell(
                           Text(
@@ -539,7 +564,7 @@ class _SalesTable extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          flex: 3,
+                          flex: compact ? 4 : 3,
                         ),
                         DeskCell(
                           Text(
@@ -548,7 +573,8 @@ class _SalesTable extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          width: 72,
+                          width: compact ? null : 72,
+                          flex: compact ? 3 : 1,
                         ),
                         DeskCell(
                           Text(
@@ -556,7 +582,8 @@ class _SalesTable extends StatelessWidget {
                             style: deskText(size: Desk.smallFontSize, color: scheme.onSurfaceVariant, tabular: true),
                             maxLines: 1,
                           ),
-                          width: 92,
+                          width: compact ? null : 92,
+                          flex: compact ? 4 : 1,
                         ),
                         DeskCell(_paymentBadge(sale), width: 100),
                         DeskCell(
@@ -564,7 +591,8 @@ class _SalesTable extends StatelessWidget {
                             DeskFormat.amount(sale.total),
                             style: deskText(weight: FontWeight.w700, tabular: true),
                           ),
-                          width: 80,
+                          width: compact ? null : 80,
+                          flex: compact ? 3 : 1,
                           align: TextAlign.end,
                         ),
                         DeskCell(
@@ -590,7 +618,8 @@ class _SalesTable extends StatelessWidget {
                           ),
                           // نفس عرض عنوان العمود (108) — 62 كان بيقطع
                           // «دائن 32.00» على سطرين، و92 كان بيقصّ العنوان.
-                          width: 108,
+                          width: compact ? null : 108,
+                          flex: compact ? 4 : 1,
                           align: TextAlign.end,
                         ),
                         // الملغاة بتبان معاها مين لغاها، جنب الشارة نفسها.
@@ -609,7 +638,8 @@ class _SalesTable extends StatelessWidget {
                                 ),
                             ],
                           ),
-                          width: 104,
+                          width: compact ? null : 104,
+                          flex: compact ? 3 : 1,
                         ),
                       ],
                     );
