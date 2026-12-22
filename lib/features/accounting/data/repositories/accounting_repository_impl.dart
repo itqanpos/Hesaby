@@ -144,6 +144,20 @@ class AccountingRepositoryImpl implements AccountingRepository {
   }
 
   @override
+  Future<VatReport> getVatReport({
+    required String companyId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final Map<String, dynamic> json = await _remote.vatReport(
+      companyId: companyId,
+      from: from,
+      to: to,
+    );
+    return VatReport.fromJson(json);
+  }
+
+  @override
   Future<int> getFiscalYearStartMonth(String companyId) =>
       _remote.fiscalYearStartMonth(companyId);
 

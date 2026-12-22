@@ -68,6 +68,12 @@ abstract interface class AccountingRepository {
     required DateTime to,
   });
 
+  Future<VatReport> getVatReport({
+    required String companyId,
+    required DateTime from,
+    required DateTime to,
+  });
+
   /// The month the company's fiscal year starts in (1 = January).
   Future<int> getFiscalYearStartMonth(String companyId);
 

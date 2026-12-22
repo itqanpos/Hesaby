@@ -50,6 +50,7 @@ abstract final class DataInvalidation {
     trialBalanceProvider,
     balanceSheetProvider,
     incomeStatementProvider,
+    vatReportProvider,
     glAccountsProvider,
     openingBalancesProvider,
     // القيود اللي فشلت في الترحيل بتتحرك مع نفس الحركات.

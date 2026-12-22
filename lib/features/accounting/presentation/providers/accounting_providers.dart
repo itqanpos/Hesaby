@@ -193,6 +193,23 @@ final FutureProviderFamily<IncomeStatement, ReportPeriod> incomeStatementProvide
       );
 });
 
+/// ضريبة القيمة المضافة للفترة: المخرجات والمدخلات من الدفاتر، ومقارنة
+/// بضريبة الفواتير. قراءة بس.
+final FutureProviderFamily<VatReport, ReportPeriod> vatReportProvider =
+    FutureProvider.family<VatReport, ReportPeriod>(
+        (ref, ReportPeriod period) async {
+  final String? companyId = _companyId(ref);
+  if (companyId == null) {
+    return VatReport.empty;
+  }
+  final ({DateTime from, DateTime to}) window = _window(period);
+  return ref.watch(accountingRepositoryProvider).getVatReport(
+        companyId: companyId,
+        from: window.from,
+        to: window.to,
+      );
+});
+
 /// Invalidate everything the accounting screens show after a write.
 void refreshAccounting(WidgetRef ref) {
   ref.invalidate(glAccountsProvider);
