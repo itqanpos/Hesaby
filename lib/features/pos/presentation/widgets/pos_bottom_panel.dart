@@ -161,22 +161,29 @@ class _StatsRow extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.end,
         children: <Widget>[
-          _StatCard(
-            label: 'أصناف',
-            value: AppFormatters.integer(lineCount),
-            width: AppPosBar.statCardWidth,
+          // التلات كروت بعرض متساوي (flex 1 كل واحد) والدرج مقاسه ثابت —
+          // قبل كده كانوا بعروض ثابتة (٦٢/٦٢/١٤٢) والكارت الأخير كان بيضيق
+          // فالعنوان يتقصّ.
+          Expanded(
+            child: _StatCard(
+              label: 'أصناف',
+              value: AppFormatters.integer(lineCount),
+            ),
           ),
           const SizedBox(width: AppSpacing.s6),
-          _StatCard(
-            label: 'كمية',
-            value: AppFormatters.quantity(quantity),
-            width: AppPosBar.statCardWidth,
+          Expanded(
+            child: _StatCard(
+              label: 'كمية',
+              value: AppFormatters.quantity(quantity),
+            ),
           ),
           const SizedBox(width: AppSpacing.s6),
-          _DiscountCard(
+          Expanded(
+            child: _DiscountCard(
             discount: discount,
             maxAllowed: maxAllowed,
             maxPercent: maxPercent,
+            ),
           ),
           const SizedBox(width: AppSpacing.s6),
           const PosDrawerButton(
@@ -195,19 +202,16 @@ class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.label,
     required this.value,
-    required this.width,
   });
 
   final String label;
   final String value;
-  final double width;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     return Container(
-      width: width,
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.r12),
@@ -264,30 +268,36 @@ class _DiscountCard extends ConsumerWidget {
     final PosDiscountInput input = ref.watch(posDiscountInputProvider);
 
     return Container(
-      width: AppPosBar.discountCardWidth,
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.r12),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      // ٦ مش ٨: على ٣٩٠ المحتوى محتاج ١٢٦.٢ والمتاح كان ١٢٤ — فرق ٢.٢ بكسل
-      // كان بيعمل overflow في صف كارت الخصم.
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
-      child: Row(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s6,
+        vertical: AppSpacing.s4,
+      ),
+      // العنوان فوق والخانة والنسبة تحته جوه نفس الكارت: الكارت بقى بنفس
+      // عرض الكروت التانية، فالمساحة الأفقية مش كفاية للاتنين في سطر واحد.
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          // النص مرن: لو ضاق المكان بيتقصّ بـ«…» بدل ما يطلع بره الصف.
-          Flexible(
+          FittedBox(
+            fit: BoxFit.scaleDown,
             child: Text(
               L10n.current.discount,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(
                 fontSize: AppFontSize.f11,
                 color: scheme.onSurfaceVariant,
               ),
             ),
           ),
-          const SizedBox(width: AppSpacing.s4),
+          const SizedBox(height: AppSpacing.s2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
           PosDiscountModeToggle(
             mode: input.mode,
             cellWidth: AppPosBar.toggleCellWidth,
@@ -308,6 +318,8 @@ class _DiscountCard extends ConsumerWidget {
                 ref.read(posDiscountInputProvider.notifier).setAmount(value),
             onPercent: (double value) =>
                 ref.read(posDiscountInputProvider.notifier).setPercent(value),
+          ),
+            ],
           ),
         ],
       ),
