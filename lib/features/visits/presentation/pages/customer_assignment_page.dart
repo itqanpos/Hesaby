@@ -414,10 +414,23 @@ class _CustomerAssignTile extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            Icon(
-              selected ? Icons.check_box : Icons.check_box_outline_blank,
-              color: selected ? AppColors.tealAction : scheme.outline,
-            ),
+            // علامة الصح على المحدد بس: دايرة مليانة بلون التطبيق وفيها ✓.
+            // غير المحدد من غير أي علامة — الاختيار يبقى ثنائي واضح،
+            // والحد الأخضر لوحده كان مش باين وسط الصفوف.
+            if (selected)
+              Container(
+                width: AppSpacing.s20,
+                height: AppSpacing.s20,
+                decoration: const BoxDecoration(
+                  color: AppColors.tealAction,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.check,
+                  size: AppSpacing.s14,
+                  color: scheme.onPrimary,
+                ),
+              ),
             const SizedBox(width: AppSpacing.s10),
             Expanded(
               child: Column(
