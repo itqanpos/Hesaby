@@ -2,6 +2,9 @@ name: Refresh goldens (manual)
 
 # مؤقت: بيولّد الـgoldens ويرفعها كـartifact. مفيش commit تلقائي.
 on:
+  push:
+    branches:
+      - ci/goldens-refresh
   workflow_dispatch:
 
 permissions:
