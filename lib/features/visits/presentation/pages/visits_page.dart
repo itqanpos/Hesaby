@@ -1,5 +1,6 @@
 // lib/features/visits/presentation/pages/visits_page.dart
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -138,7 +139,11 @@ class _PlanTabState extends ConsumerState<_PlanTab> {
           onSelect: (DateTime day) =>
               ref.read(visitsDayProvider.notifier).state = day,
         ),
-        VisitStatsRow(stat: stat),
+        VisitStatsRow(
+          stat: stat,
+          failed: weekAsync.hasError,
+          loading: weekAsync.isLoading && !weekAsync.hasValue,
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.s14,
@@ -204,9 +209,17 @@ class _DayPlanList extends ConsumerWidget {
       loading: () => const AppLoader(),
       error: (Object error, StackTrace _) => AppErrorView(
         title: 'تعذّر تحميل الخطة',
-        message: translateVisitsError(error, 'تعذّر تحميل الخطة'),
+        message: _messageWithDetail(
+          translateVisitsError(error, 'تعذّر تحميل الخطة'),
+          error,
+        ),
         retryLabel: 'إعادة المحاولة',
-        onRetry: () => ref.invalidate(visitsPlanProvider),
+        // الزرار كان بينضّف الخطة بس، والعدّادات فوقه — اللي هي نفسها فشلت —
+        // بتفضل على حالها. ضغطة واحدة بقت بتنضّف الاتنين.
+        onRetry: () {
+          ref.invalidate(visitsPlanProvider);
+          ref.invalidate(visitsWeekProvider);
+        },
       ),
       data: (List<VisitPlanRow> rows) {
         if (rows.isEmpty) {
@@ -256,9 +269,15 @@ class _WeekPlanList extends ConsumerWidget {
       loading: () => const AppLoader(),
       error: (Object error, StackTrace _) => AppErrorView(
         title: 'تعذّر تحميل خطة الأسبوع',
-        message: translateVisitsError(error, 'تعذّر تحميل خطة الأسبوع'),
+        message: _messageWithDetail(
+          translateVisitsError(error, 'تعذّر تحميل خطة الأسبوع'),
+          error,
+        ),
         retryLabel: 'إعادة المحاولة',
-        onRetry: () => ref.invalidate(visitsWeekPlanProvider),
+        onRetry: () {
+          ref.invalidate(visitsWeekPlanProvider);
+          ref.invalidate(visitsWeekProvider);
+        },
       ),
       data: (Map<DateTime, List<VisitPlanRow>> days) {
         final List<DateTime> ordered = days.keys.toList()..sort();
@@ -470,4 +489,17 @@ class _HistoryTab extends ConsumerWidget {
       },
     );
   }
+}
+
+
+/// الرسالة المفهومة + سبب السيرفر تحتها — **في بناء التطوير بس**.
+///
+/// نص قاعدة البيانات مش بيتعرض للمندوب في بناء الـrelease: رسالة `postgres`
+/// خام على شاشة مستخدم حقيقي مش احترافية، وممكن تكشف أسماء جداول. لكن وقت
+/// التشخيص إحنا محتاجين السبب، وإلا أي إصلاح بيبقى تخمين.
+String _messageWithDetail(String message, Object error) {
+  if (!kDebugMode) return message;
+  final String? detail = visitsErrorDetail(error);
+  if (detail == null || detail.isEmpty) return message;
+  return '$message\n\n$detail';
 }

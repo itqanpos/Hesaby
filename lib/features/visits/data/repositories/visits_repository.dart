@@ -234,6 +234,22 @@ class VisitsException implements Exception {
 }
 
 /// يحوّل أي فشل لنص عربي مفهوم.
+/// نص الخطأ الخام من السيرفر، لشاشة الزيارات.
+///
+/// الرسالة المترجمة بتقول «تعذّر تحميل الخطة» ومش بتقول ليه، فالتقرير بيوصل
+/// من غير سبب وأي إصلاح بيبقى تخمين. دي بترجّع رسالة السيرفر نفسها في سطر
+/// واحد قصير عشان السبب يبان على الشاشة من غير ما حد يفتح لوجات.
+///
+/// `null` لما الخطأ أصلاً رسالتنا إحنا (مش من السيرفر) — ساعتها مفيش تفاصيل
+/// تزيد على اللي ظاهر.
+String? visitsErrorDetail(Object error) {
+  if (error is VisitsException) return null;
+  final String raw = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (raw.isEmpty) return null;
+  const int maxLength = 160;
+  return raw.length <= maxLength ? raw : '${raw.substring(0, maxLength)}…';
+}
+
 String translateVisitsError(Object error, [String? fallback]) {
   final String message =
       error is VisitsException ? error.message : error.toString();
