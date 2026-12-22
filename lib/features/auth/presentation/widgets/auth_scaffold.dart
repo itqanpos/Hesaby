@@ -262,7 +262,7 @@ class AuthBrandHeader extends StatelessWidget {
 
     return Column(
       children: <Widget>[
-        const AuthLogo(size: 64),
+        const AuthLogo(size: 112),
         const SizedBox(height: AppSpacing.s12),
         Text(
           'حسابي',
