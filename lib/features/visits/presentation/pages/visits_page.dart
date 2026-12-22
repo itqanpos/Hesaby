@@ -18,9 +18,47 @@ import '../../../employees/domain/entities/sales_rep.dart';
 import '../../../employees/presentation/providers/sales_rep_providers.dart';
 import '../../data/repositories/visits_repository.dart';
 import '../../domain/entities/visit_entities.dart';
+import '../widgets/remove_from_plan_dialog.dart';
+
 import '../providers/visits_providers.dart';
 import '../widgets/add_to_plan_sheet.dart';
 import '../widgets/visit_widgets.dart';
+/// شيل صف من خطة يوم: تأكيد → RPC → إعادة تحميل صريحة.
+///
+/// مش `invalidate` وخلاص: بنستنى القراءة الجديدة ترجع قبل ما نقول للمستخدم
+/// إن العملية نجحت، عشان الصف مايفضلش معروض بعد «تم».
+Future<void> _removePlanRow(
+  BuildContext context,
+  WidgetRef ref,
+  VisitPlanRow row,
+) async {
+  final bool confirmed = await confirmRemoveFromPlan(
+    context,
+    customerName: row.customerName,
+    repName: row.salesRepName.isEmpty ? 'المندوب' : row.salesRepName,
+    dateLabel: AppFormatters.date(row.planDate),
+  );
+  if (!confirmed || !context.mounted) {
+    return;
+  }
+
+  try {
+    await ref.read(visitsRepositoryProvider).removePlanRow(row.planId);
+    ref.invalidate(visitsPlanProvider);
+    await ref.read(visitsPlanProvider.future);
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('اتشال من الخطة')),
+    );
+  } on Object catch (error) {
+    if (!context.mounted) {
+      return;
+    }
+    showAppError(context, '$error');
+  }
+}
 
 /// خطة الزيارات والمتابعة لكل المناديب من «حسابي».
 ///
@@ -251,6 +289,7 @@ class _DayPlanList extends ConsumerWidget {
             itemBuilder: (BuildContext context, int index) => VisitPlanTile(
               row: rows[index],
               showRepName: showRep,
+              onRemove: () => _removePlanRow(context, ref, rows[index]),
             ),
           ),
         );
@@ -317,7 +356,11 @@ class _WeekPlanList extends ConsumerWidget {
                   ),
                 ),
                 for (final VisitPlanRow row in days[day] ?? const <VisitPlanRow>[])
-                  VisitPlanTile(row: row, showRepName: showRep),
+                  VisitPlanTile(
+                    row: row,
+                    showRepName: showRep,
+                    onRemove: () => _removePlanRow(context, ref, row),
+                  ),
               ],
           ],
         );
