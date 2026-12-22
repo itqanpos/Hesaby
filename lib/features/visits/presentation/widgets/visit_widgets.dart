@@ -21,11 +21,16 @@ class VisitRepFilterBar extends ConsumerWidget {
         ref.watch(salesRepsProvider).valueOrNull ?? const <SalesRep>[];
     final String? selected = ref.watch(visitsRepFilterProvider);
 
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
+    // Wrap مش ListView أفقي: على شاشة 390 اسم مندوب طويل (إيميل) كان بيتقص
+    // من غير أي طريقة تشوفه. Wrap بيلتف على سطرين وكل شيب بياخد عرضه.
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s14,
+        vertical: AppSpacing.s6,
+      ),
+      child: Wrap(
+        spacing: AppSpacing.s6,
+        runSpacing: AppSpacing.s6,
         children: <Widget>[
           _RepChip(
             label: 'كل المناديب',
@@ -58,10 +63,10 @@ class _RepChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: AppSpacing.s6),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 240),
       child: ChoiceChip(
-        label: Text(label),
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         selected: selected,
         onSelected: (bool _) => onTap(),
         showCheckmark: false,

@@ -102,6 +102,9 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                 ref.invalidate(customersProvider);
                 await ref.read(customersProvider.future);
               },
+              onAssign: canAssign
+                  ? () => context.goNamed(AppRouter.customerAssignmentName)
+                  : null,
               onAdd: () => _openCustomerForm(context),
               onEdit: (Customer customer) =>
                   _openCustomerForm(context, existing: customer),
