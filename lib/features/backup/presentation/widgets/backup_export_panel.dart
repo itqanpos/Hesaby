@@ -17,6 +17,7 @@ import '../../domain/services/backup_exception.dart';
 import '../../domain/services/drive_link_service.dart';
 import '../../../product_import/presentation/widgets/product_import_section.dart';
 import '../providers/backup_providers.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Arabic names for the tables a backup carries, used when the page has to
 /// tell the user what the file does not contain. Unknown tables fall back to
@@ -194,8 +195,7 @@ class _BackupExportPanelState extends ConsumerState<BackupExportPanel> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   @override

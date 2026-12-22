@@ -50,6 +50,10 @@ void main() {
 
     expect(copied, '01000000000');
     expect(find.text('اتنسخ رقم التليفون'), findsOneWidget);
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('مش بيظهر لو الرقم فاضي أو null أو مسافات',
@@ -59,6 +63,10 @@ void main() {
       expect(find.text('نسخ الرقم'), findsNothing,
           reason: 'اتظهر لرقم: «$value»');
     }
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('بينسخ علامة + للرقم الدولي', (WidgetTester tester) async {
@@ -66,5 +74,8 @@ void main() {
     await tester.tap(find.text('نسخ الرقم'));
     await tester.pump();
     expect(copied, '+201000000000');
+
+    // نفس السبب: بانر الرسالة بيسيب مؤقت إخفاء 3 ثواني.
+    await tester.pump(const Duration(seconds: 4));
   });
 }

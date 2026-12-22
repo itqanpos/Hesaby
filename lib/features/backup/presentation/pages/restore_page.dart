@@ -23,6 +23,7 @@ import '../../domain/repositories/backup_restore_repository.dart';
 import '../../domain/services/backup_codec.dart';
 import '../../domain/services/backup_exception.dart';
 import '../providers/backup_providers.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// استرجاع نسخة احتياطية على نفس الشركة.
 ///
@@ -305,13 +306,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
       // كل الشاشات كانت شايلة بيانات قبل الاسترجاع: بنصفّر مزوّدات الشركة
       // والنسخ، والرجوع للرئيسية يبني الشاشات من جديد فتقرا الأرقام الجديدة.
       _invalidateCompanyData();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'تم الاسترجاع: ${NumberFormat.decimalPattern('en_US').format(result.rowsInserted)} صف',
-          ),
-        ),
-      );
+      showAppMessage(context, 'تم الاسترجاع: ${NumberFormat.decimalPattern('en_US').format(result.rowsInserted)} صف');
       context.goNamed(AppRouter.homeName);
     } on Object catch (e) {
       if (!mounted) return;
@@ -323,16 +318,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
       });
       // الاسترجاع ممكن يتقطع في النص والشركة ناقصة بيانات: زرار واحد
       // واضح يعيد المحاولة بنفس الملف.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_message(e)),
-          duration: const Duration(seconds: 12),
-          action: SnackBarAction(
-            label: 'استرجاع تاني',
-            onPressed: _confirmAndRestore,
-          ),
-        ),
-      );
+      showAppMessage(context, _message(e), actionLabel: 'استرجاع تاني', onAction: _confirmAndRestore, kind: AppMessageKind.error);
     }
   }
 

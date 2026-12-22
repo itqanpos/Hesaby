@@ -192,6 +192,10 @@ void main() {
     expect(files.saved.single.fileName, startsWith('hesaby-11111111-'));
     expect(files.saved.single.byteSize, greaterThan(0));
     expect(find.textContaining('اتعملت النسخة'), findsOneWidget);
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('names the tables a role kept out, from the real admin export',
@@ -212,6 +216,10 @@ void main() {
     expect(find.textContaining('الرواتب'), findsWidgets);
     expect(find.textContaining('مالك الشركة بس'), findsOneWidget);
     expect(find.textContaining('stock_counts'), findsOneWidget);
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('an owner export names only the table the registry does not know',
@@ -227,6 +235,10 @@ void main() {
 
     expect(find.textContaining('stock_counts'), findsOneWidget);
     expect(find.textContaining('مالك الشركة بس'), findsNothing);
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('shows a refusal from the server instead of a file',
@@ -247,7 +259,7 @@ void main() {
     await tester.tap(find.text('إنشاء نسخة الآن'));
     await tester.pumpAndSettle();
 
-    // الرسالة بتظهر في مكانين بقصد: بانر جوه الصفحة، وSnackBar عشان
+    // الرسالة بتظهر في مكانين بقصد: بانر جوه الصفحة، وبانر الرسايل فوق عشان
     // المستخدم اللي داس الزرار تحت ما يفوّتش الخطأ. بنختبر الاتنين صريح.
     expect(
       find.descendant(
@@ -256,15 +268,19 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byType(MaterialBanner), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byType(SnackBar),
+        of: find.byType(MaterialBanner),
         matching: find.textContaining('مالك الشركة أو الأدمن'),
       ),
       findsOneWidget,
     );
     expect(files.saved, isEmpty);
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('a write failure is reported and no file is claimed',
@@ -286,16 +302,20 @@ void main() {
       ),
       findsOneWidget,
     );
-    // والـSnackBar موجود بنفس الرسالة، مش نص مختلف.
-    expect(find.byType(SnackBar), findsOneWidget);
+    // وبانر الرسايل فوق موجود بنفس النص، مش نص مختلف.
+    expect(find.byType(MaterialBanner), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byType(SnackBar),
+        of: find.byType(MaterialBanner),
         matching: find.textContaining('النسخة ما اتعملتش'),
       ),
       findsOneWidget,
     );
     expect(find.textContaining('اتعملت النسخة'), findsNothing);
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('Drive is shown as not available, not as a working button',
@@ -355,6 +375,10 @@ void main() {
     expect(files.saved, hasLength(1));
     expect(files.records.keys, <String>[files.saved.single.fileName]);
     expect(find.textContaining('على جهازك و Google Drive'), findsOneWidget);
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('a failed upload keeps the local file and offers a retry',
@@ -380,6 +404,10 @@ void main() {
     expect(files.records, isEmpty);
     expect(find.textContaining('النسخة اتحفظت على جهازك'), findsOneWidget);
     expect(find.text('جرّب الرفع على Drive تاني'), findsOneWidget);
+
+    // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
+    // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('a Drive configuration that cannot even be built leaves the page usable',

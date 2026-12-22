@@ -78,9 +78,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   Future<void> _markAllPresent(List<Employee> employees) async {
@@ -123,9 +121,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
 
     if (!mounted) return;
     if (failed == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم تحضير $success موظف.')),
-      );
+      showAppMessage(context, 'تم تحضير $success موظف.');
     } else {
       showAppError(context, 'تم تحضير $success، وفشل $failed.');
     }

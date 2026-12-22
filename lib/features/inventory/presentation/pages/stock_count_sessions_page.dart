@@ -27,6 +27,7 @@ import '../../../warehouses/presentation/widgets/pos_warehouse_picker.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Lists the stock-count sessions of the current company.
 ///
@@ -318,9 +319,7 @@ class _StockCountSessionsPageState
       _openSessionById(context, sessionId);
     } on InventoryException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_failureMessage(error.type))),
-      );
+      showAppMessage(context, _failureMessage(error.type), kind: AppMessageKind.error);
     }
   }
 

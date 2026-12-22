@@ -17,6 +17,7 @@ import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart'
     show posStockMapProvider;
 import '../state/purchase_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Renders the filtered products for the current purchase search query.
 ///
@@ -163,9 +164,7 @@ class PurchaseResultsList extends ConsumerWidget {
 
   void _show(BuildContext context, String message) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 }
 

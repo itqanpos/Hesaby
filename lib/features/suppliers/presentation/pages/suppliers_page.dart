@@ -25,6 +25,7 @@ import 'suppliers_desktop_view.dart';
 import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Supplier management page.
 ///
@@ -376,13 +377,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
     }
 
     ref.invalidate(supplierCountsProvider);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          existing == null ? 'تم إضافة المورد' : 'تم تحديث المورد',
-        ),
-      ),
-    );
+    showAppMessage(context, existing == null ? 'تم إضافة المورد' : 'تم تحديث المورد');
   }
 
   Future<void> _toggleActive(
@@ -396,13 +391,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
           );
       if (!context.mounted) return;
       ref.invalidate(supplierCountsProvider);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            supplier.isActive ? 'تم تعطيل المورد' : 'تم تفعيل المورد',
-          ),
-        ),
-      );
+      showAppMessage(context, supplier.isActive ? 'تم تعطيل المورد' : 'تم تفعيل المورد');
     } on SupplierException catch (error) {
       if (!context.mounted) return;
       showSupplierError(context, error);
@@ -507,9 +496,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
       if (!context.mounted) return;
       ref.invalidate(supplierCountsProvider);
       ref.invalidate(supplierBalancesProvider);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حذف المورد')),
-      );
+      showAppMessage(context, 'تم حذف المورد');
     } on SupplierException catch (error) {
       if (!context.mounted) return;
       showSupplierError(context, error);

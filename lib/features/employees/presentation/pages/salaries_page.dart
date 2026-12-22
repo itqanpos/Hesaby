@@ -74,13 +74,7 @@ class SalariesPage extends ConsumerWidget {
         .toList(growable: false);
 
     if (toCreate.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('كل الموظفين النشطين لديهم راتب لهذا الشهر.'),
-          ),
-        );
+      showAppMessage(context, 'كل الموظفين النشطين لديهم راتب لهذا الشهر.');
       return;
     }
 
@@ -139,15 +133,7 @@ class SalariesPage extends ConsumerWidget {
 
     if (!context.mounted) return;
     if (failed == 0) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'تم توليد ${AppFormatters.integer(created)} مسودة.',
-            ),
-          ),
-        );
+      showAppMessage(context, 'تم توليد ${AppFormatters.integer(created)} مسودة.');
     } else {
       showAppError(
         context,
@@ -175,11 +161,7 @@ class SalariesPage extends ConsumerWidget {
       existing: salary,
     );
     if (saved == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم الحفظ.')),
-        );
+      showAppMessage(context, 'تم الحفظ.');
     }
   }
 

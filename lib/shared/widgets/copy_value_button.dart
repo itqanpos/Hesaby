@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../core/utils/phone_copy.dart';
+import '../../../shared/widgets/app_feedback.dart';
 
 /// زرار صغير ينسخ قيمة ظاهرة على الشاشة، وبيختفي خالص لو مفيش قيمة.
 ///
@@ -64,16 +65,9 @@ class CopyValueButton extends StatelessWidget {
     if (text.isEmpty) return;
 
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     await Clipboard.setData(ClipboardData(text: text));
     if (!context.mounted) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(copiedMessage),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    showAppMessageWith(messenger, scheme, copiedMessage);
   }
 }

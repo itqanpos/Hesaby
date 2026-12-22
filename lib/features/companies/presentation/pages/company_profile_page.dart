@@ -20,6 +20,7 @@ import '../providers/company_context_provider.dart';
 import '../providers/company_context_state.dart';
 import '../providers/subscription_providers.dart';
 import '../../../../shared/layouts/page_action.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Company profile page — basic identity, tax identification, contact
 /// info and regional settings of the currently selected company.
@@ -202,11 +203,7 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
           ..clear()
           ..addAll(_current);
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم حفظ بيانات الشركة.')),
-        );
+      showAppMessage(context, 'تم حفظ بيانات الشركة.');
     } on CompanyException catch (error) {
       if (!mounted) return;
       // The banner under the form carries the reason; a snackbar on top of it

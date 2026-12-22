@@ -19,6 +19,7 @@ import '../providers/product_providers.dart';
 import '../widgets/product_units_editor.dart';
 import '../providers/unit_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Opens the product create / edit **page** (full-screen, not a dialog).
 Future<bool?> showProductFormDialog({
@@ -224,28 +225,12 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       selection: TextSelection.collapsed(offset: value.length),
     );
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('تم مسح الباركود: $value'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    showAppMessage(context, 'تم مسح الباركود: $value');
   }
 
   void _showScannerUnsupportedMessage() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'المسح بالكاميرا غير مدعوم على هذا الجهاز. '
-            'استخدم قارئ باركود خارجي أو اكتب الرقم يدويًا.',
-          ),
-          duration: Duration(seconds: 3),
-        ),
-      );
+    showAppMessage(context, 'المسح بالكاميرا غير مدعوم على هذا الجهاز. '
+            'استخدم قارئ باركود خارجي أو اكتب الرقم يدويًا.');
   }
 
   // ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../providers/custody_providers.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 class CustodyTransferDialog extends ConsumerStatefulWidget {
   final String repId, repName, direction;
@@ -38,7 +39,7 @@ class _State extends ConsumerState<CustodyTransferDialog> {
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(translateCustodyError(e))));
+      showAppMessage(context, translateCustodyError(e), kind: AppMessageKind.error);
     } finally {
       if (mounted) setState(() => _loading = false);
     }

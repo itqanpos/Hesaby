@@ -32,6 +32,7 @@ import '../dialogs/purchase_return_print_dialog.dart';
 import '../providers/purchase_providers.dart';
 import '../widgets/purchase_support.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// شاشة تسجيل مرتجع شراء على فاتورة مؤكدة.
 ///
@@ -80,9 +81,7 @@ class _PurchaseReturnFormPageState
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   // ---------------------------------------------------------------------------
@@ -228,13 +227,7 @@ class _PurchaseReturnFormPageState
         return;
       }
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('تم تسجيل مرتجع شراء ${created.returnNumber}'),
-          ),
-        );
+      showAppMessage(context, 'تم تسجيل مرتجع شراء ${created.returnNumber}');
 
       // مسار الطباعة: المستند بيتبني من صفوف القاعدة اللي لسه اتكتبت
       // (`purchase_return_items`)، مش من الكميات اللي على الشاشة.

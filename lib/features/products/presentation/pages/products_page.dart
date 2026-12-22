@@ -576,11 +576,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(product == null ? 'تم إضافة المنتج' : 'تم تحديث المنتج'),
-      ),
-    );
+    showAppMessage(context, product == null ? 'تم إضافة المنتج' : 'تم تحديث المنتج');
   }
 
   Future<void> _openProductUnits(
@@ -617,13 +613,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            product.isActive ? 'تم تعطيل المنتج' : 'تم تفعيل المنتج',
-          ),
-        ),
-      );
+      showAppMessage(context, product.isActive ? 'تم تعطيل المنتج' : 'تم تفعيل المنتج');
     } on ProductException catch (error) {
       if (!context.mounted) {
         return;
@@ -674,9 +664,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حذف المنتج')),
-      );
+      showAppMessage(context, 'تم حذف المنتج');
     } on ProductException catch (error) {
       if (!context.mounted) {
         return;

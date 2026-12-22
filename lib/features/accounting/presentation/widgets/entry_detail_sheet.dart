@@ -10,6 +10,7 @@ import '../../../../shared/widgets/role_gate.dart';
 import '../../domain/entities/journal_entry.dart';
 import '../providers/accounting_providers.dart';
 import 'journal_column_labels.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Shows the two sides of one entry. A posted entry can be reversed from here;
 /// nothing is ever deleted.
@@ -81,8 +82,7 @@ class _EntryDetailSheet extends ConsumerWidget {
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$error')));
+        showAppMessage(context, '$error', kind: AppMessageKind.error);
       }
     }
   }

@@ -24,6 +24,7 @@ import '../../domain/repositories/company_settings_repository.dart';
 import '../providers/company_settings_providers.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Company settings page — business defaults + logo.
 ///
@@ -130,11 +131,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
           );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم حفظ الإعدادات.')),
-        );
+      showAppMessage(context, 'تم حفظ الإعدادات.');
     } on CompanySettingsException catch (error) {
       if (!mounted) return;
       setState(() => _saveFailure = error.type);
@@ -784,9 +781,7 @@ class _LogoSectionState extends ConsumerState<_LogoSection> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   @override

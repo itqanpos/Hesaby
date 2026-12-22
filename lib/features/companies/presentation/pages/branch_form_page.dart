@@ -16,6 +16,7 @@ import '../../domain/entities/branch.dart';
 import '../../domain/repositories/company_repository.dart';
 import '../providers/company_context_provider.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 /// Branch creation / edit form.
 ///
@@ -121,17 +122,9 @@ class _BranchFormPageState extends ConsumerState<BranchFormPage> {
       }
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              _isEditMode
+      showAppMessage(context, _isEditMode
                   ? 'تم حفظ تعديلات الفرع.'
-                  : 'تمت إضافة الفرع.',
-            ),
-          ),
-        );
+                  : 'تمت إضافة الفرع.');
       if (context.mounted) {
         context.pop();
       }

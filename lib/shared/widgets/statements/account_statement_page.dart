@@ -223,11 +223,7 @@ class _AccountStatementPageState<T>
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('تم تجهيز ملف CSV.')),
-        );
+      showAppMessage(context, 'تم تجهيز ملف CSV.');
     } on Object {
       if (!mounted) return;
       showAppError(context, 'تعذّر تصدير ملف CSV. حاول مرة أخرى.');

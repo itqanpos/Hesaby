@@ -32,6 +32,7 @@ import '../state/purchase_providers.dart';
 import 'purchase_desktop_layout.dart';
 import 'purchase_mobile_layout.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../../shared/widgets/app_feedback.dart';
 
 class PurchaseFormPage extends ConsumerStatefulWidget {
   const PurchaseFormPage({super.key, this.purchaseId});
@@ -352,15 +353,7 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
       ref.read(purchaseCartProvider.notifier).reset();
       ref.read(purchaseSearchProvider.notifier).clear();
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              andConfirm ? 'تم حفظ وتأكيد الفاتورة.' : 'تم حفظ المسودة.',
-            ),
-          ),
-        );
+      showAppMessage(context, andConfirm ? 'تم حفظ وتأكيد الفاتورة.' : 'تم حفظ المسودة.');
 
       Navigator.of(context).pop(true);
     } on PurchaseException catch (error) {
@@ -375,9 +368,7 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppMessage(context, message);
   }
 
   @override
