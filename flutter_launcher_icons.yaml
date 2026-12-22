@@ -21,13 +21,11 @@ flutter_launcher_icons:
 
   # Web favicons (32, 192, 512) and apple-touch-icon (180).
   #
-  # Note: web/icons/Icon-maskable-*.png are NOT produced by this tool with a
-  # safe zone — re-running it would overwrite the hand-padded versions with
-  # full-bleed copies of logo.png and Android would crop the mark. After
-  # re-running, re-apply the padding (content at 78% of the width, centred on
-  # the master's edge colour).
+  # The master logo.png already carries the mark at a radius that stays inside
+  # the maskable safe circle (80% of the canvas), so the full-bleed copies this
+  # tool writes for Icon-maskable-* are safe: no post-processing needed.
   web:
     generate: true
     image_path: "assets/images/logo.png"
-    background_color: "#FFFFFF"
+    background_color: "#121212"
     theme_color: "#20C38A"
