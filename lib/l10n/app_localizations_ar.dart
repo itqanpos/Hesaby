@@ -613,9 +613,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get savedOnThisDeviceWithoutPrinting => 'تم الحفظ محلياً بدون طباعة.';
   @override
-  String get savingAppliesToThisSessionOnly =>
-      'الحفظ يُطبق على الجلسة الحالية فقط.';
-  @override
   String get scanBarcode => 'مسح الباركود';
   @override
   String get searchAgain => 'بحث مرة أخرى';

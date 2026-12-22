@@ -349,7 +349,6 @@ abstract class AppLocalizations {
   String get savedOnThisDeviceAndPrinted;
   String get savedOnThisDeviceButPrintingFailed;
   String get savedOnThisDeviceWithoutPrinting;
-  String get savingAppliesToThisSessionOnly;
   String get scanBarcode;
   String get searchAgain;
   String get searchByNameCodeOrScanTheBarcode;

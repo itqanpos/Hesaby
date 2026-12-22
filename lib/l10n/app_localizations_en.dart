@@ -622,9 +622,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedOnThisDeviceWithoutPrinting =>
       'Saved on this device without printing.';
   @override
-  String get savingAppliesToThisSessionOnly =>
-      'Saving applies to this session only.';
-  @override
   String get scanBarcode => 'Scan barcode';
   @override
   String get searchAgain => 'Search again';
