@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/invalidation/data_invalidation.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/arabic_search.dart';
 import '../../../../core/utils/formatters.dart';
@@ -288,7 +289,15 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
         await repo.confirmReturn(created.id);
       }
 
-      ref.invalidate(returnsProvider);
+      // مرتجع مؤكد بيغيّر فلوس العميل: رصيده، تقرير المدينون، كارت «فواتير
+      // عليها رصيد»، وجدول الفواتير. تنضيف `returnsProvider` لوحده بيسيب
+      // الباقي بأرقام قديمة — وده اللي خلّى تقرير المدينون يفضل بيطالب عميل
+      // بـ50 وهو مطلوب منه صفر.
+      //
+      // `DataInvalidation.afterSale` هو **المسار الوحيد** بعد أي عملية على
+      // فاتورة أو مرتجع. لو محتاج provider جديد يتنضّف، ضيفه جوه
+      // `data_invalidation.dart` — مش هنا.
+      DataInvalidation.afterSale(ref);
 
       if (!mounted) return;
       // الترتيب مهم: بنمسك الـmessenger **قبل** القفل، بنقفل الصفحة، وبعدها
