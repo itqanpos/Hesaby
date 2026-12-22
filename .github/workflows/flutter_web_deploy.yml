@@ -47,7 +47,23 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Test
-        run: flutter test
+        # التحقق البصري ملك Flutter CI (golden job) — بيئة الـPages بترسم
+        # فروق بكسل في golden السايد بار، وده مش عيب في المنتج. الوركفلو ده
+        # وظيفته النشر، فبنشيل مسار test/goldens من التشغيل هنا بس.
+        run: |
+          mapfile -t files < <(find test -name '*_test.dart' -not -path 'test/goldens/*' | sort)
+          echo "تشغيل ${#files[@]} ملف تست (من غير goldens)"
+          flutter test "${files[@]}"
+
+      - name: Upload golden failures (لو حصلت)
+        # لو أي golden فشل في التشغيل ده، الصور بتتحفظ في failures/ — بنرفعها
+        # عشان نقدر نشخّص الفرق (إزاحة ولا حواف) من غير ما نعيد التشغيل.
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: failures/
+          if-no-files-found: ignore
 
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons

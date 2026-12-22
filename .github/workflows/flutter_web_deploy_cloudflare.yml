@@ -115,7 +115,12 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Test
-        run: flutter test
+        # الـgoldens ملك Flutter CI (الـjob المخصص). الوركفلو ده للنشر،
+        # وgolden متقلب بين البيئات مش المفروض يوقف نشر.
+        run: |
+          mapfile -t files < <(find test -name '*_test.dart' -not -path 'test/goldens/*' | sort)
+          echo "تشغيل ${#files[@]} ملف تست (من غير goldens)"
+          flutter test "${files[@]}"
 
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
@@ -231,7 +236,12 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Test
-        run: flutter test
+        # الـgoldens ملك Flutter CI (الـjob المخصص). الوركفلو ده للنشر،
+        # وgolden متقلب بين البيئات مش المفروض يوقف نشر.
+        run: |
+          mapfile -t files < <(find test -name '*_test.dart' -not -path 'test/goldens/*' | sort)
+          echo "تشغيل ${#files[@]} ملف تست (من غير goldens)"
+          flutter test "${files[@]}"
 
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
