@@ -110,6 +110,9 @@ abstract final class AppColors {
   static const Color cardBorder = Color(0xFFE6E9F2);
   static const Color line = Color(0xFFEDEFF6);
 
+  /// فاصل أفتح من [line] — بين صفوف قايمة المراجعة.
+  static const Color lineSoft = Color(0xFFF2F4F9);
+
   /// سكريم أسود شفاف فوق كاميرا الماسح.
   static const Color scrim = Color(0x99000000);
 
@@ -147,6 +150,9 @@ abstract final class AppColors {
 
   /// خلفية خطر فاتحة.
   static const Color dangerBgSoft = Color(0xFFFFEBEE);
+
+  /// حد بطاقة الخطر (أحمر فاتح) — بطاقة التحذير في شاشة الاسترجاع.
+  static const Color dangerBorder = Color(0xFFF5C9C4);
 
   /// نص خطر غامق.
   static const Color dangerDeep = Color(0xFFB71C1C);
@@ -189,6 +195,9 @@ abstract final class AppColors {
 
   /// رمادي مائل للأخضر.
   static const Color mutedSlate = Color(0xFF6B7B78);
+
+  /// خلفية زر معطّل (رمادي مزرق) — زرار «استرجاع» قبل التأكيد.
+  static const Color disabledFill = Color(0xFFC9CDD8);
 
   /// رمادي محايد.
   static const Color neutralGrey = Color(0xFF9E9E9E);

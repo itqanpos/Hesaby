@@ -398,7 +398,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
 
     if (_selected == null) {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s24),
         children: <Widget>[
           if (_error != null) _ErrorBanner(message: _error!),
           if (kIsWeb) ...<Widget>[
@@ -484,7 +484,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -566,7 +566,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                 Expanded(
                   child: _selected == null
                       ? Container(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(AppSpacing.s16),
                           decoration: deskPanelDecoration(context),
                           child: Text(
                             'اختار نسخة من القايمة عشان تراجعها هنا قبل '
@@ -648,17 +648,17 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s8, AppSpacing.s14, AppSpacing.s12),
               child: SizedBox(
                 height: 48,
                 child: FilledButton(
                   onPressed: _busy || blocked ? null : _confirmAndRestore,
                   style: FilledButton.styleFrom(
                     backgroundColor:
-                        blocked ? const Color(0xFFC9CDD8) : AppColors.danger,
-                    disabledBackgroundColor: const Color(0xFFC9CDD8),
+                        blocked ? AppColors.disabledFill : AppColors.danger,
+                    disabledBackgroundColor: AppColors.disabledFill,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppColors.radiusActionButton),
                     ),
                   ),
                   child: Text(
@@ -692,7 +692,7 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(AppSpacing.s10),
       decoration: BoxDecoration(
         color: theme.colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(10),
@@ -772,10 +772,10 @@ class _FileCard extends StatelessWidget {
     final int size = file?.byteSize ?? 0;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.s14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppColors.radiusCard),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: AppColors.shadowItemCard,
       ),
@@ -868,8 +868,8 @@ class _WarningBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
         color: AppColors.dangerBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFF5C9C4)),
+        borderRadius: BorderRadius.circular(AppColors.radiusActionButton),
+        border: Border.all(color: AppColors.dangerBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -927,10 +927,10 @@ class _TablesCard extends StatelessWidget {
         showAll ? visible : visible.take(_collapsed).toList(growable: false);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s6),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppColors.radiusCard),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: AppColors.shadowItemCard,
       ),
@@ -952,7 +952,7 @@ class _TablesCard extends StatelessWidget {
               height: 34,
               decoration: const BoxDecoration(
                 border: Border(
-                  bottom: BorderSide(color: Color(0xFFF2F4F9)),
+                  bottom: BorderSide(color: AppColors.lineSoft),
                 ),
               ),
               child: Row(
@@ -1059,8 +1059,8 @@ class _BlockedCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(
             color: AppColors.dangerBg,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFF5C9C4)),
+            borderRadius: BorderRadius.circular(AppColors.radiusActionButton),
+            border: Border.all(color: AppColors.dangerBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1085,10 +1085,10 @@ class _BlockedCard extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.s12),
         Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s14, AppSpacing.s12, AppSpacing.s14, AppSpacing.s6),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppColors.radiusCard),
             border: Border.all(color: AppColors.cardBorder),
             boxShadow: AppColors.shadowItemCard,
           ),
@@ -1122,7 +1122,7 @@ class _BlockedCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: const BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: Color(0xFFF2F4F9)),
+                      bottom: BorderSide(color: AppColors.lineSoft),
                     ),
                   ),
                   child: Row(
