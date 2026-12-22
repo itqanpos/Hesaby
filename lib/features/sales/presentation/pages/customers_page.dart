@@ -13,7 +13,9 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../core/services/device_location.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../widgets/customer_location_fields.dart';
 import '../../../../shared/widgets/customer_balance_chip.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/sale_entities.dart';
@@ -235,6 +237,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       barrierDismissible: false,
       builder: (BuildContext dialogContext) => _CustomerFormDialog(
         existing: existing,
+        resolveCurrentLocation: currentDeviceLocation,
       ),
     );
 
@@ -461,9 +464,12 @@ class CustomerCard extends StatelessWidget {
 // -----------------------------------------------------------------------------
 
 class _CustomerFormDialog extends ConsumerStatefulWidget {
-  const _CustomerFormDialog({this.existing});
+  const _CustomerFormDialog({this.existing, this.resolveCurrentLocation});
 
   final Customer? existing;
+
+  /// مصدر الموقع — بيتحدد من برّه (الجهاز/المتصفح)، وقابل للاستبدال في التست.
+  final LocationResolver? resolveCurrentLocation;
 
   @override
   ConsumerState<_CustomerFormDialog> createState() =>
@@ -479,6 +485,8 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
   late final TextEditingController _emailController;
   late final TextEditingController _addressController;
   late final TextEditingController _notesController;
+  late final TextEditingController _latitudeController;
+  late final TextEditingController _longitudeController;
 
   bool _isSubmitting = false;
   CustomerFailureType? _failureType;
@@ -495,6 +503,8 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
     _emailController = TextEditingController(text: existing?.email ?? '');
     _addressController = TextEditingController(text: existing?.address ?? '');
     _notesController = TextEditingController(text: existing?.notes ?? '');
+    _latitudeController = TextEditingController();
+    _longitudeController = TextEditingController();
   }
 
   @override
@@ -505,6 +515,8 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
     _emailController.dispose();
     _addressController.dispose();
     _notesController.dispose();
+    _latitudeController.dispose();
+    _longitudeController.dispose();
     super.dispose();
   }
 
@@ -534,6 +546,10 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
     final String? email = _emptyToNull(_emailController.text);
     final String? address = _emptyToNull(_addressController.text);
     final String? notes = _emptyToNull(_notesController.text);
+    // الإحداثيات لازم تبقى زوج: واحد لوحده مش موقع. وفاضي = مسح الموقع.
+    final double? latitude = double.tryParse(_latitudeController.text.trim());
+    final double? longitude = double.tryParse(_longitudeController.text.trim());
+    final bool hasLocation = latitude != null && longitude != null;
 
     try {
       if (widget.existing == null) {
@@ -544,6 +560,8 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
           email: email,
           address: address,
           notes: notes,
+          latitude: hasLocation ? latitude : null,
+          longitude: hasLocation ? longitude : null,
         );
       } else {
         await notifier.updateCustomer(
@@ -559,6 +577,9 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
           clearAddress: address == null,
           notes: notes,
           clearNotes: notes == null,
+          latitude: hasLocation ? latitude : null,
+          longitude: hasLocation ? longitude : null,
+          clearLocation: !hasLocation,
         );
       }
 
@@ -651,6 +672,13 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                   enabled: !_isSubmitting,
                   maxLines: 3,
                   validator: _validateNotes,
+                ),
+                const SizedBox(height: AppSpacing.s12),
+                CustomerLocationFields(
+                  latitudeController: _latitudeController,
+                  longitudeController: _longitudeController,
+                  enabled: !_isSubmitting,
+                  resolveCurrentLocation: widget.resolveCurrentLocation,
                 ),
                 if (failure != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.s12),
