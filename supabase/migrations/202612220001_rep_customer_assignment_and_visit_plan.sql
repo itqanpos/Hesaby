@@ -625,7 +625,7 @@ begin
     left join auth.users u
       on u.id = sr.user_id
    where cr.company_id = p_company_id
-   order by cr.customer_id, pr.full_name;
+   order by cr.customer_id, coalesce(nullif(btrim(u.raw_user_meta_data->>'full_name'), ''), u.email, 'بدون اسم');
 end;
 $function$;
 
@@ -710,7 +710,7 @@ begin
      and pl.plan_date = v_date
      and pl.status in ('planned', 'done')
      and (p_sales_rep_id is null or pl.sales_rep_id = p_sales_rep_id)
-   order by pr.full_name, coalesce(c.balance, 0) desc, c.name;
+   order by coalesce(nullif(btrim(u.raw_user_meta_data->>'full_name'), ''), u.email, 'بدون اسم'), coalesce(c.balance, 0) desc, c.name;
 end;
 $function$;
 
