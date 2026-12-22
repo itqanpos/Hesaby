@@ -133,12 +133,6 @@ class _PosActions {
         label: L10n.current.createAReturnInvoice,
         onSelected: () => _openReturns(context),
       ),
-      PageAction(
-        icon: Icons.info_outline,
-        label: 'الحفظ لهذه الجلسة فقط',
-        isEnabled: false,
-        onSelected: () {},
-      ),
     ];
   }
 
