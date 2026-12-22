@@ -3,6 +3,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
 
 import '../../../../shared/widgets/app_empty.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -235,7 +236,7 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 16),
         _BreakdownCard(
           title: 'الإيرادات',
-          tone: const Color(0xFF0F7B6C),
+          tone: AppColors.accent,
           rows: <_RowData>[
             _RowData(
               'إجمالي المبيعات',
@@ -256,7 +257,7 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 12),
         _BreakdownCard(
           title: 'التكاليف',
-          tone: const Color(0xFFC62828),
+          tone: AppColors.dangerRich,
           rows: <_RowData>[
             _RowData(
               'تكلفة المبيعات (COGS)',
@@ -283,8 +284,8 @@ class _Body extends StatelessWidget {
         _BreakdownCard(
           title: 'النتيجة',
           tone: report.isProfitable
-              ? const Color(0xFF2E7D32)
-              : const Color(0xFFC62828),
+              ? AppColors.moneyPositive
+              : AppColors.dangerRich,
           rows: <_RowData>[
             _RowData(
               'الربح الإجمالي',

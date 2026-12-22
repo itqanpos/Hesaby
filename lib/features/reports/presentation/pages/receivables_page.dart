@@ -1,6 +1,7 @@
 // lib/features/reports/presentation/pages/receivables_page.dart
 
 import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -176,7 +177,7 @@ class _HeroCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
           colors: <Color>[
-            const Color(0xFFE65100),
+            AppColors.warningFgStrong,
             const Color(0xFFFFB74D),
           ],
           begin: AlignmentDirectional.topStart,
@@ -184,7 +185,7 @@ class _HeroCard extends StatelessWidget {
         ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: const Color(0xFFE65100).withValues(alpha: 0.25),
+            color: AppColors.warningFgStrong.withValues(alpha: 0.25),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),

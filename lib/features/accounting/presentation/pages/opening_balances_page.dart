@@ -83,7 +83,17 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
       // يقدر يدوس «احسب» بنفسه. التخمين هنا معناه مسح شغل يدوي.
       return;
     }
-    if (!mounted || saved != null) {
+    if (!mounted) {
+      return;
+    }
+    // قيد محفوظ فيه أرقام = شغل المستخدم، مانلمسوش.
+    //
+    // قيد محفوظ كله أصفار (زي اللي محمد شافه: تاريخ 2026-01-01 وكل الحسابات
+    // صفر) مش شغل مستخدم — ده أثر فتح الشاشة قبل ما التوليد الأوتوماتيك
+    // يتعمل. بنتعامل معاه كإنه مش موجود، فالمعاينة بتتملا من الوضع الحالي.
+    // الترحيل لسه زرار لوحده، فمفيش أي حفظ بيحصل من غير كلمة المستخدم.
+    if (saved != null &&
+        !(saved.debitTotal.isZero && saved.creditTotal.isZero)) {
       return;
     }
     if (_hasAnyInput) {

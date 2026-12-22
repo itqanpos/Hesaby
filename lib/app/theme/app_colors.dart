@@ -218,6 +218,14 @@ abstract final class AppColors {
   static const Color successVivid = Color(0xFF4CAF50);
   static const Color inkDeep = Color(0xFF263633);
 
+  /// أخضر الأرقام الموجبة في التقارير (ربح، إجمالي مبيعات، صافي موجب).
+  /// نفس قيمة اللون الثابت اللي كان inline — توكن بنفس القيمة، صفر تغيير بصري.
+  static const Color moneyPositive = Color(0xFF2E7D32);
+
+  /// رمادي النص الثانوي في جداول التقارير (وصف تحت رقم).
+  /// نفس قيمة اللون الثابت اللي كان inline — توكن بنفس القيمة، صفر تغيير بصري.
+  static const Color metaMuted = Color(0xFF6B7783);
+
   static const Color dangerRich = Color(0xFFC62828);
   static const Color tealSurface = Color(0xFFE3F2EF);
   static const Color invoiceDeep = Color(0xFF6A1B9A);

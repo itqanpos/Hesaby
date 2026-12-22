@@ -42,7 +42,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'المبيعات',
     icon: Icons.receipt_long_outlined,
-    color: Color(0xFF0F7B6C),
+    color: AppColors.accent,
     title: 'ملخص المبيعات',
     subtitle: 'إجماليات، مدفوع، متبقٍ، مرتجعات',
     routeName: AppRouter.reportSalesSummaryName,
@@ -50,7 +50,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'المبيعات',
     icon: Icons.badge_outlined,
-    color: Color(0xFF6A1B9A),
+    color: AppColors.invoiceDeep,
     title: 'أداء الكاشير',
     subtitle: 'مبيعات ومحصَّل لكل كاشير',
     routeName: AppRouter.reportCashierName,
@@ -58,7 +58,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'المبيعات',
     icon: Icons.local_fire_department_outlined,
-    color: Color(0xFFE65100),
+    color: AppColors.warningFgStrong,
     title: 'المنتجات الأكثر مبيعًا',
     subtitle: 'Top 20 حسب الكمية والقيمة',
     routeName: AppRouter.reportTopProductsName,
@@ -66,7 +66,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'العملاء والموردون',
     icon: Icons.star_outline,
-    color: Color(0xFF0288D1),
+    color: AppColors.info,
     title: 'العملاء الأكثر شراءً',
     subtitle: 'Top 20 حسب القيمة',
     routeName: AppRouter.reportTopCustomersName,
@@ -74,7 +74,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'المخزون',
     icon: Icons.warehouse_outlined,
-    color: Color(0xFF6A1B9A),
+    color: AppColors.invoiceDeep,
     title: 'تقييم المخزون',
     subtitle: 'قيمة المخزون الحالي لكل منتج',
     routeName: AppRouter.reportStockValuationName,
@@ -82,7 +82,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'المخزون',
     icon: Icons.warning_amber_outlined,
-    color: Color(0xFFC62828),
+    color: AppColors.dangerRich,
     title: 'المخزون المنخفض',
     subtitle: 'منتجات تحت حد الطلب',
     routeName: AppRouter.reportLowStockName,
@@ -90,7 +90,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'المخزون',
     icon: Icons.hourglass_empty,
-    color: Color(0xFF5D4037),
+    color: AppColors.textBrown,
     title: 'المنتجات الراكدة',
     subtitle: 'لم تُبَع خلال 30 / 60 / 90 يومًا',
     routeName: AppRouter.reportDeadStockName,
@@ -98,7 +98,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'الأرباح',
     icon: Icons.trending_up_outlined,
-    color: Color(0xFF2E7D32),
+    color: AppColors.moneyPositive,
     title: 'الأرباح والخسائر',
     subtitle: 'إيرادات − تكلفة المبيعات − مرتجعات',
     routeName: AppRouter.reportProfitLossName,
@@ -106,7 +106,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'الأرباح',
     icon: Icons.savings_outlined,
-    color: Color(0xFF0F7B6C),
+    color: AppColors.accent,
     title: 'الربح من كل منتج',
     subtitle: 'إيراد − تكلفة لكل منتج مع الهامش',
     routeName: AppRouter.reportProfitByProductName,
@@ -114,7 +114,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'العملاء والموردون',
     icon: Icons.account_balance_wallet_outlined,
-    color: Color(0xFFEF6C00),
+    color: AppColors.pending,
     title: 'المدينون',
     subtitle: 'أرصدة العملاء المستحقة',
     routeName: AppRouter.reportReceivablesName,
@@ -122,7 +122,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'العملاء والموردون',
     icon: Icons.local_shipping_outlined,
-    color: Color(0xFF00838F),
+    color: AppColors.infoDeep,
     title: 'الموردون',
     subtitle: 'مشتريات حسب المورد',
     routeName: AppRouter.reportPayablesName,
@@ -130,7 +130,7 @@ const List<_ReportEntry> _entries = <_ReportEntry>[
   _ReportEntry(
     section: 'الخزنة',
     icon: Icons.payments_outlined,
-    color: Color(0xFFEF6C00),
+    color: AppColors.pending,
     title: 'تقارير الخزنة',
     subtitle: 'حركات الخزنة والأرصدة والملخص',
     routeName: AppRouter.cashReportsName,
