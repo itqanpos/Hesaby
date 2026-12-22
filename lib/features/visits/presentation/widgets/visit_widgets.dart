@@ -82,6 +82,7 @@ class VisitWeekStrip extends StatelessWidget {
     required this.stats,
     required this.selectedDay,
     required this.onSelect,
+    this.unknown = false,
     super.key,
   });
 
@@ -89,6 +90,12 @@ class VisitWeekStrip extends StatelessWidget {
   final List<VisitDayStat> stats;
   final DateTime selectedDay;
   final ValueChanged<DateTime> onSelect;
+
+  /// أرقام الأسبوع مش معروفة (فشلت أو لسه بتتحمّل).
+  ///
+  /// الشريط كان بيعرض 0 لكل يوم لما الاستعلام يفشل — نفس غلطة العدّادات
+  /// الكبيرة: «0» بتتقرا «مفيش زيارات» بدل «مش عارف».
+  final bool unknown;
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +120,7 @@ class VisitWeekStrip extends StatelessWidget {
                 ),
                 scheme: scheme,
                 theme: theme,
+                unknown: unknown,
                 onTap: () => onSelect(start.add(Duration(days: index))),
               ),
             ),
@@ -129,6 +137,7 @@ class _DayCell extends StatelessWidget {
     required this.selected,
     required this.scheme,
     required this.theme,
+    required this.unknown,
     required this.onTap,
   });
 
@@ -137,6 +146,7 @@ class _DayCell extends StatelessWidget {
   final bool selected;
   final ColorScheme scheme;
   final ThemeData theme;
+  final bool unknown;
   final VoidCallback onTap;
 
   @override
@@ -174,7 +184,7 @@ class _DayCell extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.s2),
               Text(
-                '${stat?.planned ?? 0}',
+                unknown ? '—' : '${stat?.planned ?? 0}',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: today && !selected

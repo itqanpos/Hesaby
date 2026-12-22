@@ -137,6 +137,8 @@ class _PlanTabState extends ConsumerState<_PlanTab> {
         VisitWeekStrip(
           start: visitsWeekStart(selectedDay),
           stats: stats,
+          unknown: weekAsync.hasError ||
+              (weekAsync.isLoading && !weekAsync.hasValue),
           selectedDay: selectedDay,
           onSelect: (DateTime day) =>
               ref.read(visitsDayProvider.notifier).state = day,
@@ -212,7 +214,7 @@ class _DayPlanList extends ConsumerWidget {
       error: (Object error, StackTrace _) => AppErrorView(
         title: 'تعذّر تحميل الخطة',
         message: _messageWithDetail(
-          translateVisitsError(error, 'تعذّر تحميل الخطة'),
+          _bodyText('تعذّر تحميل الخطة', error),
           error,
         ),
         retryLabel: 'إعادة المحاولة',
@@ -272,7 +274,7 @@ class _WeekPlanList extends ConsumerWidget {
       error: (Object error, StackTrace _) => AppErrorView(
         title: 'تعذّر تحميل خطة الأسبوع',
         message: _messageWithDetail(
-          translateVisitsError(error, 'تعذّر تحميل خطة الأسبوع'),
+          _bodyText('تعذّر تحميل خطة الأسبوع', error),
           error,
         ),
         retryLabel: 'إعادة المحاولة',
@@ -376,7 +378,7 @@ class _FollowupsTabState extends ConsumerState<_FollowupsTab> {
             loading: () => const AppLoader(),
             error: (Object error, StackTrace _) => AppErrorView(
               title: 'تعذّر تحميل المتابعة',
-              message: translateVisitsError(error, 'تعذّر تحميل المتابعة'),
+              message: _bodyText('تعذّر تحميل المتابعة', error),
               retryLabel: 'إعادة المحاولة',
               onRetry: () => ref.invalidate(visitsFollowupsProvider),
             ),
@@ -459,7 +461,7 @@ class _HistoryTab extends ConsumerWidget {
       loading: () => const AppLoader(),
       error: (Object error, StackTrace _) => AppErrorView(
         title: 'تعذّر تحميل السجل',
-        message: translateVisitsError(error, 'تعذّر تحميل السجل'),
+        message: _bodyText('تعذّر تحميل السجل', error),
         retryLabel: 'إعادة المحاولة',
         onRetry: () => ref.invalidate(visitsHistoryProvider),
       ),
@@ -520,4 +522,19 @@ Future<void> _retry(WidgetRef ref, List<ProviderOrFamily> providers) async {
   for (final ProviderOrFamily provider in providers) {
     ref.invalidate(provider);
   }
+}
+
+
+/// نص الرسالة تحت العنوان — بيفرق عنه.
+///
+/// `translateVisitsError` بترجّع نفس نص العنوان لما الخطأ مش معروف، فالشاشة
+/// كانت بتعرض السطر مرتين ورا بعض («تعذّر تحميل الخطة» فوق وتحت). السطر
+/// المتكرر مش بيضيف معلومة — بيخلي الشكل يبان بايظ. لو مفيش نص مختلف، بنقول
+/// للمستخدم يعمل إيه.
+String _bodyText(String title, Object error) {
+  final String translated = translateVisitsError(error, title);
+  if (translated.trim() == title.trim()) {
+    return 'جرّب تاني. لو المشكلة استمرت، اقفل الشاشة وافتحها من جديد.';
+  }
+  return translated;
 }
