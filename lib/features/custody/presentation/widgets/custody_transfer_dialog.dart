@@ -15,7 +15,8 @@ class CustodyTransferDialog extends ConsumerStatefulWidget {
   ConsumerState<CustodyTransferDialog> createState() => _State();
 }
 
-class _State extends ConsumerState<CustodyTransferDialog> {
+class _State extends ConsumerState<CustodyTransferDialog>
+    with SheetErrorHost<CustodyTransferDialog> {
   final _formKey = GlobalKey<FormState>();
   final _amountCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
@@ -39,7 +40,9 @@ class _State extends ConsumerState<CustodyTransferDialog> {
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      showAppMessage(context, translateCustodyError(e), kind: AppMessageKind.error);
+      // الديالوج لسه مفتوح: البانر بتاع الصفحة بيبقى وراه، فالرسالة
+      // بتتعرض جوّه الديالوج فوق خانة المبلغ.
+      showSheetError(translateCustodyError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -53,7 +56,11 @@ class _State extends ConsumerState<CustodyTransferDialog> {
         const SizedBox(width: AppSpacing.s8),
         Expanded(child: Text(_isAssign ? 'تسليم نقدي' : 'استرجاع نقدي')),
       ]),
-      content: Form(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          buildSheetError(),
+          Form(
         key: _formKey,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('المندوب: ${widget.repName}',
@@ -90,6 +97,8 @@ class _State extends ConsumerState<CustodyTransferDialog> {
             decoration: const InputDecoration(labelText: 'ملاحظات', border: OutlineInputBorder()),
           ),
         ]),
+          ),
+        ],
       ),
       actions: [
         AppButton(label: 'إلغاء', variant: AppButtonVariant.text,
