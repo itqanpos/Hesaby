@@ -291,8 +291,16 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
       ref.invalidate(returnsProvider);
 
       if (!mounted) return;
-      showAppMessage(
-        context,
+      // الترتيب مهم: بنمسك الـmessenger **قبل** القفل، بنقفل الصفحة، وبعدها
+      // بنعرض الرسالة عليه. من غير القفل ده الزرار بيفضل في اللودنج والفورم
+      // مفتوح، والمستخدم يفتكر إن الحفظ ما تمّش ويدوس تاني.
+      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+      final ColorScheme scheme = Theme.of(context).colorScheme;
+      setState(() => _isSubmitting = false);
+      Navigator.of(context).pop(true);
+      showAppMessageWith(
+        messenger,
+        scheme,
         andConfirm ? 'تم حفظ وتأكيد المرتجع.' : 'تم حفظ المرتجع كمسودة.',
       );
     } on ReturnException catch (error) {
