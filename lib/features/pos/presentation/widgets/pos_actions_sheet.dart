@@ -73,6 +73,12 @@ final NotifierProvider<HeldCartNotifier, PosCart?> heldCartProvider =
     NotifierProvider<HeldCartNotifier, PosCart?>(HeldCartNotifier.new);
 
 /// بيبني إجراءات «خيارات» نقطة البيع كداتا للمنيو المشترك.
+///
+/// ⚠️ **ممنوع `Navigator.pop()` جوه أي إجراء.** [showPageActionsMenu] بيقفل
+/// القائمة بنفسه قبل ما ينادي `onSelected`، فالـpop الزيادة كان بيقفل شاشة
+/// نقطة البيع نفسها — ولما تكون هي المسار الوحيد (من السايد بار أو من كارت
+/// الرئيسية) الستاك بيفضل فاضي والشاشة تبقى سودا. لو الإجراء محتاج يقفل حاجة
+/// تانية، يقفلها بسياقها هي، مش بسياق الشاشة.
 class _PosActions {
   const _PosActions();
 
@@ -141,7 +147,6 @@ class _PosActions {
   // ---------------------------------------------------------------------------
 
   void _openPrintSettings(BuildContext context) {
-    Navigator.of(context).pop();
     showPosPrintSettingsSheet(context: context);
   }
 
@@ -181,12 +186,10 @@ class _PosActions {
     final PosCart cart = ref.read(posCartProvider);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final NavigatorState navigator = Navigator.of(context);
     await ref.read(heldCartProvider.notifier).hold(cart);
     ref.read(posCartProvider.notifier).reset();
-    navigator.pop();
-    // الرسالة بعد الـpop كانت بتتنادى على context اتشال من الشجرة، فماكانتش
-    // بتظهر خالص. بنمسك الـmessenger قبل الـpop.
+    // القائمة بتقفل نفسها جوه showPageActionsMenu، فمفيش pop هنا. بنمسك
+    // الـmessenger قبل الـawait عشان الرسالة تظهر على الشاشة اللي فاضلة.
     showAppMessageWith(
       messenger,
       scheme,
@@ -201,10 +204,8 @@ class _PosActions {
     if (heldCart == null) return;
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final NavigatorState navigator = Navigator.of(context);
     ref.read(posCartProvider.notifier).restore(heldCart);
     await ref.read(heldCartProvider.notifier).clear();
-    navigator.pop();
     showAppMessageWith(
       messenger,
       scheme,
@@ -216,7 +217,6 @@ class _PosActions {
   Future<void> _viewCurrentReceipt(BuildContext context, WidgetRef ref) async {
     final cart = ref.read(posCartProvider);
 
-    Navigator.of(context).pop();
     await showPosInvoiceLinesDialog(context: context, cart: cart);
   }
 
@@ -229,7 +229,6 @@ class _PosActions {
     }
 
     final lastSale = sales.first;
-    Navigator.of(context).pop();
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -259,13 +258,8 @@ class _PosActions {
 
   // ⬇️ تم تعديل الدالة لتفتح شاشة المرتجع الجديدة
   Future<void> _openReturns(BuildContext context) async {
-    final navigator = Navigator.of(context);
-    navigator.pop(); // إغلاق القائمة السفلية
-    
-    if (!context.mounted) return;
-
     // فتح الشاشة المستقلة للمرتجع
-    await navigator.push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => const SaleReturnFormPage(),
       ),
