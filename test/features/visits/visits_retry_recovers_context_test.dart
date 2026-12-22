@@ -57,7 +57,9 @@ class _FakeContext extends CompanyContextNotifier {
   @override
   Future<void> refresh() async {
     refreshes.add(1);
-    _broken = false;
+    if (_broken) {
+      _broken = false;
+    }
     state = CompanyContextState(
       status: CompanyContextStatus.ready,
       companies: <Company>[_company],
