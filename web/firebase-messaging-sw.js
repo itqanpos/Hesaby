@@ -61,8 +61,8 @@ messaging.onBackgroundMessage((payload) => {
   const scope = self.registration.scope;
   self.registration.showNotification('حسابي', {
     body: data.body || '',
-    icon: new URL('icons/Icon-192.png', scope).href,
-    badge: new URL('icons/Icon-192.png', scope).href,
+    icon: new URL('icons/notification-icon-192.png', scope).href,
+    badge: new URL('icons/notification-icon-192.png', scope).href,
     tag: data.notification_id || undefined,
     data: { url: new URL(String(data.route || '').replace(/^\/+/, ''), scope).href },
   });
