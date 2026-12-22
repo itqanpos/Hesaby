@@ -46,7 +46,7 @@ class PosPaymentEntryCard extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
+        color: AppColors.posFieldFill,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
@@ -80,11 +80,9 @@ class PosPaymentEntryCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
                   decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
+                    color: AppColors.posNetFill,
                     borderRadius: BorderRadius.circular(AppInputs.radius),
-                    border: Border.all(
-                      color: scheme.primary.withValues(alpha: 0.35),
-                    ),
+                    border: Border.all(color: AppColors.posNetBorder),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -92,13 +90,13 @@ class PosPaymentEntryCard extends StatelessWidget {
                       Icon(
                         PosPaymentMethod.icon(entry.method),
                         size: 18,
-                        color: scheme.onPrimaryContainer,
+                        color: AppColors.accent,
                       ),
                       const SizedBox(width: AppSpacing.s6),
                       Text(
                         PosPaymentMethod.label(entry.method),
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: scheme.onPrimaryContainer,
+                          color: AppColors.accent,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -106,7 +104,7 @@ class PosPaymentEntryCard extends StatelessWidget {
                       Icon(
                         Icons.arrow_drop_down,
                         size: 16,
-                        color: scheme.onPrimaryContainer,
+                        color: AppColors.accent,
                       ),
                     ],
                   ),
@@ -293,7 +291,7 @@ class PosExcessChoice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s12, AppSpacing.s10, AppSpacing.s12, AppSpacing.s12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
+        color: AppColors.posFieldFill,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -348,7 +346,7 @@ class PosInfoBanner extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.4),
+        color: AppColors.posNetFill,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(
@@ -391,9 +389,9 @@ class PosCustomerRow extends StatelessWidget {
     return Container(
       height: AppInputs.height,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
+        color: AppColors.posFieldFill,
         borderRadius: BorderRadius.circular(AppInputs.radius),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: AppColors.posFieldBorder),
       ),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
       child: Row(
@@ -463,9 +461,13 @@ class PosTotalsCard extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: showBalance
-            ? scheme.surfaceContainerHighest
-            : scheme.primaryContainer,
+        // كارت «المطلوب» بنفس ألوان كارت «الصافي» في شريط نقطة البيع:
+        // أخضر فاتح وحد أخضر. قبل كده كان primaryContainer وده اللي طلع
+        // لافندر ومحمد رفضه.
+        color: showBalance ? AppColors.posFieldFill : AppColors.posNetFill,
+        border: Border.all(
+          color: showBalance ? AppColors.posFieldBorder : AppColors.posNetBorder,
+        ),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Padding(
@@ -515,7 +517,7 @@ class PosTotalsCard extends StatelessWidget {
                   Text(
                     L10n.current.totalDue,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: scheme.onPrimaryContainer,
+                      color: AppColors.accent,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -523,7 +525,7 @@ class PosTotalsCard extends StatelessWidget {
                   Text(
                     AppFormatters.money(payable),
                     style: theme.textTheme.headlineMedium?.copyWith(
-                      color: scheme.onPrimaryContainer,
+                      color: AppColors.accent,
                       fontWeight: FontWeight.w800,
                     ),
                     textAlign: TextAlign.center,
@@ -534,7 +536,7 @@ class PosTotalsCard extends StatelessWidget {
                       L10n.current
                           .leftOnTheCustomer2(AppFormatters.money(remaining)),
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: scheme.onPrimaryContainer,
+                        color: AppColors.accent,
                         fontWeight: FontWeight.w700,
                       ),
                       textAlign: TextAlign.center,
@@ -604,7 +606,7 @@ class PosPrintToggle extends StatelessWidget {
     // on the row instead of the button silently turned printing off, and the
     // sale completed with «تم إتمام البيع بدون طباعة».
     return Material(
-      color: scheme.surfaceContainerHighest,
+      color: AppColors.posFieldFill,
       borderRadius: BorderRadius.circular(10),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(AppSpacing.s6, AppSpacing.s2, AppSpacing.s12, AppSpacing.s2),
