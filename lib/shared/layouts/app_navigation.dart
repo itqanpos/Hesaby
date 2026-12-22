@@ -21,6 +21,7 @@ import '../../app/theme/app_colors.dart';
 import 'nav_glyph.dart';
 import '../../core/app_config/app_config_provider.dart';
 import '../widgets/role_gate.dart';
+import 'brand_mark.dart';
 
 /// حبر مقروء فوق لون: أبيض لو التباين معاه ≥ 4.5 (WCAG AA للنص العادي)،
 /// وإلا الحبر الغامق. ألوان العناصر فيها ألوان فاتحة (برتقالي #EF6C00،
@@ -465,22 +466,7 @@ class _MobileDrawerHeader extends ConsumerWidget {
       ),
       child: Row(
         children: <Widget>[
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Center(
-              child: NavGlyph(
-                shape: navGlyphLogo,
-                color: scheme.onPrimary,
-                size: 22,
-                strokeWidth: 1.6,
-              ),
-            ),
-          ),
+          const BrandMarkTile(size: 42),
           const SizedBox(width: 11),
           Expanded(
             child: Column(
@@ -859,15 +845,7 @@ class _Header extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: Row(
         children: <Widget>[
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(Icons.point_of_sale_outlined, color: scheme.onPrimary, size: 22),
-          ),
+          const BrandMarkTile(size: 42),
           const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Column(
