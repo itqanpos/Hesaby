@@ -14,10 +14,10 @@
 
 | البند | الرابط |
 |---|---|
-| 🌐 **الإنتاج (Web)** | https://itqanpos.github.io/Hesaby/ |
+| 🌐 **الإنتاج (Web)** | https://hesaby.pages.dev/ |
 | 📦 **المستودع** | https://github.com/itqanpos/Hesaby |
 | 🗄️ **قاعدة البيانات** | Supabase (PostgreSQL + RLS + Auth + Storage) |
-| 📱 **المنصات** | Web (GitHub Pages) + Android APK — لا iOS |
+| 📱 **المنصات** | Web (Cloudflare Pages) + Android APK — لا iOS |
 
 ---
 

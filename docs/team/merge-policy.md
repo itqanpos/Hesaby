@@ -4,7 +4,7 @@
 
 ## 1. القاعدة الأولى
 
-`main` هو الإنتاج. أي دمج على main بينشر تلقائيًا على `hesaby.pages.dev` و`itqanpos.github.io/Hesaby`. مفيش دمج على main من غير موافقة صريحة من محمد.
+`main` هو الإنتاج. أي دمج على main بينشر تلقائيًا على `hesaby.pages.dev` (Cloudflare Pages) وبس. `itqanpos.github.io/Hesaby` بقى صفحة تحويل لـ`hesaby.pages.dev`، مش نسخة تانية من التطبيق. مفيش دمج على main من غير موافقة صريحة من محمد.
 
 ## 2. مين بيدمج
 

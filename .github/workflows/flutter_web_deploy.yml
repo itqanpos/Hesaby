@@ -1,90 +1,85 @@
 name: Flutter Web Deploy
 
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
+# GitHub Pages مابقاش بيستضيف تطبيق الويب. التطبيق الحقيقي على Cloudflare Pages:
+# https://hesaby.pages.dev — والوركفلو اللي بينشره هو
+# `.github/workflows/flutter_web_deploy_cloudflare.yml`.
+#
+# الوركفلو ده بقى بيعمل حاجتين بس:
+#   * أي لينك قديم على itqanpos.github.io/Hesaby يتحوّل لـhesaby.pages.dev،
+#     فمحدش يفتح نسخة قديمة ويبلّغ عن باجات اتصلحت؛
+#   * `privacy.html` و`terms.html` بيفضلوا شغالين بنفس الروابط القديمة، لأن
+#     خدمات برّه الريبو (متجر التطبيقات، شاشة موافقة جوجل) ممكن تكون بتشاور عليهم.
+#
+# مفيش بناء Flutter هنا خلاص، ومفيش تشغيل تلقائي على push: الوركفلو بيتشغّل
+# بإيد حد من واجهة Actions.
+#
+# سبب إيقاف النشر المزدوج: كل push لـmain كان بينشر نسختين برقمين بيلد
+# مختلفين (Cloudflare 1400 وGitHub 2512) على نفس الكوميت، وده خلط بلاغات
+# الباجات وقعد يبني Flutter مرتين. القرار في `docs/team/merge-policy.md`.
 
-concurrency:
-  group: flutter-web-deploy-${{ github.ref }}
-  cancel-in-progress: false
+on:
+  workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+concurrency:
+  group: github-pages-legacy-redirect
+  cancel-in-progress: false
+
 jobs:
-  build:
-    name: Build Web
+  publish:
+    name: Publish redirect page
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.9'  # ✅ تم التثبيت
-          channel: 'stable'
-          cache: true
-
-      - name: Display Flutter version
-        run: flutter --version
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Verify Dart formatting (informational)
-        continue-on-error: true
-        run: dart format --output=none lib test
-
-      - name: Analyze
-        # ✅ يمنع فشل البناء بسبب تحذيرات الـ info
-        run: flutter analyze --no-fatal-infos
-
-      - name: Test
-        # التحقق البصري ملك Flutter CI (golden job) — بيئة الـPages بترسم
-        # فروق بكسل في golden السايد بار، وده مش عيب في المنتج. الوركفلو ده
-        # وظيفته النشر، فبنشيل مسار test/goldens من التشغيل هنا بس.
+      - name: Build the redirect site
         run: |
-          mapfile -t files < <(find test -name '*_test.dart' -not -path 'test/goldens/*' | sort)
-          echo "تشغيل ${#files[@]} ملف تست (من غير goldens)"
-          flutter test "${files[@]}"
+          set -euo pipefail
+          out=_site
+          rm -rf "$out"
+          mkdir -p "$out"
 
-      - name: Upload golden failures (لو حصلت)
-        # لو أي golden فشل في التشغيل ده، الصور بتتحفظ في failures/ — بنرفعها
-        # عشان نقدر نشخّص الفرق (إزاحة ولا حواف) من غير ما نعيد التشغيل.
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: golden-failures
-          path: failures/
-          if-no-files-found: ignore
+          # النسختين الحقيقيتين: الروابط القديمة بتاعتهم لازم تفضل حيّة.
+          cp web/privacy.html web/terms.html "$out"/
 
-      - name: Generate launcher icons
-        run: dart run flutter_launcher_icons
+          # صفحة التحويل. الـhash بيتنقل معاها، عشان مسار زي
+          # /Hesaby/#/login يوصل على /#/login مش على الصفحة الرئيسية.
+          cat > "$out/index.html" <<'HTML'
+          <!DOCTYPE html>
+          <html lang="ar" dir="rtl">
+          <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>حسابي (Hesaby)</title>
+          <link rel="canonical" href="https://hesaby.pages.dev/">
+          <meta http-equiv="refresh" content="0; url=https://hesaby.pages.dev/">
+          <script>
+            location.replace('https://hesaby.pages.dev/' + (location.hash || ''));
+          </script>
+          </head>
+          <body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 24px">
+          <p>التطبيق بقى على <a href="https://hesaby.pages.dev/">hesaby.pages.dev</a>.</p>
+          </body>
+          </html>
+          HTML
 
-      - name: Generate native splash
-        run: dart run flutter_native_splash:create
+          # أي مسار تاني بيرجع 404 من GitHub Pages — وده كمان بيحوّل.
+          cp "$out/index.html" "$out/404.html"
 
-      - name: Build Flutter Web
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          REPO_NAME: ${{ github.event.repository.name }}
-        run: |
-          flutter build web --release \
-            --no-web-resources-cdn \
-            --base-href="/$REPO_NAME/" \
-            --build-name=1.0 \
-            --build-number=${{ github.run_number }} \
-            --dart-define=APP_ENV=production \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          test -s "$out/index.html"
+          test -s "$out/404.html"
+          test -s "$out/privacy.html"
+          test -s "$out/terms.html"
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
@@ -92,17 +87,8 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: _site
 
-  deploy:
-    name: Deploy to GitHub Pages
-    runs-on: ubuntu-24.04
-    needs: build
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
