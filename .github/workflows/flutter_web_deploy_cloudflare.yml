@@ -270,7 +270,6 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           flutter build web --release \
-            --no-web-resources-cdn \
             --pwa-strategy=none \
             --base-href="/" \
             --build-name=1.0 \
