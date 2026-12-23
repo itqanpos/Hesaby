@@ -10,6 +10,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hesabi/features/companies/domain/entities/company_member.dart';
+import 'package:hesabi/features/companies/presentation/providers/members_providers.dart';
 import 'package:hesabi/features/products/domain/entities/product.dart';
 import 'package:hesabi/features/products/domain/entities/unit.dart';
 import 'package:hesabi/features/products/presentation/providers/product_providers.dart';
@@ -18,6 +20,8 @@ import 'package:hesabi/features/sales/domain/entities/sale_entities.dart';
 import 'package:hesabi/features/sales/domain/entities/sale_return.dart';
 import 'package:hesabi/features/sales/presentation/pages/returns_page.dart';
 import 'package:hesabi/features/sales/presentation/providers/sales_providers.dart';
+import 'package:hesabi/features/settings/domain/entities/user_profile.dart';
+import 'package:hesabi/features/settings/presentation/providers/user_profile_providers.dart';
 
 import 'golden_harness.dart';
 
@@ -69,6 +73,19 @@ class _FakeReturnItems extends ReturnItemsNotifier {
       const <SaleReturnItem>[];
 }
 
+/// أسماء البائعين بتتجمّع من `membersProvider` و`userProfileProvider`، ولو
+/// فضلوا على حالهم الحقيقي بيحاولوا شبكة. اللوحة بتقرا الخريطة دي، فأي وصول
+/// متأخر بيغيّر فريم اللقطة.
+class _FakeMembers extends MembersNotifier {
+  @override
+  Future<List<CompanyMember>> build() async => const <CompanyMember>[];
+}
+
+class _FakeUserProfile extends UserProfileNotifier {
+  @override
+  Future<UserProfile?> build() async => null;
+}
+
 class _FakeReturns extends ReturnsNotifier {
   _FakeReturns(this._rows);
   final List<SaleReturn> _rows;
@@ -88,12 +105,36 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 300));
 }
 
+/// قبل أي لقطة: مفيش «تحميل» ومفيش «تعذّر» على الشاشة.
+///
+/// دي شبكة أمان: لو أي مزوّد غير متزامن رجع لسلوكه الحقيقي، التست يفشل
+/// برسالة واضحة بدل ما الصورة تفرق ٠.٠٦٪ ويبقى السبب غامض.
+void _expectNothingPending() {
+  expect(
+    find.textContaining('تعذّر'),
+    findsNothing,
+    reason: 'فيه رسالة فشل تحميل على الشاشة — مصدر غير متزامن مش متحوّط',
+  );
+  expect(
+    find.byType(CircularProgressIndicator),
+    findsNothing,
+    reason: 'الشاشة لسه بتحمّل — اللقطة مش حتمية',
+  );
+  expect(
+    find.byType(LinearProgressIndicator),
+    findsNothing,
+    reason: 'الشاشة لسه بتحمّل — اللقطة مش حتمية',
+  );
+}
+
 Future<void> _pump(WidgetTester tester) async {
   await pumpGolden(
     tester,
     const ReturnsPage(),
     size: const Size(1280, 800),
     overrides: <Override>[
+      membersProvider.overrideWith(_FakeMembers.new),
+      userProfileProvider.overrideWith(_FakeUserProfile.new),
       salesProvider.overrideWith(_FakeSales.new),
       customersProvider.overrideWith(_FakeCustomers.new),
       productsProvider.overrideWith(_FakeProducts.new),
@@ -143,6 +184,7 @@ void main() {
     expect(find.text('حذف المسودة'), findsNothing);
     expect(find.byTooltip('طباعة'), findsWidgets);
 
+    _expectNothingPending();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/returns_desktop_actions_1280.png'),
@@ -154,6 +196,7 @@ void main() {
     await tester.tap(find.text('RET-0001').first);
     await _settle(tester);
 
+    _expectNothingPending();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/returns_desktop_confirmed_1280.png'),
@@ -165,6 +208,7 @@ void main() {
     await tester.tap(find.text('RET-0002').first);
     await _settle(tester);
 
+    _expectNothingPending();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/returns_desktop_draft_1280.png'),
