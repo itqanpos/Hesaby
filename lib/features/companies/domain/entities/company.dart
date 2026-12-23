@@ -32,6 +32,11 @@ class Company extends Equatable {
     this.maxUsers = 5,
     this.maxBranches = 1,
     this.creditLimitMode = 'warn',
+    this.payrollDayBasis = 'fixed_30',
+    this.payrollFixedDays = 30,
+    this.overtimeMultiplier = 1.5,
+    this.absenceDayFactor = 1,
+    this.unpaidLeaveFactor = 1,
   });
 
   final String id;
@@ -73,6 +78,21 @@ class Company extends Equatable {
 
   /// `companies.credit_limit_mode`: `warn` = تحذير بس، `block` = منع البيع.
   final String creditLimitMode;
+
+  /// `companies.payroll_day_basis`: `fixed_30` أو `month_days`.
+  final String payrollDayBasis;
+
+  /// `companies.payroll_fixed_days`: أيام الأساس في وضع `fixed_30`.
+  final int payrollFixedDays;
+
+  /// `companies.overtime_multiplier`: معامل ساعة الإضافي.
+  final double overtimeMultiplier;
+
+  /// `companies.absence_day_factor`: خصم يوم الغياب كمعامل من أجر اليوم.
+  final double absenceDayFactor;
+
+  /// `companies.unpaid_leave_factor`: خصم يوم الإجازة غير المدفوعة.
+  final double unpaidLeaveFactor;
 
   /// هل الشركة بتمنع البيع اللي بيعدّي حد الائتمان؟
   bool get blocksOverCreditLimit => creditLimitMode == 'block';
@@ -117,6 +137,11 @@ class Company extends Equatable {
     bool clearSuspensionReason = false,
     int? maxUsers,
     String? creditLimitMode,
+    String? payrollDayBasis,
+    int? payrollFixedDays,
+    double? overtimeMultiplier,
+    double? absenceDayFactor,
+    double? unpaidLeaveFactor,
     int? maxBranches,
   }) {
     return Company(
@@ -147,6 +172,11 @@ class Company extends Equatable {
           clearSuspensionReason ? null : (suspensionReason ?? this.suspensionReason),
       maxUsers: maxUsers ?? this.maxUsers,
       creditLimitMode: creditLimitMode ?? this.creditLimitMode,
+      payrollDayBasis: payrollDayBasis ?? this.payrollDayBasis,
+      payrollFixedDays: payrollFixedDays ?? this.payrollFixedDays,
+      overtimeMultiplier: overtimeMultiplier ?? this.overtimeMultiplier,
+      absenceDayFactor: absenceDayFactor ?? this.absenceDayFactor,
+      unpaidLeaveFactor: unpaidLeaveFactor ?? this.unpaidLeaveFactor,
       maxBranches: maxBranches ?? this.maxBranches,
     );
   }
@@ -177,6 +207,11 @@ class Company extends Equatable {
         suspensionReason,
         maxUsers,
         creditLimitMode,
+        payrollDayBasis,
+        payrollFixedDays,
+        overtimeMultiplier,
+        absenceDayFactor,
+        unpaidLeaveFactor,
         maxBranches,
       ];
 

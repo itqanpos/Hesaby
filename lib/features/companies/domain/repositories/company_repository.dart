@@ -64,6 +64,16 @@ abstract interface class CompanyRepository {
     required String mode,
   });
 
+  /// إعدادات حساب الراتب على مستوى الشركة (`companies`).
+  Future<Company> updatePayrollSettings({
+    required String companyId,
+    required String dayBasis,
+    required int fixedDays,
+    required double overtimeMultiplier,
+    required double absenceDayFactor,
+    required double unpaidLeaveFactor,
+  });
+
   Future<Company> updateCompanySubscription({
     required String companyId,
     required String subscriptionStatus,

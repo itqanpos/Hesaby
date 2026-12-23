@@ -14,6 +14,7 @@ import '../../data/repositories/employee_salary_repository_impl.dart';
 import '../../domain/entities/employee_advance.dart';
 import '../../domain/entities/payroll_totals.dart';
 import '../../domain/entities/employee_salary.dart';
+import '../../domain/payroll_calculator.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../../domain/repositories/employee_salary_repository.dart';
 
@@ -27,6 +28,14 @@ final Provider<EmployeeAdvanceRepository> advanceRepositoryProvider =
     EmployeePayrollRemoteDataSource(ref.watch(supabaseClientProvider)),
   );
 });
+
+/// Supabase access for payroll inputs (attendance + company settings).
+final Provider<EmployeePayrollRemoteDataSource>
+    employeePayrollRemoteDataSourceProvider =
+    Provider<EmployeePayrollRemoteDataSource>(
+  (Ref ref) =>
+      EmployeePayrollRemoteDataSource(ref.watch(supabaseClientProvider)),
+);
 
 final Provider<EmployeeSalaryRepository> salaryRepositoryProvider =
     Provider<EmployeeSalaryRepository>((ref) {
@@ -205,6 +214,15 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
     double bonuses = 0,
     double deductions = 0,
     double advancesDeducted = 0,
+    double overtimeHours = 0,
+    double overtimeAmount = 0,
+    double absenceDays = 0,
+    double absenceDeduction = 0,
+    double paidLeaveDays = 0,
+    double unpaidLeaveDays = 0,
+    double unpaidLeaveDeduction = 0,
+    int lateMinutes = 0,
+    double dayRate = 0,
     String paymentMethod = 'cash',
     DateTime? paidAt,
     String? notes,
@@ -219,6 +237,15 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
               bonuses: bonuses,
               deductions: deductions,
               advancesDeducted: advancesDeducted,
+              overtimeHours: overtimeHours,
+              overtimeAmount: overtimeAmount,
+              absenceDays: absenceDays,
+              absenceDeduction: absenceDeduction,
+              paidLeaveDays: paidLeaveDays,
+              unpaidLeaveDays: unpaidLeaveDays,
+              unpaidLeaveDeduction: unpaidLeaveDeduction,
+              lateMinutes: lateMinutes,
+              dayRate: dayRate,
               paymentMethod: paymentMethod,
               paidAt: paidAt,
               notes: notes,
@@ -239,6 +266,15 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
     required double bonuses,
     required double deductions,
     required double advancesDeducted,
+    double overtimeHours = 0,
+    double overtimeAmount = 0,
+    double absenceDays = 0,
+    double absenceDeduction = 0,
+    double paidLeaveDays = 0,
+    double unpaidLeaveDays = 0,
+    double unpaidLeaveDeduction = 0,
+    int lateMinutes = 0,
+    double dayRate = 0,
     String? paymentMethod,
     String? notes,
     bool clearNotes = false,
@@ -250,6 +286,15 @@ class SalariesNotifier extends AsyncNotifier<List<EmployeeSalary>> {
               bonuses: bonuses,
               deductions: deductions,
               advancesDeducted: advancesDeducted,
+              overtimeHours: overtimeHours,
+              overtimeAmount: overtimeAmount,
+              absenceDays: absenceDays,
+              absenceDeduction: absenceDeduction,
+              paidLeaveDays: paidLeaveDays,
+              unpaidLeaveDays: unpaidLeaveDays,
+              unpaidLeaveDeduction: unpaidLeaveDeduction,
+              lateMinutes: lateMinutes,
+              dayRate: dayRate,
               paymentMethod: paymentMethod,
               notes: notes,
               clearNotes: clearNotes,
@@ -314,4 +359,52 @@ final FutureProvider<PayrollTotals> payrollTotalsProvider =
         companyId: companyId,
         month: month,
       );
+});
+
+// ---------------------------------------------------------------------------
+// مدخلات حساب الراتب (حضور + إعدادات الشركة)
+// ---------------------------------------------------------------------------
+
+/// مدخلات شهر واحد لموظف واحد: أيام الحضور/الغياب/الإجازات + دقايق التأخير.
+///
+/// بتتقرا من دالة `employee_payroll_inputs` وقت فتح شيت الراتب، والشيت بيملأ
+/// بيها الفورم ويسيبها قابلة للتعديل.
+final FutureProviderFamily<PayrollInputs?, ({String employeeId, DateTime month})>
+    payrollInputsProvider =
+    FutureProvider.family<PayrollInputs?, ({String employeeId, DateTime month})>(
+        (Ref ref, ({String employeeId, DateTime month}) args) async {
+  final String? companyId =
+      ref.watch(companyContextProvider).currentCompany?.id;
+  if (companyId == null) return null;
+
+  final Map<String, dynamic> row =
+      await ref.read(employeePayrollRemoteDataSourceProvider).fetchPayrollInputs(
+            companyId: companyId,
+            employeeId: args.employeeId,
+            month: args.month,
+          );
+  if (row.isEmpty) return null;
+
+  double d(String key) {
+    final Object? v = row[key];
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v) ?? 0;
+    return 0;
+  }
+
+  int i(String key) {
+    final Object? v = row[key];
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v) ?? 0;
+    return 0;
+  }
+
+  return PayrollInputs(
+    baseSalary: d('base_salary'),
+    daysInMonth: i('days_in_month') == 0 ? 30 : i('days_in_month'),
+    absenceDays: d('absence_days'),
+    paidLeaveDays: d('paid_leave_days'),
+    unpaidLeaveDays: d('unpaid_leave_days'),
+    lateMinutes: i('late_minutes'),
+  );
 });

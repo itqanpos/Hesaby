@@ -76,12 +76,20 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
     super.initState();
     _taxRateController = TextEditingController();
     _maxDiscountController = TextEditingController();
+    _payrollFixedDaysController = TextEditingController();
+    _overtimeMultiplierController = TextEditingController();
+    _absenceFactorController = TextEditingController();
+    _unpaidLeaveFactorController = TextEditingController();
   }
 
   @override
   void dispose() {
     _taxRateController.dispose();
     _maxDiscountController.dispose();
+    _payrollFixedDaysController.dispose();
+    _overtimeMultiplierController.dispose();
+    _absenceFactorController.dispose();
+    _unpaidLeaveFactorController.dispose();
     super.dispose();
   }
 
@@ -110,6 +118,29 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
   }
 
   bool _creditModeInitialized = false;
+
+  /// إعدادات حساب الراتب — على `companies` زي وضع حد الائتمان.
+  String _payrollDayBasis = 'fixed_30';
+  late final TextEditingController _payrollFixedDaysController;
+  late final TextEditingController _overtimeMultiplierController;
+  late final TextEditingController _absenceFactorController;
+  late final TextEditingController _unpaidLeaveFactorController;
+  bool _payrollInitialized = false;
+
+  /// إعدادات الراتب بتتقرا من الشركة نفسها، مش من إعدادات الشركة.
+  void _hydratePayroll(Company company) {
+    if (_payrollInitialized) return;
+    _payrollInitialized = true;
+    _payrollDayBasis = company.payrollDayBasis;
+    _payrollFixedDaysController.text = _formatNumber(
+      company.payrollFixedDays.toDouble(),
+    );
+    _overtimeMultiplierController.text =
+        _formatNumber(company.overtimeMultiplier);
+    _absenceFactorController.text = _formatNumber(company.absenceDayFactor);
+    _unpaidLeaveFactorController.text =
+        _formatNumber(company.unpaidLeaveFactor);
+  }
 
   Future<void> _setCreditLimitMode(String mode) async {
     if (mode == _creditLimitMode || _isSavingCreditMode) return;
@@ -198,6 +229,24 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
             clearRestWeekday: _restWeekday == null,
           );
 
+      await ref.read(companyContextProvider.notifier).setPayrollSettings(
+            dayBasis: _payrollDayBasis,
+            fixedDays:
+                int.tryParse(_payrollFixedDaysController.text.trim()) ?? 30,
+            overtimeMultiplier: double.tryParse(
+                  _overtimeMultiplierController.text.trim(),
+                ) ??
+                1.5,
+            absenceDayFactor: double.tryParse(
+                  _absenceFactorController.text.trim(),
+                ) ??
+                1,
+            unpaidLeaveFactor: double.tryParse(
+                  _unpaidLeaveFactorController.text.trim(),
+                ) ??
+                1,
+          );
+
       if (!mounted) return;
       showAppMessage(context, 'تم حفظ الإعدادات.');
     } on CompanySettingsException catch (error) {
@@ -282,6 +331,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
               ref.watch(companyContextProvider).currentCompany;
           if (company != null) {
             _hydrateCreditMode(company);
+            _hydratePayroll(company);
           }
 
           return Form(
@@ -308,6 +358,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         ..._rulesSection(),
         ..._shiftSection(),
         ..._attendanceSection(),
+        ..._payrollSection(),
         ..._failureBanner(),
         const SizedBox(height: AppSpacing.s24),
         AppButton(
@@ -405,6 +456,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
                       ..._rulesSection(),
                       ..._shiftSection(),
                       ..._attendanceSection(),
+                      ..._payrollSection(),
                     ],
                   ),
                 ),
@@ -563,6 +615,104 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
   ///
   /// محمد (19 ديسمبر): لكل شركة يوم راحة أسبوعي، والافتراضي **مفيش**. شاشة
   /// الحضور مش بتحسبه غياب.
+  /// حساب الراتب: الأساس ÷ ٣٠ أو ÷ أيام الشهر، معامل الإضافي، خصم يوم
+  /// الغياب، وخصم يوم الإجازة غير المدفوعة. كل الأرقام دي بتتحدد من الشركة —
+  /// مفيش رقم ثابت في الكود.
+  List<Widget> _payrollSection() {
+    final bool fixed = _payrollDayBasis == 'fixed_30';
+    return <Widget>[
+      const _SectionHeader(
+        title: 'حساب الراتب',
+        icon: Icons.payments_outlined,
+      ),
+      const SizedBox(height: AppSpacing.s10),
+      _Card(
+        children: <Widget>[
+          _CreditModeOption(
+            title: 'أجر اليوم = الأساس ÷ عدد أيام ثابت',
+            description: 'الافتراضي ٣٠ يوم. تقدر تغيّر العدد تحت.',
+            selected: fixed,
+            enabled: !_isSaving,
+            onTap: () => setState(() => _payrollDayBasis = 'fixed_30'),
+          ),
+          _CreditModeOption(
+            title: 'أجر اليوم = الأساس ÷ أيام الشهر',
+            description: 'الشهر اللي فيه ٣١ يوم بيقسم على ٣١، وهكذا.',
+            selected: !fixed,
+            enabled: !_isSaving,
+            onTap: () => setState(() => _payrollDayBasis = 'month_days'),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          if (fixed) ...<Widget>[
+            AppTextField(
+              controller: _payrollFixedDaysController,
+              label: 'عدد أيام الأساس',
+              hint: 'مثال: 30',
+              enabled: !_isSaving,
+              keyboardType: TextInputType.number,
+              validator: _validateFixedDays,
+            ),
+            const SizedBox(height: AppSpacing.s14),
+          ],
+          AppTextField(
+            controller: _overtimeMultiplierController,
+            label: 'معامل ساعة الإضافي',
+            hint: 'مثال: 1.5',
+            enabled: !_isSaving,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: _validatePayrollFactor,
+          ),
+          const SizedBox(height: AppSpacing.s6),
+          const _HelperText(
+            'ساعة الإضافي = (أجر اليوم ÷ ٨) × المعامل. الافتراضي ١٫٥.',
+          ),
+          const SizedBox(height: AppSpacing.s14),
+          AppTextField(
+            controller: _absenceFactorController,
+            label: 'خصم يوم الغياب (معامل من أجر اليوم)',
+            hint: 'مثال: 1',
+            enabled: !_isSaving,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: _validatePayrollFactor,
+          ),
+          const SizedBox(height: AppSpacing.s6),
+          const _HelperText(
+            '١ = خصم يوم كامل، ٠٫٥ = نص يوم. التأخير مش داخل الخصم — تقرير بس.',
+          ),
+          const SizedBox(height: AppSpacing.s14),
+          AppTextField(
+            controller: _unpaidLeaveFactorController,
+            label: 'خصم يوم الإجازة غير المدفوعة (معامل من أجر اليوم)',
+            hint: 'مثال: 1',
+            enabled: !_isSaving,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: _validatePayrollFactor,
+          ),
+          const SizedBox(height: AppSpacing.s6),
+          const _HelperText(
+            'الإجازة المدفوعة مفيش عليها خصم. غير المدفوعة بتتخصم بالمعامل ده.',
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.s16),
+    ];
+  }
+
+  String? _validateFixedDays(String? value) {
+    final int? parsed = int.tryParse((value ?? '').trim());
+    if (parsed == null) return 'الرجاء إدخال رقم صحيح';
+    if (parsed < 1 || parsed > 31) return 'من ١ إلى ٣١ يوم';
+    return null;
+  }
+
+  String? _validatePayrollFactor(String? value) {
+    final double? parsed = double.tryParse((value ?? '').trim());
+    if (parsed == null) return 'الرجاء إدخال رقم صحيح';
+    if (parsed < 0) return 'لا يمكن أن تكون القيمة سالبة';
+    if (parsed > 10) return 'القيمة كبيرة جدًا';
+    return null;
+  }
+
   List<Widget> _attendanceSection() {
     return <Widget>[
       const _SectionHeader(

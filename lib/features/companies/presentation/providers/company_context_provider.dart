@@ -264,6 +264,46 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
     return updated;
   }
 
+  /// بيحفظ إعدادات حساب الراتب على الشركة ويحدّثها في الذاكرة.
+  Future<Company> setPayrollSettings({
+    required String dayBasis,
+    required int fixedDays,
+    required double overtimeMultiplier,
+    required double absenceDayFactor,
+    required double unpaidLeaveFactor,
+  }) async {
+    final Company? current = state.currentCompany;
+    if (current == null) {
+      throw const CompanyException(
+        type: CompanyFailureType.noCompanies,
+        cause: 'No company is currently selected.',
+      );
+    }
+
+    final Company updated =
+        await ref.read(companyRepositoryProvider).updatePayrollSettings(
+              companyId: current.id,
+              dayBasis: dayBasis,
+              fixedDays: fixedDays,
+              overtimeMultiplier: overtimeMultiplier,
+              absenceDayFactor: absenceDayFactor,
+              unpaidLeaveFactor: unpaidLeaveFactor,
+            );
+
+    if (_isDisposed) {
+      return updated;
+    }
+
+    state = state.copyWith(
+      companies: state.companies
+          .map((Company c) => c.id == updated.id ? updated : c)
+          .toList(growable: false),
+      currentCompany: updated,
+    );
+
+    return updated;
+  }
+
   // ---------------------------------------------------------------------------
   // Public API — branches
   // ---------------------------------------------------------------------------

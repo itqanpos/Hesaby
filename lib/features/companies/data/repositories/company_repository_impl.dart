@@ -144,6 +144,41 @@ class CompanyRepositoryImpl implements CompanyRepository {
   }
 
   @override
+  Future<Company> updatePayrollSettings({
+    required String companyId,
+    required String dayBasis,
+    required int fixedDays,
+    required double overtimeMultiplier,
+    required double absenceDayFactor,
+    required double unpaidLeaveFactor,
+  }) async {
+    try {
+      final CompanyModel model =
+          await _remoteDataSource.updatePayrollSettings(
+        companyId: companyId,
+        dayBasis: dayBasis,
+        fixedDays: fixedDays,
+        overtimeMultiplier: overtimeMultiplier,
+        absenceDayFactor: absenceDayFactor,
+        unpaidLeaveFactor: unpaidLeaveFactor,
+      );
+      return model.toEntity();
+    } on FormatException catch (error, stackTrace) {
+      throw _mapInvalidResponse(error, stackTrace,
+          operation: 'updatePayrollSettings');
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(error, stackTrace,
+          operation: 'updatePayrollSettings');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'updatePayrollSettings');
+    } on CompanyException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'updatePayrollSettings');
+    }
+  }
+
+  @override
   Future<Company> updateCompanySubscription({
     required String companyId,
     required String subscriptionStatus,

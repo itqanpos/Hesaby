@@ -11,6 +11,9 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/entities/employee_advance.dart';
 import '../../domain/entities/employee_salary.dart';
+import '../../domain/payroll_calculator.dart';
+import '../../../companies/domain/entities/company.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../domain/repositories/employee_salary_repository.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/payroll_providers.dart';
@@ -57,6 +60,16 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
   late final TextEditingController _deductionsController;
   late final TextEditingController _advancesController;
   late final TextEditingController _notesController;
+  late final TextEditingController _overtimeHoursController;
+  late final TextEditingController _absenceDaysController;
+  late final TextEditingController _paidLeaveDaysController;
+  late final TextEditingController _unpaidLeaveDaysController;
+
+  /// دقايق التأخير من سجلات الحضور — تقرير بس، مابتدخلش الحساب.
+  int _lateMinutes = 0;
+
+  /// الشيت بيملأ الفورم من مدخلات الشهر مرة واحدة، وبعدها المستخدم يعدّل.
+  bool _prefilled = false;
 
   String _paymentMethod = 'cash';
   bool _isSaving = false;
@@ -66,6 +79,27 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
 
   bool get _isEdit => widget.existing != null;
   bool get _isPaid => widget.existing?.isPaid ?? false;
+
+  /// بيملأ أيام الغياب/الإجازات/التأخير من سجلات الحضور — مرة واحدة، وبس
+  /// لما يكون راتب جديد. الراتب المحفوظ بيفضل بأرقامه.
+  void _prefillFromAttendance(PayrollInputs? inputs) {
+    if (_prefilled || inputs == null) return;
+    _prefilled = true;
+    if (_isEdit) {
+      _lateMinutes = inputs.lateMinutes;
+      return;
+    }
+    if (inputs.absenceDays > 0) {
+      _absenceDaysController.text = _fmt(inputs.absenceDays);
+    }
+    if (inputs.paidLeaveDays > 0) {
+      _paidLeaveDaysController.text = _fmt(inputs.paidLeaveDays);
+    }
+    if (inputs.unpaidLeaveDays > 0) {
+      _unpaidLeaveDaysController.text = _fmt(inputs.unpaidLeaveDays);
+    }
+    _lateMinutes = inputs.lateMinutes;
+  }
 
   @override
   void initState() {
@@ -86,12 +120,29 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
       text: s == null ? '' : _fmt(s.advancesDeducted),
     );
     _notesController = TextEditingController(text: s?.notes ?? '');
+    _overtimeHoursController = TextEditingController(
+      text: s == null || s.overtimeHours == 0 ? '' : _fmt(s.overtimeHours),
+    );
+    _absenceDaysController = TextEditingController(
+      text: s == null || s.absenceDays == 0 ? '' : _fmt(s.absenceDays),
+    );
+    _paidLeaveDaysController = TextEditingController(
+      text: s == null || s.paidLeaveDays == 0 ? '' : _fmt(s.paidLeaveDays),
+    );
+    _unpaidLeaveDaysController = TextEditingController(
+      text: s == null || s.unpaidLeaveDays == 0 ? '' : _fmt(s.unpaidLeaveDays),
+    );
+    _lateMinutes = s?.lateMinutes ?? 0;
     _paymentMethod = s?.paymentMethod ?? 'cash';
 
     _baseController.addListener(_rebuild);
     _bonusesController.addListener(_rebuild);
     _deductionsController.addListener(_rebuild);
     _advancesController.addListener(_rebuild);
+    _overtimeHoursController.addListener(_rebuild);
+    _absenceDaysController.addListener(_rebuild);
+    _paidLeaveDaysController.addListener(_rebuild);
+    _unpaidLeaveDaysController.addListener(_rebuild);
   }
 
   void _rebuild() {
@@ -105,18 +156,49 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
     _deductionsController.dispose();
     _advancesController.dispose();
     _notesController.dispose();
+    _overtimeHoursController.dispose();
+    _absenceDaysController.dispose();
+    _paidLeaveDaysController.dispose();
+    _unpaidLeaveDaysController.dispose();
     super.dispose();
   }
 
   double _parse(TextEditingController c) =>
       double.tryParse(c.text.trim()) ?? 0;
 
-  double get _net => EmployeeSalary.computeNet(
-        base: _parse(_baseController),
+  /// إعدادات حساب الراتب من الشركة — مفيش رقم ثابت في الشيت.
+  PayrollSettings get _settings {
+    final Company? c = ref.read(companyContextProvider).currentCompany;
+    if (c == null) return const PayrollSettings();
+    return PayrollSettings(
+      dayBasis: PayrollDayBasis.fromDb(c.payrollDayBasis),
+      fixedDays: c.payrollFixedDays,
+      overtimeMultiplier: c.overtimeMultiplier,
+      absenceDayFactor: c.absenceDayFactor,
+      unpaidLeaveFactor: c.unpaidLeaveFactor,
+    );
+  }
+
+  PayrollInputs get _inputs => PayrollInputs(
+        baseSalary: _parse(_baseController),
+        daysInMonth: DateUtils.getDaysInMonth(
+          widget.salaryMonth.year,
+          widget.salaryMonth.month,
+        ),
         bonuses: _parse(_bonusesController),
         deductions: _parse(_deductionsController),
         advancesDeducted: _parse(_advancesController),
+        overtimeHours: _parse(_overtimeHoursController),
+        absenceDays: _parse(_absenceDaysController),
+        paidLeaveDays: _parse(_paidLeaveDaysController),
+        unpaidLeaveDays: _parse(_unpaidLeaveDaysController),
+        lateMinutes: _lateMinutes,
       );
+
+  PayrollBreakdown get _breakdown =>
+      PayrollCalculator.compute(inputs: _inputs, settings: _settings);
+
+  double get _net => _breakdown.net;
 
   static String _fmt(double v) {
     if (v == v.roundToDouble()) return v.toInt().toString();
@@ -148,6 +230,7 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
       final double deductions = _parse(_deductionsController);
       final double advances = _parse(_advancesController);
       final String? notes = _emptyToNull(_notesController.text);
+      final PayrollBreakdown breakdown = _breakdown;
 
       if (_isEdit) {
         await ref.read(salariesProvider.notifier).updateSalary(
@@ -156,6 +239,15 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
               bonuses: bonuses,
               deductions: deductions,
               advancesDeducted: advances,
+              overtimeHours: _parse(_overtimeHoursController),
+              overtimeAmount: breakdown.overtimeAmount,
+              absenceDays: _parse(_absenceDaysController),
+              absenceDeduction: breakdown.absenceDeduction,
+              paidLeaveDays: _parse(_paidLeaveDaysController),
+              unpaidLeaveDays: _parse(_unpaidLeaveDaysController),
+              unpaidLeaveDeduction: breakdown.unpaidLeaveDeduction,
+              lateMinutes: _lateMinutes,
+              dayRate: breakdown.dayRate,
               paymentMethod: _paymentMethod,
               notes: notes,
               clearNotes: notes == null,
@@ -174,6 +266,15 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
               bonuses: bonuses,
               deductions: deductions,
               advancesDeducted: advances,
+              overtimeHours: _parse(_overtimeHoursController),
+              overtimeAmount: breakdown.overtimeAmount,
+              absenceDays: _parse(_absenceDaysController),
+              absenceDeduction: breakdown.absenceDeduction,
+              paidLeaveDays: _parse(_paidLeaveDaysController),
+              unpaidLeaveDays: _parse(_unpaidLeaveDaysController),
+              unpaidLeaveDeduction: breakdown.unpaidLeaveDeduction,
+              lateMinutes: _lateMinutes,
+              dayRate: breakdown.dayRate,
               paymentMethod: _paymentMethod,
               paidAt: markPaid ? DateTime.now() : null,
               notes: notes,
@@ -210,6 +311,15 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
     final double keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
 
     final Employee e = widget.employee;
+
+    // مدخلات الشهر من الحضور (بتتقرا مرة واحدة وتملأ الفورم).
+    _prefillFromAttendance(
+      ref
+          .watch(payrollInputsProvider(
+            (employeeId: e.id, month: widget.salaryMonth),
+          ))
+          .valueOrNull,
+    );
 
     final List<EmployeeAdvance> employeeAdvances =
         (ref.watch(advancesProvider).valueOrNull ??
@@ -322,6 +432,81 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.s16),
+
+                _NumberField(
+                  controller: _overtimeHoursController,
+                  label: 'ساعات الإضافي (+)',
+                  enabled: !_isSaving && !_isPaid,
+                  unit: 'ساعة',
+                ),
+                const SizedBox(height: AppSpacing.s12),
+
+                _NumberField(
+                  controller: _absenceDaysController,
+                  label: 'أيام الغياب (−)',
+                  enabled: !_isSaving && !_isPaid,
+                  unit: 'يوم',
+                ),
+                const SizedBox(height: AppSpacing.s12),
+
+                _NumberField(
+                  controller: _paidLeaveDaysController,
+                  label: 'أيام إجازة مدفوعة',
+                  enabled: !_isSaving && !_isPaid,
+                  unit: 'يوم',
+                ),
+                const SizedBox(height: AppSpacing.s12),
+
+                _NumberField(
+                  controller: _unpaidLeaveDaysController,
+                  label: 'أيام إجازة غير مدفوعة (−)',
+                  enabled: !_isSaving && !_isPaid,
+                  unit: 'يوم',
+                ),
+                const SizedBox(height: AppSpacing.s16),
+
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Column(
+                      children: <Widget>[
+                        _BreakdownLine(
+                          label: 'أجر اليوم',
+                          value: AppFormatters.money(_breakdown.dayRate),
+                        ),
+                        _BreakdownLine(
+                          label: 'الإضافي',
+                          value: AppFormatters.money(_breakdown.overtimeAmount),
+                        ),
+                        _BreakdownLine(
+                          label: 'خصم الغياب',
+                          value: AppFormatters.money(
+                            _breakdown.absenceDeduction,
+                          ),
+                        ),
+                        _BreakdownLine(
+                          label: 'خصم إجازة غير مدفوعة',
+                          value: AppFormatters.money(
+                            _breakdown.unpaidLeaveDeduction,
+                          ),
+                        ),
+                        if (_lateMinutes > 0)
+                          _BreakdownLine(
+                            label: 'التأخير',
+                            value: '$_lateMinutes دقيقة',
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s12),
 
                 DecoratedBox(
                   decoration: BoxDecoration(
@@ -563,6 +748,75 @@ class _FailureBanner extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NumberField extends StatelessWidget {
+  const _NumberField({
+    required this.controller,
+    required this.label,
+    required this.enabled,
+    required this.unit,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final bool enabled;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      enabled: enabled,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: <TextInputFormatter>[
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+      ],
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: '0',
+        border: const OutlineInputBorder(),
+        suffixText: unit,
+      ),
+      validator: (String? v) {
+        final String t = (v ?? '').trim();
+        if (t.isEmpty) return null;
+        final double? d = double.tryParse(t);
+        if (d == null || d < 0) return 'قيمة غير صحيحة';
+        return null;
+      },
+    );
+  }
+}
+
+class _BreakdownLine extends StatelessWidget {
+  const _BreakdownLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+      child: Row(
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: AppColors.meta),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }
