@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hesabi/features/auth/domain/entities/auth_session.dart';
-import 'package:hesabi/features/auth/domain/repositories/auth_repository.dart';
 import 'package:hesabi/features/auth/domain/usecases/get_current_session.dart';
 import 'package:hesabi/features/auth/presentation/providers/auth_provider.dart';
 
