@@ -110,6 +110,11 @@ Widget _dialogShell({required Widget child}) {
   );
 }
 
+/// تواريخ الـfixture بتتحسب من النهاردة. تاريخ ثابت بيخلي الهارنس يرسم
+/// «خطة فاضية» بعد ما اليوم يعدّي (حصل في `remove_from_plan_reload_test`:
+/// 2026-12-22 بقت ماضي، والشاشة بتقرا النهاردة).
+final DateTime _today = DateUtils.dateOnly(DateTime.now());
+
 VisitPlanRow _row({
   required String id,
   required String name,
@@ -119,7 +124,7 @@ VisitPlanRow _row({
 }) {
   return VisitPlanRow.fromMap(<String, dynamic>{
     'plan_id': id,
-    'plan_date': '2026-12-22T00:00:00',
+    'plan_date': _today.toIso8601String(),
     'sales_rep_id': 'rep-1',
     'sales_rep_name': 'طارق',
     'customer_id': 'c-$id',
@@ -303,11 +308,13 @@ class _MapRepo extends VisitsRepository {
     required String repName,
     int withinDays = 90,
   }) async {
+    // (الاسم، خط العرض، خط الطول، كام يوم فات، الساعة) — اليوم بيتحسب من
+    // النهاردة عشان «آخر زيارة» تفضل قريبة مهما كان تاريخ التشغيل.
     const Map<String, (String, double, double, int, int)> data =
         <String, (String, double, double, int, int)>{
-      'r1': ('أحمد محمود السيد', 31.0409, 31.3785, 22, 10),
-      'r2': ('منى عبد الرحمن', 31.0455, 31.3900, 22, 9),
-      'r3': ('محمود فتحي', 31.0350, 31.3700, 21, 16),
+      'r1': ('أحمد محمود السيد', 31.0409, 31.3785, 1, 10),
+      'r2': ('منى عبد الرحمن', 31.0455, 31.3900, 1, 9),
+      'r3': ('محمود فتحي', 31.0350, 31.3700, 2, 16),
     };
     final (String, double, double, int, int)? hit = data[salesRepId];
     if (hit == null) {
@@ -317,7 +324,7 @@ class _MapRepo extends VisitsRepository {
       repId: salesRepId,
       repName: repName,
       customerName: hit.$1,
-      at: DateTime(2026, 12, hit.$4, hit.$5, 30),
+      at: _today.subtract(Duration(days: hit.$4)).add(Duration(hours: hit.$5)),
       latitude: hit.$2,
       longitude: hit.$3,
     );

@@ -49,6 +49,11 @@ class _FakeReps extends SalesRepsNotifier {
 }
 
 /// «القاعدة»: الصفوف بحالاتها. مفيش حذف خالص.
+/// اليوم المعروض في الشاشة = `DateUtils.dateOnly(DateTime.now())`. أي تاريخ
+/// ثابت هنا بيخلي التست يعدّي يوم ويفشل اليوم اللي بعده (وده اللي حصل: الصف
+/// كان متسجل 2026-12-22 والشاشة بقت على 2026-12-23، فالعدّاد رجع `null`).
+final DateTime _day = DateUtils.dateOnly(DateTime.now());
+
 class _FakeServer {
   final Map<String, String> status = <String, String>{'plan-1': 'planned'};
 
@@ -63,7 +68,7 @@ class _FakeServer {
     return <VisitPlanRow>[
       VisitPlanRow.fromMap(<String, dynamic>{
         'plan_id': 'plan-1',
-        'plan_date': '2026-12-22T00:00:00',
+        'plan_date': _day.toIso8601String(),
         'sales_rep_id': 'rep-1',
         'sales_rep_name': 'طارق',
         'customer_id': 'cust-1',
@@ -99,7 +104,7 @@ class _ServerRepo extends VisitsRepository {
     final List<VisitPlanRow> visible = server.visibleRows();
     return <VisitDayStat>[
       VisitDayStat(
-        day: DateTime(2026, 12, 22),
+        day: _day,
         planned: visible.length,
         done: 0,
         collected: 0,
@@ -143,7 +148,7 @@ void main() {
     await tester.pumpWidget(_page(server));
     await tester.pumpAndSettle();
     expect(find.text('أحمد محمود السيد'), findsOneWidget);
-    expect(_plannedOnScreen(tester), 1);
+    expect(await _plannedOnScreenWhenReady(tester), 1);
 
     // ١) الشيل من الزرار، والتأكيد
     await tester.tap(find.byTooltip('شيل من الخطة'));
@@ -154,7 +159,7 @@ void main() {
 
     // ٢) الصف مش معروض **والعدّاد نزل** — من غير reload
     expect(find.text('أحمد محمود السيد'), findsNothing);
-    expect(_plannedOnScreen(tester), 0);
+    expect(await _plannedOnScreenWhenReady(tester), 0);
 
     // ٣) الصف **لسه موجود** في القاعدة ومعلَّم cancelled — مش متشال
     expect(server.hasRow, isTrue);
@@ -168,8 +173,24 @@ void main() {
 
     expect(find.text('أحمد محمود السيد'), findsNothing);
     expect(server.rowStatus, 'cancelled');
-    expect(_plannedOnScreen(tester), 0);
+    expect(await _plannedOnScreenWhenReady(tester), 0);
   });
+}
+
+/// الرقم اللي الشاشة بتقوله دلوقتي في «الخطة»، بعد ما نستنى يوصل.
+///
+/// `visitsWeekProvider` غير متزامن، وصفر `pumpAndSettle` مش ضمانة إنه خلص:
+/// لو الفريم الأخير طلع قبل ما القيمة توصل، `stat` بيفضل `null` والتست بيفشل
+/// بـ«Expected 1, Actual null» على رن بطيء وبيعدّي على رن سريع.
+/// بنستنى بعدد فريمات محدود — مش انتظار مفتوح — وبعدها بنرجع القيمة زي ما هي
+/// عشان التست يفشل لو القيمة ما وصلتش أصلًا.
+Future<int?> _plannedOnScreenWhenReady(WidgetTester tester) async {
+  for (int i = 0; i < 60; i++) {
+    final int? planned = _plannedOnScreen(tester);
+    if (planned != null) return planned;
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  return _plannedOnScreen(tester);
 }
 
 /// الرقم اللي الشاشة بتقوله دلوقتي في «الخطة».
