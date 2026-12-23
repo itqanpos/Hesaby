@@ -492,6 +492,22 @@ class _AccountStatementPageState<T>
                   ),
               ],
             ),
+            // سطر حد الائتمان — نفس سطر كارت الموبايل. للعملاء بس،
+            // وبيظهر لما يكون للطرف حد محدد. مسار الديسكتوب كان ناقصه.
+            if (widget.config.creditLimit != null &&
+                widget.config.creditLimit! > 0) ...<Widget>[
+              const SizedBox(height: Desk.gap),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: CreditLimitLine(
+                    balance: computed.closingBalance,
+                    limit: widget.config.creditLimit!,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: Desk.gap),
             DeskFilterBar(
               children: <Widget>[
