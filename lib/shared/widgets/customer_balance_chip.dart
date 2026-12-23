@@ -87,8 +87,12 @@ class CustomerBalanceChip extends StatelessWidget {
     this.withCurrency = true,
     this.showIcon = true,
     this.filled = true,
+    this.creditLimit,
     super.key,
   });
+
+  /// حد الائتمان. `null` = مفيش حد — الشيب بيفضل زي ما هو من غير سطر الحد.
+  final double? creditLimit;
 
   /// Signed balance: positive = owes the shop, negative = in credit.
   final double balance;
@@ -102,6 +106,32 @@ class CustomerBalanceChip extends StatelessWidget {
   /// Paint a tinted background. Turn off where the chip already sits on a
   /// surface that carries the meaning.
   final bool filled;
+
+  /// سطر الحد تحت الرصيد: «الحد 5,000.00 ج.م · متبقي 800.00 ج.م»، أو
+  /// «عدّى الحد بـ450.00 ج.م». بيرجّع null لما مفيش حد.
+  Widget? _limitLine() {
+    final double? limit = creditLimit;
+    if (limit == null || limit <= 0) return null;
+    final double remaining = limit - balance;
+    final bool over = remaining < -0.005;
+    final String text = over
+        ? 'عدّى الحد بـ ${AppFormatters.money(-remaining)}'
+        : 'الحد ${AppFormatters.money(limit)} · متبقي ${AppFormatters.money(remaining)}';
+    final Color color = over
+        ? AppColors.danger
+        : (remaining <= limit * 0.2 ? AppColors.warning : AppColors.meta);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s3),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: dense ? AppFontSize.f10_5 : AppFontSize.f11_5,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -135,8 +165,15 @@ class CustomerBalanceChip extends StatelessWidget {
       ],
     );
 
+    final Widget? limit = _limitLine();
+
     if (!filled) {
-      return content;
+      if (limit == null) return content;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[content, limit],
+      );
     }
 
     return Container(
@@ -149,7 +186,13 @@ class CustomerBalanceChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: content,
+      child: limit == null
+          ? content
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[content, limit],
+            ),
     );
   }
 }

@@ -12,6 +12,7 @@ import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
 import '../../../../core/printing/app_print_engine.dart';
 import '../../../../core/responsive/responsive_helper.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
@@ -348,6 +349,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
 
     if (_validationError() != null) return;
 
+    // حد الائتمان: **تحذير مش منع**. لو رصيد العميل بعد الفاتورة هيعدّي
+    // الحد، بنعرض الأرقام والكاشير بيقرر. مفيش أي قفل للبيع.
+    if (!await _confirmCreditLimit()) return;
+
     final CompanyContextState contextState = ref.read(companyContextProvider);
     final String? branchId = contextState.currentBranch?.id;
     if (branchId == null) {
@@ -370,6 +375,89 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
     }
 
     await _submitOnline(contextState: contextState, branchId: branchId);
+  }
+
+  /// بترجّع `true` لو البيع يكمل. بتحذّر بس لما العميل عنده حد والرصيد
+  /// بعد الفاتورة هيعدّيه.
+  Future<bool> _confirmCreditLimit() async {
+    final String? customerId = _cart.customerId;
+    if (customerId == null) return true;
+
+    final List<Customer> customers =
+        ref.read(customersProvider).valueOrNull ?? const <Customer>[];
+    Customer? customer;
+    for (final Customer c in customers) {
+      if (c.id == customerId) {
+        customer = c;
+        break;
+      }
+    }
+    if (customer == null || !customer.hasCreditLimit) return true;
+
+    final PosPaymentSplit split = _split;
+    // رصيد العميل بعد الفاتورة — نفس الحساب اللي الشاشة بتعرضه
+    // (`resultingBalance`)، عشان التحذير ما يختلفش عن الرقم اللي الكاشير شايفه.
+    final double afterBalance = split.resultingBalance;
+    final double limit = customer.creditLimit!;
+    if (afterBalance <= limit) return true;
+
+    final bool? proceed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: Row(
+          children: <Widget>[
+            const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
+            const SizedBox(width: AppSpacing.s8),
+            const Expanded(child: Text('العميل عدّى حد الائتمان')),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            _creditRow('الحد المسموح', limit),
+            _creditRow('الرصيد الحالي', split.previousBalance),
+            _creditRow('بعد الفاتورة', afterBalance, strong: true),
+            _creditRow('الزيادة', afterBalance - limit, danger: true),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('رجوع'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('كمّل البيع'),
+          ),
+        ],
+      ),
+    );
+    return proceed ?? false;
+  }
+
+  Widget _creditRow(String label, double value,
+      {bool strong = false, bool danger = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(label,
+                style: const TextStyle(
+                    fontSize: AppFontSize.f12_5, color: AppColors.label)),
+          ),
+          Text(
+            AppFormatters.money(value),
+            textDirection: TextDirection.ltr,
+            style: TextStyle(
+              fontSize: strong ? AppFontSize.f14 : AppFontSize.f12_5,
+              fontWeight: strong || danger ? FontWeight.w800 : FontWeight.w600,
+              color: danger ? AppColors.danger : AppColors.ink,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _submitOnline({

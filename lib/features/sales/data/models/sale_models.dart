@@ -25,6 +25,7 @@ class CustomerModel extends Equatable {
     this.notes,
     this.latitude,
     this.longitude,
+    this.creditLimit,
   });
 
   factory CustomerModel.fromMap(Map<String, dynamic> map) {
@@ -39,6 +40,7 @@ class CustomerModel extends Equatable {
       notes: _optionalString(map, 'notes'),
       latitude: _optionalDouble(map, 'latitude'),
       longitude: _optionalDouble(map, 'longitude'),
+      creditLimit: _optionalDouble(map, 'credit_limit'),
       balance: _optionalDouble(map, 'balance') ?? 0,
       isActive: _optionalBool(map, 'is_active') ?? true,
       createdAt: _requireTimestamp(map, 'created_at'),
@@ -56,6 +58,7 @@ class CustomerModel extends Equatable {
   final String? notes;
   final double? latitude;
   final double? longitude;
+  final double? creditLimit;
   final double balance;
   final bool isActive;
   final DateTime createdAt;
@@ -72,6 +75,7 @@ class CustomerModel extends Equatable {
         notes: notes,
         latitude: latitude,
         longitude: longitude,
+        creditLimit: creditLimit,
         balance: balance,
         isActive: isActive,
         createdAt: createdAt,

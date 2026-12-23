@@ -12,6 +12,7 @@ import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../widgets/customer_credit_filter_chips.dart';
 import '../../../../app/theme/app_colors.dart';
 
 class CustomersDesktopView extends ConsumerStatefulWidget {
@@ -28,6 +29,9 @@ class CustomersDesktopView extends ConsumerStatefulWidget {
     required this.onToggleActive,
     required this.onDelete,
     this.onAssign,
+    this.creditFilter,
+    this.creditFilterCustomers = const <Customer>[],
+    this.onCreditFilterChanged,
   });
 
   /// Rows after the page's own search filter.
@@ -35,6 +39,14 @@ class CustomersDesktopView extends ConsumerStatefulWidget {
 
   /// Total customers before filtering, for the "x من y" counter.
   final int allCount;
+
+  /// فلتر الائتمان المختار. `null` = الشيبس مش بتظهر.
+  final CustomerCreditFilter? creditFilter;
+
+  /// القايمة قبل أي فلتر — منها بتتحسب أعداد الشيبس.
+  final List<Customer> creditFilterCustomers;
+
+  final ValueChanged<CustomerCreditFilter>? onCreditFilterChanged;
   final TextEditingController searchController;
   final ValueChanged<String> onSearchChanged;
   final Future<void> Function() onRefresh;
@@ -150,6 +162,14 @@ class _CustomersDesktopViewState extends ConsumerState<CustomersDesktopView> {
                     widget.onSearchChanged('');
                   },
                 ),
+                if (widget.creditFilter != null &&
+                    hasAnyCreditLimit(widget.creditFilterCustomers))
+                  CustomerCreditFilterChips(
+                    selected: widget.creditFilter!,
+                    customers: widget.creditFilterCustomers,
+                    onSelect: (CustomerCreditFilter value) =>
+                        widget.onCreditFilterChanged?.call(value),
+                  ),
                 const Spacer(),
                 DeskIconAction(
                   icon: Icons.refresh,

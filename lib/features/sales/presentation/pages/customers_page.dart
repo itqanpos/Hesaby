@@ -14,8 +14,10 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../core/services/device_location.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../widgets/customer_location_fields.dart';
+import '../widgets/customer_credit_filter_chips.dart';
 import '../../../../shared/widgets/customer_balance_chip.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/sale_entities.dart';
@@ -41,6 +43,10 @@ class CustomersPage extends ConsumerStatefulWidget {
 class _CustomersPageState extends ConsumerState<CustomersPage> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+
+  /// فلتر الائتمان في قايمة العملاء. مالوش لازمة لو مفيش عميل واحد
+  /// ليه حد ائتمان، عشان ما نضيفش زحمة على اللي مش بيستخدم الميزة.
+  CustomerCreditFilter _creditFilter = CustomerCreditFilter.all;
 
   @override
   void dispose() {
@@ -90,13 +96,18 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           onRetry: () => ref.invalidate(customersProvider),
         ),
         data: (List<Customer> customers) {
-          final List<Customer> filtered = _filter(customers, _searchQuery);
+          final List<Customer> filtered =
+              _filter(customers, _searchQuery, _creditFilter);
 
           // الديسكتوب: نفس البحث ونفس الأزرار، بس جدول كثيف ولوحة تفاصيل.
           if (desktop) {
             return CustomersDesktopView(
               customers: filtered,
               allCount: customers.length,
+              creditFilter: _creditFilter,
+              creditFilterCustomers: customers,
+              onCreditFilterChanged: (CustomerCreditFilter value) =>
+                  setState(() => _creditFilter = value),
               searchController: _searchController,
               onSearchChanged: (String value) =>
                   setState(() => _searchQuery = value),
@@ -132,6 +143,17 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                   },
                 ),
               ),
+              // فلتر الائتمان: بيظهر بس لو فيه عميل واحد على الأقل ليه حد.
+              if (hasAnyCreditLimit(customers))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+                  child: CustomerCreditFilterChips(
+                    selected: _creditFilter,
+                    customers: customers,
+                    onSelect: (CustomerCreditFilter value) =>
+                        setState(() => _creditFilter = value),
+                  ),
+                ),
               // صف الفلتر: الإضافة الأساسية فوق القايمة. بتختفي لما القايمة
               // تفضى — الحالة الفاضية عندها زرارها.
               if (customers.isNotEmpty)
@@ -198,12 +220,19 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
   // Search
   // ---------------------------------------------------------------------------
 
-  List<Customer> _filter(List<Customer> customers, String query) {
+  List<Customer> _filter(
+    List<Customer> customers,
+    String query, [
+    CustomerCreditFilter creditFilter = CustomerCreditFilter.all,
+  ]) {
     final String trimmed = query.trim().toLowerCase();
-    if (trimmed.isEmpty) {
-      return customers;
-    }
     return customers.where((Customer customer) {
+      if (!creditFilter.matches(customer)) {
+        return false;
+      }
+      if (trimmed.isEmpty) {
+        return true;
+      }
       final String name = customer.name.toLowerCase();
       final String code = (customer.code ?? '').toLowerCase();
       final String phone = (customer.phone ?? '').toLowerCase();
@@ -420,6 +449,7 @@ class CustomerCard extends StatelessWidget {
                     const SizedBox(height: AppSpacing.s6),
                     CustomerBalanceChip(
                       balance: customer.balance,
+                      creditLimit: customer.creditLimit,
                       dense: true,
                     ),
                   ],
@@ -485,6 +515,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
   late final TextEditingController _emailController;
   late final TextEditingController _addressController;
   late final TextEditingController _notesController;
+  late final TextEditingController _creditLimitController;
   late final TextEditingController _latitudeController;
   late final TextEditingController _longitudeController;
 
@@ -503,6 +534,12 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
     _emailController = TextEditingController(text: existing?.email ?? '');
     _addressController = TextEditingController(text: existing?.address ?? '');
     _notesController = TextEditingController(text: existing?.notes ?? '');
+    // فاضي = مفيش حد. مش صفر.
+    _creditLimitController = TextEditingController(
+      text: existing?.creditLimit == null
+          ? ''
+          : AppFormatters.moneyPlain(existing!.creditLimit!),
+    );
     _latitudeController = TextEditingController();
     _longitudeController = TextEditingController();
   }
@@ -515,6 +552,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
     _emailController.dispose();
     _addressController.dispose();
     _notesController.dispose();
+    _creditLimitController.dispose();
     _latitudeController.dispose();
     _longitudeController.dispose();
     super.dispose();
@@ -546,6 +584,9 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
     final String? email = _emptyToNull(_emailController.text);
     final String? address = _emptyToNull(_addressController.text);
     final String? notes = _emptyToNull(_notesController.text);
+    // حد الائتمان: فاضي = مفيش حد (null)، مش صفر.
+    final double? creditLimit =
+        double.tryParse(_creditLimitController.text.replaceAll(',', '').trim());
     // الإحداثيات لازم تبقى زوج: واحد لوحده مش موقع. وفاضي = مسح الموقع.
     final double? latitude = double.tryParse(_latitudeController.text.trim());
     final double? longitude = double.tryParse(_longitudeController.text.trim());
@@ -562,6 +603,7 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
           notes: notes,
           latitude: hasLocation ? latitude : null,
           longitude: hasLocation ? longitude : null,
+          creditLimit: creditLimit,
         );
       } else {
         await notifier.updateCustomer(
@@ -580,6 +622,8 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
           latitude: hasLocation ? latitude : null,
           longitude: hasLocation ? longitude : null,
           clearLocation: !hasLocation,
+          creditLimit: creditLimit,
+          clearCreditLimit: creditLimit == null,
         );
       }
 
@@ -674,6 +718,26 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
                   validator: _validateNotes,
                 ),
                 const SizedBox(height: AppSpacing.s12),
+                AppTextField(
+                  controller: _creditLimitController,
+                  label: 'حد الائتمان — اختياري',
+                  hint: 'سيبه فاضي = مفيش حد',
+                  enabled: !_isSubmitting,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  validator: _validateCreditLimit,
+                ),
+                const SizedBox(height: AppSpacing.s4),
+                const Text(
+                  'لو الرصيد عدّى الحد، الكاشير بياخد تحذير في نقطة البيع — '
+                  'البيع مش بيتقفل.',
+                  style: TextStyle(
+                    fontSize: AppFontSize.f11,
+                    height: 1.5,
+                    color: AppColors.meta,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s12),
                 CustomerLocationFields(
                   latitudeController: _latitudeController,
                   longitudeController: _longitudeController,
@@ -759,6 +823,17 @@ class _CustomerFormDialogState extends ConsumerState<_CustomerFormDialog> {
     if (trimmed.length > 500) {
       return 'العنوان طويل جدًا (الحد الأقصى 500 حرف)';
     }
+    return null;
+  }
+
+  /// فاضي مسموح (مفيش حد). لو فيه رقم لازم يبقى رقم صحيح موجب.
+  String? _validateCreditLimit(String? value) {
+    final String raw = (value ?? '').replaceAll(',', '').trim();
+    if (raw.isEmpty) return null;
+    final double? parsed = double.tryParse(raw);
+    if (parsed == null) return 'اكتب رقم صح';
+    if (parsed <= 0) return 'الحد لازم يكون أكبر من صفر — أو سيبه فاضي';
+    if (parsed > 999999999) return 'الرقم كبير جدًا';
     return null;
   }
 

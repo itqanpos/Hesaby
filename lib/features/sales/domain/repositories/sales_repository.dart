@@ -71,6 +71,7 @@ abstract interface class CustomerRepository {
     String? notes,
     double? latitude,
     double? longitude,
+    double? creditLimit,
   });
 
   Future<Customer> updateCustomer({
@@ -90,6 +91,8 @@ abstract interface class CustomerRepository {
     double? longitude,
     bool clearLocation = false,
     bool? isActive,
+    double? creditLimit,
+    bool clearCreditLimit = false,
   });
 
   Future<void> deleteCustomer(String customerId);

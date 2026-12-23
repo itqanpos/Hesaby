@@ -46,6 +46,7 @@ class Customer extends Equatable {
     this.notes,
     this.latitude,
     this.longitude,
+    this.creditLimit,
   });
 
   final String id;
@@ -62,6 +63,23 @@ class Customer extends Equatable {
   final bool isActive;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// حد الائتمان بالجنيه. `null` = مفيش حد — مش صفر.
+  final double? creditLimit;
+
+  /// العميل عنده حد ائتمان محدد.
+  bool get hasCreditLimit => creditLimit != null && creditLimit! > 0;
+
+  /// الرصيد عدّى الحد فعلًا.
+  bool get isOverCreditLimit => hasCreditLimit && balance > creditLimit!;
+
+  /// قرّب من الحد (٨٠٪ أو أكتر) ولسه ما عدّاهوش.
+  bool get isNearCreditLimit =>
+      hasCreditLimit && !isOverCreditLimit && balance >= creditLimit! * 0.8;
+
+  /// المتبقي من الحد — بيبقى سالب لو عدّاه.
+  double? get creditRemaining =>
+      hasCreditLimit ? creditLimit! - balance : null;
 
   bool get hasCode => code != null && code!.trim().isNotEmpty;
   bool get hasPhone => phone != null && phone!.trim().isNotEmpty;
