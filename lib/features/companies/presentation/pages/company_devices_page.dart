@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/company_device.dart';
 import '../providers/company_devices_providers.dart';
 import '../widgets/plan_limit_dialog.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
@@ -144,6 +145,11 @@ class CompanyDevicesPage extends ConsumerWidget {
     WidgetRef ref,
     AsyncValue<List<CompanyDevice>> devicesAsync,
   ) {
+    // جهاز المستخدم الحالي — الوحيد اللي يقدر يشيله لو مش مدير.
+    final String? userId = ref.watch(
+      authProvider.select((AuthState s) => s.session?.userId),
+    );
+
     return devicesAsync.when(
       loading: () => const <Widget>[
         Padding(
@@ -155,7 +161,9 @@ class CompanyDevicesPage extends ConsumerWidget {
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('تعذّر تحميل الأجهزة.\n$error'),
+            child: Text(
+              'تعذّر تحميل الأجهزة.\n${PlanLimitDialog.messageFor(error)}',
+            ),
           ),
         ),
       ],
@@ -178,6 +186,7 @@ class CompanyDevicesPage extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _DeviceCard(
                     device: device,
+                    isMine: userId != null && device.lastUserId == userId,
                     onRevoke: () async {
                       final bool ok = await PlanLimitDialog.confirmRevoke(
                         context,
@@ -195,7 +204,7 @@ class CompanyDevicesPage extends ConsumerWidget {
                           PlanLimitDialog.showRejection(
                             context,
                             title: 'تعذّر حذف الجهاز',
-                            message: '$error',
+                            message: PlanLimitDialog.messageFor(error),
                           );
                         }
                       }
@@ -302,10 +311,15 @@ class _LimitCard extends StatelessWidget {
 }
 
 class _DeviceCard extends StatelessWidget {
-  const _DeviceCard({required this.device, required this.onRevoke});
+  const _DeviceCard({
+    required this.device,
+    required this.onRevoke,
+    required this.isMine,
+  });
 
   final CompanyDevice device;
   final Future<void> Function() onRevoke;
+  final bool isMine;
 
   @override
   Widget build(BuildContext context) {
@@ -322,10 +336,38 @@ class _DeviceCard extends StatelessWidget {
         // «متصفح»، والمستخدم مش عارف يحذف أنهي واحد. فبنحط أول ظهور (اللي
         // بيميّز جهاز عن جهاز) وآخر ظهور، وبصمة قصيرة من مفتاح الجهاز لو
         // الاتنين اتسجلوا في نفس اللحظة.
-        title: Text(
-          device.label == null || device.label!.trim().isEmpty
-              ? '${device.displayName} ${_fingerprint(device.deviceKey)}'
-              : device.displayName,
+        title: Row(
+          children: <Widget>[
+            Flexible(
+              child: Text(
+                device.label == null || device.label!.trim().isEmpty
+                    ? '${device.displayName} ${_fingerprint(device.deviceKey)}'
+                    : device.displayName,
+                maxLines: 2,
+              ),
+            ),
+            if (isMine) ...<Widget>[
+              const SizedBox(width: AppSpacing.s6),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s6,
+                  vertical: AppSpacing.s2,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.r8),
+                ),
+                child: Text(
+                  'جهازك',
+                  style: TextStyle(
+                    fontSize: AppFontSize.f11,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
         subtitle: Text(
           '${_platformLabel(device.platform)} · أول ظهور: ${_when(device.firstSeenAt)}'

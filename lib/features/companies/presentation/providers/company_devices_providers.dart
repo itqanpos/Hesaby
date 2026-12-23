@@ -1,5 +1,7 @@
 // lib/features/companies/presentation/providers/company_devices_providers.dart
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
@@ -119,21 +121,13 @@ final FutureProvider<DeviceRegistrationResult?> deviceRegistrationProvider =
   final DeviceRegistrationResult result =
       await registerCurrentDevice(ref: ref, companyId: companyId);
 
-  // الفحص التاني: مسار التتبع (`register_device` بمفتاح الجهاز) بيقرا حد
-  // الباقة برضه، وبيرفض الجهاز الزيادة بـ`device_limit_reached`. بنمرّر
-  // الرفض ده للشل عشان الحجب يشتغل من أول لحظة حتى لو مسار الشركة عدّى.
-  // أي فشل تاني (نت/تايم أوت) مش بيحجب حد.
-  final DeviceRegistrationOutcome outcome = await Telemetry.registerDevice();
-  if (outcome.deviceLimitExceeded) {
-    return DeviceRegistrationResult(
-      allowed: false,
-      usage: result.usage,
-      limit: result.limit,
-      deviceId: result.deviceId,
-      reactivated: result.reactivated,
-      message: outcome.message ??
-          'وصلت إلى الحد الأقصى لعدد الأجهزة في باقة الشركة.',
-    );
-  }
+  // التتبع بيسجّل الجهاز في `user_devices` (سجل المنصة)، لكن **مش** بيدخل
+  // في قرار الحجب: مسار التتبع بيعد أجهزة المستخدم في كل الشركات، والشاشة
+  // والباقة بيتكلموا عن أجهزة الشركة. كان الاعتماد عليه بيخلي البوابة تقول
+  // ١٠/١٠ والشاشة تقول ٦/١٠ في نفس اللحظة.
+  //
+  // القرار الوحيد للحجب بقى رد `register_device` الخاص بالشركة — نفس الرقم
+  // اللي شاشة «إدارة الأجهزة» بتعرضه.
+  unawaited(Telemetry.registerDevice());
   return result;
 });
