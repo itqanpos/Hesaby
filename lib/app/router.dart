@@ -37,6 +37,7 @@ import '../features/companies/presentation/pages/branches_page.dart';
 import '../features/companies/presentation/pages/company_devices_page.dart';
 import '../features/companies/presentation/pages/company_profile_page.dart';
 import '../features/companies/presentation/pages/member_permissions_page.dart';
+import '../features/assistant/presentation/pages/assistant_ask_page.dart';
 import '../features/companies/presentation/pages/members_page.dart';
 import '../features/companies/presentation/pages/my_account_page.dart';
 import '../features/custody/presentation/pages/custody_page.dart';
@@ -225,6 +226,9 @@ abstract final class AppRouter {
   static const String memberPermissionsPath =
       '/settings/members/:id/permissions';
   static const String memberPermissionsName = 'member-permissions';
+
+  static const String assistantAskPath = '/assistant';
+  static const String assistantAskName = 'assistant-ask';
 
   static const String profilePath = '/settings/profile';
   static const String profileName = 'profile';
@@ -1005,6 +1009,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
                 const CompanyDevicesPage(),
           ),
           GoRoute(
+              path: 'assistant',
+              name: AppRouter.assistantAskName,
+              builder: (BuildContext context, GoRouterState state) =>
+                  const AssistantAskPage(),
+            ),
+            GoRoute(
             path: 'members',
             name: AppRouter.membersName,
             builder: (BuildContext context, GoRouterState state) =>
