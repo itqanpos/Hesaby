@@ -133,7 +133,7 @@ class StatementInfoCard extends StatelessWidget {
             ),
             if (creditLimit != null && creditLimit! > 0) ...<Widget>[
               const SizedBox(height: AppSpacing.s6),
-              _CreditLimitLine(balance: bal, limit: creditLimit!),
+              CreditLimitLine(balance: bal, limit: creditLimit!),
             ],
           ],
         ),
@@ -143,8 +143,8 @@ class StatementInfoCard extends StatelessWidget {
 }
 
 /// سطر حد الائتمان في كارت الطرف: الحد والمتبقي، أو التحذير لو عدّاه.
-class _CreditLimitLine extends StatelessWidget {
-  const _CreditLimitLine({required this.balance, required this.limit});
+class CreditLimitLine extends StatelessWidget {
+  const CreditLimitLine({required this.balance, required this.limit});
 
   final double balance;
   final double limit;
