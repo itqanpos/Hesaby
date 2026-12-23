@@ -109,6 +109,12 @@ jobs:
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pgtap/permissions_test.sql
 
+      - name: Run guard_tenant_functions test
+        if: steps.replay.outputs.failed == '0'
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/guard_tenant_functions_test.sql
+
       - name: Skip notice when the rebuild failed
         if: steps.replay.outputs.failed != '0'
         run: |
