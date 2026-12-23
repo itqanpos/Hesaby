@@ -52,6 +52,14 @@ abstract final class AppColors {
   static const Color posFieldFill = Color(0xFFF4F6F8);
   static const Color posFieldBorder = Color(0xFFE2E6EA);
 
+  /// شيت الدفع المعتمد من محمد (٢٣/١٢): التركواز في مربع الإجماليات بس،
+  /// وخانة «المتبقي» ذهبي، وباقي الشيت رمادي محايد.
+  static const Color payTotalsStart = Color(0xFF11A597);
+  static const Color payTotalsEnd = Color(0xFF0B7A71);
+  static const Color payTotalsBar = Color(0xFF36A59B);
+  static const Color payOnGradientLabel = Color(0xE6FFFFFF);
+  static const Color payRemaining = Color(0xFFEFC15F);
+
   /// كارت «الصافي» في شريط نقطة البيع: خلفية خضرا فاتحة وحد أخضر أغمق.
   static const Color posNetFill = Color(0xFFEDF7F4);
   static const Color posNetBorder = Color(0xFFCFE8E1);

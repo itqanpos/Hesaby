@@ -57,6 +57,8 @@ Future<bool?> showPosPaymentDialog({required BuildContext context}) {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext dialogContext) => Dialog(
+        // أبيض زي الشيت المعتمد — مش لافندر الثيم الافتراضي.
+        backgroundColor: AppColors.surface,
         insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s32, vertical: AppSpacing.s32),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
@@ -1032,6 +1034,13 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
                 _selectPayNow();
               }
             },
+      style: SegmentedButton.styleFrom(
+        backgroundColor: AppColors.posFieldFill,
+        foregroundColor: AppColors.meta,
+        selectedBackgroundColor: AppColors.surface,
+        selectedForegroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.posFieldBorder),
+      ),
     );
   }
 
@@ -1064,10 +1073,16 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
           ),
           const SizedBox(height: AppSpacing.s8),
         ],
-        TextButton.icon(
-          onPressed: _isSubmitting ? null : _addPayment,
-          icon: const Icon(Icons.add, size: 18),
-          label: Text(L10n.current.addAPaymentMethod),
+        CustomPaint(
+          painter: const PosDashedBorderPainter(
+            color: AppColors.posFieldBorder,
+            radius: AppRadius.r12,
+          ),
+          child: TextButton.icon(
+            onPressed: _isSubmitting ? null : _addPayment,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(L10n.current.addAPaymentMethod),
+          ),
         ),
         const SizedBox(height: AppSpacing.s8),
         PosRemainingIndicator(
@@ -1077,7 +1092,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
           hasNoDue: _hasNoDue,
           hasCustomer: _cart.hasCustomer,
           excessToBalance: _excessToBalance,
-          showRemainingLine: !_windowsLayout,
+          // «المتبقي» بقى في المربع (الصف الذهبي)، فالسطر تحت تكرار.
+          showRemainingLine: false,
         ),
         if (_cart.hasCustomer && _overpay > 0.01) ...<Widget>[
           const SizedBox(height: AppSpacing.s8),
@@ -1142,7 +1158,14 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
           ),
           const SizedBox(height: AppSpacing.s10),
         ],
-        AppButton(
+        Theme(
+          // الشكل المعتمد: زر «إتمام البيع» كحلي غامق، مش تركواز.
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+                  primary: AppColors.ink,
+                ),
+          ),
+          child: AppButton(
           label: _windowsLayout
               ? (_printReceipt
                   ? L10n.current.completeSaleAndPrint
@@ -1155,6 +1178,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
           size: AppButtonSize.large,
           isLoading: _isSubmitting,
           onPressed: canSubmit ? _submit : null,
+        ),
         ),
       ],
     );
@@ -1297,9 +1321,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
                   PosCustomerRow(customerName: _cart.customerName),
                   const SizedBox(height: AppSpacing.s12),
                   balancesCard,
-                  const SizedBox(height: AppSpacing.s14),
-                  _sectionDivider(scheme),
-                  const SizedBox(height: AppSpacing.s14),
+                  const SizedBox(height: AppSpacing.s16),
                   _modeSwitch(),
                   const SizedBox(height: AppSpacing.s16),
                   _paymentsSection(theme),

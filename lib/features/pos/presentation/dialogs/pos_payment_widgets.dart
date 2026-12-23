@@ -1,5 +1,7 @@
 // lib/features/pos/presentation/dialogs/pos_payment_widgets.dart
 
+import 'dart:ui' show PathMetric;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/utils/formatters.dart';
@@ -44,13 +46,13 @@ class PosPaymentEntryCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.posFieldFill,
-        borderRadius: BorderRadius.circular(12),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s2,
+        AppSpacing.s2,
+        AppSpacing.s2,
+        AppSpacing.s2,
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.s10, AppSpacing.s8, AppSpacing.s6, AppSpacing.s8),
         child: Row(
           // فوق مش في النص: لما النص المساعد يظهر تحت خانة المبلغ، قائمة
           // طريقة الدفع تفضل مبطوطة مع الخانة نفسها.
@@ -80,9 +82,9 @@ class PosPaymentEntryCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
                   decoration: BoxDecoration(
-                    color: AppColors.posNetFill,
+                    color: AppColors.posFieldFill,
                     borderRadius: BorderRadius.circular(AppInputs.radius),
-                    border: Border.all(color: AppColors.posNetBorder),
+                    border: Border.all(color: AppColors.posFieldBorder),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -90,13 +92,13 @@ class PosPaymentEntryCard extends StatelessWidget {
                       Icon(
                         PosPaymentMethod.icon(entry.method),
                         size: 18,
-                        color: AppColors.accent,
+                        color: AppColors.ink,
                       ),
                       const SizedBox(width: AppSpacing.s6),
                       Text(
                         PosPaymentMethod.label(entry.method),
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: AppColors.accent,
+                          color: AppColors.ink,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -104,7 +106,7 @@ class PosPaymentEntryCard extends StatelessWidget {
                       Icon(
                         Icons.arrow_drop_down,
                         size: 16,
-                        color: AppColors.accent,
+                        color: AppColors.meta,
                       ),
                     ],
                   ),
@@ -129,10 +131,20 @@ class PosPaymentEntryCard extends StatelessWidget {
                 ),
                 // الشكل كله من InputDecorationTheme المشترك: نفس الحدود
                 // والخلفية والحشو وارتفاع 46 زي أي خانة في التطبيق.
+                // «المبلغ» كـhint مش label عائم: الليبل العائم كان بيركب على
+                // الرقم في الشكل المعتمد.
                 decoration: AppInputs.decoration(
-                  label: L10n.current.paymentAmount,
+                  hint: L10n.current.paymentAmount,
                   suffixText: AppFormatters.amountSymbol,
                   helper: amountHelper,
+                ).copyWith(
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  filled: true,
+                  fillColor: AppColors.posFieldFill,
+                  border: _entryBorder(AppColors.posFieldBorder),
+                  enabledBorder: _entryBorder(AppColors.posFieldBorder),
+                  focusedBorder: _entryBorder(AppColors.accent),
+                  disabledBorder: _entryBorder(AppColors.posFieldBorder),
                 ),
                 onChanged: onAmountChanged,
               ),
@@ -152,9 +164,13 @@ class PosPaymentEntryCard extends StatelessWidget {
               ),
           ],
         ),
-      ),
     );
   }
+
+  static OutlineInputBorder _entryBorder(Color color) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppInputs.radius),
+        borderSide: BorderSide(color: color),
+      );
 }
 
 // ============================================================================
@@ -451,130 +467,116 @@ class PosTotalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool showBalance = hasCustomer &&
-        (desktopStyle ? customerBalance.abs() > 0.005 : customerBalance != 0);
+    final bool showBalance = hasCustomer && customerBalance.abs() > 0.005;
     final double due = customerBalance + saleTotal;
-    final double payable = desktopStyle && due < 0 ? 0 : due;
-    final bool showRemaining =
-        desktopStyle && paidAmount > 0.005 && remaining > 0.005;
+    final double payable = due < 0 ? 0 : due;
+    final bool showPaid = paidAmount > 0.005;
+    final double left = remaining <= 0.005 ? 0 : remaining;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        // كارت «المطلوب» بنفس ألوان كارت «الصافي» في شريط نقطة البيع:
-        // أخضر فاتح وحد أخضر. قبل كده كان primaryContainer وده اللي طلع
-        // لافندر ومحمد رفضه.
-        color: showBalance ? AppColors.posFieldFill : AppColors.posNetFill,
-        border: Border.all(
-          color: showBalance ? AppColors.posFieldBorder : AppColors.posNetBorder,
-        ),
-        borderRadius: BorderRadius.circular(14),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s14,
+        AppSpacing.s16,
+        AppSpacing.s16,
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s14, horizontal: AppSpacing.s16),
-        child: showBalance
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (desktopStyle)
-                    _row(
-                      context,
-                      customerBalance > 0
-                          ? L10n.current.previousBalance
-                          : L10n.current.whyAPreviousBalance,
-                      CustomerBalanceText.amountOf(customerBalance),
-                      color: CustomerBalanceText.colorOf(
-                        context,
-                        customerBalance,
-                      ),
-                    )
-                  else
-                    _row(
-                      context,
-                      L10n.current.previousBalance,
-                      AppFormatters.money(customerBalance.abs()),
-                      color:
-                          customerBalance > 0 ? scheme.error : scheme.primary,
-                    ),
-                  const SizedBox(height: AppSpacing.s6),
-                  _row(context, L10n.current.invoiceAmount,
-                      AppFormatters.money(saleTotal)),
-                  const Divider(height: 16),
-                  _row(context, L10n.current.totalDue,
-                      AppFormatters.money(payable),
-                      emphasized: true, color: scheme.primary),
-                  if (showRemaining) ...<Widget>[
-                    const SizedBox(height: AppSpacing.s6),
-                    _row(context, L10n.current.leftOnTheCustomer,
-                        AppFormatters.money(remaining),
-                        color: scheme.error),
-                  ],
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    L10n.current.totalDue,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.accent,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppSpacing.s4),
-                  Text(
-                    AppFormatters.money(payable),
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: AppColors.accent,
-                      fontWeight: FontWeight.w800,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (showRemaining) ...<Widget>[
-                    const SizedBox(height: AppSpacing.s6),
-                    Text(
-                      L10n.current
-                          .leftOnTheCustomer2(AppFormatters.money(remaining)),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ],
-              ),
+      decoration: BoxDecoration(
+        // الشكل المعتمد من محمد (٢٣/١٢): التركواز في مربع الإجماليات بس.
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[AppColors.payTotalsStart, AppColors.payTotalsEnd],
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _row(theme, L10n.current.total, AppFormatters.money(saleTotal)),
+          if (showBalance) ...<Widget>[
+            const SizedBox(height: AppSpacing.s8),
+            _row(
+              theme,
+              desktopStyle && customerBalance <= 0
+                  ? L10n.current.whyAPreviousBalance
+                  : L10n.current.previousBalance,
+              CustomerBalanceText.amountOf(customerBalance),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.s10),
+          // «المطلوب» على شريط أفتح — الرقم اللي بيتدفع.
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s12,
+              vertical: AppSpacing.s10,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.payTotalsBar,
+              borderRadius: BorderRadius.circular(AppRadius.r8),
+            ),
+            child: _row(
+              theme,
+              L10n.current.due,
+              AppFormatters.money(payable),
+              emphasized: true,
+            ),
+          ),
+          // «المدفوع» و«المتبقي» بيظهروا بعد ما الكاشير يكتب مبلغ: صفر مش مبلغ.
+          if (showPaid) ...<Widget>[
+            const SizedBox(height: AppSpacing.s10),
+            _row(theme, L10n.current.paid, AppFormatters.money(paidAmount)),
+            const SizedBox(height: AppSpacing.s8),
+            _row(
+              theme,
+              L10n.current.leftOnTheCustomer,
+              AppFormatters.money(left),
+              valueColor: AppColors.payRemaining,
+            ),
+          ],
+        ],
       ),
     );
   }
 
   Widget _row(
-    BuildContext context,
+    ThemeData theme,
     String label,
     String value, {
     bool emphasized = false,
-    Color? color,
+    Color? valueColor,
   }) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
     return Row(
       children: <Widget>[
+        // النص والرقم الاتنين مرنين: أسماء زي «المتبقي على العميل» مع رقم
+        // طويل مش بتطلع برة المربع على أي مقاس.
         Expanded(
           child: Text(
             label,
-            style: emphasized
-                ? theme.textTheme.titleMedium
-                : theme.textTheme.bodyMedium,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: (emphasized
+                    ? theme.textTheme.titleMedium
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
+              color: AppColors.payOnGradientLabel,
+              fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+            ),
           ),
         ),
-        Text(
-          value,
-          style: (emphasized
-                  ? theme.textTheme.headlineSmall
-                  : theme.textTheme.bodyLarge)
-              ?.copyWith(
-            color: color ?? scheme.onSurface,
-            fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+        const SizedBox(width: AppSpacing.s8),
+        Flexible(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: (emphasized
+                    ? theme.textTheme.headlineSmall
+                    : theme.textTheme.bodyLarge)
+                ?.copyWith(
+              color: valueColor ?? AppColors.onBrand,
+              fontWeight: emphasized ? FontWeight.w900 : FontWeight.w700,
+            ),
           ),
         ),
       ],
@@ -673,4 +675,41 @@ class PosErrorBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// إطار منقّط حوالين «إضافة طريقة دفع» — الشكل المعتمد في شيت الدفع.
+class PosDashedBorderPainter extends CustomPainter {
+  const PosDashedBorderPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final Path path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+      );
+    const double dash = 6;
+    const double gap = 4;
+    for (final PathMetric metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final double next = distance + dash;
+        canvas.drawPath(
+          metric.extractPath(distance, next.clamp(0, metric.length)),
+          paint,
+        );
+        distance = next + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(PosDashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }
