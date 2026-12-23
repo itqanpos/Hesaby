@@ -76,6 +76,7 @@ class SalesRemoteDataSource {
     String? notes,
     double? latitude,
     double? longitude,
+    double? creditLimit,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -91,6 +92,8 @@ class SalesRemoteDataSource {
       // null بيفضل null — مفيش تحويل لصفر.
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
+      // حد الائتمان: null = مفيش حد. بنبعته صريح عشان يقدر يتمسح.
+      'credit_limit': creditLimit,
     };
 
     final Map<String, dynamic> row = await client
@@ -119,6 +122,8 @@ class SalesRemoteDataSource {
     double? longitude,
     bool clearLocation = false,
     bool? isActive,
+    double? creditLimit,
+    bool clearCreditLimit = false,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -139,6 +144,8 @@ class SalesRemoteDataSource {
       if (!clearLocation && latitude != null) 'latitude': latitude,
       if (!clearLocation && longitude != null) 'longitude': longitude,
       if (isActive != null) 'is_active': isActive,
+      if (clearCreditLimit) 'credit_limit': null,
+      if (!clearCreditLimit && creditLimit != null) 'credit_limit': creditLimit,
     };
 
     final Map<String, dynamic> row = await client

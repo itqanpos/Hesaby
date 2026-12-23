@@ -58,6 +58,8 @@ class CustomerStatementPage extends ConsumerWidget {
         title: 'كشف حساب',
         avatarIcon: Icons.person_outline,
         partyKind: StatementPartyKind.customer,
+        // حد الائتمان بيظهر في كارت العميل فوق. الموردين مالهمش حد.
+        creditLimit: customer.creditLimit,
         watch: (WidgetRef ref, DateTime? from, DateTime? to) {
           return ref.watch(
             customerStatementProvider(

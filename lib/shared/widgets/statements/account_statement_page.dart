@@ -72,6 +72,7 @@ class StatementPageConfig<T> {
     this.print,
     this.extraActions = const <StatementExtraAction>[],
     this.enableCsvExport = true,
+    this.creditLimit,
   });
 
   final String title;
@@ -104,6 +105,9 @@ class StatementPageConfig<T> {
   /// بتظهر في قائمة «⋮» في الهيدر بترتيبها هنا.
   final List<StatementExtraAction> extraActions;
   final bool enableCsvExport;
+
+  /// حد ائتمان الطرف — للعملاء بس. `null` = مفيش حد، والكارت ما بيتغيرش.
+  final double? creditLimit;
 }
 
 // ============================================================================
@@ -345,6 +349,7 @@ class _AccountStatementPageState<T>
             view: view,
             avatarIcon: widget.config.avatarIcon,
             computedClosingBalance: computed.closingBalance,
+            creditLimit: widget.config.creditLimit,
           ),
         ),
         StatementSummaryBar(

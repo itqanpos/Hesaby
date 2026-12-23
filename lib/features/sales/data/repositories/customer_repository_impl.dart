@@ -100,6 +100,7 @@ class CustomerRepositoryImpl implements CustomerRepository {
     String? notes,
     double? latitude,
     double? longitude,
+    double? creditLimit,
   }) async {
     try {
       final CustomerModel model = await _remoteDataSource.createCustomer(
@@ -112,6 +113,7 @@ class CustomerRepositoryImpl implements CustomerRepository {
         notes: notes,
         latitude: latitude,
         longitude: longitude,
+        creditLimit: creditLimit,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {
@@ -157,6 +159,8 @@ class CustomerRepositoryImpl implements CustomerRepository {
     double? longitude,
     bool clearLocation = false,
     bool? isActive,
+    double? creditLimit,
+    bool clearCreditLimit = false,
   }) async {
     try {
       final CustomerModel model = await _remoteDataSource.updateCustomer(
@@ -176,6 +180,8 @@ class CustomerRepositoryImpl implements CustomerRepository {
         longitude: longitude,
         clearLocation: clearLocation,
         isActive: isActive,
+        creditLimit: creditLimit,
+        clearCreditLimit: clearCreditLimit,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {

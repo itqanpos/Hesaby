@@ -135,7 +135,8 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
       String? address,
       String? notes,
       double? latitude,
-      double? longitude}) async {
+      double? longitude,
+      double? creditLimit}) async {
     final String companyId = _requireCurrentCompanyId();
     final Customer created =
         await ref.read(customerRepositoryProvider).createCustomer(
@@ -148,6 +149,7 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
               notes: notes,
               latitude: latitude,
               longitude: longitude,
+              creditLimit: creditLimit,
             );
     await _reload();
     return created;
@@ -170,6 +172,8 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
     double? longitude,
     bool clearLocation = false,
     bool? isActive,
+    double? creditLimit,
+    bool clearCreditLimit = false,
   }) async {
     final Customer updated =
         await ref.read(customerRepositoryProvider).updateCustomer(
@@ -189,6 +193,8 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
               longitude: longitude,
               clearLocation: clearLocation,
               isActive: isActive,
+              creditLimit: creditLimit,
+              clearCreditLimit: clearCreditLimit,
             );
     await _reload();
     return updated;

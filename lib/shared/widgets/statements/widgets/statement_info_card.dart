@@ -17,8 +17,13 @@ class StatementInfoCard extends StatelessWidget {
     required this.view,
     required this.avatarIcon,
     required this.computedClosingBalance,
+    this.creditLimit,
     super.key,
   });
+
+  /// حد الائتمان — للعملاء بس. `null` = مفيش حد، والكارت بيفضل زي ما هو
+  /// (الموردين مش بيمروا بيه أصلًا).
+  final double? creditLimit;
 
   /// Flattened statement view carrying the party identity.
   final StatementView view;
@@ -126,9 +131,50 @@ class StatementInfoCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (creditLimit != null && creditLimit! > 0) ...<Widget>[
+              const SizedBox(height: AppSpacing.s6),
+              _CreditLimitLine(balance: bal, limit: creditLimit!),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// سطر حد الائتمان في كارت الطرف: الحد والمتبقي، أو التحذير لو عدّاه.
+class _CreditLimitLine extends StatelessWidget {
+  const _CreditLimitLine({required this.balance, required this.limit});
+
+  final double balance;
+  final double limit;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final double remaining = limit - balance;
+    final bool over = remaining < -0.005;
+    final bool near = !over && remaining <= limit * 0.2;
+    final Color color =
+        over ? AppColors.danger : (near ? AppColors.warning : AppColors.meta);
+    final String text = over
+        ? 'عدّى حد الائتمان بـ ${AppFormatters.money(-remaining)}'
+        : 'حد الائتمان ${AppFormatters.money(limit)} · متبقي ${AppFormatters.money(remaining)}';
+    return Row(
+      children: <Widget>[
+        Icon(over || near ? Icons.warning_amber_rounded : Icons.speed_outlined,
+            size: 14, color: color),
+        const SizedBox(width: AppSpacing.s4),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
