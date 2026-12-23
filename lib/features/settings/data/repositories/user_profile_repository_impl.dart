@@ -16,11 +16,20 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
     try {
       final supabase.SupabaseClient client = _requireClient();
 
-      final String? userId = client.auth.currentUser?.id;
+      // بعد إعادة تحميل الصفحة أو فتح لينك مباشر، البروفايل ممكن يتطلب قبل ما
+      // الجلسة ترجع من التخزين. زمان كان بيرمي `unauthorized` على طول،
+      // والبوابة كانت بتفسّرها «الحساب فيه مشكلة» وتسجّل خروج — وده اللي
+      // كان بيطرد المستخدم ويمسح الجلسة من كل التابات. بنستنى الجلسة شوية،
+      // ولو مجتش بنقول «مش معروف» (إعادة محاولة) مش «مش مصرّح».
+      String? userId = client.auth.currentUser?.id;
+      for (int i = 0; i < 20 && userId == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        userId = client.auth.currentUser?.id;
+      }
       if (userId == null) {
         throw const UserProfileException(
-          type: UserProfileFailureType.unauthorized,
-          cause: 'No authenticated user.',
+          type: UserProfileFailureType.unknown,
+          cause: 'The session has not been restored yet.',
         );
       }
 

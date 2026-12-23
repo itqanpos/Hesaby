@@ -20,6 +20,17 @@ import '../../domain/usecases/logout.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
+/// عدد محاولات استرجاع الجلسة عند الإقلاع قبل الحكم بـ«مفيش جلسة».
+const int kSessionRestoreAttempts = 3;
+
+/// مهلة كل محاولة. أطول من الخمس ثواني القديمة لأن إعادة تحميل الصفحة
+/// بتعمل استرجاع جلسة + تجديد توكن على شبكة متغيرة، ومش طويلة لدرجة إن
+/// المستخدم يسيب التطبيق على شاشة تحميل: أسوأ حالة ≈ ٣ × ٨ + ثانيتين.
+const Duration kSessionRestoreTimeout = Duration(seconds: 8);
+
+/// المدة بين المحاولة واللي بعدها.
+const Duration kSessionRestoreRetryDelay = Duration(milliseconds: 500);
+
 @immutable
 class AuthState extends Equatable {
   const AuthState({required this.status, this.session});
@@ -186,19 +197,36 @@ class AuthNotifier extends Notifier<AuthState> {
   ///   `unauthenticated` so the router can proceed to the login screen.
   /// * A timeout guards against a hanging plugin call.
   Future<void> _restoreSession() async {
-    try {
-      final AuthSession? session = await ref
-          .read(getCurrentSessionUseCaseProvider)()
-          .timeout(const Duration(seconds: 5));
+    // إعادة تحميل الصفحة على لينك مباشر = استرجاع جلسة وتجديد توكن من جديد.
+    // مهلة واحدة قصيرة كانت بتحوّل أي بطء في الشبكة إلى `unauthenticated`،
+    // والراوتر يطرد المستخدم لصفحة الدخول وهو مسجّل. بنحاول كذا مرة بمهلة
+    // أطول، وبعد آخر محاولة بس بنقول «مفيش جلسة» — الشاشة ما تقفش على
+    // التحميل للأبد.
+    for (int attempt = 1; attempt <= kSessionRestoreAttempts; attempt++) {
+      try {
+        final AuthSession? session = await ref
+            .read(getCurrentSessionUseCaseProvider)()
+            .timeout(kSessionRestoreTimeout);
 
-      if (_isDisposed || !state.isUnknown) return;
-      _applySession(session);
-    } on Object catch (error, stackTrace) {
-      // Covers AuthException, TimeoutException, MissingPluginException,
-      // storage failures, and any other unexpected error.
-      AppLogger.error('Session restore failed', error, stackTrace);
-      if (_isDisposed || !state.isUnknown) return;
-      state = const AuthState.unauthenticated();
+        if (_isDisposed || !state.isUnknown) return;
+        _applySession(session);
+        return;
+      } on Object catch (error, stackTrace) {
+        // Covers AuthException, TimeoutException, MissingPluginException,
+        // storage failures, and any other unexpected error.
+        AppLogger.error(
+          'Session restore failed (attempt $attempt/$kSessionRestoreAttempts)',
+          error,
+          stackTrace,
+        );
+        if (_isDisposed || !state.isUnknown) return;
+        if (attempt >= kSessionRestoreAttempts) {
+          state = const AuthState.unauthenticated();
+          return;
+        }
+        await Future<void>.delayed(kSessionRestoreRetryDelay);
+        if (_isDisposed || !state.isUnknown) return;
+      }
     }
   }
 
