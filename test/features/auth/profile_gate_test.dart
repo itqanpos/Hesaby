@@ -45,6 +45,20 @@ class _RecordingAuthNotifier extends AuthNotifier {
   }
 }
 
+/// مستخدم مش مسجّل: الجلسة اختفت، فسجل الخروج مش خسارة.
+class _SignedOutAuthNotifier extends AuthNotifier {
+  int logoutCalls = 0;
+
+  @override
+  AuthState build() => const AuthState.unauthenticated();
+
+  @override
+  Future<AuthFailureType?> logout() async {
+    logoutCalls++;
+    return null;
+  }
+}
+
 ProviderContainer _containerWith(Object error) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
@@ -129,7 +143,10 @@ void main() {
       );
     });
 
-    test('a rejected profile signs the user out exactly once', () async {
+    test('a rejected profile with a live session retries, never logs out',
+        () async {
+      // 401 عابر (توكن بيتجدد، أو طلب سبق استرجاع الجلسة) كان بيمسح جلسة
+      // المستخدم من كل التابات. طالما الجلسة موجودة، الحل إعادة محاولة.
       final ProviderContainer container = _containerWith(
         const UserProfileException(type: UserProfileFailureType.unauthorized),
       );
@@ -142,9 +159,41 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
 
-      expect(container.read(profileGateProvider), ProfileGateAction.signOut);
+      expect(container.read(profileGateProvider), ProfileGateAction.retry);
       expect(
         (container.read(authProvider.notifier) as _RecordingAuthNotifier)
+            .logoutCalls,
+        0,
+      );
+    });
+
+    test('a rejected profile after the session is gone signs the user out',
+        () async {
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          userProfileProvider.overrideWith(
+            () => _ThrowingProfileNotifier(
+              const UserProfileException(
+                type: UserProfileFailureType.unauthorized,
+              ),
+            ),
+          ),
+          authProvider.overrideWith(_SignedOutAuthNotifier.new),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(profileGateProvider);
+
+      await expectLater(
+        container.read(userProfileProvider.future),
+        throwsA(isA<UserProfileException>()),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(container.read(profileGateProvider), ProfileGateAction.signOut);
+      expect(
+        (container.read(authProvider.notifier) as _SignedOutAuthNotifier)
             .logoutCalls,
         1,
       );

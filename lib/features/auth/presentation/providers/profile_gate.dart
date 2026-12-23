@@ -109,6 +109,22 @@ class ProfileGateNotifier extends Notifier<ProfileGateAction> {
     switch (action) {
       case ProfileGateAction.signOut:
         _timer?.cancel();
+        // 401 عابر (توكن بيتجدد، أو طلب سبق استرجاع الجلسة) مش دليل إن
+        // الحساب فيه مشكلة. لو الجلسة نفسها لسه موجودة، بنعيد المحاولة
+        // بدل ما نمسح جلسة المستخدم من كل التابات. تسجيل الخروج بيحصل بس
+        // لما الجلسة تكون اختفت فعلًا أو المحاولات تخلص.
+        if (ref.read(authProvider).isAuthenticated &&
+            _attempts < kProfileGateMaxRetries) {
+          _attempts++;
+          _timer?.cancel();
+          _timer = Timer(kProfileGateRetryDelay, () {
+            ref.invalidate(userProfileProvider);
+          });
+          if (state != ProfileGateAction.retry) {
+            state = ProfileGateAction.retry;
+          }
+          return;
+        }
         // مرة واحدة: الراوتر بينادي الـredirect كذا مرة، ومش عايزين نعمل
         // logout متكرر أو نخسر سبب الخروج.
         if (!_signingOut) {
