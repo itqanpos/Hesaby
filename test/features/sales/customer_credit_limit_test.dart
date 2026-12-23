@@ -4,6 +4,8 @@
 // (عدّى / قرّب / المتبقي)، والتحذير في نقطة البيع.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hesabi/features/companies/data/models/company_model.dart';
+import 'package:hesabi/features/companies/domain/entities/company.dart';
 import 'package:hesabi/features/pos/pos_payment_split.dart';
 import 'package:hesabi/features/sales/data/models/sale_models.dart';
 import 'package:hesabi/features/sales/domain/entities/sale_entities.dart';
@@ -133,6 +135,55 @@ void main() {
         hasCustomer: true,
       );
       expect(split.resultingBalance, 0);
+    });
+  });
+  group('وضع الشركة: تحذير ولا منع', () {
+    Company company({required String mode}) => Company(
+          id: 'co1',
+          name: 'شركة',
+          currency: 'EGP',
+          timezone: 'Africa/Cairo',
+          isActive: true,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+          creditLimitMode: mode,
+        );
+
+    test('الافتراضي تحذير', () {
+      final Company c = Company(
+        id: 'co1',
+        name: 'شركة',
+        currency: 'EGP',
+        timezone: 'Africa/Cairo',
+        isActive: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      );
+      expect(c.creditLimitMode, 'warn');
+      expect(c.blocksOverCreditLimit, isFalse);
+    });
+
+    test('block = منع البيع', () {
+      expect(company(mode: 'block').blocksOverCreditLimit, isTrue);
+      expect(company(mode: 'warn').blocksOverCreditLimit, isFalse);
+    });
+
+    test('العمود بيتقرا من خريطة الشركة، وفاضي = تحذير', () {
+      Map<String, dynamic> row(String? mode) => <String, dynamic>{
+            'id': 'co1',
+            'name': 'شركة',
+            'currency': 'EGP',
+            'timezone': 'Africa/Cairo',
+            'is_active': true,
+            'created_at': '2026-01-01T00:00:00Z',
+            'updated_at': '2026-01-01T00:00:00Z',
+            if (mode != null) 'credit_limit_mode': mode,
+          };
+
+      expect(CompanyModel.fromMap(row('block')).toEntity().creditLimitMode,
+          'block');
+      expect(CompanyModel.fromMap(row(null)).toEntity().creditLimitMode,
+          'warn');
     });
   });
 }

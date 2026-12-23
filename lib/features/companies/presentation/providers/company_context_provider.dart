@@ -234,6 +234,36 @@ class CompanyContextNotifier extends Notifier<CompanyContextState> {
     return updated;
   }
 
+  /// بيغيّر وضع حد الائتمان (تحذير/منع) ويحدّث الشركة في الذاكرة.
+  Future<Company> setCreditLimitMode(String mode) async {
+    final Company? current = state.currentCompany;
+    if (current == null) {
+      throw const CompanyException(
+        type: CompanyFailureType.noCompanies,
+        cause: 'No company is currently selected.',
+      );
+    }
+
+    final Company updated =
+        await ref.read(companyRepositoryProvider).updateCreditLimitMode(
+              companyId: current.id,
+              mode: mode,
+            );
+
+    if (_isDisposed) {
+      return updated;
+    }
+
+    state = state.copyWith(
+      companies: state.companies
+          .map((Company c) => c.id == updated.id ? updated : c)
+          .toList(growable: false),
+      currentCompany: updated,
+    );
+
+    return updated;
+  }
+
   // ---------------------------------------------------------------------------
   // Public API — branches
   // ---------------------------------------------------------------------------

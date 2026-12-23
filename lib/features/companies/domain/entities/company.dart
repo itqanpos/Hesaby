@@ -31,6 +31,7 @@ class Company extends Equatable {
     this.suspensionReason,
     this.maxUsers = 5,
     this.maxBranches = 1,
+    this.creditLimitMode = 'warn',
   });
 
   final String id;
@@ -69,6 +70,12 @@ class Company extends Equatable {
   final bool isSuspended;
   final String? suspensionReason;
   final int maxUsers;
+
+  /// `companies.credit_limit_mode`: `warn` = تحذير بس، `block` = منع البيع.
+  final String creditLimitMode;
+
+  /// هل الشركة بتمنع البيع اللي بيعدّي حد الائتمان؟
+  bool get blocksOverCreditLimit => creditLimitMode == 'block';
   final int maxBranches;
 
   // ---------------------------------------------------------------------------
@@ -109,6 +116,7 @@ class Company extends Equatable {
     String? suspensionReason,
     bool clearSuspensionReason = false,
     int? maxUsers,
+    String? creditLimitMode,
     int? maxBranches,
   }) {
     return Company(
@@ -138,6 +146,7 @@ class Company extends Equatable {
       suspensionReason:
           clearSuspensionReason ? null : (suspensionReason ?? this.suspensionReason),
       maxUsers: maxUsers ?? this.maxUsers,
+      creditLimitMode: creditLimitMode ?? this.creditLimitMode,
       maxBranches: maxBranches ?? this.maxBranches,
     );
   }
@@ -167,6 +176,7 @@ class Company extends Equatable {
         isSuspended,
         suspensionReason,
         maxUsers,
+        creditLimitMode,
         maxBranches,
       ];
 

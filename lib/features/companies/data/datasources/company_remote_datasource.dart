@@ -104,6 +104,26 @@ class CompanyRemoteDataSource {
     return CompanyModel.fromMap(row);
   }
 
+  /// بيغيّر وضع حد الائتمان: `warn` (تحذير) أو `block` (منع البيع).
+  Future<CompanyModel> updateCreditLimitMode({
+    required String companyId,
+    required String mode,
+  }) async {
+    final SupabaseClient client = _requireClient();
+
+    final Map<String, dynamic>? row = await client
+        .from('companies')
+        .update(<String, dynamic>{'credit_limit_mode': mode})
+        .eq('id', companyId)
+        .select()
+        .maybeSingle();
+
+    if (row == null) {
+      throw const FormatException('updateCreditLimitMode: صف الشركة مش موجود');
+    }
+    return CompanyModel.fromMap(row);
+  }
+
   Future<CompanyModel> updateCompanySubscription({
     required String companyId,
     required String subscriptionStatus,

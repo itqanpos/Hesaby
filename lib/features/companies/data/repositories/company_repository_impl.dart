@@ -119,6 +119,31 @@ class CompanyRepositoryImpl implements CompanyRepository {
   }
 
   @override
+  Future<Company> updateCreditLimitMode({
+    required String companyId,
+    required String mode,
+  }) async {
+    try {
+      final CompanyModel model = await _remoteDataSource.updateCreditLimitMode(
+        companyId: companyId,
+        mode: mode,
+      );
+      return model.toEntity();
+    } on FormatException catch (error, stackTrace) {
+      throw _mapInvalidResponse(error, stackTrace,
+          operation: 'updateCreditLimitMode');
+    } on supabase.PostgrestException catch (error, stackTrace) {
+      throw _mapPostgrest(error, stackTrace, operation: 'updateCreditLimitMode');
+    } on supabase.AuthException catch (error, stackTrace) {
+      throw _mapAuth(error, stackTrace, operation: 'updateCreditLimitMode');
+    } on CompanyException {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      throw _mapUnknown(error, stackTrace, operation: 'updateCreditLimitMode');
+    }
+  }
+
+  @override
   Future<Company> updateCompanySubscription({
     required String companyId,
     required String subscriptionStatus,

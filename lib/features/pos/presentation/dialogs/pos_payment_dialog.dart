@@ -401,6 +401,52 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
     final double limit = customer.creditLimit!;
     if (afterBalance <= limit) return true;
 
+    // وضع الشركة: تحذير (الافتراضي) أو منع البيع.
+    final bool block =
+        ref.read(companyContextProvider).currentCompany?.blocksOverCreditLimit ??
+            false;
+    if (block) {
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext ctx) => AlertDialog(
+          title: Row(
+            children: <Widget>[
+              const Icon(Icons.block, color: AppColors.danger),
+              const SizedBox(width: AppSpacing.s8),
+              const Expanded(child: Text('البيع متوقف — العميل عدّى حد الائتمان')),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _creditRow('الحد المسموح', limit),
+              _creditRow('الرصيد الحالي', split.previousBalance),
+              _creditRow('بعد الفاتورة', afterBalance, strong: true),
+              _creditRow('الزيادة', afterBalance - limit, danger: true),
+              const SizedBox(height: AppSpacing.s8),
+              const Text(
+                'الشركة مختارة «منع البيع» فوق حد الائتمان. سدّد جزء من '
+                'الرصيد أو زوّد الحد من شاشة العميل، وبعدها كمّل الفاتورة.',
+                style: TextStyle(
+                  fontSize: AppFontSize.f11_5,
+                  height: 1.5,
+                  color: AppColors.meta,
+                ),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('تمام'),
+            ),
+          ],
+        ),
+      );
+      return false;
+    }
+
     final bool? proceed = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
