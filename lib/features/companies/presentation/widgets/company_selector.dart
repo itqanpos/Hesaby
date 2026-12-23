@@ -57,7 +57,8 @@ class CompanySelector extends ConsumerWidget {
         child: AppEmptyView(
           icon: Icons.apartment_outlined,
           title: 'لا توجد شركات',
-          message: 'حسابك غير مرتبط بأي شركة حتى الآن. تواصل مع مسؤول النظام لإضافتك إلى شركة.',
+          message:
+              'حسابك غير مرتبط بأي شركة حتى الآن. تواصل مع مسؤول النظام لإضافتك إلى شركة.',
           action: AppButton(
             label: 'تحديث',
             icon: Icons.refresh,
@@ -103,7 +104,10 @@ class CompanySelector extends ConsumerWidget {
 
     final Company? selected = await showModalBottomSheet<Company>(
       context: context,
-      showDragHandle: true,
+      // مفيش drag handle: كان بيلف المحتوى في Column + Flexible تاني، والقايمة
+      // بقت جوه Flexible مزدوج وده اللي خلّى الصف الأول مش مستجيب للدوس على
+      // بعض المقاسات. بدله فيه زرار قفل صريح + الدوسة برّه.
+      showDragHandle: false,
       isScrollControlled: true,
       builder: (BuildContext sheetContext) {
         final DeviceType deviceType = sheetContext.deviceType;
@@ -119,7 +123,7 @@ class CompanySelector extends ConsumerWidget {
           child: Padding(
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              8,
+              AppSpacing.s12,
               horizontalPadding,
               16 + MediaQuery.viewInsetsOf(sheetContext).bottom,
             ),
@@ -127,17 +131,30 @@ class CompanySelector extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(
-                  'اختر الشركة',
-                  style: Theme.of(sheetContext).textTheme.titleLarge,
-                  textAlign: TextAlign.start,
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'اختر الشركة',
+                        style: Theme.of(sheetContext).textTheme.titleLarge,
+                        textAlign: TextAlign.start,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      icon: const Icon(Icons.close),
+                      tooltip: 'إغلاق',
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.s12),
+                const SizedBox(height: AppSpacing.s8),
                 Flexible(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxHeight: maxListHeight),
                     child: ListView.separated(
                       shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      physics: const ClampingScrollPhysics(),
                       itemCount: companies.length,
                       separatorBuilder: (_, __) =>
                           const SizedBox(height: AppSpacing.s4),
@@ -322,16 +339,17 @@ class _NoSelectionCard extends StatelessWidget {
 /// Kept local to this widget pending migration into `AppLocalizations`,
 /// which is out of scope for Phase 3.
 String _companyFailureMessage(CompanyFailureType? type) => switch (type) {
-  CompanyFailureType.network =>
-    'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
-  CompanyFailureType.unauthorized =>
-    'انتهت صلاحية الجلسة أو لا تملك صلاحية للوصول. يرجى تسجيل الدخول مجددًا.',
-  CompanyFailureType.noCompanies => 'حسابك غير مرتبط بأي شركة حتى الآن.',
-  CompanyFailureType.companyNotAccessible =>
-    'لا تملك صلاحية الوصول إلى هذه الشركة.',
-  CompanyFailureType.noBranches => 'لا توجد فروع متاحة في هذه الشركة.',
-  CompanyFailureType.invalidResponse =>
-    'تعذّر قراءة بيانات الشركات. يرجى المحاولة لاحقًا.',
-  CompanyFailureType.unknown ||
-  null => 'حدث خطأ غير متوقع أثناء تحميل الشركات. يرجى المحاولة مرة أخرى.',
-};
+      CompanyFailureType.network =>
+        'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
+      CompanyFailureType.unauthorized =>
+        'انتهت صلاحية الجلسة أو لا تملك صلاحية للوصول. يرجى تسجيل الدخول مجددًا.',
+      CompanyFailureType.noCompanies => 'حسابك غير مرتبط بأي شركة حتى الآن.',
+      CompanyFailureType.companyNotAccessible =>
+        'لا تملك صلاحية الوصول إلى هذه الشركة.',
+      CompanyFailureType.noBranches => 'لا توجد فروع متاحة في هذه الشركة.',
+      CompanyFailureType.invalidResponse =>
+        'تعذّر قراءة بيانات الشركات. يرجى المحاولة لاحقًا.',
+      CompanyFailureType.unknown ||
+      null =>
+        'حدث خطأ غير متوقع أثناء تحميل الشركات. يرجى المحاولة مرة أخرى.',
+    };
