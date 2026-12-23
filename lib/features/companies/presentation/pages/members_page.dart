@@ -962,15 +962,12 @@ class _PersonTableRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s8),
+                // النوع (موظف/مندوب) مكانه هنا جنب الاسم — مش في عمود الدور.
                 Flexible(
-                  child: Text(
-                    'لا يوجد حساب دخول',
-                    style: TextStyle(
-                      fontSize: Desk.smallFontSize,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: _Chip(
+                    label: isEmployee ? 'موظف' : 'مندوب',
+                    background: scheme.surfaceContainerHighest,
+                    foreground: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -980,10 +977,16 @@ class _PersonTableRow extends StatelessWidget {
             flex: 2,
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: _Chip(
-                label: isEmployee ? 'موظف' : 'مندوب',
-                background: scheme.surfaceContainerHighest,
-                foreground: scheme.onSurfaceVariant,
+              // عمود الدور للأدوار بس. الشخص ده مالوش عضوية = مالوش دور.
+              child: Tooltip(
+                message: 'مالوش دور — مش عضو في الشركة',
+                child: Text(
+                  '—',
+                  style: TextStyle(
+                    fontSize: Desk.fontSize,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ),
           ),
