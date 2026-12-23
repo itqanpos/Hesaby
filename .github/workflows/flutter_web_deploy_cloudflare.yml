@@ -162,7 +162,16 @@ jobs:
         # Cloudflare Pages serves a file when the path matches one, and falls
         # back to /index.html for everything else, so a deep link such as
         # /login still opens the app.
-        run: printf '/*    /index.html   200\n' > build/web/_redirects
+        run: |
+          # التطبيق بيستخدم hash routing: المسار الحقيقي بعد #. أي لينك بيتشاف
+          # (/demo، /signup) لازم يتحوّل للمسار بالـhash، وإلا الصفحة اللي بتفتح
+          # مش اللي اللينك وعد بيها. القواعد المحددة الأول، وبعدها الـcatch-all.
+          {
+            printf '/demo      /#/demo      302\n'
+            printf '/signup    /#/signup    302\n'
+            printf '/*         /index.html  200\n'
+          } > build/web/_redirects
+          test -s build/web/_redirects
 
       - name: Check the build output before deploying
         run: |
@@ -271,7 +280,16 @@ jobs:
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
 
       - name: Add SPA fallback
-        run: printf '/*    /index.html   200\n' > build/web/_redirects
+        run: |
+          # التطبيق بيستخدم hash routing: المسار الحقيقي بعد #. أي لينك بيتشاف
+          # (/demo، /signup) لازم يتحوّل للمسار بالـhash، وإلا الصفحة اللي بتفتح
+          # مش اللي اللينك وعد بيها. القواعد المحددة الأول، وبعدها الـcatch-all.
+          {
+            printf '/demo      /#/demo      302\n'
+            printf '/signup    /#/signup    302\n'
+            printf '/*         /index.html  200\n'
+          } > build/web/_redirects
+          test -s build/web/_redirects
 
       - name: Check the build output before deploying
         run: |
