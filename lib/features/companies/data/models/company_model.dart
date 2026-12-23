@@ -33,6 +33,11 @@ class CompanyModel extends Equatable {
     this.isSuspended = false,
     this.suspensionReason,
     this.creditLimitMode = 'warn',
+    this.payrollDayBasis = 'fixed_30',
+    this.payrollFixedDays = 30,
+    this.overtimeMultiplier = 1.5,
+    this.absenceDayFactor = 1,
+    this.unpaidLeaveFactor = 1,
   });
 
   factory CompanyModel.fromMap(Map<String, dynamic> map) {
@@ -63,6 +68,13 @@ class CompanyModel extends Equatable {
       suspensionReason: _optionalString(map, 'suspension_reason'),
       maxUsers: _optionalInt(map, 'max_users') ?? 5,
       creditLimitMode: _optionalString(map, 'credit_limit_mode') ?? 'warn',
+      payrollDayBasis:
+          _optionalString(map, 'payroll_day_basis') ?? 'fixed_30',
+      payrollFixedDays: _optionalInt(map, 'payroll_fixed_days') ?? 30,
+      overtimeMultiplier:
+          _optionalDouble(map, 'overtime_multiplier') ?? 1.5,
+      absenceDayFactor: _optionalDouble(map, 'absence_day_factor') ?? 1,
+      unpaidLeaveFactor: _optionalDouble(map, 'unpaid_leave_factor') ?? 1,
       maxBranches: _optionalInt(map, 'max_branches') ?? 1,
     );
   }
@@ -97,6 +109,12 @@ class CompanyModel extends Equatable {
   /// `companies.credit_limit_mode`: `warn` أو `block`.
   final String creditLimitMode;
 
+  final String payrollDayBasis;
+  final int payrollFixedDays;
+  final double overtimeMultiplier;
+  final double absenceDayFactor;
+  final double unpaidLeaveFactor;
+
   Company toEntity() => Company(
         id: id,
         name: name,
@@ -123,6 +141,11 @@ class CompanyModel extends Equatable {
         maxUsers: maxUsers,
         maxBranches: maxBranches,
         creditLimitMode: creditLimitMode,
+        payrollDayBasis: payrollDayBasis,
+        payrollFixedDays: payrollFixedDays,
+        overtimeMultiplier: overtimeMultiplier,
+        absenceDayFactor: absenceDayFactor,
+        unpaidLeaveFactor: unpaidLeaveFactor,
       );
 
   static String _requireString(Map<String, dynamic> map, String key) {
@@ -152,6 +175,14 @@ class CompanyModel extends Equatable {
       if (lower == 'true' || lower == 't' || lower == '1') return true;
       if (lower == 'false' || lower == 'f' || lower == '0') return false;
     }
+    return null;
+  }
+
+  static double? _optionalDouble(Map<String, dynamic> map, String key) {
+    final Object? value = map[key];
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value.trim());
     return null;
   }
 

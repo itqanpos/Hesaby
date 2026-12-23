@@ -36,6 +36,14 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
   /// A money column. A null column is an old row that never had the value, so
   /// it counts as zero; a column holding something unreadable is a broken row,
   /// and it throws instead of silently becoming a zero balance.
+  static int _int(Map<String, dynamic> m, String key) {
+    final Object? v = m[key];
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v.trim()) ?? 0;
+    return 0;
+  }
+
   static double _double(Map<String, dynamic> m, String k) {
     final Object? v = m[k];
     if (v == null) return 0;
@@ -98,6 +106,15 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
       deductions: _double(m, 'deductions'),
       advancesDeducted: _double(m, 'advances_deducted'),
       netAmount: _double(m, 'net_amount'),
+      dayRate: _double(m, 'day_rate'),
+      overtimeHours: _double(m, 'overtime_hours'),
+      overtimeAmount: _double(m, 'overtime_amount'),
+      absenceDays: _double(m, 'absence_days'),
+      absenceDeduction: _double(m, 'absence_deduction'),
+      paidLeaveDays: _double(m, 'paid_leave_days'),
+      unpaidLeaveDays: _double(m, 'unpaid_leave_days'),
+      unpaidLeaveDeduction: _double(m, 'unpaid_leave_deduction'),
+      lateMinutes: _int(m, 'late_minutes'),
       paymentMethod: _requireString(m, 'payment_method'),
       paidAt: _optionalTimestamp(m, 'paid_at'),
       notes: _optionalString(m, 'notes'),
@@ -185,6 +202,15 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
     double bonuses = 0,
     double deductions = 0,
     double advancesDeducted = 0,
+    double overtimeHours = 0,
+    double overtimeAmount = 0,
+    double absenceDays = 0,
+    double absenceDeduction = 0,
+    double paidLeaveDays = 0,
+    double unpaidLeaveDays = 0,
+    double unpaidLeaveDeduction = 0,
+    int lateMinutes = 0,
+    double dayRate = 0,
     String paymentMethod = 'cash',
     DateTime? paidAt,
     String? notes,
@@ -197,6 +223,9 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
         bonuses: bonuses,
         deductions: deductions,
         advancesDeducted: advancesDeducted,
+        overtimeAmount: overtimeAmount,
+        absenceDeduction: absenceDeduction,
+        unpaidLeaveDeduction: unpaidLeaveDeduction,
       );
 
       final Map<String, dynamic> payload = <String, dynamic>{
@@ -207,6 +236,15 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
         'bonuses': bonuses,
         'deductions': deductions,
         'advances_deducted': advancesDeducted,
+        'day_rate': dayRate,
+        'overtime_hours': overtimeHours,
+        'overtime_amount': overtimeAmount,
+        'absence_days': absenceDays,
+        'absence_deduction': absenceDeduction,
+        'paid_leave_days': paidLeaveDays,
+        'unpaid_leave_days': unpaidLeaveDays,
+        'unpaid_leave_deduction': unpaidLeaveDeduction,
+        'late_minutes': lateMinutes,
         'net_amount': net,
         'payment_method': paymentMethod,
         'paid_at': paidAt?.toUtc().toIso8601String(),
@@ -232,6 +270,15 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
     required double bonuses,
     required double deductions,
     required double advancesDeducted,
+    double overtimeHours = 0,
+    double overtimeAmount = 0,
+    double absenceDays = 0,
+    double absenceDeduction = 0,
+    double paidLeaveDays = 0,
+    double unpaidLeaveDays = 0,
+    double unpaidLeaveDeduction = 0,
+    int lateMinutes = 0,
+    double dayRate = 0,
     String? paymentMethod,
     String? notes,
     bool clearNotes = false,
@@ -242,6 +289,9 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
         bonuses: bonuses,
         deductions: deductions,
         advancesDeducted: advancesDeducted,
+        overtimeAmount: overtimeAmount,
+        absenceDeduction: absenceDeduction,
+        unpaidLeaveDeduction: unpaidLeaveDeduction,
       );
 
       final Map<String, dynamic> payload = <String, dynamic>{
@@ -249,6 +299,15 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
         'bonuses': bonuses,
         'deductions': deductions,
         'advances_deducted': advancesDeducted,
+        'day_rate': dayRate,
+        'overtime_hours': overtimeHours,
+        'overtime_amount': overtimeAmount,
+        'absence_days': absenceDays,
+        'absence_deduction': absenceDeduction,
+        'paid_leave_days': paidLeaveDays,
+        'unpaid_leave_days': unpaidLeaveDays,
+        'unpaid_leave_deduction': unpaidLeaveDeduction,
+        'late_minutes': lateMinutes,
         'net_amount': net,
       };
       if (paymentMethod != null) {

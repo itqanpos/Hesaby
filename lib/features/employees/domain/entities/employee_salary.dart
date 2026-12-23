@@ -36,6 +36,15 @@ class EmployeeSalary extends Equatable {
     this.employeeName,
     this.paidAt,
     this.notes,
+    this.dayRate = 0,
+    this.overtimeHours = 0,
+    this.overtimeAmount = 0,
+    this.absenceDays = 0,
+    this.absenceDeduction = 0,
+    this.paidLeaveDays = 0,
+    this.unpaidLeaveDays = 0,
+    this.unpaidLeaveDeduction = 0,
+    this.lateMinutes = 0,
   });
 
   final String id;
@@ -59,6 +68,26 @@ class EmployeeSalary extends Equatable {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  // ---- بنود الحساب (قرار محمد 2026-12-23) ----
+
+  /// أجر اليوم وقت الحفظ — محفوظ عشان الكشف مايتغيّرش لو إعدادات الشركة اتغيّرت.
+  final double dayRate;
+
+  /// ساعات الإضافي (عمود يدوي).
+  final double overtimeHours;
+
+  /// قيمة الإضافي = ساعات × (أجر اليوم ÷ ٨) × معامل الإضافي.
+  final double overtimeAmount;
+
+  final double absenceDays;
+  final double absenceDeduction;
+  final double paidLeaveDays;
+  final double unpaidLeaveDays;
+  final double unpaidLeaveDeduction;
+
+  /// دقايق التأخير — تقرير بس، مفيش خصم.
+  final int lateMinutes;
+
   bool get isPaid => paidAt != null;
   SalaryStatus get status =>
       isPaid ? SalaryStatus.paid : SalaryStatus.unpaid;
@@ -72,11 +101,17 @@ class EmployeeSalary extends Equatable {
     required double bonuses,
     required double deductions,
     required double advancesDeducted,
+    double overtimeAmount = 0,
+    double absenceDeduction = 0,
+    double unpaidLeaveDeduction = 0,
   }) {
     final Money net = Money.fromDouble(base) +
-        Money.fromDouble(bonuses) -
+        Money.fromDouble(bonuses) +
+        Money.fromDouble(overtimeAmount) -
         Money.fromDouble(deductions) -
-        Money.fromDouble(advancesDeducted);
+        Money.fromDouble(advancesDeducted) -
+        Money.fromDouble(absenceDeduction) -
+        Money.fromDouble(unpaidLeaveDeduction);
     return net.nonNegative.toDouble();
   }
 
@@ -94,5 +129,14 @@ class EmployeeSalary extends Equatable {
         paymentMethod,
         paidAt,
         updatedAt,
+        dayRate,
+        overtimeHours,
+        overtimeAmount,
+        absenceDays,
+        absenceDeduction,
+        paidLeaveDays,
+        unpaidLeaveDays,
+        unpaidLeaveDeduction,
+        lateMinutes,
       ];
 }

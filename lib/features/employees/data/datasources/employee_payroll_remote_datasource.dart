@@ -118,6 +118,36 @@ class EmployeePayrollRemoteDataSource {
   }
 
   // ---------------------------------------------------------------------------
+  // Payroll inputs (attendance + company settings — مفيش فلوس هنا)
+  // ---------------------------------------------------------------------------
+
+  /// مدخلات حساب الراتب لموظف في شهر من دالة `employee_payroll_inputs`.
+  ///
+  /// بترجّع أيام الشهر وإعدادات الشركة وأيام الحضور/الغياب/الإجازات ودقايق
+  /// التأخير. الحساب المالي في `PayrollCalculator` مش هنا.
+  Future<Map<String, dynamic>> fetchPayrollInputs({
+    required String companyId,
+    required String employeeId,
+    required DateTime month,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    final Object? response = await client.rpc(
+      'employee_payroll_inputs',
+      params: <String, Object?>{
+        'p_company_id': companyId,
+        'p_employee_id': employeeId,
+        'p_month': '${month.year.toString().padLeft(4, '0')}-'
+            '${month.month.toString().padLeft(2, '0')}-01',
+      },
+    );
+    if (response is List && response.isNotEmpty) {
+      return Map<String, dynamic>.from(response.first as Map);
+    }
+    if (response is Map) return Map<String, dynamic>.from(response);
+    return const <String, dynamic>{};
+  }
+
+  // ---------------------------------------------------------------------------
   // Salaries
   // ---------------------------------------------------------------------------
 

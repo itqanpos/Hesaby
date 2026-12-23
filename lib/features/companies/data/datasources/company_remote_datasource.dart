@@ -124,6 +124,35 @@ class CompanyRemoteDataSource {
     return CompanyModel.fromMap(row);
   }
 
+  Future<CompanyModel> updatePayrollSettings({
+    required String companyId,
+    required String dayBasis,
+    required int fixedDays,
+    required double overtimeMultiplier,
+    required double absenceDayFactor,
+    required double unpaidLeaveFactor,
+  }) async {
+    final SupabaseClient client = _requireClient();
+
+    final Map<String, dynamic>? row = await client
+        .from('companies')
+        .update(<String, dynamic>{
+          'payroll_day_basis': dayBasis,
+          'payroll_fixed_days': fixedDays,
+          'overtime_multiplier': overtimeMultiplier,
+          'absence_day_factor': absenceDayFactor,
+          'unpaid_leave_factor': unpaidLeaveFactor,
+        })
+        .eq('id', companyId)
+        .select()
+        .maybeSingle();
+
+    if (row == null) {
+      throw const FormatException('updatePayrollSettings: صف الشركة مش موجود');
+    }
+    return CompanyModel.fromMap(row);
+  }
+
   Future<CompanyModel> updateCompanySubscription({
     required String companyId,
     required String subscriptionStatus,
