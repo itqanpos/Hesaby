@@ -33,6 +33,7 @@ class _FakeEmployees extends EmployeesNotifier {
 class _RecordingAttendance extends AttendanceNotifier {
   int upserts = 0;
   AttendanceStatus? lastStatus;
+  DateTime? lastCheckIn;
 
   @override
   Future<List<AttendanceRecord>> build() async => const <AttendanceRecord>[];
@@ -47,6 +48,7 @@ class _RecordingAttendance extends AttendanceNotifier {
   }) async {
     upserts++;
     lastStatus = status;
+    lastCheckIn = checkInTime;
     return AttendanceRecord(
       id: 'a1',
       companyId: 'co-1',
@@ -64,7 +66,7 @@ void main() {
     await initializeDateFormatting('en_US');
   });
 
-  testWidgets('الدوسة الفردية بتسجّل وبتقول للمستخدم', (
+  testWidgets('الدوسة على الكارت بتفتح شيت التسجيل وتحفظ الحالة', (
     WidgetTester tester,
   ) async {
     final _RecordingAttendance fake = _RecordingAttendance();
@@ -83,13 +85,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // الكارت فيه زرار «حاضر» لكل حالة؛ أول «حاضر» في الشاشة هو كارت الـKPI.
+    // الشكل المضغوط: الكارت نفسه هو اللي بيتداس، مش زرار حالة.
+    await tester.tap(find.textContaining('موظف أول').first);
+    await tester.pumpAndSettle();
+
+    // الشيت فيه الحالات + الأوقات + حفظ.
+    expect(find.text('حفظ'), findsOneWidget);
     await tester.tap(find.text('حاضر').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
 
     expect(fake.upserts, 1);
     expect(fake.lastStatus, AttendanceStatus.present);
-    expect(find.textContaining('موظف أول'), findsWidgets);
+    expect(fake.lastCheckIn, isNotNull);
 
     // البانر بيختفي لوحده بعد 3 ثواني: بنقدّم الساعة عشان ما يفضلش مؤقت معلّق
     // بعد ما الشجرة تتقفل (ده اللي كان بيوقّع التيستات).

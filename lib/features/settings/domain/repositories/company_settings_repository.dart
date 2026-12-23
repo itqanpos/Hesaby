@@ -61,6 +61,7 @@ abstract interface class CompanySettingsRepository {
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
     bool? requireShiftClose,
+    String? workStartTime,
     int? restWeekday,
     bool clearRestWeekday = false,
     String? receiptFooter,
