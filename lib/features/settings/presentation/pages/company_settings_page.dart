@@ -22,6 +22,8 @@ import '../../data/services/logo_storage_service.dart';
 import '../../domain/entities/company_settings.dart';
 import '../../domain/repositories/company_settings_repository.dart';
 import '../providers/company_settings_providers.dart';
+import '../../../companies/domain/entities/company.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
@@ -57,6 +59,11 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
   bool _isSavingCurrencySymbol = false;
   int? _restWeekday;
 
+  /// وضع حد الائتمان على مستوى الشركة: `warn` أو `block`.
+  /// بيتمسك في `companies` مش `company_settings`، فبيتحفظ لوحده أول ما يتغيّر.
+  String _creditLimitMode = 'warn';
+  bool _isSavingCreditMode = false;
+
   bool _initialized = false;
   bool _isSaving = false;
   CompanySettingsFailureType? _saveFailure;
@@ -89,6 +96,43 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
     _requireShiftClose = settings.requireShiftClose;
     _showCurrencySymbol = settings.showCurrencySymbol;
     _restWeekday = settings.restWeekday;
+  }
+
+  /// وضع حد الائتمان بيتقرا من الشركة نفسها، مش من إعدادات الشركة.
+  void _hydrateCreditMode(Company company) {
+    if (_creditModeInitialized) return;
+    _creditModeInitialized = true;
+    _creditLimitMode = company.creditLimitMode;
+  }
+
+  bool _creditModeInitialized = false;
+
+  Future<void> _setCreditLimitMode(String mode) async {
+    if (mode == _creditLimitMode || _isSavingCreditMode) return;
+    final String previous = _creditLimitMode;
+    setState(() {
+      _creditLimitMode = mode;
+      _isSavingCreditMode = true;
+    });
+    try {
+      await ref.read(companyContextProvider.notifier).setCreditLimitMode(mode);
+      if (!mounted) return;
+      showAppMessage(
+        context,
+        mode == 'block' ? 'بقى الوضع: منع البيع' : 'بقى الوضع: تحذير بس',
+        kind: AppMessageKind.success,
+      );
+    } on Object {
+      if (!mounted) return;
+      setState(() => _creditLimitMode = previous);
+      showAppMessage(
+        context,
+        'مقدرناش نحفظ الوضع. حاول تاني.',
+        kind: AppMessageKind.error,
+      );
+    } finally {
+      if (mounted) setState(() => _isSavingCreditMode = false);
+    }
   }
 
   static String _formatNumber(double value) {
@@ -210,6 +254,11 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
         ),
         data: (CompanySettings settings) {
           _hydrate(settings);
+          final Company? company =
+              ref.watch(companyContextProvider).currentCompany;
+          if (company != null) {
+            _hydrateCreditMode(company);
+          }
 
           return Form(
             key: _formKey,
@@ -582,6 +631,41 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
                       setState(() => _allowCreditSale = value);
                     },
             ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.s16),
+      const _SectionHeader(
+        title: 'حد الائتمان للعميل',
+        icon: Icons.speed_outlined,
+      ),
+      const SizedBox(height: AppSpacing.s10),
+      _Card(
+        children: <Widget>[
+          Text(
+            'بيشتغل لما العميل يكون ليه حد محدد، والرصيد بعد الفاتورة يعدّيه.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.meta,
+                  height: 1.5,
+                ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          _CreditModeOption(
+            title: 'تحذير بس (الافتراضي)',
+            description:
+                'الكاشير بيشوف تحذير بالحد والزيادة، ويكمّل البيع لو أكّد.',
+            selected: _creditLimitMode != 'block',
+            enabled: !_isSavingCreditMode,
+            onTap: () => _setCreditLimitMode('warn'),
+          ),
+          _CreditModeOption(
+            title: 'منع البيع',
+            description:
+                'نقطة البيع بترفض إتمام البيع، والكاشير بيشوف رسالة إن العميل '
+                'عدّى الحد ولازم تسوية.',
+            selected: _creditLimitMode == 'block',
+            enabled: !_isSavingCreditMode,
+            onTap: () => _setCreditLimitMode('block'),
           ),
         ],
       ),
@@ -1025,6 +1109,83 @@ class _ErrorBanner extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// خيار واحد من خيارات وضع حد الائتمان (تحذير / منع).
+class _CreditModeOption extends StatelessWidget {
+  const _CreditModeOption({
+    required this.title,
+    required this.description,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String title;
+  final String description;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s10,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? scheme.primary.withValues(alpha: 0.06) : null,
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: Border.all(
+              color: selected ? scheme.primary : scheme.outlineVariant,
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                selected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                size: 20,
+                color: selected ? scheme.primary : AppColors.meta,
+              ),
+              const SizedBox(width: AppSpacing.s10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s2),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: AppFontSize.f10_5,
+                        height: 1.45,
+                        color: AppColors.meta,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -58,6 +58,12 @@ abstract interface class CompanyRepository {
     String? commercialRegister,
   });
 
+  /// وضع حد الائتمان على مستوى الشركة: `warn` أو `block`.
+  Future<Company> updateCreditLimitMode({
+    required String companyId,
+    required String mode,
+  });
+
   Future<Company> updateCompanySubscription({
     required String companyId,
     required String subscriptionStatus,

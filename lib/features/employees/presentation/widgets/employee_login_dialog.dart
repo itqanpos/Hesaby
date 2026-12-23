@@ -196,6 +196,10 @@ class EmployeeLoginDialogState extends ConsumerState<EmployeeLoginDialog> {
                     label: Text('كاشير'),
                   ),
                   ButtonSegment<String>(
+                    value: 'admin',
+                    label: Text('مدير عام'),
+                  ),
+                  ButtonSegment<String>(
                     value: 'inventory_clerk',
                     label: Text('أمين مخزن'),
                   ),

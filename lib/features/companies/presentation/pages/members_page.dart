@@ -15,6 +15,8 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import '../../domain/entities/company_member.dart';
+import '../../domain/entities/member_permission.dart';
+import '../widgets/member_role_sheet.dart';
 import '../../domain/repositories/company_members_repository.dart';
 import '../providers/members_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
@@ -87,6 +89,37 @@ class _MembersPageState extends ConsumerState<MembersPage> {
     }).toList(growable: false);
   }
 
+  /// تغيير دور عضو. القاعدة هي الحكم الأخير: لو المستخدم مش مالك ومش معاه
+  /// صلاحية «تغيير أدوار الأعضاء»، الطلب بيترفض من السيرفر برسالة عربية.
+  Future<void> _changeRole(BuildContext context, CompanyMember member) async {
+    final String? role = await showMemberRoleSheet(
+      context: context,
+      member: member,
+    );
+    if (role == null || role == member.role || !context.mounted) {
+      return;
+    }
+    try {
+      await ref.read(membersProvider.notifier).updateMember(
+            memberId: member.id,
+            role: role,
+          );
+      if (!context.mounted) return;
+      showAppMessage(
+        context,
+        'الدور اتغيّر لـ«${MemberRole.label(role)}»',
+        kind: AppMessageKind.success,
+      );
+    } on Object {
+      if (!context.mounted) return;
+      showAppMessage(
+        context,
+        'مقدرناش نغيّر الدور. حاول تاني.',
+        kind: AppMessageKind.error,
+      );
+    }
+  }
+
   Future<void> _toggleActive(BuildContext context, CompanyMember member) async {
     try {
       await ref.read(membersProvider.notifier).updateMember(
@@ -110,6 +143,11 @@ class _MembersPageState extends ConsumerState<MembersPage> {
         ref.watch(employeesProvider);
     final AsyncValue<List<SalesRep>> repsAsync = ref.watch(salesRepsProvider);
     final bool desk = isDeskLayout(context);
+    // تغيير الأدوار: المالك أو مين معاه صلاحية «تغيير أدوار الأعضاء».
+    final CompanyMember? me = ref.watch(currentMemberProvider).valueOrNull;
+    final bool canChangeRoles = me != null &&
+        (me.role == MemberRole.owner ||
+            me.hasPermission(MemberPermission.membersRoles));
 
     final Widget content = PullToRefresh(
         onRefresh: () async {
@@ -280,6 +318,10 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                         : desk
                             ? _MembersTable(
                                 people: people,
+                                onChangeRole: canChangeRoles
+                                    ? (CompanyMember member) =>
+                                        _changeRole(context, member)
+                                    : null,
                                 onEditPerson: _editPerson,
                                 onDeletePerson: _deletePerson,
                                 onEditPermissions: (CompanyMember member) =>
@@ -303,6 +345,10 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                               if (member != null) {
                                 return _MemberCard(
                                   member: member,
+                                  onChangeRole:
+                                      canChangeRoles && !member.isProtectedRole
+                                          ? () => _changeRole(context, member)
+                                          : null,
                                   onEditRestDay: () =>
                                       _editRestDay(context, member),
                                   onEditPermissions: () => context.pushNamed(
@@ -591,6 +637,7 @@ class _MembersTable extends StatelessWidget {
     required this.onToggleActive,
     required this.onEditPerson,
     required this.onDeletePerson,
+    this.onChangeRole,
   });
 
   /// نفس اللستة اللي الموبايل والعدّاد بيقروا منها: الأعضاء + المناديب +
@@ -599,6 +646,7 @@ class _MembersTable extends StatelessWidget {
   final List<_PersonRow> people;
   final void Function(CompanyMember member) onEditPermissions;
   final void Function(CompanyMember member) onToggleActive;
+  final void Function(CompanyMember member)? onChangeRole;
   final void Function(_PersonRow person) onEditPerson;
   final void Function(_PersonRow person) onDeletePerson;
 
@@ -651,6 +699,9 @@ class _MembersTable extends StatelessWidget {
                   isLast: index == people.length - 1,
                   onEditPermissions: () => onEditPermissions(member),
                   onToggleActive: () => onToggleActive(member),
+                  onChangeRole: onChangeRole == null || member.isProtectedRole
+                      ? null
+                      : () => onChangeRole!(member),
                 );
               },
             ),
@@ -682,12 +733,14 @@ class _MembersTableRow extends StatelessWidget {
     required this.isLast,
     required this.onEditPermissions,
     required this.onToggleActive,
+    this.onChangeRole,
   });
 
   final CompanyMember member;
   final bool isLast;
   final VoidCallback onEditPermissions;
   final VoidCallback onToggleActive;
+  final VoidCallback? onChangeRole;
 
   @override
   Widget build(BuildContext context) {
@@ -801,6 +854,15 @@ class _MembersTableRow extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: <Widget>[
+                if (onChangeRole != null)
+                  IconButton(
+                    onPressed: onChangeRole,
+                    tooltip: 'تغيير الدور',
+                    iconSize: 16,
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    icon: const Icon(Icons.badge_outlined),
+                  ),
                 IconButton(
                   onPressed: onEditPermissions,
                   tooltip: 'الصلاحيات',
@@ -1119,12 +1181,16 @@ class _MemberCard extends StatelessWidget {
     required this.onEditPermissions,
     required this.onEditRestDay,
     required this.onToggleActive,
+    this.onChangeRole,
   });
 
   final CompanyMember member;
   final VoidCallback onEditPermissions;
   final VoidCallback onEditRestDay;
   final VoidCallback onToggleActive;
+
+  /// `null` = المستخدم مالوش حق تغيير الأدوار، أو العضو مالك.
+  final VoidCallback? onChangeRole;
 
   @override
   Widget build(BuildContext context) {

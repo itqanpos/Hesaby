@@ -132,6 +132,10 @@ abstract final class MemberPermission {
   static const String membersView = 'members.view';
   static const String membersManage = 'members.manage';
 
+  /// تغيير دور عضو (مندوب/كاشير/مدير...). منفصلة عن [membersManage] عن
+  /// قصد: الأدمن بيضيف ويشوف الأعضاء، بس مش بيغيّر أدوار حد.
+  static const String membersRoles = 'members.roles';
+
   /// What a newly created cashier is denied by default.
   ///
   /// The model is a deny-list, so a fresh member starts with everything. A
@@ -151,6 +155,7 @@ abstract final class MemberPermission {
     payrollManage,
     membersView,
     membersManage,
+    membersRoles,
     // الإعدادات (الطابعة كمان: الكاشير بيطبع بالإعدادات المحفوظة، مش بيعدّلها)
     settingsCompany,
     settingsBranches,
@@ -268,6 +273,7 @@ abstract final class MemberPermission {
     settingsPrinter,
     membersView,
     membersManage,
+    membersRoles,
   ];
 
   /// Arabic label for a single permission code.
@@ -381,6 +387,8 @@ abstract final class MemberPermission {
         return 'عرض الأعضاء';
       case membersManage:
         return 'تعديل صلاحيات الأعضاء';
+      case membersRoles:
+        return 'تغيير أدوار الأعضاء';
       default:
         return code;
     }
@@ -548,6 +556,7 @@ const List<PermissionGroup> kPermissionGroups = <PermissionGroup>[
       MemberPermission.settingsPrinter,
       MemberPermission.membersView,
       MemberPermission.membersManage,
+      MemberPermission.membersRoles,
     ],
   ),
 ];

@@ -32,6 +32,7 @@ class CompanyModel extends Equatable {
     this.isLifetime = false,
     this.isSuspended = false,
     this.suspensionReason,
+    this.creditLimitMode = 'warn',
   });
 
   factory CompanyModel.fromMap(Map<String, dynamic> map) {
@@ -61,6 +62,7 @@ class CompanyModel extends Equatable {
       isSuspended: _optionalBool(map, 'is_suspended') ?? false,
       suspensionReason: _optionalString(map, 'suspension_reason'),
       maxUsers: _optionalInt(map, 'max_users') ?? 5,
+      creditLimitMode: _optionalString(map, 'credit_limit_mode') ?? 'warn',
       maxBranches: _optionalInt(map, 'max_branches') ?? 1,
     );
   }
@@ -92,6 +94,9 @@ class CompanyModel extends Equatable {
   final int maxUsers;
   final int maxBranches;
 
+  /// `companies.credit_limit_mode`: `warn` أو `block`.
+  final String creditLimitMode;
+
   Company toEntity() => Company(
         id: id,
         name: name,
@@ -117,6 +122,7 @@ class CompanyModel extends Equatable {
         suspensionReason: suspensionReason,
         maxUsers: maxUsers,
         maxBranches: maxBranches,
+        creditLimitMode: creditLimitMode,
       );
 
   static String _requireString(Map<String, dynamic> map, String key) {
