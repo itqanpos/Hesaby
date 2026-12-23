@@ -58,6 +58,7 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
     bool? requireShiftClose,
+    String? workStartTime,
     int? restWeekday,
     bool clearRestWeekday = false,
     String? receiptFooter,
@@ -95,6 +96,9 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       }
       if (requireShiftClose != null) {
         payload['require_shift_close'] = requireShiftClose;
+      }
+      if (workStartTime != null) {
+        payload['work_start_time'] = workStartTime;
       }
       if (receiptFooter != null) {
         payload['receipt_footer'] = receiptFooter;
@@ -168,6 +172,7 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       // عمود جديد: الشركات اللي لسه ما اتنفذتش عليها الميجريشن بترجع null،
       // والافتراضي «مش مشدّد» زي قرار 19 ديسمبر.
       requireShiftClose: _optionalBool(map, 'require_shift_close') ?? false,
+      workStartTime: _workStartTime(map['work_start_time']),
       restWeekday: (map['rest_weekday'] as num?)?.toInt(),
       receiptFooter: _requireString(map, 'receipt_footer'),
       logoUrl: _optionalString(map, 'logo_url'),
@@ -224,6 +229,16 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
     final bool? v = _optionalBool(map, key);
     if (v != null) return v;
     throw FormatException('CompanySettings: "$key" is not boolean.');
+  }
+
+  /// `work_start_time` بييجي من Postgres بصيغة `09:00:00` — بنقصّه لـ`09:00`.
+  static String _workStartTime(Object? value) {
+    if (value is! String) return '09:00';
+    final List<String> parts = value.split(':');
+    if (parts.length < 2) return '09:00';
+    final String h = parts[0].padLeft(2, '0');
+    final String m = parts[1].padLeft(2, '0');
+    return '$h:$m';
   }
 
   static bool? _optionalBool(Map<String, dynamic> map, String key) {

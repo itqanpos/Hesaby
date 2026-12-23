@@ -61,6 +61,9 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
 
   /// وضع حد الائتمان على مستوى الشركة: `warn` أو `block`.
   /// بيتمسك في `companies` مش `company_settings`، فبيتحفظ لوحده أول ما يتغيّر.
+  /// ساعة بداية العمل `HH:mm` — منها بيتحسب التأخير (تقرير بس).
+  String _workStartTime = '09:00';
+
   String _creditLimitMode = 'warn';
   bool _isSavingCreditMode = false;
 
@@ -96,6 +99,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
     _requireShiftClose = settings.requireShiftClose;
     _showCurrencySymbol = settings.showCurrencySymbol;
     _restWeekday = settings.restWeekday;
+    _workStartTime = settings.workStartTime;
   }
 
   /// وضع حد الائتمان بيتقرا من الشركة نفسها، مش من إعدادات الشركة.
@@ -135,6 +139,25 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
     }
   }
 
+  /// اختيار ساعة بداية العمل.
+  Future<void> _pickWorkStartTime() async {
+    final List<String> parts = _workStartTime.split(':');
+    final TimeOfDay initial = TimeOfDay(
+      hour: int.tryParse(parts.isNotEmpty ? parts[0] : '') ?? 9,
+      minute: int.tryParse(parts.length > 1 ? parts[1] : '') ?? 0,
+    );
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      helpText: 'بداية العمل',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _workStartTime =
+          '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+    });
+  }
+
   static String _formatNumber(double value) {
     if (value == value.roundToDouble()) {
       return value.toInt().toString();
@@ -170,6 +193,7 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
             allowSaleWithoutStock: _allowSaleWithoutStock,
             allowCreditSale: _allowCreditSale,
             requireShiftClose: _requireShiftClose,
+            workStartTime: _workStartTime,
             restWeekday: _restWeekday,
             clearRestWeekday: _restWeekday == null,
           );
@@ -630,6 +654,34 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
                   : (bool value) {
                       setState(() => _allowCreditSale = value);
                     },
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.s16),
+      const _SectionHeader(
+        title: 'الحضور',
+        icon: Icons.schedule_outlined,
+      ),
+      const SizedBox(height: AppSpacing.s10),
+      _Card(
+        padding: EdgeInsets.zero,
+        children: <Widget>[
+          Material(
+            type: MaterialType.transparency,
+            child: ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+              title: const Text('بداية العمل'),
+              subtitle: Text(
+                _workStartTime,
+                textDirection: TextDirection.ltr,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              trailing: const Icon(Icons.schedule),
+              onTap: _isSaving ? null : _pickWorkStartTime,
             ),
           ),
         ],

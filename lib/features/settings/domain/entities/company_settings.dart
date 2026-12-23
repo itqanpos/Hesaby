@@ -40,6 +40,7 @@ class CompanySettings extends Equatable {
     required this.allowCreditSale,
     required this.receiptFooter,
     this.requireShiftClose = false,
+    this.workStartTime = '09:00',
     this.restWeekday,
     required this.printFontScale,
     required this.printFontWeight,
@@ -61,6 +62,7 @@ class CompanySettings extends Equatable {
         allowSaleWithoutStock: false,
         allowCreditSale: true,
         requireShiftClose: false,
+        workStartTime: '09:00',
         receiptFooter: 'شكرًا لتعاملكم معنا',
         printFontScale: 1.0,
         printFontWeight: PrintFontWeight.normal,
@@ -88,6 +90,21 @@ class CompanySettings extends Equatable {
   /// والشاشة بتنبه تقفلها.
   /// مشغّل: سلوك ما قبل 19 ديسمبر — أي حركة كاش محتاجة وردية مفتوحة النهاردة.
   final bool requireShiftClose;
+
+  /// ساعة بداية العمل بصيغة `HH:mm` (`company_settings.work_start_time`).
+  /// منها بيتحسب التأخير — **تقرير بس، مفيش خصم**.
+  final String workStartTime;
+
+  /// دقايق بداية العمل من أول اليوم، أو `null` لو النص مش صالح.
+  int? get workStartMinutes {
+    final List<String> parts = workStartTime.split(':');
+    if (parts.length < 2) return null;
+    final int? hour = int.tryParse(parts[0]);
+    final int? minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+    return hour * 60 + minute;
+  }
 
   final String receiptFooter;
 
@@ -129,6 +146,7 @@ class CompanySettings extends Equatable {
         allowSaleWithoutStock,
         allowCreditSale,
         requireShiftClose,
+        workStartTime,
         restWeekday,
         receiptFooter,
         logoUrl,
@@ -150,6 +168,7 @@ class CompanySettings extends Equatable {
     bool? allowSaleWithoutStock,
     bool? allowCreditSale,
     bool? requireShiftClose,
+    String? workStartTime,
     int? restWeekday,
     bool clearRestWeekday = false,
     String? receiptFooter,
@@ -173,6 +192,7 @@ class CompanySettings extends Equatable {
           allowSaleWithoutStock ?? this.allowSaleWithoutStock,
       allowCreditSale: allowCreditSale ?? this.allowCreditSale,
       requireShiftClose: requireShiftClose ?? this.requireShiftClose,
+      workStartTime: workStartTime ?? this.workStartTime,
       restWeekday: clearRestWeekday ? null : (restWeekday ?? this.restWeekday),
       receiptFooter: receiptFooter ?? this.receiptFooter,
       logoUrl: clearLogo ? null : (logoUrl ?? this.logoUrl),

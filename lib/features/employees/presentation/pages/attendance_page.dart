@@ -21,6 +21,7 @@ import '../../domain/entities/employee.dart';
 import '../../domain/repositories/attendance_repository.dart';
 import '../providers/attendance_providers.dart';
 import '../providers/employee_providers.dart';
+import '../widgets/attendance_status_sheet.dart';
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
@@ -55,22 +56,44 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
   /// سجّل. والحضور بيدخل الرواتب، فالصمت هنا غلط.
   ///
   /// دوسة على الحالة النشطة تشيل التسجيل (إلغاء فردي).
-  Future<void> _setStatus(
-    Employee employee,
-    AttendanceRecord? current,
-    AttendanceStatus status,
-  ) async {
+  /// تسجيل وقت الانصراف على السجل الموجود.
+  Future<void> _setCheckOut(Employee employee, AttendanceRecord record) async {
     final AttendanceNotifier notifier = ref.read(attendanceProvider.notifier);
     try {
-      if (current != null && current.status == status) {
-        await notifier.delete(current.id);
-        _snack('اتشال تسجيل ${employee.fullName}');
-        return;
-      }
-      await notifier.upsert(employeeId: employee.id, status: status);
-      _snack('${status.label}: ${employee.fullName}');
-    } on AttendanceException {
+      await notifier.upsert(
+        employeeId: employee.id,
+        status: record.status,
+        checkInTime: record.checkInTime,
+        checkOutTime: DateTime.now(),
+      );
+      _snack('انصراف: ${employee.fullName}');
+    } on Object {
       _snack('مش اتسجل. حاول تاني.');
+    }
+  }
+
+  /// شيت التسجيل: الحالة + الأوقات.
+  Future<void> _openStatusSheet(
+    Employee employee,
+    AttendanceRecord? record,
+  ) async {
+    final DateTime date = ref.read(attendanceDateProvider);
+    final AttendanceSheetResult? result = await showAttendanceStatusSheet(
+      context: context,
+      employee: employee,
+      record: record,
+      date: date,
+    );
+    if (result == null || !mounted) return;
+
+    try {
+      await ref.read(attendanceProvider.notifier).upsert(
+            employeeId: employee.id,
+            status: result.status,
+            checkInTime: result.checkInTime,
+            checkOutTime: result.checkOutTime,
+          );
+      _snack('${result.status.label}: ${employee.fullName}');
     } on Object {
       _snack('مش اتسجل. حاول تاني.');
     }
@@ -85,8 +108,8 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
     final bool? confirm = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('تحضير الجميع'),
-        content: const Text('هل تريد تسجيل حضور جميع الموظفين النشطين لهذا اليوم؟'),
+        title: Text('تحضير الباقي (${employees.length})'),
+        content: const Text('هيتسجل حضور بالوقت الحالي لللي لسه مالوش تسجيل.'),
         actions: <Widget>[
           AppButton(
             label: 'إلغاء',
@@ -112,6 +135,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
         await notifier.upsert(
           employeeId: e.id,
           status: AttendanceStatus.present,
+          checkInTime: DateTime.now(),
         );
         success++;
       } on Object {
@@ -184,10 +208,24 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
               .where((Employee e) => e.isActive)
               .toList(growable: false);
 
+          // ساعة بداية العمل من إعدادات الشركة — منها بيتحسب التأخير.
+          final int absentCount = records
+              .where((r) => r.status == AttendanceStatus.absent)
+              .length;
+
+          final int? workStartMinutes =
+              ref.watch(companySettingsProvider).valueOrNull?.workStartMinutes;
+
           // تحويل السجلات إلى خريطة لسهولة الوصول
           final Map<String, AttendanceRecord> recordMap = {
             for (final r in records) r.employeeId: r,
           };
+
+          // «تحضير الباقي»: اللي لسه مالوش سجل بس — اللي متسجل مايتغيّرش.
+          final List<Employee> unrecorded = employees
+              .where((Employee e) => recordMap[e.id] == null)
+              .toList(growable: false);
+
 
           // الويندوز: شريط فيه العنوان والتاريخ وزر «تحضير الجميع» (الـFAB
           // بيتخفي مع الـAppBar)، وكروت الموظفين في شبكة عمودين.
@@ -202,6 +240,9 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                 .length;
             final int leaveCount = records
                 .where((r) => r.status == AttendanceStatus.leave)
+                .length;
+            final int absentCount = records
+                .where((r) => r.status == AttendanceStatus.absent)
                 .length;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -227,11 +268,11 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                       ),
                       const Spacer(),
                       FilledButton.icon(
-                        onPressed: employees.isEmpty
+                        onPressed: unrecorded.isEmpty
                             ? null
-                            : () => _markAllPresent(employees),
+                            : () => _markAllPresent(unrecorded),
                         icon: const Icon(Icons.done_all, size: 18),
-                        label: const Text('تحضير الجميع'),
+                        label: Text('تحضير الباقي (${unrecorded.length})'),
                       ),
                     ],
                   ),
@@ -243,6 +284,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                     present: presentCount,
                     late: lateCount,
                     leave: leaveCount,
+                    absent: absentCount,
                     restDay: restDay,
                   ),
                 ),
@@ -274,13 +316,13 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                                         child: _AttendanceCard(
                                           employee: emp,
                                           record: recordMap[emp.id],
-                                          onStatusChanged:
-                                              (AttendanceStatus status) =>
-                                                  _setStatus(
-                                                    emp,
-                                                    recordMap[emp.id],
-                                                    status,
-                                                  ),
+                                          workStartMinutes: workStartMinutes,
+                                          onTap: () => _openStatusSheet(
+                                              emp, recordMap[emp.id]),
+                                          onCheckOut: recordMap[emp.id] == null
+                                              ? null
+                                              : () => _setCheckOut(emp,
+                                                  recordMap[emp.id]!),
                                         ),
                                       ),
                                   ],
@@ -320,6 +362,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                   leave: records
                       .where((r) => r.status == AttendanceStatus.leave)
                       .length,
+                  absent: absentCount,
                   restDay: restDay,
                 ),
               ),
@@ -328,11 +371,11 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
               Row(
                 children: <Widget>[
                   FilledButton.icon(
-                    onPressed: employees.isEmpty
+                    onPressed: unrecorded.isEmpty
                         ? null
-                        : () => _markAllPresent(employees),
+                        : () => _markAllPresent(unrecorded),
                     icon: const Icon(Icons.done_all, size: 18),
-                    label: const Text('تحضير الجميع'),
+                    label: Text('تحضير الباقي (${unrecorded.length})'),
                   ),
                 ],
               ),
@@ -355,8 +398,11 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                           return _AttendanceCard(
                             employee: emp,
                             record: record,
-                            onStatusChanged: (AttendanceStatus status) =>
-                                _setStatus(emp, record, status),
+                            workStartMinutes: workStartMinutes,
+                            onTap: () => _openStatusSheet(emp, record),
+                            onCheckOut: record == null
+                                ? null
+                                : () => _setCheckOut(emp, record),
                           );
                         },
                       ),
@@ -427,6 +473,7 @@ class _KpiRow extends StatelessWidget {
     required this.present,
     required this.late,
     required this.leave,
+    required this.absent,
     this.restDay = false,
   });
 
@@ -435,17 +482,12 @@ class _KpiRow extends StatelessWidget {
   final int late;
   final int leave;
 
+  /// الغياب **المثبّت** بس (سجلات بحالة «غائب»). الموظف اللي لسه مالوش
+  /// سجل مش غايب — الشاشة بتقول عليه «مش متسجل».
+  final int absent;
+
   /// النهاردة يوم الراحة الأسبوعي للشركة: اللي مالوش سجل **راحة** مش غايب.
   final bool restDay;
-
-  /// «غائب» هنا = كل اللي مش حاضر ولا متأخر ولا إجازة — **بما فيهم الموظف
-  /// اللي مالوش سجل خالص في اليوم**. قبل كده كان بيعدّ `status == absent`
-  /// بس، فالموظف من غير سجل مكانش بيتحسب في أي خانة والشريط ماكانش بيجمع
-  /// للعدد الكلي (4 موظفين · حاضر 1 · غائب 0).
-  int get absent {
-    final int rest = total - present - late - leave;
-    return rest < 0 ? 0 : rest;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -595,156 +637,203 @@ class _AttendanceCard extends StatelessWidget {
   const _AttendanceCard({
     required this.employee,
     required this.record,
-    required this.onStatusChanged,
+    required this.onTap,
+    this.workStartMinutes,
+    this.onCheckOut,
   });
 
   final Employee employee;
   final AttendanceRecord? record;
-  final ValueChanged<AttendanceStatus> onStatusChanged;
+
+  /// فتح شيت التسجيل (الحالة + الأوقات).
+  final VoidCallback onTap;
+
+  /// دقايق بداية العمل من أول اليوم — `null` لو الإعدادات لسه بتتحمل.
+  final int? workStartMinutes;
+
+  /// `null` = مفيش سجل، فمفيش انصراف يتسجل.
+  final VoidCallback? onCheckOut;
+
+  AttendanceStatus? get _status => record?.status;
+
+  Color _color(BuildContext context, AttendanceStatus status) {
+    switch (status) {
+      case AttendanceStatus.present:
+        return AppColors.success;
+      case AttendanceStatus.absent:
+        return AppColors.danger;
+      case AttendanceStatus.late:
+        return AppColors.warning;
+      case AttendanceStatus.leave:
+        return AppColors.info;
+    }
+  }
+
+  /// دقايق التأخير = وقت الحضور − بداية العمل. **تقرير بس، مفيش خصم.**
+  int? get _lateMinutes {
+    final DateTime? checkIn = record?.checkInTime;
+    final int? start = workStartMinutes;
+    if (checkIn == null || start == null) return null;
+    final int diff = checkIn.hour * 60 + checkIn.minute - start;
+    return diff > 0 ? diff : null;
+  }
+
+  String _time(DateTime? value) => value == null
+      ? '—'
+      : '${value.hour.toString().padLeft(2, '0')}:'
+          '${value.minute.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final AttendanceStatus? current = record?.status;
-
-    Color getColor(AttendanceStatus status) {
-      switch (status) {
-        case AttendanceStatus.present:
-          return DeskColors.success;
-        case AttendanceStatus.absent:
-          return DeskColors.danger;
-        case AttendanceStatus.late:
-          return AppColors.warningFgStrong;
-        case AttendanceStatus.leave:
-          return AppColors.info;
-      }
-    }
+    final AttendanceStatus? status = _status;
+    final int? late = _lateMinutes;
 
     return Material(
       color: scheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: scheme.primaryContainer,
-                  foregroundColor: scheme.onPrimaryContainer,
-                  child: Text(
-                    employee.fullName.trim().isEmpty
-                        ? '؟'
-                        : employee.fullName.characters.first.toUpperCase(),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s10,
+            vertical: AppSpacing.s8,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Row(
+            children: <Widget>[
+              CircleAvatar(
+                radius: AppSpacing.s14,
+                backgroundColor: scheme.surfaceContainerHighest,
+                foregroundColor: scheme.onSurfaceVariant,
+                child: Text(
+                  employee.fullName.trim().isEmpty
+                      ? '؟'
+                      : employee.fullName.characters.first,
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(width: AppSpacing.s12),
-                Expanded(
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            employee.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s6),
+                        _statusChip(context, status),
+                      ],
+                    ),
+                    if (employee.position != null)
+                      Text(
+                        'الوظيفة: ${employee.position}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: AppFontSize.f10_5,
+                          color: AppColors.meta,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              // الأوقات: LTR عشان الأرقام تتقري صح.
+              if (status == AttendanceStatus.present ||
+                  status == AttendanceStatus.late) ...<Widget>[
+                const SizedBox(width: AppSpacing.s6),
+                Directionality(
+                  textDirection: TextDirection.ltr,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        employee.fullName,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (employee.position != null)
-                        Text(
-                          employee.position!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
+                      _timeLine('حضور', _time(record?.checkInTime),
+                          late == null ? AppColors.ink : AppColors.danger),
+                      _timeLine('انصراف', _time(record?.checkOutTime),
+                          AppColors.ink),
                     ],
                   ),
                 ),
-                if (current != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: getColor(current).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      current.label,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: getColor(current),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
               ],
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            // أزرار الحضور
-            Row(
-              children: AttendanceStatus.values.map((status) {
-                final bool isSelected = current == status;
-                final Color color = getColor(status);
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: InkWell(
-                      onTap: () => onStatusChanged(status),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? color.withValues(alpha: 0.15)
-                              : scheme.surfaceContainerHighest,
-                          border: Border.all(
-                            color: isSelected ? color : AppColors.transparent,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Column(
-                          children: <Widget>[
-                            Icon(
-                              _getIcon(status),
-                              size: 18,
-                              color: isSelected ? color : scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: AppSpacing.s4),
-                            Text(
-                              status.label,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: isSelected ? color : scheme.onSurfaceVariant,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
+              if (onCheckOut != null && record?.checkOutTime == null)
+                IconButton(
+                  onPressed: onCheckOut,
+                  tooltip: 'تسجيل انصراف',
+                  visualDensity: VisualDensity.compact,
+                  constraints:
+                      const BoxConstraints(minWidth: 32, minHeight: 32),
+                  icon: const Icon(Icons.logout, size: AppSpacing.s18),
+                )
+              else if (status == null)
+                TextButton(
+                  onPressed: onTap,
+                  child: const Text('تسجيل'),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  IconData _getIcon(AttendanceStatus status) {
-    switch (status) {
-      case AttendanceStatus.present:
-        return Icons.check;
-      case AttendanceStatus.absent:
-        return Icons.close;
-      case AttendanceStatus.late:
-        return Icons.access_time;
-      case AttendanceStatus.leave:
-        return Icons.beach_access;
-    }
+  Widget _statusChip(BuildContext context, AttendanceStatus? status) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final Color color = status == null
+        ? scheme.onSurfaceVariant
+        : _color(context, status);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s8,
+        vertical: AppSpacing.s2,
+      ),
+      decoration: BoxDecoration(
+        color: status == null
+            ? scheme.surfaceContainerHighest
+            : color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.r8),
+      ),
+      child: Text(
+        status?.label ?? 'مش متسجل',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _timeLine(String label, String value, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(label,
+            style: const TextStyle(fontSize: AppFontSize.f9_5, color: AppColors.meta)),
+        const SizedBox(width: AppSpacing.s3),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: AppFontSize.f10_5,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      ],
+    );
   }
 }
 
