@@ -19,6 +19,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../domain/entities/cash_entities.dart';
+import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../providers/cash_providers.dart';
 import '../widgets/close_shift_dialog.dart';
 import '../widgets/shift_close_panel.dart';
@@ -159,7 +160,12 @@ class _MobileShifts extends ConsumerWidget {
           openCount: openShifts.length,
           staleCount: stale.length,
         ),
-        if (stale.isNotEmpty) ...<Widget>[
+        // التحذير ده بيقول «البيع النقدي على الفرع متوقف»، وده مش صحيح في
+        // الوضع المرن (الافتراضي من 19 ديسمبر): البيع شغال، وأول حركة كاش
+        // بتتربط بالوردية القديمة. فبيظهر بس لما «إلزام إغلاق الوردية»
+        // متشغّل — ساعتها الكلام مطابق للسلوك فعلًا. نفس قاعدة نقطة البيع
+        // في `pos_page.dart` وفي شيب `ShiftPreviousDayChip`.
+        if (stale.isNotEmpty && ref.watch(requireShiftCloseProvider)) ...<Widget>[
           const SizedBox(height: AppSpacing.s12),
           _StaleShiftBanner(
             count: stale.length,
@@ -343,6 +349,9 @@ class _DrawerPill extends StatelessWidget {
 }
 
 /// تحذير وردية يوم سابق مفتوحة: البيع النقدي على الفرع متوقف لحد ما تتقفل.
+///
+/// بيظهر بس في وضع «إلزام إغلاق الوردية». في الوضع المرن البيع شغال فعلًا،
+/// فالتحذير ده كان بيكدب على الكاشير.
 class _StaleShiftBanner extends StatelessWidget {
   const _StaleShiftBanner({required this.count, required this.onClose});
 
@@ -877,7 +886,9 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                 ),
               ],
             ),
-            if (widget.stale.isNotEmpty)
+            // نفس قاعدة الموبايل: الكلام ده بيوصف وضع الإلزام بس.
+            if (widget.stale.isNotEmpty &&
+                ref.watch(requireShiftCloseProvider))
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
