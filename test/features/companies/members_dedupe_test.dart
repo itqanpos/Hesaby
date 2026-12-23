@@ -122,5 +122,37 @@ void main() {
       expect(find.text('3'), findsNWidgets(2));
       expect(find.text('0'), findsOneWidget);
     });
+
+    testWidgets('فلتر «مندوب» بيعرض المناديب من sales_reps $label', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, size);
+
+      await tester.tap(find.text('مندوب').first);
+      await tester.pumpAndSettle();
+
+      // طارق مندوب وعنده عضوية في نفس الوقت — لازم يظهر في فلتر «مندوب».
+      // قبل الإصلاح كان بيتشال في إزالة التكرار (عشان عضويته) فالقايمة تطلع فاضية.
+      expect(find.text('طارق'), findsOneWidget);
+      expect(find.text('محمد'), findsNothing);
+
+      // العدادات بتتحسب على نفس الصفوف اللي المستخدم شايفها.
+      expect(find.text('1'), findsNWidgets(2));
+    });
+
+    testWidgets('فلتر «موظف» بيستبعد المناديب $label', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, size);
+
+      await tester.tap(find.text('موظف').first);
+      await tester.pumpAndSettle();
+
+      // طارق مندوب → مش موظف. محمد عضو عادي، وسامي موظف من غير عضوية.
+      expect(find.text('طارق'), findsNothing);
+      expect(find.text('محمد'), findsOneWidget);
+      expect(find.text('سامي'), findsOneWidget);
+      expect(find.text('2'), findsNWidgets(2));
+    });
   }
 }
