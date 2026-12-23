@@ -23,6 +23,8 @@ import 'package:hesabi/features/companies/domain/entities/company_member.dart';
 import 'package:hesabi/features/companies/presentation/providers/company_context_provider.dart';
 import 'package:hesabi/features/companies/presentation/providers/company_context_state.dart';
 import 'package:hesabi/features/companies/presentation/providers/members_providers.dart';
+import 'package:hesabi/features/settings/domain/entities/company_settings.dart';
+import 'package:hesabi/features/settings/presentation/providers/company_settings_providers.dart';
 
 /// خط Cairo الحقيقي: من غيره التست بيقيس بعرض خط مختلف، ويرمي overflow مش
 /// موجود على الجهاز.
@@ -257,10 +259,26 @@ class _FakeActiveShift extends ActiveShiftNotifier {
   Future<Shift?> build() async => _shiftStale;
 }
 
-Widget _app() {
+/// إعداد «إلزام إغلاق الوردية». الشاشة بتقرا منه عشان تعرف تقول «البيع متوقف»
+/// ولا لأ، فالاختبار بيلعب على القيمتين.
+class _FakeSettings extends CompanySettingsNotifier {
+  _FakeSettings({required this.requireShiftClose});
+
+  final bool requireShiftClose;
+
+  @override
+  Future<CompanySettings> build() async =>
+      CompanySettings.defaults('company-1')
+          .copyWith(requireShiftClose: requireShiftClose);
+}
+
+Widget _app({bool requireShiftClose = false}) {
   return ProviderScope(
     overrides: <Override>[
       companyContextProvider.overrideWith(_CompanyContext.new),
+      companySettingsProvider.overrideWith(
+        () => _FakeSettings(requireShiftClose: requireShiftClose),
+      ),
       membersProvider.overrideWith(_FakeMembers.new),
       currentMemberProvider.overrideWith(_FakeCurrentMember.new),
       activeShiftProvider.overrideWith(_FakeActiveShift.new),
@@ -334,7 +352,7 @@ void _mockConnectivity() {
 void main() {
   setUpAll(_loadFonts);
 
-  testWidgets('الدرج مفصول عن عهد المندوبين والتحذير فوق', (
+  testWidgets('الدرج مفصول عن عهد المندوبين والتحذير فوق (وضع الإلزام)', (
     WidgetTester tester,
   ) async {
     _mockConnectivity();
@@ -342,7 +360,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(requireShiftClose: true));
     await tester.pumpAndSettle();
     while (tester.takeException() != null) {}
 
@@ -358,6 +376,54 @@ void main() {
     expect(find.textContaining('4,318.00'), findsOneWidget);
     // «أخرى» مش موجودة في وردية من غير حركة تانية.
     expect(find.text('أخرى'), findsNothing);
+  });
+
+  testWidgets('الوضع المرن: مفيش تحذير «البيع متوقف» والبيع شغال فعلًا', (
+    WidgetTester tester,
+  ) async {
+    _mockConnectivity();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // الإعداد الافتراضي (مقفول): أول حركة كاش بتتربط بالوردية القديمة.
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+
+    // الوردية القديمة موجودة، بس الكلام اللي بيدّعي إن البيع واقف ما ينفعش.
+    expect(find.textContaining('البيع النقدي على الفرع'), findsNothing);
+    // الشاشة نفسها شغالة بأرقامها.
+    expect(find.textContaining('6,760.50'), findsOneWidget);
+  });
+
+  testWidgets('الديسكتوب: التحذير بيظهر في وضع الإلزام بس', (
+    WidgetTester tester,
+  ) async {
+    _mockConnectivity();
+    tester.view.physicalSize = const Size(1366, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app(requireShiftClose: true));
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    expect(find.textContaining('البيع النقدي على الفرع'), findsOneWidget);
+  });
+
+  testWidgets('الديسكتوب في الوضع المرن: مفيش تحذير «البيع متوقف»', (
+    WidgetTester tester,
+  ) async {
+    _mockConnectivity();
+    tester.view.physicalSize = const Size(1366, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    while (tester.takeException() != null) {}
+    expect(find.textContaining('البيع النقدي على الفرع'), findsNothing);
+    expect(find.textContaining('6,760.50'), findsWidgets);
   });
 
   testWidgets('الورديات المقفولة بتبان بفرقها', (WidgetTester tester) async {
