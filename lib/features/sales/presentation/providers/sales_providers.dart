@@ -790,6 +790,15 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     // المرتجع بيكتب حركة مخزون عكسية، فرصيد الأصناف وحركات المخزون وشارة
     // المخزن في نقطة البيع بيبقوا قدام المستخدم بأرقام قديمة لحد ما يتنفضّوا.
     DataInvalidation.afterStockMovementFromNotifier(ref);
+    // والمرتجع النقدي بيكتب حركة `out` في `cash_transactions` على طول (تريجر
+    // `trg_cash_from_sale_return`)، فكارت رصيد الخزنة و«آخر الحركات» كانوا
+    // بيفضلوا بأرقام ما قبل المرتجع طول ما الوردية مفتوحة — 3,148.00 والدرج
+    // 3,018.00 بعد مرتجع 30.00 — وبيتصلّحوا بس عند تقفيل الوردية.
+    //
+    // `afterCashMovementFromNotifier` مش `afterSaleFromNotifier`: التاني
+    // بينضّف `_saleProviders` وده بيشمل مزوّدات الـReturnsNotifier نفسه
+    // بيعتمد عليها، وRiverpod بيرمي «A provider cannot depend on itself».
+    DataInvalidation.afterCashMovementFromNotifier(ref);
     ref.invalidate(saleByIdProvider(saleId));
     await _reload();
     return confirmed;
@@ -806,6 +815,8 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     ref.invalidate(customerStatementProvider);
     ref.invalidate(customersProvider);
     DataInvalidation.afterStockMovementFromNotifier(ref);
+    // إلغاء مرتجع نقدي بيشيل حركة الخزنة، فالرصيد لازم يترجع زي ما كان.
+    DataInvalidation.afterCashMovementFromNotifier(ref);
     if (saleId != null) ref.invalidate(saleByIdProvider(saleId));
     await _reload();
     return cancelled;
