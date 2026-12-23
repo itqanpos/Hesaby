@@ -101,6 +101,9 @@ class VisitWeekStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
+    final Map<DateTime, VisitDayStat> byDay = <DateTime, VisitDayStat>{
+      for (final VisitDayStat stat in stats) DateUtils.dateOnly(stat.day): stat,
+    };
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -113,7 +116,10 @@ class VisitWeekStrip extends StatelessWidget {
             Expanded(
               child: _DayCell(
                 day: start.add(Duration(days: index)),
-                stat: index < stats.length ? stats[index] : null,
+                // المطابقة بالتاريخ مش بالترتيب: لو السيرفر رجّع يوم مش
+                // مطابق (فرق توقيت مثلًا) اليوم ده بيبان «—» بدل ما ياخد
+                // رقم يوم تاني.
+                stat: byDay[DateUtils.dateOnly(start.add(Duration(days: index)))],
                 selected: DateUtils.isSameDay(
                   selectedDay,
                   start.add(Duration(days: index)),
@@ -184,7 +190,8 @@ class _DayCell extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.s2),
               Text(
-                unknown ? '—' : '${stat?.planned ?? 0}',
+                // رقم مش معروف (فشل/تحميل/مفيش صف لليوم) يبان «—»، مش «0».
+                unknown || stat == null ? '—' : '${stat!.planned}',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: today && !selected
@@ -222,7 +229,10 @@ class VisitStatsRow extends StatelessWidget {
 
   bool get _unknown => failed || loading;
 
-  String _count(int? value) => _unknown ? '—' : '${value ?? 0}';
+  /// «مفيش صف لليوم» مش «صفر». لو الأسبوع رجع بيانات من غير يوم النهاردة
+  /// (أو رجع فاضي)، الرقم مش معروف — و«0» هنا بتقول للمندوب «مفيش شغل».
+  String _count(int? value) =>
+      _unknown || stat == null ? '—' : '${value ?? 0}';
 
   @override
   Widget build(BuildContext context) {
@@ -252,9 +262,9 @@ class VisitStatsRow extends StatelessWidget {
           Expanded(
             child: _StatCard(
               label: 'تحصيل',
-              value: _unknown
+              value: _unknown || stat == null
                   ? '—'
-                  : AppFormatters.moneyPlain(stat?.collected ?? 0),
+                  : AppFormatters.moneyPlain(stat!.collected),
               color: AppColors.tealAction,
             ),
           ),

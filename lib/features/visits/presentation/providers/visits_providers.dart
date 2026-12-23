@@ -75,6 +75,15 @@ final visitsWeekProvider =
   }
   final DateTime day = ref.watch(visitsDayProvider);
   final String? repId = ref.watch(visitsRepFilterProvider);
+
+  // العدادات بتعدّ صفوف `rep_visit_plan`، والصفوف دي مش موجودة غير لما
+  // `get_company_visit_plan` تولّدها (`ensure_rep_visit_plan` جواها). من غير
+  // الترتيب ده: لو نداء الأسبوع سبق نداء الخطة على أول تحميل، بيرجع 7 أيام
+  // أصفار، وما بيعيدش لوحده — الكاشير بيشوف «الخطة 0» والقايمة فيها 8.
+  // `watch` مش `read`: أي إعادة تحميل للخطة (شيل صف، refresh) بتعيد الأسبوع
+  // معاها، والـautoDispose بيفضل ماسك الخطة طول ما الأسبوع عايش.
+  await ref.watch(visitsPlanProvider.future);
+
   return ref.read(visitsRepositoryProvider).week(
         companyId: companyId,
         start: visitsWeekStart(day),
