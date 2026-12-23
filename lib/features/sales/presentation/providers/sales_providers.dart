@@ -221,6 +221,10 @@ class CustomersNotifier extends AsyncNotifier<List<Customer>> {
             );
     ref.invalidate(customerPaymentsProvider(customerId));
     _invalidateStatements();
+    // الدفعة الكاش بتدخل الدرج كحركة في `cash_transactions`، فكارت رصيد
+    // الخزنة و«آخر الحركات» لازم يتقرأوا من جديد — قبل كده كان التحصيل
+    // بيسيب الشاشة على رقمها القديم لحد تحميل كامل.
+    DataInvalidation.afterCashMovementFromNotifier(ref);
     await _reload();
     return payment;
   }

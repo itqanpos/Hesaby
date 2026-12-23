@@ -480,10 +480,13 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
       _clientUuid = null;
       _serverLookupDone = false;
       DataInvalidation.afterSale(ref);
+      // البيع النقدي بيحط فلوس في الدرج. التنضيف اليدوي هنا كان بيغطي
+      // `cashOverviewProvider` و`cashTransactionsProvider` بس، وسايب
+      // `treasuryBalancesProvider` (اللي كارت «الرصيد الحالي» بيقرا منه)
+      // و`drawerCashProvider` على أرقامهم القديمة — وده بالظبط اللي QA شافه:
+      // بيع 22.00 نقدي والشاشة واقفة على 3,118.00.
+      DataInvalidation.afterCashMovement(ref);
       ref.invalidate(activeShiftProvider);
-      ref.invalidate(cashOverviewProvider);
-      ref.invalidate(cashTransactionsProvider);
-      ref.invalidate(shiftTransactionsProvider);
 
       if (appliedToBalance > 0 && _cart.customerId != null) {
         final String method =
