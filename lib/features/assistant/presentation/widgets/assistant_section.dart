@@ -1,6 +1,9 @@
 // lib/features/assistant/presentation/widgets/assistant_section.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -71,6 +74,15 @@ class _AssistantSectionState extends State<AssistantSection> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    // المساعد اللي بيجاوب بالأرقام — شاشة مستقلة.
+                    OutlinedButton.icon(
+                      onPressed: () => context.pushNamed(
+                        AppRouter.assistantAskName,
+                      ),
+                      icon: const Icon(Icons.insights_outlined, size: 18),
+                      label: const Text('اسأل عن أرقامك'),
+                    ),
+                    const SizedBox(height: AppSpacing.s12),
                     AppTextField(
                       controller: _searchController,
                       hint: 'ابحث: وردية، رصيد، نسخة احتياطية…',
