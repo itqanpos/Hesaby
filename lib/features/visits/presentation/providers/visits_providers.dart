@@ -1,9 +1,12 @@
 // lib/features/visits/presentation/providers/visits_providers.dart
 
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestException, SupabaseClient;
 
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../companies/domain/entities/company.dart';
@@ -34,45 +37,103 @@ DateTime visitsWeekStart(DateTime day) {
   return date.subtract(Duration(days: back));
 }
 
-/// خطة اليوم المختار.
-final visitsPlanProvider =
-    FutureProvider.autoDispose<List<VisitPlanRow>>((ref) async {
-  final String? companyId = ref.watch(
+/// فشل عابر — أول نداء بعد إقلاع أندرويد ممكن يسبق تجهيز التوكن فيرجع
+/// 401/PGRST301، أو يقابل شبكة لسه بتقوم. النداء اللي بعده بينجح عادي.
+///
+/// نفس اللي `company_context_provider` بيعمله قبل نداءاته (بيستنى الجلسة)،
+/// بس هنا في طبقة البيانات عشان كل شاشة زيارات تاخد نفس الحماية.
+bool _isTransient(Object error) {
+  Object? cause = error;
+  if (error is VisitsException) {
+    cause = error.cause ?? error;
+  }
+  if (cause is PostgrestException) {
+    final String code = cause.code ?? '';
+    if (code == 'PGRST301' || code == '401' || code == 'PGRST000') {
+      return true;
+    }
+    final String message = cause.message.toLowerCase();
+    return message.contains('jwt') ||
+        message.contains('expired') ||
+        message.contains('timed out') ||
+        message.contains('timeout');
+  }
+  if (cause is TimeoutException) return true;
+  final String text = cause.toString().toLowerCase();
+  return text.contains('socketexception') ||
+      text.contains('clientexception') ||
+      text.contains('connection closed') ||
+      text.contains('connection refused') ||
+      text.contains('timed out');
+}
+
+/// فاصل بين المحاولات. قصير عشان المستخدم ما يحسّش بحاجة، وكافي إن التوكن
+/// يتجدد في النص.
+const List<Duration> _startupRetryDelays = <Duration>[
+  Duration(milliseconds: 400),
+  Duration(milliseconds: 1200),
+];
+
+/// بيعيد النداء لو الفشل عابر. الشاشة مش المفروض تطلب من المستخدم يدوس
+/// «إعادة المحاولة» على عطل بيختفي لوحده.
+Future<T> _withStartupRetry<T>(Future<T> Function() call) async {
+  for (int attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } on Object catch (error) {
+      if (attempt >= _startupRetryDelays.length || !_isTransient(error)) {
+        rethrow;
+      }
+      await Future<void>.delayed(_startupRetryDelays[attempt]);
+    }
+  }
+}
+
+/// شركة الشاشة، مع استنى قصير لو الحمولة لسه بتوصل.
+///
+/// قبل كده أي تاب بيتفتح قبل ما `currentCompany` يوصل كان بيرمي استثناء
+/// والواجهة تعرض «تعذّر التحميل» — والمستخدم يدوس «إعادة المحاولة» على حاجة
+/// كانت هتنجح لوحدها بعد نص ثانية. الاستنى محدود، وبعدها بنرمي زي الأول.
+Future<String> _requireCompanyId(Ref ref) async {
+  final String? watched = ref.watch(
     companyContextProvider.select(
       (CompanyContextState s) => s.currentCompany?.id,
     ),
   );
-  if (companyId == null) {
-    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
-    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
-    final CompanyContextState ctx = ref.read(companyContextProvider);
-    throw VisitsContextNotReadyException(
-      hasError: ctx.status == CompanyContextStatus.error,
-    );
+  if (watched != null) return watched;
+
+  final DateTime deadline = DateTime.now().add(const Duration(seconds: 3));
+  while (DateTime.now().isBefore(deadline)) {
+    if (ref.read(companyContextProvider).status == CompanyContextStatus.error) {
+      break;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    final String? id = ref.read(companyContextProvider).currentCompany?.id;
+    if (id != null) return id;
   }
+
+  throw VisitsContextNotReadyException(
+    hasError:
+        ref.read(companyContextProvider).status == CompanyContextStatus.error,
+  );
+}
+
+/// خطة اليوم المختار.
+final visitsPlanProvider =
+    FutureProvider.autoDispose<List<VisitPlanRow>>((ref) async {
+  final String companyId = await _requireCompanyId(ref);
   final DateTime day = ref.watch(visitsDayProvider);
   final String? repId = ref.watch(visitsRepFilterProvider);
-  return ref
-      .read(visitsRepositoryProvider)
-      .plan(companyId: companyId, day: day, salesRepId: repId);
+  final VisitsRepository repo = ref.read(visitsRepositoryProvider);
+  return _withStartupRetry(
+    () => repo.plan(companyId: companyId, day: day, salesRepId: repId),
+  );
 });
 
 /// أرقام الأسبوع (7 أيام) للشريط والإحصاء.
 final visitsWeekProvider =
     FutureProvider.autoDispose<List<VisitDayStat>>((ref) async {
-  final String? companyId = ref.watch(
-    companyContextProvider.select(
-      (CompanyContextState s) => s.currentCompany?.id,
-    ),
-  );
-  if (companyId == null) {
-    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
-    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
-    final CompanyContextState ctx = ref.read(companyContextProvider);
-    throw VisitsContextNotReadyException(
-      hasError: ctx.status == CompanyContextStatus.error,
-    );
-  }
+  final String companyId = await _requireCompanyId(ref);
   final DateTime day = ref.watch(visitsDayProvider);
   final String? repId = ref.watch(visitsRepFilterProvider);
 
@@ -84,43 +145,36 @@ final visitsWeekProvider =
   // معاها، والـautoDispose بيفضل ماسك الخطة طول ما الأسبوع عايش.
   await ref.watch(visitsPlanProvider.future);
 
-  return ref.read(visitsRepositoryProvider).week(
-        companyId: companyId,
-        start: visitsWeekStart(day),
-        salesRepId: repId,
-      );
+  final VisitsRepository repo = ref.read(visitsRepositoryProvider);
+  return _withStartupRetry(
+    () => repo.week(
+      companyId: companyId,
+      start: visitsWeekStart(day),
+      salesRepId: repId,
+    ),
+  );
 });
 
 /// خطة الأسبوع كله مجمّعة باليوم.
 final visitsWeekPlanProvider = FutureProvider.autoDispose<
     Map<DateTime, List<VisitPlanRow>>>((ref) async {
-  final String? companyId = ref.watch(
-    companyContextProvider.select(
-      (CompanyContextState s) => s.currentCompany?.id,
-    ),
-  );
-  if (companyId == null) {
-    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
-    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
-    final CompanyContextState ctx = ref.read(companyContextProvider);
-    throw VisitsContextNotReadyException(
-      hasError: ctx.status == CompanyContextStatus.error,
-    );
-  }
+  final String companyId = await _requireCompanyId(ref);
   final DateTime day = ref.watch(visitsDayProvider);
   final String? repId = ref.watch(visitsRepFilterProvider);
   final VisitsRepository repo = ref.read(visitsRepositoryProvider);
   final DateTime start = visitsWeekStart(day);
 
-  final List<List<VisitPlanRow>> days = await Future.wait(
-    List<Future<List<VisitPlanRow>>>.generate(7, (int index) {
-      final DateTime current = start.add(Duration(days: index));
-      return repo.plan(
-        companyId: companyId,
-        day: current,
-        salesRepId: repId,
-      );
-    }),
+  final List<List<VisitPlanRow>> days = await _withStartupRetry(
+    () => Future.wait(
+      List<Future<List<VisitPlanRow>>>.generate(7, (int index) {
+        final DateTime current = start.add(Duration(days: index));
+        return repo.plan(
+          companyId: companyId,
+          day: current,
+          salesRepId: repId,
+        );
+      }),
+    ),
   );
 
   return <DateTime, List<VisitPlanRow>>{
@@ -132,68 +186,37 @@ final visitsWeekPlanProvider = FutureProvider.autoDispose<
 /// المتابعة.
 final visitsFollowupsProvider =
     FutureProvider.autoDispose<List<VisitFollowupRow>>((ref) async {
-  final String? companyId = ref.watch(
-    companyContextProvider.select(
-      (CompanyContextState s) => s.currentCompany?.id,
-    ),
-  );
-  if (companyId == null) {
-    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
-    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
-    final CompanyContextState ctx = ref.read(companyContextProvider);
-    throw VisitsContextNotReadyException(
-      hasError: ctx.status == CompanyContextStatus.error,
-    );
-  }
+  final String companyId = await _requireCompanyId(ref);
   final String? repId = ref.watch(visitsRepFilterProvider);
-  return ref
-      .read(visitsRepositoryProvider)
-      .followups(companyId: companyId, salesRepId: repId);
+  final VisitsRepository repo = ref.read(visitsRepositoryProvider);
+  return _withStartupRetry(
+    () => repo.followups(companyId: companyId, salesRepId: repId),
+  );
 });
 
 /// سجل الزيارات — آخر 30 يوم.
 final visitsHistoryProvider =
     FutureProvider.autoDispose<List<VisitHistoryRow>>((ref) async {
-  final String? companyId = ref.watch(
-    companyContextProvider.select(
-      (CompanyContextState s) => s.currentCompany?.id,
-    ),
-  );
-  if (companyId == null) {
-    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
-    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
-    final CompanyContextState ctx = ref.read(companyContextProvider);
-    throw VisitsContextNotReadyException(
-      hasError: ctx.status == CompanyContextStatus.error,
-    );
-  }
+  final String companyId = await _requireCompanyId(ref);
   final String? repId = ref.watch(visitsRepFilterProvider);
   final DateTime to = DateUtils.dateOnly(DateTime.now());
-  return ref.read(visitsRepositoryProvider).history(
-        companyId: companyId,
-        from: to.subtract(const Duration(days: 30)),
-        to: to,
-        salesRepId: repId,
-      );
+  final VisitsRepository repo = ref.read(visitsRepositoryProvider);
+  return _withStartupRetry(
+    () => repo.history(
+      companyId: companyId,
+      from: to.subtract(const Duration(days: 30)),
+      to: to,
+      salesRepId: repId,
+    ),
+  );
 });
 
 /// توزيع العملاء: عميل ← مناديب.
 final customerAssignmentsProvider =
     FutureProvider.autoDispose<List<CustomerRepLink>>((ref) async {
-  final String? companyId = ref.watch(
-    companyContextProvider.select(
-      (CompanyContextState s) => s.currentCompany?.id,
-    ),
-  );
-  if (companyId == null) {
-    // «الشركة لسه ما اتحمّلتش» مش «مفيش خطة». لو الحمولة نفسها لسه بتوصل أو
-    // فشلت، الرسالة لازم تقول كده — والزرار يعيد تحميلها هي الأول.
-    final CompanyContextState ctx = ref.read(companyContextProvider);
-    throw VisitsContextNotReadyException(
-      hasError: ctx.status == CompanyContextStatus.error,
-    );
-  }
-  return ref.read(visitsRepositoryProvider).assignments(companyId: companyId);
+  final String companyId = await _requireCompanyId(ref);
+  final VisitsRepository repo = ref.read(visitsRepositoryProvider);
+  return _withStartupRetry(() => repo.assignments(companyId: companyId));
 });
 
 /// آخر زيارة لكل مندوب، بمكانها — للخريطة.
