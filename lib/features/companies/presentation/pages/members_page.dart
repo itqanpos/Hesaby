@@ -413,19 +413,30 @@ class _MembersPageState extends ConsumerState<MembersPage> {
       for (final CompanyMember m in members) m.id,
     };
 
+    // كل مندوب عنده عضوية في الشركة (sales_reps.user_id → company_members).
+    // فلما نفلتر على «مندوب» لازم نقرا من sales_reps نفسها، مش من الأعضاء:
+    // قبل كده كان المندوب بيتشال في إزالة التكرار (لأنه عضو) والأعضاء
+    // مستبعدين بالفلتر، فالقايمة تطلع فاضية والعدادات أصفار.
+    final Set<String> repUserIds = <String>{
+      for (final SalesRep r in reps) r.userId,
+    };
+
     final List<_PersonRow> rows = <_PersonRow>[];
-    if (_typeFilter != _repsOnly) {
-      for (final CompanyMember m in members) {
-        rows.add(_PersonRow.member(m));
-      }
-    }
-    if (_typeFilter != _employeesOnly) {
+
+    // «مندوب»: صف لكل مندوب من sales_reps، بغض النظر عن عضويته.
+    if (_typeFilter == _repsOnly) {
       for (final SalesRep r in reps) {
-        if (memberUserIds.contains(r.userId)) continue;
         if (match(r.fullName) || match(r.phone)) rows.add(_PersonRow.rep(r));
       }
+      return rows;
     }
-    if (_typeFilter != _repsOnly) {
+
+    // «موظف»: الأعضاء اللي مش مناديب + الموظفين اللي مش مرتبطين بعضو.
+    if (_typeFilter == _employeesOnly) {
+      for (final CompanyMember m in members) {
+        if (repUserIds.contains(m.userId)) continue;
+        rows.add(_PersonRow.member(m));
+      }
       for (final Employee e in employees) {
         final String? linkedMemberId = e.companyMemberId;
         if (linkedMemberId != null && memberIds.contains(linkedMemberId)) {
@@ -433,6 +444,23 @@ class _MembersPageState extends ConsumerState<MembersPage> {
         }
         if (match(e.fullName) || match(e.phone)) rows.add(_PersonRow.employee(e));
       }
+      return rows;
+    }
+
+    // «الكل»: صف واحد لكل شخص — العضو، بعده المندوب، بعده الموظف.
+    for (final CompanyMember m in members) {
+      rows.add(_PersonRow.member(m));
+    }
+    for (final SalesRep r in reps) {
+      if (memberUserIds.contains(r.userId)) continue;
+      if (match(r.fullName) || match(r.phone)) rows.add(_PersonRow.rep(r));
+    }
+    for (final Employee e in employees) {
+      final String? linkedMemberId = e.companyMemberId;
+      if (linkedMemberId != null && memberIds.contains(linkedMemberId)) {
+        continue;
+      }
+      if (match(e.fullName) || match(e.phone)) rows.add(_PersonRow.employee(e));
     }
     return rows;
   }
