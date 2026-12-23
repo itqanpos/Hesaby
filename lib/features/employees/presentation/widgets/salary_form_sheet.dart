@@ -85,20 +85,26 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
   void _prefillFromAttendance(PayrollInputs? inputs) {
     if (_prefilled || inputs == null) return;
     _prefilled = true;
-    if (_isEdit) {
-      _lateMinutes = inputs.lateMinutes;
-      return;
+
+    // الأساسي: المحفوظ على الكشف هو الأولوية، ولو صفر/فاضي بناخده من ملف
+    // الموظف (`employee_payroll_inputs.base_salary` = employees.base_salary).
+    if (_parse(_baseController) <= 0 && inputs.baseSalary > 0) {
+      _baseController.text = _fmt(inputs.baseSalary);
     }
-    if (inputs.absenceDays > 0) {
-      _absenceDaysController.text = _fmt(inputs.absenceDays);
-    }
-    if (inputs.paidLeaveDays > 0) {
-      _paidLeaveDaysController.text = _fmt(inputs.paidLeaveDays);
-    }
-    if (inputs.unpaidLeaveDays > 0) {
-      _unpaidLeaveDaysController.text = _fmt(inputs.unpaidLeaveDays);
-    }
+
+    // الغياب والإجازات: القيمة المحفوظة على الكشف هي الأولوية، والحقل الفاضي
+    // بس بيتعبى من سجلات الحضور — سواء راتب جديد أو مسودة محفوظة.
+    _fillIfEmpty(_absenceDaysController, inputs.absenceDays);
+    _fillIfEmpty(_paidLeaveDaysController, inputs.paidLeaveDays);
+    _fillIfEmpty(_unpaidLeaveDaysController, inputs.unpaidLeaveDays);
+
     _lateMinutes = inputs.lateMinutes;
+  }
+
+  /// بيملأ الحقل من الحضور لو لسه فاضي — بعد كده المستخدم يعدّل براحته.
+  void _fillIfEmpty(TextEditingController controller, double value) {
+    if (value <= 0 || controller.text.trim().isNotEmpty) return;
+    controller.text = _fmt(value);
   }
 
   @override
