@@ -142,6 +142,17 @@ final List<StockRequest> _reqs = <StockRequest>[
     at: DateTime(2026, 12, 19, 11),
     items: <StockRequestItem>[_item('مياه', 'كرتونة', 40)],
   ),
+  // اسم الفرع زي ما هو مخزّن («الرئيسي») — الكارت زمان كان بيكتب
+  // «فرع الرئيسي» ناقصة «ال».
+  _req(
+    id: '5',
+    rep: 'طارق سيد',
+    branch: 'الرئيسي',
+    amount: 446,
+    status: 'rejected',
+    at: _now.subtract(const Duration(hours: 26)),
+    items: <StockRequestItem>[_item('سكر', 'كيس', 10)],
+  ),
 ];
 
 void main() {
@@ -166,7 +177,7 @@ void main() {
       ),
     );
 
-    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -190,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('goldens/stock_requests_mobile.png'),
+      matchesGoldenFile('goldens/stock_requests_mobile_fixed.png'),
     );
   });
 }

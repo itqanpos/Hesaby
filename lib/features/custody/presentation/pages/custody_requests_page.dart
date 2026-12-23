@@ -402,20 +402,20 @@ class _StatusFilters extends StatelessWidget {
       ('rejected', 'مرفوض'),
     ];
 
-    // أربع شيبان ما بيسعهمش عرض ٣٦٠: سكرول أفقي بدل طفح.
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsetsDirectional.only(start: 8),
-      child: Row(
+    // أربع شيبان ما بيسعهمش سطر واحد على ٣٩٠. السكرول الأفقي كان بيخفي
+    // شيب «مرفوض» بره الشاشة، فطارق شافه ناقص وهو موجود. اللف بيعرض
+    // الأربعة كاملين، ولو المساحة ضاقت بينزلوا سطر تاني.
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 8, end: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: <Widget>[
           for (final (String key, String label) in options)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 8),
-              child: _FilterChip(
-                label: '$label (${counts[key] ?? 0})',
-                selected: value == key,
-                onTap: () => onChanged(key),
-              ),
+            _FilterChip(
+              label: '$label (${counts[key] ?? 0})',
+              selected: value == key,
+              onTap: () => onChanged(key),
             ),
         ],
       ),
@@ -513,7 +513,8 @@ class _RequestTile extends ConsumerWidget {
                   Text(
                     // «—» لما المبلغ مش معروف، مش 0.00.
                     req.hasAmount
-                        ? AppFormatters.moneyPlain(req.amount!)
+                        // «ج.م» جزء من الرقم: «446.00» لوحدها مش مبلغ.
+                        ? AppFormatters.money(req.amount!)
                         : '—',
                     textDirection: ui.TextDirection.ltr,
                     style: const TextStyle(
@@ -616,8 +617,12 @@ class _RequestTile extends ConsumerWidget {
 /// «فرع المنصورة · مندوب · منذ ساعتين» — الفرع بيختفي لو مش موجود.
 String _contextLine(StockRequest req, DateTime local) {
   final List<String> parts = <String>[
+    // اسم الفرع مخزّن كده: «الرئيسي»، «المنصورة». زيادة «فرع» قبله كانت
+    // بتطلع «فرع الرئيسي» — ناقصة «ال» — بينما هيدر الشاشة بيكتب
+    // «الفرع الرئيسي». الاسم بيتعرض زي ما هو، والغلط كان في الكود مش في
+    // البيانات.
     if (req.branchName != null && req.branchName!.trim().isNotEmpty)
-      'فرع ${req.branchName}',
+      req.branchName!.trim(),
     'مندوب',
     _agoLabel(local),
   ];
