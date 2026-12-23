@@ -23,8 +23,8 @@ import '../../../../app/theme/app_colors.dart';
 ///
 /// صفّين بس، من غير أي شرح مكتوب:
 /// * فوق: «أصناف» و«كمية» (عدد) و«الخصم» (خانة + شريحة ج.م | %) والدرج.
-/// * تحت: كارت «الصافي» (خلفية خضرا فاتحة + الإجمالي قبله)، زرار «دفع»
-///   تركواز، وزرار «إلغاء».
+/// * تحت (من اليمين): زرار «دفع» تركواز، كارت «الصافي» (خلفية خضرا فاتحة +
+///   الإجمالي قبله)، وزرار «إلغاء».
 ///
 /// كل الأرقام من `posCartProvider` و`posTotalsProvider` — نفس مصدر الدفع
 /// والإيصال، فمفيش رقم محسوب هنا لوحده.
@@ -342,7 +342,8 @@ class _DiscountCard extends ConsumerWidget {
   }
 }
 
-/// الصف التاني: الصافي · دفع · إلغاء.
+/// الصف التاني (من اليمين): دفع · الصافي · إلغاء — يعني على الشاشة
+/// من الشمال: إلغاء · الصافي · دفع.
 class _ActionsRow extends ConsumerWidget {
   const _ActionsRow({required this.isEmpty, required this.totals});
 
@@ -404,15 +405,6 @@ class _ActionsRow extends ConsumerWidget {
           // كل حاجة مرنة بنسب: مفيش عرض ثابت يقدر يطلع بره الشاشة، ولا زر
           // بيتقصّ على ٣٩٠ أو مع تكبير الخط.
           Expanded(
-            flex: 5,
-            child: _NetCard(
-              total: totals.total,
-              subtotal: totals.subtotal,
-              showSubtotal: totals.discount > 0,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s8),
-          Expanded(
             flex: 6,
             child: Material(
               color: isEmpty ? scheme.outlineVariant : AppColors.accent,
@@ -441,6 +433,14 @@ class _ActionsRow extends ConsumerWidget {
                   ),
                 ),
               ),
+            ),
+          ),
+          Expanded(
+            flex: 5,
+            child: _NetCard(
+              total: totals.total,
+              subtotal: totals.subtotal,
+              showSubtotal: totals.discount > 0,
             ),
           ),
           const SizedBox(width: AppSpacing.s8),

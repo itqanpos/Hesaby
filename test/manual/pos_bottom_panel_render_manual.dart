@@ -112,20 +112,25 @@ void main() {
           ],
           // لازم RTL: التطبيق عربي، والـgolden بالـLTR كان بيعكس ترتيب
           // الأزرار وميبيّنش الشكل الحقيقي.
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: MaterialApp(
+          //
+          // الـDirectionality **جوه** الـMaterialApp مش برّاه: الـMaterialApp
+          // بيعمل Directionality بتاعه من اللغة، واللغة الافتراضية إنجليزي،
+          // فالغلاف اللي برّه كان بيتلغي والصور تطلع LTR — يعني معكوسة عن
+          // الشاشة الحقيقية. التطبيق نفسه بيحدد `ar_EG` (app.dart) فاتجاهه RTL.
+          child: MaterialApp(
             theme: AppTheme.light(),
             debugShowCheckedModeBanner: false,
-            home: Scaffold(
-              body: Column(
-                children: <Widget>[
-                  const Spacer(),
-                  const PosBottomPanel(),
-                ],
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                body: Column(
+                  children: <Widget>[
+                    const Spacer(),
+                    const PosBottomPanel(),
+                  ],
+                ),
               ),
             ),
-          ),
           ),
         ),
       );
