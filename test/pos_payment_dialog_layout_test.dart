@@ -108,11 +108,13 @@ void main() {
       expect(find.text('الرصيد السابق'), findsOneWidget);
       expect(find.text('رصيد سابق ليه'), findsNothing);
 
-      // One amount box, and the remaining still shows in the indicator.
+      // One amount box, and the remaining shows once — in the totals card's
+      // gold row, not in a second banner under the field.
       expect(find.byType(TextField), findsOneWidget);
       await tester.enterText(find.byType(TextField), '2500');
       await tester.pumpAndSettle();
-      expect(find.textContaining('المتبقي:'), findsOneWidget);
+      expect(find.text('المتبقي على العميل'), findsOneWidget);
+      expect(find.textContaining('المتبقي:'), findsNothing);
     });
   });
 
