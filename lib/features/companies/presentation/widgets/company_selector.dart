@@ -57,8 +57,7 @@ class CompanySelector extends ConsumerWidget {
         child: AppEmptyView(
           icon: Icons.apartment_outlined,
           title: 'لا توجد شركات',
-          message:
-              'حسابك غير مرتبط بأي شركة حتى الآن. تواصل مع مسؤول النظام لإضافتك إلى شركة.',
+          message: 'حسابك غير مرتبط بأي شركة حتى الآن. تواصل مع مسؤول النظام لإضافتك إلى شركة.',
           action: AppButton(
             label: 'تحديث',
             icon: Icons.refresh,
@@ -95,8 +94,9 @@ class CompanySelector extends ConsumerWidget {
   }
 
   Future<void> _showCompanyPicker(BuildContext context, WidgetRef ref) async {
-    final CompanyContextNotifier notifier =
-        ref.read(companyContextProvider.notifier);
+    final CompanyContextNotifier notifier = ref.read(
+      companyContextProvider.notifier,
+    );
     final CompanyContextState state = ref.read(companyContextProvider);
     final List<Company> companies = state.companies;
     final String? currentId = state.currentCompany?.id;
@@ -107,8 +107,13 @@ class CompanySelector extends ConsumerWidget {
       isScrollControlled: true,
       builder: (BuildContext sheetContext) {
         final DeviceType deviceType = sheetContext.deviceType;
-        final double horizontalPadding =
-            ResponsiveHelper.horizontalPadding(deviceType);
+        final double horizontalPadding = ResponsiveHelper.horizontalPadding(
+          deviceType,
+        );
+        // الشيت ماياخدش الشاشة كلها: لو القايمة طويلة، المساحة اللي برّه
+        // بتختفي والمستخدم يبقى مش لاقي حاجة يدوس عليها عشان يقفل.
+        final double maxListHeight =
+            MediaQuery.sizeOf(sheetContext).height * 0.5;
 
         return SafeArea(
           child: Padding(
@@ -129,32 +134,35 @@ class CompanySelector extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.s12),
                 Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: companies.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s4),
-                    itemBuilder: (BuildContext itemContext, int index) {
-                      final Company company = companies[index];
-                      final bool isCurrent = company.id == currentId;
-                      return ListTile(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        leading: CircleAvatar(
-                          child: Text(
-                            company.name.characters.first.toUpperCase(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: maxListHeight),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: companies.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(height: AppSpacing.s4),
+                      itemBuilder: (BuildContext itemContext, int index) {
+                        final Company company = companies[index];
+                        final bool isCurrent = company.id == currentId;
+                        return ListTile(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                        ),
-                        title: Text(company.name),
-                        subtitle: Text(company.currency),
-                        trailing: isCurrent
-                            ? const Icon(Icons.check_circle_outline)
-                            : null,
-                        selected: isCurrent,
-                        onTap: () =>
-                            Navigator.of(sheetContext).pop(company),
-                      );
-                    },
+                          leading: CircleAvatar(
+                            child: Text(
+                              company.name.characters.first.toUpperCase(),
+                            ),
+                          ),
+                          title: Text(company.name),
+                          subtitle: Text(company.currency),
+                          trailing: isCurrent
+                              ? const Icon(Icons.check_circle_outline)
+                              : null,
+                          selected: isCurrent,
+                          onTap: () => Navigator.of(sheetContext).pop(company),
+                        );
+                      },
+                    ),
                   ),
                 ),
               ],
@@ -244,10 +252,7 @@ class _CurrentCompanyCard extends StatelessWidget {
                 ),
               ),
               if (interactive)
-                Icon(
-                  Icons.expand_more,
-                  color: scheme.onSurfaceVariant,
-                ),
+                Icon(Icons.expand_more, color: scheme.onSurfaceVariant),
             ],
           ),
         ),
@@ -317,19 +322,16 @@ class _NoSelectionCard extends StatelessWidget {
 /// Kept local to this widget pending migration into `AppLocalizations`,
 /// which is out of scope for Phase 3.
 String _companyFailureMessage(CompanyFailureType? type) => switch (type) {
-      CompanyFailureType.network =>
-        'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
-      CompanyFailureType.unauthorized =>
-        'انتهت صلاحية الجلسة أو لا تملك صلاحية للوصول. يرجى تسجيل الدخول مجددًا.',
-      CompanyFailureType.noCompanies =>
-        'حسابك غير مرتبط بأي شركة حتى الآن.',
-      CompanyFailureType.companyNotAccessible =>
-        'لا تملك صلاحية الوصول إلى هذه الشركة.',
-      CompanyFailureType.noBranches =>
-        'لا توجد فروع متاحة في هذه الشركة.',
-      CompanyFailureType.invalidResponse =>
-        'تعذّر قراءة بيانات الشركات. يرجى المحاولة لاحقًا.',
-      CompanyFailureType.unknown ||
-      null =>
-        'حدث خطأ غير متوقع أثناء تحميل الشركات. يرجى المحاولة مرة أخرى.',
-    };
+  CompanyFailureType.network =>
+    'تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.',
+  CompanyFailureType.unauthorized =>
+    'انتهت صلاحية الجلسة أو لا تملك صلاحية للوصول. يرجى تسجيل الدخول مجددًا.',
+  CompanyFailureType.noCompanies => 'حسابك غير مرتبط بأي شركة حتى الآن.',
+  CompanyFailureType.companyNotAccessible =>
+    'لا تملك صلاحية الوصول إلى هذه الشركة.',
+  CompanyFailureType.noBranches => 'لا توجد فروع متاحة في هذه الشركة.',
+  CompanyFailureType.invalidResponse =>
+    'تعذّر قراءة بيانات الشركات. يرجى المحاولة لاحقًا.',
+  CompanyFailureType.unknown ||
+  null => 'حدث خطأ غير متوقع أثناء تحميل الشركات. يرجى المحاولة مرة أخرى.',
+};
