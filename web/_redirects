@@ -1,9 +1,8 @@
-# Cloudflare Pages redirects.
+# Cloudflare Pages redirects — المصدر الحقيقي هو خطوة الـdeploy في
+# .github/workflows/flutter_web_deploy_cloudflare.yml (بتكتب الملف ده في build/web).
+# الملف هنا مرجع مقروء، ومنسوخ منه نفس القواعد.
 #
-# `--pwa-strategy=none` + `rm -f build/web/flutter_service_worker.js` بيشيلوا
-# ملف الـservice worker من الـbuild. من غير السطر اللي تحت، Pages بيرد على
-# المسار بـindex.html وكود 200 (SPA fallback)، والمتصفح بيستلم HTML مكان
-# JavaScript — التسجيل بيفشل، بس الرابط بيبان موجود في أي فحص.
-#
-# السطر ده بيخلي الرد 404 حقيقي: مفيش service worker، وده واضح من أول نظرة.
-/flutter_service_worker.js  /404.html  404
+# التطبيق بيستخدم hash routing (`/#/demo`)، فأي لينك مسطّح لازم يتحوّل للـhash.
+/demo      /#/demo      302
+/signup    /#/signup    302
+/*         /index.html  200
