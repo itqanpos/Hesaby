@@ -31,6 +31,30 @@ abstract final class PlanLimitDialog {
     );
   }
 
+  /// رسالة عربية مفهومة لأي خطأ راجع من السيرفر.
+  ///
+  /// عمر النص الخام ما يظهر للمستخدم: `PostgresException(message: admin only,
+  /// code: 42501, …)` مش رسالة، ده سطر من اللوج.
+  static String messageFor(Object error) {
+    final String raw = error.toString().toLowerCase();
+    if (raw.contains('not_found') || raw.contains('p0002')) {
+      return 'الجهاز مش موجود — يمكن يكون اتشال من جهاز تاني. حدّث القايمة.';
+    }
+    if (raw.contains('permission_denied') ||
+        raw.contains('42501') ||
+        raw.contains('admin only')) {
+      return 'مش مسموح لك تشيل الجهاز ده. تقدر تشيل جهازك انت، '
+          'أو كلّم مدير الشركة.';
+    }
+    if (raw.contains('socket') ||
+        raw.contains('timeout') ||
+        raw.contains('network') ||
+        raw.contains('connection')) {
+      return 'مفيش اتصال بالسيرفر. جرّب تاني.';
+    }
+    return 'مقدرناش نحذف الجهاز. جرّب تاني، ولو المشكلة فضلت كلّم الدعم.';
+  }
+
   /// تأكيد حذف جهاز — الحذف بيفضّي المكان، ومفيش قائمة منع.
   static Future<bool> confirmRevoke(
     BuildContext context, {

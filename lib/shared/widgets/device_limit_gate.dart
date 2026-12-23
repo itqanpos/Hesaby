@@ -83,8 +83,8 @@ class DeviceLimitGate extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.s18),
                   Text(
-                    'مش قادر تشيل جهاز؟ كلّم مدير الشركة يشيل جهاز قديم، '
-                    'وبعدها اضغط «حاول تاني».',
+                    'تقدر تشيل جهازك من «إدارة الأجهزة» وتدخل على طول. '
+                    'لو محتاج تشيل جهاز حد تاني، كلّم مدير الشركة.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: AppFontSize.f12,
