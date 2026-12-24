@@ -46,11 +46,22 @@ class ProductFormPage extends ConsumerStatefulWidget {
     this.existing,
     this.initialBarcode,
     this.onSaved,
+    this.initialName,
+    this.initialCostPrice,
+    this.initialSellingPrice,
+    this.initialUnitId,
   });
 
   final Product? existing;
   final String? initialBarcode;
   final ValueChanged<Product>? onSaved;
+
+  /// تعبئة مبدئية لصنف **جديد** (مش للتعديل): بتيجي من مسودة قراءة فاتورة
+  /// الشراء، عشان الكاشير مايكتبش الاسم والسعر تاني.
+  final String? initialName;
+  final double? initialCostPrice;
+  final double? initialSellingPrice;
+  final String? initialUnitId;
 
   @override
   ConsumerState<ProductFormPage> createState() => _ProductFormPageState();
@@ -104,16 +115,26 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     super.initState();
     final Product? existing = widget.existing;
 
-    _nameController = TextEditingController(text: existing?.name ?? '');
+    _nameController = TextEditingController(
+      text: existing?.name ?? widget.initialName ?? '',
+    );
     _skuController = TextEditingController(text: existing?.sku ?? '');
     _barcodeController = TextEditingController(
       text: existing?.barcode ?? widget.initialBarcode ?? '',
     );
     _sellingPriceController = TextEditingController(
-      text: existing == null ? '' : _formatNumber(existing.sellingPrice),
+      text: existing == null
+          ? (widget.initialSellingPrice == null
+              ? ''
+              : _formatNumber(widget.initialSellingPrice!))
+          : _formatNumber(existing.sellingPrice),
     );
     _costPriceController = TextEditingController(
-      text: existing == null ? '' : _formatNumber(existing.costPrice),
+      text: existing == null
+          ? (widget.initialCostPrice == null
+              ? ''
+              : _formatNumber(widget.initialCostPrice!))
+          : _formatNumber(existing.costPrice),
     );
     // الصنف الجديد بيبدأ بحد أدنى 5 (قرار محمد): التاجر يعدّله أو يمسحه.
     // الأصناف الموجودة بتظهر بقيمتها المحفوظة، ومفيش باك-فل عليها.
@@ -137,7 +158,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     );
 
     _categoryId = existing?.categoryId;
-    _defaultUnitId = existing?.defaultUnitId;
+    _defaultUnitId = existing?.defaultUnitId ?? widget.initialUnitId;
     _isActive = existing?.isActive ?? true;
     _showOptional = (existing?.description ?? '').isNotEmpty;
 
