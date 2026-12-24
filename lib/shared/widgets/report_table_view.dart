@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../layouts/page_action.dart';
+import 'row_actions.dart';
 
 /// جدول التقارير على الشاشة — نفس ستايل جدول بنود الفاتورة.
 ///
@@ -30,6 +32,7 @@ class ReportTableView extends StatelessWidget {
     this.centeredColumns = const <int>[0],
     this.onRowTap,
     this.priorities,
+    this.rowActions,
   });
 
   final List<String> headers;
@@ -50,6 +53,14 @@ class ReportTableView extends StatelessWidget {
   /// فهي اللي بتتشال الأول لما العرض يضيق.
   final List<int>? priorities;
 
+  /// إجراءات كل صف. لو موجودة، بيتضاف عمود أخير صغير فيه زرار «⋮ إجراءات»
+  /// بنفس شكل زرار الإجراءات في باقي التطبيق — وبيظهر بس للصفوف اللي فعلاً
+  /// لها إجراءات. الصفوف اللي ملهاش إجراءات بتسيب الخانة فاضية.
+  final List<List<PageAction>?>? rowActions;
+
+  /// عرض عمود الإجراءات.
+  static const double _actionsColumnWidth = 38;
+
   /// الأولوية الافتراضية لعمود مش مذكورة في [priorities].
   static const int _defaultPriority = 5;
 
@@ -68,6 +79,10 @@ class ReportTableView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool withActions = rowActions != null;
+    final List<String> heads = withActions
+        ? <String>[...headers, '']
+        : headers;
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     // القياس لازم بنفس الستايل اللي الخلية بتترسم بيه فعلًا (نفس الخط ونفس
@@ -75,18 +90,22 @@ class ReportTableView extends StatelessWidget {
     final TextStyle baseStyle = DefaultTextStyle.of(context).style;
 
     final List<int> columnPriority = <int>[
-      for (int i = 0; i < headers.length; i++)
-        (priorities != null && i < priorities!.length)
-            ? priorities![i]
-            : _defaultPriority,
+      for (int i = 0; i < heads.length; i++)
+        (withActions && i == heads.length - 1)
+            ? 99
+            : (priorities != null && i < priorities!.length)
+                ? priorities![i]
+                : _defaultPriority,
     ];
     final int topPriority = columnPriority.isEmpty
         ? _defaultPriority
         : columnPriority.reduce(math.max);
     final List<double> natural = <double>[
-      for (int i = 0; i < headers.length; i++)
-        _naturalWidth(i, scaler, baseStyle,
-            isKeyColumn: columnPriority[i] >= topPriority),
+      for (int i = 0; i < heads.length; i++)
+        (withActions && i == heads.length - 1)
+            ? _actionsColumnWidth
+            : _naturalWidth(i, scaler, baseStyle,
+                isKeyColumn: columnPriority[i] >= topPriority),
     ];
 
     return LayoutBuilder(
@@ -133,7 +152,7 @@ class ReportTableView extends StatelessWidget {
                 children: <Widget>[
                   for (final int i in visible)
                     _cell(
-                      headers[i],
+                      heads[i],
                       bold: true,
                       align: centeredColumns.contains(i)
                           ? TextAlign.center
@@ -145,13 +164,25 @@ class ReportTableView extends StatelessWidget {
                 TableRow(
                   children: <Widget>[
                     for (final int i in visible)
-                      _cell(
-                        i < rows[r].length ? _plain(rows[r][i]) : '',
-                        align: centeredColumns.contains(i)
-                            ? TextAlign.center
-                            : TextAlign.right,
-                        onTap: onRowTap == null ? null : () => onRowTap!(r),
-                      ),
+                      if (withActions && i == heads.length - 1)
+                        Center(
+                          child: RowActionsButton(
+                            actions: (r < rowActions!.length
+                                    ? rowActions![r]
+                                    : null) ??
+                                const <PageAction>[],
+                            size: 26,
+                            iconSize: 14,
+                          ),
+                        )
+                      else
+                        _cell(
+                          i < rows[r].length ? _plain(rows[r][i]) : '',
+                          align: centeredColumns.contains(i)
+                              ? TextAlign.center
+                              : TextAlign.right,
+                          onTap: onRowTap == null ? null : () => onRowTap!(r),
+                        ),
                   ],
                 ),
             ],

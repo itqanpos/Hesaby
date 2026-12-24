@@ -12,10 +12,10 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_search_field.dart';
-import '../../../../shared/widgets/row_actions.dart';
 import '../../../companies/presentation/widgets/subscription_guard.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/product.dart';
@@ -187,10 +187,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             for (final ProductCategory category in categories)
               category.id: category.name,
           };
-          final Map<String, String> unitNames = <String, String>{
-            for (final Unit unit in units) unit.id: unit.name,
-          };
-
           final bool hasActiveFilters =
               filter.searchQuery.trim().isNotEmpty ||
                   filter.categoryId != null ||
@@ -312,40 +308,85 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                       } else {
                         final bool showLoader = paged?.isLoadingMore ?? false;
 
-                        content = ListView.separated(
+                        content = ListView(
                           controller: _scrollController,
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.only(bottom: AppSpacing.s24),
-                          itemCount: items.length + (showLoader ? 1 : 0),
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: AppSpacing.s8),
-                          itemBuilder: (BuildContext context, int index) {
-                            if (index >= items.length) {
-                              return const Padding(
-                                padding: EdgeInsets.symmetric(vertical: AppSpacing.s16),
+                          children: <Widget>[
+                            ReportTableView(
+                              headers: const <String>[
+                                'الصنف',
+                                'الفئة',
+                                'التكلفة',
+                                'سعر البيع',
+                              ],
+                              priorities: const <int>[9, 5, 8, 9],
+                              flex: const <double>[3, 1.6, 1.4, 1.5],
+                              rows: <List<String>>[
+                                for (final Product product in items)
+                                  <String>[
+                                    product.name,
+                                    product.categoryId == null
+                                        ? 'بدون فئة'
+                                        : (categoryNames[product.categoryId] ??
+                                            'بدون فئة'),
+                                    AppFormatters.moneyPlain(
+                                      product.costPrice,
+                                    ),
+                                    AppFormatters.moneyPlain(
+                                      product.sellingPrice,
+                                    ),
+                                  ],
+                              ],
+                              // نفس إجراءات الكارت القديمة: تعديل، تعطيل/تفعيل،
+                              // حذف، وإدارة الوحدات — كلها من زرار واحد.
+                              rowActions: <List<PageAction>?>[
+                                for (final Product product in items)
+                                  <PageAction>[
+                                    PageAction(
+                                      icon: Icons.edit_outlined,
+                                      label: 'تعديل',
+                                      onSelected: () => _openProductForm(
+                                        context,
+                                        product: product,
+                                      ),
+                                    ),
+                                    PageAction(
+                                      icon: Icons.straighten_outlined,
+                                      label: 'الوحدات',
+                                      onSelected: () =>
+                                          _openProductUnits(context, product),
+                                    ),
+                                    PageAction(
+                                      icon: product.isActive
+                                          ? Icons.pause_circle_outline
+                                          : Icons.play_circle_outline,
+                                      label: product.isActive
+                                          ? 'تعطيل'
+                                          : 'تفعيل',
+                                      onSelected: () =>
+                                          _toggleActive(context, product),
+                                    ),
+                                    PageAction(
+                                      icon: Icons.delete_outline,
+                                      label: 'حذف',
+                                      isDestructive: true,
+                                      onSelected: () =>
+                                          _confirmDelete(context, product),
+                                    ),
+                                  ],
+                              ],
+                            ),
+                            if (showLoader)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: AppSpacing.s16,
+                                ),
                                 child: Center(
                                   child: CircularProgressIndicator(),
                                 ),
-                              );
-                            }
-                            final Product product = items[index];
-                            return _ProductCard(
-                              product: product,
-                              categoryName: product.categoryId == null
-                                  ? null
-                                  : categoryNames[product.categoryId],
-                              unitName: unitNames[product.defaultUnitId],
-                              onEdit: () => _openProductForm(
-                                context,
-                                product: product,
                               ),
-                              onToggleActive: () =>
-                                  _toggleActive(context, product),
-                              onDelete: () => _confirmDelete(context, product),
-                              onManageUnits: () =>
-                                  _openProductUnits(context, product),
-                            );
-                          },
+                          ],
                         );
                       }
                     }
@@ -982,283 +1023,14 @@ class _KpiCard extends StatelessWidget {
 // Product card
 // ============================================================================
 
-class _ProductCard extends StatelessWidget {
-  const _ProductCard({
-    required this.product,
-    required this.categoryName,
-    required this.unitName,
-    required this.onEdit,
-    required this.onToggleActive,
-    required this.onDelete,
-    required this.onManageUnits,
-  });
-
-  final Product product;
-  final String? categoryName;
-  final String? unitName;
-  final VoidCallback onEdit;
-  final VoidCallback onToggleActive;
-  final VoidCallback onDelete;
-  final VoidCallback onManageUnits;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool isActive = product.isActive;
-
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: isActive
-                  ? scheme.primaryContainer
-                  : scheme.surfaceContainerHighest,
-              foregroundColor: isActive
-                  ? scheme.onPrimaryContainer
-                  : scheme.onSurfaceVariant,
-              child: Text(
-                product.name.characters.first.toUpperCase(),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          product.name,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (!isActive)
-                        _Badge(
-                          label: 'معطّل',
-                          background: scheme.surfaceContainerHighest,
-                          foreground: scheme.onSurfaceVariant,
-                        ),
-                    ],
-                  ),
-                  if (product.hasSku || product.hasBarcode) ...<Widget>[
-                    const SizedBox(height: AppSpacing.s3),
-                    _CodeLine(product: product),
-                  ],
-                  if (categoryName != null || unitName != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.s6),
-                    Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
-                      children: <Widget>[
-                        if (categoryName != null)
-                          _Badge(
-                            icon: Icons.category_outlined,
-                            label: categoryName!,
-                            background: scheme.tertiaryContainer,
-                            foreground: scheme.onTertiaryContainer,
-                          ),
-                        if (unitName != null)
-                          _Badge(
-                            icon: Icons.straighten_outlined,
-                            label: unitName!,
-                            background: scheme.secondaryContainer,
-                            foreground: scheme.onSecondaryContainer,
-                          ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.s8),
-                  // السعر والتكلفة كل واحد في عمود رقمي لوحده تحت عنوانه،
-                  // أرقام نضيفة من غير رمز عملة جوه القيمة (نفس أسلوب جدول
-                  // الفواتير) — بدل ما الاتنين يتزاحموا في سطر واحد ويلفّوا.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
-                      _PriceCell(
-                        label: AppFormatters.withCurrencyUnit('سعر البيع'),
-                        value: AppFormatters.moneyPlain(product.sellingPrice),
-                        emphasized: true,
-                      ),
-                      const SizedBox(width: AppSpacing.s18),
-                      _PriceCell(
-                        label: AppFormatters.withCurrencyUnit('التكلفة'),
-                        value: AppFormatters.moneyPlain(product.costPrice),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            RowActionsButton(
-              actions: <PageAction>[
-                PageAction(
-                  icon: Icons.edit_outlined,
-                  label: 'تعديل',
-                  onSelected: onEdit,
-                ),
-                PageAction(
-                  icon: Icons.swap_horiz_outlined,
-                  label: 'وحدات إضافية',
-                  onSelected: onManageUnits,
-                ),
-                PageAction(
-                  icon: isActive
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  label: isActive ? 'تعطيل' : 'تفعيل',
-                  onSelected: onToggleActive,
-                ),
-                PageAction(
-                  icon: Icons.delete_outline,
-                  label: 'حذف',
-                  isDestructive: true,
-                  onSelected: onDelete,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // -----------------------------------------------------------------------------
 // Small pieces
 // -----------------------------------------------------------------------------
 
 /// خانة رقمية صغيرة: عنوان فوقه، والرقم تحته في عمود واحد.
-class _PriceCell extends StatelessWidget {
-  const _PriceCell({
-    required this.label,
-    required this.value,
-    this.emphasized = false,
-  });
 
-  final String label;
-  final String value;
-  final bool emphasized;
 
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontSize: AppFontSize.f10_5,
-            color: scheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 1),
-        Text(
-          value,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontSize: AppFontSize.f13,
-            fontWeight: FontWeight.w800,
-            color: emphasized ? scheme.primary : scheme.onSurface,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CodeLine extends StatelessWidget {
-  const _CodeLine({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    final List<String> parts = <String>[];
-    if (product.hasSku) {
-      parts.add('SKU: ${product.sku}');
-    }
-    if (product.hasBarcode) {
-      parts.add('Barcode: ${product.barcode}');
-    }
-
-    return Text(
-      parts.join('  ·  '),
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: scheme.onSurfaceVariant,
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({
-    required this.label,
-    required this.background,
-    required this.foreground,
-    this.icon,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: 12, color: foreground),
-              const SizedBox(width: AppSpacing.s4),
-            ],
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w700,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // ============================================================================
 // Enums

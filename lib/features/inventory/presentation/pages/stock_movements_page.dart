@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -22,6 +21,7 @@ import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
 import '../../../../shared/utils/server_error_message.dart';
 
@@ -172,19 +172,41 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
                                 ? 'لم تُسجَّل أي حركة مخزون في هذا الفرع بعد.'
                                 : 'لم تُسجَّل أي حركة لهذا المنتج في هذا الفرع بعد.',
                       )
-                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
+                    : ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                        itemCount: movements.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s8),
-                        itemBuilder: (BuildContext context, int index) {
-                          final StockMovement movement = movements[index];
-                          final Product? product = productsById[movement.productId];
-
-                          return _MovementCard(
-                            movement: movement,
-                            productName: product?.name ?? 'منتج محذوف',
-                          );
-                        },
+                        children: <Widget>[
+                          ReportTableView(
+                            headers: const <String>[
+                              'الصنف',
+                              'النوع',
+                              'الكمية',
+                              'التكلفة',
+                              'التاريخ',
+                            ],
+                            priorities: const <int>[9, 4, 7, 8, 3],
+                            flex: const <double>[3, 1.4, 1.2, 1.4, 1.6],
+                            rows: <List<String>>[
+                              for (final StockMovement movement in movements)
+                                <String>[
+                                  productsById[movement.productId]?.name ??
+                                      'منتج محذوف',
+                                  _movementTypeLabel(movement.movementType),
+                                  '${movement.isIncrease ? '+' : '-'}'
+                                      '${AppFormatters.quantity(movement.absoluteQuantity)}',
+                                  movement.unitCost == null
+                                      ? '—'
+                                      : AppFormatters.money(
+                                          movement.absoluteQuantity *
+                                              movement.unitCost!,
+                                        ),
+                                  AppFormatters.dateTime(
+                                    movement.createdAt.toLocal(),
+                                  ),
+                                ],
+                            ],
+                          ),
+                        ],
                       ),
               ),
             ],
@@ -449,167 +471,6 @@ class _SearchAndFilters extends StatelessWidget {
   }
 }
 
-
-// -----------------------------------------------------------------------------
-// Movement Card (Improved Design)
-// -----------------------------------------------------------------------------
-
-class _MovementCard extends StatelessWidget {
-  const _MovementCard({
-    required this.movement,
-    required this.productName,
-  });
-
-  final StockMovement movement;
-  final String productName;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final bool isIncrease = movement.isIncrease;
-
-    // Green for incoming (increase), Red for outgoing (decrease)
-    final Color accent = isIncrease ? AppColors.tealAction : scheme.error;
-
-    final NumberFormat numberFormat = NumberFormat.decimalPattern('en_US');
-    final NumberFormat moneyFormat = NumberFormat.currency(
-      locale: 'en_US',
-      symbol: AppFormatters.amountPrefix,
-      decimalDigits: 2,
-    );
-
-    final DateFormat dateTimeFormat = DateFormat('yyyy/MM/dd HH:mm', 'en_US');
-
-    final String quantityLabel =
-        '${isIncrease ? '+' : '-'}'
-        '${numberFormat.format(movement.absoluteQuantity)}';
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                // Icon
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    isIncrease ? Icons.arrow_downward : Icons.arrow_upward,
-                    color: accent,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s12),
-                // Product & Meta Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        productName,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: AppSpacing.s6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: scheme.secondaryContainer,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              _movementTypeLabel(movement.movementType),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: scheme.onSecondaryContainer,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            dateTimeFormat.format(movement.createdAt.toLocal()),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                // Quantity & Cost
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: <Widget>[
-                    Text(
-                      quantityLabel,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: accent,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (movement.hasUnitCost) ...[
-                      const SizedBox(height: AppSpacing.s2),
-                      Text(
-                        'تكلفة: ${moneyFormat.format(movement.unitCost!)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-            if (movement.hasNotes) ...[
-              const SizedBox(height: AppSpacing.s10),
-              const Divider(height: 1),
-              const SizedBox(height: AppSpacing.s8),
-              Text(
-                movement.notes!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontStyle: FontStyle.italic,
-                  color: scheme.onSurfaceVariant,
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Localization helpers
-// -----------------------------------------------------------------------------
 
 String _movementTypeLabel(String type) => switch (type) {
       StockMovementType.adjustmentIn => 'تسوية إدخال',

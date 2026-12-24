@@ -15,6 +15,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'inventory_desktop_layout.dart';
 import '../../../companies/domain/entities/company_member.dart';
@@ -38,20 +39,6 @@ import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../pos/presentation/widgets/pos_warehouse_chip.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
-
-
-/// متوسط التكلفة للعرض: خانتين عشريتين على الأقل، وبيفضل يزوّد لـ4 لو الرقم
-/// فيه كسور حقيقية (10.0050 → 10.005) عشان «الكمية × التكلفة = القيمة» تفضل
-/// مطابقة بالنظر. الأرقام المستوية زي 62 بتظهر 62.00.
-String _costText(double value) {
-  String text = AppFormatters.unitCost(value);
-  if (text.contains('.')) {
-    while (text.endsWith('0') && text.split('.').last.length > 2) {
-      text = text.substring(0, text.length - 1);
-    }
-  }
-  return text;
-}
 
 /// Inventory page: current stock levels for the selected branch.
 class InventoryPage extends ConsumerStatefulWidget {
@@ -387,28 +374,65 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                             title: 'لا نتائج',
                             message: 'لم يُطابق أي منتج معايير البحث أو الفلترة.',
                           )
-                        : ListView.separated(
+                        : ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                            itemCount: filtered.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.s12),
-                            itemBuilder: (BuildContext context, int index) {
-                              final InventoryBalance balance = filtered[index];
-                              final Product? product = productsById[balance.productId];
-
-                              return _BalanceCard(
-                                balance: balance,
-                                split: splitById[balance.productId],
-                                productName: product?.name ?? 'منتج محذوف',
-                                sku: product?.sku,
-                                minStock: product?.minStock,
-                                onOpenMovements: () => _openMovements(
-                                  context,
-                                  branchId: branchId,
-                                  productId: balance.productId,
-                                ),
-                              );
-                            },
+                            children: <Widget>[
+                              ReportTableView(
+                                headers: const <String>[
+                                  'الصنف',
+                                  'في المخزن',
+                                  'مع المناديب',
+                                  'الإجمالي',
+                                  'القيمة',
+                                ],
+                                priorities: const <int>[9, 8, 7, 8, 9],
+                                flex: const <double>[3, 1.3, 1.5, 1.3, 1.8],
+                                rows: <List<String>>[
+                                  for (final InventoryBalance balance
+                                      in filtered)
+                                    <String>[
+                                      productsById[balance.productId]?.name ??
+                                          'منتج محذوف',
+                                      splitById[balance.productId] == null
+                                          ? '—'
+                                          : AppFormatters.quantity(
+                                              splitById[balance.productId]!
+                                                  .warehouseQty,
+                                            ),
+                                      splitById[balance.productId] == null
+                                          ? '—'
+                                          : AppFormatters.quantity(
+                                              splitById[balance.productId]!
+                                                  .custodyQty,
+                                            ),
+                                      AppFormatters.quantity(
+                                        balance.quantityOnHand,
+                                      ),
+                                      AppFormatters.money(
+                                        balance.totalValue,
+                                      ),
+                                    ],
+                                ],
+                                // إجراء الصف = حركات الصنف، نفس اللي كان
+                                // الضغط على الكارت بيفتحه.
+                                rowActions: <List<PageAction>?>[
+                                  for (final InventoryBalance balance
+                                      in filtered)
+                                    <PageAction>[
+                                      PageAction(
+                                        icon: Icons.history,
+                                        label: 'حركات الصنف',
+                                        onSelected: () => _openMovements(
+                                          context,
+                                          branchId: branchId,
+                                          productId: balance.productId,
+                                        ),
+                                      ),
+                                    ],
+                                ],
+                              ),
+                            ],
                           ),
               ),
             ],
@@ -810,250 +834,6 @@ bool _isLowStock(double quantity, double? minStock) =>
 // -----------------------------------------------------------------------------
 // Enterprise Balance Card
 // -----------------------------------------------------------------------------
-
-/// صف التقسيم: في المخزن | مع المناديب | الإجمالي — نفس تقسيم تقييم المخزون.
-class _SplitRow extends StatelessWidget {
-  const _SplitRow({required this.split});
-
-  final StockValuationItem split;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: _SplitCell(
-            label: 'في المخزن',
-            value: AppFormatters.quantity(split.warehouseQty),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.s8),
-        Expanded(
-          child: _SplitCell(
-            label: 'مع المناديب',
-            value: AppFormatters.quantity(split.custodyQty),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.s8),
-        Expanded(
-          child: _SplitCell(
-            label: 'الإجمالي',
-            value: AppFormatters.quantity(split.quantityOnHand),
-            emphasize: true,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SplitCell extends StatelessWidget {
-  const _SplitCell({
-    required this.label,
-    required this.value,
-    this.emphasize = false,
-  });
-
-  final String label;
-  final String value;
-  final bool emphasize;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s8,
-        vertical: AppSpacing.s6,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppColors.radiusSummary),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.brownSoft,
-              fontSize: AppFontSize.f14,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: AppSpacing.s2),
-          Text(
-            value,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontSize: AppFontSize.f14,
-              fontWeight: FontWeight.w800,
-              color: emphasize ? AppColors.tealAction : AppColors.ink,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({
-    required this.balance,
-    required this.productName,
-    required this.sku,
-    required this.minStock,
-    required this.onOpenMovements,
-    this.split,
-  });
-
-  final InventoryBalance balance;
-
-  /// تقسيم الرصيد (مخزن / عهدة مناديب / إجمالي) من تقرير تقييم المخزون.
-  /// بيبقى null لو التقرير لسه بيحمّل أو فشل، وساعتها بنعرض الرصيد الكلي بس.
-  final StockValuationItem? split;
-  final String productName;
-  final double? minStock;
-  final String? sku;
-  final VoidCallback onOpenMovements;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    final bool isOutOfStock = balance.quantityOnHand <= 0;
-    final bool isLowStock = _isLowStock(balance.quantityOnHand, minStock);
-
-    final Color statusColor = isOutOfStock
-        ? scheme.error
-        : (isLowStock ? Colors.orange.shade800 : AppColors.tealAction);
-
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onOpenMovements,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: isOutOfStock ? scheme.error.withValues(alpha: 0.3) : scheme.outlineVariant,
-            ),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                // ---- Header Row (Icon + Info + Quick Add) ----
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: statusColor.withValues(alpha: 0.12),
-                      foregroundColor: statusColor,
-                      child: const Icon(Icons.inventory_2_outlined, size: 20),
-                    ),
-                    const SizedBox(width: AppSpacing.s12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            productName,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (sku != null && sku!.isNotEmpty) ...[
-                            const SizedBox(height: AppSpacing.s2),
-                            Text(
-                              'SKU: $sku',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.s12),
-
-                if (split != null) ...<Widget>[
-                  _SplitRow(split: split!),
-                  const SizedBox(height: AppSpacing.s8),
-                ],
-
-                // ---- Footer Row (Qty Badge + Pricing) ----
-                Row(
-                  children: <Widget>[
-                    // Status Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: statusColor.withValues(alpha: 0.3)),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(isOutOfStock ? Icons.warning_amber_rounded : Icons.check_circle_outline, size: 16, color: statusColor),
-                          const SizedBox(width: AppSpacing.s4),
-                          Text(
-                            AppFormatters.quantity(balance.quantityOnHand),
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: statusColor,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Spacer(),
-                    // Pricing
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          'القيمة: ${AppFormatters.money(balance.totalValue)}',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.s2),
-                        Text(
-                          'متوسط التكلفة: ${_costText(balance.averageCost)}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // -----------------------------------------------------------------------------
 // Localization helpers

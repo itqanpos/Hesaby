@@ -17,6 +17,7 @@ import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/custody_ledger_entry.dart';
 import '../../domain/entities/stock_item.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 import '../../../reports/domain/entities/inventory_reports.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../providers/custody_providers.dart';
@@ -446,93 +447,36 @@ class _CustodyProductsTable extends ConsumerWidget {
       }
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s12,
-        vertical: AppSpacing.s10,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                flex: 5,
-                child: Text(
-                  'الصنف',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.brownSoft,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  'الكمية',
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.brownSoft,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 4,
-                child: Text(
-                  'القيمة',
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.brownSoft,
-                  ),
-                ),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ReportTableView(
+          headers: const <String>['الصنف', 'الكمية', 'القيمة'],
+          priorities: const <int>[9, 7, 8],
+          flex: const <double>[3, 1.2, 1.6],
+          rows: <List<String>>[
+            for (final WarehouseStockItem item in rows)
+              <String>[
+                item.productName,
+                AppFormatters.quantity(item.quantityOnHand),
+                _valueText(item, valuationById),
+              ],
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
-          const Divider(height: AppSpacing.s12),
-          for (final WarehouseStockItem item in rows)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s4),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    flex: 5,
-                    child: Text(
-                      item.productName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      AppFormatters.quantity(item.quantityOnHand),
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 4,
-                    child: Text(
-                      _valueText(item, valuationById),
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s10,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
           const Divider(height: AppSpacing.s12),
           _TotalRow(
             label: 'قيمة البضاعة',
@@ -553,8 +497,10 @@ class _CustodyProductsTable extends ConsumerWidget {
                 : '—',
             emphasized: true,
           ),
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

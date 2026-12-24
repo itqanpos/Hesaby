@@ -12,6 +12,8 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'stock_count_session_detail_desktop_layout.dart';
@@ -129,22 +131,54 @@ class _StockCountSessionDetailPageState
                         title: 'لا نتائج',
                         message: 'لم يُطابق أي منتج كلمة البحث.',
                       )
-                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
+                    : ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                        itemCount: items.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: AppSpacing.s8),
-                        itemBuilder: (BuildContext context, int index) {
-                          final StockCountItem item = items[index];
-                          final bool editable = session.isDraft;
-                          return _ItemCard(
-                            item: item,
-                            editable: editable,
-                            onEdit: editable
-                                ? () => _editItem(context, item)
+                        children: <Widget>[
+                          ReportTableView(
+                            headers: const <String>[
+                              'الصنف',
+                              'النظام',
+                              'الفعلي',
+                              'الفرق',
+                            ],
+                            priorities: const <int>[9, 7, 8, 8],
+                            flex: const <double>[3, 1.2, 1.2, 1.2],
+                            rows: <List<String>>[
+                              for (final StockCountItem item in items)
+                                <String>[
+                                  item.productName ?? 'منتج',
+                                  AppFormatters.quantity(
+                                    item.expectedQuantity,
+                                  ),
+                                  item.isCounted
+                                      ? AppFormatters.quantity(
+                                          item.actualQuantity ?? 0,
+                                        )
+                                      : '—',
+                                  !item.isCounted
+                                      ? '—'
+                                      : '${item.variance > 0 ? '+' : ''}'
+                                          '${AppFormatters.quantity(item.variance)}',
+                                ],
+                            ],
+                            // زرار الإجراءات بيظهر بس في الجلسة المسودة (اللي
+                            // فيها تعديل)؛ الجلسة المعتمدة صفوفها ملهاش إجراء.
+                            rowActions: session.isDraft
+                                ? <List<PageAction>?>[
+                                    for (final StockCountItem item in items)
+                                      <PageAction>[
+                                        PageAction(
+                                          icon: Icons.edit_outlined,
+                                          label: 'تعديل الكمية',
+                                          onSelected: () =>
+                                              _editItem(context, item),
+                                        ),
+                                      ],
+                                  ]
                                 : null,
-                          );
-                        },
+                          ),
+                        ],
                       ),
               ),
               if (session.isDraft)
@@ -447,186 +481,6 @@ class _Header extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ============================================================================
-// Item card
-// ============================================================================
-
-class _ItemCard extends StatelessWidget {
-  const _ItemCard({
-    required this.item,
-    required this.editable,
-    this.onEdit,
-  });
-
-  final StockCountItem item;
-  final bool editable;
-  final VoidCallback? onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    final bool counted = item.isCounted;
-    final bool hasVariance = item.hasVariance;
-    final Color accent = !counted
-        ? scheme.onSurfaceVariant
-        : (hasVariance ? scheme.error : scheme.primary);
-
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: editable ? onEdit : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  !counted
-                      ? Icons.help_outline
-                      : (hasVariance
-                          ? Icons.warning_amber_outlined
-                          : Icons.check_circle_outline),
-                  color: accent,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      item.productName ?? 'منتج',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: AppSpacing.s4),
-                    // نفس الأرقام بس في خانات مسمّاة: النظام | الفعلي | الفرق.
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: _CountCell(
-                            label: 'النظام',
-                            value: AppFormatters.quantity(
-                              item.expectedQuantity,
-                            ),
-                            unit: item.unitName,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s6),
-                        Expanded(
-                          child: _CountCell(
-                            label: 'الفعلي',
-                            value: item.isCounted
-                                ? AppFormatters.quantity(
-                                    item.actualQuantity ?? 0,
-                                  )
-                                : '—',
-                            unit: item.isCounted ? item.unitName : null,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s6),
-                        Expanded(
-                          child: _CountCell(
-                            label: 'الفرق',
-                            value: !counted
-                                ? '—'
-                                : '${item.variance > 0 ? '+' : ''}'
-                                    '${AppFormatters.quantity(item.variance)}',
-                            unit: counted ? item.unitName : null,
-                            tone: !counted
-                                ? scheme.onSurfaceVariant
-                                : (hasVariance ? scheme.error : scheme.primary),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (editable)
-                Icon(
-                  Icons.edit_outlined,
-                  color: scheme.onSurfaceVariant,
-                  size: 18,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-}
-
-/// خانة صغيرة مسمّاة جوه بند الجرد (النظام / الفعلي / الفرق).
-class _CountCell extends StatelessWidget {
-  const _CountCell({
-    required this.label,
-    required this.value,
-    this.unit,
-    this.tone,
-  });
-
-  final String label;
-  final String value;
-  final String? unit;
-  final Color? tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s6,
-        vertical: 4,
-      ),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.brownSoft,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Text(
-            unit == null || unit!.isEmpty ? value : '$value $unit',
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: tone ?? AppColors.ink,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }

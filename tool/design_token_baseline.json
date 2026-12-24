@@ -5,8 +5,7 @@
       "spacing": 1
     },
     "lib/core/network/presentation/pending_operations_badge.dart": {
-      "spacing": 1,
-      "fontSize": 1
+      "spacing": 1
     },
     "lib/core/network/presentation/pending_operations_page.dart": {
       "spacing": 4,
@@ -24,24 +23,23 @@
       "size": 2
     },
     "lib/features/accounting/presentation/pages/accounting_hub_page.dart": {
-      "color": 14,
+      "color": 2,
       "spacing": 8
     },
     "lib/features/accounting/presentation/pages/balance_sheet_desktop_layout.dart": {
       "spacing": 5
     },
     "lib/features/accounting/presentation/pages/balance_sheet_page.dart": {
-      "spacing": 12,
-      "color": 5
+      "spacing": 11,
+      "color": 3
     },
     "lib/features/accounting/presentation/pages/chart_of_accounts_page.dart": {
       "spacing": 4,
-      "size": 1,
-      "color": 2
+      "size": 1
     },
     "lib/features/accounting/presentation/pages/journal_page.dart": {
       "spacing": 3,
-      "color": 2
+      "color": 1
     },
     "lib/features/accounting/presentation/pages/ledger_page.dart": {
       "spacing": 5
@@ -58,7 +56,7 @@
       "spacing": 7
     },
     "lib/features/accounting/presentation/pages/opening_balances_page.dart": {
-      "spacing": 17
+      "spacing": 16
     },
     "lib/features/accounting/presentation/pages/posting_errors_desktop_layout.dart": {
       "spacing": 5
@@ -67,8 +65,7 @@
       "spacing": 4
     },
     "lib/features/accounting/presentation/pages/trial_balance_page.dart": {
-      "spacing": 6,
-      "color": 1
+      "spacing": 6
     },
     "lib/features/accounting/presentation/widgets/entry_detail_sheet.dart": {
       "spacing": 3
@@ -77,22 +74,19 @@
       "spacing": 1
     },
     "lib/features/assistant/presentation/widgets/assistant_section.dart": {
-      "spacing": 9,
-      "color": 1
+      "spacing": 9
     },
     "lib/features/auth/presentation/pages/create_company_page.dart": {
       "spacing": 4
     },
     "lib/features/auth/presentation/pages/signup_page.dart": {
-      "color": 1,
       "spacing": 1,
       "size": 1
     },
     "lib/features/auth/presentation/widgets/auth_scaffold.dart": {
-      "color": 11,
       "spacing": 8,
       "size": 4,
-      "fontSize": 2
+      "color": 1
     },
     "lib/features/auth/presentation/widgets/google_sign_in_button.dart": {
       "color": 1
@@ -101,8 +95,7 @@
       "spacing": 1
     },
     "lib/features/backup/presentation/pages/restore_page.dart": {
-      "color": 7,
-      "spacing": 16,
+      "spacing": 8,
       "size": 2
     },
     "lib/features/backup/presentation/widgets/backup_export_panel.dart": {
@@ -115,20 +108,18 @@
       "spacing": 11
     },
     "lib/features/cash/presentation/pages/cash_reports_page.dart": {
-      "spacing": 14,
-      "color": 7
+      "spacing": 14
     },
     "lib/features/cash/presentation/pages/shift_report_page.dart": {
       "spacing": 8,
-      "color": 3
+      "color": 1
     },
     "lib/features/cash/presentation/pages/shifts_page.dart": {
       "spacing": 11,
       "size": 1
     },
     "lib/features/cash/presentation/widgets/add_cash_transaction_sheet.dart": {
-      "spacing": 4,
-      "color": 1
+      "spacing": 4
     },
     "lib/features/cash/presentation/widgets/close_shift_dialog.dart": {
       "spacing": 6
@@ -140,10 +131,10 @@
       "spacing": 6
     },
     "lib/features/cash/presentation/widgets/shift_gate.dart": {
-      "spacing": 3
+      "spacing": 2
     },
     "lib/features/cash/presentation/widgets/shift_person.dart": {
-      "color": 4,
+      "color": 3,
       "spacing": 1
     },
     "lib/features/companies/presentation/pages/branch_form_page.dart": {
@@ -153,27 +144,26 @@
       "spacing": 3
     },
     "lib/features/companies/presentation/pages/company_devices_page.dart": {
-      "spacing": 7
+      "spacing": 6
     },
     "lib/features/companies/presentation/pages/company_profile_page.dart": {
       "spacing": 6,
-      "color": 12
+      "color": 3
     },
     "lib/features/companies/presentation/pages/member_permissions_page.dart": {
       "spacing": 5
     },
     "lib/features/companies/presentation/pages/members_page.dart": {
       "spacing": 7,
-      "size": 1,
-      "color": 5
+      "color": 1
     },
     "lib/features/companies/presentation/pages/my_account_page.dart": {
       "spacing": 7,
-      "color": 3
+      "color": 1
     },
     "lib/features/companies/presentation/pages/renewal_plans_page.dart": {
       "spacing": 14,
-      "color": 7,
+      "color": 2,
       "size": 1
     },
     "lib/features/companies/presentation/widgets/branch_selector.dart": {
@@ -186,23 +176,20 @@
       "spacing": 2
     },
     "lib/features/custody/presentation/pages/admin_rep_reports_page.dart": {
-      "spacing": 7,
-      "color": 7
+      "spacing": 7
     },
     "lib/features/custody/presentation/pages/custody_delivery_page.dart": {
-      "color": 11,
-      "fontSize": 10,
+      "color": 5,
       "spacing": 7,
       "size": 3
     },
     "lib/features/custody/presentation/pages/custody_page.dart": {
-      "spacing": 7,
-      "color": 6
+      "spacing": 5,
+      "color": 1
     },
     "lib/features/custody/presentation/pages/custody_requests_page.dart": {
-      "spacing": 14,
-      "size": 1,
-      "color": 6
+      "spacing": 12,
+      "color": 4
     },
     "lib/features/custody/presentation/pages/my_custody_page.dart": {
       "spacing": 6
@@ -214,44 +201,38 @@
       "spacing": 1
     },
     "lib/features/dashboard/data/services/dashboard_pdf_builder.dart": {
-      "spacing": 4,
-      "fontSize": 1
+      "spacing": 4
     },
     "lib/features/dashboard/presentation/pages/dashboard_view.dart": {
       "spacing": 2,
-      "size": 8,
-      "color": 1
+      "size": 8
     },
     "lib/features/dashboard/presentation/widgets/dashboard_charts.dart": {
       "spacing": 5,
-      "color": 10,
+      "color": 7,
       "size": 2
     },
     "lib/features/dashboard/presentation/widgets/dashboard_tables.dart": {
-      "color": 4,
-      "spacing": 3
+      "spacing": 3,
+      "color": 2
     },
     "lib/features/dashboard/presentation/widgets/dashboard_widgets.dart": {
-      "color": 36,
+      "color": 23,
       "spacing": 22,
-      "size": 4,
-      "fontSize": 2
+      "size": 4
     },
     "lib/features/employees/presentation/pages/advances_page.dart": {
-      "spacing": 9,
-      "color": 6
+      "spacing": 8,
+      "color": 1
     },
     "lib/features/employees/presentation/pages/attendance_page.dart": {
-      "spacing": 12,
-      "color": 7
+      "spacing": 8
     },
     "lib/features/employees/presentation/pages/salaries_page.dart": {
-      "spacing": 12,
-      "color": 5
+      "spacing": 11
     },
     "lib/features/employees/presentation/widgets/advance_form_sheet.dart": {
-      "spacing": 4,
-      "color": 1
+      "spacing": 4
     },
     "lib/features/employees/presentation/widgets/employee_card_widgets.dart": {
       "spacing": 2
@@ -272,55 +253,48 @@
       "spacing": 2
     },
     "lib/features/employees/presentation/widgets/sales_rep_form_sheet.dart": {
-      "spacing": 4,
-      "color": 1
+      "spacing": 4
     },
     "lib/features/expenses/presentation/pages/expenses_page.dart": {
-      "spacing": 7,
-      "color": 1
+      "spacing": 7
     },
     "lib/features/expenses/presentation/widgets/expense_form_sheet.dart": {
-      "spacing": 3,
-      "color": 1
+      "spacing": 3
     },
     "lib/features/home/presentation/pages/home_page.dart": {
       "spacing": 2
     },
     "lib/features/home/presentation/widgets/home_cards.dart": {
-      "spacing": 6,
-      "color": 1
+      "spacing": 6
     },
     "lib/features/home/presentation/widgets/home_common_widgets.dart": {
       "spacing": 4
     },
     "lib/features/home/presentation/widgets/home_dashboard_sections.dart": {
-      "color": 8,
       "spacing": 1
     },
     "lib/features/inventory/presentation/pages/inventory_page.dart": {
-      "spacing": 11,
-      "color": 5
+      "spacing": 9
     },
     "lib/features/inventory/presentation/pages/price_quote_page.dart": {
       "spacing": 9,
       "size": 3
     },
     "lib/features/inventory/presentation/pages/stock_count_session_detail_desktop_layout.dart": {
-      "color": 3
+      "color": 1
     },
     "lib/features/inventory/presentation/pages/stock_count_session_detail_page.dart": {
-      "spacing": 6
+      "spacing": 5
     },
     "lib/features/inventory/presentation/pages/stock_count_sessions_desktop_layout.dart": {
-      "color": 2,
+      "color": 1,
       "size": 1
     },
     "lib/features/inventory/presentation/pages/stock_count_sessions_page.dart": {
-      "spacing": 3,
-      "color": 4
+      "spacing": 2
     },
     "lib/features/inventory/presentation/pages/stock_movements_page.dart": {
-      "spacing": 3
+      "spacing": 2
     },
     "lib/features/notifications/presentation/widgets/notifications_bell.dart": {
       "spacing": 1
@@ -347,9 +321,6 @@
     "lib/features/product_import/presentation/pages/product_import_page.dart": {
       "size": 3
     },
-    "lib/features/products/presentation/pages/products_page.dart": {
-      "size": 1
-    },
     "lib/features/products/presentation/widgets/product_units_editor.dart": {
       "size": 1,
       "spacing": 1
@@ -370,8 +341,7 @@
     },
     "lib/features/reports/presentation/pages/cashier_report_page.dart": {
       "spacing": 5,
-      "size": 12,
-      "color": 4
+      "size": 12
     },
     "lib/features/reports/presentation/pages/dead_stock_page.dart": {
       "spacing": 4,
@@ -384,33 +354,31 @@
     "lib/features/reports/presentation/pages/payables_page.dart": {
       "spacing": 2,
       "size": 4,
-      "color": 4
+      "color": 2
     },
     "lib/features/reports/presentation/pages/profit_by_product_page.dart": {
-      "spacing": 7,
-      "size": 15,
-      "color": 11
+      "spacing": 6,
+      "size": 13,
+      "color": 4
     },
     "lib/features/reports/presentation/pages/profit_loss_page.dart": {
       "spacing": 5,
       "size": 9,
-      "color": 6,
+      "color": 2,
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/receivables_page.dart": {
       "spacing": 2,
       "size": 4,
-      "color": 3
+      "color": 1
     },
     "lib/features/reports/presentation/pages/reports_hub_page.dart": {
-      "color": 12,
-      "spacing": 6,
-      "size": 6
+      "spacing": 3,
+      "size": 1
     },
     "lib/features/reports/presentation/pages/sales_summary_page.dart": {
       "spacing": 7,
       "size": 17,
-      "color": 6,
       "fontSize": 1
     },
     "lib/features/reports/presentation/pages/stock_valuation_page.dart": {
@@ -474,25 +442,24 @@
       "size": 6
     },
     "lib/shared/layouts/app_navigation.dart": {
-      "color": 16,
+      "color": 5,
       "spacing": 14,
       "size": 2
     },
     "lib/shared/layouts/app_shell.dart": {
-      "color": 4,
+      "color": 2,
       "spacing": 2
     },
     "lib/shared/layouts/app_top_bar.dart": {
-      "color": 5,
+      "color": 1,
       "spacing": 1
     },
     "lib/shared/layouts/page_action.dart": {
-      "color": 6,
+      "color": 1,
       "spacing": 2
     },
     "lib/shared/printing/a4_report_preview_dialog.dart": {
-      "spacing": 2,
-      "color": 1
+      "spacing": 2
     },
     "lib/shared/printing/app_print_preview_dialog.dart": {
       "spacing": 2
@@ -507,8 +474,7 @@
       "spacing": 1
     },
     "lib/shared/widgets/app_feedback.dart": {
-      "spacing": 2,
-      "color": 1
+      "spacing": 2
     },
     "lib/shared/widgets/app_input_theme.dart": {
       "spacing": 1
@@ -517,34 +483,28 @@
       "spacing": 3
     },
     "lib/shared/widgets/app_search_field.dart": {
-      "spacing": 2,
-      "color": 1
+      "spacing": 2
     },
     "lib/shared/widgets/company_status_banner.dart": {
-      "spacing": 1,
-      "color": 10
+      "spacing": 1
     },
     "lib/shared/widgets/copy_value_button.dart": {
       "spacing": 1
     },
     "lib/shared/widgets/desktop/desktop_bars.dart": {
-      "color": 4,
       "spacing": 11,
       "size": 1
     },
     "lib/shared/widgets/desktop/desktop_table.dart": {
-      "spacing": 3,
-      "color": 1
+      "spacing": 3
     },
     "lib/shared/widgets/invoice_items_table.dart": {
       "spacing": 2
     },
     "lib/shared/widgets/offline_banner.dart": {
-      "color": 2,
       "spacing": 1
     },
     "lib/shared/widgets/quantity_field.dart": {
-      "color": 1,
       "spacing": 1
     },
     "lib/shared/widgets/report_row_list.dart": {
@@ -557,7 +517,6 @@
       "spacing": 1
     },
     "lib/shared/widgets/row_actions.dart": {
-      "color": 1,
       "spacing": 1
     },
     "lib/shared/widgets/simple_filter_sheet.dart": {
@@ -576,36 +535,30 @@
       "spacing": 1
     },
     "lib/shared/widgets/statements/widgets/statement_entry_row.dart": {
-      "color": 4,
       "spacing": 4
     },
     "lib/shared/widgets/statements/widgets/statement_filter_bar.dart": {
-      "color": 3,
       "spacing": 7
     },
     "lib/shared/widgets/statements/widgets/statement_filter_sheet.dart": {
       "spacing": 5
     },
     "lib/shared/widgets/statements/widgets/statement_info_card.dart": {
-      "color": 1,
       "spacing": 2
     },
     "lib/shared/widgets/statements/widgets/statement_period_chips.dart": {
       "spacing": 1
     },
     "lib/shared/widgets/statements/widgets/statement_reconciliation_banner.dart": {
-      "spacing": 2,
-      "color": 5
+      "spacing": 2
     },
     "lib/shared/widgets/statements/widgets/statement_summary_bar.dart": {
       "spacing": 2
     },
     "lib/shared/widgets/statements/widgets/statement_table_header.dart": {
-      "color": 1,
       "spacing": 2
     },
     "lib/shared/widgets/sync_status_indicator.dart": {
-      "color": 5,
       "spacing": 8
     }
   }

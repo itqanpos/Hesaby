@@ -12,6 +12,8 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/report_table_view.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
@@ -104,10 +106,44 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
               const SizedBox(height: AppSpacing.s14),
               const _ListHeader(title: 'المندوبين', trailing: 'الأعلى عهدة الأول'),
               const SizedBox(height: AppSpacing.s8),
-              for (final CustodyRepSummary r in sorted) ...<Widget>[
-                _RepRow(rep: r),
-                const SizedBox(height: AppSpacing.s8),
-              ],
+              ReportTableView(
+                headers: const <String>[
+                  'المندوب',
+                  'أصناف',
+                  'كمية',
+                  'نقدية',
+                ],
+                priorities: const <int>[9, 6, 7, 9],
+                flex: const <double>[3, 1, 1.1, 1.8],
+                rows: <List<String>>[
+                  for (final CustodyRepSummary r in sorted)
+                    <String>[
+                      r.fullName,
+                      AppFormatters.integer(r.distinctProducts),
+                      _qty(r.totalStockQty),
+                      r.isProvisioned && r.isCustody
+                          ? AppFormatters.money(r.cashBalance)
+                          : '—',
+                    ],
+                ],
+                // زرار الإجراءات بيودّي لنفس صفحة تفاصيل المندوب اللي كان
+                // الضغط على الصف بيفتحها.
+                rowActions: <List<PageAction>?>[
+                  for (final CustodyRepSummary r in sorted)
+                    <PageAction>[
+                      PageAction(
+                        icon: Icons.chevron_left,
+                        label: 'تفاصيل المندوب',
+                        onSelected: () => context.goNamed(
+                          AppRouter.repCustodyDetailName,
+                          pathParameters: <String, String>{
+                            'id': r.salesRepId,
+                          },
+                        ),
+                      ),
+                    ],
+                ],
+              ),
               const SizedBox(height: AppSpacing.s8),
               // أدوات موجودة قبل التصميم ده: الخزنة الرئيسية وطلبات البضاعة.
               // الموك أب مافيهاش، فمكانها تحت القائمة لحد ما محمد يقرر.
@@ -295,235 +331,12 @@ class _ListHeader extends StatelessWidget {
   }
 }
 
-class _RepRow extends StatelessWidget {
-  const _RepRow({required this.rep});
-
-  final CustodyRepSummary rep;
-
-  bool get _active => rep.isProvisioned && rep.isCustody;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final DateTime? last = rep.cashLastMovement;
-
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        // راوت حقيقي بالمعرّف: لينك يتشارك، والتحديث بيفضل على نفس المندوب.
-        onTap: () => context.goNamed(
-          AppRouter.repCustodyDetailName,
-          pathParameters: <String, String>{'id': rep.salesRepId},
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
-          child: Row(
-            children: <Widget>[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: _active
-                      ? scheme.primaryContainer
-                      : AppColors.warning.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Icon(
-                    _active
-                        ? Icons.groups_outlined
-                        : Icons.warning_amber_rounded,
-                    size: 20,
-                    color: _active ? scheme.onPrimaryContainer : AppColors.warning,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            rep.fullName,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s6),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: (_active ? AppColors.success : AppColors.warning)
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            child: Text(
-                              _active ? 'نشط' : 'لسه ماتقفّلش',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: _active
-                                    ? AppColors.success
-                                    : AppColors.warning,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.s3),
-                    Text(
-                      last == null
-                          ? 'مفيش حركات'
-                          : 'آخر حركة ${AppFormatters.time(last)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.s4),
-                    // نفس الأرقام بس في خانتين مسمّيتين زي جدول التقسيم
-                    // في تقييم المخزون: أصناف | كمية.
-                    if (rep.distinctProducts == 0)
-                      Row(
-                        children: <Widget>[
-                          Icon(
-                            Icons.inventory_2_outlined,
-                            size: 13,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: AppSpacing.s4),
-                          Flexible(
-                            child: Text(
-                              'مفيش بضاعة مسجّلة',
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Row(
-                        children: <Widget>[
-                          _RepStatCell(
-                            label: 'أصناف',
-                            value: AppFormatters.integer(rep.distinctProducts),
-                          ),
-                          const SizedBox(width: AppSpacing.s6),
-                          _RepStatCell(
-                            label: 'كمية',
-                            value: _qty(rep.totalStockQty),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  // «نقدية» صريحة: الرقم ده فلوس في خزنة المندوب، مش قيمة
-                  // البضاعة اللي في عهدته — عشان مفيش لبس بين الرقمين.
-                  Text(
-                    'نقدية',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.brownSoft,
-                    ),
-                  ),
-                  Text(
-                    _active
-                        ? AppFormatters.money(rep.cashBalance)
-                        : '—',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: _active ? scheme.onSurface : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s2),
-                  Text(
-                    _active
-                        ? AppFormatters.amountSymbol
-                        : 'مفيش خزنة',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              Icon(
-                Icons.chevron_left,
-                size: 20,
-                color: scheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 String _qty(double value) => value == value.roundToDouble()
     ? value.toStringAsFixed(0)
     : value.toStringAsFixed(1);
 
 // ═══════════════════════ Pending Requests Banner ═══════════════════════
-
-/// خانة صغيرة مسمّاة جوه صف المندوب (أصناف / كمية) — نفس نمط أعمدة
-/// التقسيم في تقييم المخزون.
-class _RepStatCell extends StatelessWidget {
-  const _RepStatCell({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s6,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.brownSoft,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s4),
-          Text(
-            value,
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _PendingRequestsBanner extends ConsumerWidget {
   const _PendingRequestsBanner();
