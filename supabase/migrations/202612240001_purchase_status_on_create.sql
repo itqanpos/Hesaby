@@ -12,6 +12,11 @@
 --
 -- التوقيع القديم لازم يتشال الأول، وإلا النداء القديم يبقى غامض بين overload‑ين.
 
+-- التوقيع القديم لازم يتشال قبل إنشاء الجديد: من غير الحذف ده تفضل نسختين
+-- من الدالة في نفس السكيما، وPostgREST ممكن يرفض يختار بينهم لنداءات
+-- التطبيق القديم (١٢ باراميتر) وده بيكسر حفظ فواتير الشراء.
+drop function if exists public.create_purchase_with_payment(uuid, uuid, uuid, date, jsonb, numeric, numeric, numeric, text, text, text, uuid);
+
 CREATE OR REPLACE FUNCTION public.create_purchase_with_payment(p_company_id uuid, p_branch_id uuid, p_supplier_id uuid, p_purchase_date date, p_items jsonb, p_discount numeric DEFAULT 0, p_tax_amount numeric DEFAULT 0, p_paid_amount numeric DEFAULT 0, p_payment_method text DEFAULT 'cash'::text, p_notes text DEFAULT NULL::text, p_invoice_number text DEFAULT NULL::text, p_warehouse_id uuid DEFAULT NULL::uuid, p_status text DEFAULT 'confirmed'::text)
  RETURNS uuid
  LANGUAGE plpgsql
