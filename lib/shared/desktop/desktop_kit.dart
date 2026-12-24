@@ -417,9 +417,13 @@ class DeskMoneyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String digits =
-        text.replaceAll(RegExp(r'[^0-9.\-\u2212]'), '').replaceAll('\u2212', '-');
-    final double? value = double.tryParse(digits);
+    // أول رقم في النص (العملة زي «ج.م» فيها نقطة، فمش بنجرد كل حاجة غير الأرقام).
+    final RegExpMatch? match =
+        RegExp(r'[-\u2212]?\d[\d,]*(?:\.\d+)?').firstMatch(text);
+    final double? value = match == null
+        ? null
+        : double.tryParse(
+            match.group(0)!.replaceAll(',', '').replaceAll('\u2212', '-'));
     // الصفر مش مبلغ: حبر عادي. السالب أحمر، والموجب أخضر.
     final Color? color = value == null || value == 0
         ? null
