@@ -410,9 +410,17 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                                               splitById[balance.productId]!
                                                   .custodyQty,
                                             ),
-                                      AppFormatters.quantity(
-                                        balance.quantityOnHand,
-                                      ),
+                                      // الإجمالي = المخزن + المناديب (مجموع
+                                      // العمودين اللي جنبه بالحرف)، ومش رقم
+                                      // الرصيد المفرد للفرع.
+                                      splitById[balance.productId] == null
+                                          ? '—'
+                                          : AppFormatters.quantity(
+                                              splitById[balance.productId]!
+                                                      .warehouseQty +
+                                                  splitById[balance.productId]!
+                                                      .custodyQty,
+                                            ),
                                       AppFormatters.money(
                                         balance.totalValue,
                                       ),
