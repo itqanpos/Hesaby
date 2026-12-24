@@ -116,3 +116,52 @@ Future<void> pumpGolden(
   );
   await tester.pumpAndSettle();
 }
+
+/// مقارنة golden بتسامح صريح للـanti-aliasing.
+///
+/// سبب المشكلة (#667): خط Cairo بيتحسب بـsub-pixel positioning، فبين رن وآخر
+/// على نفس الكوميت بيطلع فرق 0.05–0.07% من البكسلات — سطور الحروف بس، من غير
+/// أي تغيير في التصميم. الفشل ده كان بيوقف الـCI على الفاضي.
+///
+/// الحل: الخطوط مثبّتة (loadGoldenFonts) + سقف واضح للفرق. أي فرق فوق
+/// [maxDiffPercent] بيفضل فاشل زي الأول، فالتست لسه بيمسك أي تغيير حقيقي في
+/// الشكل. الصورة المرجعية نفسها ما اتلمستش.
+class TolerantGoldenFileComparator extends GoldenFileComparator {
+  TolerantGoldenFileComparator(this._inner, {this.maxDiffPercent = 0.5});
+
+  final GoldenFileComparator _inner;
+
+  /// أقصى نسبة بكسلات مختلفة مقبولة (٪ من إجمالي الصورة).
+  final double maxDiffPercent;
+
+  static final RegExp _pct = RegExp(r'Pixel test failed,\s*([0-9.]+)%');
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    try {
+      return await _inner.compare(imageBytes, golden);
+    } on FlutterError catch (error) {
+      final RegExpMatch? m = _pct.firstMatch(error.message);
+      if (m == null) rethrow;
+      final double pct = double.parse(m.group(1)!);
+      if (pct <= maxDiffPercent) {
+        // ignore: avoid_print
+        print('golden ${golden.path}: فرق $pct% (تحت السقف $maxDiffPercent%) — مقبول.');
+        return true;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> update(Uri golden, Uint8List imageBytes) =>
+      _inner.update(golden, imageBytes);
+}
+
+/// بيلفّ المقارن الافتراضي بالتسامح الصريح، ويسيبه زي ما هو لو مش LocalFile.
+void useTolerantGoldens({double maxDiffPercent = 0.5}) {
+  final GoldenFileComparator base = goldenFileComparator;
+  if (base is TolerantGoldenFileComparator) return;
+  goldenFileComparator =
+      TolerantGoldenFileComparator(base, maxDiffPercent: maxDiffPercent);
+}

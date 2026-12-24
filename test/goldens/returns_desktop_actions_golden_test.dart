@@ -152,7 +152,11 @@ Future<void> _pump(WidgetTester tester) async {
 }
 
 void main() {
-  setUpAll(loadGoldenFonts);
+  setUpAll(() async {
+    await loadGoldenFonts();
+    // #667: الخطوط مثبّتة فوق، وده سقف صريح لضوضاء الـanti-aliasing بس.
+    useTolerantGoldens();
+  });
 
   testWidgets('الديسكتوب — مؤكد عنده إلغاء', (WidgetTester tester) async {
     await _pump(tester);
