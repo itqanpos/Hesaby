@@ -1,7 +1,10 @@
 // lib/features/home/presentation/widgets/home_cards.dart
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/permissions/route_access.dart';
@@ -13,6 +16,7 @@ import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/widgets/branch_selector.dart';
 import '../../../companies/presentation/widgets/company_selector.dart';
 import '../../../settings/domain/entities/user_profile.dart';
+import '../../../sales/presentation/providers/sales_providers.dart';
 import '../../../settings/presentation/providers/user_profile_providers.dart';
 
 // ============================================================================
@@ -383,6 +387,173 @@ class HomePosHeroBanner extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// كارت «بيع جديد» (اتجاه محمد المعتمد ٢٤ ديسمبر)
+// ============================================================================
+
+/// كارت تيل في أعلى الرئيسية: «بيع جديد» + «افتح نقطة البيع»، وجوّه مبيعات
+/// النهاردة وعدد الفواتير. الأرقام من نفس المزوّد اللي بيغذّي المؤشرات
+/// (`salesDayMonthTotalsProvider`) — شكل بس، مفيش أي حساب جديد.
+class HomePosHeroCard extends ConsumerWidget {
+  const HomePosHeroCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(canOpenPathProvider(AppRouter.posPath))) {
+      return const SizedBox.shrink();
+    }
+
+    final CompanyContextState companyContext = ref.watch(companyContextProvider);
+    final SalesDayMonthTotals? dayMonth = ref
+        .watch(
+          salesDayMonthTotalsProvider(
+            SalesDayMonthArgs(
+              companyId: companyContext.currentCompany?.id ?? '',
+              branchId: companyContext.currentBranch?.id,
+            ),
+          ),
+        )
+        .valueOrNull;
+
+    final NumberFormat money = NumberFormat('#,##0.00', 'en_US');
+    final String salesText =
+        dayMonth == null ? '—' : money.format(dayMonth.todayTotal);
+    final String invoicesText =
+        dayMonth == null ? '—' : '${dayMonth.todayCount} فاتورة';
+
+    final Color teal = AppColors.tealAction;
+
+    return Material(
+      color: AppColors.transparent,
+      borderRadius: BorderRadius.circular(AppSpacing.s20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSpacing.s20),
+        onTap: () => context.pushNamed(AppRouter.posName),
+        child: Container(
+          decoration: BoxDecoration(
+            color: teal,
+            borderRadius: BorderRadius.circular(AppSpacing.s20),
+          ),
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.onAction.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(AppSpacing.s14),
+                    ),
+                    child: const Icon(
+                      Icons.point_of_sale_outlined,
+                      color: AppColors.onAction,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Text(
+                          'بيع جديد',
+                          style: TextStyle(
+                            color: AppColors.onAction,
+                            fontSize: AppFontSize.f26,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s2),
+                        Text(
+                          'افتح نقطة البيع',
+                          style: TextStyle(
+                            color: AppColors.onAction.withValues(alpha: 0.88),
+                            fontSize: AppFontSize.f13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.onAction.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                    ),
+                    // السهم لازم يشاور للشمال في RTL («افتح» مش «رجوع»)،
+                    // والأيقونات الاتجاهية بتتعكس مع الاتجاه — فبنعكسها هنا
+                    // صراحةً بدل ما نعتمد على الاتجاه.
+                    child: Transform.flip(
+                      flipX: true,
+                      child: const Icon(
+                        Icons.chevron_left,
+                        color: AppColors.onAction,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              Divider(color: AppColors.onAction.withValues(alpha: 0.22), height: 1),
+              const SizedBox(height: AppSpacing.s12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          'مبيعات النهاردة',
+                          style: TextStyle(
+                            color: AppColors.onAction.withValues(alpha: 0.88),
+                            fontSize: AppFontSize.f12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s2),
+                        Text(
+                          salesText,
+                          textDirection: ui.TextDirection.ltr,
+                          style: const TextStyle(
+                            color: AppColors.onAction,
+                            fontSize: AppFontSize.f24,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    invoicesText,
+                    style: TextStyle(
+                      color: AppColors.onAction.withValues(alpha: 0.92),
+                      fontSize: AppFontSize.f13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
