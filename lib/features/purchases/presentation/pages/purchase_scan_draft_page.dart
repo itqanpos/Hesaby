@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/arabic_search.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/presentation/pages/product_form_page.dart';
@@ -243,6 +244,7 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
       builder: (BuildContext context) => _ProductPicker(
         title: line.scanned?.name ?? 'اختيار صنف',
         matches: line.matches,
+        catalog: widget.catalog,
       ),
     );
     if (picked != null && mounted) {
@@ -1270,15 +1272,50 @@ class _TotalPair extends StatelessWidget {
   }
 }
 
-class _ProductPicker extends StatelessWidget {
-  const _ProductPicker({required this.title, required this.matches});
+class _ProductPicker extends StatefulWidget {
+  const _ProductPicker({
+    required this.title,
+    required this.matches,
+    required this.catalog,
+  });
 
   final String title;
   final List<ProductMatch> matches;
 
+  /// الكتالوج كله — البحث بيدوّر فيه، مش في المرشحين بس. القراءة ممكن
+  /// ماتطابقش صنف موجود، وساعتها المستخدم لازم يقدر يلاقيه بنفسه بدل ما
+  /// يضيفه تاني أو يمسح السطر.
+  final List<Product> catalog;
+
+  @override
+  State<_ProductPicker> createState() => _ProductPickerState();
+}
+
+class _ProductPickerState extends State<_ProductPicker> {
+  final TextEditingController _query = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  List<Product> get _results {
+    final String q = normalizeArabicForSearch(_q.trim());
+    if (q.isEmpty) return const <Product>[];
+    return widget.catalog
+        .where((Product p) => normalizeArabicForSearch(p.name).contains(q))
+        .take(30)
+        .toList(growable: false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final bool searching = _q.trim().isNotEmpty;
+    final List<Product> results = _results;
+
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1292,9 +1329,29 @@ class _ProductPicker extends StatelessWidget {
               AppSpacing.s8,
             ),
             child: Text(
-              title,
+              widget.title,
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              0,
+              AppSpacing.s16,
+              AppSpacing.s8,
+            ),
+            child: TextField(
+              controller: _query,
+              autofocus: false,
+              textInputAction: TextInputAction.search,
+              onChanged: (String value) => setState(() => _q = value),
+              decoration: const InputDecoration(
+                hintText: 'دوّر على صنف…',
+                prefixIcon: Icon(Icons.search, size: AppFontSize.f18),
+                isDense: true,
+                border: OutlineInputBorder(),
               ),
             ),
           ),
@@ -1302,16 +1359,28 @@ class _ProductPicker extends StatelessWidget {
             child: ListView(
               shrinkWrap: true,
               children: <Widget>[
-                for (final ProductMatch m in matches)
-                  ListTile(
-                    title: Text(m.product.name),
-                    subtitle: m.needsReview
-                        ? const Text('مطابقة تقريبية — راجعها')
-                        : null,
-                    onTap: () => Navigator.of(context).pop(m.product),
-                  ),
-                if (matches.isEmpty)
-                  const ListTile(title: Text('مفيش مرشح مطابق')),
+                if (!searching) ...<Widget>[
+                  for (final ProductMatch m in widget.matches)
+                    ListTile(
+                      title: Text(m.product.name),
+                      subtitle: m.needsReview
+                          ? const Text('مطابقة تقريبية — راجعها')
+                          : null,
+                      onTap: () => Navigator.of(context).pop(m.product),
+                    ),
+                  if (widget.matches.isEmpty)
+                    const ListTile(
+                      title: Text('مفيش مرشح مطابق'),
+                      subtitle: Text('اكتب اسم الصنف في خانة البحث فوق'),
+                    ),
+                ] else if (results.isEmpty)
+                  const ListTile(title: Text('مفيش صنف بالاسم ده'))
+                else
+                  for (final Product p in results)
+                    ListTile(
+                      title: Text(p.name),
+                      onTap: () => Navigator.of(context).pop(p),
+                    ),
               ],
             ),
           ),
