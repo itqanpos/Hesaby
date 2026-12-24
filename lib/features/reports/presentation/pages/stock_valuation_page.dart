@@ -103,7 +103,8 @@ class _StockValuationPageState extends ConsumerState<StockValuationPage> {
         ref.watch(stockValuationProvider);
 
     return ReportPageScaffold(
-        layout: ReportLayout.rows,
+        // على الديسكتوب الشاشة دي جدول زي الموبايل بالظبط، مش قائمة صفوف.
+        layout: ReportLayout.tables,
       // صفحة تقرير = راوت حقيقي (بتتفتح بـgo)، فمحتاجة زرار رجوع صريح
       // بيرجع لمركز التقارير.
       onBack: () => context.go(AppRouter.reportsPath),

@@ -229,7 +229,8 @@ class DesktopTableHeader extends StatelessWidget {
     return Container(
       height: Desk.headerHeight,
       decoration: BoxDecoration(
-        color: DeskColors.headerBg,
+        // نفس توكن رأس جدول الموبايل (MobileSplitTable) بالظبط.
+        color: scheme.surfaceContainerHighest,
         border: Border(
           bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.8)),
         ),
@@ -308,6 +309,7 @@ class DesktopTableRow extends StatefulWidget {
     this.leadingWidth = 0,
     this.leading,
     this.background,
+    this.striped = false,
   });
 
   final List<Widget> cells;
@@ -317,6 +319,9 @@ class DesktopTableRow extends StatefulWidget {
   final double leadingWidth;
   final Widget? leading;
   final Color? background;
+
+  /// الصفوف المخططة (فردي/زوجي) زي جدول الموبايل.
+  final bool striped;
 
   @override
   State<DesktopTableRow> createState() => _DesktopTableRowState();
@@ -333,7 +338,9 @@ class _DesktopTableRowState extends State<DesktopTableRow> {
             ? DeskColors.rowSelected
             : _hovered && widget.onTap != null
                 ? DeskColors.rowHover
-                : Colors.transparent);
+                : widget.striped
+                    ? scheme.surfaceContainerLow
+                    : Colors.transparent);
 
     return MouseRegion(
       cursor: widget.onTap == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
@@ -391,6 +398,37 @@ class DeskCell extends StatelessWidget {
     );
     if (width != null) return SizedBox(width: width, child: inner);
     return Expanded(flex: flex, child: inner);
+  }
+}
+
+/// مبلغ جوه جدول ديسكتوب: أخضر، وأحمر لو سالب — نفس عمود المبالغ في
+/// جدول الموبايل (`MobileSplitTable.moneyColumn`).
+class DeskMoneyText extends StatelessWidget {
+  const DeskMoneyText(
+    this.text, {
+    super.key,
+    this.size = Desk.fontSize,
+    this.weight = FontWeight.w700,
+  });
+
+  final String text;
+  final double size;
+  final FontWeight weight;
+
+  @override
+  Widget build(BuildContext context) {
+    final String trimmed = text.trimLeft();
+    final bool negative =
+        trimmed.startsWith('-') || trimmed.startsWith('\u2212');
+    return Text(
+      text,
+      style: deskText(
+        size: size,
+        weight: weight,
+        tabular: true,
+        color: negative ? DeskColors.danger : DeskColors.success,
+      ),
+    );
   }
 }
 
@@ -993,6 +1031,7 @@ class _DesktopTableViewState<T> extends State<DesktopTableView<T>> {
                           key == widget.selectedKey,
                         ),
                         selected: key == widget.selectedKey,
+                        striped: index.isOdd,
                         onTap: () {
                           _node.requestFocus();
                           widget.onSelect?.call(key);

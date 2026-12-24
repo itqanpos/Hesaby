@@ -159,9 +159,8 @@ class _ProductsDesktopLayoutState extends State<ProductsDesktopLayout> {
           width: 92,
           align: TextAlign.end,
           sortValue: (Product p) => p.sellingPrice,
-          cell: (BuildContext context, Product p) => Text(
+          cell: (BuildContext context, Product p) => DeskMoneyText(
             AppFormatters.money(p.sellingPrice),
-            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
           ),
         ),
         DesktopDataColumn<Product>(

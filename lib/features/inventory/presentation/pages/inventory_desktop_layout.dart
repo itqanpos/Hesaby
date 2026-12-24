@@ -169,7 +169,7 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
           ),
         ),
         DesktopDataColumn<InventoryBalance>(
-          label: 'متوسط التكلفة',
+          label: 'التكلفة',
           width: 92,
           align: TextAlign.end,
           sortValue: (InventoryBalance b) => b.averageCost,
@@ -184,9 +184,8 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
           align: TextAlign.end,
           sortValue: (InventoryBalance b) =>
               b.quantityOnHand * b.averageCost,
-          cell: (BuildContext context, InventoryBalance b) => Text(
+          cell: (BuildContext context, InventoryBalance b) => DeskMoneyText(
             AppFormatters.money(b.quantityOnHand * b.averageCost),
-            style: deskText(size: Desk.fontSize, tabular: true),
           ),
         ),
         DesktopDataColumn<InventoryBalance>(
