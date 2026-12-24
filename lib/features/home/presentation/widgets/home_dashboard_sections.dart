@@ -1,5 +1,7 @@
 // lib/features/home/presentation/widgets/home_dashboard_sections.dart
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'home_common_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
 import '../../../dashboard/domain/entities/dashboard_models.dart';
+import '../../../dashboard/presentation/widgets/dashboard_widgets.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../reports/domain/entities/financial_reports.dart';
 import '../../../reports/domain/entities/profit_reports.dart';
@@ -584,7 +587,7 @@ class HomeKpiGridV2 extends ConsumerWidget {
   static final NumberFormat _money = NumberFormat.currency(
     locale: 'en_US',
     symbol: AppFormatters.amountPrefix,
-    decimalDigits: 0,
+    decimalDigits: 2,
   );
 
   @override
@@ -664,6 +667,272 @@ class HomeKpiGridV2 extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+// ============================================================================
+// مبيعات ٧ أيام + أحدث الفواتير (موبايل)
+// ============================================================================
+
+/// عنوان قسم بسطر «الكل» على الشمال — زي الموك أب.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, this.actionLabel, this.onAction});
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      children: <Widget>[
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const Spacer(),
+        if (actionLabel != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            ),
+            child: Text(
+              actionLabel!,
+              style: const TextStyle(
+                fontSize: AppFontSize.f12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.tealAction,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// «مبيعات ٧ أيام» — أعمدة من `snapshot.daily`، النهاردة أغمق.
+class HomeWeekSalesCard extends ConsumerWidget {
+  const HomeWeekSalesCard({super.key});
+
+  static const List<String> _days = <String>['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DashboardSnapshot? snapshot =
+        ref.watch(dashboardDataProvider).valueOrNull;
+    // الأحدث الأول: في RTL أول عنصر بيطلع على اليمين، والموك أب بيحط
+    // «النهاردة» على اليمين.
+    final List<DailySalesPoint> points =
+        (snapshot?.daily ?? const <DailySalesPoint>[]).take(7).toList().reversed
+            .toList();
+    if (points.isEmpty) return const SizedBox.shrink();
+
+    final double max = points
+        .map((DailySalesPoint p) => p.total)
+        .fold<double>(0, (double a, double b) => a > b ? a : b);
+    final DateTime today = DateTime.now();
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: DashColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _SectionTitle(
+            title: 'مبيعات ٧ أيام',
+            actionLabel: 'الكل',
+            onAction: () => context.pushNamed(AppRouter.salesName),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          SizedBox(
+            height: 120,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                for (final DailySalesPoint p in points)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: <Widget>[
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: FractionallySizedBox(
+                                heightFactor: max <= 0
+                                    ? 0.04
+                                    : (p.total / max).clamp(0.04, 1.0),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: _sameDay(p.day, today)
+                                        ? AppColors.tealAction
+                                        : AppColors.tealAction
+                                            .withValues(alpha: 0.22),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.s6),
+                          Text(
+                            _sameDay(p.day, today)
+                                ? 'النهاردة'
+                                : _days[(p.day.weekday - 1) % 7],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: AppFontSize.f9,
+                              fontWeight: _sameDay(p.day, today)
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: _sameDay(p.day, today)
+                                  ? AppColors.tealAction
+                                  : DashColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+}
+
+/// «أحدث الفواتير» — آخر فواتير من `snapshot.recent`.
+class HomeRecentInvoicesCard extends ConsumerWidget {
+  const HomeRecentInvoicesCard({super.key});
+
+  static final NumberFormat _money = NumberFormat('#,##0.00', 'en_US');
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DashboardSnapshot? snapshot =
+        ref.watch(dashboardDataProvider).valueOrNull;
+    final List<RecentInvoiceRow> rows =
+        (snapshot?.recent ?? const <RecentInvoiceRow>[]).take(4).toList();
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: DashColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s12,
+              AppSpacing.s8,
+              AppSpacing.s12,
+              0,
+            ),
+            child: _SectionTitle(
+              title: 'أحدث الفواتير',
+              actionLabel: 'الكل',
+              onAction: () => context.pushNamed(AppRouter.salesName),
+            ),
+          ),
+          for (int i = 0; i < rows.length; i++) ...<Widget>[
+            if (i > 0) Divider(height: 1, color: DashColors.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s12,
+                vertical: AppSpacing.s10,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Text(
+                    '#${rows[i].number}',
+                    style: const TextStyle(
+                      fontSize: AppFontSize.f12,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.info,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s10),
+                  Expanded(
+                    child: Text(
+                      rows[i].customerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: AppFontSize.f12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  _PayChip(status: rows[i].paymentStatus, fallback: rows[i].status),
+                  const SizedBox(width: AppSpacing.s8),
+                  Text(
+                    _money.format(rows[i].total),
+                    textDirection: ui.TextDirection.ltr,
+                    style: const TextStyle(
+                      fontSize: AppFontSize.f13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// شيب حالة الدفع: مدفوعة (أخضر) / آجل (برتقالي).
+class _PayChip extends StatelessWidget {
+  const _PayChip({required this.status, required this.fallback});
+
+  final String status;
+  final String fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool paid = status == 'paid';
+    final String label = status.isEmpty
+        ? fallback
+        : (paid ? 'مدفوعة' : (status == 'partial' ? 'جزئي' : 'آجل'));
+    final Color color = paid ? AppColors.successDeep : AppColors.warningFgStrong;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: AppFontSize.f10,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
     );
   }
 }
