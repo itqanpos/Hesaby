@@ -270,6 +270,19 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
     setState(() => line.chosen = created);
   }
 
+  /// «امسح السطر» — المخرج لما الصنف مش موجود ومش عايز تضيفه.
+  void _removeLine(int index) {
+    setState(() {
+      _lines.removeAt(index);
+      if (_editingLine == index) {
+        _editingLine = null;
+        _editingField = null;
+      } else if (_editingLine != null && _editingLine! > index) {
+        _editingLine = _editingLine! - 1;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -334,6 +347,7 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
               cellInput: _cellInput,
               onPickProduct: _pickProduct,
               onAddProduct: _addProductForLine,
+              onRemoveLine: _removeLine,
               onStartEdit: _startEdit,
               onCommitEdit: _commitEdit,
             ),
@@ -368,19 +382,49 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
                   ),
                   child: const Text('إدخال يدوي'),
                 )
-              : Row(
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (_unlinkedCount > 0) ...<Widget>[
+                      Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.error_outline,
+                            size: 16,
+                            color: AppColors.warning,
+                          ),
+                          const SizedBox(width: AppSpacing.s6),
+                          Expanded(
+                            child: Text(
+                              'فيه سطور مش مربوطة — اربطها أو امسحها',
+                              style: TextStyle(
+                                fontSize: AppFontSize.f12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.warning,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.s8),
+                    ],
+                    Row(
                   children: <Widget>[
                     Expanded(
                       child: _hasReview
                           ? OutlinedButton(
-                              onPressed: () => _save(confirm: true),
+                              onPressed: _unlinkedCount > 0
+                                  ? null
+                                  : () => _save(confirm: true),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
                               ),
                               child: const Text('تأكيد'),
                             )
                           : FilledButton(
-                              onPressed: () => _save(confirm: true),
+                              onPressed: _unlinkedCount > 0
+                                  ? null
+                                  : () => _save(confirm: true),
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
                               ),
@@ -392,19 +436,25 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
                       flex: 2,
                       child: _hasReview
                           ? FilledButton(
-                              onPressed: () => _save(confirm: false),
+                              onPressed: _unlinkedCount > 0
+                                  ? null
+                                  : () => _save(confirm: false),
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
                               ),
                               child: const Text('حفظ كمسودة'),
                             )
                           : OutlinedButton(
-                              onPressed: () => _save(confirm: false),
+                              onPressed: _unlinkedCount > 0
+                                  ? null
+                                  : () => _save(confirm: false),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
                               ),
                               child: const Text('حفظ كمسودة'),
                             ),
+                    ),
+                  ],
                     ),
                   ],
                 ),
@@ -723,6 +773,7 @@ class _ItemsTable extends StatelessWidget {
     required this.cellInput,
     required this.onPickProduct,
     required this.onAddProduct,
+    required this.onRemoveLine,
     required this.onStartEdit,
     required this.onCommitEdit,
   });
@@ -737,6 +788,7 @@ class _ItemsTable extends StatelessWidget {
   final TextEditingController cellInput;
   final void Function(int index) onPickProduct;
   final void Function(int index) onAddProduct;
+  final void Function(int index) onRemoveLine;
   final void Function(int index, _EditField field) onStartEdit;
   final VoidCallback onCommitEdit;
 
@@ -795,6 +847,7 @@ class _ItemsTable extends StatelessWidget {
               totalWidth: _totalWidth,
               onPickProduct: () => onPickProduct(i),
               onAddProduct: () => onAddProduct(i),
+              onRemoveLine: () => onRemoveLine(i),
               onStartEdit: (field) => onStartEdit(i, field),
               onCommitEdit: onCommitEdit,
             ),
@@ -816,6 +869,7 @@ class _TableRow extends StatelessWidget {
     required this.totalWidth,
     required this.onPickProduct,
     required this.onAddProduct,
+    required this.onRemoveLine,
     required this.onStartEdit,
     required this.onCommitEdit,
   });
@@ -829,6 +883,7 @@ class _TableRow extends StatelessWidget {
   final double totalWidth;
   final VoidCallback onPickProduct;
   final VoidCallback onAddProduct;
+  final VoidCallback onRemoveLine;
   final void Function(_EditField field) onStartEdit;
   final VoidCallback onCommitEdit;
 
@@ -874,23 +929,41 @@ class _TableRow extends StatelessWidget {
                         color: AppColors.warning,
                       ),
                     ),
-                    // إضافة الصنف من غير ما يسيب الشاشة.
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        onPressed: onAddProduct,
-                        icon: const Icon(Icons.add_circle_outline, size: 16),
-                        label: const Text('أضف الصنف'),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.s4,
-                            vertical: 0,
+                    // إضافة الصنف أو مسح السطر — من غير ما يسيب الشاشة.
+                    Wrap(
+                      spacing: AppSpacing.s4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        TextButton.icon(
+                          onPressed: onAddProduct,
+                          icon: const Icon(Icons.add_circle_outline, size: 16),
+                          label: const Text('أضف الصنف'),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s4,
+                              vertical: 0,
+                            ),
+                            minimumSize: const Size(0, 28),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
                           ),
-                          minimumSize: const Size(0, 28),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          visualDensity: VisualDensity.compact,
                         ),
-                      ),
+                        TextButton.icon(
+                          onPressed: onRemoveLine,
+                          icon: const Icon(Icons.delete_outline, size: 16),
+                          label: const Text('امسح السطر'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.colorScheme.error,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s4,
+                              vertical: 0,
+                            ),
+                            minimumSize: const Size(0, 28),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
+                      ],
                     ),
                   ] else if (line.matches.length > 1)
                     const Padding(
