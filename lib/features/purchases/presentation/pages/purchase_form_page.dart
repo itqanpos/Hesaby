@@ -389,6 +389,8 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
           paidAmount: cart.paidAmount,
           paymentMethod: cart.paymentMethod,
           notes: cart.notes.trim().isEmpty ? null : cart.notes.trim(),
+          // «حفظ كمسودة» = draft دايمًا، حتى لو فيه مبلغ مدفوع.
+          status: andConfirm ? 'confirmed' : 'draft',
         );
       }
 
