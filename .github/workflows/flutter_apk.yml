@@ -80,7 +80,7 @@ jobs:
           # the new APK over the old one, and the run number is monotonic and
           # never repeats.
           VERSION_CODE=${{ github.run_number }}
-          VERSION_NAME="1.0"
+          VERSION_NAME="1.2.0"
           echo "VERSION_NAME=$VERSION_NAME" >> $GITHUB_ENV
           echo "VERSION_CODE=$VERSION_CODE" >> $GITHUB_ENV
           echo "Detected version: $VERSION_NAME+$VERSION_CODE"

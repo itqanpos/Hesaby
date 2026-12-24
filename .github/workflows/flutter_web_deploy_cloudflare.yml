@@ -147,7 +147,7 @@ jobs:
             --no-web-resources-cdn \
             --pwa-strategy=none \
             --base-href="/" \
-            --build-name=1.0 \
+            --build-name=1.2.0 \
             --build-number=${{ github.run_number }} \
             --dart-define=APP_ENV=production \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
@@ -280,7 +280,7 @@ jobs:
             --no-web-resources-cdn \
             --pwa-strategy=none \
             --base-href="/" \
-            --build-name=1.0 \
+            --build-name=1.2.0 \
             --build-number=${{ github.run_number }} \
             --dart-define=APP_ENV=production \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
