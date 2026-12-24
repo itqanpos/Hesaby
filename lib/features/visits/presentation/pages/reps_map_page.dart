@@ -95,9 +95,13 @@ class _RepsMapPageState extends ConsumerState<RepsMapPage> {
             child: DropdownButtonFormField<String?>(
               initialValue: _repId,
               isDense: true,
+              // على الموبايل (٣٩٠) القائمة ضيقة جدًا، فالعنصر الطويل كان
+              // بيتزحلق تحت الليبل «المندوب» ويتراكب عليه.
+              isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'المندوب',
                 border: OutlineInputBorder(),
+                floatingLabelBehavior: FloatingLabelBehavior.never,
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
               ),
