@@ -143,6 +143,16 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
     _lateMinutes = s?.lateMinutes ?? 0;
     _paymentMethod = s?.paymentMethod ?? 'cash';
 
+    // الشيت بيتفتح بعد ما الصفحة اتحمّلت بشوية: مدخلات الشهر لازم تتقرا من
+    // جديد لحظة الفتح، وإلا حضور اتسجّل في نفس الجلسة ما يوصلش للشيت.
+    // (الحقل الفاضي بس بيتعبى — _fillIfEmpty.)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(payrollInputsProvider(
+        (employeeId: widget.employee.id, month: widget.salaryMonth),
+      ));
+    });
+
     _baseController.addListener(_rebuild);
     _bonusesController.addListener(_rebuild);
     _deductionsController.addListener(_rebuild);

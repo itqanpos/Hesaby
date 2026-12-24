@@ -3,6 +3,7 @@
 // تسجيل حالة موظف في يوم: الحالة + وقت الحضور + وقت الانصراف.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, TextInputFormatter;
 
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/attendance_record.dart';
@@ -251,6 +252,10 @@ class _AttendanceStatusSheetState extends State<_AttendanceStatusSheet> {
                         controller: _overtimeCtrl,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
+                        // أرقام بس — نفس قاعدة باقي خانات الشيت.
+                        inputFormatters: <TextInputFormatter>[
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                        ],
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.ltr,
                         style: TextStyle(
