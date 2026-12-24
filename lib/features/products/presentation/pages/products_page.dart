@@ -735,6 +735,15 @@ class _CategoryBreakdown extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
+    // الجدول ده بيحسب على الكتالوج كله. لو فيه بحث أو فلتر شغّال، الصفوف
+    // تحته بتبقى مجموعة جزئية وأرقام الفئات مش هتطابقها — فبنخفيه بدل ما
+    // يبان رقم مش مطابق.
+    final ProductsFilter activeFilter = ref.watch(productsFilterProvider);
+    final bool filtered = activeFilter.searchQuery.trim().isNotEmpty ||
+        activeFilter.categoryId != null ||
+        activeFilter.isActive != null;
+    if (filtered) return const SizedBox.shrink();
+
     final List<Product> products =
         ref.watch(productsProvider).valueOrNull ?? const <Product>[];
 

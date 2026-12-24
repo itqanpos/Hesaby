@@ -125,12 +125,21 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
         entries.where((CustodyLedgerEntry e) => !e.isIncoming).toList(),
     };
 
-    // الرصيد بعد كل حركة: بنمشي من الرصيد الحالي لورا.
-    final Map<String, double> balanceAfter = <String, double>{};
-    double running = rep.cashBalance;
+    // الحركات بتتعرض من الأقدم للأحدث، والرصيد بيمشي معاها لقدام، فآخر
+    // سطر في السلسلة = النقدية الحالية اللي فوق بالظبط. الرصيد الافتتاحي
+    // = الحالي ناقص صافي كل الحركات.
+    final List<CustodyLedgerEntry> ordered = filtered.toList()
+      ..sort((CustodyLedgerEntry a, CustodyLedgerEntry b) =>
+          a.transactionDate.compareTo(b.transactionDate));
+    double net = 0;
     for (final CustodyLedgerEntry entry in entries) {
+      net += entry.isIncoming ? entry.amount : -entry.amount;
+    }
+    final Map<String, double> balanceAfter = <String, double>{};
+    double running = rep.cashBalance - net;
+    for (final CustodyLedgerEntry entry in ordered) {
+      running += entry.isIncoming ? entry.amount : -entry.amount;
       balanceAfter[entry.id] = running;
-      running += entry.isIncoming ? -entry.amount : entry.amount;
     }
 
     return Column(
@@ -177,11 +186,11 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
             ),
             child: Column(
               children: <Widget>[
-                for (int i = 0; i < filtered.length; i++) ...<Widget>[
+                for (int i = 0; i < ordered.length; i++) ...<Widget>[
                   if (i > 0) const Divider(height: 1),
                   _LedgerRow(
-                    entry: filtered[i],
-                    balanceAfter: balanceAfter[filtered[i].id] ?? 0,
+                    entry: ordered[i],
+                    balanceAfter: balanceAfter[ordered[i].id] ?? 0,
                   ),
                 ],
               ],
