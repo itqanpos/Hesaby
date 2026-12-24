@@ -722,7 +722,18 @@ class _SectionTitle extends StatelessWidget {
 class HomeWeekSalesCard extends ConsumerWidget {
   const HomeWeekSalesCard({super.key});
 
-  static const List<String> _days = <String>['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+  /// أسماء الأيام مختصرة بحرفين، بترتيب `DateTime.weekday`
+  /// (١ = الاثنين … ٧ = الأحد). حرف واحد كان بيطلع حروف متشابهة على الموبايل
+  /// (ج/ح/خ)، فمحمد ماكانش بيفرق بينها.
+  static const List<String> _days = <String>[
+    'اثن', // الاثنين
+    'ثلا', // الثلاثاء
+    'أرب', // الأربعاء
+    'خمي', // الخميس
+    'جمع', // الجمعة
+    'سبت', // السبت
+    'أحد', // الأحد
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
