@@ -179,6 +179,9 @@ jobs:
           test -f build/web/main.dart.js || { echo "build/web/main.dart.js is missing"; exit 1; }
           test -f build/web/_redirects || { echo "build/web/_redirects is missing"; exit 1; }
           grep -q '<base href="/">' build/web/index.html || { echo "index.html is not built for the domain root"; exit 1; }
+          # محرك الرسم: لو canvaskit مش في المخرج، الصفحة بتفضل فاضية رغم إن
+          # main.dart.js بيرجع 200. الفحص هنا بيمنع نشر بيئة مش قادرة ترسم.
+          test -f build/web/canvaskit/canvaskit.wasm || { echo "build/web/canvaskit/canvaskit.wasm is missing — the page would load without canvas"; exit 1; }
 
       - name: Create Pages project (one time)
         if: github.event_name == 'workflow_dispatch' && inputs.create_project
