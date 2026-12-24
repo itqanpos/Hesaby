@@ -4,13 +4,14 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <!--
-    canvaskit.wasm (2.9 ميجا خام) هو أكبر ملف قبل ما Flutter يطلب main.dart.js،
-    وكان بيتنزّل بعد ما البوت‌ستراب يخلص. الـpreload بيبدأ تنزيله من أول parse
-    للصفحة، فالملف يبقى جاهز في الكاش وقت ما المحرك يطلبه.
-    الملف immutable سنة كاملة في `_headers`، فلو المتصفح ماستخدمش الـpreload
-    لاختلاف الـmode، طلب المحرك بيجي من الكاش مش من الشبكة.
+    مفيش preload ثابت لـcanvaskit هنا.
+    السبب (مقاس على production، بناء 1427): الـpreload كان بيطلب
+    `canvaskit/canvaskit.wasm` (7.28 ميجا مفكوك) والمحرك على المتصفحات
+    المبنية على Chromium بيستخدم `canvaskit/chromium/canvaskit.wasm`
+    (5.43 ميجا) — يعني ~2.9 ميجا كانت بتتحمّل على الفاضي في كل تحميل بارد.
+    والمحرك بيختار النسخة الصح حسب المتصفح، فـpreload ثابت بيبقى غلط على
+    جزء من المتصفحات على أي حال. سايبين الاختيار للمحرك.
   -->
-  <link rel="preload" href="canvaskit/canvaskit.wasm" as="fetch" type="application/wasm" crossorigin="anonymous">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">

@@ -181,7 +181,11 @@ jobs:
           grep -q '<base href="/">' build/web/index.html || { echo "index.html is not built for the domain root"; exit 1; }
           # محرك الرسم: لو canvaskit مش في المخرج، الصفحة بتفضل فاضية رغم إن
           # main.dart.js بيرجع 200. الفحص هنا بيمنع نشر بيئة مش قادرة ترسم.
-          test -f build/web/canvaskit/canvaskit.wasm || { echo "build/web/canvaskit/canvaskit.wasm is missing — the page would load without canvas"; exit 1; }
+          # الملف اللي المحرك بيستخدمه فعلاً على Chromium، واللي الـpreload
+          # القديم كان بيغفله (كان بيحمّل نسخة تانية على الفاضي).
+          for f in build/web/canvaskit/chromium/canvaskit.wasm build/web/canvaskit/canvaskit.wasm; do
+            test -f "$f" || { echo "$f is missing — the page would load without canvas"; exit 1; }
+          done
 
       - name: Create Pages project (one time)
         if: github.event_name == 'workflow_dispatch' && inputs.create_project
