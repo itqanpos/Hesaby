@@ -421,9 +421,20 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                                                   splitById[balance.productId]!
                                                       .custodyQty,
                                             ),
-                                      AppFormatters.moneyPlain(
-                                        balance.totalValue,
-                                      ),
+                                      // صف مفيهوش رصيد في المخزن ولا مع
+                                      // المناديب مالوش قيمة — «—» مش 0.00.
+                                      splitById[balance.productId] == null ||
+                                              (splitById[balance.productId]!
+                                                          .warehouseQty +
+                                                      splitById[balance
+                                                              .productId]!
+                                                          .custodyQty ==
+                                                  0 &&
+                                                  balance.totalValue == 0)
+                                          ? '—'
+                                          : AppFormatters.moneyPlain(
+                                              balance.totalValue,
+                                            ),
                                     ],
                                 ],
                                 // إجراء الصف = حركات الصنف، نفس اللي كان
