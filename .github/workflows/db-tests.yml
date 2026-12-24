@@ -197,9 +197,6 @@ jobs:
 
       - name: Run the tenant-guard test
         id: guard
-        # التست لسه مش قادر يشتغل (عيوب تجهيز في ملف #640) — بنسجّل النتيجة
-        # في الـsummary بدل ما نفشّل الـjob كله. يترجع لـgate أول ما يتصلّح.
-        continue-on-error: true
         run: |
           set -uo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/guard_tenant_functions_test.sql \

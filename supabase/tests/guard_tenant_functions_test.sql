@@ -34,6 +34,7 @@ declare
   u_own2 uuid := gen_random_uuid();
   u_adm  uuid := gen_random_uuid();
   u_cash uuid := gen_random_uuid();
+  u_cash2 uuid := gen_random_uuid();
   u_out  uuid := gen_random_uuid();
   u_pa   uuid := gen_random_uuid();
   -- أهداف تغيير user_id (لازم يكونوا موجودين في auth.users عشان الـFK)
@@ -53,7 +54,7 @@ begin
 
   -- المستخدمين: company_members.user_id → auth.users(id)، فالFK لازم يتحقق
   insert into auth.users(id, email) values
-    (u_own,'own@test'), (u_own2,'own2@test'), (u_adm,'adm@test'), (u_cash,'cash@test'),
+    (u_own,'own@test'), (u_own2,'own2@test'), (u_adm,'adm@test'), (u_cash,'cash@test'), (u_cash2,'cash2@test'),
     (u_out,'out@test'), (u_pa,'pa@test'), (u_x1,'x1@test'), (u_x2,'x2@test'), (u_x3,'x3@test');
 
   -- فرع + وحدة + منتج: inventory_balances.branch_id NOT NULL ومفتاح المنتج مركّب
@@ -66,7 +67,8 @@ begin
   perform set_config('request.jwt.claim.sub','', true);
   perform set_config('request.jwt.claims','{}', true);
   insert into public.company_members(company_id,user_id,role) values
-    (c1,u_own,'owner'), (c1,u_own2,'owner'), (c1,u_adm,'admin'), (c1,u_cash,'cashier');
+    (c1,u_own,'owner'), (c1,u_own2,'owner'), (c1,u_adm,'admin'), (c1,u_cash,'cashier'),
+    (c1,u_cash2,'cashier');
   -- الأدمن: صلاحية «تغيير الأدوار» مش مسحوبة (الحارس بيسمح لما الصلاحية موجودة)
   update public.company_members
      set denied_permissions = array_remove(denied_permissions, 'members.roles')
@@ -91,18 +93,31 @@ begin
   select id into mid from public.company_members where company_id=c1 and user_id=u_cash;
   update public.company_members set user_id = u_x2 where id = mid;
 
-  -- ── 4) admin يغيّر user_id — لازم يترفض ───────────────────────────
+  -- ── 4) admin يغيّر user_id — مسموح (قرار محمد 239170873: المالك والأدمن) ──
   perform set_config('request.jwt.claim.sub', u_adm::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub',u_adm)::text, true);
+  begin
+    -- الصف اللي المالك نقله في فحص ٣ بقى u_x2 — الأدمن بينقله تاني لـu_x3
+    select id into mid from public.company_members where company_id=c1 and user_id=u_x2;
+    update public.company_members set user_id = u_x3 where id = mid;
+  exception when others then
+    v_fail := array_append(v_fail, '4) admin مالوش يقدر يغيّر user_id: ' || sqlerrm);
+  end;
+
+  -- ── 4ب) عضو عادي (كاشير) يغيّر user_id — لازم يترفض ────────────────
+  perform set_config('request.jwt.claim.sub', u_cash2::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub',u_cash2)::text, true);
   v_ok := false;
   begin
-    select id into mid from public.company_members where company_id=c1 and role='cashier' limit 1;
-    update public.company_members set user_id = u_x3 where id = mid;
+    select id into mid from public.company_members where company_id=c1 and user_id=u_x3;
+    update public.company_members set user_id = u_x2 where id = mid;
   exception when insufficient_privilege then v_ok := true;
   end;
-  if not v_ok then v_fail := array_append(v_fail, '4) admin يغيّر user_id ما اترفضش'); end if;
+  if not v_ok then v_fail := array_append(v_fail, '4ب) كاشير غيّر user_id ما اترفضش'); end if;
 
   -- ── 5) admin يغيّر role عادي — لازم يعدّي زي الأول ─────────────────
+  perform set_config('request.jwt.claim.sub', u_adm::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub',u_adm)::text, true);
   begin
     select id into mid from public.company_members where company_id=c1 and role='cashier' limit 1;
     update public.company_members set role='admin' where id=mid;
