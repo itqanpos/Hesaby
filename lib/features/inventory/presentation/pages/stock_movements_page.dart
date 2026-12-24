@@ -160,6 +160,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
                 },
                 onFilterChanged: (String v) => setState(() => _filterType = v),
               ),
+              _MovementsSummary(movements: movements),
               Expanded(
                 child: movements.isEmpty
                     ? AppEmptyView(
@@ -272,6 +273,120 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
 // -----------------------------------------------------------------------------
 // Search & Filters Bar
 // -----------------------------------------------------------------------------
+
+/// كارت ملخص فوق السجل: عدد الحركات | إجمالي الكمية | إجمالي التكلفة.
+/// كل رقم مجموع مباشر من صفوف الحركات المعروضة — مفيش قاعدة حساب جديدة.
+class _MovementsSummary extends StatelessWidget {
+  const _MovementsSummary({required this.movements});
+
+  final List<StockMovement> movements;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    double totalQty = 0;
+    double totalCost = 0;
+    bool anyCost = false;
+    for (final StockMovement m in movements) {
+      totalQty += m.quantity;
+      final double? unitCost = m.unitCost;
+      if (unitCost != null) {
+        anyCost = true;
+        totalCost += m.quantity * unitCost;
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        0,
+        AppSpacing.s16,
+        AppSpacing.s12,
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _SummaryCell(
+              label: 'حركات',
+              value: AppFormatters.integer(movements.length),
+              theme: theme,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(
+            child: _SummaryCell(
+              label: 'الكمية',
+              value: AppFormatters.quantity(totalQty),
+              theme: theme,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(
+            child: _SummaryCell(
+              label: 'التكلفة',
+              value: anyCost ? AppFormatters.money(totalCost) : '—',
+              theme: theme,
+              emphasize: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryCell extends StatelessWidget {
+  const _SummaryCell({
+    required this.label,
+    required this.value,
+    required this.theme,
+    this.emphasize = false,
+  });
+
+  final String label;
+  final String value;
+  final ThemeData theme;
+  final bool emphasize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s8,
+        vertical: AppSpacing.s6,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.brownSoft,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.s2),
+          Text(
+            value,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: emphasize ? AppColors.tealAction : AppColors.ink,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _SearchAndFilters extends StatelessWidget {
   const _SearchAndFilters({

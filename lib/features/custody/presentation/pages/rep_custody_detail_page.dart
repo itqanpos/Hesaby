@@ -16,6 +16,9 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/custody_ledger_entry.dart';
+import '../../domain/entities/stock_item.dart';
+import '../../../reports/domain/entities/inventory_reports.dart';
+import '../../../reports/presentation/providers/reports_providers.dart';
 import '../providers/custody_providers.dart';
 import '../widgets/custody_transfer_dialog.dart';
 import 'admin_rep_reports_page.dart';
@@ -83,6 +86,8 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
             _Hero(rep: rep, isActive: _isActive),
             const SizedBox(height: AppSpacing.s10),
             _StatsRow(rep: rep),
+            const SizedBox(height: AppSpacing.s12),
+            _CustodyProductsTable(rep: rep),
             const SizedBox(height: AppSpacing.s16),
             ledgerAsync.when(
               loading: () => const Padding(
@@ -344,6 +349,177 @@ class _Stat extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// جدول بضاعة العهدة: الصنف | الكمية | القيمة.
+/// الكمية من مخزن عهدة المندوب (نفس مصدر عدد المنتجات/الكمية في الكارت)،
+/// والقيمة = الكمية × متوسط التكلفة من تقرير تقييم المخزون.
+class _CustodyProductsTable extends ConsumerWidget {
+  const _CustodyProductsTable({required this.rep});
+
+  final CustodyRepSummary rep;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final String? warehouseId = rep.warehouseId;
+    if (warehouseId == null) return const SizedBox.shrink();
+
+    final List<WarehouseStockItem> stock =
+        ref.watch(warehouseStockProvider(warehouseId)).valueOrNull ??
+            const <WarehouseStockItem>[];
+    if (stock.isEmpty) return const SizedBox.shrink();
+
+    final Map<String, StockValuationItem> valuationById =
+        ref.watch(stockValuationProvider).maybeWhen(
+              data: (StockValuationReport r) => <String, StockValuationItem>{
+                for (final StockValuationItem i in r.items) i.productId: i,
+              },
+              orElse: () => const <String, StockValuationItem>{},
+            );
+
+    final List<WarehouseStockItem> rows = stock
+        .where((WarehouseStockItem i) => i.quantityOnHand.abs() > 0.0001)
+        .toList()
+      ..sort((WarehouseStockItem a, WarehouseStockItem b) =>
+          b.quantityOnHand.compareTo(a.quantityOnHand));
+
+    double totalValue = 0;
+    bool anyValue = false;
+    for (final WarehouseStockItem item in rows) {
+      final double? cost = valuationById[item.productId]?.averageCost;
+      if (cost != null) {
+        anyValue = true;
+        totalValue += item.quantityOnHand * cost;
+      }
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s12,
+        vertical: AppSpacing.s10,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                flex: 5,
+                child: Text(
+                  'الصنف',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.brownSoft,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Text(
+                  'الكمية',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.brownSoft,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 4,
+                child: Text(
+                  'القيمة',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.brownSoft,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: AppSpacing.s12),
+          for (final WarehouseStockItem item in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    flex: 5,
+                    child: Text(
+                      item.productName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      AppFormatters.quantity(item.quantityOnHand),
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      _valueText(item, valuationById),
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const Divider(height: AppSpacing.s12),
+          Row(
+            children: <Widget>[
+              Expanded(
+                flex: 8,
+                child: Text(
+                  'إجمالي القيمة',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 4,
+                child: Text(
+                  anyValue ? AppFormatters.money(totalValue) : '—',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.tealAction,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _valueText(
+    WarehouseStockItem item,
+    Map<String, StockValuationItem> valuationById,
+  ) {
+    final double? cost = valuationById[item.productId]?.averageCost;
+    if (cost == null) return '—';
+    return AppFormatters.money(item.quantityOnHand * cost);
   }
 }
 

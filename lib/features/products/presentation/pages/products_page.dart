@@ -215,6 +215,11 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                 ),
               ),
 
+              // جدول لكل فئة: عدد الأصناف | التكلفة | سعر البيع — جمع مباشر
+              // من بيانات الأصناف نفسها (نفس اللي الكارت بيعرضه).
+              _CategoryBreakdown(categoryNames: categoryNames),
+              const SizedBox(height: AppSpacing.s8),
+
               // بحث + زرار فلتر واحد في نفس الصف (مفيش صف chips).
               AppSearchField(
                 controller: _searchController,
@@ -677,6 +682,157 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 // ============================================================================
 // KPI row
 // ============================================================================
+
+/// جدول الفئات: الفئة | عدد الأصناف | التكلفة | سعر البيع.
+/// الأرقام مجموع مباشر من بيانات الأصناف المعروضة في الكارت (costPrice /
+/// sellingPrice)، مفيش قاعدة حساب جديدة.
+class _CategoryBreakdown extends ConsumerWidget {
+  const _CategoryBreakdown({required this.categoryNames});
+
+  final Map<String, String> categoryNames;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final List<Product> products =
+        ref.watch(productsProvider).valueOrNull ?? const <Product>[];
+
+    final Map<String, ({int count, double cost, double price})> byCategory =
+        <String, ({int count, double cost, double price})>{};
+    for (final Product product in products) {
+      final String key = product.categoryId ?? '';
+      final ({int count, double cost, double price}) current =
+          byCategory[key] ?? (count: 0, cost: 0, price: 0);
+      byCategory[key] = (
+        count: current.count + 1,
+        cost: current.cost + product.costPrice,
+        price: current.price + product.sellingPrice,
+      );
+    }
+
+    if (byCategory.isEmpty) return const SizedBox.shrink();
+
+    final List<String> keys = byCategory.keys.toList()
+      ..sort((String a, String b) {
+        final int byCount =
+            byCategory[b]!.count.compareTo(byCategory[a]!.count);
+        if (byCount != 0) return byCount;
+        return (categoryNames[a] ?? 'بدون فئة')
+            .compareTo(categoryNames[b] ?? 'بدون فئة');
+      });
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppColors.radiusSummary),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s12,
+        vertical: AppSpacing.s8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                flex: 4,
+                child: Text(
+                  'الفئة',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.brownSoft,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Text(
+                  'أصناف',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.brownSoft,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 4,
+                child: Text(
+                  'التكلفة',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.brownSoft,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 4,
+                child: Text(
+                  'سعر البيع',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.brownSoft,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: AppSpacing.s12),
+          for (final String key in keys)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      categoryNames[key] ?? 'بدون فئة',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      AppFormatters.integer(byCategory[key]!.count),
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      AppFormatters.money(byCategory[key]!.cost),
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      AppFormatters.money(byCategory[key]!.price),
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 class _KpiRow extends StatelessWidget {
   const _KpiRow({

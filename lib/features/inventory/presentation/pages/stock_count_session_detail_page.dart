@@ -519,24 +519,47 @@ class _ItemCard extends StatelessWidget {
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: AppSpacing.s2),
-                    Text(
-                      _quantityLine(item),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (counted && hasVariance) ...<Widget>[
-                      const SizedBox(height: AppSpacing.s2),
-                      Text(
-                        _varianceLine(item),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.error,
-                          fontWeight: FontWeight.w700,
+                    const SizedBox(height: AppSpacing.s4),
+                    // نفس الأرقام بس في خانات مسمّاة: النظام | الفعلي | الفرق.
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: _CountCell(
+                            label: 'النظام',
+                            value: AppFormatters.quantity(
+                              item.expectedQuantity,
+                            ),
+                            unit: item.unitName,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: AppSpacing.s6),
+                        Expanded(
+                          child: _CountCell(
+                            label: 'الفعلي',
+                            value: item.isCounted
+                                ? AppFormatters.quantity(
+                                    item.actualQuantity ?? 0,
+                                  )
+                                : '—',
+                            unit: item.isCounted ? item.unitName : null,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s6),
+                        Expanded(
+                          child: _CountCell(
+                            label: 'الفرق',
+                            value: !counted
+                                ? '—'
+                                : '${item.variance > 0 ? '+' : ''}'
+                                    '${AppFormatters.quantity(item.variance)}',
+                            unit: counted ? item.unitName : null,
+                            tone: !counted
+                                ? scheme.onSurfaceVariant
+                                : (hasVariance ? scheme.error : scheme.primary),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -553,22 +576,59 @@ class _ItemCard extends StatelessWidget {
     );
   }
 
-  String _quantityLine(StockCountItem item) {
-    final String unit = item.unitName ?? '';
-    final String expected =
-        AppFormatters.quantity(item.expectedQuantity);
-    if (item.isCounted) {
-      final String actual =
-          AppFormatters.quantity(item.actualQuantity ?? 0);
-      return 'النظام: $expected $unit · الفعلي: $actual $unit';
-    }
-    return 'النظام: $expected $unit · لم يُعدّ بعد';
-  }
+}
 
-  String _varianceLine(StockCountItem item) {
-    final double v = item.variance;
-    final String sign = v > 0 ? '+' : '';
-    return 'الفرق: $sign${AppFormatters.quantity(v)}';
+/// خانة صغيرة مسمّاة جوه بند الجرد (النظام / الفعلي / الفرق).
+class _CountCell extends StatelessWidget {
+  const _CountCell({
+    required this.label,
+    required this.value,
+    this.unit,
+    this.tone,
+  });
+
+  final String label;
+  final String value;
+  final String? unit;
+  final Color? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s6,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.brownSoft,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            unit == null || unit!.isEmpty ? value : '$value $unit',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: tone ?? AppColors.ink,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
   }
 }
 
