@@ -14,7 +14,7 @@ class PosCompleteSaleButton extends StatelessWidget {
     super.key,
     required this.onPressed,
     required this.loading,
-    this.label = 'إتمام',
+    this.label = 'إتمام وطباعة',
   });
 
   final VoidCallback? onPressed;
