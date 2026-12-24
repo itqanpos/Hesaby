@@ -4,8 +4,12 @@
 # Anything the app fetches to discover the current build must revalidate, or a
 # client keeps using the previous release after a deploy.
 
+# canvaskit.wasm اسمه ثابت عبر إصدارات Flutter لكن محتواه بيتغير مع كل
+# إصدار محرك. كاش سنة كاملة على اسم ثابت معناه متصفح عنده نسخة قديمة
+# بيلاقيها في الكاش، والمحرك بيفشل في التهيئة والصفحة تفضل من غير canvas
+# رغم إن main.dart.js بيرجع 200. فالملفات دي بتتراجع مع كل تحميل.
 /canvaskit/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 /*.woff
   Cache-Control: public, max-age=31536000, immutable
