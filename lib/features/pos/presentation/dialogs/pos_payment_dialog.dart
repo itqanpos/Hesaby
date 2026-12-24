@@ -1222,7 +1222,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
         foregroundColor: AppColors.meta,
         // المقسّم «دفع / آجل» تيل زي التصميم المعتمد.
         selectedBackgroundColor: AppColors.tealAction,
-        selectedForegroundColor: Colors.white,
+        selectedForegroundColor: AppColors.onAction,
         side: const BorderSide(color: AppColors.posFieldBorder),
       ),
     );

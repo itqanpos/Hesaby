@@ -241,7 +241,7 @@ class _PosSaleSuccessCardState extends ConsumerState<PosSaleSuccessCard> {
                 ),
                 child: Text(
                   failed ? 'أعد المحاولة' : 'بيع جديد',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontSize: AppFontSize.f16, fontWeight: FontWeight.w800),
                 ),
               ),
             ],

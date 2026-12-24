@@ -67,6 +67,10 @@ abstract final class AppColors {
   /// خلفية العنصر المحدد بلون الأكشن (شيبس/خلية مختارة).
   static const Color tealActionSurface = Color(0xFFEDF7F4);
 
+  /// أبيض على الزرار التيل، ومسار السبينر اللي جوّاه.
+  static const Color onAction = Color(0xFFFFFFFF);
+  static const Color actionSpinnerTrack = Color(0x55FFFFFF);
+
   /// السطر الفرعي في الهيدر.
   static const Color navySub = Color(0xFFA9B8DE);
 
