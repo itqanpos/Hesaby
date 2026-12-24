@@ -162,11 +162,23 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
           label: 'الإجمالي',
           width: 78,
           align: TextAlign.end,
-          sortValue: (InventoryBalance b) => b.quantityOnHand,
-          cell: (BuildContext context, InventoryBalance b) => Text(
-            AppFormatters.quantity(b.quantityOnHand),
-            style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
-          ),
+          // الإجمالي = المخزن + المناديب، زي جدول الموبايل بالحرف — مش رصيد
+          // الفرع المفرد، عشان الأعمدة التلاتة تتجمع قدام المستخدم.
+          sortValue: (InventoryBalance b) {
+            final StockValuationItem? split = widget.splitById[b.productId];
+            return split == null
+                ? b.quantityOnHand
+                : split.warehouseQty + split.custodyQty;
+          },
+          cell: (BuildContext context, InventoryBalance b) {
+            final StockValuationItem? split = widget.splitById[b.productId];
+            return Text(
+              AppFormatters.quantity(split == null
+                  ? b.quantityOnHand
+                  : split.warehouseQty + split.custodyQty),
+              style: deskText(size: Desk.fontSize, weight: FontWeight.w700, tabular: true),
+            );
+          },
         ),
         DesktopDataColumn<InventoryBalance>(
           label: 'التكلفة',
