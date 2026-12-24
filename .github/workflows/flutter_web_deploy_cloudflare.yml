@@ -155,10 +155,11 @@ jobs:
             --build-number=${{ github.run_number }} \
             --dart-define=APP_ENV=production \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-            --dart-define=FLUTTER_WEB_CANVASKIT_URL="ck/$CK_VER/"
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
 
-          # نسخة من محرك الرسم في مسار فيه رقم إصدار (كاش immutable).
+          # مسار canvaskit في البوتستراب + نسخة من المحرك تحت رقم الإصدار.
+          sed -i "s|__CK_VER__|$CK_VER|g" build/web/flutter_bootstrap.js
+          grep -q "ck/$CK_VER/" build/web/flutter_bootstrap.js
           mkdir -p "build/web/ck/$CK_VER"
           cp -R build/web/canvaskit/. "build/web/ck/$CK_VER/"
 
@@ -200,8 +201,8 @@ jobs:
           test -f "build/web/ck/$CK_VER/chromium/canvaskit.wasm" || {
             echo "build/web/ck/$CK_VER/chromium/canvaskit.wasm is missing"; exit 1;
           }
-          grep -q "ck/$CK_VER/" build/web/main.dart.js || {
-            echo "main.dart.js does not point at ck/$CK_VER/ — canvaskit cache path not applied"; exit 1;
+          grep -q "ck/$CK_VER/" build/web/flutter_bootstrap.js || {
+            echo "flutter_bootstrap.js does not point at ck/$CK_VER/ — canvaskit cache path not applied"; exit 1;
           }
 
       - name: Create Pages project (one time)
@@ -303,8 +304,9 @@ jobs:
             --build-number=${{ github.run_number }} \
             --dart-define=APP_ENV=production \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-            --dart-define=FLUTTER_WEB_CANVASKIT_URL="ck/$CK_VER/"
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          sed -i "s|__CK_VER__|$CK_VER|g" build/web/flutter_bootstrap.js
+          grep -q "ck/$CK_VER/" build/web/flutter_bootstrap.js
           mkdir -p "build/web/ck/$CK_VER"
           cp -R build/web/canvaskit/. "build/web/ck/$CK_VER/"
 
