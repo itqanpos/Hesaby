@@ -27,6 +27,7 @@ import '../../../settings/data/services/company_logo_loader.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../settings/presentation/providers/user_profile_providers.dart';
+import '../../data/services/cash_drawer_service.dart';
 import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
 import '../../domain/entities/pos_cart.dart';
@@ -41,6 +42,7 @@ import '../../pos_payment_split.dart';
 import '../providers/printer_providers.dart';
 import '../state/pos_providers.dart';
 import 'pos_payment_entry.dart';
+import 'pos_complete_sale_button.dart';
 import 'pos_payment_widgets.dart';
 import 'pos_receipt_dialog.dart';
 import 'pos_sale_success_card.dart';
@@ -885,12 +887,12 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
 
     try {
       if (!_printReceipt) {
+        // مفيش طباعة مطلوبة: البيعة اتسجلت، والكارت بيقول كده في سطر واحد.
         if (mounted) {
-          showSheetMessage(
-            isOffline
-                ? L10n.current.savedOnThisDeviceWithoutPrinting
-                : L10n.current.saleCompletedWithoutPrinting,
-            kind: AppMessageKind.success,
+          await PosSaleSuccessCard.show(
+            context,
+            receipt,
+            outcome: PosSaleOutcome.printSkipped,
           );
         }
         return;
@@ -907,7 +909,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
       // اللي الطباعة مش ممكنة فيها بس (مفيش طابعة محفوظة أو الطباعة فشلت)،
       // عشان مايبقاش فيه مسارين طباعة بيعملوا فروق.
       bool printed = false;
+      bool attempted = false;
       if (directPrint && hasSavedPrinter) {
+        attempted = true;
         try {
           final engine = ref.read(appPrintEngineProvider);
           final logo = await _loadLogoBytes();
@@ -929,27 +933,28 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
 
       if (!mounted) return;
       if (printed) {
-        // الطباعة خلصت: كارت النجاح — علامة صح، رقم الفاتورة، الإجمالي،
-        // ومشاركة/حفظ. مفيش رسالة نصية ولا معاينة في المسار العادي.
-        await PosSaleSuccessCard.show(context, receipt);
+        // الطباعة خلصت: الدرج بيفتح بعدها، وبعدين كارت «تم البيع».
+        await _openDrawerAfterPrint();
+        if (!mounted) return;
+        await PosSaleSuccessCard.show(
+          context,
+          receipt,
+          outcome: PosSaleOutcome.printed,
+        );
+      } else if (attempted) {
+        // البيعة اتسجلت والطباعة فشلت: كارت بيقول كده، وفيه «أعد المحاولة».
+        await PosSaleSuccessCard.show(
+          context,
+          receipt,
+          outcome: PosSaleOutcome.printFailed,
+          onRetry: () => _retryPrint(receipt, isOffline: isOffline),
+        );
       } else {
-        // مفيش طابعة، أو الطباعة فشلت، أو الطباعة المباشرة مقفولة في
-        // إعدادات الشركة: معاينة الإيصال هي المخرج.
-        if (directPrint && hasSavedPrinter) {
-          showSheetMessage(
-            isOffline
-                ? L10n.current.savedOnThisDeviceButPrintingFailed
-                : L10n.current.saleCompletedButPrintingFailed,
-            kind: AppMessageKind.warning,
-          );
-        }
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (BuildContext dialogContext) => PosReceiptDialog(
-            receipt: receipt,
-            isOffline: isOffline,
-          ),
+        // مفيش طباعة مباشرة متاحة (مقفولة في الإعدادات أو مفيش طابعة محفوظة).
+        await PosSaleSuccessCard.show(
+          context,
+          receipt,
+          outcome: PosSaleOutcome.printSkipped,
         );
       }
     } on Object catch (error, stackTrace) {
@@ -968,6 +973,47 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
       // One way out of the sheet, always: the sale is done.
       if (mounted) Navigator.of(context).pop(true);
     }
+  }
+
+  /// الدرج بيفتح بعد نجاح الطباعة. فشل الفتح مش بيفشّل البيعة ومش بيغيّر
+  /// الرسالة اللي الكاشير شايفها.
+  Future<void> _openDrawerAfterPrint() async {
+    try {
+      await CashDrawerService.open(ref);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('POS payment dialog: drawer open failed', error, stackTrace);
+    }
+  }
+
+  /// «أعد المحاولة» بعد فشل الطباعة: نفس مسار الطباعة مرة تانية، ولو فشل
+  /// برضه بنعرض معاينة الإيصال عشان الإيصال يبقى في إيد الكاشير.
+  Future<void> _retryPrint(Receipt receipt, {required bool isOffline}) async {
+    bool printed = false;
+    try {
+      printed = await ref.read(appPrintEngineProvider).printThermal(
+            receipt: receipt,
+            paperWidthDots: _thermalWidthDots(),
+            logoBytes: await _loadLogoBytes(),
+            style: _readStyle(),
+            pulseDrawer: false,
+          );
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('POS payment dialog: retry print failed', error, stackTrace);
+      printed = false;
+    }
+    if (printed) {
+      await _openDrawerAfterPrint();
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => PosReceiptDialog(
+        receipt: receipt,
+        isOffline: isOffline,
+      ),
+    );
   }
 
   Future<Uint8List?> _loadLogoBytes() async {
@@ -1172,10 +1218,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
               }
             },
       style: SegmentedButton.styleFrom(
-        backgroundColor: AppColors.posFieldFill,
+        backgroundColor: AppColors.surface,
         foregroundColor: AppColors.meta,
-        selectedBackgroundColor: AppColors.surface,
-        selectedForegroundColor: AppColors.ink,
+        // المقسّم «دفع / آجل» تيل زي التصميم المعتمد.
+        selectedBackgroundColor: AppColors.tealAction,
+        selectedForegroundColor: Colors.white,
         side: const BorderSide(color: AppColors.posFieldBorder),
       ),
     );
@@ -1295,27 +1342,11 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
           ),
           const SizedBox(height: AppSpacing.s10),
         ],
-        Theme(
-          // الشكل المعتمد: زر «إتمام البيع» كحلي غامق، مش تركواز.
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.ink,
-                ),
-          ),
-          child: AppButton(
-          label: _windowsLayout
-              ? (_printReceipt
-                  ? L10n.current.completeSaleAndPrint
-                  : (_isCredit ? L10n.current.recordCreditSale : L10n.current.pay))
-              : L10n.current.completeSale,
-          icon: _windowsLayout && _printReceipt
-              ? Icons.print_outlined
-              : Icons.check_circle_outline,
-          expanded: true,
-          size: AppButtonSize.large,
-          isLoading: _isSubmitting,
+        // التصميم المعتمد: زرار واحد «إتمام»، سبينر جوّه الزرار، ومفيش أي
+        // حالة وسيطة بين الضغط و«تم البيع».
+        PosCompleteSaleButton(
+          loading: _isSubmitting,
           onPressed: canSubmit ? _submit : null,
-        ),
         ),
       ],
     );

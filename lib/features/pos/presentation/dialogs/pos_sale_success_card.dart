@@ -10,24 +10,53 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../domain/entities/receipt.dart';
 import '../services/receipt_delivery.dart';
-import '../widgets/thermal_receipt_preview.dart';
 
-/// كارت ما بعد البيع: علامة صح، «تم البيع»، رقم الفاتورة، الإجمالي، وزرارين
-/// بس (مشاركة · حفظ).
+/// إيه اللي حصل مع الإيصال بعد ما البيعة اتسجلت.
 ///
-/// بيظهر **بعد** ما الطباعة تخلص — مش قبلها — عشان اللي بيشوفه يكون عارف إن
-/// الورق خرج خلاص. لو الطباعة فشلت أو مفيش طابعة، المسار بيروح لمعاينة
-/// الإيصال بدل الكارت ده.
+/// البيعة نفسها اتسجلت في التلات حالات — الفرق في السطر الصغير تحت العنوان
+/// بس. مفيش شاشة وسيطة، ومفيش رسالة بتقول «بيطبع».
+enum PosSaleOutcome {
+  /// اتطبع الإيصال والدرج اتفتح.
+  printed,
+
+  /// البيعة اتسجلت والطباعة فشلت.
+  printFailed,
+
+  /// مفيش طباعة (الطابعة مقفولة في الإعدادات أو مفيش طابعة محفوظة).
+  printSkipped,
+}
+
+/// كارت ما بعد البيع: «تم البيع» + رقم الفاتورة والإجمالي + مشاركة/حفظ +
+/// «بيع جديد» (أو «أعد المحاولة» لو الطباعة فشلت).
+///
+/// بيظهر **بعد** ما الطباعة تخلص — نجحت، فشلت، أو اتلغت — عشان اللي بيشوفه
+/// يكون عارف مصير الورق خلاص.
 class PosSaleSuccessCard extends ConsumerStatefulWidget {
-  const PosSaleSuccessCard({super.key, required this.receipt});
+  const PosSaleSuccessCard({
+    super.key,
+    required this.receipt,
+    this.outcome = PosSaleOutcome.printed,
+    this.onRetry,
+  });
 
   final Receipt receipt;
+  final PosSaleOutcome outcome;
+  final Future<void> Function()? onRetry;
 
-  static Future<void> show(BuildContext context, Receipt receipt) {
+  static Future<void> show(
+    BuildContext context,
+    Receipt receipt, {
+    PosSaleOutcome outcome = PosSaleOutcome.printed,
+    Future<void> Function()? onRetry,
+  }) {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext _) => PosSaleSuccessCard(receipt: receipt),
+      builder: (BuildContext _) => PosSaleSuccessCard(
+        receipt: receipt,
+        outcome: outcome,
+        onRetry: onRetry,
+      ),
     );
   }
 
@@ -68,6 +97,19 @@ class _PosSaleSuccessCardState extends ConsumerState<PosSaleSuccessCard> {
     }
   }
 
+  Future<void> _retry() async {
+    final Future<void> Function()? retry = widget.onRetry;
+    if (retry == null || _busy) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() => _busy = true);
+    await retry();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -75,113 +117,135 @@ class _PosSaleSuccessCardState extends ConsumerState<PosSaleSuccessCard> {
         widget.receipt.invoiceNumber?.trim().isNotEmpty == true
             ? widget.receipt.invoiceNumber!.trim()
             : widget.receipt.saleId;
+    final bool failed = widget.outcome == PosSaleOutcome.printFailed;
+
+    final String title = switch (widget.outcome) {
+      PosSaleOutcome.printed => 'تم البيع',
+      PosSaleOutcome.printFailed => 'تم البيع — الطباعة فشلت',
+      PosSaleOutcome.printSkipped => 'تم البيع — الإيصال ماتطبعش',
+    };
+    final String? note = switch (widget.outcome) {
+      PosSaleOutcome.printed => 'اتطبع الإيصال والدرج اتفتح',
+      PosSaleOutcome.printFailed => 'البيع متسجل، الإيصال ماتطبعش',
+      PosSaleOutcome.printSkipped => null,
+    };
 
     return Dialog(
       backgroundColor: theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.r12),
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Center(
-              child: Container(
-                width: AppPosBar.drawerSize,
-                height: AppPosBar.drawerSize,
-                decoration: const BoxDecoration(
-                  color: AppColors.posNetFill,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: AppColors.accent,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            Text(
-              'تم البيع',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppColors.accent,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s8),
-            Text(
-              'فاتورة $invoice',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s4),
-            Text(
-              AppFormatters.money(widget.receipt.total),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            // صورة الفاتورة زي ما هتطلع من الطابعة بالحرف: نفس الـbuilder
-            // اللي بيطبع (رسم محلي على الجهاز، مفيش طباعة ولا شبكة هنا).
-            Container(
-              height: AppPosBar.receiptPreviewHeight,
-              decoration: BoxDecoration(
-                color: AppColors.posFieldFill,
-                borderRadius: BorderRadius.circular(AppRadius.r12),
-                border: Border.all(color: AppColors.posFieldBorder),
-              ),
-              padding: const EdgeInsets.all(AppSpacing.s4),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.r8),
-                child: ThermalReceiptPreview(receipt: widget.receipt),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s16),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : _share,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(AppPosBar.actionHeight),
-                      side: const BorderSide(color: AppColors.posFieldBorder),
-                      foregroundColor: theme.colorScheme.onSurface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.r12),
-                      ),
-                    ),
-                    child: const Text('مشاركة'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 430),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: switch (widget.outcome) {
+                      PosSaleOutcome.printed => AppColors.tealActionSurface,
+                      PosSaleOutcome.printFailed => AppColors.dangerBg,
+                      PosSaleOutcome.printSkipped => AppColors.posFieldFill,
+                    },
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    switch (widget.outcome) {
+                      PosSaleOutcome.printed => Icons.check_rounded,
+                      PosSaleOutcome.printFailed => Icons.print_disabled_outlined,
+                      PosSaleOutcome.printSkipped => Icons.print_outlined,
+                    },
+                    size: 32,
+                    color: switch (widget.outcome) {
+                      PosSaleOutcome.printed => AppColors.tealAction,
+                      PosSaleOutcome.printFailed => AppColors.danger,
+                      PosSaleOutcome.printSkipped => AppColors.meta,
+                    },
                   ),
                 ),
-                const SizedBox(width: AppSpacing.s8),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _busy ? null : _save,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      minimumSize: const Size.fromHeight(AppPosBar.actionHeight),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.r12),
-                      ),
-                    ),
-                    child: const Text('حفظ'),
-                  ),
+              ),
+              const SizedBox(height: AppSpacing.s16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              Text(
+                'فاتورة $invoice · ج.م ${AppFormatters.money(widget.receipt.total)}',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.meta),
+              ),
+              if (note != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.s4),
+                Text(
+                  note,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.meta),
                 ),
               ],
-            ),
-            const SizedBox(height: AppSpacing.s8),
-            TextButton(
-              onPressed: _busy ? null : () => Navigator.of(context).pop(),
-              child: const Text('تم'),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.s20),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : _share,
+                      icon: const Icon(Icons.ios_share, size: 18),
+                      label: const Text('مشاركة'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        side: const BorderSide(color: AppColors.border),
+                        foregroundColor: AppColors.ink,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.r12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : _save,
+                      icon: const Icon(Icons.download_rounded, size: 18),
+                      label: const Text('حفظ'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        side: const BorderSide(color: AppColors.border),
+                        foregroundColor: AppColors.ink,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.r12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              FilledButton(
+                onPressed: _busy ? null : (failed ? _retry : () => Navigator.of(context).pop()),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.tealAction,
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                ),
+                child: Text(
+                  failed ? 'أعد المحاولة' : 'بيع جديد',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
