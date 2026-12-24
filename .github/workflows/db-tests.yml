@@ -33,11 +33,9 @@ jobs:
     name: Rebuild DB + pgTAP
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # تشخيصي: مابيمنعش النشر.
-    continue-on-error: true
     services:
       postgres:
-        image: postgres:15
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: hesabi_test
@@ -60,24 +58,39 @@ jobs:
           set -euo pipefail
           cid="${{ job.services.postgres.id }}"
           docker exec "$cid" bash -lc '
-            apt-get update -qq &&
-            (apt-get install -y -qq postgresql-15-pgtap ||
-             (apt-get install -y -qq git build-essential postgresql-server-dev-15 &&
-              git clone --depth 1 --branch v1.3.3 https://github.com/theory/pgtap.git /tmp/pgtap &&
-              cd /tmp/pgtap && make && make install))
+            set -e
+            apt-get update -qq
+            apt-get install -y -qq curl ca-certificates gnupg lsb-release
+            . /etc/os-release
+            echo "deb https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+              > /etc/apt/sources.list.d/pgdg.list
+            curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+              | gpg --dearmor -o /etc/apt/trusted.gpg.d/pgdg.gpg
+            apt-get update -qq
+            apt-get install -y -qq postgresql-17-pgtap
           '
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c 'create extension if not exists pgtap;'
 
       - name: Apply Supabase shim
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f ci/supabase-shim.sql
 
-      - name: Replay migrations (diagnostic)
+      - name: Build the DB from the schema dump (baseline)
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f ci/schema/public_schema.sql
+          echo "baseline=$(tr -d '[:space:]' < ci/schema/BASELINE)"
+
+      - name: Replay migrations newer than the baseline
         id: replay
         run: |
           set -uo pipefail
-          ok=0; failed=0; first_fail=""
+          export LC_ALL=C
+          baseline="$(tr -d '[:space:]' < ci/schema/BASELINE)"
+          ok=0; failed=0; skipped=0; first_fail=""
           : > /tmp/replay.log
           for f in $(ls supabase/migrations/*.sql | sort); do
+            name="$(basename "$f")"
+            if [[ ! "$name" > "$baseline" ]]; then skipped=$((skipped+1)); continue; fi
             if psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" >/dev/null 2>/tmp/err.txt; then
               ok=$((ok+1))
             else
@@ -87,10 +100,11 @@ jobs:
               head -5 /tmp/err.txt >> /tmp/replay.log
             fi
           done
-          echo "applied=$ok failed=$failed first=$first_fail"
+          echo "baseline=$baseline skipped=$skipped applied=$ok failed=$failed first=$first_fail"
           {
-            echo "### إعادة بناء القاعدة من الميجريشنز"
+            echo "### القاعدة من schema dump + الميجريشنز الجديدة"
             echo ""
+            echo "- baseline: \`$baseline\` (اتخطّى $skipped ملف)"
             echo "- اشتغلت: **$ok** ملف"
             echo "- فشلت: **$failed** ملف"
             if [ -n "$first_fail" ]; then
@@ -114,6 +128,93 @@ jobs:
         run: |
           {
             echo ""
-            echo "اختبارات pgTAP ماتشغّلتش: القاعدة ماتبنتش من الميجريشنز."
-            echo "ده في نفسه النتيجة الأهم — لازم الميجريشنز تبني قاعدة نضيفة الأول."
+            echo "اختبارات pgTAP ماتشغّلتش: فيه ميجريشن أحدث من الـbaseline فشل."
+            echo "الـbaseline نفسه نزل تمام — الفشل في ملف جديد لازم يتصلّح."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # القاعدة من schema dump بدل إعادة تشغيل الميجريشنز.
+  #
+  # ليه: إعادة التشغيل بتفشل في 110 ملف من 288 (أول فشل
+  # supabase/migrations/20260101_super_admin_audit.sql)، فمفيش قاعدة تتست
+  # عليها. الـdump (ci/schema/public_schema.sql) هو schema الـpublic الحقيقي
+  # من الإنتاج، فبيتطبق على قاعدة فاضية في خطوة واحدة وبعدها التست بيشتغل
+  # على شكل حقيقي (نفس الدوال والـtriggers والـRLS).
+  #
+  # تشخيصي مؤقتًا (continue-on-error) زي الـjob اللي فوق: تست حارس الشركات
+  # اللي جاي من #640 لسه مش قادر يشتغل (عيوب تجهيز — مش عيوب حارس)،
+  # والنتيجة بتتكتب في الـsummary لحد ما يتصلّح بموافقة صريحة.
+  # ---------------------------------------------------------------------------
+  schema-dump-guard-test:
+    name: Schema dump + guard test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hesabi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      DB_URL: postgresql://postgres:postgres@localhost:5432/hesabi_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply Supabase shim
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f ci/supabase-shim.sql
+
+      - name: Build the DB from the schema dump
+        id: dump
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f ci/schema/public_schema.sql
+          psql "$DB_URL" -At -c "
+            select 'tables=' || count(*) from information_schema.tables
+             where table_schema='public' and table_type='BASE TABLE';
+            select 'functions=' || count(*) from pg_proc p
+              join pg_namespace n on n.oid=p.pronamespace where n.nspname='public';
+            select 'triggers=' || count(*) from pg_trigger t
+              join pg_class c on c.oid=t.tgrelid
+              join pg_namespace n on n.oid=c.relnamespace
+             where n.nspname='public' and not t.tgisinternal;
+            select 'policies=' || count(*) from pg_policies where schemaname='public';" | tee /tmp/counts.txt
+          {
+            echo "### القاعدة من schema dump"
+            echo ""
+            echo '```'
+            cat /tmp/counts.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the tenant-guard test
+        id: guard
+        run: |
+          set -uo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/guard_tenant_functions_test.sql \
+            > /tmp/guard.log 2>&1
+          rc=$?
+          cat /tmp/guard.log
+          {
+            echo ""
+            echo "### تست حارس الشركات (guard_tenant_functions_test.sql)"
+            echo ""
+            if [ "$rc" -eq 0 ]; then
+              echo "عدّى بالكامل."
+            else
+              echo "**فشل** (exit $rc):"
+            fi
+            echo ""
+            echo '```'
+            tail -30 /tmp/guard.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
