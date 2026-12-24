@@ -483,30 +483,24 @@ class _CustodyProductsTable extends ConsumerWidget {
               ),
             ),
           const Divider(height: AppSpacing.s12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                flex: 8,
-                child: Text(
-                  'إجمالي القيمة',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 4,
-                child: Text(
-                  anyValue ? AppFormatters.money(totalValue) : '—',
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.tealAction,
-                  ),
-                ),
-              ),
-            ],
+          _TotalRow(
+            label: 'قيمة البضاعة',
+            value: anyValue ? AppFormatters.money(totalValue) : '—',
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          // الفلوس اللي في خزنة المندوب منفصلة عن بضاعته — السطر ده بيمنع
+          // إن «العهدة الحالية» فوق تبان متناقضة مع قيمة الجدول.
+          _TotalRow(
+            label: 'نقدية',
+            value: AppFormatters.money(rep.cashBalance),
+          ),
+          const Divider(height: AppSpacing.s12),
+          _TotalRow(
+            label: 'الإجمالي (نقدية + بضاعة)',
+            value: anyValue
+                ? AppFormatters.money(rep.cashBalance + totalValue)
+                : '—',
+            emphasized: true,
           ),
         ],
       ),
@@ -520,6 +514,49 @@ class _CustodyProductsTable extends ConsumerWidget {
     final double? cost = valuationById[item.productId]?.averageCost;
     if (cost == null) return '—';
     return AppFormatters.money(item.quantityOnHand * cost);
+  }
+}
+
+/// سطر إجمالي في جدول بضاعة العهدة.
+class _TotalRow extends StatelessWidget {
+  const _TotalRow({
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          flex: 8,
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 4,
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: emphasized ? AppColors.tealAction : AppColors.ink,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 

@@ -434,6 +434,14 @@ class _RepRow extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
+                  // «نقدية» صريحة: الرقم ده فلوس في خزنة المندوب، مش قيمة
+                  // البضاعة اللي في عهدته — عشان مفيش لبس بين الرقمين.
+                  Text(
+                    'نقدية',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.brownSoft,
+                    ),
+                  ),
                   Text(
                     _active
                         ? AppFormatters.money(rep.cashBalance)

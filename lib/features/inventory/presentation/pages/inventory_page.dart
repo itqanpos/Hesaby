@@ -39,6 +39,20 @@ import '../../../pos/presentation/widgets/pos_warehouse_chip.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
 
+
+/// متوسط التكلفة للعرض: خانتين عشريتين على الأقل، وبيفضل يزوّد لـ4 لو الرقم
+/// فيه كسور حقيقية (10.0050 → 10.005) عشان «الكمية × التكلفة = القيمة» تفضل
+/// مطابقة بالنظر. الأرقام المستوية زي 62 بتظهر 62.00.
+String _costText(double value) {
+  String text = AppFormatters.unitCost(value);
+  if (text.contains('.')) {
+    while (text.endsWith('0') && text.split('.').last.length > 2) {
+      text = text.substring(0, text.length - 1);
+    }
+  }
+  return text;
+}
+
 /// Inventory page: current stock levels for the selected branch.
 class InventoryPage extends ConsumerStatefulWidget {
   const InventoryPage({super.key});
@@ -1023,7 +1037,7 @@ class _BalanceCard extends StatelessWidget {
                         ),
                         const SizedBox(height: AppSpacing.s2),
                         Text(
-                          'متوسط التكلفة: ${AppFormatters.unitCost(balance.averageCost)}',
+                          'متوسط التكلفة: ${_costText(balance.averageCost)}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
