@@ -59,6 +59,10 @@ class _RepsMapPageState extends ConsumerState<RepsMapPage> {
             child: Column(
         children: <Widget>[
           _filters(reps),
+          _RepsLastVisits(
+            selectedRepId: _repId,
+            onSelect: (String? id) => setState(() => _repId = id),
+          ),
           Expanded(
             child: visits.when(
               loading: () => const AppLoader(),
@@ -91,9 +95,13 @@ class _RepsMapPageState extends ConsumerState<RepsMapPage> {
             child: DropdownButtonFormField<String?>(
               initialValue: _repId,
               isDense: true,
+              // على الموبايل (٣٩٠) القائمة ضيقة جدًا، فالعنصر الطويل كان
+              // بيتزحلق تحت الليبل «المندوب» ويتراكب عليه.
+              isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'المندوب',
                 border: OutlineInputBorder(),
+                floatingLabelBehavior: FloatingLabelBehavior.never,
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
               ),
@@ -335,6 +343,142 @@ class _RepsMapPageState extends ConsumerState<RepsMapPage> {
           ],
         ),
       );
+}
+
+/// «آخر زيارة لكل مندوب» فوق الخريطة.
+///
+/// مفيش تتبع لحظي (قرار محمد ٢٤/١٢): المكان اللي بيظهر هنا هو مكان آخر زيارة
+/// اتسجلت، مش مكان المندوب دلوقتي. الضغط على مندوب بيظبط فلتر الخريطة عليه.
+/// ارتفاع شريط «آخر زيارة لكل مندوب» — كارت واحد في السطر.
+const double _stripHeight = 68;
+
+class _RepsLastVisits extends ConsumerWidget {
+  const _RepsLastVisits({required this.selectedRepId, required this.onSelect});
+
+  final String? selectedRepId;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<List<RepLastVisit>> visits =
+        ref.watch(repLastVisitsProvider);
+
+    return visits.when(
+      loading: () => const SizedBox(height: _stripHeight, child: Center(child: AppLoader())),
+      error: (Object _, StackTrace __) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s8),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            'تعذّر تحميل آخر زيارة لكل مندوب',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      ),
+      data: (List<RepLastVisit> rows) => RepsLastVisitsStrip(
+        rows: rows,
+        selectedRepId: selectedRepId,
+        onSelect: onSelect,
+      ),
+    );
+  }
+}
+
+/// الشريط نفسه — عرض خالص، عشان يتعاين ويتست من غير شبكة.
+class RepsLastVisitsStrip extends StatelessWidget {
+  const RepsLastVisitsStrip({
+    required this.rows,
+    required this.selectedRepId,
+    required this.onSelect,
+    super.key,
+  });
+
+  final List<RepLastVisit> rows;
+  final String? selectedRepId;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    if (rows.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s8),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            'مفيش مناديب ليهم زيارة بموقع',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s12, AppSpacing.s4, AppSpacing.s12, AppSpacing.s8),
+      child: SizedBox(
+        height: _stripHeight,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: rows.length,
+          separatorBuilder: (BuildContext _, int __) =>
+              const SizedBox(width: AppSpacing.s8),
+          itemBuilder: (BuildContext context, int index) {
+            final RepLastVisit row = rows[index];
+            final bool selected = selectedRepId == row.repId;
+            return InkWell(
+              onTap: () => onSelect(selected ? null : row.repId),
+              borderRadius: BorderRadius.circular(AppRadius.r12),
+              child: Container(
+                width: 196,
+                padding: const EdgeInsets.all(AppSpacing.s8),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? theme.colorScheme.primaryContainer
+                      : theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.r12),
+                  border: Border.all(
+                    color: selected
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.outlineVariant,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      row.repName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: AppSpacing.s2),
+                    Text(
+                      '${row.customerName} · ${AppFormatters.dateTime(row.at)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: AppFontSize.f10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 class _PeriodChip extends StatelessWidget {
