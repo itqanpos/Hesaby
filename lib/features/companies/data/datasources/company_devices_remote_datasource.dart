@@ -24,12 +24,17 @@ class CompanyDevicesRemoteDataSource {
     return client;
   }
 
-  /// كل أجهزة الشركة، الأحدث ظهورًا الأول.
+  /// أجهزة الشركة النشطة، الأحدث ظهورًا الأول.
+  ///
+  /// `removed_at is null` مقصود: من غير الفلتر ده العدّاد في الإعدادات كان
+  /// بيعدّ الأجهزة المتشالة كمان (٢٨) بينما شاشة الأجهزة بتوري الاستخدام
+  /// الحقيقي من `company_usage` (٩ من ١٠) — رقمين مختلفين لنفس الحاجة.
   Future<List<CompanyDevice>> listDevices(String companyId) async {
     final List<Map<String, dynamic>> rows = await _requireClient()
         .from('company_devices')
         .select()
         .eq('company_id', companyId)
+        .isFilter('removed_at', null)
         .order('last_seen_at', ascending: false);
 
     return rows
