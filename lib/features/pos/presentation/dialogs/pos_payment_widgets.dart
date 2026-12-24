@@ -511,7 +511,8 @@ class PosTotalsCard extends StatelessWidget {
               vertical: AppSpacing.s10,
             ),
             decoration: BoxDecoration(
-              color: AppColors.payTotalsBar,
+              // التصميم المعتمد (٢٤/١٢): «المطلوب» تيل-تينت.
+              color: AppColors.tealActionSurface,
               borderRadius: BorderRadius.circular(AppRadius.r8),
             ),
             child: _row(
