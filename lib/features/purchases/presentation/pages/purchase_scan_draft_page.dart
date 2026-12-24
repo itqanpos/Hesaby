@@ -72,6 +72,10 @@ class PurchaseScanDraftPage extends StatefulWidget {
   /// القراءة نفسها فشلت — الشاشة بتفتح على الرسالة الهادية والحقول فاضية.
   final bool readFailure;
 
+  /// مفتاح نتيجة الصفحة لما المستخدم يدوس «جرّب تاني» — التدفق بيقرا نفس
+  /// الصورة تاني بدل ما يرجّعه لاختيار صورة جديدة.
+  static const String retryKey = 'retry';
+
   @override
   State<PurchaseScanDraftPage> createState() => _PurchaseScanDraftPageState();
 }
@@ -270,7 +274,10 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
         ),
         children: <Widget>[
           if (widget.readFailure)
-            const _CalmFailure()
+            _CalmFailure(
+              onRetry: () => Navigator.of(context)
+                  .pop(<String, Object?>{PurchaseScanDraftPage.retryKey: true}),
+            )
           else ...<Widget>[
             _InvoiceImage(bytes: widget.imageBytes),
             const SizedBox(height: AppSpacing.s12),
@@ -459,7 +466,9 @@ class _InvoiceImage extends StatelessWidget {
 }
 
 class _CalmFailure extends StatelessWidget {
-  const _CalmFailure();
+  const _CalmFailure({required this.onRetry});
+
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -470,11 +479,32 @@ class _CalmFailure extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppRadius.r12),
       ),
-      child: Text(
-        'مقدرتش أقرا الفاتورة — كمّلها بإيدك',
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w800,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'مقدرتش أقرا الفاتورة — كمّلها بإيدك',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          Text(
+            'ممكن تكون الصورة مش واضحة، أو خدمة القراءة مشغولة دلوقتي.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh, size: AppSpacing.s18),
+              label: const Text('جرّب تاني'),
+            ),
+          ),
+        ],
       ),
     );
   }
