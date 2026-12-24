@@ -191,19 +191,47 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
   }
 }
 
+
+/// قيمة بضاعة عهدة المندوب = مجموع (كمية كل صنف × متوسط تكلفته) من نفس
+/// مصادر الجدول وشاشة تقييم المخزون.
+({double value, bool known}) _goodsValue(WidgetRef ref, String? warehouseId) {
+  if (warehouseId == null) return (value: 0, known: false);
+  final List<WarehouseStockItem>? stock =
+      ref.watch(warehouseStockProvider(warehouseId)).valueOrNull;
+  final StockValuationReport? valuation =
+      ref.watch(stockValuationProvider).valueOrNull;
+  if (stock == null || valuation == null) return (value: 0, known: false);
+  final Map<String, StockValuationItem> byId = <String, StockValuationItem>{
+    for (final StockValuationItem i in valuation.items) i.productId: i,
+  };
+  double value = 0;
+  for (final WarehouseStockItem item in stock) {
+    final double? cost = byId[item.productId]?.averageCost;
+    if (cost == null) continue;
+    value += item.quantityOnHand * cost;
+  }
+  return (value: value, known: true);
+}
+
 // ═══════════════════════════════ Hero ═══════════════════════════════
 
-class _Hero extends StatelessWidget {
+class _Hero extends ConsumerWidget {
   const _Hero({required this.rep, required this.isActive});
 
   final CustodyRepSummary rep;
   final bool isActive;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final DateTime? last = rep.cashLastMovement;
+
+    // الكارت الكبير = إجمالي العهدة (نقدية + بضاعة)، عشان يطابق إجمالي
+    // الجدول تحت ومفيش رقمين مختلفين على نفس الشاشة.
+    final ({double value, bool known}) goods = _goodsValue(ref, rep.warehouseId);
+    final double cash = rep.cashBalance;
+    final double total = cash + goods.value;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -258,7 +286,9 @@ class _Hero extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s10),
             Text(
-              AppFormatters.balanceWithCurrency(rep.cashBalance),
+              goods.known
+                  ? AppFormatters.balanceWithCurrency(total)
+                  : AppFormatters.balanceWithCurrency(cash),
               style: theme.textTheme.displaySmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 color: scheme.onPrimaryContainer,
@@ -266,13 +296,34 @@ class _Hero extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s4),
             Text(
-              last == null
-                  ? 'مفيش حركة نقدية مسجّلة'
-                  : 'آخر حركة نقدية ${_time(last)}',
+              'بضاعة ${goods.known ? AppFormatters.money(goods.value) : '—'}'
+              ' · نقدية ${AppFormatters.money(cash)}',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
+                color: scheme.onPrimaryContainer.withValues(alpha: 0.85),
+                fontWeight: FontWeight.w700,
               ),
             ),
+            // الجملة دي بتظهر بس لما النقدية فعلاً صفر — مش مع نقدية موجودة.
+            if (cash.abs() < 0.005)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s2),
+                child: Text(
+                  'مفيش نقدية مسجّلة',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
+                  ),
+                ),
+              )
+            else if (last != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s2),
+                child: Text(
+                  'آخر حركة نقدية ${_time(last)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
