@@ -11,6 +11,12 @@
 /canvaskit/*
   Cache-Control: public, max-age=0, must-revalidate
 
+# canvaskit في مسار فيه رقم إصدار (`/ck/<version>/`) — الاسم بيتغير مع كل
+# إصدار محرك، فكاش سنة آمن هنا. المسار الثابت القديم (`/canvaskit/*`) لسه
+# must-revalidate كنسخة احتياطية.
+/ck/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # zxing بيتبني مع نسخة مثبّتة (مكتوبة في web/index.html)، واسم الملف ثابت.
 # يوم واحد كاش بيوفّر ~100 كيلو في كل تحميل من غير ما نعلّق نسخة قديمة سنة.
 /vendor/zxing/*
