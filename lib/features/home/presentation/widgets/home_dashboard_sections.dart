@@ -775,7 +775,7 @@ class HomeWeekSalesCard extends ConsumerWidget {
                 for (final DailySalesPoint p in points)
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: <Widget>[
@@ -931,7 +931,7 @@ class _PayChip extends StatelessWidget {
         : (paid ? 'مدفوعة' : (status == 'partial' ? 'جزئي' : 'آجل'));
     final Color color = paid ? AppColors.successDeep : AppColors.warningFgStrong;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),

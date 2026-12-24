@@ -432,14 +432,14 @@ class HomePosHeroCard extends ConsumerWidget {
 
     return Material(
       color: AppColors.transparent,
-      borderRadius: BorderRadius.circular(20.0),
+      borderRadius: BorderRadius.circular(AppSpacing.s20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20.0),
+        borderRadius: BorderRadius.circular(AppSpacing.s20),
         onTap: () => context.pushNamed(AppRouter.posName),
         child: Container(
           decoration: BoxDecoration(
             color: teal,
-            borderRadius: BorderRadius.circular(20.0),
+            borderRadius: BorderRadius.circular(AppSpacing.s20),
           ),
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
@@ -452,12 +452,12 @@ class HomePosHeroCard extends ConsumerWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(14.0),
+                      color: AppColors.onAction.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(AppSpacing.s14),
                     ),
                     child: const Icon(
                       Icons.point_of_sale_outlined,
-                      color: Colors.white,
+                      color: AppColors.onAction,
                       size: 24,
                     ),
                   ),
@@ -470,8 +470,8 @@ class HomePosHeroCard extends ConsumerWidget {
                         const Text(
                           'بيع جديد',
                           style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 26,
+                            color: AppColors.onAction,
+                            fontSize: AppFontSize.f26,
                             fontWeight: FontWeight.w800,
                             height: 1.1,
                           ),
@@ -480,7 +480,7 @@ class HomePosHeroCard extends ConsumerWidget {
                         Text(
                           'افتح نقطة البيع',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.88),
+                            color: AppColors.onAction.withValues(alpha: 0.88),
                             fontSize: AppFontSize.f13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -493,7 +493,7 @@ class HomePosHeroCard extends ConsumerWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
+                      color: AppColors.onAction.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
                     ),
                     // السهم لازم يشاور للشمال في RTL («افتح» مش «رجوع»)،
@@ -503,7 +503,7 @@ class HomePosHeroCard extends ConsumerWidget {
                       flipX: true,
                       child: const Icon(
                         Icons.chevron_left,
-                        color: Colors.white,
+                        color: AppColors.onAction,
                         size: 22,
                       ),
                     ),
@@ -511,7 +511,7 @@ class HomePosHeroCard extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.s12),
-              Divider(color: Colors.white.withValues(alpha: 0.22), height: 1),
+              Divider(color: AppColors.onAction.withValues(alpha: 0.22), height: 1),
               const SizedBox(height: AppSpacing.s12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -524,7 +524,7 @@ class HomePosHeroCard extends ConsumerWidget {
                         Text(
                           'مبيعات النهاردة',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.88),
+                            color: AppColors.onAction.withValues(alpha: 0.88),
                             fontSize: AppFontSize.f12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -534,8 +534,8 @@ class HomePosHeroCard extends ConsumerWidget {
                           salesText,
                           textDirection: ui.TextDirection.ltr,
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
+                            color: AppColors.onAction,
+                            fontSize: AppFontSize.f24,
                             fontWeight: FontWeight.w800,
                             height: 1.1,
                           ),
@@ -546,7 +546,7 @@ class HomePosHeroCard extends ConsumerWidget {
                   Text(
                     invoicesText,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.92),
+                      color: AppColors.onAction.withValues(alpha: 0.92),
                       fontSize: AppFontSize.f13,
                       fontWeight: FontWeight.w700,
                     ),
