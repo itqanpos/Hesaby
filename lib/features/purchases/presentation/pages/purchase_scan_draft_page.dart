@@ -1,0 +1,1118 @@
+// lib/features/purchases/presentation/pages/purchase_scan_draft_page.dart
+//
+// شاشة المسودة اللي بتطلع من صورة فاتورة — جدول بأعمدة وخلايا تتعدل على طول.
+//
+// القاعدة اللي بتحكم الشاشة: أي قراءة آلية مسودة. الصورة معروضة فوق عشان
+// المستخدم يقارن، وأي حقل مش متأكد منه بيتعلّم «راجعني» جوه الخلية نفسها.
+// مفيش تأكيد ولا حركة مخزون ولا قيد قبل ما المستخدم يدوس تأكيد.
+//
+// «راجعني» مش بس من ثقة الموديل: ثقة Gemini بترجع 0.95–1.0 دايمًا، فالشاشة
+// بتضيف فحوصاتها — صنف مش متطابق، حقل فاضي، ومجموع السطور مش مطابق
+// للإجمالي المطبوع.
+
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../products/domain/entities/product.dart';
+import '../../domain/entities/invoice_scan.dart';
+import '../../domain/services/product_match.dart';
+
+/// اللي الشاشة بترجّعه للفورم لما المستخدم يحفظ مسودة أو يأكد.
+class ScannedPurchaseDraft {
+  const ScannedPurchaseDraft({
+    required this.supplierName,
+    required this.invoiceNumber,
+    required this.date,
+    required this.lines,
+  });
+
+  final String supplierName;
+  final String? invoiceNumber;
+  final DateTime date;
+  final List<ScannedDraftLine> lines;
+
+  double get subtotal =>
+      lines.fold<double>(0, (double sum, ScannedDraftLine l) => sum + l.lineTotal);
+}
+
+class ScannedDraftLine {
+  const ScannedDraftLine({
+    required this.productId,
+    required this.productName,
+    required this.quantity,
+    required this.unitCost,
+  });
+
+  final String productId;
+  final String productName;
+  final double quantity;
+  final double unitCost;
+
+  double get lineTotal => quantity * unitCost;
+}
+
+class PurchaseScanDraftPage extends StatefulWidget {
+  const PurchaseScanDraftPage({
+    required this.scanned,
+    required this.imageBytes,
+    required this.catalog,
+    this.readFailure = false,
+    super.key,
+  });
+
+  final ScannedInvoice scanned;
+  final List<Product> catalog;
+
+  /// صورة الفاتورة كما التقطها المستخدم.
+  final List<int> imageBytes;
+
+  /// القراءة نفسها فشلت — الشاشة بتفتح على الرسالة الهادية والحقول فاضية.
+  final bool readFailure;
+
+  @override
+  State<PurchaseScanDraftPage> createState() => _PurchaseScanDraftPageState();
+}
+
+/// خلية قابلة للتعديل — واحدة بس مفتوحة في الوقت الواحد.
+enum _EditField { quantity, unitCost }
+
+class _LineState {
+  _LineState({required this.scanned, required this.catalog}) {
+    matches = scanned == null
+        ? const <ProductMatch>[]
+        : matchScannedLine(
+            scannedName: scanned!.name,
+            catalog: catalog,
+            unitCost: scanned!.unitCost,
+          );
+    chosen = matches.isEmpty ? null : matches.first.product;
+  }
+
+  final ScannedLine? scanned;
+  final List<Product> catalog;
+
+  late final List<ProductMatch> matches;
+  Product? chosen;
+
+  double quantity = 0;
+  double unitCost = 0;
+
+  double get lineTotal => quantity * unitCost;
+
+  bool get nameNeedsReview => chosen == null;
+
+  bool get qtyNeedsReview => scanned == null || scanned!.confidence < ScannedInvoice.reviewBelow;
+
+  bool get costNeedsReview => scanned == null || scanned!.confidence < ScannedInvoice.reviewBelow;
+
+  bool get needsReview => nameNeedsReview || qtyNeedsReview || costNeedsReview;
+
+  static String fmt(double v) {
+    if (v == v.roundToDouble()) return v.toInt().toString();
+    return v.toStringAsFixed(2);
+  }
+}
+
+class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
+  late final TextEditingController _supplier;
+  late final TextEditingController _invoiceNumber;
+  late final TextEditingController _cellInput;
+  late DateTime _date;
+  late final List<_LineState> _lines;
+
+  _EditField? _editingField;
+  int? _editingLine;
+
+  @override
+  void initState() {
+    super.initState();
+    final ScannedInvoice s = widget.scanned;
+    _supplier = TextEditingController(text: s.supplierName.value ?? '');
+    _invoiceNumber = TextEditingController(text: s.invoiceNumber.value ?? '');
+    _cellInput = TextEditingController();
+    _date = s.date.value ?? DateTime.now();
+    _lines = s.lines.map((ScannedLine l) {
+      final _LineState line = _LineState(scanned: l, catalog: widget.catalog);
+      line.quantity = l.quantity;
+      line.unitCost = l.unitCost;
+      return line;
+    }).toList();
+  }
+
+  @override
+  void dispose() {
+    _supplier.dispose();
+    _invoiceNumber.dispose();
+    _cellInput.dispose();
+    super.dispose();
+  }
+
+  double get _total =>
+      _lines.fold<double>(0, (double sum, _LineState l) => sum + l.lineTotal);
+
+  /// مجموع السطور مش مطابق للإجمالي المطبوع — دليل قوي إن فيه قراءة غلط
+  /// حتى لو الموديل قال إنه واثق.
+  bool get _totalsDisagree {
+    final double? printed = widget.scanned.printedTotal.value;
+    if (printed == null || printed <= 0) return false;
+    return (_total - printed).abs() > 0.01;
+  }
+
+  bool get _hasReview => _lines.any((_LineState l) => l.needsReview) ||
+      widget.scanned.supplierName.needsReview ||
+      _totalsDisagree;
+
+  int get _reviewCount =>
+      _lines.where((_LineState l) => l.needsReview).length + (_totalsDisagree ? 1 : 0);
+
+  void _startEdit(int index, _EditField field) {
+    final _LineState line = _lines[index];
+    setState(() {
+      _editingLine = index;
+      _editingField = field;
+      _cellInput.text = _LineState.fmt(
+        field == _EditField.quantity ? line.quantity : line.unitCost,
+      );
+      _cellInput.selection =
+          TextSelection(baseOffset: 0, extentOffset: _cellInput.text.length);
+    });
+  }
+
+  void _commitEdit() {
+    if (_editingLine == null || _editingField == null) return;
+    final double? value = double.tryParse(_cellInput.text.trim());
+    setState(() {
+      if (value != null && value >= 0) {
+        final _LineState line = _lines[_editingLine!];
+        if (_editingField == _EditField.quantity) {
+          line.quantity = value;
+        } else {
+          line.unitCost = value;
+        }
+      }
+      _editingLine = null;
+      _editingField = null;
+    });
+    FocusScope.of(context).unfocus();
+  }
+
+  void _save({required bool confirm}) {
+    final ScannedPurchaseDraft draft = ScannedPurchaseDraft(
+      supplierName: _supplier.text.trim(),
+      invoiceNumber: _invoiceNumber.text.trim().isEmpty
+          ? null
+          : _invoiceNumber.text.trim(),
+      date: _date,
+      lines: _lines
+          .where((_LineState l) => l.chosen != null && l.quantity > 0)
+          .map(
+            (_LineState l) => ScannedDraftLine(
+              productId: l.chosen!.id,
+              productName: l.chosen!.name,
+              quantity: l.quantity,
+              unitCost: l.unitCost,
+            ),
+          )
+          .toList(growable: false),
+    );
+    Navigator.of(context).pop(<String, Object?>{
+      'draft': draft,
+      'confirmed': confirm,
+    });
+  }
+
+  Future<void> _pickProduct(int index) async {
+    final _LineState line = _lines[index];
+    final Product? picked = await showModalBottomSheet<Product>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (BuildContext context) => _ProductPicker(
+        title: line.scanned?.name ?? 'اختيار صنف',
+        matches: line.matches,
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => line.chosen = picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('فاتورة شراء'),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+            child: Center(
+              child: _Flag(
+                text: 'مسودة',
+                color: scheme.onSurfaceVariant,
+                fill: scheme.surfaceContainerHighest,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16,
+          AppSpacing.s12,
+          AppSpacing.s16,
+          AppSpacing.s16,
+        ),
+        children: <Widget>[
+          if (widget.readFailure)
+            const _CalmFailure()
+          else ...<Widget>[
+            _InvoiceImage(bytes: widget.imageBytes),
+            const SizedBox(height: AppSpacing.s12),
+            _HeaderFields(
+              supplier: _supplier,
+              invoiceNumber: _invoiceNumber,
+              date: _date,
+              supplierNeedsReview: widget.scanned.supplierName.needsReview,
+              numberNeedsReview: widget.scanned.invoiceNumber.needsReview,
+              dateNeedsReview: widget.scanned.date.needsReview,
+              onPickDate: () async {
+                final DateTime? picked = await showDatePicker(
+                  context: context,
+                  initialDate: _date,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(2100),
+                );
+                if (picked != null && mounted) setState(() => _date = picked);
+              },
+            ),
+            const SizedBox(height: AppSpacing.s16),
+            _ItemsHeader(count: _lines.length, reviewCount: _reviewCount),
+            const SizedBox(height: AppSpacing.s6),
+            _ItemsTable(
+              lines: _lines,
+              editingLine: _editingLine,
+              editingField: _editingField,
+              cellInput: _cellInput,
+              onPickProduct: _pickProduct,
+              onStartEdit: _startEdit,
+              onCommitEdit: _commitEdit,
+            ),
+            const SizedBox(height: AppSpacing.s12),
+            _Totals(
+              subtotal: _total,
+              tax: widget.scanned.printedTax.value,
+              total: _total,
+              mismatch: _totalsDisagree,
+            ),
+            const SizedBox(height: AppSpacing.s20),
+          ],
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s8,
+            AppSpacing.s16,
+            AppSpacing.s12,
+          ),
+          child: widget.readFailure
+              ? FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  child: const Text('إدخال يدوي'),
+                )
+              : Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _hasReview
+                          ? OutlinedButton(
+                              onPressed: () => _save(confirm: true),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: const Text('تأكيد'),
+                            )
+                          : FilledButton(
+                              onPressed: () => _save(confirm: true),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: const Text('تأكيد'),
+                            ),
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      flex: 2,
+                      child: _hasReview
+                          ? FilledButton(
+                              onPressed: () => _save(confirm: false),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: const Text('حفظ كمسودة'),
+                            )
+                          : OutlinedButton(
+                              onPressed: () => _save(confirm: false),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: const Text('حفظ كمسودة'),
+                            ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// أجزاء الشاشة
+// ---------------------------------------------------------------------------
+
+class _Flag extends StatelessWidget {
+  const _Flag({required this.text, required this.color, this.fill});
+
+  final String text;
+  final Color color;
+  final Color? fill;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s6,
+        vertical: 1,
+      ),
+      decoration: BoxDecoration(
+        color: fill ?? color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppRadius.r8),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: AppFontSize.f9,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _InvoiceImage extends StatelessWidget {
+  const _InvoiceImage({required this.bytes});
+
+  final List<int> bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: bytes.isEmpty
+          ? null
+          : () => showDialog<void>(
+                context: context,
+                builder: (BuildContext context) => Dialog(
+                  insetPadding: const EdgeInsets.all(AppSpacing.s16),
+                  child: InteractiveViewer(
+                    maxScale: 4,
+                    child: Image.memory(Uint8List.fromList(bytes),
+                        fit: BoxFit.contain),
+                  ),
+                ),
+              ),
+      child: Container(
+        height: 132,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: bytes.isEmpty
+            ? Center(
+                child: Icon(
+                  Icons.photo_camera_outlined,
+                  size: 28,
+                  color: scheme.onSurfaceVariant,
+                ),
+              )
+            : Image.memory(
+                Uint8List.fromList(bytes),
+                fit: BoxFit.cover,
+                width: double.infinity,
+              ),
+      ),
+    );
+  }
+}
+
+class _CalmFailure extends StatelessWidget {
+  const _CalmFailure();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+      ),
+      child: Text(
+        'مقدرتش أقرا الفاتورة — كمّلها بإيدك',
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderFields extends StatelessWidget {
+  const _HeaderFields({
+    required this.supplier,
+    required this.invoiceNumber,
+    required this.date,
+    required this.supplierNeedsReview,
+    required this.numberNeedsReview,
+    required this.dateNeedsReview,
+    required this.onPickDate,
+  });
+
+  final TextEditingController supplier;
+  final TextEditingController invoiceNumber;
+  final DateTime date;
+  final bool supplierNeedsReview;
+  final bool numberNeedsReview;
+  final bool dateNeedsReview;
+  final VoidCallback onPickDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        children: <Widget>[
+          _LabeledField(
+            label: 'المورّد',
+            controller: supplier,
+            needsReview: supplierNeedsReview,
+          ),
+          Divider(height: 1, color: scheme.outlineVariant),
+          _LabeledField(
+            label: 'رقم الفاتورة',
+            controller: invoiceNumber,
+            needsReview: numberNeedsReview,
+          ),
+          Divider(height: 1, color: scheme.outlineVariant),
+          InkWell(
+            onTap: onPickDate,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+              child: Row(
+                children: <Widget>[
+                  SizedBox(
+                    width: 76,
+                    child: Text(
+                      'التاريخ',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: Text(
+                      AppFormatters.date(date),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (dateNeedsReview)
+                    _Flag(text: 'راجعني', color: AppColors.warning),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LabeledField extends StatelessWidget {
+  const _LabeledField({
+    required this.label,
+    required this.controller,
+    required this.needsReview,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final bool needsReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 76,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(
+            // الحقول هنا نص جوه سطر، مش حقول فورم: نشيل خلفية الثيم
+            // (filled + ارتفاع 46) عشان السطر يفضل سطر.
+            child: Theme(
+              data: theme.copyWith(
+                inputDecorationTheme: const InputDecorationTheme(
+                  filled: false,
+                  border: InputBorder.none,
+                  isDense: true,
+                  isCollapsed: true,
+                  constraints: BoxConstraints(minHeight: 0),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              child: TextField(
+                controller: controller,
+                textAlign: TextAlign.start,
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  filled: false,
+                  isDense: true,
+                  isCollapsed: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          if (needsReview) _Flag(text: 'راجعني', color: AppColors.warning),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemsHeader extends StatelessWidget {
+  const _ItemsHeader({required this.count, required this.reviewCount});
+
+  final int count;
+  final int reviewCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      children: <Widget>[
+        Text(
+          'الأصناف',
+          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(width: AppSpacing.s6),
+        Text(
+          '$count',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const Spacer(),
+        if (reviewCount > 0)
+          _Flag(text: '$reviewCount راجعني', color: AppColors.warning),
+      ],
+    );
+  }
+}
+
+class _ItemsTable extends StatelessWidget {
+  const _ItemsTable({
+    required this.lines,
+    required this.editingLine,
+    required this.editingField,
+    required this.cellInput,
+    required this.onPickProduct,
+    required this.onStartEdit,
+    required this.onCommitEdit,
+  });
+
+  static const double _qtyWidth = 58;
+  static const double _costWidth = 78;
+  static const double _totalWidth = 86;
+
+  final List<_LineState> lines;
+  final int? editingLine;
+  final _EditField? editingField;
+  final TextEditingController cellInput;
+  final void Function(int index) onPickProduct;
+  final void Function(int index, _EditField field) onStartEdit;
+  final VoidCallback onCommitEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final TextStyle headStyle = TextStyle(
+      fontSize: AppFontSize.f10,
+      fontWeight: FontWeight.w700,
+      color: scheme.onSurfaceVariant,
+    );
+
+    Widget head(String text, double? width, {bool center = false}) => SizedBox(
+          width: width,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s6,
+              vertical: AppSpacing.s8,
+            ),
+            child: Text(
+              text,
+              textAlign: center ? TextAlign.center : TextAlign.start,
+              style: headStyle,
+            ),
+          ),
+        );
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        children: <Widget>[
+          Container(
+            color: scheme.surfaceContainerHighest,
+            child: Row(
+              children: <Widget>[
+                Expanded(child: head('الصنف', null)),
+                head('الكمية', _qtyWidth, center: true),
+                head('سعر التكلفة', _costWidth, center: true),
+                head('الإجمالي', _totalWidth, center: true),
+              ],
+            ),
+          ),
+          for (int i = 0; i < lines.length; i++) ...<Widget>[
+            Divider(height: 1, color: scheme.outlineVariant),
+            _TableRow(
+              line: lines[i],
+              index: i,
+              editingField: editingLine == i ? editingField : null,
+              cellInput: cellInput,
+              qtyWidth: _qtyWidth,
+              costWidth: _costWidth,
+              totalWidth: _totalWidth,
+              onPickProduct: () => onPickProduct(i),
+              onStartEdit: (field) => onStartEdit(i, field),
+              onCommitEdit: onCommitEdit,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TableRow extends StatelessWidget {
+  const _TableRow({
+    required this.line,
+    required this.index,
+    required this.editingField,
+    required this.cellInput,
+    required this.qtyWidth,
+    required this.costWidth,
+    required this.totalWidth,
+    required this.onPickProduct,
+    required this.onStartEdit,
+    required this.onCommitEdit,
+  });
+
+  final _LineState line;
+  final int index;
+  final _EditField? editingField;
+  final TextEditingController cellInput;
+  final double qtyWidth;
+  final double costWidth;
+  final double totalWidth;
+  final VoidCallback onPickProduct;
+  final void Function(_EditField field) onStartEdit;
+  final VoidCallback onCommitEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final TextStyle valueStyle = TextStyle(
+      fontSize: AppFontSize.f11,
+      fontWeight: FontWeight.w600,
+      color: scheme.onSurface,
+    );
+
+    final String name = line.chosen?.name ?? line.scanned?.name ?? 'صنف جديد';
+
+    return IntrinsicHeight(
+      child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Expanded(
+          child: InkWell(
+            onTap: onPickProduct,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s6,
+                vertical: AppSpacing.s8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    name,
+                    style: valueStyle.copyWith(
+                      color: line.nameNeedsReview ? AppColors.warning : null,
+                    ),
+                  ),
+                  if (line.nameNeedsReview)
+                    const Padding(
+                      padding: EdgeInsets.only(top: AppSpacing.s2),
+                      child: _Flag(text: 'راجعني', color: AppColors.warning),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        _EditableCell(
+          width: qtyWidth,
+          value: _LineState.fmt(line.quantity),
+          editing: editingField == _EditField.quantity,
+          needsReview: line.qtyNeedsReview,
+          controller: cellInput,
+          onTap: () => onStartEdit(_EditField.quantity),
+          onDone: onCommitEdit,
+        ),
+        _EditableCell(
+          width: costWidth,
+          value: _LineState.fmt(line.unitCost),
+          editing: editingField == _EditField.unitCost,
+          needsReview: line.costNeedsReview,
+          controller: cellInput,
+          onTap: () => onStartEdit(_EditField.unitCost),
+          onDone: onCommitEdit,
+        ),
+        SizedBox(
+          width: totalWidth,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s6,
+              vertical: AppSpacing.s8,
+            ),
+            child: Text(
+              AppFormatters.money(line.lineTotal),
+              textAlign: TextAlign.center,
+              style: valueStyle,
+            ),
+          ),
+        ),
+      ],
+      ),
+    );
+  }
+}
+
+class _EditableCell extends StatelessWidget {
+  const _EditableCell({
+    required this.width,
+    required this.value,
+    required this.editing,
+    required this.needsReview,
+    required this.controller,
+    required this.onTap,
+    required this.onDone,
+  });
+
+  final double width;
+  final String value;
+  final bool editing;
+  final bool needsReview;
+  final TextEditingController controller;
+  final VoidCallback onTap;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    if (editing) {
+      return Container(
+        width: width,
+        color: scheme.primaryContainer,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s4,
+          vertical: AppSpacing.s4,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextField(
+              controller: controller,
+              autofocus: true,
+              textAlign: TextAlign.center,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              ],
+              onSubmitted: (_) => onDone(),
+              style: TextStyle(
+                fontSize: AppFontSize.f11,
+                fontWeight: FontWeight.w700,
+                color: scheme.onPrimaryContainer,
+              ),
+              decoration: const InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s2),
+            InkWell(
+              onTap: onDone,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(AppRadius.r8),
+                ),
+                child: Text(
+                  'تم',
+                  style: TextStyle(
+                    fontSize: AppFontSize.f9,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        width: width,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s6,
+            vertical: AppSpacing.s8,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Text(
+                value,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: AppFontSize.f11,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+              if (needsReview)
+                const Padding(
+                  padding: EdgeInsets.only(top: AppSpacing.s2),
+                  child: _Flag(text: 'راجعني', color: AppColors.warning),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Totals extends StatelessWidget {
+  const _Totals({
+    required this.subtotal,
+    required this.tax,
+    required this.total,
+    required this.mismatch,
+  });
+
+  final double subtotal;
+  final double? tax;
+  final double total;
+  final bool mismatch;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s12,
+        vertical: AppSpacing.s12,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: _TotalPair(
+                  label: 'الإجمالي',
+                  value: AppFormatters.money(subtotal),
+                ),
+              ),
+              Expanded(
+                child: _TotalPair(
+                  label: 'الضريبة',
+                  value: tax == null ? '—' : AppFormatters.money(tax!),
+                ),
+              ),
+              Expanded(
+                child: _TotalPair(
+                  label: 'الصافي',
+                  value: AppFormatters.money(total),
+                  emphasized: true,
+                ),
+              ),
+            ],
+          ),
+          if (mismatch)
+            const Padding(
+              padding: EdgeInsets.only(top: AppSpacing.s6),
+              child: _Flag(text: 'مجموع السطور مش مطابق للمطبوع — راجعني',
+                  color: AppColors.warning),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TotalPair extends StatelessWidget {
+  const _TotalPair({
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontSize: AppFontSize.f10,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s2),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: emphasized
+              ? theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)
+              : theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProductPicker extends StatelessWidget {
+  const _ProductPicker({required this.title, required this.matches});
+
+  final String title;
+  final List<ProductMatch> matches;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              0,
+              AppSpacing.s16,
+              AppSpacing.s8,
+            ),
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: <Widget>[
+                for (final ProductMatch m in matches)
+                  ListTile(
+                    title: Text(m.product.name),
+                    subtitle: m.needsReview
+                        ? const Text('مطابقة تقريبية — راجعها')
+                        : null,
+                    onTap: () => Navigator.of(context).pop(m.product),
+                  ),
+                if (matches.isEmpty)
+                  const ListTile(title: Text('مفيش مرشح مطابق')),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+        ],
+      ),
+    );
+  }
+}

@@ -1,11 +1,14 @@
 // lib/features/purchases/presentation/pages/purchase_form_page.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 
 import '../../../../core/responsive/responsive_helper.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -28,6 +31,9 @@ import '../../../suppliers/presentation/providers/supplier_providers.dart';
 import '../dialogs/supplier_payment_dialog.dart';
 import '../providers/purchase_providers.dart';
 import '../state/purchase_cart_notifier.dart';
+import '../state/scan_draft_apply.dart';
+import '../providers/purchase_scan_draft_provider.dart';
+import 'purchase_scan_draft_page.dart';
 import '../state/purchase_providers.dart';
 import 'purchase_desktop_layout.dart';
 import 'purchase_mobile_layout.dart';
@@ -117,7 +123,51 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
         cart.reset();
         // ✅ التاريخ أصبح تلقائياً (لن نعرضه في الواجهة)
         cart.setPurchaseDate(DateTime.now());
+
+        // مسودة قراءة الفاتورة (لو المستخدم جه من «صوّر فاتورة»). بتتقرا مرة
+        // واحدة وبتتفضّى، عشان الرجوع للفورم مايكرّرش السطور.
+        final ScannedPurchaseDraft? draft =
+            ref.read(pendingPurchaseScanDraftProvider);
+        if (draft != null) {
+          ref.read(pendingPurchaseScanDraftProvider.notifier).state = null;
+          unawaited(_applyScanDraft(draft));
+        }
       });
+    }
+  }
+
+  /// يملّي السلة من مسودة القراءة، ويقول للمستخدم اللي اتخطى — مش بيسكت.
+  Future<void> _applyScanDraft(ScannedPurchaseDraft draft) async {
+    List<Supplier> suppliers = const <Supplier>[];
+    List<Unit> units = const <Unit>[];
+    List<Product> catalog = const <Product>[];
+    try {
+      suppliers = await ref.read(suppliersProvider.future);
+      units = await ref.read(unitsProvider.future);
+      catalog = await ref.read(productsProvider.future);
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('scan draft preload failed', error, stackTrace);
+    }
+    if (!mounted) return;
+
+    final ScanDraftApplyResult result = applyScanDraftToCart(
+      cart: ref.read(purchaseCartProvider.notifier),
+      draft: draft,
+      catalog: catalog,
+      units: units,
+      suppliers: suppliers,
+    );
+
+    if (!mounted) return;
+    if (!result.supplierMatched && draft.supplierName.isNotEmpty) {
+      showAppMessage(context, 'المورد «${draft.supplierName}» مش في القايمة — اختاره');
+    }
+    if (result.skippedLines > 0) {
+      showAppMessage(
+        context,
+        '${result.skippedLines} سطر مش موجود في الأصناف — راجعه',
+        kind: AppMessageKind.warning,
+      );
     }
   }
 

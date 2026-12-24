@@ -22,6 +22,7 @@ import '../../../suppliers/presentation/providers/supplier_providers.dart';
 import '../../domain/entities/purchase.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../providers/purchase_providers.dart';
+import 'purchase_scan_flow.dart';
 import 'purchases_desktop_layout.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/row_actions.dart';
@@ -181,6 +182,16 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                       icon: const Icon(Icons.add, size: AppSpacing.s18),
                       label: const Text('إضافة فاتورة'),
                     ),
+                    const SizedBox(width: AppSpacing.s8),
+                    // تصوير فاتورة المورد: قراءة آلية → مسودة → فورم الشراء.
+                    OutlinedButton.icon(
+                      onPressed: () => startPurchaseScanFlow(context, ref),
+                      icon: const Icon(
+                        Icons.document_scanner_outlined,
+                        size: AppSpacing.s18,
+                      ),
+                      label: const Text('صوّر فاتورة'),
+                    ),
                   ],
                 ),
 
@@ -213,10 +224,27 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                                   icon: Icons.receipt_long_outlined,
                                   title: 'لا توجد فواتير شراء',
                                   message: 'ابدأ بتسجيل أول فاتورة شراء من أحد الموردين.',
-                                  action: AppButton(
-                                    label: 'إضافة فاتورة',
-                                    icon: Icons.add,
-                                    onPressed: () => context.goNamed(AppRouter.purchaseNewName),
+                                  // أول فاتورة: نفس المسارين اللي في الصف فوق.
+                                  action: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      AppButton(
+                                        label: 'إضافة فاتورة',
+                                        icon: Icons.add,
+                                        onPressed: () => context
+                                            .goNamed(AppRouter.purchaseNewName),
+                                      ),
+                                      const SizedBox(height: AppSpacing.s8),
+                                      TextButton.icon(
+                                        onPressed: () => startPurchaseScanFlow(
+                                            context, ref),
+                                        icon: const Icon(
+                                          Icons.document_scanner_outlined,
+                                          size: AppSpacing.s18,
+                                        ),
+                                        label: const Text('صوّر فاتورة'),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
