@@ -282,6 +282,17 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
           final List<InventoryBalance> filtered =
               _filter(shown, productsById, _searchQuery, _filterType);
 
+          // تقسيم رصيد كل صنف (مخزن / عهدة مناديب / إجمالي) من نفس تقرير
+          // تقييم المخزون، عشان أرقام الشاشتين تتطابق بالحرف.
+          final Map<String, StockValuationItem> splitById =
+              ref.watch(stockValuationProvider).maybeWhen(
+                    data: (StockValuationReport r) =>
+                        <String, StockValuationItem>{
+                      for (final StockValuationItem i in r.items) i.productId: i,
+                    },
+                    orElse: () => const <String, StockValuationItem>{},
+                  );
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -373,6 +384,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
 
                               return _BalanceCard(
                                 balance: balance,
+                                split: splitById[balance.productId],
                                 productName: product?.name ?? 'منتج محذوف',
                                 sku: product?.sku,
                                 minStock: product?.minStock,
@@ -476,6 +488,12 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
           child: InventoryDesktopLayout(
       branchName: ref.watch(companyContextProvider).currentBranch?.name ?? '—',
       balances: shown,
+      splitById: ref.watch(stockValuationProvider).maybeWhen(
+            data: (StockValuationReport r) => <String, StockValuationItem>{
+              for (final StockValuationItem i in r.items) i.productId: i,
+            },
+            orElse: () => const <String, StockValuationItem>{},
+          ),
       productsById: <String, Product>{
         for (final Product product in products) product.id: product,
       },
@@ -779,6 +797,96 @@ bool _isLowStock(double quantity, double? minStock) =>
 // Enterprise Balance Card
 // -----------------------------------------------------------------------------
 
+/// صف التقسيم: في المخزن | مع المناديب | الإجمالي — نفس تقسيم تقييم المخزون.
+class _SplitRow extends StatelessWidget {
+  const _SplitRow({required this.split});
+
+  final StockValuationItem split;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: _SplitCell(
+            label: 'في المخزن',
+            value: AppFormatters.quantity(split.warehouseQty),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        Expanded(
+          child: _SplitCell(
+            label: 'مع المناديب',
+            value: AppFormatters.quantity(split.custodyQty),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        Expanded(
+          child: _SplitCell(
+            label: 'الإجمالي',
+            value: AppFormatters.quantity(split.quantityOnHand),
+            emphasize: true,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SplitCell extends StatelessWidget {
+  const _SplitCell({
+    required this.label,
+    required this.value,
+    this.emphasize = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasize;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s8,
+        vertical: AppSpacing.s6,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppColors.radiusSummary),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.brownSoft,
+              fontSize: AppFontSize.f14,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.s2),
+          Text(
+            value,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontSize: AppFontSize.f14,
+              fontWeight: FontWeight.w800,
+              color: emphasize ? AppColors.tealAction : AppColors.ink,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _BalanceCard extends StatelessWidget {
   const _BalanceCard({
     required this.balance,
@@ -786,9 +894,14 @@ class _BalanceCard extends StatelessWidget {
     required this.sku,
     required this.minStock,
     required this.onOpenMovements,
+    this.split,
   });
 
   final InventoryBalance balance;
+
+  /// تقسيم الرصيد (مخزن / عهدة مناديب / إجمالي) من تقرير تقييم المخزون.
+  /// بيبقى null لو التقرير لسه بيحمّل أو فشل، وساعتها بنعرض الرصيد الكلي بس.
+  final StockValuationItem? split;
   final String productName;
   final double? minStock;
   final String? sku;
@@ -865,7 +978,12 @@ class _BalanceCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.s12),
-                
+
+                if (split != null) ...<Widget>[
+                  _SplitRow(split: split!),
+                  const SizedBox(height: AppSpacing.s8),
+                ],
+
                 // ---- Footer Row (Qty Badge + Pricing) ----
                 Row(
                   children: <Widget>[
