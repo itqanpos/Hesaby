@@ -181,7 +181,8 @@ class _PosSaleSuccessCardState extends ConsumerState<PosSaleSuccessCard> {
               ),
               const SizedBox(height: AppSpacing.s8),
               Text(
-                'فاتورة $invoice · ج.م ${AppFormatters.money(widget.receipt.total)}',
+                // AppFormatters.money بيحط «ج.م» بنفسه — كانت بتطلع مرتين.
+                'فاتورة $invoice · ${AppFormatters.money(widget.receipt.total)}',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(color: AppColors.meta),
               ),

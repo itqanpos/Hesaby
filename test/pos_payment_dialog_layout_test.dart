@@ -98,7 +98,7 @@ void main() {
       await _openSheet(tester, size: const Size(390, 844));
 
       // Same button and same wording as before the desktop work.
-      expect(find.text('إتمام'), findsOneWidget);
+      expect(find.text('إتمام وطباعة'), findsOneWidget);
 
       // No print switch, no "remaining" row inside the totals card.
       expect(find.byType(PosPrintToggle), findsNothing);
@@ -124,7 +124,7 @@ void main() {
       await _openSheet(tester, size: const Size(1440, 900));
 
       expect(find.byType(PosPrintToggle), findsOneWidget);
-      expect(find.text('إتمام'), findsOneWidget);
+      expect(find.text('إتمام وطباعة'), findsOneWidget);
       expect(find.text('الرصيد السابق'), findsOneWidget);
 
       // Exactly one amount box — the one beside the payment method.
