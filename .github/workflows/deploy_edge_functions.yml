@@ -90,7 +90,9 @@ jobs:
           chmod 600 "$secret_file"
           trap 'rm -f "$secret_file"' EXIT
           printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" > "$secret_file"
-          supabase secrets set --env-file "$secret_file"
+          # Supabase CLI v3: أي تغيير على مشروع مستضاف لازم --yes في CI،
+          # وإلا بيفشل بـHostedMutationConsentRequiredError من غير ما يغيّر حاجة.
+          supabase secrets set --env-file "$secret_file" --yes
           supabase secrets list | sed 's/=.*/=<set>/'
 
       - name: Deploy invoice-scan
