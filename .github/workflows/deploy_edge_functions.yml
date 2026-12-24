@@ -84,7 +84,13 @@ jobs:
             echo "!! GEMINI_API_KEY secret is empty"
             exit 1
           fi
-          printf '%s' "$GEMINI_API_KEY" | supabase secrets set GEMINI_API_KEY --env-file /dev/stdin
+          # الـCLI بياخد --env-file لملف فيه NAME=VALUE، مش اسم على الـstdin.
+          # الملف مؤقت بصلاحية ٦٠٠ وبيتمسح مهما حصل، والقيمة مش بتتطبع.
+          secret_file="$(mktemp)"
+          chmod 600 "$secret_file"
+          trap 'rm -f "$secret_file"' EXIT
+          printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" > "$secret_file"
+          supabase secrets set --env-file "$secret_file"
           supabase secrets list | sed 's/=.*/=<set>/'
 
       - name: Deploy invoice-scan
