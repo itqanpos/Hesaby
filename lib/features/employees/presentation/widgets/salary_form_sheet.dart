@@ -71,6 +71,12 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
   /// الشيت بيملأ الفورم من مدخلات الشهر مرة واحدة، وبعدها المستخدم يعدّل.
   bool _prefilled = false;
 
+  /// الحقول اللي المستخدم لمسها — مفيش تعبئة فوقها بعد كده.
+  final Set<String> _touched = <String>{};
+
+  /// كتابة برمجية جارية: مش بتتحسب لمسة ولا بتعمل setState أثناء build.
+  bool _suppressTouch = false;
+
   String _paymentMethod = 'cash';
   bool _isSaving = false;
   
@@ -83,30 +89,49 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
   /// بيملأ أيام الغياب/الإجازات/التأخير من سجلات الحضور — مرة واحدة، وبس
   /// لما يكون راتب جديد. الراتب المحفوظ بيفضل بأرقامه.
   void _prefillFromAttendance(PayrollInputs? inputs) {
-    if (_prefilled || inputs == null) return;
-    _prefilled = true;
+    if (inputs == null) return;
 
-    // الأساسي: المحفوظ على الكشف هو الأولوية، ولو صفر/فاضي بناخده من ملف
-    // الموظف (`employee_payroll_inputs.base_salary` = employees.base_salary).
-    if (_parse(_baseController) <= 0 && inputs.baseSalary > 0) {
-      _baseController.text = _fmt(inputs.baseSalary);
+    // الأساسي ودقايق التأخير مرة واحدة: المحفوظ على الكشف هو الأولوية، ولو
+    // صفر/فاضي بناخده من ملف الموظف.
+    if (!_prefilled) {
+      _prefilled = true;
+      if (_parse(_baseController) <= 0 && inputs.baseSalary > 0) {
+        _setText(_baseController, _fmt(inputs.baseSalary));
+      }
+      _lateMinutes = inputs.lateMinutes;
     }
 
     // الغياب والإجازات: القيمة المحفوظة على الكشف هي الأولوية، والحقل الفاضي
     // بس بيتعبى من سجلات الحضور — سواء راتب جديد أو مسودة محفوظة.
-    _fillIfEmpty(_absenceDaysController, inputs.absenceDays);
-    _fillIfEmpty(_paidLeaveDaysController, inputs.paidLeaveDays);
-    _fillIfEmpty(_unpaidLeaveDaysController, inputs.unpaidLeaveDays);
+    // الباقي بيتنفذ كل build: لو البيانات وصلت متأخرة (حضور اتسجل في نفس
+    // الجلسة) الحقل لسه فاضي فبيتعبى، ولو المستخدم كتب فيه مبنلمسوش.
+    _fillIfEmpty(_absenceDaysController, inputs.absenceDays, 'absence');
+    _fillIfEmpty(_paidLeaveDaysController, inputs.paidLeaveDays, 'paidLeave');
+    _fillIfEmpty(_unpaidLeaveDaysController, inputs.unpaidLeaveDays, 'unpaidLeave');
     // ساعات الإضافي: مجموع الشهر من سجلات الحضور، والحقل الفاضي بس بيتعبى.
-    _fillIfEmpty(_overtimeHoursController, inputs.overtimeHours);
-
-    _lateMinutes = inputs.lateMinutes;
+    _fillIfEmpty(_overtimeHoursController, inputs.overtimeHours, 'overtime');
   }
 
   /// بيملأ الحقل من الحضور لو لسه فاضي — بعد كده المستخدم يعدّل براحته.
-  void _fillIfEmpty(TextEditingController controller, double value) {
-    if (value <= 0 || controller.text.trim().isNotEmpty) return;
-    controller.text = _fmt(value);
+  void _fillIfEmpty(TextEditingController controller, double value, String key) {
+    if (value <= 0) return;
+    if (_touched.contains(key)) return;
+    if (controller.text.trim().isNotEmpty) return;
+    _setText(controller, _fmt(value));
+  }
+
+  /// كتابة برمجية: مش لمسة من المستخدم، ومش بتعمل setState أثناء build.
+  void _setText(TextEditingController controller, String value) {
+    _suppressTouch = true;
+    controller.text = value;
+    _suppressTouch = false;
+  }
+
+  /// المستخدم كتب/عدّل الحقل: نسجّل اللمسة ونعيد البناء.
+  void _edited(String key) {
+    if (_suppressTouch) return;
+    _touched.add(key);
+    _rebuild();
   }
 
   @override
@@ -153,14 +178,14 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
       ));
     });
 
-    _baseController.addListener(_rebuild);
-    _bonusesController.addListener(_rebuild);
-    _deductionsController.addListener(_rebuild);
-    _advancesController.addListener(_rebuild);
-    _overtimeHoursController.addListener(_rebuild);
-    _absenceDaysController.addListener(_rebuild);
-    _paidLeaveDaysController.addListener(_rebuild);
-    _unpaidLeaveDaysController.addListener(_rebuild);
+    _baseController.addListener(() => _edited('base'));
+    _bonusesController.addListener(() => _edited('bonuses'));
+    _deductionsController.addListener(() => _edited('deductions'));
+    _advancesController.addListener(() => _edited('advances'));
+    _overtimeHoursController.addListener(() => _edited('overtime'));
+    _absenceDaysController.addListener(() => _edited('absence'));
+    _paidLeaveDaysController.addListener(() => _edited('paidLeave'));
+    _unpaidLeaveDaysController.addListener(() => _edited('unpaidLeave'));
   }
 
   void _rebuild() {
