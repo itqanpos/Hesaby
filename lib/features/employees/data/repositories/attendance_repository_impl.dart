@@ -62,6 +62,14 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
     throw FormatException('Attendance: "$k" is not a timestamp.');
   }
 
+  /// رقم اختياري: العمود جديد، وأي صف قديم/رد قديم ممكن يرجع null.
+  static double _optionalDouble(Map<String, dynamic> m, String k) {
+    final Object? v = m[k];
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v) ?? 0;
+    return 0;
+  }
+
   static String? _employeeNameFrom(Map<String, dynamic> m) {
     final Object? nested = m['employees'];
     if (nested is Map<String, dynamic>) {
@@ -81,6 +89,7 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
       checkInTime: _optionalTimestamp(m, 'check_in_time'),
       checkOutTime: _optionalTimestamp(m, 'check_out_time'),
       notes: _optionalString(m, 'notes'),
+      overtimeHours: _optionalDouble(m, 'overtime_hours'),
       createdAt: _requireTimestamp(m, 'created_at'),
       updatedAt: _requireTimestamp(m, 'updated_at'),
       employeeName: _employeeNameFrom(m),
@@ -120,6 +129,7 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
     DateTime? checkInTime,
     DateTime? checkOutTime,
     String? notes,
+    double overtimeHours = 0,
   }) async {
     try {
       final String dateStr = date.toIso8601String().split('T').first;
@@ -132,6 +142,7 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
         'check_in_time': checkInTime?.toUtc().toIso8601String(),
         'check_out_time': checkOutTime?.toUtc().toIso8601String(),
         'notes': notes,
+        'overtime_hours': overtimeHours,
       };
 
       final Map<String, dynamic> row =

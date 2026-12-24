@@ -406,5 +406,6 @@ final FutureProviderFamily<PayrollInputs?, ({String employeeId, DateTime month})
     paidLeaveDays: d('paid_leave_days'),
     unpaidLeaveDays: d('unpaid_leave_days'),
     lateMinutes: i('late_minutes'),
+    overtimeHours: d('overtime_hours'),
   );
 });

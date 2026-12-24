@@ -14,11 +14,15 @@ class AttendanceSheetResult {
     required this.status,
     required this.checkInTime,
     required this.checkOutTime,
+    this.overtimeHours = 0,
   });
 
   final AttendanceStatus status;
   final DateTime? checkInTime;
   final DateTime? checkOutTime;
+
+  /// ساعات العمل الإضافي اللي الكاشير كتبها في الشيت.
+  final double overtimeHours;
 }
 
 Future<AttendanceSheetResult?> showAttendanceStatusSheet({
@@ -58,6 +62,17 @@ class _AttendanceStatusSheetState extends State<_AttendanceStatusSheet> {
   late AttendanceStatus _status = widget.record?.status ?? AttendanceStatus.present;
   late DateTime? _checkIn = widget.record?.checkInTime;
   late DateTime? _checkOut = widget.record?.checkOutTime;
+  late final TextEditingController _overtimeCtrl = TextEditingController(
+    text: (widget.record?.overtimeHours ?? 0) > 0
+        ? _fmtOvertime(widget.record!.overtimeHours)
+        : '0',
+  );
+
+  @override
+  void dispose() {
+    _overtimeCtrl.dispose();
+    super.dispose();
+  }
 
   bool get _needsTime =>
       _status == AttendanceStatus.present || _status == AttendanceStatus.late;
@@ -99,6 +114,10 @@ class _AttendanceStatusSheetState extends State<_AttendanceStatusSheet> {
       }
     });
   }
+
+  /// 2.0 → «2»، 2.5 → «2.5» — نفس شكل باقي خانات الأرقام في الشاشة.
+  static String _fmtOvertime(double v) =>
+      v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
   @override
   Widget build(BuildContext context) {
@@ -208,6 +227,55 @@ class _AttendanceStatusSheetState extends State<_AttendanceStatusSheet> {
                 value: _checkOut,
                 onTap: () => _pickTime(checkIn: false),
               ),
+              const SizedBox(height: AppSpacing.s8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s10,
+                  vertical: AppSpacing.s4,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.r8),
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Text(
+                      'ساعات إضافي',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: AppColors.meta),
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      width: 80,
+                      child: TextField(
+                        controller: _overtimeCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          fontSize: AppFontSize.f13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          filled: false,
+                          hintText: '0',
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s6),
+                    Text(
+                      'ساعة',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: AppColors.meta),
+                    ),
+                  ],
+                ),
+              ),
             ],
             const SizedBox(height: AppSpacing.s12),
             SizedBox(
@@ -218,6 +286,9 @@ class _AttendanceStatusSheetState extends State<_AttendanceStatusSheet> {
                     status: _status,
                     checkInTime: _needsTime ? _checkIn : null,
                     checkOutTime: _needsTime ? _checkOut : null,
+                    overtimeHours: _needsTime
+                        ? (double.tryParse(_overtimeCtrl.text.trim()) ?? 0)
+                        : 0,
                   ),
                 ),
                 child: const Text('حفظ'),

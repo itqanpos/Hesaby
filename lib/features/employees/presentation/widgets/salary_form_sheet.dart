@@ -97,6 +97,8 @@ class _SalaryFormSheetState extends ConsumerState<_SalaryFormSheet> {
     _fillIfEmpty(_absenceDaysController, inputs.absenceDays);
     _fillIfEmpty(_paidLeaveDaysController, inputs.paidLeaveDays);
     _fillIfEmpty(_unpaidLeaveDaysController, inputs.unpaidLeaveDays);
+    // ساعات الإضافي: مجموع الشهر من سجلات الحضور، والحقل الفاضي بس بيتعبى.
+    _fillIfEmpty(_overtimeHoursController, inputs.overtimeHours);
 
     _lateMinutes = inputs.lateMinutes;
   }
