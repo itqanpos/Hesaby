@@ -117,3 +117,91 @@ jobs:
             echo "اختبارات pgTAP ماتشغّلتش: القاعدة ماتبنتش من الميجريشنز."
             echo "ده في نفسه النتيجة الأهم — لازم الميجريشنز تبني قاعدة نضيفة الأول."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # القاعدة من schema dump بدل إعادة تشغيل الميجريشنز.
+  #
+  # ليه: إعادة التشغيل بتفشل في 110 ملف من 288 (أول فشل
+  # supabase/migrations/20260101_super_admin_audit.sql)، فمفيش قاعدة تتست
+  # عليها. الـdump (ci/schema/public_schema.sql) هو schema الـpublic الحقيقي
+  # من الإنتاج، فبيتطبق على قاعدة فاضية في خطوة واحدة وبعدها التست بيشتغل
+  # على شكل حقيقي (نفس الدوال والـtriggers والـRLS).
+  #
+  # تشخيصي مؤقتًا (continue-on-error) زي الـjob اللي فوق: تست حارس الشركات
+  # اللي جاي من #640 لسه مش قادر يشتغل (عيوب تجهيز — مش عيوب حارس)،
+  # والنتيجة بتتكتب في الـsummary لحد ما يتصلّح بموافقة صريحة.
+  # ---------------------------------------------------------------------------
+  schema-dump-guard-test:
+    name: Schema dump + guard test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hesabi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      DB_URL: postgresql://postgres:postgres@localhost:5432/hesabi_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply Supabase shim
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f ci/supabase-shim.sql
+
+      - name: Build the DB from the schema dump
+        id: dump
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f ci/schema/public_schema.sql
+          psql "$DB_URL" -At -c "
+            select 'tables=' || count(*) from information_schema.tables
+             where table_schema='public' and table_type='BASE TABLE';
+            select 'functions=' || count(*) from pg_proc p
+              join pg_namespace n on n.oid=p.pronamespace where n.nspname='public';
+            select 'triggers=' || count(*) from pg_trigger t
+              join pg_class c on c.oid=t.tgrelid
+              join pg_namespace n on n.oid=c.relnamespace
+             where n.nspname='public' and not t.tgisinternal;
+            select 'policies=' || count(*) from pg_policies where schemaname='public';" | tee /tmp/counts.txt
+          {
+            echo "### القاعدة من schema dump"
+            echo ""
+            echo '```'
+            cat /tmp/counts.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the tenant-guard test
+        id: guard
+        run: |
+          set -uo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/guard_tenant_functions_test.sql \
+            > /tmp/guard.log 2>&1
+          rc=$?
+          cat /tmp/guard.log
+          {
+            echo ""
+            echo "### تست حارس الشركات (guard_tenant_functions_test.sql)"
+            echo ""
+            if [ "$rc" -eq 0 ]; then
+              echo "عدّى بالكامل."
+            else
+              echo "**فشل** (exit $rc):"
+            fi
+            echo ""
+            echo '```'
+            tail -30 /tmp/guard.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
