@@ -71,22 +71,11 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase functions deploy send-push --yes
 
-      # مفتاح Gemini لقراءة الفواتير بيتحط من داشبورد Supabase (Edge Functions
-      # → Secrets). الـCI مابيكتبهوش: توكن الـCI معاه صلاحية نشر الدوال بس،
-      # مش edge_functions_secrets_write. هنا بنتأكد بس إنه موجود (قراءة فقط)
-      # ونفشل بصوت عالي بدل ما ننشر دالة من غير مفتاح.
-      - name: Verify invoice-scan secret (GEMINI_API_KEY)
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: |
-          set -euo pipefail
-          names="$(supabase secrets list)"
-          echo "$names" | sed 's/=.*/=<set>/'
-          if ! echo "$names" | grep -q 'GEMINI_API_KEY'; then
-            echo "!! GEMINI_API_KEY مش موجود في أسرار المشروع — حُطّه من داشبورد Supabase الأول"
-            exit 1
-          fi
-
+      # مفتاح Gemini (GEMINI_API_KEY) بيتحط من داشبورد Supabase:
+      # Project → Edge Functions → Secrets. الـCI مابيلمسوش خالص: توكن الـCI
+      # معاه صلاحية نشر الدوال بس، مش edge_functions_secrets_read/write،
+      # فأي خطوة بتقرا أو بتكتب الأسرار بتفشل وتمنع النشر.
+      # لو الدالة اتنشرت من غير المفتاح، نداء القراءة بيرجّع خطأ واضح.
       - name: Deploy invoice-scan
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
