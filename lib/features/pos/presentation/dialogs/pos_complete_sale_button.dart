@@ -42,14 +42,6 @@ class PosCompleteSaleButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                if (!loading) ...<Widget>[
-                  const Icon(
-                    Icons.check_circle_outline,
-                    size: 20,
-                    color: AppColors.onAction,
-                  ),
-                  const SizedBox(width: AppSpacing.s8),
-                ],
                 // الليبل جاي من الـSemantics فوق — من غير ExcludeSemantics
                 // العقدة بتدمج الاتنين وقارئ الشاشة بيقول «إتمام إتمام».
                 ExcludeSemantics(
@@ -75,13 +67,9 @@ class PosCompleteSaleButton extends StatelessWidget {
                   ),
                 ] else ...<Widget>[
                   const SizedBox(width: AppSpacing.s14),
+                  // الطابعة بس: علامة الصح وأيقونة الدرج اتشالوا بطلب محمد
+                  // (٢٤/١٢). السلوك زي ما هو — الإتمام بيطبع ويفتح الدرج.
                   const Icon(Icons.print_outlined, size: 17, color: AppColors.onAction),
-                  const SizedBox(width: AppSpacing.s8),
-                  const Icon(
-                    Icons.point_of_sale_outlined,
-                    size: 17,
-                    color: AppColors.onAction,
-                  ),
                 ],
               ],
             ),
