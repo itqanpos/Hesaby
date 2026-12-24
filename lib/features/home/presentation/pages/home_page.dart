@@ -194,7 +194,7 @@ class _LegacyHomeContent extends StatelessWidget {
     return const Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        HomePosHeroBanner(),
+        HomePosHeroCard(),
         SizedBox(height: AppSpacing.s20),
         HomeKpiGrid(),
         SizedBox(height: AppSpacing.s24),
