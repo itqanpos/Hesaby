@@ -159,6 +159,27 @@ void main() {
     expect(result.value!['confirmed'], isFalse);
   });
 
+
+  testWidgets('البحث في قايمة اختيار الصنف بيلاقي صنف مش في المرشحين',
+      (WidgetTester tester) async {
+    await _pump(tester);
+
+    // السطر «بنزين ٩٢» مش في الكتالوج، فالمرشحين فاضيين.
+    await tester.tap(find.text('بنزين ٩٢').first);
+    await tester.pumpAndSettle();
+    expect(find.text('مفيش مرشح مطابق'), findsOneWidget);
+
+    // خانة البحث بتدوّر في الكتالوج كله.
+    await tester.enterText(find.byType(TextField).last, 'أقلام');
+    await tester.pumpAndSettle();
+    expect(find.text('أقلام جاف أزرق'), findsOneWidget);
+
+    // واختيار نتيجة بيربط السطر ويقفل القايمة.
+    await tester.tap(find.text('أقلام جاف أزرق'));
+    await tester.pumpAndSettle();
+    expect(find.text('مفيش مرشح مطابق'), findsNothing);
+  });
+
   testWidgets('القراءة الفاشلة بتعرض الرسالة الهادية', (WidgetTester tester) async {
     await _pump(tester, readFailure: true);
 
