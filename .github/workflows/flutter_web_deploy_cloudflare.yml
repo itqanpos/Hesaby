@@ -133,6 +133,10 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          # مسار canvaskit بيتحط تحت `/ck/<engine>/` عشان يتكاش immutable
+          # سنة. الاسم الثابت القديم كان بيخلّي 2 ميجا تتحمّل كل فتحة.
+          CK_VER="$(flutter --version --machine | jq -r '.engineRevision // .frameworkVersion' | cut -c1-12)"
+          echo "CK_VER=$CK_VER" >> "$GITHUB_ENV"
           # من غير service worker — نفس سبب الـpreview بالظبط.
           #
           # الـSW بيخزّن `main.dart.js`، وبعد أي نشر العميل بيفضل يشتغل على
@@ -151,7 +155,12 @@ jobs:
             --build-number=${{ github.run_number }} \
             --dart-define=APP_ENV=production \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=FLUTTER_WEB_CANVASKIT_URL="ck/$CK_VER/"
+
+          # نسخة من محرك الرسم في مسار فيه رقم إصدار (كاش immutable).
+          mkdir -p "build/web/ck/$CK_VER"
+          cp -R build/web/canvaskit/. "build/web/ck/$CK_VER/"
 
           # `--pwa-strategy=none` بيطلّع `flutter_service_worker.js` فاضي (0 بايت)
           # مش بيشيله. ملف فاضي مش بيخزّن حاجة، بس بيفضل موجود على الرابط.
@@ -186,6 +195,14 @@ jobs:
           for f in build/web/canvaskit/chromium/canvaskit.wasm build/web/canvaskit/canvaskit.wasm; do
             test -f "$f" || { echo "$f is missing — the page would load without canvas"; exit 1; }
           done
+          # مسار canvaskit المكاش: لازم النسخة موجودة، والبوتستراب بيشاور عليها.
+          # لو الـdart-define ماسكش، البناء يفشل هنا بدل ما ننشر صفحة من غير canvas.
+          test -f "build/web/ck/$CK_VER/chromium/canvaskit.wasm" || {
+            echo "build/web/ck/$CK_VER/chromium/canvaskit.wasm is missing"; exit 1;
+          }
+          grep -q "ck/$CK_VER/" build/web/flutter_bootstrap.js || {
+            echo "flutter_bootstrap.js does not point at ck/$CK_VER/ — canvaskit cache path not applied"; exit 1;
+          }
 
       - name: Create Pages project (one time)
         if: github.event_name == 'workflow_dispatch' && inputs.create_project
@@ -276,6 +293,8 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          CK_VER="$(flutter --version --machine | jq -r '.engineRevision // .frameworkVersion' | cut -c1-12)"
+          echo "CK_VER=$CK_VER" >> "$GITHUB_ENV"
           flutter build web --release \
             --no-web-resources-cdn \
             --pwa-strategy=none \
@@ -284,7 +303,10 @@ jobs:
             --build-number=${{ github.run_number }} \
             --dart-define=APP_ENV=production \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=FLUTTER_WEB_CANVASKIT_URL="ck/$CK_VER/"
+          mkdir -p "build/web/ck/$CK_VER"
+          cp -R build/web/canvaskit/. "build/web/ck/$CK_VER/"
 
       - name: Add SPA fallback
         run: |
