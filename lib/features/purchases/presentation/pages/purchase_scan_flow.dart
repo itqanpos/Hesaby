@@ -68,54 +68,66 @@ Future<void> startPurchaseScanFlow(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
   final NavigatorState navigator = Navigator.of(context);
 
-  // القراءة بتاخد ثواني — شاشة الانتظار بتقفل في كل الحالات.
-  bool busyOpen = true;
-  unawaited(showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (BuildContext dialogContext) => const _ScanProgressDialog(),
-  ).whenComplete(() => busyOpen = false));
+  final String mimeType = _mimeTypeOf(file.path, file.mimeType);
 
-  ScannedInvoice scanned = const ScannedInvoice.empty();
-  bool failed = false;
-  try {
+  // حلقة إعادة المحاولة: لو القراءة فشلت والمستخدم دوس «جرّب تاني»، بنقرا
+  // نفس الصورة تاني من غير ما نرجّعه لاختيار صورة من الأول.
+  while (true) {
+    // القراءة بتاخد ثواني — شاشة الانتظار بتقفل في كل الحالات.
+    bool busyOpen = true;
+    unawaited(showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => const _ScanProgressDialog(),
+    ).whenComplete(() => busyOpen = false));
+
+    ScannedInvoice scanned = const ScannedInvoice.empty();
+    bool failed = false;
+    try {
     // المفتاح قاعد على السيرفر في أسرار الـEdge Function — مفيش مفتاح هنا.
     final SupabaseInvoiceScanService service = SupabaseInvoiceScanService(
       client: ref.read(supabaseClientProvider),
     );
-    scanned = await service.scan(
-      imageBytes: bytes,
-      mimeType: _mimeTypeOf(file.path, file.mimeType),
-    );
-    if (scanned.isEmpty) failed = true;
-  } on Object catch (error, stackTrace) {
-    AppLogger.error('invoice scan failed', error, stackTrace);
-    failed = true;
-  } finally {
-    if (busyOpen && navigator.mounted) navigator.pop();
-  }
-
-  if (!context.mounted) return;
-
-  final Map<String, Object?>? result =
-      await Navigator.of(context).push<Map<String, Object?>>(
-    MaterialPageRoute<Map<String, Object?>>(
-      builder: (BuildContext _) => PurchaseScanDraftPage(
-        scanned: scanned,
+      scanned = await service.scan(
         imageBytes: bytes,
-        catalog: catalog,
-        readFailure: failed,
+        mimeType: mimeType,
+      );
+      if (scanned.isEmpty) failed = true;
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('invoice scan failed', error, stackTrace);
+      failed = true;
+    } finally {
+      if (busyOpen && navigator.mounted) navigator.pop();
+    }
+
+    if (!context.mounted) return;
+
+    final Map<String, Object?>? result =
+        await Navigator.of(context).push<Map<String, Object?>>(
+      MaterialPageRoute<Map<String, Object?>>(
+        builder: (BuildContext _) => PurchaseScanDraftPage(
+          scanned: scanned,
+          imageBytes: bytes,
+          catalog: catalog,
+          readFailure: failed,
+        ),
       ),
-    ),
-  );
+    );
 
-  final ScannedPurchaseDraft? draft =
-      result == null ? null : result['draft'] as ScannedPurchaseDraft?;
-  if (draft == null) return;
+    // «جرّب تاني» من شاشة المسودة: نقرا نفس الصورة تاني.
+    if (result != null && result[PurchaseScanDraftPage.retryKey] == true) {
+      continue;
+    }
 
-  ref.read(pendingPurchaseScanDraftProvider.notifier).state = draft;
-  if (!context.mounted) return;
-  context.goNamed(AppRouter.purchaseNewName);
+    final ScannedPurchaseDraft? draft =
+        result == null ? null : result['draft'] as ScannedPurchaseDraft?;
+    if (draft == null) return;
+
+    ref.read(pendingPurchaseScanDraftProvider.notifier).state = draft;
+    if (!context.mounted) return;
+    context.goNamed(AppRouter.purchaseNewName);
+    return;
+  }
 }
 
 String _mimeTypeOf(String path, String? reported) {
