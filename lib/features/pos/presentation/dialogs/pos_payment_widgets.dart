@@ -559,7 +559,8 @@ class PosTotalsCard extends StatelessWidget {
                     ? theme.textTheme.titleMedium
                     : theme.textTheme.bodyMedium)
                 ?.copyWith(
-              color: AppColors.payOnGradientLabel,
+              // الشريط التيل فاتح (tealActionSurface): الأبيض عليه مش مقروء.
+              color: emphasized ? AppColors.tealAction : AppColors.payOnGradientLabel,
               fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
             ),
           ),
@@ -575,7 +576,8 @@ class PosTotalsCard extends StatelessWidget {
                     ? theme.textTheme.headlineSmall
                     : theme.textTheme.bodyLarge)
                 ?.copyWith(
-              color: valueColor ?? AppColors.onBrand,
+              color: valueColor ??
+                  (emphasized ? AppColors.tealAction : AppColors.onBrand),
               fontWeight: emphasized ? FontWeight.w900 : FontWeight.w700,
             ),
           ),

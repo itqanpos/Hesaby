@@ -50,12 +50,16 @@ class PosCompleteSaleButton extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.s8),
                 ],
-                Text(
-                  label,
-                  style: const TextStyle(
+                // الليبل جاي من الـSemantics فوق — من غير ExcludeSemantics
+                // العقدة بتدمج الاتنين وقارئ الشاشة بيقول «إتمام إتمام».
+                ExcludeSemantics(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
                     color: AppColors.onAction,
                     fontSize: AppFontSize.f16,
-                    fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 if (loading) ...<Widget>[

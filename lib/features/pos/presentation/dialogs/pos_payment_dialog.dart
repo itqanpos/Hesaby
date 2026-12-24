@@ -1208,9 +1208,10 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
         ),
       ],
       selected: <bool>{_isCredit},
-      onSelectionChanged: _isSubmitting
-          ? null
-          : (Set<bool> s) {
+      // مش بنعطّله وقت الحفظ: التعطيل بيمسح لون التحديد والكاشير بيشوف
+      // «دفع» بيضا ومش عارف هو مختار إيه. بنتجاهل الضغط بدل ما نعطّل.
+      onSelectionChanged: (Set<bool> s) {
+              if (_isSubmitting) return;
               if (s.first) {
                 _selectCredit();
               } else {
