@@ -381,13 +381,17 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                               ReportTableView(
                                 headers: const <String>[
                                   'الصنف',
-                                  'في المخزن',
-                                  'مع المناديب',
+                                  'المخزن',
+                                  'المناديب',
                                   'الإجمالي',
                                   'القيمة',
                                 ],
-                                priorities: const <int>[9, 8, 7, 8, 9],
-                                flex: const <double>[3, 1.3, 1.5, 1.3, 1.8],
+                                // الأولويات: الصنف والتقسيم التلاتة (في المخزن /
+                                // مع المناديب / الإجمالي) بيفضلوا على الشاشة،
+                                // والقيمة أول عمود بيتشال لو العرض ضاق لأن
+                                // إجماليها ظاهر في الكارت اللي فوق.
+                                priorities: const <int>[9, 8, 8, 8, 4],
+                                flex: const <double>[3, 1.2, 1.4, 1.2, 1.6],
                                 rows: <List<String>>[
                                   for (final InventoryBalance balance
                                       in filtered)

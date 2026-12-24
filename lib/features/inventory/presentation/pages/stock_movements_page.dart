@@ -181,7 +181,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
                               'الصنف',
                               'النوع',
                               'الكمية',
-                              'التكلفة',
+                              'إجمالي التكلفة',
                               'التاريخ',
                             ],
                             priorities: const <int>[9, 4, 7, 8, 3],
