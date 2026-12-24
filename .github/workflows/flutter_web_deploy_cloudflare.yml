@@ -200,8 +200,8 @@ jobs:
           test -f "build/web/ck/$CK_VER/chromium/canvaskit.wasm" || {
             echo "build/web/ck/$CK_VER/chromium/canvaskit.wasm is missing"; exit 1;
           }
-          grep -q "ck/$CK_VER/" build/web/flutter_bootstrap.js || {
-            echo "flutter_bootstrap.js does not point at ck/$CK_VER/ — canvaskit cache path not applied"; exit 1;
+          grep -q "ck/$CK_VER/" build/web/main.dart.js || {
+            echo "main.dart.js does not point at ck/$CK_VER/ — canvaskit cache path not applied"; exit 1;
           }
 
       - name: Create Pages project (one time)
