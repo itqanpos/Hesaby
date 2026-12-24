@@ -101,6 +101,7 @@ class PurchaseRemoteDataSource {
     required String paymentMethod,
     String? notes,
     String? warehouseId,
+    String status = 'confirmed',
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -124,6 +125,7 @@ class PurchaseRemoteDataSource {
         paymentMethod: paymentMethod,
         notes: notes,
         warehouseId: warehouseId,
+        status: status,
       );
     }
 
@@ -430,6 +432,7 @@ class PurchaseRemoteDataSource {
     required String paymentMethod,
     String? notes,
     String? warehouseId,
+    String status = 'confirmed',
   }) async {
     final dynamic id = await client.rpc(
       'create_purchase_with_payment',
@@ -458,6 +461,8 @@ class PurchaseRemoteDataSource {
           'p_invoice_number': invoiceNumber.trim(),
         if (warehouseId != null && warehouseId.isNotEmpty)
           'p_warehouse_id': warehouseId,
+        // «حفظ كمسودة» لازم يفضل مسودة حتى لو فيه مبلغ مدفوع.
+        'p_status': status,
       },
     );
 

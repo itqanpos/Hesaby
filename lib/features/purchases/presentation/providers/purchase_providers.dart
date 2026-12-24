@@ -51,6 +51,7 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
     String paymentMethod = 'cash',
     String? notes,
     String? warehouseId,
+    String status = 'confirmed',
   }) async {
     final String companyId = _requireCurrentCompanyId();
 
@@ -68,6 +69,7 @@ class PurchasesNotifier extends AsyncNotifier<List<Purchase>> {
               paymentMethod: paymentMethod,
               notes: notes,
               warehouseId: warehouseId,
+              status: status,
             );
 
     // الفاتورة بتتحفظ "مؤكدة" من الدالة نفسها في معظم الحالات، وساعتها

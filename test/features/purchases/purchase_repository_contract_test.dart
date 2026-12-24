@@ -90,6 +90,7 @@ class _FakePurchaseRepository implements PurchaseRepository {
     String paymentMethod = 'cash',
     String? notes,
     String? warehouseId,
+    String status = 'confirmed',
   }) async =>
       throw UnimplementedError();
 

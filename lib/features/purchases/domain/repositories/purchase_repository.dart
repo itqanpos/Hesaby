@@ -173,6 +173,8 @@ abstract interface class PurchaseRepository {
     String paymentMethod,
     String? notes,
     String? warehouseId,
+    /// 'draft' لـ«حفظ كمسودة» و'confirmed' لـ«حفظ وتأكيد».
+    String status,
   });
 
   // ⬇️ إضافة paidAmount و paymentMethod
