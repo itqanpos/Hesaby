@@ -12,6 +12,8 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
@@ -104,10 +106,44 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
               const SizedBox(height: AppSpacing.s14),
               const _ListHeader(title: 'المندوبين', trailing: 'الأعلى عهدة الأول'),
               const SizedBox(height: AppSpacing.s8),
-              for (final CustodyRepSummary r in sorted) ...<Widget>[
-                _RepRow(rep: r),
-                const SizedBox(height: AppSpacing.s8),
-              ],
+              MobileSplitTable(
+                headers: const <String>[
+                  'المندوب',
+                  'أصناف',
+                  'كمية',
+                  'نقدية',
+                ],
+                moneyColumn: 3,
+                flex: const <double>[3, 1, 1.1, 1.8],
+                rows: <List<String>>[
+                  for (final CustodyRepSummary r in sorted)
+                    <String>[
+                      r.fullName,
+                      AppFormatters.integer(r.distinctProducts),
+                      _qty(r.totalStockQty),
+                      r.isProvisioned && r.isCustody
+                          ? AppFormatters.moneyPlain(r.cashBalance)
+                          : '—',
+                    ],
+                ],
+                // زرار الإجراءات بيودّي لنفس صفحة تفاصيل المندوب اللي كان
+                // الضغط على الصف بيفتحها.
+                rowActions: <List<PageAction>?>[
+                  for (final CustodyRepSummary r in sorted)
+                    <PageAction>[
+                      PageAction(
+                        icon: Icons.chevron_left,
+                        label: 'تفاصيل المندوب',
+                        onSelected: () => context.goNamed(
+                          AppRouter.repCustodyDetailName,
+                          pathParameters: <String, String>{
+                            'id': r.salesRepId,
+                          },
+                        ),
+                      ),
+                    ],
+                ],
+              ),
               const SizedBox(height: AppSpacing.s8),
               // أدوات موجودة قبل التصميم ده: الخزنة الرئيسية وطلبات البضاعة.
               // الموك أب مافيهاش، فمكانها تحت القائمة لحد ما محمد يقرر.
@@ -295,163 +331,6 @@ class _ListHeader extends StatelessWidget {
   }
 }
 
-class _RepRow extends StatelessWidget {
-  const _RepRow({required this.rep});
-
-  final CustodyRepSummary rep;
-
-  bool get _active => rep.isProvisioned && rep.isCustody;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-    final DateTime? last = rep.cashLastMovement;
-
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        // راوت حقيقي بالمعرّف: لينك يتشارك، والتحديث بيفضل على نفس المندوب.
-        onTap: () => context.goNamed(
-          AppRouter.repCustodyDetailName,
-          pathParameters: <String, String>{'id': rep.salesRepId},
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
-          child: Row(
-            children: <Widget>[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: _active
-                      ? scheme.primaryContainer
-                      : AppColors.warning.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Icon(
-                    _active
-                        ? Icons.groups_outlined
-                        : Icons.warning_amber_rounded,
-                    size: 20,
-                    color: _active ? scheme.onPrimaryContainer : AppColors.warning,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            rep.fullName,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s6),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: (_active ? AppColors.success : AppColors.warning)
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            child: Text(
-                              _active ? 'نشط' : 'لسه ماتقفّلش',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: _active
-                                    ? AppColors.success
-                                    : AppColors.warning,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.s3),
-                    Text(
-                      last == null
-                          ? 'مفيش حركات'
-                          : 'آخر حركة ${AppFormatters.time(last)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.s3),
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.inventory_2_outlined,
-                          size: 13,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: AppSpacing.s4),
-                        Flexible(
-                          child: Text(
-                            rep.distinctProducts == 0
-                                ? 'مفيش بضاعة مسجّلة'
-                                : '${_qty(rep.totalStockQty)} قطعة · '
-                                    '${rep.distinctProducts} منتجات',
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text(
-                    _active
-                        ? AppFormatters.money(rep.cashBalance)
-                        : '—',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: _active ? scheme.onSurface : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s2),
-                  Text(
-                    _active
-                        ? AppFormatters.amountSymbol
-                        : 'مفيش خزنة',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              Icon(
-                Icons.chevron_left,
-                size: 20,
-                color: scheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 String _qty(double value) => value == value.roundToDouble()
     ? value.toStringAsFixed(0)

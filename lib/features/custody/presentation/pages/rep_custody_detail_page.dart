@@ -16,6 +16,10 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/custody_ledger_entry.dart';
+import '../../domain/entities/stock_item.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
+import '../../../reports/domain/entities/inventory_reports.dart';
+import '../../../reports/presentation/providers/reports_providers.dart';
 import '../providers/custody_providers.dart';
 import '../widgets/custody_transfer_dialog.dart';
 import 'admin_rep_reports_page.dart';
@@ -83,6 +87,8 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
             _Hero(rep: rep, isActive: _isActive),
             const SizedBox(height: AppSpacing.s10),
             _StatsRow(rep: rep),
+            const SizedBox(height: AppSpacing.s12),
+            _CustodyProductsTable(rep: rep),
             const SizedBox(height: AppSpacing.s16),
             ledgerAsync.when(
               loading: () => const Padding(
@@ -119,12 +125,21 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
         entries.where((CustodyLedgerEntry e) => !e.isIncoming).toList(),
     };
 
-    // الرصيد بعد كل حركة: بنمشي من الرصيد الحالي لورا.
-    final Map<String, double> balanceAfter = <String, double>{};
-    double running = rep.cashBalance;
+    // الحركات بتتعرض من الأقدم للأحدث، والرصيد بيمشي معاها لقدام، فآخر
+    // سطر في السلسلة = النقدية الحالية اللي فوق بالظبط. الرصيد الافتتاحي
+    // = الحالي ناقص صافي كل الحركات.
+    final List<CustodyLedgerEntry> ordered = filtered.toList()
+      ..sort((CustodyLedgerEntry a, CustodyLedgerEntry b) =>
+          a.transactionDate.compareTo(b.transactionDate));
+    double net = 0;
     for (final CustodyLedgerEntry entry in entries) {
+      net += entry.isIncoming ? entry.amount : -entry.amount;
+    }
+    final Map<String, double> balanceAfter = <String, double>{};
+    double running = rep.cashBalance - net;
+    for (final CustodyLedgerEntry entry in ordered) {
+      running += entry.isIncoming ? entry.amount : -entry.amount;
       balanceAfter[entry.id] = running;
-      running += entry.isIncoming ? -entry.amount : entry.amount;
     }
 
     return Column(
@@ -171,11 +186,11 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
             ),
             child: Column(
               children: <Widget>[
-                for (int i = 0; i < filtered.length; i++) ...<Widget>[
+                for (int i = 0; i < ordered.length; i++) ...<Widget>[
                   if (i > 0) const Divider(height: 1),
                   _LedgerRow(
-                    entry: filtered[i],
-                    balanceAfter: balanceAfter[filtered[i].id] ?? 0,
+                    entry: ordered[i],
+                    balanceAfter: balanceAfter[ordered[i].id] ?? 0,
                   ),
                 ],
               ],
@@ -186,19 +201,47 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
   }
 }
 
+
+/// قيمة بضاعة عهدة المندوب = مجموع (كمية كل صنف × متوسط تكلفته) من نفس
+/// مصادر الجدول وشاشة تقييم المخزون.
+({double value, bool known}) _goodsValue(WidgetRef ref, String? warehouseId) {
+  if (warehouseId == null) return (value: 0, known: false);
+  final List<WarehouseStockItem>? stock =
+      ref.watch(warehouseStockProvider(warehouseId)).valueOrNull;
+  final StockValuationReport? valuation =
+      ref.watch(stockValuationProvider).valueOrNull;
+  if (stock == null || valuation == null) return (value: 0, known: false);
+  final Map<String, StockValuationItem> byId = <String, StockValuationItem>{
+    for (final StockValuationItem i in valuation.items) i.productId: i,
+  };
+  double value = 0;
+  for (final WarehouseStockItem item in stock) {
+    final double? cost = byId[item.productId]?.averageCost;
+    if (cost == null) continue;
+    value += item.quantityOnHand * cost;
+  }
+  return (value: value, known: true);
+}
+
 // ═══════════════════════════════ Hero ═══════════════════════════════
 
-class _Hero extends StatelessWidget {
+class _Hero extends ConsumerWidget {
   const _Hero({required this.rep, required this.isActive});
 
   final CustodyRepSummary rep;
   final bool isActive;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final DateTime? last = rep.cashLastMovement;
+
+    // الكارت الكبير = إجمالي العهدة (نقدية + بضاعة)، عشان يطابق إجمالي
+    // الجدول تحت ومفيش رقمين مختلفين على نفس الشاشة.
+    final ({double value, bool known}) goods = _goodsValue(ref, rep.warehouseId);
+    final double cash = rep.cashBalance;
+    final double total = cash + goods.value;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -253,7 +296,9 @@ class _Hero extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s10),
             Text(
-              AppFormatters.balanceWithCurrency(rep.cashBalance),
+              goods.known
+                  ? AppFormatters.balanceWithCurrency(total)
+                  : AppFormatters.balanceWithCurrency(cash),
               style: theme.textTheme.displaySmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 color: scheme.onPrimaryContainer,
@@ -261,13 +306,34 @@ class _Hero extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s4),
             Text(
-              last == null
-                  ? 'مفيش حركة نقدية مسجّلة'
-                  : 'آخر حركة نقدية ${_time(last)}',
+              'بضاعة ${goods.known ? AppFormatters.money(goods.value) : '—'}'
+              ' · نقدية ${AppFormatters.money(cash)}',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
+                color: scheme.onPrimaryContainer.withValues(alpha: 0.85),
+                fontWeight: FontWeight.w700,
               ),
             ),
+            // الجملة دي بتظهر بس لما النقدية فعلاً صفر — مش مع نقدية موجودة.
+            if (cash.abs() < 0.005)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s2),
+                child: Text(
+                  'مفيش نقدية مسجّلة',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
+                  ),
+                ),
+              )
+            else if (last != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s2),
+                child: Text(
+                  'آخر حركة نقدية ${_time(last)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -343,6 +409,159 @@ class _Stat extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// جدول بضاعة العهدة: الصنف | الكمية | القيمة.
+/// الكمية من مخزن عهدة المندوب (نفس مصدر عدد المنتجات/الكمية في الكارت)،
+/// والقيمة = الكمية × متوسط التكلفة من تقرير تقييم المخزون.
+class _CustodyProductsTable extends ConsumerWidget {
+  const _CustodyProductsTable({required this.rep});
+
+  final CustodyRepSummary rep;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final String? warehouseId = rep.warehouseId;
+    if (warehouseId == null) return const SizedBox.shrink();
+
+    final List<WarehouseStockItem> stock =
+        ref.watch(warehouseStockProvider(warehouseId)).valueOrNull ??
+            const <WarehouseStockItem>[];
+    if (stock.isEmpty) return const SizedBox.shrink();
+
+    final Map<String, StockValuationItem> valuationById =
+        ref.watch(stockValuationProvider).maybeWhen(
+              data: (StockValuationReport r) => <String, StockValuationItem>{
+                for (final StockValuationItem i in r.items) i.productId: i,
+              },
+              orElse: () => const <String, StockValuationItem>{},
+            );
+
+    final List<WarehouseStockItem> rows = stock
+        .where((WarehouseStockItem i) => i.quantityOnHand.abs() > 0.0001)
+        .toList()
+      ..sort((WarehouseStockItem a, WarehouseStockItem b) =>
+          b.quantityOnHand.compareTo(a.quantityOnHand));
+
+    double totalValue = 0;
+    bool anyValue = false;
+    for (final WarehouseStockItem item in rows) {
+      final double? cost = valuationById[item.productId]?.averageCost;
+      if (cost != null) {
+        anyValue = true;
+        totalValue += item.quantityOnHand * cost;
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        MobileSplitTable(
+          headers: const <String>['الصنف', 'الكمية', 'القيمة'],
+          moneyColumn: 2,
+          flex: const <double>[3, 1.2, 1.6],
+          rows: <List<String>>[
+            for (final WarehouseStockItem item in rows)
+              <String>[
+                item.productName,
+                AppFormatters.quantity(item.quantityOnHand),
+                _valueText(item, valuationById),
+              ],
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s10,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+          const Divider(height: AppSpacing.s12),
+          _TotalRow(
+            label: 'قيمة البضاعة',
+            value: anyValue ? AppFormatters.money(totalValue) : '—',
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          // الفلوس اللي في خزنة المندوب منفصلة عن بضاعته — السطر ده بيمنع
+          // إن «العهدة الحالية» فوق تبان متناقضة مع قيمة الجدول.
+          _TotalRow(
+            label: 'نقدية',
+            value: AppFormatters.money(rep.cashBalance),
+          ),
+          const Divider(height: AppSpacing.s12),
+          _TotalRow(
+            label: 'الإجمالي (نقدية + بضاعة)',
+            value: anyValue
+                ? AppFormatters.money(rep.cashBalance + totalValue)
+                : '—',
+            emphasized: true,
+          ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _valueText(
+    WarehouseStockItem item,
+    Map<String, StockValuationItem> valuationById,
+  ) {
+    final double? cost = valuationById[item.productId]?.averageCost;
+    if (cost == null) return '—';
+    return AppFormatters.moneyPlain(item.quantityOnHand * cost);
+  }
+}
+
+/// سطر إجمالي في جدول بضاعة العهدة.
+class _TotalRow extends StatelessWidget {
+  const _TotalRow({
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          flex: 8,
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 4,
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: emphasized ? AppColors.tealAction : AppColors.ink,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

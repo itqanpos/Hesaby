@@ -28,6 +28,7 @@ class InventoryDesktopLayout extends StatefulWidget {
     required this.onTransfer,
     required this.onQuote,
     required this.onStockCount,
+    this.splitById = const <String, StockValuationItem>{},
   });
 
   final String branchName;
@@ -35,6 +36,9 @@ class InventoryDesktopLayout extends StatefulWidget {
   final Map<String, Product> productsById;
   final Map<String, String> unitNames;
   final Map<String, String> categoryNames;
+
+  /// تقسيم رصيد كل صنف (مخزن / عهدة مناديب / إجمالي) من تقرير تقييم المخزون.
+  final Map<String, StockValuationItem> splitById;
   final bool canAdjust;
   final Future<void> Function() onRefresh;
   final void Function(String? productId) onMovements;
@@ -127,8 +131,36 @@ class _InventoryDesktopLayoutState extends State<InventoryDesktopLayout> {
           },
         ),
         DesktopDataColumn<InventoryBalance>(
-          label: 'الكمية',
-          width: 70,
+          label: 'في المخزن',
+          width: 78,
+          align: TextAlign.end,
+          sortValue: (InventoryBalance b) =>
+              widget.splitById[b.productId]?.warehouseQty ?? 0,
+          cell: (BuildContext context, InventoryBalance b) {
+            final StockValuationItem? split = widget.splitById[b.productId];
+            return Text(
+              split == null ? '—' : AppFormatters.quantity(split.warehouseQty),
+              style: deskText(size: Desk.fontSize, tabular: true),
+            );
+          },
+        ),
+        DesktopDataColumn<InventoryBalance>(
+          label: 'مع المناديب',
+          width: 88,
+          align: TextAlign.end,
+          sortValue: (InventoryBalance b) =>
+              widget.splitById[b.productId]?.custodyQty ?? 0,
+          cell: (BuildContext context, InventoryBalance b) {
+            final StockValuationItem? split = widget.splitById[b.productId];
+            return Text(
+              split == null ? '—' : AppFormatters.quantity(split.custodyQty),
+              style: deskText(size: Desk.fontSize, tabular: true),
+            );
+          },
+        ),
+        DesktopDataColumn<InventoryBalance>(
+          label: 'الإجمالي',
+          width: 78,
           align: TextAlign.end,
           sortValue: (InventoryBalance b) => b.quantityOnHand,
           cell: (BuildContext context, InventoryBalance b) => Text(

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/app_empty.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../../app/router.dart';
 
 import '../../../../core/utils/formatters.dart';
@@ -302,109 +303,20 @@ class _StockTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    final TextStyle headStyle = theme.textTheme.labelSmall!.copyWith(
-      fontSize: AppFontSize.f10_5,
-      fontWeight: FontWeight.w700,
-      color: scheme.onSurfaceVariant,
-    );
-    final TextStyle cellStyle = theme.textTheme.bodySmall!.copyWith(
-      fontSize: AppFontSize.f11_5,
-      color: scheme.onSurface,
-    );
-    final TextStyle numStyle = cellStyle.copyWith(
-      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-    );
-
-    Widget head(String text, {int? index}) => Padding(
-          key: index == null ? null : ValueKey<String>('stock-head-$index'),
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSpacing.s4,
-            vertical: AppSpacing.s8,
-          ),
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: headStyle,
-            maxLines: 2,
-          ),
-        );
-
-    Widget num(String text, {TextStyle? style}) => Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSpacing.s4,
-            vertical: AppSpacing.s10,
-          ),
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: style ?? numStyle,
-            maxLines: 2,
-          ),
-        );
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppSpacing.s12),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.circular(AppSpacing.s12),
-        ),
-        child: Table(
-          columnWidths: const <int, TableColumnWidth>{
-            0: FlexColumnWidth(3.4),
-            1: FlexColumnWidth(1.05),
-            2: FlexColumnWidth(1.3),
-            3: FlexColumnWidth(1.3),
-            4: FlexColumnWidth(2.0),
-          },
-          border: TableBorder(
-            horizontalInside: BorderSide(color: scheme.outlineVariant),
-          ),
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: <TableRow>[
-            TableRow(
-              decoration: BoxDecoration(color: scheme.surfaceContainerHighest),
-              children: <Widget>[
-                for (int i = 0; i < _headers.length; i++)
-                  head(_headers[i], index: i),
-              ],
-            ),
-            for (int r = 0; r < report.items.length; r++)
-              TableRow(
-                decoration: BoxDecoration(
-                  color: r.isOdd ? scheme.surfaceContainerLow : null,
-                ),
-                children: <Widget>[
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s8,
-                      vertical: AppSpacing.s10,
-                    ),
-                    child: Text(
-                      report.items[r].productName,
-                      textAlign: TextAlign.right,
-                      style: cellStyle.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  num(_qty(report.items[r].warehouseQty)),
-                  num(_qty(report.items[r].custodyQty)),
-                  num(_qty(report.items[r].quantityOnHand)),
-                  num(
-                    AppFormatters.money(report.items[r].totalValue),
-                    style: numStyle.copyWith(
-                      fontSize: AppFontSize.f11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.success,
-                    ),
-                  ),
-                ],
-              ),
+    return MobileSplitTable(
+      headers: _headers,
+      flex: const <double>[3.4, 1.05, 1.3, 1.3, 2.0],
+      moneyColumn: 4,
+      rows: <List<String>>[
+        for (final StockValuationItem item in report.items)
+          <String>[
+            item.productName,
+            _qty(item.warehouseQty),
+            _qty(item.custodyQty),
+            _qty(item.quantityOnHand),
+            AppFormatters.moneyPlain(item.totalValue),
           ],
-        ),
-      ),
+      ],
     );
   }
 }

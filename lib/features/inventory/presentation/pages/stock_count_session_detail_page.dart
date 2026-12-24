@@ -12,6 +12,8 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/layouts/page_action.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'stock_count_session_detail_desktop_layout.dart';
@@ -129,22 +131,53 @@ class _StockCountSessionDetailPageState
                         title: 'لا نتائج',
                         message: 'لم يُطابق أي منتج كلمة البحث.',
                       )
-                    : ListView.separated(physics: const AlwaysScrollableScrollPhysics(),
+                    : ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                        itemCount: items.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: AppSpacing.s8),
-                        itemBuilder: (BuildContext context, int index) {
-                          final StockCountItem item = items[index];
-                          final bool editable = session.isDraft;
-                          return _ItemCard(
-                            item: item,
-                            editable: editable,
-                            onEdit: editable
-                                ? () => _editItem(context, item)
+                        children: <Widget>[
+                          MobileSplitTable(
+                            headers: const <String>[
+                              'الصنف',
+                              'النظام',
+                              'الفعلي',
+                              'الفرق',
+                            ],
+                            flex: const <double>[3, 1.2, 1.2, 1.2],
+                            rows: <List<String>>[
+                              for (final StockCountItem item in items)
+                                <String>[
+                                  item.productName ?? 'منتج',
+                                  AppFormatters.quantity(
+                                    item.expectedQuantity,
+                                  ),
+                                  item.isCounted
+                                      ? AppFormatters.quantity(
+                                          item.actualQuantity ?? 0,
+                                        )
+                                      : '—',
+                                  !item.isCounted
+                                      ? '—'
+                                      : '${item.variance > 0 ? '+' : ''}'
+                                          '${AppFormatters.quantity(item.variance)}',
+                                ],
+                            ],
+                            // زرار الإجراءات بيظهر بس في الجلسة المسودة (اللي
+                            // فيها تعديل)؛ الجلسة المعتمدة صفوفها ملهاش إجراء.
+                            rowActions: session.isDraft
+                                ? <List<PageAction>?>[
+                                    for (final StockCountItem item in items)
+                                      <PageAction>[
+                                        PageAction(
+                                          icon: Icons.edit_outlined,
+                                          label: 'تعديل الكمية',
+                                          onSelected: () =>
+                                              _editItem(context, item),
+                                        ),
+                                      ],
+                                  ]
                                 : null,
-                          );
-                        },
+                          ),
+                        ],
                       ),
               ),
               if (session.isDraft)
@@ -449,126 +482,6 @@ class _Header extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-// ============================================================================
-// Item card
-// ============================================================================
-
-class _ItemCard extends StatelessWidget {
-  const _ItemCard({
-    required this.item,
-    required this.editable,
-    this.onEdit,
-  });
-
-  final StockCountItem item;
-  final bool editable;
-  final VoidCallback? onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
-
-    final bool counted = item.isCounted;
-    final bool hasVariance = item.hasVariance;
-    final Color accent = !counted
-        ? scheme.onSurfaceVariant
-        : (hasVariance ? scheme.error : scheme.primary);
-
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: editable ? onEdit : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  !counted
-                      ? Icons.help_outline
-                      : (hasVariance
-                          ? Icons.warning_amber_outlined
-                          : Icons.check_circle_outline),
-                  color: accent,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      item.productName ?? 'منتج',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: AppSpacing.s2),
-                    Text(
-                      _quantityLine(item),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (counted && hasVariance) ...<Widget>[
-                      const SizedBox(height: AppSpacing.s2),
-                      Text(
-                        _varianceLine(item),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.error,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (editable)
-                Icon(
-                  Icons.edit_outlined,
-                  color: scheme.onSurfaceVariant,
-                  size: 18,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _quantityLine(StockCountItem item) {
-    final String unit = item.unitName ?? '';
-    final String expected =
-        AppFormatters.quantity(item.expectedQuantity);
-    if (item.isCounted) {
-      final String actual =
-          AppFormatters.quantity(item.actualQuantity ?? 0);
-      return 'النظام: $expected $unit · الفعلي: $actual $unit';
-    }
-    return 'النظام: $expected $unit · لم يُعدّ بعد';
-  }
-
-  String _varianceLine(StockCountItem item) {
-    final double v = item.variance;
-    final String sign = v > 0 ? '+' : '';
-    return 'الفرق: $sign${AppFormatters.quantity(v)}';
   }
 }
 
