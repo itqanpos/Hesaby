@@ -390,29 +390,43 @@ class _RepRow extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.s3),
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.inventory_2_outlined,
-                          size: 13,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: AppSpacing.s4),
-                        Flexible(
-                          child: Text(
-                            rep.distinctProducts == 0
-                                ? 'مفيش بضاعة مسجّلة'
-                                : '${_qty(rep.totalStockQty)} قطعة · '
-                                    '${rep.distinctProducts} منتجات',
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
+                    const SizedBox(height: AppSpacing.s4),
+                    // نفس الأرقام بس في خانتين مسمّيتين زي جدول التقسيم
+                    // في تقييم المخزون: أصناف | كمية.
+                    if (rep.distinctProducts == 0)
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            size: 13,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: AppSpacing.s4),
+                          Flexible(
+                            child: Text(
+                              'مفيش بضاعة مسجّلة',
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      )
+                    else
+                      Row(
+                        children: <Widget>[
+                          _RepStatCell(
+                            label: 'أصناف',
+                            value: AppFormatters.integer(rep.distinctProducts),
+                          ),
+                          const SizedBox(width: AppSpacing.s6),
+                          _RepStatCell(
+                            label: 'كمية',
+                            value: _qty(rep.totalStockQty),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -458,6 +472,50 @@ String _qty(double value) => value == value.roundToDouble()
     : value.toStringAsFixed(1);
 
 // ═══════════════════════ Pending Requests Banner ═══════════════════════
+
+/// خانة صغيرة مسمّاة جوه صف المندوب (أصناف / كمية) — نفس نمط أعمدة
+/// التقسيم في تقييم المخزون.
+class _RepStatCell extends StatelessWidget {
+  const _RepStatCell({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s6,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.brownSoft,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s4),
+          Text(
+            value,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _PendingRequestsBanner extends ConsumerWidget {
   const _PendingRequestsBanner();
