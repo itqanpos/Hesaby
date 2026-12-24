@@ -196,7 +196,7 @@ class _LegacyHomeContent extends StatelessWidget {
       children: <Widget>[
         HomePosHeroCard(),
         SizedBox(height: AppSpacing.s20),
-        HomeKpiGrid(),
+        HomeKpiGridV2(),
         SizedBox(height: AppSpacing.s24),
         HomeSectionHeader(
           title: 'إجراءات سريعة',

@@ -7,7 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../app/router.dart';
+import '../../../dashboard/domain/entities/dashboard_models.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../reports/domain/entities/financial_reports.dart';
+import '../../../reports/domain/entities/profit_reports.dart';
+import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/domain/entities/inventory_reports.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
@@ -559,6 +563,105 @@ class HomeReceivableRow extends StatelessWidget {
             color: scheme.error,
             fontWeight: FontWeight.w700,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// شبكة المؤشرات ٢×٢ بالاتجاه المعتمد (٢٤ ديسمبر): كسبت / في الدرج /
+/// على العملاء / مخزون منخفض.
+///
+/// كل رقم من مصدره الموجود — مفيش حساب جديد ومفيش رقم تقديري:
+///   • كسبت        → `totalProfit` من تقرير الربح (نفس رقم شاشة التقرير).
+///   • في الدرج     → `drawer.expected` من لوحة التحكم.
+///   • على العملاء  → `receivablesProvider`.
+///   • مخزون منخفض → عدد أصناف `lowStockProvider`.
+/// اللي ماوصلش بيظهر «—».
+class HomeKpiGridV2 extends ConsumerWidget {
+  const HomeKpiGridV2({super.key});
+
+  static final NumberFormat _money = NumberFormat.currency(
+    locale: 'en_US',
+    symbol: AppFormatters.amountPrefix,
+    decimalDigits: 0,
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<ProductProfitReport> profitAsync = ref.watch(
+      productProfitProvider(const ReportPeriod(type: ReportPeriodType.today)),
+    );
+    final DashboardSnapshot? snapshot =
+        ref.watch(dashboardDataProvider).valueOrNull;
+    final AsyncValue<ReceivablesReport> receivablesAsync =
+        ref.watch(receivablesProvider);
+    final AsyncValue<List<LowStockItem>> lowStockAsync =
+        ref.watch(lowStockProvider);
+
+    final String profitText =
+        profitAsync.hasValue ? _money.format(profitAsync.value!.totalProfit) : '—';
+    final String drawerText = snapshot?.drawer?.isOpen == true
+        ? _money.format(snapshot!.drawer!.expected)
+        : '—';
+    final double? receivables =
+        receivablesAsync.valueOrNull?.totalBalance;
+    final String receivablesText =
+        receivables == null ? '—' : _money.format(receivables);
+    final int lowStockCount =
+        (lowStockAsync.valueOrNull ?? const <LowStockItem>[]).length;
+
+    return Column(
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: HomeKpiCard(
+                icon: Icons.trending_up_outlined,
+                color: AppColors.tealAction,
+                label: 'كسبت',
+                value: profitText,
+                emphasize: profitAsync.hasValue,
+                onTap: () => context.pushNamed(AppRouter.reportProfitByProductName),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            Expanded(
+              child: HomeKpiCard(
+                icon: Icons.account_balance_wallet_outlined,
+                color: AppColors.ink,
+                label: 'في الدرج',
+                value: drawerText,
+                onTap: () => context.pushNamed(AppRouter.cashRegisterName),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: HomeKpiCard(
+                icon: Icons.people_outline,
+                color: AppColors.warningFgStrong,
+                label: 'على العملاء',
+                value: receivablesText,
+                onTap: () => context.pushNamed(AppRouter.reportReceivablesName),
+                emphasize: receivables != null && receivables > 0,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            Expanded(
+              child: HomeKpiCard(
+                icon: Icons.inventory_2_outlined,
+                color: AppColors.dangerRich,
+                label: 'مخزون منخفض',
+                value: lowStockAsync.hasValue ? '$lowStockCount' : '—',
+                emphasize: lowStockAsync.hasValue && lowStockCount > 0,
+                onTap: () => context.pushNamed(AppRouter.reportLowStockName),
+              ),
+            ),
+          ],
         ),
       ],
     );

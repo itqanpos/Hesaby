@@ -443,6 +443,7 @@ class HomePosHeroCard extends ConsumerWidget {
           ),
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Row(
@@ -495,10 +496,16 @@ class HomePosHeroCard extends ConsumerWidget {
                       color: Colors.white.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.arrow_back_ios_new,
-                      color: Colors.white,
-                      size: 16,
+                    // السهم لازم يشاور للشمال في RTL («افتح» مش «رجوع»)،
+                    // والأيقونات الاتجاهية بتتعكس مع الاتجاه — فبنعكسها هنا
+                    // صراحةً بدل ما نعتمد على الاتجاه.
+                    child: Transform.flip(
+                      flipX: true,
+                      child: const Icon(
+                        Icons.chevron_left,
+                        color: Colors.white,
+                        size: 22,
+                      ),
                     ),
                   ),
                 ],
