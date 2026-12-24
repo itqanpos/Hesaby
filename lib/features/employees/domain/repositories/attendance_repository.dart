@@ -50,6 +50,7 @@ abstract class AttendanceRepository {
     DateTime? checkInTime,
     DateTime? checkOutTime,
     String? notes,
+    double overtimeHours = 0,
   });
 
   /// حذف سجل حضور (في حال تم التسجيل بالخطأ).

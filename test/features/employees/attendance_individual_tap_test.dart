@@ -45,6 +45,7 @@ class _RecordingAttendance extends AttendanceNotifier {
     DateTime? checkInTime,
     DateTime? checkOutTime,
     String? notes,
+    double overtimeHours = 0,
   }) async {
     upserts++;
     lastStatus = status;

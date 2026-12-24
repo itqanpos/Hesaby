@@ -79,6 +79,7 @@ class AttendanceNotifier
     DateTime? checkInTime,
     DateTime? checkOutTime,
     String? notes,
+    double overtimeHours = 0,
   }) async {
     final String companyId = _requireCompanyId();
     final DateTime selectedDate = ref.read(attendanceDateProvider);
@@ -92,6 +93,7 @@ class AttendanceNotifier
               checkInTime: checkInTime,
               checkOutTime: checkOutTime,
               notes: notes,
+              overtimeHours: overtimeHours,
             );
 
     await refresh();

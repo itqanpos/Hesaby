@@ -92,6 +92,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
             status: result.status,
             checkInTime: result.checkInTime,
             checkOutTime: result.checkOutTime,
+            overtimeHours: result.overtimeHours,
           );
       _snack('${result.status.label}: ${employee.fullName}');
     } on Object {

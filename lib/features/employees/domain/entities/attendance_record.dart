@@ -36,6 +36,7 @@ class AttendanceRecord extends Equatable {
     this.checkInTime,
     this.checkOutTime,
     this.notes,
+    this.overtimeHours = 0,
   });
 
   final String id;
@@ -46,6 +47,10 @@ class AttendanceRecord extends Equatable {
   final DateTime? checkInTime;
   final DateTime? checkOutTime;
   final String? notes;
+
+  /// ساعات العمل الإضافي في اليوم (من عمود `overtime_hours`).
+  final double overtimeHours;
+
   final DateTime createdAt;
   final DateTime updatedAt;
   
@@ -61,6 +66,7 @@ class AttendanceRecord extends Equatable {
     String? notes,
     bool clearNotes = false,
     DateTime? updatedAt,
+    double? overtimeHours,
   }) {
     return AttendanceRecord(
       id: id,
@@ -74,6 +80,7 @@ class AttendanceRecord extends Equatable {
       checkInTime: clearCheckIn ? null : (checkInTime ?? this.checkInTime),
       checkOutTime: clearCheckOut ? null : (checkOutTime ?? this.checkOutTime),
       notes: clearNotes ? null : (notes ?? this.notes),
+      overtimeHours: overtimeHours ?? this.overtimeHours,
     );
   }
 
@@ -87,6 +94,7 @@ class AttendanceRecord extends Equatable {
         checkInTime,
         checkOutTime,
         notes,
+        overtimeHours,
         createdAt,
         updatedAt,
         employeeName,
