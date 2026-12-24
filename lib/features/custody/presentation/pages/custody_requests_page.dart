@@ -513,8 +513,12 @@ class _RequestTile extends ConsumerWidget {
                   Text(
                     // «—» لما المبلغ مش معروف، مش 0.00.
                     req.hasAmount
-                        // «ج.م» جزء من الرقم: «446.00» لوحدها مش مبلغ.
-                        ? AppFormatters.money(req.amount!)
+                        // من غير «ج.م» في الكارت (ملاحظة طارق ٢٤ ديسمبر):
+                        // تكرار العملة في كل كارت بيزحم السطر ويقصّر الاسم.
+                        // ملاحظة: مفيش عملة مكتوبة في أي مكان تاني على الشاشة
+                        // دلوقتي — لو المطلوب تظهر مرة واحدة في الهيدر، ده
+                        // تعديل منفصل.
+                        ? AppFormatters.moneyPlain(req.amount!)
                         : '—',
                     textDirection: ui.TextDirection.ltr,
                     style: const TextStyle(
