@@ -17,7 +17,7 @@ import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/custody_ledger_entry.dart';
 import '../../domain/entities/stock_item.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../reports/domain/entities/inventory_reports.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../providers/custody_providers.dart';
@@ -459,9 +459,9 @@ class _CustodyProductsTable extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        ReportTableView(
+        MobileSplitTable(
           headers: const <String>['الصنف', 'الكمية', 'القيمة'],
-          priorities: const <int>[9, 7, 8],
+          moneyColumn: 2,
           flex: const <double>[3, 1.2, 1.6],
           rows: <List<String>>[
             for (final WarehouseStockItem item in rows)
@@ -519,7 +519,7 @@ class _CustodyProductsTable extends ConsumerWidget {
   ) {
     final double? cost = valuationById[item.productId]?.averageCost;
     if (cost == null) return '—';
-    return AppFormatters.money(item.quantityOnHand * cost);
+    return AppFormatters.moneyPlain(item.quantityOnHand * cost);
   }
 }
 

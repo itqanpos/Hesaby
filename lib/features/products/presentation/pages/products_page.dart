@@ -12,7 +12,7 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_search_field.dart';
@@ -313,14 +313,14 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.only(bottom: AppSpacing.s24),
                           children: <Widget>[
-                            ReportTableView(
+                            MobileSplitTable(
                               headers: const <String>[
                                 'الصنف',
                                 'الفئة',
                                 'التكلفة',
                                 'سعر البيع',
                               ],
-                              priorities: const <int>[9, 5, 8, 9],
+                              moneyColumn: 3,
                               flex: const <double>[3, 1.6, 1.4, 1.5],
                               rows: <List<String>>[
                                 for (final Product product in items)

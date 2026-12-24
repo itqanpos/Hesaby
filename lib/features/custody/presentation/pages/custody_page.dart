@@ -13,7 +13,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/layouts/page_action.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
@@ -106,14 +106,14 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
               const SizedBox(height: AppSpacing.s14),
               const _ListHeader(title: 'المندوبين', trailing: 'الأعلى عهدة الأول'),
               const SizedBox(height: AppSpacing.s8),
-              ReportTableView(
+              MobileSplitTable(
                 headers: const <String>[
                   'المندوب',
                   'أصناف',
                   'كمية',
                   'نقدية',
                 ],
-                priorities: const <int>[9, 6, 7, 9],
+                moneyColumn: 3,
                 flex: const <double>[3, 1, 1.1, 1.8],
                 rows: <List<String>>[
                   for (final CustodyRepSummary r in sorted)
@@ -122,7 +122,7 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
                       AppFormatters.integer(r.distinctProducts),
                       _qty(r.totalStockQty),
                       r.isProvisioned && r.isCustody
-                          ? AppFormatters.money(r.cashBalance)
+                          ? AppFormatters.moneyPlain(r.cashBalance)
                           : '—',
                     ],
                 ],

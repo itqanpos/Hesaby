@@ -13,7 +13,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/layouts/page_action.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'stock_count_session_detail_desktop_layout.dart';
@@ -135,14 +135,13 @@ class _StockCountSessionDetailPageState
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         children: <Widget>[
-                          ReportTableView(
+                          MobileSplitTable(
                             headers: const <String>[
                               'الصنف',
                               'النظام',
                               'الفعلي',
                               'الفرق',
                             ],
-                            priorities: const <int>[9, 7, 8, 8],
                             flex: const <double>[3, 1.2, 1.2, 1.2],
                             rows: <List<String>>[
                               for (final StockCountItem item in items)

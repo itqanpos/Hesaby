@@ -15,7 +15,7 @@ import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/app_search_field.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'inventory_desktop_layout.dart';
 import '../../../companies/domain/entities/company_member.dart';
@@ -378,7 +378,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                             children: <Widget>[
-                              ReportTableView(
+                              MobileSplitTable(
                                 headers: const <String>[
                                   'الصنف',
                                   'المخزن',
@@ -386,11 +386,11 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                                   'الإجمالي',
                                   'القيمة',
                                 ],
+                                moneyColumn: 4,
                                 // الأولويات: الصنف والتقسيم التلاتة (في المخزن /
                                 // مع المناديب / الإجمالي) بيفضلوا على الشاشة،
                                 // والقيمة أول عمود بيتشال لو العرض ضاق لأن
                                 // إجماليها ظاهر في الكارت اللي فوق.
-                                priorities: const <int>[9, 8, 8, 8, 4],
                                 flex: const <double>[3, 1.2, 1.4, 1.2, 1.6],
                                 rows: <List<String>>[
                                   for (final InventoryBalance balance
@@ -421,7 +421,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                                                   splitById[balance.productId]!
                                                       .custodyQty,
                                             ),
-                                      AppFormatters.money(
+                                      AppFormatters.moneyPlain(
                                         balance.totalValue,
                                       ),
                                     ],

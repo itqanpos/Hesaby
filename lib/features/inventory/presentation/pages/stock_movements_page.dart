@@ -21,7 +21,7 @@ import '../../domain/repositories/inventory_repository.dart';
 import '../providers/inventory_providers.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_search_field.dart';
-import '../../../../shared/widgets/report_table_view.dart';
+import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../../shared/widgets/simple_filter_sheet.dart';
 import '../../../../shared/utils/server_error_message.dart';
 
@@ -176,7 +176,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         children: <Widget>[
-                          ReportTableView(
+                          MobileSplitTable(
                             headers: const <String>[
                               'الصنف',
                               'النوع',
@@ -184,8 +184,8 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
                               'إجمالي التكلفة',
                               'التاريخ',
                             ],
-                            priorities: const <int>[9, 4, 7, 8, 3],
-                            flex: const <double>[3, 1.4, 1.2, 1.4, 1.6],
+                            moneyColumn: 3,
+                            flex: const <double>[2.6, 1.0, 0.95, 1.5, 2.3],
                             rows: <List<String>>[
                               for (final StockMovement movement in movements)
                                 <String>[
@@ -200,13 +200,15 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
                                   // فمجموع الصفوف = إجمالي الكارت فوق.
                                   movement.unitCost == null
                                       ? '—'
-                                      : '\u2066${AppFormatters.money(
+                                      : '\u2066${AppFormatters.moneyPlain(
                                           movement.quantity *
                                               movement.unitCost!,
                                         )}\u2069',
-                                  AppFormatters.dateTime(
-                                    movement.createdAt.toLocal(),
-                                  ),
+                                  // سطرين في خلية واحدة: التاريخ فوق والوقت تحت،
+                                  // عشان مايتكسّرش في نص الكلمة على الموبايل.
+                                  AppFormatters
+                                      .dateTime(movement.createdAt.toLocal())
+                                      .replaceFirst('  ', '\n'),
                                 ],
                             ],
                           ),
