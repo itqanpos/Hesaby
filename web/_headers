@@ -11,6 +11,18 @@
 /canvaskit/*
   Cache-Control: public, max-age=0, must-revalidate
 
+# zxing بيتبني مع نسخة مثبّتة (مكتوبة في web/index.html)، واسم الملف ثابت.
+# يوم واحد كاش بيوفّر ~100 كيلو في كل تحميل من غير ما نعلّق نسخة قديمة سنة.
+/vendor/zxing/*
+  Cache-Control: public, max-age=86400
+
+# main.dart.js اسمه ثابت عبر الإصدارات، فكاش سنة معناه عميل يفضل على نسخة
+# قديمة بعد النشر. الوسط: دقيقة كاش على الحافة + stale-while-revalidate
+# فالتحميل التالي بياخد النسخة المخزّنة فورًا وبيتجدد في الخلفية، وأي تأخير
+# في التحديث محدود بدقيقة (والتطبيق بيقارن version.json بعد التحميل).
+/main.dart.js
+  Cache-Control: public, max-age=60, stale-while-revalidate=86400
+
 /*.woff
   Cache-Control: public, max-age=31536000, immutable
 
@@ -30,9 +42,6 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /index.html
-  Cache-Control: public, max-age=0, must-revalidate
-
-/main.dart.js
   Cache-Control: public, max-age=0, must-revalidate
 
 /flutter.js
