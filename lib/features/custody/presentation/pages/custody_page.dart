@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/mobile_split_table.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
@@ -106,6 +107,9 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
               const SizedBox(height: AppSpacing.s14),
               const _ListHeader(title: 'المندوبين', trailing: 'الأعلى عهدة الأول'),
               const SizedBox(height: AppSpacing.s8),
+              if (isDeskLayout(context))
+                _CustodyRepsDesktopTable(reps: sorted)
+              else
               MobileSplitTable(
                 headers: const <String>[
                   'المندوب',
@@ -510,6 +514,120 @@ class _MainTreasuryCard extends ConsumerWidget {
                     )
                   : const Icon(Icons.check),
               label: const Text('إيداع'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════ جدول المندوبين (ديسكتوب) ═══════════════════════
+
+/// نفس بيانات جدول الموبايل، بس بأعمدة ديسكتوب حقيقية بعرض معقول بدل ما
+/// الجدول يتمدّد على الشاشة.
+class _CustodyRepsDesktopTable extends StatelessWidget {
+  const _CustodyRepsDesktopTable({required this.reps});
+
+  final List<CustodyRepSummary> reps;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: (reps.length * Desk.rowHeight + Desk.headerHeight + 2)
+          .clamp(120.0, 460.0),
+      child: Container(
+        decoration: deskPanelDecoration(context),
+        clipBehavior: Clip.antiAlias,
+        child: DesktopDataTable<CustodyRepSummary>(
+          rows: reps,
+          rowKey: (CustodyRepSummary r) => r.salesRepId,
+          openOnTap: true,
+          onOpen: (String id) => context.goNamed(
+            AppRouter.repCustodyDetailName,
+            pathParameters: <String, String>{'id': id},
+          ),
+          columns: <DesktopDataColumn<CustodyRepSummary>>[
+            DesktopDataColumn<CustodyRepSummary>(
+              label: 'المندوب',
+              flex: 4,
+              sortValue: (CustodyRepSummary r) => r.fullName,
+              cell: (BuildContext context, CustodyRepSummary r) => Text(
+                r.fullName,
+                style: deskText(
+                  size: Desk.fontSize,
+                  weight: FontWeight.w700,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            DesktopDataColumn<CustodyRepSummary>(
+              label: 'أصناف',
+              width: 90,
+              align: TextAlign.end,
+              sortValue: (CustodyRepSummary r) => r.distinctProducts,
+              cell: (BuildContext context, CustodyRepSummary r) => Text(
+                AppFormatters.integer(r.distinctProducts),
+                style: deskText(size: Desk.fontSize, tabular: true),
+              ),
+            ),
+            DesktopDataColumn<CustodyRepSummary>(
+              label: 'كمية',
+              width: 90,
+              align: TextAlign.end,
+              sortValue: (CustodyRepSummary r) => r.totalStockQty,
+              cell: (BuildContext context, CustodyRepSummary r) => Text(
+                _qty(r.totalStockQty),
+                style: deskText(size: Desk.fontSize, tabular: true),
+              ),
+            ),
+            DesktopDataColumn<CustodyRepSummary>(
+              label: 'نقدية',
+              width: 130,
+              align: TextAlign.end,
+              sortValue: (CustodyRepSummary r) => r.cashBalance,
+              cell: (BuildContext context, CustodyRepSummary r) =>
+                  r.isProvisioned && r.isCustody
+                      ? DeskMoneyText(AppFormatters.moneyPlain(r.cashBalance))
+                      : Text(
+                          '—',
+                          style: deskText(
+                            size: Desk.fontSize,
+                            color: DeskColors.neutral,
+                          ),
+                        ),
+            ),
+            DesktopDataColumn<CustodyRepSummary>(
+              label: 'آخر حركة',
+              width: 120,
+              align: TextAlign.end,
+              sortValue: (CustodyRepSummary r) =>
+                  r.cashLastMovement?.millisecondsSinceEpoch ?? 0,
+              cell: (BuildContext context, CustodyRepSummary r) => Text(
+                r.cashLastMovement == null
+                    ? '—'
+                    : AppFormatters.date(r.cashLastMovement!),
+                style: deskText(
+                  size: Desk.smallFontSize,
+                  color: DeskColors.neutral,
+                ),
+              ),
+            ),
+            DesktopDataColumn<CustodyRepSummary>(
+              label: 'الحالة',
+              width: 96,
+              cell: (BuildContext context, CustodyRepSummary r) =>
+                  r.isProvisioned && r.isCustody
+                      ? const DeskBadge(
+                          label: 'عهدة',
+                          foreground: DeskColors.success,
+                          background: DeskColors.successBg,
+                        )
+                      : const DeskBadge(
+                          label: 'غير مفعّل',
+                          foreground: DeskColors.neutral,
+                          background: DeskColors.neutralBg,
+                        ),
             ),
           ],
         ),

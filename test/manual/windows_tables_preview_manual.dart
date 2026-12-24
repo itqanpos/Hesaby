@@ -17,6 +17,12 @@ import 'package:hesabi/app/theme/app_theme.dart';
 import 'package:hesabi/core/network/network_status_provider.dart';
 import 'package:hesabi/features/auth/presentation/providers/auth_provider.dart';
 import 'package:hesabi/features/custody/domain/entities/custody_dashboard.dart';
+import 'package:hesabi/features/companies/presentation/providers/company_context_provider.dart';
+import 'package:hesabi/features/companies/presentation/providers/company_context_state.dart';
+import 'package:hesabi/features/custody/domain/entities/custody_ledger_entry.dart';
+import 'package:hesabi/features/custody/domain/entities/stock_item.dart';
+import 'package:hesabi/features/custody/presentation/pages/rep_custody_detail_page.dart';
+
 import 'package:hesabi/features/custody/presentation/pages/custody_page.dart';
 import 'package:hesabi/features/custody/presentation/providers/custody_providers.dart';
 import 'package:hesabi/features/inventory/domain/entities/inventory_balance.dart';
@@ -39,6 +45,11 @@ final DateTime _t = DateTime(2026, 12, 24, 21, 40);
 class _PreviewAuth extends AuthNotifier {
   @override
   AuthState build() => const AuthState.unauthenticated();
+}
+
+class _FakeCtx extends CompanyContextNotifier {
+  @override
+  CompanyContextState build() => const CompanyContextState();
 }
 
 class _FakeValuation extends StockValuationNotifier {
@@ -459,5 +470,86 @@ void main() {
       ),
     );
     await _shoot(tester, key, '/downloads/win-custody-1366.png');
+  });
+
+  testWidgets('rep custody detail 1366', (WidgetTester tester) async {
+    final GlobalKey key = GlobalKey();
+    const CustodyRepSummary rep = CustodyRepSummary(
+      salesRepId: 'r1',
+      userId: 'u1',
+      fullName: 'محمد عبد الله',
+      repType: 'custody',
+      warehouseId: 'w1',
+      isProvisioned: true,
+      cashBalance: 2380,
+      totalStockQty: 18,
+      distinctProducts: 3,
+    );
+    await _pump(
+      tester,
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: <Override>[
+            authProvider.overrideWith(_PreviewAuth.new),
+            networkStatusStreamProvider
+                .overrideWith((Ref ref) => const Stream<NetworkStatus>.empty()),
+            companyContextProvider.overrideWith(_FakeCtx.new),
+            custodyRepsProvider.overrideWith(_FakeCustodyReps.new),
+            stockValuationProvider.overrideWith(_FakeValuation.new),
+            custodyRepLedgerProvider.overrideWith(
+              (Ref ref, String id) async => <CustodyLedgerEntry>[
+                CustodyLedgerEntry(
+                  id: 'l1',
+                  transactionDate: _t,
+                  direction: 'in',
+                  amount: 4200,
+                  sourceType: 'custody_transfer_in',
+                ),
+                CustodyLedgerEntry(
+                  id: 'l2',
+                  transactionDate: _t.subtract(const Duration(days: 1)),
+                  direction: 'out',
+                  amount: 1250,
+                  sourceType: 'customer_payment',
+                ),
+                CustodyLedgerEntry(
+                  id: 'l3',
+                  transactionDate: _t.subtract(const Duration(days: 2)),
+                  direction: 'in',
+                  amount: 570,
+                  sourceType: 'opening',
+                ),
+              ],
+            ),
+            warehouseStockProvider.overrideWith(
+              (Ref ref, String id) async => const <WarehouseStockItem>[
+                WarehouseStockItem(
+                  productId: 'p1',
+                  productName: 'زيت عافية 1 لتر',
+                  unitName: 'زجاجة',
+                  quantityOnHand: 12,
+                ),
+                WarehouseStockItem(
+                  productId: 'p2',
+                  productName: 'سكر الأسرة 1 كجم',
+                  unitName: 'كيس',
+                  quantityOnHand: 4,
+                ),
+                WarehouseStockItem(
+                  productId: 'p3',
+                  productName: 'لبن جهينة 1 لتر',
+                  unitName: 'علبة',
+                  quantityOnHand: 2,
+                ),
+              ],
+            ),
+          ],
+          // الصفحة عندها Scaffold/AppBar بتاعها، فمش بتتحط جوه AppShell.
+          child: _frame(const RepCustodyDetailPage(rep: rep)),
+        ),
+      ),
+    );
+    await _shoot(tester, key, '/downloads/win-rep-custody-1366.png');
   });
 }

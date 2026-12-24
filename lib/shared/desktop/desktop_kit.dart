@@ -417,17 +417,16 @@ class DeskMoneyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String trimmed = text.trimLeft();
-    final bool negative =
-        trimmed.startsWith('-') || trimmed.startsWith('\u2212');
+    final String digits =
+        text.replaceAll(RegExp(r'[^0-9.\-\u2212]'), '').replaceAll('\u2212', '-');
+    final double? value = double.tryParse(digits);
+    // الصفر مش مبلغ: حبر عادي. السالب أحمر، والموجب أخضر.
+    final Color? color = value == null || value == 0
+        ? null
+        : (value < 0 ? DeskColors.danger : DeskColors.success);
     return Text(
       text,
-      style: deskText(
-        size: size,
-        weight: weight,
-        tabular: true,
-        color: negative ? DeskColors.danger : DeskColors.success,
-      ),
+      style: deskText(size: size, weight: weight, tabular: true, color: color),
     );
   }
 }

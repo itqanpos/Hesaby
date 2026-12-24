@@ -114,7 +114,7 @@ class _StockMovementsDesktopLayoutState
         ),
         DesktopDataColumn<StockMovement>(
           label: 'النوع',
-          width: 96,
+          width: 116,
           sortValue: (StockMovement m) => m.movementType,
           cell: (BuildContext context, StockMovement m) => DeskBadge(
             label: _typeLabel(m.movementType),

@@ -18,6 +18,7 @@ import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/custody_ledger_entry.dart';
 import '../../domain/entities/stock_item.dart';
 import '../../../../shared/widgets/mobile_split_table.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../reports/domain/entities/inventory_reports.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../providers/custody_providers.dart';
@@ -459,6 +460,63 @@ class _CustodyProductsTable extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (isDeskLayout(context))
+          SizedBox(
+            height: (rows.length * Desk.rowHeight + Desk.headerHeight + 2)
+                .clamp(120.0, 420.0),
+            child: Container(
+              decoration: deskPanelDecoration(context),
+              clipBehavior: Clip.antiAlias,
+              child: DesktopDataTable<WarehouseStockItem>(
+                rows: rows,
+                rowKey: (WarehouseStockItem i) => i.productId,
+                columns: <DesktopDataColumn<WarehouseStockItem>>[
+                  DesktopDataColumn<WarehouseStockItem>(
+                    label: 'الصنف',
+                    flex: 4,
+                    sortValue: (WarehouseStockItem i) => i.productName,
+                    cell: (BuildContext context, WarehouseStockItem i) => Text(
+                      i.productName,
+                      style: deskText(
+                        size: Desk.fontSize,
+                        weight: FontWeight.w700,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DesktopDataColumn<WarehouseStockItem>(
+                    label: 'الوحدة',
+                    width: 90,
+                    cell: (BuildContext context, WarehouseStockItem i) => Text(
+                      i.unitName ?? '—',
+                      style: deskText(
+                        size: Desk.fontSize,
+                        color: DeskColors.neutral,
+                      ),
+                    ),
+                  ),
+                  DesktopDataColumn<WarehouseStockItem>(
+                    label: 'الكمية',
+                    width: 100,
+                    align: TextAlign.end,
+                    sortValue: (WarehouseStockItem i) => i.quantityOnHand,
+                    cell: (BuildContext context, WarehouseStockItem i) => Text(
+                      AppFormatters.quantity(i.quantityOnHand),
+                      style: deskText(size: Desk.fontSize, tabular: true),
+                    ),
+                  ),
+                  DesktopDataColumn<WarehouseStockItem>(
+                    label: 'القيمة',
+                    width: 130,
+                    align: TextAlign.end,
+                    cell: (BuildContext context, WarehouseStockItem i) =>
+                        DeskMoneyText(_valueText(i, valuationById)),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
         MobileSplitTable(
           headers: const <String>['الصنف', 'الكمية', 'القيمة'],
           moneyColumn: 2,
