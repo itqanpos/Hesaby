@@ -101,6 +101,25 @@
       font-weight: 600;
       color: #5B6B68;
     }
+
+    /* زرار إعادة التحميل: بيظهر بس لو المحاولة التانية للتحميل فشلت كمان. */
+    #load-retry {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 52px;
+      z-index: 2;
+      display: none;
+      margin: 0 auto;
+      padding: 10px 22px;
+      border: 0;
+      border-radius: 10px;
+      background: #0F766E;
+      color: #FFFFFF;
+      font-family: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -132,21 +151,62 @@
     بيتشال أول ما الـsplash يتشال (أول فريم) أو أول ما Flutter يرسم.
   -->
   <div id="load-hint" aria-live="polite">بيتم تحميل التطبيق…</div>
+  <button id="load-retry" type="button">إعادة تحميل</button>
   <script>
     (function () {
       var HINT_DELAY_MS = 3000;
+      // شبكة أمان: التعليق النهاري (شاشة «بيتم تحميل التطبيق…» بتفضل للأبد)
+      // بيحوّل نفسه لانتظار ١٢ ثانية + reload واحد بدل ما المستخدم يقفل الصفحة.
+      var WATCHDOG_MS = 12000;
+      var RETRY_FLAG = 'hesabi-load-retry';
       var hint = document.getElementById('load-hint');
+      var retry = document.getElementById('load-retry');
       if (!hint) return;
+
+      // الشرط هو إن التطبيق بدأ يرسم فعلًا، مش مجرد مرور الوقت.
+      function started() {
+        return !document.getElementById('splash') ||
+               !!document.querySelector('flt-glass-pane');
+      }
+
+      function storageGet(key) {
+        try { return sessionStorage.getItem(key); } catch (e) { return '1'; }
+      }
+      function storageSet(key, value) {
+        try { sessionStorage.setItem(key, value); } catch (e) {}
+      }
+
       var timer = setTimeout(function () { hint.style.display = 'block'; }, HINT_DELAY_MS);
-      var poll = setInterval(function () {
-        var painted = !document.getElementById('splash') ||
-                      !!document.querySelector('flt-glass-pane');
-        if (painted) {
-          clearTimeout(timer);
-          clearInterval(poll);
-          if (hint.parentNode) hint.parentNode.removeChild(hint);
+
+      var watchdog = setTimeout(function () {
+        if (started()) return;
+        if (storageGet(RETRY_FLAG) !== '1') {
+          // محاولة واحدة بس — الـflag بيمنع الـloop.
+          storageSet(RETRY_FLAG, '1');
+          location.reload();
+          return;
         }
+        // التانية فشلت كمان: بنسيب القرار للمستخدم بدل reload تالت.
+        hint.textContent = 'التحميل واخد وقت أطول من المعتاد';
+        if (retry) retry.style.display = 'inline-block';
+      }, WATCHDOG_MS);
+
+      var poll = setInterval(function () {
+        if (!started()) return;
+        clearTimeout(timer);
+        clearTimeout(watchdog);
+        clearInterval(poll);
+        if (hint.parentNode) hint.parentNode.removeChild(hint);
+        if (retry && retry.parentNode) retry.parentNode.removeChild(retry);
       }, 400);
+
+      if (retry) {
+        retry.addEventListener('click', function () {
+          // ضغطة المستخدم بتفتح محاولة جديدة كاملة (بما فيها الـreload التلقائي).
+          try { sessionStorage.removeItem(RETRY_FLAG); } catch (e) {}
+          location.reload();
+        });
+      }
     })();
   </script>
 
