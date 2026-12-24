@@ -192,14 +192,18 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
                                   productsById[movement.productId]?.name ??
                                       'منتج محذوف',
                                   _movementTypeLabel(movement.movementType),
-                                  '${movement.isIncrease ? '+' : '-'}'
-                                      '${AppFormatters.quantity(movement.absoluteQuantity)}',
+                                  // عزل اتجاهي: الإشارة تفضل قبل الرقم في
+                                  // العرض من اليمين لليسار.
+                                  '\u2066${movement.isIncrease ? '+' : '-'}'
+                                      '${AppFormatters.quantity(movement.absoluteQuantity)}\u2069',
+                                  // بالكمية الموقّعة: الصادر بيدخل بالسالب،
+                                  // فمجموع الصفوف = إجمالي الكارت فوق.
                                   movement.unitCost == null
                                       ? '—'
-                                      : AppFormatters.money(
-                                          movement.absoluteQuantity *
+                                      : '\u2066${AppFormatters.money(
+                                          movement.quantity *
                                               movement.unitCost!,
-                                        ),
+                                        )}\u2069',
                                   AppFormatters.dateTime(
                                     movement.createdAt.toLocal(),
                                   ),
@@ -482,7 +486,15 @@ String _movementTypeLabel(String type) => switch (type) {
       StockMovementType.returnIn => 'مرتجع وارد',
       StockMovementType.returnOut => 'مرتجع صادر',
       StockMovementType.openingBalance => 'رصيد افتتاحي',
-      _ => 'حركة',
+      // أسماء مختصرة/قديمة كانت بتتخزن في بعض الصفوف.
+      'sale' => 'بيع',
+      'purchase' => 'شراء',
+      'transfer' => 'تحويل',
+      'return' => 'مرتجع',
+      'adjustment' => 'تسوية',
+      'opening' => 'رصيد افتتاحي',
+      // أي نوع مش معروف: تعديل يدوي على المخزون.
+      _ => 'تسوية يدوية',
     };
 
 String _errorMessage(Object error) {
