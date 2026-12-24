@@ -67,6 +67,10 @@ begin
   perform set_config('request.jwt.claims','{}', true);
   insert into public.company_members(company_id,user_id,role) values
     (c1,u_own,'owner'), (c1,u_own2,'owner'), (c1,u_adm,'admin'), (c1,u_cash,'cashier');
+  -- الأدمن: صلاحية «تغيير الأدوار» مش مسحوبة (الحارس بيسمح لما الصلاحية موجودة)
+  update public.company_members
+     set denied_permissions = array_remove(denied_permissions, 'members.roles')
+   where company_id = c1 and user_id = u_adm;
   insert into public.profiles(user_id, is_platform_admin) values (u_pa, true)
     on conflict (user_id) do update set is_platform_admin = true;
 
