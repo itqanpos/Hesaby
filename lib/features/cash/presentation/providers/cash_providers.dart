@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../../core/network/operation_trigger.dart';
 import '../../../../core/network/supabase_client_provider.dart';
+import '../../../companies/domain/entities/company_member.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 // ✅ تم حذف استيراد company_context_state.dart
@@ -171,8 +172,16 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
   @override
   Future<Shift?> build() async {
     final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
-    final String? userId = ref.watch(currentMemberProvider.select((m) => m.valueOrNull?.userId));
-    if (companyId == null || userId == null) return null;
+    final AsyncValue<CompanyMember?> memberAsync = ref.watch(currentMemberProvider);
+    final String? userId = memberAsync.valueOrNull?.userId;
+    // لسه مش عارفين الشركة أو المستخدم: «مفيش وردية» مش معناها «الوردية
+    // مقفولة». الرجوع بـ`null` هنا كان بيخلي الشريط العلوي يقول «وردية
+    // مقفولة» والخزنة تعرض «لا توجد وردية مفتوحة» أول ثانية ونص، وبعدها
+    // يتحول لـ«وردية مفتوحة» (طارق، ٢٥ ديسمبر).
+    if (companyId == null || (!memberAsync.hasValue && memberAsync.isLoading)) {
+      return _pendingUntilCompany<Shift?>();
+    }
+    if (userId == null) return null;
     final Shift? shift =
         await ref.read(cashRepositoryProvider).getActiveShift(companyId, userId);
     // اللقطة المحلية مرآة للسيرفر: كل رد ناجح بيكتبها أو بيمسحها. اللي

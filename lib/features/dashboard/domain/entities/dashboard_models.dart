@@ -194,12 +194,17 @@ class RecentInvoiceRow extends Equatable {
         _ => 'أخرى',
       };
 
-  String get statusLabel => switch (status) {
-        'confirmed' => isFullyPaid ? 'مدفوعة' : (isPartiallyPaid ? 'جزئية' : 'آجلة'),
-        'draft' => 'مسودة',
-        'cancelled' => 'مرتجعة',
-        _ => status,
-      };
+  /// «—» لما الحالة لسه ما وصلتش: الشارة الفاضية (حبة فيها نقطة من غير نص)
+  /// كانت بتقرا كأن الصف بلا حالة (طارق، ٢٥ ديسمبر).
+  String get statusLabel {
+    if (status.trim().isEmpty) return '—';
+    return switch (status) {
+      'confirmed' => isFullyPaid ? 'مدفوعة' : (isPartiallyPaid ? 'جزئية' : 'آجلة'),
+      'draft' => 'مسودة',
+      'cancelled' => 'مرتجعة',
+      _ => status,
+    };
+  }
 
   /// لون البادج: أخضر مدفوعة، برتقالي آجلة، أزرق جزئية، أحمر مرتجعة.
   String get statusTone => switch (status) {
