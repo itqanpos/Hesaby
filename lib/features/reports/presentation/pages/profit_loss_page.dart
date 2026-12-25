@@ -69,7 +69,11 @@ class _ProfitLossPageState extends ConsumerState<ProfitLossPage> {
               value: AppFormatters.money(report.costOfGoodsSold),
             ),
             ReportKpi(
-              label: 'هامش الربح',
+              // «صافي» مش «هامش الربح» بالمجمل: تحت في الجدول فيه
+              // «هامش الربح الإجمالي» = الربح الإجمالي ÷ الإيرادات. الاتنين
+              // صح، بس كانوا بيتقروا كتناقض على نفس الشاشة (14.29% فوق
+              // و33.33% تحت — طارق، ٢٥ ديسمبر).
+              label: 'هامش الربح الصافي',
               value: report.netRevenue > 0
                   ? AppFormatters.percent(report.netMargin * 100)
                   : '—',
@@ -367,7 +371,7 @@ class _HeroCard extends StatelessWidget {
                 Container(width: 0.5, height: 30, color: ReportPalette.divider),
                 Expanded(
                   child: _MiniStat(
-                    label: 'هامش الربح',
+                    label: 'هامش الربح الصافي',
                     value: report.netRevenue > 0
                         ? AppFormatters.percent(report.netMargin * 100)
                         : '—',
