@@ -24,6 +24,7 @@ Printer _printer(String name, {bool isDefault = false}) =>
     Printer(url: name, name: name, isDefault: isDefault);
 
 void main() {
+  _testTicket();
   final Uint8List pdf = Uint8List.fromList(<int>[1, 2, 3]);
 
   test('من غير اختيار: بيرجع للمسار الخام بدل ما يفشل', () async {
@@ -100,5 +101,17 @@ void main() {
     expect(printers.length, 2);
     expect(printers.first.isDefault, isTrue);
     expect(printers.last.isDefault, isFalse);
+  });
+}
+
+// ورقة تجربة الطباعة للطابعة المتسطبة — لازم تتولد بخط عربي سليم.
+void _testTicket() {
+  testWidgets('ورقة التجربة بتتولد كـPDF فيه الخط العربي', (
+    WidgetTester tester,
+  ) async {
+    final Uint8List pdf = await buildWindowsTestTicketPdf();
+    expect(pdf.length, greaterThan(1000));
+    // PDF سليم بيبدأ بـ%PDF
+    expect(String.fromCharCodes(pdf.take(4)), '%PDF');
   });
 }

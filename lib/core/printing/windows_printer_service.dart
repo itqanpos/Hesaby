@@ -12,8 +12,11 @@
 
 import 'dart:typed_data';
 
-import 'package:pdf/pdf.dart' show PdfPageFormat;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+
+import 'pdf_shared_components.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// طابعة متسطبة على ويندوز.
@@ -126,4 +129,52 @@ class WindowsPrinterService {
       onLayout: (PdfPageFormat format) async => bytes,
     );
   }
+}
+
+/// ورقة تجربة صغيرة للطابعة المتسطبة (٨٠ مم).
+///
+/// «تجربة الطباعة» في الإعدادات كانت بتبعت أوامر ESC/POS خام على طول، فلو
+/// المستخدم مختار طابعة ويندوز بالدرايفر (من غير WinUSB) التجربة بتفشل
+/// وتبان كأن الطابعة مش شغالة، رغم إن الطباعة الحقيقية شغالة.
+Future<Uint8List> buildWindowsTestTicketPdf() async {
+  final pw.ThemeData theme = await PdfSharedFonts.loadTheme();
+  final pw.Document doc = pw.Document(theme: theme);
+  doc.addPage(
+    pw.Page(
+      pageFormat: PdfPageFormat(
+        80 * PdfPageFormat.mm,
+        90 * PdfPageFormat.mm,
+        marginAll: 4 * PdfPageFormat.mm,
+      ),
+      build: (pw.Context ctx) => pw.Directionality(
+        textDirection: pw.TextDirection.rtl,
+        child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: <pw.Widget>[
+            pw.Text(
+              PdfSharedFormat.norm('تجربة طباعة'),
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(
+                fontSize: 16,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.SizedBox(height: 8),
+            pw.Text(
+              PdfSharedFormat.norm('لو الورقة دي طلعت سليمة، الطباعة بالدرايفر شغالة.'),
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: 10),
+            ),
+            pw.SizedBox(height: 10),
+            pw.Text(
+              PdfSharedFormat.norm('شاي العروسة · أرز مصري'),
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return doc.save();
 }
