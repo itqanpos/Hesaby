@@ -1,0 +1,160 @@
+// test/features/cash/drawer_opening_balance_test.dart
+//
+// عيب اختبار يوم المحل: وردية افتتاحية 5,000 و«رصيد الدرج الرئيسي 0.00» و
+// «إجمالي النقدية 0.00»، فالشراء النقدي والمرتجع بيترفضوا بـ«المتاح: 0.00».
+//
+// السبب: الافتتاحي إقرار بمكان الفلوس مش إيداع (#214)، فمفيش حركة في دفتر
+// الخزنة، ورصيد الخزنة كان بيتحسب من الدفتر بس. القاعدة دلوقتي واحدة:
+// النقدية في الدرج = افتتاحي الوردية المفتوحة + صافي حركاتها.
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:hesabi/features/cash/data/datasources/cash_remote_datasource.dart';
+import 'package:hesabi/features/cash/data/repositories/cash_repository_impl.dart';
+import 'package:hesabi/features/cash/domain/entities/cash_entities.dart';
+import 'package:hesabi/features/cash/domain/shift_totals.dart';
+
+class _FakeRemote extends CashRemoteDataSource {
+  _FakeRemote({this.transactions = const <Map<String, dynamic>>[], this.shifts = const <Map<String, dynamic>>[]})
+      : super(null);
+
+  final List<Map<String, dynamic>> transactions;
+  final List<Map<String, dynamic>> shifts;
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchAccounts(String companyId) async =>
+      <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 'acc-1',
+          'company_id': companyId,
+          'name': 'نقدية',
+          'type': 'cash',
+          'is_active': true,
+          'created_at': '2026-01-01T00:00:00Z',
+        },
+      ];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchTreasuries(String companyId) async =>
+      <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 't-main',
+          'name': 'خزنة الفرع الرئيسي',
+          'kind': 'main',
+          'cash_account_id': 'acc-1',
+          'branch_id': 'b-1',
+        },
+      ];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchSalesReps(String companyId) async =>
+      <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchAllTransactionsForBalance(
+    String companyId,
+  ) async =>
+      transactions;
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchOpenShifts({
+    required String companyId,
+  }) async =>
+      shifts;
+}
+
+Map<String, dynamic> _shift({String id = 's-1', double float = 5000}) =>
+    <String, dynamic>{
+      'id': id,
+      'branch_id': 'b-1',
+      'opening_float': float,
+      'opening_balance': float,
+    };
+
+Map<String, dynamic> _tx({
+  required String direction,
+  required double amount,
+  String? shiftId,
+  String sourceType = 'manual',
+}) =>
+    <String, dynamic>{
+      'account_id': 'acc-1',
+      'treasury_id': 't-main',
+      'shift_id': shiftId,
+      'source_type': sourceType,
+      'direction': direction,
+      'amount': amount,
+    };
+
+void main() {
+  test('الافتتاحي بيدخل رصيد الخزنة مرة واحدة — الدرج مش صفر', () async {
+    final repository = CashRepositoryImpl(
+      _FakeRemote(shifts: <Map<String, dynamic>>[_shift()]),
+    );
+
+    final CashOverview overview = await repository.getOverview('company-1');
+    expect(overview.balances.single.balance, closeTo(5000, 0.001));
+    expect(overview.totalBalance, closeTo(5000, 0.001));
+
+    final List<TreasuryBalance> treasuries =
+        await repository.getTreasuryBalances('company-1');
+    expect(treasuries.single.balance, closeTo(5000, 0.001),
+        reason: '«رصيد الدرج الرئيسي» لازم يعرض الفلوس اللي في الدرج');
+  });
+
+  test('إيداع يدوي بعد الافتتاحي: الرصيد = الافتتاحي + الإيداع، مرة واحدة', () async {
+    final repository = CashRepositoryImpl(
+      _FakeRemote(
+        shifts: <Map<String, dynamic>>[_shift()],
+        transactions: <Map<String, dynamic>>[
+          _tx(direction: 'in', amount: 5000, shiftId: 's-1'),
+        ],
+      ),
+    );
+
+    final CashOverview overview = await repository.getOverview('company-1');
+    expect(overview.balances.single.balance, closeTo(10000, 0.001));
+  });
+
+  test('وردية ليها حركة shift_opening في الدفتر مايتعدش افتتاحيها مرتين', () async {
+    final repository = CashRepositoryImpl(
+      _FakeRemote(
+        shifts: <Map<String, dynamic>>[_shift()],
+        transactions: <Map<String, dynamic>>[
+          _tx(
+            direction: 'in',
+            amount: 5000,
+            shiftId: 's-1',
+            sourceType: 'shift_opening',
+          ),
+        ],
+      ),
+    );
+
+    final CashOverview overview = await repository.getOverview('company-1');
+    expect(overview.balances.single.balance, closeTo(5000, 0.001),
+        reason: 'داتا قديمة من قبل #214: الافتتاحي في الدفتر خلاص');
+  });
+
+  test('الافتتاحي والـ«متوقع» بيقروا من نفس القاعدة', () async {
+    final totals = computeShiftTotals(<CashTransaction>[
+      CashTransaction(
+        id: 'c-1',
+        companyId: 'company-1',
+        accountId: 'acc-1',
+        accountName: 'نقدية',
+        accountType: CashAccountType.cash,
+        direction: CashDirection.inFlow,
+        amount: 5000,
+        sourceType: 'manual',
+        transactionDate: DateTime(2026, 12, 25, 9),
+      ),
+    ]);
+
+    expect(
+      totals.expectedFrom(5000),
+      closeTo(drawerCash(openingFloat: 5000, netCash: totals.netCash), 0.001),
+    );
+    expect(totals.expectedFrom(5000), closeTo(10000, 0.001));
+  });
+}

@@ -178,7 +178,12 @@ class CashRemoteDataSource {
           // `treasury_id` مقصود: عهد المندوبين بتتحرك على خزنة من غير
           // `cash_account_id`، فلو ما قريناش العمود ده رصيد العهدة يفضل صفر
           // وهي ظاهرة في القايمة كسطر فاضي.
-          .select('account_id, treasury_id, direction, amount')
+          // `shift_id` و`source_type` مقصودين: بيهم بنعرف الوردية اللي
+          // الحركة عليها (فنحط افتتاحيها على نفس الحساب)، وبهم بنتخطى
+          // الورديات القديمة اللي ليها حركة `shift_opening` في الدفتر.
+          .select(
+            'account_id, treasury_id, shift_id, source_type, direction, amount',
+          )
           .eq('company_id', companyId)
           .order('id')
           .range(offset, offset + pageSize - 1);

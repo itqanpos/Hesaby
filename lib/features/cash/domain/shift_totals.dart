@@ -58,7 +58,8 @@ class ShiftTotals {
   double get netCash => cashIn - cashOut;
 
   /// المتوقع = الافتتاحي + الصافي. الافتتاحي إقرار، مش حركة.
-  double expectedFrom(double openingBalance) => openingBalance + netCash;
+  double expectedFrom(double openingBalance) =>
+      drawerCash(openingFloat: openingBalance, netCash: netCash);
 
   /// السطور اللي شيت القفل بيعرضها تحت «صافي النقد». «أخرى» بيظهر بس لما
   /// يكون فيه حركة تانية، عشان الشيت يجمع على [netCash] دايمًا من غير سطر
@@ -171,3 +172,14 @@ ShiftTotals computeShiftTotals(List<CashTransaction> transactions) {
     lastMovement: lastMovement,
   );
 }
+
+/// النقدية اللي في الدرج فعلًا: افتتاحي الوردية + صافي حركاتها.
+///
+/// القاعدة الواحدة اللي كل مكان بيقرأ منها: شيت القفل، وقايمة الورديات،
+/// وحارس الصرف النقدي، ورصيد الخزنة على الشاشة. الافتتاحي **إقرار بمكان
+/// الفلوس** (حكم المحاسب في #214)، مش إيداع جديد: الفلوس كانت في الخزنة
+/// وانتقلت للدرج، وعشان كده مابتتكتبش حركة في دفتر الخزنة. النتيجة إن
+/// رصيد الدفتر وحده بيقول صفر والدرج فيه فلوس — فكل مكان لازم يضيف
+/// الافتتاحي مرة واحدة على حركات الوردية، من هنا.
+double drawerCash({required double openingFloat, required double netCash}) =>
+    openingFloat + netCash;

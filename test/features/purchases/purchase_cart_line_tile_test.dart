@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/features/purchases/domain/entities/purchase_cart_line.dart';
+import 'package:hesabi/features/purchases/presentation/state/purchase_providers.dart';
 import 'package:hesabi/features/purchases/presentation/widgets/purchase_cart_line_tile.dart';
 
 void main() {
@@ -101,5 +102,53 @@ void main() {
     await tester.pump();
 
     expect(committedCost, 20);
+  });
+
+  testWidgets('بعد إضافة صنف التركيز بيروح لخانة الكمية مش خانة البحث',
+      (WidgetTester tester) async {
+    double committedQuantity = 1;
+    final FocusNode searchFocus = FocusNode();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          // زي ما `purchase_results_list` بيعمل بالظبط بعد الإضافة.
+          focusedCartLineProvider.overrideWith((Ref ref) => line.key),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: <Widget>[
+                TextField(focusNode: searchFocus, autofocus: true),
+                PurchaseCartLineTile(
+                  line: line,
+                  onSetQuantity: (double q) {
+                    committedQuantity = q;
+                    return true;
+                  },
+                  onSetCost: (_) => true,
+                  onRemove: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final Finder quantityField = find.descendant(
+      of: find.byKey(const ValueKey<String>('cart-line-quantity')),
+      matching: find.byType(TextField),
+    );
+    expect(quantityField, findsOneWidget,
+        reason: 'السطر الجديد لازم يفتح خانة الكمية للكتابة');
+    expect(tester.widget<TextField>(quantityField).focusNode?.hasFocus, isTrue,
+        reason: 'الكتابة بعد الإضافة لازم تروح للكمية، مش للبحث');
+    expect(searchFocus.hasFocus, isFalse);
+
+    await tester.enterText(quantityField, '7');
+    await tester.pump();
+    expect(committedQuantity, 7);
   });
 }

@@ -76,11 +76,25 @@ class _PurchaseCartLineTileState extends ConsumerState<PurchaseCartLineTile> {
     _costFocus = FocusNode()..addListener(_onCostFocusChange);
 
     // إذا تمت إضافة هذا السطر للتو، اطلب التركيز في أول إطار.
+    //
+    // الخانة بتبقى `TextField` بس لما `_editingQuantity` تبقى true، وطلب
+    // التركيز على `FocusNode` مش مربوط بأي widget مابيعملش حاجة. قبل كده
+    // كان الطلب بيتبعت والسطر لسه بيعرض رقمًا، فالطلب يضيع والتركيز يفضل
+    // في خانة البحث — فتكتب الكمية فتتحول كلمة بحث. عشان كده بنفتح الخانة
+    // الأول (والـ`autofocus` جواها هو اللي بيمسك التركيز)، وبعد الإطار
+    // بنحدد النص كله ونظهر الكيبورد.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (ref.read(focusedCartLineProvider) == widget.line.key) {
-        _focusQuantitySelectAll();
         ref.read(focusedCartLineProvider.notifier).state = null;
+        setState(() => _editingQuantity = true);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          // الخانة بقت TextField في الشجرة، فالتركيز بيتطلب دلوقتي. الـ
+          // `autofocus` لوحدها مش كفاية: Flutter بيتخطاها لما يكون في
+          // عنصر تاني ماسك التركيز (خانة البحث).
+          _focusQuantitySelectAll();
+        });
       }
     });
   }
