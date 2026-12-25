@@ -25,14 +25,30 @@ String visitWeekdayLabel(int? weekday) {
 }
 
 /// «آخر زيارة من 9 أيام» / «ما اتزارش قبل كده».
-String lastVisitLabel(DateTime? lastVisitAt) {
+///
+/// الأيام بتتحسب **تقويميًا** مش بساعات مقسومة على ٢٤: قبل كده
+/// `DateTime.now().difference(lastVisitAt).inDays` كان بيقصّ الكسر، فزيارة
+/// ٢٣/١٢ الساعة ٢:٠٢ م كانت بتتكتب «امبارح» يوم ٢٥/١٢ الساعة ٨:٥٦ ص —
+/// الفرق ٤٢ ساعة يعني قبل يومين.
+String lastVisitLabel(DateTime? lastVisitAt, {DateTime? now}) {
   if (lastVisitAt == null) return 'ما اتزارش قبل كده';
-  final int days = DateTime.now().difference(lastVisitAt).inDays;
+  final int days = _calendarDaysAgo(lastVisitAt, now: now);
   if (days <= 0) return 'اتزار النهاردة';
   if (days == 1) return 'آخر زيارة امبارح';
   if (days == 2) return 'آخر زيارة من يومين';
   if (days <= 10) return 'آخر زيارة من $days أيام';
   return 'آخر زيارة من $days يوم';
+}
+
+/// عدد الأيام التقويمية بين [value] و[now] بتوقيت الجهاز (اللي التطبيق
+/// بيعرض بيه باقي التواريخ). المقارنة جوه بـUTC عشان يوم التغيير الصيفي
+/// (٢٣ أو ٢٥ ساعة) ما يقلبش اليوم.
+int _calendarDaysAgo(DateTime value, {DateTime? now}) {
+  final DateTime at = value.toLocal();
+  final DateTime today = (now ?? DateTime.now()).toLocal();
+  return DateTime.utc(today.year, today.month, today.day)
+      .difference(DateTime.utc(at.year, at.month, at.day))
+      .inDays;
 }
 
 /// نتيجة الزيارة زي ما هي في `sales_rep_visits.outcome`.
