@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../features/cash/presentation/providers/cash_providers.dart';
 import '../../features/companies/presentation/providers/company_context_provider.dart';
 import '../utils/logger.dart';
 import 'operation_queue.dart';
@@ -49,6 +50,16 @@ abstract final class OfflineWriter {
   ///   'notes':      null,
   /// }
   /// ```
+  /// الوردية اللي الفلوس دي بتتحرك فيها، لو الحركة نقدية والوردية معروفة.
+  ///
+  /// من غيرها الحارس على السيرفر بيختم الحركة بوردية **وقت المزامنة**، أو
+  /// بيرفض العملية (`shift_required`) فتفضل عالقة في الطابور. الحركة
+  /// بالبطاقة/البنك مش على الدرج، فمش بتبعت وردية.
+  static String? _cashShiftId(WidgetRef ref, String? method) {
+    if (method != 'cash') return null;
+    return ref.read(activeShiftProvider).valueOrNull?.id;
+  }
+
   static Future<String?> enqueueSale({
     required WidgetRef ref,
     required String branchId,
@@ -112,6 +123,8 @@ abstract final class OfflineWriter {
         'method': method,
         'reference': reference,
         'notes': notes,
+        if (_cashShiftId(ref, method) case final String shiftId)
+          'shift_id': shiftId,
       },
     );
   }
@@ -156,6 +169,10 @@ abstract final class OfflineWriter {
     required double amount,
     required DateTime expenseDate,
     required String paymentMethod,
+    /// وصف المصروف. `expenses.description` عمود NOT NULL في القاعدة، والـRPC
+    /// بياخده من هنا ولو مش موجود بيرجع لـ[notes] — من غير الحقل ده كل مصروف
+    /// أوفلاين كان بيتزامن ويفشل بـ`null value in column "description"`.
+    String? description,
     String? notes,
     String? clientUuid,
   }) async {
@@ -166,10 +183,13 @@ abstract final class OfflineWriter {
       payload: <String, Object?>{
         'branch_id': branchId,
         'category_id': categoryId,
+        'description': description,
         'amount': amount,
         'expense_date': expenseDate.toUtc().toIso8601String(),
         'payment_method': paymentMethod,
         'notes': notes,
+        if (_cashShiftId(ref, paymentMethod) case final String shiftId)
+          'shift_id': shiftId,
       },
     );
   }
