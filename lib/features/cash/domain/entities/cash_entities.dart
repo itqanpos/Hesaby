@@ -91,6 +91,7 @@ class CashTransaction extends Equatable {
     this.sourceId,
     this.reference,
     this.notes,
+    this.createdAt,
   });
 
   final String id;
@@ -108,6 +109,11 @@ class CashTransaction extends Equatable {
   final String? sourceId;
   final String? reference;
   final String? notes;
+
+  /// وقت ما الصف اتكتب في القاعدة. مختلف عن [transactionDate] (تاريخ
+  /// الحركة اللي المستخدم بيشوفه): حركة أوفلاين بتتزامن بعدها بساعات،
+  /// و[createdAt] هو اللي بيقول إنها وصلت بعد قفل الوردية.
+  final DateTime? createdAt;
   final DateTime transactionDate;
 
   double get signedAmount => direction == CashDirection.inFlow ? amount : -amount;

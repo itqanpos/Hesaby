@@ -348,6 +348,10 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
           
           // معادلة واحدة للتطبيق كله (نفس اللي قايمة الورديات بتستخدمه).
           final ShiftTotals totals = computeShiftTotals(transactions);
+          // حركات وصلت بعد القفل (بيعة/مصروف/تحصيل أوفلاين اتزامن متأخر):
+          // بتتحسب على الوردية صح، بس أرقام الإقفال المخزّنة مش بتتغيّر —
+          // فبنوريها بسطر بدل ما الفرق يبان من غير سبب.
+          final LateMovements late = lateMovements(shift, transactions);
           // المتوقع = الافتتاحي + الصافي. الافتتاحي إقرار، مش حركة.
           final double liveExpected = totals.expectedFrom(shift.openingBalance);
 
@@ -378,6 +382,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
               actual: actual,
               diff: diff,
               totals: totals,
+              late: late,
               onRefresh: () async {
                 ref.invalidate(shiftByIdProvider(widget.shiftId));
                 ref.invalidate(shiftTransactionsProvider(widget.shiftId));
@@ -408,6 +413,7 @@ class _ShiftReportPageState extends ConsumerState<ShiftReportPage> {
                 actual: actual,
                 diff: diff,
                 totals: totals,
+                late: late,
                 onPrint: () => _printReport(context, ref, shift, transactions,
                     cashierName, expected, actual, diff, totals),
               ),
@@ -447,6 +453,7 @@ class _SummaryCard extends StatelessWidget {
     required this.diff,
     required this.onPrint,
     required this.totals,
+    required this.late,
   });
 
   final Shift shift;
@@ -456,6 +463,7 @@ class _SummaryCard extends StatelessWidget {
   final double? diff;
   final VoidCallback onPrint;
   final ShiftTotals totals;
+  final LateMovements late;
 
   @override
   Widget build(BuildContext context) {
@@ -494,6 +502,15 @@ class _SummaryCard extends StatelessWidget {
             _row('المتوقع', signed(expected)),
             _row('الفعلي (المعدود)', _actualText()),
             _row('الفرق', _diffText(), isBold: true, color: (diff ?? 0) < 0 ? AppColors.dangerVivid : AppColors.successVivid),
+            // وصلت بعد القفل: الأرقام فوق متخزنة وقت الإقفال، فالسطر ده
+            // بيفسّر أي اختلاف بين الورقة والدرج.
+            if (!late.isEmpty)
+              _row(
+                'حركات متأخرة بعد القفل',
+                '\u2066${AppFormatters.integer(late.count)} حركة · '
+                    '${AppFormatters.money(late.net)}\u2069',
+                color: AppColors.dangerVivid,
+              ),
           ],
         ),
       ),
@@ -539,6 +556,7 @@ class _DesktopShiftReport extends StatelessWidget {
     required this.actual,
     required this.diff,
     required this.totals,
+    required this.late,
     required this.onRefresh,
     required this.onPrint,
   });
@@ -550,6 +568,7 @@ class _DesktopShiftReport extends StatelessWidget {
   final double? actual;
   final double? diff;
   final ShiftTotals totals;
+  final LateMovements late;
   final Future<void> Function() onRefresh;
   final VoidCallback onPrint;
 
@@ -641,6 +660,13 @@ class _DesktopShiftReport extends StatelessWidget {
                             ? DesktopKpiTone.danger
                             : DesktopKpiTone.success),
                   ),
+                  if (!late.isEmpty)
+                    DesktopKpi(
+                      'حركات متأخرة',
+                      '${AppFormatters.integer(late.count)} · '
+                          '${AppFormatters.money(late.net)}',
+                      tone: DesktopKpiTone.danger,
+                    ),
                 ],
               ),
               Expanded(

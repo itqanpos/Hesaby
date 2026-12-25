@@ -92,7 +92,7 @@ class CashRepositoryImpl implements CashRepository {
     categoryId: optionalString(m, 'category_id'), categoryName: categoryName,
     direction: CashDirection.fromString(m['direction'] as String?), amount: _requireDouble(m, 'amount'),
     sourceType: _requireString(m, 'source_type'), sourceId: optionalString(m, 'source_id'),
-    reference: optionalString(m, 'reference'), notes: optionalString(m, 'notes'), transactionDate: _requireTimestamp(m, 'transaction_date'),
+    reference: optionalString(m, 'reference'), notes: optionalString(m, 'notes'), transactionDate: _requireTimestamp(m, 'transaction_date'), createdAt: _optionalTimestamp(m, 'created_at'),
   );
 
   static Shift _mapShift(Map<String, dynamic> m) => Shift(
