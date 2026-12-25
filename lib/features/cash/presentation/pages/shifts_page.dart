@@ -843,7 +843,11 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
     final ShiftSummary? singleShiftSummary = widget.openShifts.length == 1
         ? summaries[widget.openShifts.first.id]
         : null;
-    final double drawerGap = singleShiftSummary == null
+    // الأرصدة لسه بتتحمّل: «—» مش صفر. نفس قاعدة كارت الموبايل
+    // (`cashBalancesPending`) — صفر على شاشة فلوس بيقراه الكاشير كالحقيقة.
+    final bool drawerPending =
+        cashBalancesPending(ref.watch(drawerCashProvider));
+    final double drawerGap = singleShiftSummary == null || drawerPending
         ? 0
         : widget.drawer.branchCash - singleShiftSummary.expected;
 
@@ -882,13 +886,17 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                 // المفتوحة. «درج الوردية» نفسها في شاشة الخزنة.
                 DesktopKpi(
                   'رصيد الدرج (الدفتر)',
-                  AppFormatters.money(widget.drawer.branchCash),
+                  drawerPending
+                      ? '—'
+                      : AppFormatters.money(widget.drawer.branchCash),
                   tone: DesktopKpiTone.primary,
                   emphasized: true,
                 ),
                 DesktopKpi(
                   'عهد المندوبين',
-                  AppFormatters.money(widget.drawer.repCustody),
+                  drawerPending
+                      ? '—'
+                      : AppFormatters.money(widget.drawer.repCustody),
                 ),
                 DesktopKpi(
                   'ورديات مفتوحة',
@@ -909,7 +917,7 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
             // سطر تسوية الخزنة نفسه: الرقم اللي فوق رصيد الدفتر، وفيه حركات
             // على نفس حساب الدرج مش تابعة للوردية المفتوحة. من غيره الكاشير
             // بيقرا الرقم على إنه فلوس الدرج دلوقتي (طارق، ٢٥ ديسمبر).
-            if (drawerGap.abs() > 0.005)
+            if (!drawerPending && drawerGap.abs() > 0.005)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.s6),
                 child: Text(
