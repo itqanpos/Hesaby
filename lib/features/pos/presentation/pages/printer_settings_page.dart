@@ -21,6 +21,7 @@ import '../../data/services/printer_service.dart';
 import '../../domain/entities/printer_device.dart';
 import '../providers/printer_providers.dart';
 import '../widgets/printer_scan_sheet.dart';
+import '../widgets/windows_printer_section.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
 
@@ -433,6 +434,16 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
                         child: _ReceiptFooterSection(),
                       ),
                       const SizedBox(height: AppSpacing.s24),
+                      // ويندوز: طباعة بالدرايفر بدل ESC/POS خام (مش محتاج WinUSB).
+                      if (defaultTargetPlatform == TargetPlatform.windows)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.s4,
+                          ),
+                          child: WindowsPrinterSection(),
+                        ),
+                      if (defaultTargetPlatform == TargetPlatform.windows)
+                        const SizedBox(height: AppSpacing.s24),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                         child: PrintFontSettingsSection(),

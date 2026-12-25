@@ -8,6 +8,13 @@ import '../../../../core/storage/preferences_storage.dart';
 import '../../data/services/pos_preferences.dart';
 import '../../data/services/printer_service.dart';
 import '../../domain/entities/printer_device.dart';
+import '../../../../core/printing/windows_printer_service.dart';
+
+/// خدمة طباعة ويندوز بالدرايفر — الطابعة المتسطبة بدل WinUSB.
+final Provider<WindowsPrinterService> windowsPrinterServiceProvider =
+    Provider<WindowsPrinterService>((Ref ref) {
+  return WindowsPrinterService(store: const PrefsPrinterSelectionStore());
+});
 
 final Provider<PrinterService> printerServiceProvider = Provider<PrinterService>((ref) {
   return PrinterServiceImpl();

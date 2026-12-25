@@ -1,6 +1,8 @@
 // lib/core/printing/app_print_engine.dart
 
 import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/pos/data/services/pdf_receipt_builder.dart';
@@ -10,6 +12,7 @@ import '../../features/settings/domain/entities/print_style_settings.dart';
 import '../../features/pos/presentation/providers/printer_providers.dart';
 import '../../core/utils/logger.dart';
 import './pdf_handoff.dart';
+import './windows_printer_service.dart';
 
 class AppPrintEngine {
   final Ref _ref;
@@ -24,6 +27,32 @@ class AppPrintEngine {
     bool pulseDrawer = false,
   }) async {
     try {
+      // ٠️⃣ على ويندوز: لو المستخدم مختار طابعة متسطبة، بنطبع بالدرايفر
+      // (spooler) بدل ESC/POS خام — أي طابعة ٨٠ مم تطبع من غير WinUSB.
+      // لو مفيش اختيار أو الطابعة اتشالت، بنكمل على المسار الخام زي الأول.
+      if (defaultTargetPlatform == TargetPlatform.windows) {
+        final Uint8List pdf = await PdfReceiptBuilder.build(
+          receipt: receipt,
+          size: ReceiptPaperSize.mm80,
+          style: style,
+          logoBytes: logoBytes,
+        );
+        final DriverPrintOutcome outcome =
+            await _ref.read(windowsPrinterServiceProvider).print(pdf);
+        if (outcome == DriverPrintOutcome.sent) {
+          if (pulseDrawer) {
+            // درج النقود مربوط بالطابعة الحرارية الخام؛ بالدرايفر بنسيب
+            // الفتح للمسار الخام لو المستخدم محتاجه.
+            AppLogger.info('drawer pulse skipped on driver printing');
+          }
+          return true;
+        }
+        if (outcome == DriverPrintOutcome.failed ||
+            outcome == DriverPrintOutcome.printerMissing) {
+          AppLogger.info('driver print fell back to raw: $outcome');
+        }
+      }
+
       // Await the notifier: on a cold start `.valueOrNull` is still null
       // while the saved printer loads.
       final savedPrinter = await _ref.read(savedPrinterProvider.future);
