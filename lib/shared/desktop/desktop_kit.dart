@@ -27,6 +27,19 @@ abstract final class Desk {
   static const double titleFontSize = 13;
   static const double gap = 8;
   static const double pagePadding = 10;
+
+  /// أيقونات هيدر الشاشة وأزرارها.
+  static const double iconSize = 18;
+  static const double iconSizeSmall = 16;
+
+  /// مسافة رفيعة بين أيقونة ونص، وسُمك إطار الجدول الخارجي.
+  static const double hairGap = 2;
+  static const double tableEdge = 2;
+
+  /// عروض أعمدة الجداول الديسكتوب اللي بتتكرر في أكتر من شاشة.
+  static const double colQty = 90;
+  static const double colValue = 100;
+  static const double colDate = 130;
 }
 
 /// هل نعرض شكل الديسكتوب؟ بعرض النافذة نفسه: 1280 وأكبر = ديسكتوب، وأقل من
@@ -229,7 +242,8 @@ class DesktopTableHeader extends StatelessWidget {
     return Container(
       height: Desk.headerHeight,
       decoration: BoxDecoration(
-        color: DeskColors.headerBg,
+        // نفس توكن رأس جدول الموبايل (MobileSplitTable) بالظبط.
+        color: scheme.surfaceContainerHighest,
         border: Border(
           bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.8)),
         ),
@@ -308,6 +322,7 @@ class DesktopTableRow extends StatefulWidget {
     this.leadingWidth = 0,
     this.leading,
     this.background,
+    this.striped = false,
   });
 
   final List<Widget> cells;
@@ -317,6 +332,9 @@ class DesktopTableRow extends StatefulWidget {
   final double leadingWidth;
   final Widget? leading;
   final Color? background;
+
+  /// الصفوف المخططة (فردي/زوجي) زي جدول الموبايل.
+  final bool striped;
 
   @override
   State<DesktopTableRow> createState() => _DesktopTableRowState();
@@ -333,7 +351,9 @@ class _DesktopTableRowState extends State<DesktopTableRow> {
             ? DeskColors.rowSelected
             : _hovered && widget.onTap != null
                 ? DeskColors.rowHover
-                : Colors.transparent);
+                : widget.striped
+                    ? scheme.surfaceContainerLow
+                    : Colors.transparent);
 
     return MouseRegion(
       cursor: widget.onTap == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
@@ -391,6 +411,40 @@ class DeskCell extends StatelessWidget {
     );
     if (width != null) return SizedBox(width: width, child: inner);
     return Expanded(flex: flex, child: inner);
+  }
+}
+
+/// مبلغ جوه جدول ديسكتوب: أخضر، وأحمر لو سالب — نفس عمود المبالغ في
+/// جدول الموبايل (`MobileSplitTable.moneyColumn`).
+class DeskMoneyText extends StatelessWidget {
+  const DeskMoneyText(
+    this.text, {
+    super.key,
+    this.size = Desk.fontSize,
+    this.weight = FontWeight.w700,
+  });
+
+  final String text;
+  final double size;
+  final FontWeight weight;
+
+  @override
+  Widget build(BuildContext context) {
+    // أول رقم في النص (العملة زي «ج.م» فيها نقطة، فمش بنجرد كل حاجة غير الأرقام).
+    final RegExpMatch? match =
+        RegExp(r'[-\u2212]?\d[\d,]*(?:\.\d+)?').firstMatch(text);
+    final double? value = match == null
+        ? null
+        : double.tryParse(
+            match.group(0)!.replaceAll(',', '').replaceAll('\u2212', '-'));
+    // الصفر مش مبلغ: حبر عادي. السالب أحمر، والموجب أخضر.
+    final Color? color = value == null || value == 0
+        ? null
+        : (value < 0 ? DeskColors.danger : DeskColors.success);
+    return Text(
+      text,
+      style: deskText(size: size, weight: weight, tabular: true, color: color),
+    );
   }
 }
 
@@ -993,6 +1047,7 @@ class _DesktopTableViewState<T> extends State<DesktopTableView<T>> {
                           key == widget.selectedKey,
                         ),
                         selected: key == widget.selectedKey,
+                        striped: index.isOdd,
                         onTap: () {
                           _node.requestFocus();
                           widget.onSelect?.call(key);

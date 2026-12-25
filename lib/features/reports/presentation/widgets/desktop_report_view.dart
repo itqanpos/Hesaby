@@ -507,6 +507,8 @@ class _DocumentBody extends StatelessWidget {
                 ),
             ],
             rows: table.rows,
+            // عمود المبالغ أخضر — نفس جدول الموبايل.
+            moneyColumn: _moneyColumn(table.headers),
             searchQuery: query,
             onRowTap: onTableRowTap == null
                 ? null

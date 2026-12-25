@@ -18,6 +18,7 @@ import '../../domain/entities/custody_dashboard.dart';
 import '../../domain/entities/custody_ledger_entry.dart';
 import '../../domain/entities/stock_item.dart';
 import '../../../../shared/widgets/mobile_split_table.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../reports/domain/entities/inventory_reports.dart';
 import '../../../reports/presentation/providers/reports_providers.dart';
 import '../providers/custody_providers.dart';
@@ -51,32 +52,42 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
     final AsyncValue<List<CustodyLedgerEntry>> ledgerAsync =
         ref.watch(custodyRepLedgerProvider(rep.salesRepId));
 
+    // على الديسكتوب الشاشة بتاخد هيدر الديسكتوب بتاعها (زي باقي الشاشات)
+    // بدل شريط الموبايل: رجوع + الاسم + سطر «مندوب · الفرع» + تقرير الأداء.
+    final bool desk = isDeskLayout(context);
+    void openReports() => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => AdminRepReportsPage(
+              repId: rep.salesRepId,
+              repName: rep.fullName,
+            ),
+          ),
+        );
+
     return AppShell(
       // الهندسة زي ما كانت: الهيدر بس هو اللي بيتوحّد.
       applyHorizontalPadding: false,
       constrainContentWidth: false,
+      hideAppBar: desk,
       // الشريط الموحّد الوحيد في التطبيق: رجوع + العنوان + سطر «مندوب · الفرع»
       // + ⋮ بس. «تقرير الأداء» بند جوه ⋮.
-      appBarSubtitle: 'مندوب · ${_branchName(context, ref)}',
-      appBar: AppBar(
-        title: Text(rep.fullName),
-        leading: const BackButton(),
-      ),
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.bar_chart_outlined,
-          label: 'تقرير الأداء',
-          onSelected: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => AdminRepReportsPage(
-                repId: rep.salesRepId,
-                repName: rep.fullName,
-              ),
+      appBarSubtitle: desk ? null : 'مندوب · ${_branchName(context, ref)}',
+      appBar: desk
+          ? null
+          : AppBar(
+              title: Text(rep.fullName),
+              leading: const BackButton(),
             ),
-          ),
-        ),
-      ],
+      pageActions: desk
+          ? const <PageAction>[]
+          : <PageAction>[
+              PageAction(
+                icon: Icons.bar_chart_outlined,
+                label: 'تقرير الأداء',
+                onSelected: openReports,
+              ),
+            ],
       body: RefreshIndicator(
         onRefresh: () async =>
             ref.invalidate(custodyRepLedgerProvider(rep.salesRepId)),
@@ -84,6 +95,12 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           children: <Widget>[
+            if (desk)
+              _DeskHeader(
+                title: rep.fullName,
+                subtitle: 'مندوب · ${_branchName(context, ref)}',
+                onReports: openReports,
+              ),
             _Hero(rep: rep, isActive: _isActive),
             const SizedBox(height: AppSpacing.s10),
             _StatsRow(rep: rep),
@@ -224,6 +241,71 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
 }
 
 // ═══════════════════════════════ Hero ═══════════════════════════════
+
+/// هيدر الديسكتوب: رجوع + الاسم + سطر «مندوب · الفرع» + تقرير الأداء.
+class _DeskHeader extends StatelessWidget {
+  const _DeskHeader({
+    required this.title,
+    required this.subtitle,
+    required this.onReports,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onReports;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Desk.pagePadding),
+      child: Row(
+        children: <Widget>[
+          IconButton(
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_forward, size: Desk.iconSize),
+            tooltip: 'رجوع',
+            visualDensity: VisualDensity.compact,
+          ),
+          const SizedBox(width: Desk.hairGap),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                title,
+                style: deskText(
+                  size: Desk.titleFontSize,
+                  weight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: deskText(
+                  size: Desk.smallFontSize,
+                  color: DeskColors.neutral,
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: onReports,
+            icon: const Icon(Icons.bar_chart_outlined, size: Desk.iconSizeSmall),
+            label: Text(
+              'تقرير الأداء',
+              style: deskText(size: Desk.fontSize, weight: FontWeight.w600),
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: theme.colorScheme.primary,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _Hero extends ConsumerWidget {
   const _Hero({required this.rep, required this.isActive});
@@ -459,6 +541,63 @@ class _CustodyProductsTable extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (isDeskLayout(context))
+          SizedBox(
+            height: (rows.length * Desk.rowHeight + Desk.headerHeight + Desk.tableEdge)
+                .clamp(120.0, 420.0),
+            child: Container(
+              decoration: deskPanelDecoration(context),
+              clipBehavior: Clip.antiAlias,
+              child: DesktopDataTable<WarehouseStockItem>(
+                rows: rows,
+                rowKey: (WarehouseStockItem i) => i.productId,
+                columns: <DesktopDataColumn<WarehouseStockItem>>[
+                  DesktopDataColumn<WarehouseStockItem>(
+                    label: 'الصنف',
+                    flex: 4,
+                    sortValue: (WarehouseStockItem i) => i.productName,
+                    cell: (BuildContext context, WarehouseStockItem i) => Text(
+                      i.productName,
+                      style: deskText(
+                        size: Desk.fontSize,
+                        weight: FontWeight.w700,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DesktopDataColumn<WarehouseStockItem>(
+                    label: 'الوحدة',
+                    width: Desk.colQty,
+                    cell: (BuildContext context, WarehouseStockItem i) => Text(
+                      i.unitName ?? '—',
+                      style: deskText(
+                        size: Desk.fontSize,
+                        color: DeskColors.neutral,
+                      ),
+                    ),
+                  ),
+                  DesktopDataColumn<WarehouseStockItem>(
+                    label: 'الكمية',
+                    width: Desk.colValue,
+                    align: TextAlign.end,
+                    sortValue: (WarehouseStockItem i) => i.quantityOnHand,
+                    cell: (BuildContext context, WarehouseStockItem i) => Text(
+                      AppFormatters.quantity(i.quantityOnHand),
+                      style: deskText(size: Desk.fontSize, tabular: true),
+                    ),
+                  ),
+                  DesktopDataColumn<WarehouseStockItem>(
+                    label: 'القيمة',
+                    width: Desk.colDate,
+                    align: TextAlign.end,
+                    cell: (BuildContext context, WarehouseStockItem i) =>
+                        DeskMoneyText(_valueText(i, valuationById)),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
         MobileSplitTable(
           headers: const <String>['الصنف', 'الكمية', 'القيمة'],
           moneyColumn: 2,

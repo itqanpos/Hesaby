@@ -114,7 +114,7 @@ class _StockMovementsDesktopLayoutState
         ),
         DesktopDataColumn<StockMovement>(
           label: 'النوع',
-          width: 96,
+          width: 116,
           sortValue: (StockMovement m) => m.movementType,
           cell: (BuildContext context, StockMovement m) => DeskBadge(
             label: _typeLabel(m.movementType),
@@ -140,10 +140,12 @@ class _StockMovementsDesktopLayoutState
           width: 96,
           align: TextAlign.end,
           sortValue: (StockMovement m) => m.unitCost ?? 0,
-          cell: (BuildContext context, StockMovement m) => Text(
-            m.hasUnitCost ? AppFormatters.money(m.unitCost!) : '—',
-            style: deskText(size: Desk.fontSize, tabular: true),
-          ),
+          cell: (BuildContext context, StockMovement m) => m.hasUnitCost
+              ? DeskMoneyText(AppFormatters.money(m.unitCost!))
+              : Text(
+                  '—',
+                  style: deskText(size: Desk.fontSize, color: DeskColors.neutral),
+                ),
         ),
       ];
 

@@ -53,6 +53,7 @@ class DesktopTable extends StatefulWidget {
     this.maxRowsBeforeScroll,
     this.footer,
     this.fillHeight = false,
+    this.moneyColumn,
   });
 
   final List<DesktopTableColumn> columns;
@@ -81,6 +82,10 @@ class DesktopTable extends StatefulWidget {
   /// rows. `false` when the page itself scrolls: then the table grows with its
   /// content instead of taking a fixed height.
   final bool fillHeight;
+
+  /// عمود المبالغ: بيتلوّن أخضر (وأحمر لو سالب) وبخط أتقل، زي
+  /// `MobileSplitTable.moneyColumn` في جدول الموبايل.
+  final int? moneyColumn;
 
   @override
   State<DesktopTable> createState() => _DesktopTableState();
@@ -189,7 +194,8 @@ class _DesktopTableState extends State<DesktopTable> {
     final Widget header = Container(
       height: 30,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        // نفس توكن رأس جدول الموبايل.
+        color: scheme.surfaceContainerHighest,
         border: Border(
           bottom: BorderSide(color: scheme.outlineVariant),
         ),
@@ -243,6 +249,9 @@ class _DesktopTableState extends State<DesktopTable> {
                 ],
                 height: widget.rowHeight,
                 striped: position.isOdd,
+                moneyColumn: widget.moneyColumn == null
+                    ? null
+                    : widget.moneyColumn! + (widget.showRowNumbers ? 1 : 0),
                 onTap: widget.onRowTap == null
                     ? null
                     : () => widget.onRowTap!(rowIndex),
@@ -273,10 +282,10 @@ class _DesktopTableState extends State<DesktopTable> {
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         child: table,
       ),
     );
@@ -351,6 +360,7 @@ class _DesktopTableRow extends StatelessWidget {
     required this.cells,
     required this.height,
     required this.striped,
+    this.moneyColumn,
     this.onTap,
   });
 
@@ -358,7 +368,15 @@ class _DesktopTableRow extends StatelessWidget {
   final List<String> cells;
   final double height;
   final bool striped;
+  final int? moneyColumn;
   final VoidCallback? onTap;
+
+  static Color _moneyColor(String text) {
+    final String trimmed = text.trimLeft();
+    final bool negative =
+        trimmed.startsWith('-') || trimmed.startsWith('\u2212');
+    return negative ? AppColors.danger : AppColors.success;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -368,7 +386,7 @@ class _DesktopTableRow extends StatelessWidget {
     final Widget row = Container(
       height: height,
       decoration: BoxDecoration(
-        color: striped ? scheme.surfaceContainerLowest : scheme.surface,
+        color: striped ? scheme.surfaceContainerLow : null,
         border: Border(
           bottom: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: 0.5),
@@ -394,6 +412,12 @@ class _DesktopTableRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       height: 1.15,
+                      fontWeight: i == 0 && i != moneyColumn
+                          ? FontWeight.w600
+                          : null,
+                      color: i == moneyColumn
+                          ? _moneyColor(i < cells.length ? cells[i] : '')
+                          : null,
                       fontFeatures: const <FontFeature>[
                         FontFeature.tabularFigures(),
                       ],
