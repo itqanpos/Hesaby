@@ -759,7 +759,11 @@ class DashShiftCard extends StatelessWidget {
                     value: dashMoney(d.openingBalance)),
                 _ShiftRow(label: 'مبيعات نقدية', value: dashMoney(d.cashIn)),
                 _ShiftRow(
-                  label: 'مرتجعات نقدية',
+                  // الرقم ده **كل** النقدية الخارجة من الوردية (دفعات موردين،
+                  // مصروفات، عهد، مرتجعات)، مش المرتجعات بس. الاسم القديم
+                  // «مرتجعات نقدية» كان بيسمّي دفعة مورد 400 مرتجع
+                  // (طارق، ٢٥ ديسمبر).
+                  label: 'نقدية خارجة',
                   value: '-${dashMoney(d.cashOut)}',
                   color: AppColors.dangerRich,
                 ),

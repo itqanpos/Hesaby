@@ -219,7 +219,7 @@ void main() {
         findsWidgets,
         reason: 'الحفظ اتوقف بسبب رصيد الخزنة — لازم تظهر رسالة بالسبب',
       );
-      expect(find.textContaining('سجّل رصيد افتتاحي'), findsWidgets);
+      expect(find.textContaining('افتح وردية بالمبلغ'), findsWidgets);
       // والرسالة بتفضل لحد ما تتقفل — مش 3 ثواني وتختفي زي الأول.
       await tester.pump(const Duration(seconds: 5));
       expect(

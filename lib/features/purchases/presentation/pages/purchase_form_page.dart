@@ -304,7 +304,11 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
       return;
     }
 
-    if (cart.paidAmount > 0) {
+    // الحراس دي بتخص **التأكيد** بس: المسودة مبتكتبش حركة نقدية (الدفعة
+    // بتتأجل للتأكيد)، فمنعها بحارس الخزنة/الوردية كان بيسدّ الحل الوحيد
+    // اللي الرسالة نفسها بتقترحه (طارق، ٢٥ ديسمبر: «احفظها كمسودة» رجّع
+    // نفس البانر وقايمة المشتريات فضلت صفر).
+    if (andConfirm && cart.paidAmount > 0) {
       final overview = ref.read(cashOverviewProvider).valueOrNull;
       if (overview != null) {
         final targetType =
@@ -319,9 +323,12 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
         if (cart.paidAmount > currentBalance) {
           _blockSave(
             title: 'مش هينفع ندفع من الخزنة',
+            // النص بيوصف طريق موجود فعلًا: الافتتاحي بيتسجل بفتح وردية
+            // بالمبلغ اللي في الدرج. «سجّل رصيد افتتاحي» مكانش له شاشة.
             message: 'الخزنة فيها ${AppFormatters.money(currentBalance)} '
                 'والفاتورة بتدفع ${AppFormatters.money(cart.paidAmount)} نقدي. '
-                'سجّل رصيد افتتاحي للخزنة، أو احفظها كمسودة (آجل) وسجّل الدفعة بعدين.',
+                'افتح وردية بالمبلغ اللي في الدرج وأعد المحاولة، '
+                'أو احفظها كمسودة وسجّل الدفعة بعدين.',
             actionLabel: 'افتح الخزنة',
             onAction: () => context.push(AppRouter.cashRegisterPath),
           );
@@ -341,7 +348,7 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
     // A paid purchase writes a cash movement, and the shift guard refuses one
     // without an open shift. Check first, so the shop is told before an
     // invoice is created instead of after a confusing failure.
-    if (cart.paidAmount > 0) {
+    if (andConfirm && cart.paidAmount > 0) {
       // نفس بوابة كل شاشة بتكتب حركة نقدية (بيع، مرتجع، مصروف، تحصيل):
       // لو الإعداد «إغلاق الوردية غير مطلوب» (الافتراضي) بترجع true فورًا،
       // والقاعدة بتفتح وردية للكاشير تلقائيًا وتربط الحركة بيها. قبل كده
