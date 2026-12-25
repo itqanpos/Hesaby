@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../domain/repositories/user_profile_repository.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 class UserProfileRepositoryImpl implements UserProfileRepository {
   const UserProfileRepositoryImpl(this._client);
@@ -123,8 +124,8 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
   static UserProfile _fromMap(Map<String, dynamic> map) {
     return UserProfile(
       userId: _requireString(map, 'user_id'),
-      fullName: _optionalString(map, 'full_name'),
-      phone: _optionalString(map, 'phone'),
+      fullName: optionalString(map, 'full_name'),
+      phone: optionalString(map, 'phone'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
       isPlatformAdmin: _optionalBool(map, 'is_platform_admin') ?? false,
@@ -135,16 +136,6 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
     final Object? value = map[key];
     if (value is String && value.isNotEmpty) return value;
     throw FormatException('UserProfile: missing or invalid "$key".');
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) return null;
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   static bool? _optionalBool(Map<String, dynamic> map, String key) {

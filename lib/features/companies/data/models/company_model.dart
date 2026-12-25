@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/company.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.companies`.
 class CompanyModel extends Equatable {
@@ -44,32 +45,32 @@ class CompanyModel extends Equatable {
     return CompanyModel(
       id: _requireString(map, 'id'),
       name: _requireString(map, 'name'),
-      legalName: _optionalString(map, 'legal_name'),
-      phone: _optionalString(map, 'phone'),
-      email: _optionalString(map, 'email'),
-      address: _optionalString(map, 'address'),
-      taxNumber: _optionalString(map, 'tax_number'),
-      commercialRegister: _optionalString(map, 'commercial_register'),
-      currency: _optionalString(map, 'currency') ?? 'EGP',
-      timezone: _optionalString(map, 'timezone') ?? 'Africa/Cairo',
+      legalName: optionalString(map, 'legal_name'),
+      phone: optionalString(map, 'phone'),
+      email: optionalString(map, 'email'),
+      address: optionalString(map, 'address'),
+      taxNumber: optionalString(map, 'tax_number'),
+      commercialRegister: optionalString(map, 'commercial_register'),
+      currency: optionalString(map, 'currency') ?? 'EGP',
+      timezone: optionalString(map, 'timezone') ?? 'Africa/Cairo',
       isActive: _optionalBool(map, 'is_active') ?? true,
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
       subscriptionStatus:
-          _optionalString(map, 'subscription_status') ?? 'trial',
+          optionalString(map, 'subscription_status') ?? 'trial',
       trialEndsAt: _optionalTimestamp(map, 'trial_ends_at'),
       subscriptionStartedAt:
           _optionalTimestamp(map, 'subscription_started_at'),
-      planId: _optionalString(map, 'plan_id'),
-      billingCycle: _optionalString(map, 'billing_cycle'),
+      planId: optionalString(map, 'plan_id'),
+      billingCycle: optionalString(map, 'billing_cycle'),
       subscribedUntil: _optionalTimestamp(map, 'subscribed_until'),
       isLifetime: _optionalBool(map, 'is_lifetime') ?? false,
       isSuspended: _optionalBool(map, 'is_suspended') ?? false,
-      suspensionReason: _optionalString(map, 'suspension_reason'),
+      suspensionReason: optionalString(map, 'suspension_reason'),
       maxUsers: _optionalInt(map, 'max_users') ?? 5,
-      creditLimitMode: _optionalString(map, 'credit_limit_mode') ?? 'warn',
+      creditLimitMode: optionalString(map, 'credit_limit_mode') ?? 'warn',
       payrollDayBasis:
-          _optionalString(map, 'payroll_day_basis') ?? 'fixed_30',
+          optionalString(map, 'payroll_day_basis') ?? 'fixed_30',
       payrollFixedDays: _optionalInt(map, 'payroll_fixed_days') ?? 30,
       overtimeMultiplier:
           _optionalDouble(map, 'overtime_multiplier') ?? 1.5,
@@ -153,16 +154,6 @@ class CompanyModel extends Equatable {
     if (value is String && value.isNotEmpty) return value;
     debugPrint('⚠️ CompanyModel: Missing String "$key". Value: $value');
     return 'غير محدد';
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) return null;
-    if (value is String) {
-      final String t = value.trim();
-      return t.isEmpty ? null : t;
-    }
-    return value.toString();
   }
 
   static bool? _optionalBool(Map<String, dynamic> map, String key) {

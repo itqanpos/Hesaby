@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/unit.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.units`.
 ///
@@ -33,7 +34,7 @@ class UnitModel extends Equatable {
       id: _requireString(map, 'id'),
       companyId: _requireString(map, 'company_id'),
       name: _requireString(map, 'name'),
-      symbol: _optionalString(map, 'symbol'),
+      symbol: optionalString(map, 'symbol'),
       isActive: _optionalBool(map, 'is_active') ?? true,
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
@@ -67,18 +68,6 @@ class UnitModel extends Equatable {
     throw FormatException(
       'UnitModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) {
-      return null;
-    }
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   static bool? _optionalBool(Map<String, dynamic> map, String key) {

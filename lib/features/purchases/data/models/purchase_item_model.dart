@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/purchase_item.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.purchase_items`.
 ///
@@ -44,7 +45,7 @@ class PurchaseItemModel extends Equatable {
       quantity: _requireDouble(map, 'quantity'),
       unitCost: _requireDouble(map, 'unit_cost'),
       lineTotal: _requireDouble(map, 'line_total'),
-      notes: _optionalString(map, 'notes'),
+      notes: optionalString(map, 'notes'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );
@@ -89,18 +90,6 @@ class PurchaseItemModel extends Equatable {
     throw FormatException(
       'PurchaseItemModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) {
-      return null;
-    }
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   /// Parses a mandatory numeric column that may arrive as a JSON string

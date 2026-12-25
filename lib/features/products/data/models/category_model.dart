@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/category.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.categories`.
 ///
@@ -35,7 +36,7 @@ class CategoryModel extends Equatable {
       id: _requireString(map, 'id'),
       companyId: _requireString(map, 'company_id'),
       name: _requireString(map, 'name'),
-      description: _optionalString(map, 'description'),
+      description: optionalString(map, 'description'),
       sortOrder: _optionalInt(map, 'sort_order') ?? 0,
       isActive: _optionalBool(map, 'is_active') ?? true,
       createdAt: _requireTimestamp(map, 'created_at'),
@@ -72,18 +73,6 @@ class CategoryModel extends Equatable {
     throw FormatException(
       'CategoryModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) {
-      return null;
-    }
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   static int? _optionalInt(Map<String, dynamic> map, String key) {

@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/branch.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.branches`.
 class BranchModel extends Equatable {
@@ -23,9 +24,9 @@ class BranchModel extends Equatable {
       id: _requireString(map, 'id'),
       companyId: _requireString(map, 'company_id'),
       name: _requireString(map, 'name'),
-      code: _optionalString(map, 'code'),
-      address: _optionalString(map, 'address'),
-      phone: _optionalString(map, 'phone'),
+      code: optionalString(map, 'code'),
+      address: optionalString(map, 'address'),
+      phone: optionalString(map, 'phone'),
       isActive: _optionalBool(map, 'is_active') ?? true,
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
@@ -62,16 +63,6 @@ class BranchModel extends Equatable {
     throw FormatException(
       'BranchModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) return null;
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   static bool? _optionalBool(Map<String, dynamic> map, String key) {

@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/stock_movement.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.stock_movements`.
 class StockMovementModel extends Equatable {
@@ -30,12 +31,12 @@ class StockMovementModel extends Equatable {
       productId: _requireString(map, 'product_id'),
       movementType: _requireString(map, 'movement_type'),
       quantity: _requireDouble(map, 'quantity'),
-      unitId: _optionalString(map, 'unit_id'),
+      unitId: optionalString(map, 'unit_id'),
       unitCost: _optionalDouble(map, 'unit_cost'),
-      referenceType: _optionalString(map, 'reference_type'),
-      referenceId: _optionalString(map, 'reference_id'),
-      notes: _optionalString(map, 'notes'),
-      createdBy: _optionalString(map, 'created_by'),
+      referenceType: optionalString(map, 'reference_type'),
+      referenceId: optionalString(map, 'reference_id'),
+      notes: optionalString(map, 'notes'),
+      createdBy: optionalString(map, 'created_by'),
       createdAt: _requireTimestamp(map, 'created_at'),
     );
   }
@@ -82,16 +83,6 @@ class StockMovementModel extends Equatable {
     throw FormatException(
       'StockMovementModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) return null;
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   static double _requireDouble(Map<String, dynamic> map, String key) {

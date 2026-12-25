@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/sale_return.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.sale_returns`.
 class SaleReturnModel extends Equatable {
@@ -37,9 +38,9 @@ class SaleReturnModel extends Equatable {
       companyId: _requireString(map, 'company_id'),
       branchId: _requireString(map, 'branch_id'),
       // ✅ sale_id قد يكون NULL في المرتجعات المستقلة
-      saleId: _optionalString(map, 'sale_id'),
-      customerId: _optionalString(map, 'customer_id'),
-      returnNumber: _optionalString(map, 'return_number'),
+      saleId: optionalString(map, 'sale_id'),
+      customerId: optionalString(map, 'customer_id'),
+      returnNumber: optionalString(map, 'return_number'),
       returnDate: _requireDate(map, 'return_date'),
       status: _requireString(map, 'status'),
       subtotal: _requireDouble(map, 'subtotal'),
@@ -49,11 +50,11 @@ class SaleReturnModel extends Equatable {
       refundMethod: _requireString(map, 'refund_method'),
       cashRefundAmount: _doubleOrZero(map, 'cash_refund_amount'),
       creditAmount: _doubleOrZero(map, 'credit_amount'),
-      notes: _optionalString(map, 'notes'),
-      createdBy: _optionalString(map, 'created_by'),
+      notes: optionalString(map, 'notes'),
+      createdBy: optionalString(map, 'created_by'),
       confirmedAt: _optionalTimestamp(map, 'confirmed_at'),
       cancelledAt: _optionalTimestamp(map, 'cancelled_at'),
-      cancelledBy: _optionalString(map, 'cancelled_by'),
+      cancelledBy: optionalString(map, 'cancelled_by'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );
@@ -119,18 +120,6 @@ class SaleReturnModel extends Equatable {
     throw FormatException(
       'SaleReturnModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) {
-      return null;
-    }
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   static double _requireDouble(Map<String, dynamic> map, String key) {
@@ -280,13 +269,13 @@ class SaleReturnItemModel extends Equatable {
       companyId: _requireString(map, 'company_id'),
       returnId: _requireString(map, 'return_id'),
       // ✅ sale_item_id قد يكون NULL في المرتجعات المستقلة
-      saleItemId: _optionalString(map, 'sale_item_id'),
+      saleItemId: optionalString(map, 'sale_item_id'),
       productId: _requireString(map, 'product_id'),
       unitId: _requireString(map, 'unit_id'),
       quantity: _requireDouble(map, 'quantity'),
       unitPrice: _requireDouble(map, 'unit_price'),
       lineTotal: _requireDouble(map, 'line_total'),
-      notes: _optionalString(map, 'notes'),
+      notes: optionalString(map, 'notes'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );
@@ -330,7 +319,7 @@ class SaleReturnItemModel extends Equatable {
     );
   }
 
-  static String? _optionalString(Map<String, dynamic> map, String key) {
+  static String? optionalString(Map<String, dynamic> map, String key) {
     final Object? value = map[key];
     if (value == null) {
       return null;
