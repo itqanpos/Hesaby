@@ -14,6 +14,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
+import '../../../reports/presentation/widgets/report_print_action.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../providers/accounting_providers.dart';
 import '../../../../shared/theme/report_palette.dart';
@@ -43,12 +44,12 @@ class _TrialBalancePageState extends ConsumerState<TrialBalancePage> {
         ReportSection(
           kpis: <ReportKpi>[
             ReportKpi(
-              label: 'إجمالي مدين',
+              label: 'إجمالي ختامي مدين',
               value: AppFormatters.money(balance.totalClosingDebit.toDouble()),
               emphasized: true,
             ),
             ReportKpi(
-              label: 'إجمالي دائن',
+              label: 'إجمالي ختامي دائن',
               value: AppFormatters.money(balance.totalClosingCredit.toDouble()),
               emphasized: true,
             ),
@@ -112,6 +113,14 @@ class _TrialBalancePageState extends ConsumerState<TrialBalancePage> {
         data: (TrialBalance balance) => _buildDocument(balance),
         orElse: () => null,
       ),
+      // الطباعة بتستخدم نفس المستند اللي الديسكتوب بيرسمه: مفيش نسخة تانية
+      // من الأرقام تطلع على الورق. أول تقرير محاسبي بيتطبع (قرار 23/12).
+      printAction: ReportPrintAction(
+        documentBuilder: () {
+          final TrialBalance? balance = balanceAsync.valueOrNull;
+          return balance == null ? null : _buildDocument(balance);
+        },
+      ),
       body: _TrialBalanceView(
         balance: balanceAsync.valueOrNull ??
             TrialBalance.fromRows(const <TrialBalanceRow>[]),
@@ -166,6 +175,20 @@ class _TrialBalanceView extends StatelessWidget {
               ],
             ),
           ),
+        // الأرقام تحت دي **أرصدة ختامية** (افتتاحي + حركة الفترة)، والفلتر فوق
+        // بيقول «هذا الشهر» — فنفس الفترة كانت بتطلع أرقام مختلفة عن قائمة الدخل
+        // والمستخدم ميعرفش ليه (جولة التحقق 23/12: 5201 = 7,010 هنا و2,510 في
+        // قائمة الدخل). السطر ده بسمّي اللي بيتعرض، ومش بيلمس أي رقم.
+        const Padding(
+          padding: EdgeInsets.only(bottom: AppSpacing.s4),
+          child: Text(
+            'أرصدة ختامية كما في نهاية الفترة',
+            style: TextStyle(
+              fontSize: ReportPalette.labelSize,
+              color: ReportPalette.gray,
+            ),
+          ),
+        ),
         // كارت الملخص: إجمالي المدين في مواجهة إجمالي الدائن.
         _Card(
           child: Padding(

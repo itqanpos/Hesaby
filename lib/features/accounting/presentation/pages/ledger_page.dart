@@ -129,6 +129,21 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
                 ),
               ),
             ),
+          // الحساب اللي مالوش حركة في الفترة كان بيسيب الشاشة بيضا فاضية من غير
+          // أي كلام (اتشاف في جولة التحقق 23/12 على 5401 و2201 و2101). الرسالة
+          // بتقول للمستخدم إن ده طبيعي وإن فيه حاجة يعملها: يغيّر الحساب أو
+          // يوسّع الفترة. نفس نص الرسالة اللي الديسكتوب بيعرضها.
+          if (!ledgerAsync.isLoading &&
+              !ledgerAsync.hasError &&
+              (ledger == null || ledger.rows.isEmpty))
+            const Expanded(
+              child: AppEmptyView(
+                icon: Icons.menu_book_outlined,
+                title: 'مفيش حركة على الحساب',
+                message: 'الحساب ده مالوش أي حركة في الفترة المختارة. '
+                    'جرّب حساب تاني من القايمة فوق، أو وسّع الفترة.',
+              ),
+            ),
           if (ledger != null && ledger.rows.isNotEmpty) ...<Widget>[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),

@@ -11,6 +11,7 @@ import '../../../../shared/theme/report_palette.dart';
 import '../../../reports/domain/entities/report_document.dart';
 import '../../../reports/domain/entities/report_period.dart';
 import '../../../reports/presentation/widgets/report_page_scaffold.dart';
+import '../../../reports/presentation/widgets/report_print_action.dart';
 import '../../domain/entities/accounting_reports.dart';
 import '../providers/accounting_providers.dart';
 
@@ -102,6 +103,14 @@ class _VatReportPageState extends ConsumerState<VatReportPage> {
       desktopDocument: reportAsync.maybeWhen(
         data: _buildDocument,
         orElse: () => null,
+      ),
+      // تقرير الضريبة كان بيتعرض على الشاشة بس. الطباعة بتستخدم نفس المستند
+      // اللي الديسكتوب بيرسمه، فمفيش رقم تاني بيطلع على الورق.
+      printAction: ReportPrintAction(
+        documentBuilder: () {
+          final VatReport? current = reportAsync.valueOrNull;
+          return current == null ? null : _buildDocument(current);
+        },
       ),
       emptyMessage: 'مفيش ضريبة على الفواتير في الفترة دي.',
       body: _VatView(report: report ?? VatReport.empty),
