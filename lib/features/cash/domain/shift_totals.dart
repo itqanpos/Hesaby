@@ -84,6 +84,48 @@ class ShiftTotals {
       ];
 }
 
+/// حركات وصلت بعد ما الوردية اتقفلت.
+///
+/// البيعة أو المصروف أو التحصيل اللي بيتعمل أوفلاين وبيتزامن بعد ساعات
+/// بيتحسب على ورديته الصح (ده الصح محاسبيًا)، لكن الأرقام اللي اتخزنت وقت
+/// الإقفال — المتوقع والفرق — مش بتتغيّر. من غير السطر ده صاحب المحل بيشوف
+/// وردية مقفولة بفرق صفر وبعدين الدرج مش مطابق ومش عارف ليه.
+///
+/// [net] بإشارتها: موجب = دخل الدرج بعد القفل، سالب = خرج منه.
+class LateMovements {
+  const LateMovements({required this.count, required this.net});
+
+  static const LateMovements none = LateMovements(count: 0, net: 0);
+
+  final int count;
+  final double net;
+
+  bool get isEmpty => count == 0;
+}
+
+/// حركات الوردية اللي `created_at` بتاعها بعد `closed_at` بتاعها.
+///
+/// الافتتاحي مستثنى زي [computeShiftTotals]: هو إقرار، مش حركة.
+LateMovements lateMovements(
+  Shift shift,
+  List<CashTransaction> transactions,
+) {
+  final DateTime? closedAt = shift.closedAt;
+  if (closedAt == null) return LateMovements.none;
+
+  int count = 0;
+  double net = 0;
+  for (final CashTransaction tx in transactions) {
+    if (tx.sourceType == 'shift_opening') continue;
+    final DateTime? createdAt = tx.createdAt;
+    if (createdAt == null || !createdAt.isAfter(closedAt)) continue;
+    count += 1;
+    if (tx.accountType != CashAccountType.cash) continue;
+    net += tx.direction == CashDirection.inFlow ? tx.amount : -tx.amount;
+  }
+  return LateMovements(count: count, net: net);
+}
+
 /// سطر في تفصيل «صافي النقد»: بند ورقمه وإشارته.
 class ShiftCashLine {
   const ShiftCashLine({
