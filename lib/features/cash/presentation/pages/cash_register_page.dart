@@ -140,9 +140,15 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
     final shiftAsync = ref.watch(activeShiftProvider);
 
     final firstError = overviewAsync.error ?? txAsync.error ?? shiftAsync.error;
+    // حالة الوردية لسه مش معروفة: مش «مقفولة» ومش «مفتوحة».
+    //
+    // كانت `activeShiftProvider` بترجع `null` على طول قبل ما الشركة/العضو
+    // يوصلوا، فالشريط كان يقول «وردية مقفولة» والخزنة تعرض «لا توجد وردية
+    // مفتوحة» وبعدها تتحول لـ«مفتوحة» (طارق، ٢٥ ديسمبر). الحالة بقت ثلاثية،
+    // والتحميل مش بيمسك الشاشة كلها — بنعرض «—» في مكان الحالة.
+    final bool shiftPending = cashBalancesPending(shiftAsync);
     final anyLoading = (overviewAsync.isLoading && !overviewAsync.hasValue) ||
-        (txAsync.isLoading && !txAsync.hasValue) ||
-        (shiftAsync.isLoading && !shiftAsync.hasValue);
+        (txAsync.isLoading && !txAsync.hasValue);
 
     // على الويندوز الشريط العلوي بيتشال والشاشة بتاخد عرضها كله: شريط
     // الصفحة الداخلي هو اللي فيه العنوان والأزرار.
@@ -201,6 +207,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
               dayTotals: ref.watch(cashDayTotalsProvider).valueOrNull,
               transactions: tx,
               shift: activeShift,
+              shiftPending: shiftPending,
               money: _money,
               onOpenShift: _openShift,
               onCloseShift: _closeShift,
@@ -216,7 +223,11 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(top: 12, bottom: 32),
               children: [
-                if (activeShift == null)
+                if (shiftPending)
+                  // لسه بنسأل: مفيش كارت «لا توجد وردية» ولا «مفتوحة» —
+                  // الحالة نفسها هي اللي مش معروفة.
+                  const SizedBox.shrink()
+                else if (activeShift == null)
                   _NoShiftCard(onOpen: _openShift)
                 else
                   _ActiveShiftCard(shift: activeShift, onClose: () => _closeShift(activeShift)),
@@ -237,7 +248,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
                   const AppEmptyView(icon: Icons.account_balance_wallet_outlined, title: 'لا توجد خزائن', message: 'لم يتم إعداد خزائن بعد.'),
                 const SizedBox(height: AppSpacing.s20),
                 _QuickActions(
-                  enabled: ref.watch(activeShiftProvider).valueOrNull != null,
+                  enabled: !shiftPending && activeShift != null,
                   onIncome: () => _addMovement(CashDirection.inFlow),
                   onExpense: () => _addMovement(CashDirection.outFlow),
                 ),
@@ -341,6 +352,8 @@ class _CashSummaryCard extends StatelessWidget {
     this.accountTypes = const <String, CashAccountType>{},
     this.compact = false,
     this.shiftDrawer,
+    this.hasOpenShift = false,
+    this.shiftPending = false,
     this.loading = false,
   });
 
@@ -358,6 +371,16 @@ class _CashSummaryCard extends StatelessWidget {
   /// والاتجاه التاني (الدفتر أصغر من الوردية) معناه إن الافتتاحي مش مسجّل
   /// في الدفتر، وده بيتقال صريح في السطر بدل ما يتخبى.
   final double? shiftDrawer;
+
+  /// فيه وردية مفتوحة — حتى لو «المتوقع» بتاعها لسه بيتحسب.
+  ///
+  /// من غيرها اسم السطر كان بيتبدّل «رصيد الدرج الرئيسي» ↔ «درج الوردية»
+  /// والرقم بينط من رصيد الدفتر لمتوقع الوردية بعد ثواني (طارق، ٢٥ ديسمبر).
+  final bool hasOpenShift;
+
+  /// حالة الوردية لسه بتوصل: بنعرض «رصيد الدرج» و«—» بدل ما نسمّي السطر
+  /// «درج الوردية» أو «رصيد الدرج الرئيسي» قبل ما نعرف.
+  final bool shiftPending;
 
   /// الأرصدة لسه بتتحمّل.
   ///
@@ -427,14 +450,25 @@ class _CashSummaryCard extends StatelessWidget {
       if (drawer.isNotEmpty)
         _SummaryRow(
           icon: Icons.account_balance_wallet_outlined,
-          label: shiftDrawer != null
-              ? 'درج الوردية'
-              : (drawer.length == 1
-                  ? 'رصيد الدرج الرئيسي'
-                  : 'رصيد الدرج (${drawer.length} خزائن)'),
-          amount: money.format(shiftDrawer ?? drawerTotal),
+          // فيه وردية مفتوحة = السطر «درج الوردية» دايمًا؛ ولو المتوقع لسه
+          // بيتحسب بنعرض «—» بدل ما نعرض رصيد الدفتر تحت الاسم الغلط.
+          label: shiftPending
+              ? 'رصيد الدرج'
+              : (hasOpenShift
+                  ? 'درج الوردية'
+                  : (drawer.length == 1
+                      ? 'رصيد الدرج الرئيسي'
+                      : 'رصيد الدرج (${drawer.length} خزائن)')),
+          amount: shiftPending
+              ? '—'
+              : (hasOpenShift
+                  ? (shiftDrawer == null ? '—' : money.format(shiftDrawer!))
+                  : money.format(drawerTotal)),
           money: money,
-          negative: (shiftDrawer ?? drawerTotal) < 0,
+          negative: !shiftPending &&
+              (hasOpenShift
+                  ? (shiftDrawer != null && shiftDrawer! < 0)
+                  : drawerTotal < 0),
         ),
       if (drawer.isNotEmpty &&
           shiftDrawer != null &&
@@ -543,7 +577,7 @@ class _CashSummaryCard extends StatelessWidget {
                               drawer,
                               custody,
                               otherAccounts,
-                              shiftDrawer: shiftDrawer != null,
+                              shiftDrawer: hasOpenShift,
                             ),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: headlineColor.withValues(alpha: 0.85),
@@ -842,6 +876,7 @@ class _DesktopCashRegister extends StatefulWidget {
     required this.expectedCash,
     required this.money,
     required this.onOpenShift,
+    required this.shiftPending,
     required this.onCloseShift,
     required this.onIncome,
     required this.onExpense,
@@ -865,6 +900,9 @@ class _DesktopCashRegister extends StatefulWidget {
 
   final List<CashTransaction> transactions;
   final Shift? shift;
+
+  /// حالة الوردية لسه بتوصل — الشريط بيعرض «—» بدل ادّعاء مفتوحة/مقفولة.
+  final bool shiftPending;
 
   /// المتوقع في الدرج، محسوب بنفس معادلة التقرير. `null` = لسه بيتحسب.
   final double? expectedCash;
@@ -957,12 +995,16 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                 title: 'الخزنة',
                 leading: <Widget>[
                   DesktopTag(
-                    label: shiftOpen
-                        ? 'وردية مفتوحة ${_CashRegisterPageState._dateTime.format(shift.openedAt.toLocal())}'
-                        : 'لا توجد وردية مفتوحة',
-                    icon: shiftOpen
-                        ? Icons.lock_open_outlined
-                        : Icons.lock_outline,
+                    label: widget.shiftPending
+                        ? 'الوردية…'
+                        : (shiftOpen
+                            ? 'وردية مفتوحة ${_CashRegisterPageState._dateTime.format(shift.openedAt.toLocal())}'
+                            : 'لا توجد وردية مفتوحة'),
+                    icon: widget.shiftPending
+                        ? Icons.hourglass_empty
+                        : (shiftOpen
+                            ? Icons.lock_open_outlined
+                            : Icons.lock_outline),
                   ),
                 ],
                 search: DesktopSearchField(
@@ -997,9 +1039,13 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                     icon: shiftOpen ? Icons.lock_outline : Icons.play_arrow,
                     label: shiftOpen ? 'تقفيل الوردية' : 'فتح وردية',
                     primary: true,
-                    onPressed: shiftOpen
-                        ? () => widget.onCloseShift(shift)
-                        : widget.onOpenShift,
+                    // الحالة مش معروفة = مفيش زرار بيدّعي إن فيه وردية تقفل
+                    // أو مفيش وردية تفتح.
+                    onPressed: widget.shiftPending
+                        ? null
+                        : (shiftOpen
+                            ? () => widget.onCloseShift(shift)
+                            : widget.onOpenShift),
                   ),
                 ],
               ),
@@ -1011,6 +1057,8 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                   treasuries: widget.treasuries,
                   money: widget.money,
                   shiftDrawer: widget.shiftDrawer,
+                  hasOpenShift: widget.shift != null,
+                  shiftPending: widget.shiftPending,
                   accountTypes: widget.accountTypes,
                   compact: true,
                   loading: widget.treasuriesLoading,
