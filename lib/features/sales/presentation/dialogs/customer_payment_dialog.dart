@@ -182,7 +182,7 @@ class _CustomerPaymentSheetState
       if (!ready || !mounted) {
         return;
       }
-      cashShiftId = ref.read(activeShiftProvider).valueOrNull?.id;
+      cashShiftId = await resolveCashShiftId(ref, at: DateTime.now());
     }
 
     try {

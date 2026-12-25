@@ -10,6 +10,7 @@ import '../../../../core/responsive/responsive_helper.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../cash/domain/entities/cash_entities.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
+import '../../../cash/presentation/widgets/auto_shift_notice.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../companies/presentation/widgets/subscription_guard.dart';
@@ -111,7 +112,8 @@ class PosPage extends ConsumerWidget {
           autofocus: true,
           // تنبيه الوردية القديمة بقى toast بيظهر ويختفي (قرار محمد)،
           // والزرار الدائم بقى شيب صغير جوه شريط الوردية نفسه.
-          child: _ShiftToastOnOpen(
+          child: AutoShiftNotice(
+            child: _ShiftToastOnOpen(
             child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
               final double width = constraints.maxWidth.isFinite
@@ -129,6 +131,7 @@ class PosPage extends ConsumerWidget {
               };
             },
             ),
+          ),
           ),
         ),
       ),

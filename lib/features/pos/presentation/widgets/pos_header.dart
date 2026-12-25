@@ -7,6 +7,7 @@ import '../../../../core/responsive/responsive_helper.dart';
 import '../../../companies/domain/entities/branch.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../cash/presentation/widgets/shift_indicator.dart';
 import 'pos_actions_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -58,6 +59,10 @@ class PosHeader extends ConsumerWidget implements PreferredSizeWidget {
         ],
       ),
       actions: <Widget>[
+        // ---- مؤشر الوردية ----
+        // الكاشير لازم يعرف قبل ما يبيع: في وردية ولا لأ، ومن امتى. الوردية
+        // التلقائية بتفتح برصيد صفر من غير ما ياخد باله.
+        const ShiftIndicatorChip(),
         // ---- Actions ----
         // The Windows build gets a named button; the phone keeps the menu
         // icon it has always had.

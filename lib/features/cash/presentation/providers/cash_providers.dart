@@ -15,6 +15,7 @@ import '../../data/repositories/cash_repository_impl.dart';
 import '../../domain/entities/cash_entities.dart';
 import '../../domain/shift_totals.dart';
 import '../../domain/entities/cash_report_entities.dart';
+import '../../data/local/open_shift_cache.dart';
 import '../../domain/repositories/cash_repository.dart';
 
 final Provider<CashRepository> cashRepositoryProvider = Provider<CashRepository>((ref) {
@@ -150,7 +151,16 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
     final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
     final String? userId = ref.watch(currentMemberProvider.select((m) => m.valueOrNull?.userId));
     if (companyId == null || userId == null) return null;
-    return ref.read(cashRepositoryProvider).getActiveShift(companyId, userId);
+    final Shift? shift =
+        await ref.read(cashRepositoryProvider).getActiveShift(companyId, userId);
+    // اللقطة المحلية مرآة للسيرفر: كل رد ناجح بيكتبها أو بيمسحها. اللي
+    // بيفضل مكشوف هو وردية اتقفلت من جهاز تاني والجهاز ده لسه أوفلاين.
+    if (shift == null) {
+      await OpenShiftCache.forget();
+    } else {
+      await OpenShiftCache.remember(shift);
+    }
+    return shift;
   }
   Future<void> refresh() async {
     ref.invalidateSelf();
@@ -176,6 +186,7 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
       branchId: branchId,
       openingBalance: openingBalance,
     );
+    await OpenShiftCache.remember(shift);
     await refresh();
     // Sales that were queued while there was no shift can now be delivered:
     // the person opened the drawer they belong to, so the queue runs itself
@@ -187,6 +198,7 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
     final current = state.valueOrNull;
     if (current == null) throw const CashException(type: CashFailureType.notFound, cause: 'No active shift');
     final shift = await ref.read(cashRepositoryProvider).closeShift(shiftId: current.id, countedCash: countedCash, notes: notes);
+    await OpenShiftCache.forget();
     await refresh();
     DataInvalidation.afterCashMovementFromNotifier(
       ref,
@@ -199,6 +211,31 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
   }
 }
 final activeShiftProvider = AsyncNotifierProvider<ActiveShiftNotifier, Shift?>(ActiveShiftNotifier.new);
+
+/// معرّف الوردية اللي الحركة النقدية دي بتتحسب عليها.
+///
+/// الوردية الحية الأول. لو مفيش — وده اللي بيحصل لما التطبيق يتفتح وهو
+/// أوفلاين — بنرجع للقطة المحلية ([OpenShiftCache]) بشرط إنها لنفس الشركة
+/// ونفس الشخص ولسه في العمر المسموح والحركة بعد افتتاحها.
+Future<String?> resolveCashShiftId(WidgetRef ref, {required DateTime at}) async {
+  final String? activeId = ref.read(activeShiftProvider).valueOrNull?.id;
+  if (activeId != null) return activeId;
+
+  final String? companyId =
+      ref.read(companyContextProvider).currentCompany?.id;
+  final String? userId = ref.read(currentMemberProvider).valueOrNull?.userId;
+  if (companyId == null || userId == null || userId.isEmpty) return null;
+
+  final CachedOpenShift? cached = await OpenShiftCache.read(
+    companyId: companyId,
+    userId: userId,
+  );
+  return OpenShiftCache.pickShiftId(
+    activeShiftId: null,
+    cached: cached,
+    at: at,
+  );
+}
 
 /// Every shift opened today, open and closed: the screen that answers «كل
 /// مندوب معاه كام، وقفل إزاي».

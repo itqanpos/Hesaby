@@ -55,9 +55,14 @@ abstract final class OfflineWriter {
   /// من غيرها الحارس على السيرفر بيختم الحركة بوردية **وقت المزامنة**، أو
   /// بيرفض العملية (`shift_required`) فتفضل عالقة في الطابور. الحركة
   /// بالبطاقة/البنك مش على الدرج، فمش بتبعت وردية.
-  static String? _cashShiftId(WidgetRef ref, String? method) {
+  static Future<String?> _cashShiftId(
+    WidgetRef ref,
+    String? method, {
+    required DateTime at,
+  }) async {
     if (method != 'cash') return null;
-    return ref.read(activeShiftProvider).valueOrNull?.id;
+    // الوردية الحية، وبعدها اللقطة المحلية لو التطبيق اتفتح وهو أوفلاين.
+    return resolveCashShiftId(ref, at: at);
   }
 
   static Future<String?> enqueueSale({
@@ -123,7 +128,8 @@ abstract final class OfflineWriter {
         'method': method,
         'reference': reference,
         'notes': notes,
-        if (_cashShiftId(ref, method) case final String shiftId)
+        if (await _cashShiftId(ref, method, at: DateTime.now())
+            case final String shiftId)
           'shift_id': shiftId,
       },
     );
@@ -188,7 +194,8 @@ abstract final class OfflineWriter {
         'expense_date': expenseDate.toUtc().toIso8601String(),
         'payment_method': paymentMethod,
         'notes': notes,
-        if (_cashShiftId(ref, paymentMethod) case final String shiftId)
+        if (await _cashShiftId(ref, paymentMethod, at: expenseDate)
+            case final String shiftId)
           'shift_id': shiftId,
       },
     );
