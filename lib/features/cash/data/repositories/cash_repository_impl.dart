@@ -321,19 +321,28 @@ class CashRepositoryImpl implements CashRepository {
     } catch (e, s) { throw _unknown(e, s, 'getOverview'); }
   }
 
-  /// افتتاحيات الورديات المفتوحة موزّعة على الحساب والخزنة اللي حركات
-  /// الوردية نفسها بتقع عليهم.
+  /// افتتاحيات الورديات المفتوحة اللي **مش مسجّلة في الدفتر**، موزّعة على
+  /// الحساب والخزنة اللي حركات الوردية نفسها بتقع عليهم.
   ///
   /// الافتتاحي إقرار بمكان الفلوس، مش إيداع (#214): الفلوس كانت في الخزنة
   /// وانتقلت للدرج، فمفيش حركة في الدفتر. يعني رصيد الدفتر لوحده بيقول
   /// صفر والدرج فيه فلوس — وده اللي كان بيقفل حارس الصرف على «المتاح:
-  /// 0.00» ويمنع الشراء النقدي والمرتجع، وبيخلي «المتوقع» في الوردية
-  /// يعد الافتتاحي مرتين لما الكاشير يعمل إيداع يدوي يصلّح بيه الدرج.
+  /// 0.00» ويمنع الشراء النقدي والمرتجع.
   ///
-  /// القاعدة من [drawerCash]: الافتتاحي بيتضاف **مرة واحدة** على حركات
-  /// الوردية. ولو الوردية لسه من غير حركات (لسه مفتوحة حالًا) بيتحط على
-  /// الخزنة الرئيسية بتاعة فرعها. والوردية اللي ليها حركة `shift_opening`
-  /// في الدفتر (داتا قديمة من قبل #214) بتتخطى عشان مايتعدش مرتين.
+  /// **الشرط الحاكم (٢٥ ديسمبر): الخزنة/الحساب مالهاش أي حركة خالص.** لو
+  /// عليه أي حركة، الفلوس في الدفتر خلاص والافتتاحي إقرار بمكانها — إضافته
+  /// تاني بتعدّ نفس الفلوس مرتين. اللي كشفه: QA Load Test، ٣ ورديات مفتوحة
+  /// على حساب فيه 3,242، فالافتتاحيات (5,136) اتضافت فوق الدفتر والإجمالي
+  /// طلع 8,508 بدل 3,372. وأي وردية تانية في نفس الشركة فلوسها أصلًا جوه
+  /// الحساب، فممنوع تتضاف مهما كان.
+  ///
+  /// والوردية اللي ليها حركة `shift_opening` في الدفتر (202612253500، أو داتا
+  /// قديمة من قبل #214) بتتخطى عشان مايتعدش مرتين.
+  ///
+  /// الثغرة المعروفة والمقبولة: شركة وردياتها المفتوحة قديمة وفلوسها مش في
+  /// الدفتر هيبان درجها بالدفتر (ممكن صفر). قفلها محتاج backfill لحركة
+  /// `shift_opening` للورديات المفتوحة — صفوف قديمة، ومحمد قرر إنها ماتلمسش
+  /// (٢٥ ديسمبر).
   Future<_OpenFloats> _openFloats(
     String companyId,
     List<Map<String, dynamic>> txRows,
@@ -356,6 +365,16 @@ class CashRepositoryImpl implements CashRepository {
         if ((row['source_type'] as String?) == 'shift_opening' &&
             row['shift_id'] is String)
           row['shift_id'] as String,
+    };
+
+    // أي حركة على الحساب أو الخزنة = الفلوس مسجّلة في الدفتر.
+    final Set<String> accountsWithMovements = <String>{
+      for (final Map<String, dynamic> row in txRows)
+        if (row['account_id'] is String) row['account_id'] as String,
+    };
+    final Set<String> treasuriesWithMovements = <String>{
+      for (final Map<String, dynamic> row in txRows)
+        if (row['treasury_id'] is String) row['treasury_id'] as String,
     };
 
     final Map<String, Map<String, dynamic>> treasuryById =
@@ -413,6 +432,15 @@ class CashRepositoryImpl implements CashRepository {
       }
       treasuryId ??= movementTreasuryId;
       accountId ??= movementAccountId;
+
+      // الخزنة/الحساب اللي عليه حركة: الافتتاحي إقرار بمكان الفلوس مش إيداع،
+      // فإضافته هنا بتعدّ نفس الفلوس مرتين. الافتتاحي بيتضاف بس للخزنة اللي
+      // لسه فاضية تمامًا (فلوس ظهرت في الدرج من غير أي صف في الدفتر).
+      final bool alreadyInLedger = accountId != null
+          ? accountsWithMovements.contains(accountId)
+          : (treasuryId != null &&
+              treasuriesWithMovements.contains(treasuryId));
+      if (alreadyInLedger) continue;
 
       if (treasuryId != null) {
         byTreasury[treasuryId] = (byTreasury[treasuryId] ?? 0) + amount;

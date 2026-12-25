@@ -339,11 +339,14 @@ class _CashSummaryCard extends StatelessWidget {
 
   /// «درج الوردية»: افتتاحي الوردية المفتوحة + حركاتها.
   ///
-  /// رصيد الخزنة من الدفتر بيضم **افتتاحيات كل الورديات المفتوحة** على نفس
-  /// الحساب، فبيطلع أكبر من درج الكاشير (8,318 مقابل 3,242 على QA Load
-  /// Test). الرقم اللي الكاشير بيقفل عليه هو ده. ولمّا يبقى فيه فرق، بيتكتب
-  /// سطر تحته اسمه «افتتاحيات ورديات أخرى» عشان الصفوف تفضل بتجمع للرقم
-  /// الكبير بالحرف — ممنوع صفوف ما تجمعش.
+  /// الرقم اللي الكاشير بيقفل عليه. رصيد الخزنة (اللي فوق منه) هو الدفتر،
+  /// والاتنين مش لازم يتساووا: حركات على نفس حساب الدرج مش تابعة للوردية
+  /// الحالية (وردية تانية، أو حركة بلا وردية) بتخلي الدفتر أكبر. الفرق
+  /// بيتكتب في سطر تحته «فلوس على الحساب برّه الوردية الحالية» كتسوية
+  /// عرض بس — الصفوف بتجمع للرقم الكبير بالحرف، والفلوس مش بتتضاف مرتين.
+  ///
+  /// والاتجاه التاني (الدفتر أصغر من الوردية) معناه إن الافتتاحي مش مسجّل
+  /// في الدفتر، وده بيتقال صريح في السطر بدل ما يتخبى.
   final double? shiftDrawer;
 
   /// نوع كل حساب نقدي (`cash` / `card` / `bank` / `instapay`) بمفتاح المعرّف.
@@ -396,6 +399,10 @@ class _CashSummaryCard extends StatelessWidget {
       (double sum, TreasuryBalance t) => sum + t.balance,
     );
 
+    // فرق الدرج عن الوردية المفتوحة: عرض بس، مش جزء من الإجمالي.
+    final double drawerGap =
+        shiftDrawer == null ? 0 : drawerTotal - shiftDrawer!;
+
     final bool positive = total >= 0;
     final Color headlineColor = scheme.onPrimary;
 
@@ -414,14 +421,16 @@ class _CashSummaryCard extends StatelessWidget {
         ),
       if (drawer.isNotEmpty &&
           shiftDrawer != null &&
-          (drawerTotal - shiftDrawer!).abs() > 0.005)
+          drawerGap.abs() > 0.005)
         _SummaryRow(
           icon: Icons.hourglass_bottom_outlined,
-          label: 'افتتاحيات ورديات أخرى',
-          subtitle: 'ورديات مفتوحة على نفس الحساب من غير حركات مقفولة',
-          amount: money.format(drawerTotal - shiftDrawer!),
+          label: 'فلوس على الحساب برّه الوردية الحالية',
+          subtitle: drawerGap > 0
+              ? 'حركات على نفس حساب الدرج مش تابعة للوردية المفتوحة'
+              : 'الوردية المفتوحة بتحسب فلوس مش مسجّلة في الدفتر',
+          amount: money.format(drawerGap),
           money: money,
-          negative: (drawerTotal - shiftDrawer!) < 0,
+          negative: drawerGap < 0,
         ),
       if (custody.isNotEmpty)
         _SummaryRow(
