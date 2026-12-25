@@ -159,6 +159,7 @@ class _MobileShifts extends ConsumerWidget {
           drawer: drawer,
           openCount: openShifts.length,
           staleCount: stale.length,
+          loading: !ref.watch(drawerCashProvider).hasValue,
         ),
         // التحذير ده بيقول «البيع النقدي على الفرع متوقف»، وده مش صحيح في
         // الوضع المرن (الافتراضي من 19 ديسمبر): البيع شغال، وأول حركة كاش
@@ -210,11 +211,15 @@ class _DrawerCashCard extends StatelessWidget {
     required this.drawer,
     required this.openCount,
     required this.staleCount,
+    this.loading = false,
   });
 
   final DrawerCash drawer;
   final int openCount;
   final int staleCount;
+
+  /// الأرصدة لسه بتتحمّل: «—» بدل صفر غلط على شاشة فلوس.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -254,7 +259,7 @@ class _DrawerCashCard extends StatelessWidget {
             children: <Widget>[
               Flexible(
                 child: Text(
-                  AppFormatters.money(drawer.branchCash),
+                  loading ? '—' : AppFormatters.money(drawer.branchCash),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.headlineMedium?.copyWith(
@@ -270,7 +275,9 @@ class _DrawerCashCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.s4),
           Text(
-            <String>[
+            loading
+                ? 'بيتم تحميل الأرصدة…'
+                : <String>[
               'الدرج الرئيسي فقط',
               if (drawer.repCount > 0)
                 'عهد المندوبين (${AppFormatters.money(drawer.repCustody)}) برا',
@@ -278,7 +285,7 @@ class _DrawerCashCard extends StatelessWidget {
               // ومكتوبة هنا، عشان الرقم ما ينقصش من غير ما المستخدم يعرف فين راح.
               if (drawer.otherAccounts > 0.005)
                 'حسابات بطاقة/بنك (${AppFormatters.money(drawer.otherAccounts)}) برا الدرج',
-            ].join(' · '),
+                ].join(' · '),
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
             ),
