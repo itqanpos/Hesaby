@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -22,7 +23,16 @@ abstract final class AppInitializer {
 
     _installErrorHandlers();
 
+    // الخط العربي بيتسجّل مع المحرك **قبل** أول فريم، وبيتحمّل بالتوازي مع
+    // Supabase مش بعده.
+    //
+    // على الويب أول فريم كان بيرسم قبل ما Cairo يوصل، فالعربي بيقع على Roboto
+    // اللي مالهاش جليفات عربية وبيطلع مربعات فاضية في هيدر الشاشة لحد ما
+    // المستخدم يعمل refresh (الخط بيكون في الكاش). الـpreload في index.html
+    // بيفتح الطلب بدري، والانتظار هنا بيضمن إن أول فريم بيرسم بخط جاهز.
+    final Future<void> fonts = _loadAppFonts();
     await _initializeSupabase(config);
+    await fonts;
 
     // نسخة التطبيق وتسجيل الجهاز: الاتنين في الخلفية ومش بيوقفوا الإقلاع.
     //
@@ -37,6 +47,42 @@ abstract final class AppInitializer {
       'Hesabi initialised (environment: ${config.environment.name}, '
       'supabaseConfigured: ${config.isSupabaseConfigured}).',
     );
+  }
+
+  /// بينبض لما خط التطبيق يوصل **بعد** ما الإقلاع كمّل (شبكة بطيئة).
+  ///
+  /// `main` بيسمعه ويعيد بناء `HesabiApp`، فالنص بيترسم بالخط بدل ما يفضل
+  /// مربعات لحد ما المستخدم يعمل refresh. إعادة البناء مش بتضيّع الحالة لأن
+  /// نوع الودجت والمفتاح زي ما هما.
+  static final ValueNotifier<int> appFontEpoch = ValueNotifier<int>(0);
+
+  /// تحميل خط التطبيق (Cairo) وتسجيله قبل أول فريم.
+  ///
+  /// المهلة مقصودة: لو الخط اتأخر على شبكة بطيئة، الإقلاع بيكمّل عادي بدل ما
+  /// التطبيق يعلّق على شاشة بيضا — وأول ما الخط يوصل بنعيد البناء عشان النص
+  /// يظهر صح من غير refresh. فشل التحميل مش خطأ قاتل.
+  static Future<void> _loadAppFonts() async {
+    final FontLoader loader = FontLoader('Cairo')
+      ..addFont(rootBundle.load('assets/fonts/Cairo-Regular.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/Cairo-Bold.ttf'));
+    final Future<void> loading = loader.load();
+    try {
+      await loading.timeout(const Duration(seconds: 4));
+    } on TimeoutException {
+      AppLogger.warning(
+        'Cairo font is not ready after 4s; starting the app and re-rendering '
+        'when it lands.',
+      );
+      unawaited(
+        loading.then((_) {
+          appFontEpoch.value++;
+        }).catchError((Object error) {
+          AppLogger.warning('Cairo font preload failed: $error');
+        }),
+      );
+    } on Object catch (error) {
+      AppLogger.warning('Cairo font preload failed: $error');
+    }
   }
 
   static void _installErrorHandlers() {

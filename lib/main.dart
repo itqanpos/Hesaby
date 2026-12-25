@@ -14,7 +14,17 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: <Override>[appConfigProvider.overrideWithValue(config)],
-      child: const HesabiApp(),
+      // لو خط التطبيق وصل بعد ما الإقلاع كمّل، `appFontEpoch` بينبض وبناكل
+      // الشجرة تتبني تاني فالنص يترسم بالخط بدل ما يفضل مربعات. النوع
+      // والمفتاح زي ما هما، فالحالة (التنقل، الودجت الـstateful) بتفضل.
+      child: ValueListenableBuilder<int>(
+        valueListenable: AppInitializer.appFontEpoch,
+        builder: (BuildContext context, int epoch, Widget? child) {
+          // ignore: prefer_const_constructors — لازم نسخة جديدة عشان إعادة
+          // البناء تحصل؛ `const` هيرجّع نفس الـinstance وFlutter هيتخطى الشجرة.
+          return HesabiApp();
+        },
+      ),
     ),
   );
 }
