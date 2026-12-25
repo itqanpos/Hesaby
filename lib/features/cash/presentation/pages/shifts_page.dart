@@ -973,8 +973,10 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                               child: DesktopTable(
                                 fillHeight: true,
                                 columns: const <DesktopTableColumn>[
+                                  // الاسم/الدور بياخد أوسع حصة: «qa.tarek@hesaby.test
+                                  // · مندوب» أطول خلية في الجدول.
                                   DesktopTableColumn(
-                                      label: 'الوردية', flex: 4),
+                                      label: 'الوردية', flex: 5),
                                   DesktopTableColumn(label: 'فتح', flex: 3),
                                   DesktopTableColumn(
                                     label: 'الافتتاحي',
@@ -988,11 +990,11 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                                   ),
                                   DesktopTableColumn(
                                     label: 'آخر حركة',
-                                    flex: 2,
+                                    flex: 3,
                                     align: TextAlign.end,
                                   ),
                                   DesktopTableColumn(
-                                      label: 'الحالة', flex: 2),
+                                      label: 'الحالة', flex: 3),
                                 ],
                                 rows: <List<String>>[
                                   for (final Shift shift in widget.openShifts)
@@ -1023,7 +1025,7 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                                 fillHeight: true,
                                 columns: const <DesktopTableColumn>[
                                   DesktopTableColumn(
-                                      label: 'الوردية', flex: 4),
+                                      label: 'الوردية', flex: 5),
                                   // الفتح والقفل الاتنين: الوردية اللي اتقفلت
                                   // النهاردة ممكن تكون اتفتحت يوم تاني، فلو
                                   // الفتح مش معروض الرقم بيبقى ناقص.
@@ -1092,15 +1094,23 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
   ) {
     final ShiftPerson person = shiftPersonOf(ref, shift);
     final bool previousDay = shift.isFromPreviousDay(DateTime.now());
+    // التاريخ بالساعة بس (`dd/MM HH:mm`) والمبالغ من غير رمز العملة: العمود
+    // الضيق كان بيقص «2026/12/21 05:5…» و«ج.م 2,088.…»، والرقم نفسه أهم من
+    // التاريخ كامل — الشهر والسنة في عنوان الشاشة (طارق، ٢٥ ديسمبر).
+    final DateFormat dayTime = DateFormat('dd/MM HH:mm', 'en_US');
     return <String>[
       '${person.name} · ${person.role}',
-      AppFormatters.dateTime(shift.openedAt),
-      AppFormatters.money(shift.float),
-      summary == null ? '…' : AppFormatters.money(summary.expected),
+      dayTime.format(shift.openedAt.toLocal()),
+      AppFormatters.moneyPlain(shift.float),
+      // «—» مش «…»: المتوقع بيتحسب من حركات الوردية، ولحد ما يوصل مفيش رقم
+      // نقوله — والنقطتين مكان رقم كانت بتتقري كأن الصف ناقص.
+      summary == null ? '—' : AppFormatters.moneyPlain(summary.expected),
       summary?.lastMovement == null
           ? '—'
           : AppFormatters.time(summary!.lastMovement!),
-      previousDay ? 'من يوم سابق' : 'مفتوحة',
+      // «يوم سابق» مش «من يوم سابق»: العمود ضيق والكلمتين الزيادة كانوا
+      // بيتقصوا لـ«من يوم سا…».
+      previousDay ? 'يوم سابق' : 'مفتوحة',
     ];
   }
 

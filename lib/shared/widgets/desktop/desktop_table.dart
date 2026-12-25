@@ -292,6 +292,37 @@ class _DesktopTableState extends State<DesktopTable> {
   }
 }
 
+/// خلية الجدول: **الرقم مابيتقصّش أبدًا**.
+///
+/// عمود المبالغ بيبقى ضيق على 1280، و«…» مكان رقم معناه إن الكاشير مش شايف
+/// الفلوس خالص (طارق، ٢٥ ديسمبر: «المتوقع دلوقتي» طلع «…» بس). الخلية اللي
+/// محتواها رقم بتصغر شوية بدل ما تتقص؛ النص العادي بيفضل بترقيم نقطي.
+bool _looksNumeric(String raw) {
+  final String cleaned = raw
+      .replaceAll('\u2212', '-')
+      .replaceAll(RegExp(r'[^0-9\.\-]'), '');
+  if (cleaned.isEmpty || cleaned == '-' || cleaned == '.' || cleaned == '-.') {
+    return false;
+  }
+  return double.tryParse(cleaned) != null;
+}
+
+Widget _cellValue(String value, TextStyle? style) {
+  if (!_looksNumeric(value)) {
+    return Text(
+      value,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
+  return FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Text(value, maxLines: 1, softWrap: false, style: style),
+  );
+}
+
 class _HeaderCell extends StatelessWidget {
   const _HeaderCell({
     required this.column,
@@ -406,11 +437,9 @@ class _DesktopTableRow extends StatelessWidget {
                     TextAlign.center => Alignment.center,
                     _ => AlignmentDirectional.centerStart,
                   },
-                  child: Text(
+                  child: _cellValue(
                     i < cells.length ? cells[i] : '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    theme.textTheme.bodySmall?.copyWith(
                       height: 1.15,
                       fontWeight: i == 0 && i != moneyColumn
                           ? FontWeight.w600
