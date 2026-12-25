@@ -136,6 +136,7 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       selection: TextSelection.collapsed(offset: value.length),
     );
     _commitQueryNow(value);
+    _lastSubmitted = value;
 
     await Future<void>.delayed(Duration.zero);
     if (!mounted) {
@@ -147,6 +148,7 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
 
   Future<void> _handleSubmitted(String value) async {
     _commitQueryNow(value);
+    _lastSubmitted = value;
 
     await Future<void>.delayed(Duration.zero);
     if (!mounted) {
@@ -167,6 +169,9 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
       return false;
     }
   }
+
+  /// آخر نص اتبعت للإضافة السريعة — بنقارن بيه قبل مسح الخانة.
+  String _lastSubmitted = '';
 
   Future<void> _quickAddIfSingleMatch({String? scannedValue}) async {
     final List<Product>? products =
@@ -274,10 +279,14 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
   }
 
   void _finishQuickAdd() {
-    _debounce?.cancel();
-    _debounce = null;
-    _controller.clear();
-    ref.read(posSearchProvider.notifier).clear();
+    // بنمسح بس لو الخانة لسه فيها نفس النص اللي اتبعت. لو الكاشير بدأ يكتب
+    // كلمة تانية، نصه بيفضل والبحث الجديد بيكمل (ومايلغيش الـdebounce بتاعه).
+    if (_controller.text.trim() == _lastSubmitted.trim()) {
+      _debounce?.cancel();
+      _debounce = null;
+      _controller.clear();
+      ref.read(posSearchProvider.notifier).clear();
+    }
     _focusNode.requestFocus();
   }
 
@@ -297,6 +306,10 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     ref.listen<PosSearchState>(
       posSearchProvider,
       (PosSearchState? previous, PosSearchState next) {
+        // ما نكتبش فوق اللي الكاشير بيكتبه. مسار الإضافة السريع بينضّف
+        // الـprovider، وكان بيوصل هنا وبيمسح الكلمة الجديدة — نفس باج فاتورة
+        // الشراء.
+        if (_focusNode.hasFocus) return;
         if (next.query != _controller.text) {
           _controller.value = TextEditingValue(
             text: next.query,
