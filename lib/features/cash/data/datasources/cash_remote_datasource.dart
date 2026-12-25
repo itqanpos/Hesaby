@@ -47,6 +47,25 @@ class CashRemoteDataSource {
     return await query.order('transaction_date', ascending: false).order('created_at', ascending: false).limit(limit);
   }
 
+  /// حركات عدة ورديات في استعلام واحد.
+  ///
+  /// شاشة الورديات كانت بتعمل استعلام لكل وردية مفتوحة (٣ ورديات = ٣
+  /// رحلات)، وده كان بيضاعف زمن الفتح. `inFilter` بيسأل عنهم كلهم مرة واحدة.
+  Future<List<Map<String, dynamic>>> fetchTransactionsForShifts({
+    required String companyId,
+    required List<String> shiftIds,
+    int limit = 10000,
+  }) async {
+    final client = _requireClient();
+    return await client
+        .from('cash_transactions')
+        .select()
+        .eq('company_id', companyId)
+        .inFilter('shift_id', shiftIds)
+        .order('transaction_date', ascending: false)
+        .limit(limit);
+  }
+
   /// Period figures from the database (migration 057).
   Future<Map<String, dynamic>> fetchCashReportTotals({
     required String companyId,
