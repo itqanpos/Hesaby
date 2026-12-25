@@ -529,7 +529,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
     // The shift travels with the cash leg, so the database stamps the
     // movement with it instead of working the shift out by itself.
     final String? cashShiftId =
-        hasCashLeg ? ref.read(activeShiftProvider).valueOrNull?.id : null;
+        hasCashLeg ? await resolveCashShiftId(ref, at: DateTime.now()) : null;
 
     final SalesNotifier notifier = ref.read(salesProvider.notifier);
     Sale? createdSale;
@@ -817,7 +817,7 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
                 PosPaymentInput(method: e.method, amount: e.amount),
             ],
             appliedToSale: appliedToSale,
-            cashShiftId: ref.read(activeShiftProvider).valueOrNull?.id,
+            cashShiftId: await resolveCashShiftId(ref, at: DateTime.now()),
           );
 
     final String? paymentMethod = _isCredit

@@ -250,6 +250,14 @@ class Shift extends Equatable {
 
   bool get isOpen => status == 'open';
 
+  /// وردية فتحتها القاعدة لوحدها مع أول حركة كاش، برصيد افتتاحي صفر.
+  ///
+  /// مفيش عمود مخصص لده؛ العلامة هي نص الملاحظة اللي حارس الحركة النقدية
+  /// بيكتبه وقت الفتح التلقائي. الدرج بعدها مسجل صفر وفيه فلوس، والتقفيل
+  /// بيطلع بفرق وهمي — عشان كده [AutoShiftNotice] بينبّه مرة واحدة.
+  bool get isAutoOpened =>
+      isOpen && (notes ?? '').contains('اتفتحت تلقائيًا');
+
   /// True when this shift belongs to a day before [today], which means it must
   /// be closed before any cash moves today.
   bool isFromPreviousDay(DateTime today) {

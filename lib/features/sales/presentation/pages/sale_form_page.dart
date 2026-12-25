@@ -341,7 +341,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
       if (!ready || !mounted) {
         return;
       }
-      cashShiftId = ref.read(activeShiftProvider).valueOrNull?.id;
+      cashShiftId = await resolveCashShiftId(ref, at: DateTime.now());
     }
 
     // The payment legs travel with the invoice, so the sale and its
