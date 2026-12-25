@@ -13,7 +13,15 @@ import '../../domain/entities/sale_entities.dart';
 /// الدفع. الملغاة بقت «—» بدل ما تناقض نفسها.
 ///
 /// المسودة سايبينها زي ما هي («غير مدفوعة»): دي معلومة مفيدة قبل ما تتأكد.
-({String label, Color foreground, Color background}) salesPaymentBadge(Sale sale) {
+///
+/// و«مرتجع»: فاتورة اترجعت كلها بإشعار دائن بتبقى `payment_status` لسه
+/// `unpaid` (المرتجع مش بيعمل دفعة)، فكانت بتطلع «غير مدفوعة» جنب صافي
+/// مستحق صفر — والاتنين مش متفقين. لما [remaining] صفر أو أقل، الشارة بتقول
+/// «مسددة بمرتجع».
+({String label, Color foreground, Color background}) salesPaymentBadge(
+  Sale sale, {
+  double? remaining,
+}) {
   if (sale.isCancelled) {
     return (
       label: '—',
@@ -24,6 +32,14 @@ import '../../domain/entities/sale_entities.dart';
   if (sale.isFullyPaid) {
     return (
       label: 'مدفوعة',
+      foreground: DeskColors.success,
+      background: DeskColors.successBg,
+    );
+  }
+  // مش مدفوعة في القاعدة، بس صافي المستحق صفر أو أقل = المرتجعات غطتها.
+  if (remaining != null && !sale.isDraft && remaining <= 0.005) {
+    return (
+      label: 'مسددة بمرتجع',
       foreground: DeskColors.success,
       background: DeskColors.successBg,
     );

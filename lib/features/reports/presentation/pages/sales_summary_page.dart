@@ -146,7 +146,7 @@ class _SalesSummaryPageState extends ConsumerState<SalesSummaryPage> {
             ),
             if (summary.creditNotesTotal > 0.005)
               ReportLine(
-                label: 'منها إشعارات دائنة (مخصومة من غير المحصَّل)',
+                label: 'منها إشعارات دائنة (خصمت من فواتيرها)',
                 value: AppFormatters.money(summary.creditNotesTotal),
               ),
             ReportLine(
@@ -506,7 +506,7 @@ class _StatsGrid extends StatelessWidget {
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
-                    'غير المحصَّل صافي بعد خصم إشعارات دائنة '
+                    'غير المحصَّل بعد خصم إشعارات دائنة على فواتيرها '
                     '${AppFormatters.money(summary.creditNotesTotal)}',
                     style:
                         const TextStyle(fontSize: 12, color: AppColors.metaMuted),

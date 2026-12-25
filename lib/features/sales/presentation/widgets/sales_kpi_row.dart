@@ -176,8 +176,8 @@ class SalesKpiRow extends StatelessWidget {
             ],
           ),
         ),
-        // «متبقي» = مستحق فواتير الشهر ناقص الإشعارات الدائنة، فبنقول الخصم بدل
-        // ما الرقم يبان أقل من مجموع المبيعات من غير سبب.
+        // «متبقي» = مستحق فواتير الشهر بعد خصم الإشعارات الدائنة على فواتيرها،
+        // فبنقول الخصم بدل ما الرقم يبان أقل من مجموع المبيعات من غير سبب.
         if ((uncollected?.creditNotesTotal ?? 0) > 0.005)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.s6, right: AppSpacing.s4),

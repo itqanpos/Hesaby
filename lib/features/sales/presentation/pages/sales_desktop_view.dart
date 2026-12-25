@@ -592,7 +592,7 @@ class _SalesTable extends StatelessWidget {
                           width: compact ? null : 92,
                           flex: compact ? 4 : 1,
                         ),
-                        DeskCell(_paymentBadge(sale), width: 100),
+                        DeskCell(_paymentBadge(sale, remaining), width: 100),
                         DeskCell(
                           Text(
                             DeskFormat.amount(sale.total),
@@ -687,10 +687,10 @@ class _SalesTable extends StatelessWidget {
     );
   }
 
-  Widget _paymentBadge(Sale sale) {
+  Widget _paymentBadge(Sale sale, double remaining) {
     // الملغاة بتطلع «—» مش «مدفوعة» — شوف `salesPaymentBadge`.
     final ({String label, Color foreground, Color background}) badge =
-        salesPaymentBadge(sale);
+        salesPaymentBadge(sale, remaining: remaining);
     return DeskBadge(
       label: badge.label,
       foreground: badge.foreground,

@@ -31,19 +31,27 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
           fromDate: period.fromDate,
           toDate: period.toDate,
         ),
+        // نفس دالة كارت «متبقي» في شاشة الفواتير — تعريف واحد للرقم في
+        // المكانين، وحسابه في القاعدة مش في التطبيق.
+        remoteDataSource.fetchUncollectedTotal(
+          companyId: companyId,
+          fromDate: period.fromDate,
+          toDate: period.toDate,
+        ),
       ]);
 
       final List<Map<String, dynamic>> sales =
           (results[0] as List<Map<String, dynamic>>);
       final List<Map<String, dynamic>> returns =
           (results[1] as List<Map<String, dynamic>>);
+      final Map<String, dynamic> uncollected =
+          (results[2] as Map<String, dynamic>);
 
       int confirmedCount = 0;
       int draftCount = 0;
       int cancelledCount = 0;
       double totalSales = 0;
       double totalPaid = 0;
-      double totalDue = 0;
       double totalDiscount = 0;
       double totalTax = 0;
 
@@ -59,8 +67,6 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
             final double paid = reportAsDouble(row['paid_amount']);
             totalSales += total;
             totalPaid += paid;
-            final double due = total - paid;
-            if (due > 0) totalDue += due;
             totalDiscount += reportAsDouble(row['discount']);
             totalTax += reportAsDouble(row['tax_amount']);
           case 'draft':
@@ -72,22 +78,23 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
 
       int returnCount = 0;
       double returnTotal = 0;
-      // الإشعارات الدائنة بنفس شرط الـRPC: مؤكدة، refund_method =
-      // 'credit_note'، وإجماليها > 0. بتتخصم من المستحق عشان التقرير
-      // وكارت «متبقي» يفضلوا بنفس التعريف.
-      double creditNotesTotal = 0;
       for (final Map<String, dynamic> row in returns) {
         returnCount++;
-        final double total = reportAsDouble(row['total']);
-        returnTotal += total;
-        if (reportAsString(row['refund_method']) == 'credit_note' &&
-            total > 0) {
-          creditNotesTotal += total;
-        }
+        returnTotal += reportAsDouble(row['total']);
       }
 
-      final double dueNetOfCreditNotes =
-          totalDue - creditNotesTotal > 0 ? totalDue - creditNotesTotal : 0;
+      // «غير محصَّل» بييجي من `sales_uncollected_total` — نفس رقم كارت «متبقي»
+      // في شاشة الفواتير بالحرف.
+      //
+      // قبل كده كان بيتحسب هنا: مجموع مستحق الفواتير ناقص **كل** إشعارات
+      // الفترة الدائنة. ده كان بيخلي إشعار دائن لعميل يقلل دين عميل تاني: في
+      // شركة اختبار طلع 0.00 وفيه 3 فواتير عليها 64.00، لأن 450.00 إشعارات
+      // لأصحابها أرصدة دائنة ومش عليهم الفواتير دي. الإشعار الدائن بقى بيخصم
+      // من فاتورته هو (نفس معادلة عمود «صافي المستحق» في جدول الفواتير).
+      final double totalDue =
+          reportAsDouble(uncollected['uncollected_total']);
+      final double creditNotesTotal =
+          reportAsDouble(uncollected['credit_notes_total']);
 
       return SalesSummary(
         period: period,
@@ -96,7 +103,7 @@ mixin SalesReportQueries on ReportsQueriesBase implements ReportsRepository {
         cancelledCount: cancelledCount,
         totalSales: totalSales,
         totalPaid: totalPaid,
-        totalDue: dueNetOfCreditNotes,
+        totalDue: totalDue,
         totalDiscount: totalDiscount,
         totalTax: totalTax,
         returnCount: returnCount,

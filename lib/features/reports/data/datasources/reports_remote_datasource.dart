@@ -216,6 +216,35 @@ class ReportsRemoteDataSource {
     });
   }
 
+  /// مستحق الفواتير من **نفس** الدالة اللي كارت «متبقي» في شاشة الفواتير
+  /// بيقرأ منها (`sales_uncollected_total`)، عشان التقرير والشاشة ما يختلفوش
+  /// على نفس الفترة. الحساب جوّه القاعدة: مستحق كل فاتورة على حدة ناقص
+  /// الإشعارات الدائنة على فواتيرها.
+  Future<Map<String, dynamic>> fetchUncollectedTotal({
+    required String companyId,
+    required DateTime? fromDate,
+    required DateTime? toDate,
+  }) async {
+    final SupabaseClient client = _requireClient();
+
+    final dynamic res = await client.rpc(
+      'sales_uncollected_total',
+      params: <String, dynamic>{
+        'p_company_id': companyId,
+        'p_status': 'confirmed',
+        if (fromDate != null) 'p_from': fromDate.toUtc().toIso8601String(),
+        if (toDate != null) 'p_to': toDate.toUtc().toIso8601String(),
+      },
+    );
+    if (res is Map) {
+      return Map<String, dynamic>.from(res);
+    }
+    if (res is List && res.isNotEmpty && res.first is Map) {
+      return Map<String, dynamic>.from(res.first as Map);
+    }
+    return const <String, dynamic>{};
+  }
+
   // ===========================================================================
   // INVENTORY
   // ===========================================================================
