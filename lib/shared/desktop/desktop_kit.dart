@@ -27,6 +27,19 @@ abstract final class Desk {
   static const double titleFontSize = 13;
   static const double gap = 8;
   static const double pagePadding = 10;
+
+  /// أيقونات هيدر الشاشة وأزرارها.
+  static const double iconSize = 18;
+  static const double iconSizeSmall = 16;
+
+  /// مسافة رفيعة بين أيقونة ونص، وسُمك إطار الجدول الخارجي.
+  static const double hairGap = 2;
+  static const double tableEdge = 2;
+
+  /// عروض أعمدة الجداول الديسكتوب اللي بتتكرر في أكتر من شاشة.
+  static const double colQty = 90;
+  static const double colValue = 100;
+  static const double colDate = 130;
 }
 
 /// هل نعرض شكل الديسكتوب؟ بعرض النافذة نفسه: 1280 وأكبر = ديسكتوب، وأقل من

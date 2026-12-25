@@ -258,16 +258,16 @@ class _DeskHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: Desk.pagePadding),
       child: Row(
         children: <Widget>[
           IconButton(
             onPressed: () => Navigator.maybePop(context),
-            icon: const Icon(Icons.arrow_forward, size: 18),
+            icon: const Icon(Icons.arrow_forward, size: Desk.iconSize),
             tooltip: 'رجوع',
             visualDensity: VisualDensity.compact,
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: Desk.hairGap),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -291,7 +291,7 @@ class _DeskHeader extends StatelessWidget {
           const Spacer(),
           TextButton.icon(
             onPressed: onReports,
-            icon: const Icon(Icons.bar_chart_outlined, size: 16),
+            icon: const Icon(Icons.bar_chart_outlined, size: Desk.iconSizeSmall),
             label: Text(
               'تقرير الأداء',
               style: deskText(size: Desk.fontSize, weight: FontWeight.w600),
@@ -543,7 +543,7 @@ class _CustodyProductsTable extends ConsumerWidget {
       children: <Widget>[
         if (isDeskLayout(context))
           SizedBox(
-            height: (rows.length * Desk.rowHeight + Desk.headerHeight + 2)
+            height: (rows.length * Desk.rowHeight + Desk.headerHeight + Desk.tableEdge)
                 .clamp(120.0, 420.0),
             child: Container(
               decoration: deskPanelDecoration(context),
@@ -567,7 +567,7 @@ class _CustodyProductsTable extends ConsumerWidget {
                   ),
                   DesktopDataColumn<WarehouseStockItem>(
                     label: 'الوحدة',
-                    width: 90,
+                    width: Desk.colQty,
                     cell: (BuildContext context, WarehouseStockItem i) => Text(
                       i.unitName ?? '—',
                       style: deskText(
@@ -578,7 +578,7 @@ class _CustodyProductsTable extends ConsumerWidget {
                   ),
                   DesktopDataColumn<WarehouseStockItem>(
                     label: 'الكمية',
-                    width: 100,
+                    width: Desk.colValue,
                     align: TextAlign.end,
                     sortValue: (WarehouseStockItem i) => i.quantityOnHand,
                     cell: (BuildContext context, WarehouseStockItem i) => Text(
@@ -588,7 +588,7 @@ class _CustodyProductsTable extends ConsumerWidget {
                   ),
                   DesktopDataColumn<WarehouseStockItem>(
                     label: 'القيمة',
-                    width: 130,
+                    width: Desk.colDate,
                     align: TextAlign.end,
                     cell: (BuildContext context, WarehouseStockItem i) =>
                         DeskMoneyText(_valueText(i, valuationById)),
