@@ -388,22 +388,31 @@ class CashRepositoryImpl implements CashRepository {
           : _parseNum(shift['opening_balance']);
       if (amount <= 0) continue;
 
-      String? accountId;
-      String? treasuryId;
+      // الافتتاحي بيتحسب على **درج الفرع**، مش على أول حساب لمسته الوردية.
+      // وردية افتتاحيتها 60 سجّلت تحويل عهدة، فالحركة كانت على حساب العهدة —
+      // والافتتاحي راح معاها، فعهد المندوبين طلع 190 = 130 + 60 والدرج ناقص
+      // 60 (QA Load Test، ٢٥ ديسمبر). الدرج الأول، وحركات الوردية fallback
+      // بس لما الفرع مالوش خزنة رئيسية.
+      String? movementTreasuryId;
+      String? movementAccountId;
       for (final Map<String, dynamic> row in txRows) {
         if (row['shift_id'] != id) continue;
-        if (treasuryId == null && row['treasury_id'] is String) {
-          treasuryId = row['treasury_id'] as String;
+        if (movementTreasuryId == null && row['treasury_id'] is String) {
+          movementTreasuryId = row['treasury_id'] as String;
         }
-        if (accountId == null && row['account_id'] is String) {
-          accountId = row['account_id'] as String;
+        if (movementAccountId == null && row['account_id'] is String) {
+          movementAccountId = row['account_id'] as String;
         }
       }
-      treasuryId ??= mainTreasuryFor(shift['branch_id']);
-      if (accountId == null && treasuryId != null) {
+
+      String? treasuryId = mainTreasuryFor(shift['branch_id']);
+      String? accountId;
+      if (treasuryId != null) {
         final Object? acc = treasuryById[treasuryId]?['cash_account_id'];
         if (acc is String) accountId = acc;
       }
+      treasuryId ??= movementTreasuryId;
+      accountId ??= movementAccountId;
 
       if (treasuryId != null) {
         byTreasury[treasuryId] = (byTreasury[treasuryId] ?? 0) + amount;
