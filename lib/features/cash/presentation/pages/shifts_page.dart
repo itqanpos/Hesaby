@@ -837,6 +837,16 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
           .valueOrNull;
     }
 
+    // فرق رصيد الدرج في الدفتر عن درج الوردية المفتوحة — نفس سطر الخزنة
+    // («فلوس على الحساب برّه الوردية الحالية»). بنقوله بس لما تكون وردية
+    // واحدة مفتوحة: مع أكتر من وردية مفيش «درج وردية» واحد نقيس عليه.
+    final ShiftSummary? singleShiftSummary = widget.openShifts.length == 1
+        ? summaries[widget.openShifts.first.id]
+        : null;
+    final double drawerGap = singleShiftSummary == null
+        ? 0
+        : widget.drawer.branchCash - singleShiftSummary.expected;
+
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.f5): () => widget.onRefresh(),
@@ -867,8 +877,11 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
             ),
             DesktopKpiStrip(
               items: <DesktopKpi>[
+                // «الدفتر» مش «اللي في الدرج دلوقتي»: الرقم ده رصيد حساب
+                // الدرج الرئيسي في الدفتر، وفيه حركات مش تابعة للوردية
+                // المفتوحة. «درج الوردية» نفسها في شاشة الخزنة.
                 DesktopKpi(
-                  'نقد في الدرج',
+                  'رصيد الدرج (الدفتر)',
                   AppFormatters.money(widget.drawer.branchCash),
                   tone: DesktopKpiTone.primary,
                   emphasized: true,
@@ -893,6 +906,23 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
                 ),
               ],
             ),
+            // سطر تسوية الخزنة نفسه: الرقم اللي فوق رصيد الدفتر، وفيه حركات
+            // على نفس حساب الدرج مش تابعة للوردية المفتوحة. من غيره الكاشير
+            // بيقرا الرقم على إنه فلوس الدرج دلوقتي (طارق، ٢٥ ديسمبر).
+            if (drawerGap.abs() > 0.005)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s6),
+                child: Text(
+                  drawerGap > 0
+                      ? 'فلوس على الحساب برّه الوردية الحالية '
+                          '${AppFormatters.money(drawerGap)}'
+                      : 'الوردية المفتوحة بتحسب '
+                          '${AppFormatters.money(-drawerGap)} مش مسجّلة في الدفتر',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
             // نفس قاعدة الموبايل: الكلام ده بيوصف وضع الإلزام بس.
             if (widget.stale.isNotEmpty &&
                 ref.watch(requireShiftCloseProvider))
