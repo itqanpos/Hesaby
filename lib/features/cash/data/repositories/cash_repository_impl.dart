@@ -5,6 +5,7 @@ import '../../domain/entities/cash_entities.dart';
 import '../../domain/entities/cash_report_entities.dart';
 import '../../domain/repositories/cash_repository.dart';
 import '../datasources/cash_remote_datasource.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 class CashRepositoryImpl implements CashRepository {
   const CashRepositoryImpl(this._remote);
@@ -14,12 +15,6 @@ class CashRepositoryImpl implements CashRepository {
     final v = m[k];
     if (v is String && v.isNotEmpty) return v;
     throw FormatException('Cash: missing or invalid "$k".');
-  }
-  static String? _optionalString(Map<String, dynamic> m, String k) {
-    final v = m[k];
-    if (v == null) return null;
-    if (v is String) return v.trim().isEmpty ? null : v.trim();
-    return v.toString();
   }
   static double _requireDouble(Map<String, dynamic> m, String k) {
     final v = m[k];
@@ -93,20 +88,20 @@ class CashRepositoryImpl implements CashRepository {
     id: _requireString(m, 'id'), companyId: _requireString(m, 'company_id'), accountId: _requireString(m, 'account_id'),
     accountName: accountName ?? '—',
     accountType: accountType ?? CashAccountType.other,
-    shiftId: _optionalString(m, 'shift_id'), branchId: _optionalString(m, 'branch_id'),
-    categoryId: _optionalString(m, 'category_id'), categoryName: categoryName,
+    shiftId: optionalString(m, 'shift_id'), branchId: optionalString(m, 'branch_id'),
+    categoryId: optionalString(m, 'category_id'), categoryName: categoryName,
     direction: CashDirection.fromString(m['direction'] as String?), amount: _requireDouble(m, 'amount'),
-    sourceType: _requireString(m, 'source_type'), sourceId: _optionalString(m, 'source_id'),
-    reference: _optionalString(m, 'reference'), notes: _optionalString(m, 'notes'), transactionDate: _requireTimestamp(m, 'transaction_date'),
+    sourceType: _requireString(m, 'source_type'), sourceId: optionalString(m, 'source_id'),
+    reference: optionalString(m, 'reference'), notes: optionalString(m, 'notes'), transactionDate: _requireTimestamp(m, 'transaction_date'),
   );
 
   static Shift _mapShift(Map<String, dynamic> m) => Shift(
     id: _requireString(m, 'id'), companyId: _requireString(m, 'company_id'), cashierId: _requireString(m, 'cashier_id'),
-    branchId: _optionalString(m, 'branch_id'), openedAt: _requireTimestamp(m, 'opened_at'), closedAt: _optionalTimestamp(m, 'closed_at'),
+    branchId: optionalString(m, 'branch_id'), openedAt: _requireTimestamp(m, 'opened_at'), closedAt: _optionalTimestamp(m, 'closed_at'),
     openingBalance: _requireDouble(m, 'opening_balance'), expectedClosingBalance: _optionalDouble(m, 'expected_closing_balance'),
     actualClosingBalance: _optionalDouble(m, 'actual_closing_balance'), difference: _optionalDouble(m, 'difference'),
-    status: _requireString(m, 'status'), notes: _optionalString(m, 'notes'),
-    userId: _optionalString(m, 'user_id'),
+    status: _requireString(m, 'status'), notes: optionalString(m, 'notes'),
+    userId: optionalString(m, 'user_id'),
     businessDate: _optionalDate(m, 'business_date'),
     openingFloat: _optionalDouble(m, 'opening_float'),
     countedCash: _optionalDouble(m, 'counted_cash'),

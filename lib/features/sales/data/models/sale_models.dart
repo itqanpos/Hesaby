@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/sale_entities.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 // ============================================================================
 // CustomerModel
@@ -33,11 +34,11 @@ class CustomerModel extends Equatable {
       id: _requireString(map, 'id'),
       companyId: _requireString(map, 'company_id'),
       name: _requireString(map, 'name'),
-      code: _optionalString(map, 'code'),
-      phone: _optionalString(map, 'phone'),
-      email: _optionalString(map, 'email'),
-      address: _optionalString(map, 'address'),
-      notes: _optionalString(map, 'notes'),
+      code: optionalString(map, 'code'),
+      phone: optionalString(map, 'phone'),
+      email: optionalString(map, 'email'),
+      address: optionalString(map, 'address'),
+      notes: optionalString(map, 'notes'),
       latitude: _optionalDouble(map, 'latitude'),
       longitude: _optionalDouble(map, 'longitude'),
       creditLimit: _optionalDouble(map, 'credit_limit'),
@@ -90,18 +91,6 @@ class CustomerModel extends Equatable {
     throw FormatException(
       'CustomerModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) {
-      return null;
-    }
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   static double? _optionalDouble(Map<String, dynamic> map, String key) {
@@ -232,8 +221,8 @@ class SaleModel extends Equatable {
       id: _requireString(map, 'id'),
       companyId: _requireString(map, 'company_id'),
       branchId: _requireString(map, 'branch_id'),
-      customerId: _optionalString(map, 'customer_id'),
-      invoiceNumber: _optionalString(map, 'invoice_number'),
+      customerId: optionalString(map, 'customer_id'),
+      invoiceNumber: optionalString(map, 'invoice_number'),
       saleDate: _requireTimestamp(map, 'sale_date'),
       status: _requireString(map, 'status'),
       subtotal: _requireDouble(map, 'subtotal'),
@@ -242,11 +231,11 @@ class SaleModel extends Equatable {
       total: _requireDouble(map, 'total'),
       paidAmount: _requireDouble(map, 'paid_amount'),
       paymentStatus: _requireString(map, 'payment_status'),
-      notes: _optionalString(map, 'notes'),
-      createdBy: _optionalString(map, 'created_by'),
+      notes: optionalString(map, 'notes'),
+      createdBy: optionalString(map, 'created_by'),
       confirmedAt: _optionalTimestamp(map, 'confirmed_at'),
       cancelledAt: _optionalTimestamp(map, 'cancelled_at'),
-      cancelledBy: _optionalString(map, 'cancelled_by'),
+      cancelledBy: optionalString(map, 'cancelled_by'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
       previousBalance: _optionalDouble(map, 'previous_balance'),
@@ -342,7 +331,7 @@ class SaleModel extends Equatable {
     return null;
   }
 
-  static String? _optionalString(Map<String, dynamic> map, String key) {
+  static String? optionalString(Map<String, dynamic> map, String key) {
     final Object? value = map[key];
     if (value == null) {
       return null;
@@ -476,8 +465,8 @@ class SaleItemModel extends Equatable {
       quantity: _requireDouble(map, 'quantity'),
       unitPrice: _requireDouble(map, 'unit_price'),
       lineTotal: _requireDouble(map, 'line_total'),
-      notes: _optionalString(map, 'notes'),
-      productName: _optionalString(map, 'product_name'),
+      notes: optionalString(map, 'notes'),
+      productName: optionalString(map, 'product_name'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );
@@ -523,7 +512,7 @@ class SaleItemModel extends Equatable {
     );
   }
 
-  static String? _optionalString(Map<String, dynamic> map, String key) {
+  static String? optionalString(Map<String, dynamic> map, String key) {
     final Object? value = map[key];
     if (value == null) {
       return null;

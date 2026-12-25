@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/company_member.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.company_members`,
 /// optionally enriched with the member's `profiles` row.
@@ -38,8 +39,8 @@ class CompanyMemberModel extends Equatable {
       updatedAt: _requireTimestamp(map, 'updated_at'),
       displayName: profile == null
           ? null
-          : _optionalString(profile, 'full_name'),
-      phone: profile == null ? null : _optionalString(profile, 'phone'),
+          : optionalString(profile, 'full_name'),
+      phone: profile == null ? null : optionalString(profile, 'phone'),
       email: email,
       restWeekday: map['rest_weekday'] is int ? map['rest_weekday'] as int : null,
     );
@@ -87,16 +88,6 @@ class CompanyMemberModel extends Equatable {
     throw FormatException(
       'CompanyMemberModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) return null;
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   static bool _requireBool(Map<String, dynamic> map, String key) {

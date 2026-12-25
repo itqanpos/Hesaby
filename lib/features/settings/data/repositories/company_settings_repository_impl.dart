@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../../core/utils/logger.dart';
 import '../../domain/entities/company_settings.dart';
 import '../../domain/repositories/company_settings_repository.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Concrete implementation of [CompanySettingsRepository] backed by Supabase.
 class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
@@ -175,10 +176,10 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
       workStartTime: _workStartTime(map['work_start_time']),
       restWeekday: (map['rest_weekday'] as num?)?.toInt(),
       receiptFooter: _requireString(map, 'receipt_footer'),
-      logoUrl: _optionalString(map, 'logo_url'),
+      logoUrl: optionalString(map, 'logo_url'),
       printFontScale: _optionalDouble(map, 'print_font_scale') ?? 1.0,
       printFontWeight:
-          PrintFontWeight.fromString(_optionalString(map, 'print_font_weight')),
+          PrintFontWeight.fromString(optionalString(map, 'print_font_weight')),
       printFontScaleA4: _optionalDouble(map, 'print_font_scale_a4') ?? 1.0,
       printDirectEnabled:
           _optionalBool(map, 'print_direct_enabled') ?? false,
@@ -198,16 +199,6 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
     final Object? value = map[key];
     if (value is String) return value;
     throw FormatException('CompanySettings: missing or invalid "$key".');
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) return null;
-    if (value is String) {
-      final String t = value.trim();
-      return t.isEmpty ? null : t;
-    }
-    return value.toString();
   }
 
   static double _requireDouble(Map<String, dynamic> map, String key) {

@@ -6,6 +6,7 @@ import '../../../../core/utils/logger.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/repositories/employee_repository.dart';
 import '../datasources/employee_remote_datasource.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 class EmployeeRepositoryImpl implements EmployeeRepository {
   const EmployeeRepositoryImpl(this._remote);
@@ -20,16 +21,6 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
     final Object? v = m[k];
     if (v is String && v.isNotEmpty) return v;
     throw FormatException('Employee: missing or invalid "$k".');
-  }
-
-  static String? _optionalString(Map<String, dynamic> m, String k) {
-    final Object? v = m[k];
-    if (v == null) return null;
-    if (v is String) {
-      final String t = v.trim();
-      return t.isEmpty ? null : t;
-    }
-    return v.toString();
   }
 
   static bool _bool(Map<String, dynamic> m, String k) {
@@ -79,16 +70,16 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
       id: _requireString(m, 'id'),
       companyId: _requireString(m, 'company_id'),
       fullName: _requireString(m, 'full_name'),
-      phone: _optionalString(m, 'phone'),
-      email: _optionalString(m, 'email'),
-      nationalId: _optionalString(m, 'national_id'),
-      position: _optionalString(m, 'position'),
+      phone: optionalString(m, 'phone'),
+      email: optionalString(m, 'email'),
+      nationalId: optionalString(m, 'national_id'),
+      position: optionalString(m, 'position'),
       hireDate: _optionalDate(m, 'hire_date'),
       baseSalary: _double(m, 'base_salary'),
-      notes: _optionalString(m, 'notes'),
+      notes: optionalString(m, 'notes'),
       isActive: _bool(m, 'is_active'),
-      companyMemberId: _optionalString(m, 'company_member_id'),
-      loginCode: _optionalString(m, 'login_code'),
+      companyMemberId: optionalString(m, 'company_member_id'),
+      loginCode: optionalString(m, 'login_code'),
       createdAt: _requireTimestamp(m, 'created_at'),
       updatedAt: _requireTimestamp(m, 'updated_at'),
     );

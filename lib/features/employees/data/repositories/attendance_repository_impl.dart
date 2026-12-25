@@ -6,6 +6,7 @@ import '../../../../core/utils/logger.dart';
 import '../../domain/entities/attendance_record.dart';
 import '../../domain/repositories/attendance_repository.dart';
 import '../datasources/attendance_remote_datasource.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 class AttendanceRepositoryImpl implements AttendanceRepository {
   const AttendanceRepositoryImpl(this._remote);
@@ -20,16 +21,6 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
     final Object? v = m[k];
     if (v is String && v.isNotEmpty) return v;
     throw FormatException('Attendance: missing or invalid "$k".');
-  }
-
-  static String? _optionalString(Map<String, dynamic> m, String k) {
-    final Object? v = m[k];
-    if (v == null) return null;
-    if (v is String) {
-      final String t = v.trim();
-      return t.isEmpty ? null : t;
-    }
-    return v.toString();
   }
 
   static DateTime _requireDate(Map<String, dynamic> m, String k) {
@@ -85,10 +76,10 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
       companyId: _requireString(m, 'company_id'),
       employeeId: _requireString(m, 'employee_id'),
       date: _requireDate(m, 'date'),
-      status: AttendanceStatus.fromDb(_optionalString(m, 'status')),
+      status: AttendanceStatus.fromDb(optionalString(m, 'status')),
       checkInTime: _optionalTimestamp(m, 'check_in_time'),
       checkOutTime: _optionalTimestamp(m, 'check_out_time'),
-      notes: _optionalString(m, 'notes'),
+      notes: optionalString(m, 'notes'),
       overtimeHours: _optionalDouble(m, 'overtime_hours'),
       createdAt: _requireTimestamp(m, 'created_at'),
       updatedAt: _requireTimestamp(m, 'updated_at'),

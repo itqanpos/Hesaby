@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/supplier_payment.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.supplier_payments`.
 ///
@@ -34,14 +35,14 @@ class SupplierPaymentModel extends Equatable {
       id: _requireString(map, 'id'),
       companyId: _requireString(map, 'company_id'),
       supplierId: _requireString(map, 'supplier_id'),
-      purchaseId: _optionalString(map, 'purchase_id'),
+      purchaseId: optionalString(map, 'purchase_id'),
       amount: _requireDouble(map, 'amount'),
       paymentMethod:
-          _optionalString(map, 'payment_method') ?? SupplierPaymentMethod.cash,
+          optionalString(map, 'payment_method') ?? SupplierPaymentMethod.cash,
       paymentDate: _requireTimestamp(map, 'payment_date'),
-      reference: _optionalString(map, 'reference'),
-      notes: _optionalString(map, 'notes'),
-      createdBy: _optionalString(map, 'created_by'),
+      reference: optionalString(map, 'reference'),
+      notes: optionalString(map, 'notes'),
+      createdBy: optionalString(map, 'created_by'),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );
@@ -88,18 +89,6 @@ class SupplierPaymentModel extends Equatable {
     throw FormatException(
       'SupplierPaymentModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) {
-      return null;
-    }
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   static double _requireDouble(Map<String, dynamic> map, String key) {

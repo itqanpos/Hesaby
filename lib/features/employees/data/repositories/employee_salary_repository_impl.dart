@@ -7,6 +7,7 @@ import '../../domain/entities/employee_salary.dart';
 import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_salary_repository.dart';
 import '../datasources/employee_payroll_remote_datasource.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
   const EmployeeSalaryRepositoryImpl(this._remote);
@@ -21,16 +22,6 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
     final Object? v = m[k];
     if (v is String && v.isNotEmpty) return v;
     throw FormatException('Salary: missing or invalid "$k".');
-  }
-
-  static String? _optionalString(Map<String, dynamic> m, String k) {
-    final Object? v = m[k];
-    if (v == null) return null;
-    if (v is String) {
-      final String t = v.trim();
-      return t.isEmpty ? null : t;
-    }
-    return v.toString();
   }
 
   /// A money column. A null column is an old row that never had the value, so
@@ -117,7 +108,7 @@ class EmployeeSalaryRepositoryImpl implements EmployeeSalaryRepository {
       lateMinutes: _int(m, 'late_minutes'),
       paymentMethod: _requireString(m, 'payment_method'),
       paidAt: _optionalTimestamp(m, 'paid_at'),
-      notes: _optionalString(m, 'notes'),
+      notes: optionalString(m, 'notes'),
       createdAt: _requireTimestamp(m, 'created_at'),
       updatedAt: _requireTimestamp(m, 'updated_at'),
     );

@@ -6,6 +6,7 @@ import '../../../../core/utils/logger.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/repositories/expense_repository.dart';
 import '../datasources/expense_remote_datasource.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 class ExpenseRepositoryImpl implements ExpenseRepository {
   const ExpenseRepositoryImpl(this._remote);
@@ -20,16 +21,6 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
     final Object? v = m[k];
     if (v is String && v.isNotEmpty) return v;
     throw FormatException('Expense: missing or invalid "$k".');
-  }
-
-  static String? _optionalString(Map<String, dynamic> m, String k) {
-    final Object? v = m[k];
-    if (v == null) return null;
-    if (v is String) {
-      final String t = v.trim();
-      return t.isEmpty ? null : t;
-    }
-    return v.toString();
   }
 
   static double _double(Map<String, dynamic> m, String k) {
@@ -66,15 +57,15 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
     return Expense(
       id: _requireString(m, 'id'),
       companyId: _requireString(m, 'company_id'),
-      branchId: _optionalString(m, 'branch_id'),
-      categoryId: _optionalString(m, 'category_id'),
+      branchId: optionalString(m, 'branch_id'),
+      categoryId: optionalString(m, 'category_id'),
       categoryName: categoryName,
       description: _requireString(m, 'description'),
       amount: _double(m, 'amount'),
       expenseDate: _requireDate(m, 'expense_date'),
       paymentMethod: _requireString(m, 'payment_method'),
-      reference: _optionalString(m, 'reference'),
-      notes: _optionalString(m, 'notes'),
+      reference: optionalString(m, 'reference'),
+      notes: optionalString(m, 'notes'),
       createdAt: _requireTimestamp(m, 'created_at'),
       updatedAt: _requireTimestamp(m, 'updated_at'),
     );

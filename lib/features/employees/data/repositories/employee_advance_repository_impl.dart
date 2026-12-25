@@ -7,6 +7,7 @@ import '../../domain/entities/employee_advance.dart';
 import '../../domain/entities/payroll_totals.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
 import '../datasources/employee_payroll_remote_datasource.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 class EmployeeAdvanceRepositoryImpl implements EmployeeAdvanceRepository {
   const EmployeeAdvanceRepositoryImpl(this._remote);
@@ -21,16 +22,6 @@ class EmployeeAdvanceRepositoryImpl implements EmployeeAdvanceRepository {
     final Object? v = m[k];
     if (v is String && v.isNotEmpty) return v;
     throw FormatException('Advance: missing or invalid "$k".');
-  }
-
-  static String? _optionalString(Map<String, dynamic> m, String k) {
-    final Object? v = m[k];
-    if (v == null) return null;
-    if (v is String) {
-      final String t = v.trim();
-      return t.isEmpty ? null : t;
-    }
-    return v.toString();
   }
 
   /// A money column. A null column is an old row that never had the value, so
@@ -85,9 +76,9 @@ class EmployeeAdvanceRepositoryImpl implements EmployeeAdvanceRepository {
       amount: _double(m, 'amount'),
       remainingAmount: _double(m, 'remaining_amount'),
       advanceDate: _requireDate(m, 'advance_date'),
-      reason: _optionalString(m, 'reason'),
+      reason: optionalString(m, 'reason'),
       status: AdvanceStatus.fromString(m['status'] as String?),
-      notes: _optionalString(m, 'notes'),
+      notes: optionalString(m, 'notes'),
       createdAt: _requireTimestamp(m, 'created_at'),
       updatedAt: _requireTimestamp(m, 'updated_at'),
     );

@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/product.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.products`.
 ///
@@ -43,12 +44,12 @@ class ProductModel extends Equatable {
     return ProductModel(
       id: _requireString(map, 'id'),
       companyId: _requireString(map, 'company_id'),
-      categoryId: _optionalString(map, 'category_id'),
+      categoryId: optionalString(map, 'category_id'),
       defaultUnitId: _requireString(map, 'default_unit_id'),
       name: _requireString(map, 'name'),
-      sku: _optionalString(map, 'sku'),
-      barcode: _optionalString(map, 'barcode'),
-      description: _optionalString(map, 'description'),
+      sku: optionalString(map, 'sku'),
+      barcode: optionalString(map, 'barcode'),
+      description: optionalString(map, 'description'),
       costPrice: _optionalDouble(map, 'cost_price') ?? 0,
       sellingPrice: _optionalDouble(map, 'selling_price') ?? 0,
       minSellingPrice: _optionalDouble(map, 'min_selling_price'),
@@ -112,18 +113,6 @@ class ProductModel extends Equatable {
     throw FormatException(
       'ProductModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) {
-      return null;
-    }
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   /// Parses a numeric column that may arrive as a JSON string (PostgREST

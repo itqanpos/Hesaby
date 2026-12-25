@@ -1,6 +1,7 @@
 // lib/features/inventory/data/models/stock_count_model.dart
 
 import '../../domain/entities/stock_count.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 // ============================================================================
 // StockCountSessionModel
@@ -36,13 +37,13 @@ class StockCountSessionModel {
       branchId: _requireString(map['branch_id'], 'branch_id'),
       status: _requireString(map['status'], 'status'),
       startedAt: _requireDate(map['started_at'], 'started_at'),
-      notes: _optionalString(map['notes']),
+      notes: optionalStringOf(map['notes']),
       confirmedAt: _optionalDate(map['confirmed_at']),
       cancelledAt: _optionalDate(map['cancelled_at']),
-      createdBy: _optionalString(map['created_by']),
+      createdBy: optionalStringOf(map['created_by']),
       createdAt: _optionalDate(map['created_at']),
       updatedAt: _optionalDate(map['updated_at']),
-      warehouseId: _optionalString(map['warehouse_id']),
+      warehouseId: optionalStringOf(map['warehouse_id']),
     );
   }
 
@@ -109,9 +110,9 @@ class StockCountItemModel {
       productId: _requireString(map['product_id'], 'product_id'),
       expectedQuantity:
           _requireDouble(map['expected_quantity'], 'expected_quantity'),
-      unitId: _optionalString(map['unit_id']),
+      unitId: optionalStringOf(map['unit_id']),
       actualQuantity: _optionalDouble(map['actual_quantity']),
-      notes: _optionalString(map['notes']),
+      notes: optionalStringOf(map['notes']),
     );
   }
 
@@ -150,16 +151,6 @@ class StockCountItemModel {
 String _requireString(Object? value, String field) {
   if (value is String && value.isNotEmpty) return value;
   throw FormatException('Missing or empty required string: $field');
-}
-
-String? _optionalString(Object? value) {
-  if (value == null) return null;
-  if (value is String) {
-    final String t = value.trim();
-    return t.isEmpty ? null : t;
-  }
-  final String t = value.toString().trim();
-  return t.isEmpty ? null : t;
 }
 
 double _requireDouble(Object? value, String field) {

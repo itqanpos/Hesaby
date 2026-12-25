@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/purchase.dart';
+import 'package:hesabi/core/utils/optional_string.dart';
 
 /// Data-layer representation of a row in `public.purchases`.
 ///
@@ -51,7 +52,7 @@ class PurchaseModel extends Equatable {
       companyId: _requireString(map, 'company_id'),
       branchId: _requireString(map, 'branch_id'),
       supplierId: _requireString(map, 'supplier_id'),
-      invoiceNumber: _optionalString(map, 'invoice_number'),
+      invoiceNumber: optionalString(map, 'invoice_number'),
       purchaseDate: _requireDate(map, 'purchase_date'),
       status: _requireString(map, 'status'),
       subtotal: _requireDouble(map, 'subtotal'),
@@ -63,9 +64,9 @@ class PurchaseModel extends Equatable {
       // will include them; falling back to 0 / 'cash' avoids a hard crash
       // in the rare case of a stale local cache.
       paidAmount: _optionalDouble(map, 'paid_amount') ?? 0,
-      paymentMethod: _optionalString(map, 'payment_method') ?? 'cash',
-      notes: _optionalString(map, 'notes'),
-      createdBy: _optionalString(map, 'created_by'),
+      paymentMethod: optionalString(map, 'payment_method') ?? 'cash',
+      notes: optionalString(map, 'notes'),
+      createdBy: optionalString(map, 'created_by'),
       confirmedAt: _optionalTimestamp(map, 'confirmed_at'),
       cancelledAt: _optionalTimestamp(map, 'cancelled_at'),
       createdAt: _requireTimestamp(map, 'created_at'),
@@ -128,18 +129,6 @@ class PurchaseModel extends Equatable {
     throw FormatException(
       'PurchaseModel: missing or invalid required column "$key".',
     );
-  }
-
-  static String? _optionalString(Map<String, dynamic> map, String key) {
-    final Object? value = map[key];
-    if (value == null) {
-      return null;
-    }
-    if (value is String) {
-      final String trimmed = value.trim();
-      return trimmed.isEmpty ? null : trimmed;
-    }
-    return value.toString();
   }
 
   /// Parses a mandatory numeric column that may arrive as a JSON string
