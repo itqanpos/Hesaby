@@ -188,6 +188,8 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
               },
               expectedCash: liveExpectedCash(ref, activeShift),
               shiftDrawer: liveExpectedCash(ref, activeShift),
+              treasuriesLoading:
+                  !ref.watch(treasuryBalancesProvider).hasValue,
               overview: overview,
               treasuries: treasuries,
               dayTotals: ref.watch(cashDayTotalsProvider).valueOrNull,
@@ -216,6 +218,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
                 _CashSummaryCard(
                   treasuries: treasuries,
                   money: _money,
+                  loading: !ref.watch(treasuryBalancesProvider).hasValue,
                   accountTypes: <String, CashAccountType>{
                     for (final CashAccount a
                         in ref.watch(cashAccountsProvider).valueOrNull ??
@@ -332,6 +335,7 @@ class _CashSummaryCard extends StatelessWidget {
     this.accountTypes = const <String, CashAccountType>{},
     this.compact = false,
     this.shiftDrawer,
+    this.loading = false,
   });
 
   final List<TreasuryBalance> treasuries;
@@ -348,6 +352,13 @@ class _CashSummaryCard extends StatelessWidget {
   /// والاتجاه التاني (الدفتر أصغر من الوردية) معناه إن الافتتاحي مش مسجّل
   /// في الدفتر، وده بيتقال صريح في السطر بدل ما يتخبى.
   final double? shiftDrawer;
+
+  /// الأرصدة لسه بتتحمّل.
+  ///
+  /// من غيرها الكارت كان بيبدأ بـ«0.00» — رقم غلط على شاشة فلوس بيقراه
+  /// الكاشير على إنه الحقيقة (طارق، ٢٥ ديسمبر). طول التحميل بنعرض «—»
+  /// وبنسيب الصفوف فاضية.
+  final bool loading;
 
   /// نوع كل حساب نقدي (`cash` / `card` / `bank` / `instapay`) بمفتاح المعرّف.
   /// بيتعرض في سطر الحساب بدل النص الثابت «حساب نقدي».
@@ -406,7 +417,7 @@ class _CashSummaryCard extends StatelessWidget {
     final bool positive = total >= 0;
     final Color headlineColor = scheme.onPrimary;
 
-    final List<Widget> rows = <Widget>[
+    final List<Widget> rows = loading ? const <Widget>[] : <Widget>[
       if (drawer.isNotEmpty)
         _SummaryRow(
           icon: Icons.account_balance_wallet_outlined,
@@ -500,13 +511,15 @@ class _CashSummaryCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.s2),
-                        _CopyAmountButton(amount: money.format(total)),
+                        if (!loading) ...<Widget>[
+                          const SizedBox(width: AppSpacing.s2),
+                          _CopyAmountButton(amount: money.format(total)),
+                        ],
                       ],
                     ),
                     SizedBox(height: compact ? 2 : 6),
                     Text(
-                      money.format(total),
+                      loading ? '—' : money.format(total),
                       style: (compact
                               ? theme.textTheme.headlineMedium
                               : theme.textTheme.displaySmall)
@@ -518,12 +531,14 @@ class _CashSummaryCard extends StatelessWidget {
                     ),
                     SizedBox(height: compact ? 2 : 6),
                     Text(
-                      _caption(
-                        drawer,
-                        custody,
-                        otherAccounts,
-                        shiftDrawer: shiftDrawer != null,
-                      ),
+                      loading
+                          ? 'بيتم تحميل الأرصدة…'
+                          : _caption(
+                              drawer,
+                              custody,
+                              otherAccounts,
+                              shiftDrawer: shiftDrawer != null,
+                            ),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: headlineColor.withValues(alpha: 0.85),
                       ),
@@ -814,6 +829,7 @@ class _DesktopCashRegister extends StatefulWidget {
     required this.overview,
     required this.shiftDrawer,
     required this.treasuries,
+    required this.treasuriesLoading,
     required this.dayTotals,
     required this.transactions,
     required this.shift,
@@ -833,6 +849,9 @@ class _DesktopCashRegister extends StatefulWidget {
 
   /// أرصدة الخزائن (خزنة الفرع + عهد المندوبين).
   final List<TreasuryBalance> treasuries;
+
+  /// الأرصدة لسه بتتحمّل: بنعرض «—» بدل صفر غلط.
+  final bool treasuriesLoading;
 
   /// وارد/صادر اليوم من الداتابيز — `null` يعني لسه بيحمّل أو فشل، وبنعرض
   /// «—» بدل رقم من قايمة ناقصة.
@@ -988,14 +1007,18 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                   shiftDrawer: widget.shiftDrawer,
                   accountTypes: widget.accountTypes,
                   compact: true,
+                  loading: widget.treasuriesLoading,
                 ),
               ),
               DesktopKpiStrip(
                 items: <DesktopKpi>[
                   DesktopKpi(
                     // خزائن فعلية — الحساب النقدي من غير خزنة مش خزنة.
+                    // وطول التحميل «—» بدل صفر.
                     'خزائن',
-                    '${widget.treasuries.where((TreasuryBalance t) => t.kind != 'account').length}',
+                    widget.treasuriesLoading
+                        ? '—'
+                        : '${widget.treasuries.where((TreasuryBalance t) => t.kind != 'account').length}',
                   ),
                   DesktopKpi(
                     'وارد اليوم',
