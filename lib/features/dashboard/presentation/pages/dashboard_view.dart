@@ -280,9 +280,10 @@ class _KpiStrip extends ConsumerWidget {
       if (showReceivables)
         Tooltip(
           message:
-              'المبلغ ده غير المدفوع على الفواتير. رصيد العميل ممكن يبقى أقل منه لأن الإشعارات الدائنة بتنزّل الرصيد بس مش الفاتورة.',
+              'إجمالي اللي على العملاء = أرصدة العملاء بعد الإشعارات الدائنة وتسويات الرصيد.\n'
+              'شريحة «آجل مبيعات الفترة» في رسم طرق الدفع بتحكي حاجة تانية: مبيعات الفترة دي اللي لسه ما اتحصّلتش.',
           child: DashKpiTile(
-            label: 'رصيد العملاء',
+            label: 'المستحق على العملاء',
             value: receivablesKnown
                 ? AppFormatters.moneyPlain(snapshot.receivables)
                 : '—',
