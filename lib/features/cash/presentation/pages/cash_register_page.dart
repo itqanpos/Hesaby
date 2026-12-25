@@ -187,6 +187,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
                   a.id: a.type,
               },
               expectedCash: liveExpectedCash(ref, activeShift),
+              shiftDrawer: liveExpectedCash(ref, activeShift),
               overview: overview,
               treasuries: treasuries,
               dayTotals: ref.watch(cashDayTotalsProvider).valueOrNull,
@@ -330,10 +331,20 @@ class _CashSummaryCard extends StatelessWidget {
     required this.money,
     this.accountTypes = const <String, CashAccountType>{},
     this.compact = false,
+    this.shiftDrawer,
   });
 
   final List<TreasuryBalance> treasuries;
   final NumberFormat money;
+
+  /// «درج الوردية»: افتتاحي الوردية المفتوحة + حركاتها.
+  ///
+  /// رصيد الخزنة من الدفتر بيضم **افتتاحيات كل الورديات المفتوحة** على نفس
+  /// الحساب، فبيطلع أكبر من درج الكاشير (8,318 مقابل 3,242 على QA Load
+  /// Test). الرقم اللي الكاشير بيقفل عليه هو ده. ولمّا يبقى فيه فرق، بيتكتب
+  /// سطر تحته اسمه «افتتاحيات ورديات أخرى» عشان الصفوف تفضل بتجمع للرقم
+  /// الكبير بالحرف — ممنوع صفوف ما تجمعش.
+  final double? shiftDrawer;
 
   /// نوع كل حساب نقدي (`cash` / `card` / `bank` / `instapay`) بمفتاح المعرّف.
   /// بيتعرض في سطر الحساب بدل النص الثابت «حساب نقدي».
@@ -392,12 +403,25 @@ class _CashSummaryCard extends StatelessWidget {
       if (drawer.isNotEmpty)
         _SummaryRow(
           icon: Icons.account_balance_wallet_outlined,
-          label: drawer.length == 1
-              ? 'رصيد الدرج الرئيسي'
-              : 'رصيد الدرج (${drawer.length} خزائن)',
-          amount: money.format(drawerTotal),
+          label: shiftDrawer != null
+              ? 'درج الوردية'
+              : (drawer.length == 1
+                  ? 'رصيد الدرج الرئيسي'
+                  : 'رصيد الدرج (${drawer.length} خزائن)'),
+          amount: money.format(shiftDrawer ?? drawerTotal),
           money: money,
-          negative: drawerTotal < 0,
+          negative: (shiftDrawer ?? drawerTotal) < 0,
+        ),
+      if (drawer.isNotEmpty &&
+          shiftDrawer != null &&
+          (drawerTotal - shiftDrawer!).abs() > 0.005)
+        _SummaryRow(
+          icon: Icons.hourglass_bottom_outlined,
+          label: 'افتتاحيات ورديات أخرى',
+          subtitle: 'ورديات مفتوحة على نفس الحساب من غير حركات مقفولة',
+          amount: money.format(drawerTotal - shiftDrawer!),
+          money: money,
+          negative: (drawerTotal - shiftDrawer!) < 0,
         ),
       if (custody.isNotEmpty)
         _SummaryRow(
@@ -485,7 +509,12 @@ class _CashSummaryCard extends StatelessWidget {
                     ),
                     SizedBox(height: compact ? 2 : 6),
                     Text(
-                      _caption(drawer, custody, otherAccounts),
+                      _caption(
+                        drawer,
+                        custody,
+                        otherAccounts,
+                        shiftDrawer: shiftDrawer != null,
+                      ),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: headlineColor.withValues(alpha: 0.85),
                       ),
@@ -517,10 +546,11 @@ class _CashSummaryCard extends StatelessWidget {
   static String _caption(
     List<TreasuryBalance> drawer,
     List<TreasuryBalance> custody,
-    List<TreasuryBalance> otherAccounts,
-  ) {
+    List<TreasuryBalance> otherAccounts, {
+    bool shiftDrawer = false,
+  }) {
     final List<String> parts = <String>[
-      if (drawer.isNotEmpty) 'رصيد الدرج',
+      if (drawer.isNotEmpty) (shiftDrawer ? 'درج الوردية' : 'رصيد الدرج'),
       if (custody.isNotEmpty) 'عهد المندوبين',
       for (final TreasuryBalance account in otherAccounts) account.name,
     ];
@@ -773,6 +803,7 @@ class _DesktopCashRegister extends StatefulWidget {
   const _DesktopCashRegister({
     required this.accountTypes,
     required this.overview,
+    required this.shiftDrawer,
     required this.treasuries,
     required this.dayTotals,
     required this.transactions,
@@ -787,6 +818,9 @@ class _DesktopCashRegister extends StatefulWidget {
   });
 
   final CashOverview overview;
+
+  /// «درج الوردية» = متوقع الوردية المفتوحة، أو null لو مفيش وردية.
+  final double? shiftDrawer;
 
   /// أرصدة الخزائن (خزنة الفرع + عهد المندوبين).
   final List<TreasuryBalance> treasuries;
@@ -942,6 +976,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                 child: _CashSummaryCard(
                   treasuries: widget.treasuries,
                   money: widget.money,
+                  shiftDrawer: widget.shiftDrawer,
                   accountTypes: widget.accountTypes,
                   compact: true,
                 ),
