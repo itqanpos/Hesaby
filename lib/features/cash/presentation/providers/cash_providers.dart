@@ -1,5 +1,7 @@
 // lib/features/cash/presentation/providers/cash_providers.dart
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/invalidation/data_invalidation.dart';
@@ -23,11 +25,27 @@ final Provider<CashRepository> cashRepositoryProvider = Provider<CashRepository>
   return CashRepositoryImpl(CashRemoteDataSource(client));
 });
 
+/// مزوّد اتسأل قبل ما سياق الشركة يوصل: بيفضل **معلّق**.
+///
+/// رجوع قيمة فاضية هنا بيتسجّل `AsyncData`، فـ`hasValue` بيبقى true والشاشة
+/// بتعتبر الأرقام وصلت وتعرض صفر. على الحي ده كان بيطلّع «إجمالي النقدية
+/// 0.00» لحد ما الشركة توصل (طارق، ٢٥ ديسمبر، build 1580). الانتظار هنا
+/// بيخلّي الحالة «بتتحمّل» زي ما هي فعلًا، والشاشة بتعرض «—».
+Future<T> _pendingUntilCompany<T>() => Completer<T>().future;
+
+/// الأرصدة لسه مش معروفة؟
+///
+/// `hasValue` لوحده مش كفاية: إعادة الجلب بتحافظ على القيمة القديمة، فالكارت
+/// بيفضل يعرض رقم قديم (أو صفر من أول تحميل) وكأنه حقيقة. القاعدة: أي
+/// `isLoading` أو `isRefreshing` معناها «—» مش رقم.
+bool cashBalancesPending(AsyncValue<Object?> value) =>
+    !value.hasValue || value.isLoading || value.isRefreshing;
+
 class CashOverviewNotifier extends AsyncNotifier<CashOverview> {
   @override
   Future<CashOverview> build() async {
     final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
-    if (companyId == null) return const CashOverview.empty();
+    if (companyId == null) return _pendingUntilCompany<CashOverview>();
 
     final CashOverview overview =
         await ref.read(cashRepositoryProvider).getOverview(companyId);
@@ -55,7 +73,7 @@ final cashDayTotalsProvider = FutureProvider<CashFlowSummary>((Ref ref) async {
   final String? companyId = ref.watch(
     companyContextProvider.select((s) => s.currentCompany?.id),
   );
-  if (companyId == null) return const CashFlowSummary.empty();
+  if (companyId == null) return _pendingUntilCompany<CashFlowSummary>();
   final DateTime now = DateTime.now();
   return ref.read(cashRepositoryProvider).cashReportTotals(
         companyId: companyId,
@@ -68,7 +86,9 @@ class CashTransactionsNotifier extends AsyncNotifier<List<CashTransaction>> {
   @override
   Future<List<CashTransaction>> build() async {
     final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
-    if (companyId == null) return const <CashTransaction>[];
+    if (companyId == null) {
+      return _pendingUntilCompany<List<CashTransaction>>();
+    }
     return ref.read(cashRepositoryProvider).listTransactions(companyId: companyId, limit: 200);
   }
   Future<void> refresh() async {
@@ -99,7 +119,7 @@ class CashAccountsNotifier extends AsyncNotifier<List<CashAccount>> {
   @override
   Future<List<CashAccount>> build() async {
     final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
-    if (companyId == null) return const <CashAccount>[];
+    if (companyId == null) return _pendingUntilCompany<List<CashAccount>>();
     return ref.read(cashRepositoryProvider).listAccounts(companyId);
   }
   Future<CashAccount> create({required String name, required CashAccountType type}) async {
@@ -121,7 +141,7 @@ final FutureProvider<List<TreasuryBalance>> treasuryBalancesProvider =
   final String? companyId = ref.watch(
     companyContextProvider.select((s) => s.currentCompany?.id),
   );
-  if (companyId == null) return const <TreasuryBalance>[];
+  if (companyId == null) return _pendingUntilCompany<List<TreasuryBalance>>();
   return ref.read(cashRepositoryProvider).getTreasuryBalances(companyId);
 });
 
@@ -131,7 +151,9 @@ class CashCategoriesNotifier extends AsyncNotifier<List<CashCategory>> {
   @override
   Future<List<CashCategory>> build() async {
     final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
-    if (companyId == null) return const <CashCategory>[];
+    if (companyId == null) {
+      return _pendingUntilCompany<List<CashCategory>>();
+    }
     return ref.read(cashRepositoryProvider).listCategories(companyId);
   }
   Future<CashCategory> create({required String name, required CashCategoryKind kind}) async {
@@ -278,7 +300,9 @@ final shiftByIdProvider = FutureProvider.family<Shift, String>((ref, String id) 
 
 final shiftTransactionsProvider = FutureProvider.family<List<CashTransaction>, String>((ref, String shiftId) async {
   final companyId = ref.watch(companyContextProvider.select((s) => s.currentCompany?.id));
-  if (companyId == null) return const <CashTransaction>[];
+  if (companyId == null) {
+    return _pendingUntilCompany<List<CashTransaction>>();
+  }
   return ref.read(cashRepositoryProvider).listTransactions(companyId: companyId, shiftId: shiftId, limit: 10000);
 });
 
@@ -299,8 +323,11 @@ class ShiftSummary {
   DateTime? get lastMovement => totals.lastMovement;
 }
 
-final shiftSummaryProvider = FutureProvider.autoDispose
-    .family<ShiftSummary, ShiftExpectedArgs>((ref, ShiftExpectedArgs args) async {
+/// مش autoDispose: لما الشاشة تتبني تاني (رجوع للخزنة) أو يحصل تحديث،
+/// المزوّد بيفضل شايل آخر قيمة معروفة، فبوكس «المتوقع» ماينقلبش «—» لمجرد
+/// إعادة جلب بينما الهيدر لسه بيعرض رقمه (طارق، ٢٥ ديسمبر).
+final shiftSummaryProvider =
+    FutureProvider.family<ShiftSummary, ShiftExpectedArgs>((ref, ShiftExpectedArgs args) async {
   final List<CashTransaction> txs =
       await ref.watch(shiftTransactionsProvider(args.shiftId).future);
   final ShiftTotals totals = computeShiftTotals(txs);
@@ -314,8 +341,8 @@ final shiftSummaryProvider = FutureProvider.autoDispose
 ///
 /// بيرجع `null` طول ما الحركات ما وصلتش، عشان ما حدش يعرض الافتتاحي على إنه
 /// «متوقع» — ده كان بيخلي الكاشير يعدّ على 500 والفرق يطلع وهمي.
-final shiftExpectedProvider = FutureProvider.autoDispose
-    .family<double, ShiftExpectedArgs>((ref, ShiftExpectedArgs args) async {
+final shiftExpectedProvider =
+    FutureProvider.family<double, ShiftExpectedArgs>((ref, ShiftExpectedArgs args) async {
   final ShiftSummary summary = await ref.watch(shiftSummaryProvider(args).future);
   return summary.expected;
 });

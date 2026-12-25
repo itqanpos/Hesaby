@@ -1,5 +1,7 @@
 // lib/features/cash/presentation/pages/cash_register_page.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +30,7 @@ import '../widgets/close_shift_dialog.dart';
 import '../widgets/open_shift_dialog.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../core/invalidation/data_invalidation.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
 
 class CashRegisterPage extends ConsumerStatefulWidget {
   const CashRegisterPage({super.key});
@@ -88,6 +91,9 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
 
   Future<void> _refresh() async {
     DataInvalidation.afterCashMovement(ref);
+    // من غير شركة المزوّدات بتفضل معلّقة (مفيش أرقام نعرضها)، والسحب للتحديث
+    // مايستناهاش للأبد.
+    if (ref.read(companyContextProvider).currentCompany == null) return;
     await Future.wait([
       ref.read(cashOverviewProvider.future),
       ref.read(cashTransactionsProvider.future),
@@ -189,7 +195,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
               expectedCash: liveExpectedCash(ref, activeShift),
               shiftDrawer: liveExpectedCash(ref, activeShift),
               treasuriesLoading:
-                  !ref.watch(treasuryBalancesProvider).hasValue,
+                  cashBalancesPending(ref.watch(treasuryBalancesProvider)),
               overview: overview,
               treasuries: treasuries,
               dayTotals: ref.watch(cashDayTotalsProvider).valueOrNull,
@@ -218,7 +224,7 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
                 _CashSummaryCard(
                   treasuries: treasuries,
                   money: _money,
-                  loading: !ref.watch(treasuryBalancesProvider).hasValue,
+                  loading: cashBalancesPending(ref.watch(treasuryBalancesProvider)),
                   accountTypes: <String, CashAccountType>{
                     for (final CashAccount a
                         in ref.watch(cashAccountsProvider).valueOrNull ??

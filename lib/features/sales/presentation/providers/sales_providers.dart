@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // lib/features/sales/presentation/providers/sales_providers.dart
 
 import 'package:equatable/equatable.dart';
@@ -1198,7 +1200,9 @@ final FutureProvider<SalesMoneyMaps> salesMoneyMapsProvider =
       (CompanyContextState state) => state.currentCompany?.id,
     ),
   );
-  if (companyId == null) return SalesMoneyMaps.empty;
+  // «لسه معلّق» مش خريطة فاضية: الفاضية معناها «مفيش مدفوعات ولا مرتجعات»،
+  // وده بيطلّع 0.00 على صفوف الفواتير قبل ما الأرقام توصل.
+  if (companyId == null) return Completer<SalesMoneyMaps>().future;
 
   final SalesRepository repository = ref.watch(salesRepositoryProvider);
   final List<Map<String, double>> results =

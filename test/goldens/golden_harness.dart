@@ -79,6 +79,8 @@ Future<void> pumpGolden(
   List<Override> overrides = const <Override>[],
   Size size = kGoldenSize,
   Brightness brightness = Brightness.light,
+  /// `false` لما الشاشة تعرض spinner داير: `pumpAndSettle` بيستنى للأبد.
+  bool settle = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -114,7 +116,11 @@ Future<void> pumpGolden(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
 }
 
 /// مقارنة golden بتسامح صريح للـanti-aliasing.

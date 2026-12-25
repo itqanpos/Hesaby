@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
@@ -67,7 +69,8 @@ final custodyRepLedgerProvider = FutureProvider.autoDispose.family<List<CustodyL
 
 final mainTreasuryBalanceProvider = FutureProvider.autoDispose<double>((ref) async {
   final companyId = ref.watch(companyContextProvider.select((CompanyContextState s) => s.currentCompany?.id));
-  if (companyId == null) return 0;
+  // صفر هنا معناه «الخزنة فاضية»، وده مش صحيح قبل ما الشركة توصل.
+  if (companyId == null) return Completer<double>().future;
   return ref.read(custodyRepositoryProvider).getMainTreasuryBalance(companyId);
 });
 
