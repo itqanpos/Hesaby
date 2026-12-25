@@ -237,6 +237,8 @@ class CashRepositoryImpl implements CashRepository {
         }
       }
 
+      final _OpenFloats openFloats = await _openFloats(companyId, txRows);
+
       final List<TreasuryBalance> result = <TreasuryBalance>[];
       final Set<String> coveredAccounts = <String>{};
 
@@ -254,8 +256,11 @@ class CashRepositoryImpl implements CashRepository {
             kind: (row['kind'] as String?) ?? 'main',
             cashAccountId: cashAccountId is String ? cashAccountId : null,
             balance: cashAccountId is String
-                ? (balances[cashAccountId] ?? 0)
-                : (id is String ? (treasuryBalances[id] ?? 0) : 0),
+                ? (balances[cashAccountId] ?? 0) +
+                      openFloats.account(cashAccountId)
+                : (id is String
+                      ? (treasuryBalances[id] ?? 0) + openFloats.treasury(id)
+                      : 0),
             salesRepName: repId is String ? repNames[repId] : null,
             branchId: row['branch_id'] as String?,
           ),
@@ -272,7 +277,8 @@ class CashRepositoryImpl implements CashRepository {
             name: account.name,
             kind: 'account',
             cashAccountId: account.id,
-            balance: balances[account.id] ?? 0,
+            balance: (balances[account.id] ?? 0) +
+                openFloats.account(account.id),
           ),
         );
       }
@@ -303,9 +309,111 @@ class CashRepositoryImpl implements CashRepository {
         final amt = _parseNum(row['amount']);
         balances[accId] = (balances[accId] ?? 0) + (dir == 'in' ? amt : -amt);
       }
-      final result = [for (var a in accounts) CashAccountBalance(account: a, balance: balances[a.id] ?? 0)];
+      final _OpenFloats openFloats = await _openFloats(companyId, txRows);
+      final result = [
+        for (var a in accounts)
+          CashAccountBalance(
+            account: a,
+            balance: (balances[a.id] ?? 0) + openFloats.account(a.id),
+          ),
+      ];
       return CashOverview(balances: result, totalBalance: result.fold(0, (s, b) => s + b.balance));
     } catch (e, s) { throw _unknown(e, s, 'getOverview'); }
+  }
+
+  /// افتتاحيات الورديات المفتوحة موزّعة على الحساب والخزنة اللي حركات
+  /// الوردية نفسها بتقع عليهم.
+  ///
+  /// الافتتاحي إقرار بمكان الفلوس، مش إيداع (#214): الفلوس كانت في الخزنة
+  /// وانتقلت للدرج، فمفيش حركة في الدفتر. يعني رصيد الدفتر لوحده بيقول
+  /// صفر والدرج فيه فلوس — وده اللي كان بيقفل حارس الصرف على «المتاح:
+  /// 0.00» ويمنع الشراء النقدي والمرتجع، وبيخلي «المتوقع» في الوردية
+  /// يعد الافتتاحي مرتين لما الكاشير يعمل إيداع يدوي يصلّح بيه الدرج.
+  ///
+  /// القاعدة من [drawerCash]: الافتتاحي بيتضاف **مرة واحدة** على حركات
+  /// الوردية. ولو الوردية لسه من غير حركات (لسه مفتوحة حالًا) بيتحط على
+  /// الخزنة الرئيسية بتاعة فرعها. والوردية اللي ليها حركة `shift_opening`
+  /// في الدفتر (داتا قديمة من قبل #214) بتتخطى عشان مايتعدش مرتين.
+  Future<_OpenFloats> _openFloats(
+    String companyId,
+    List<Map<String, dynamic>> txRows,
+  ) async {
+    final List<Map<String, dynamic>> shifts;
+    final List<Map<String, dynamic>> treasuryRows;
+    try {
+      shifts = await _remote.fetchOpenShifts(companyId: companyId);
+      if (shifts.isEmpty) return const _OpenFloats.none();
+      treasuryRows = await _remote.fetchTreasuries(companyId);
+    } catch (e) {
+      // قراءة الافتتاحيات مش سبب كافي إن شاشة الخزنة تفشل: الرصيد يرجع
+      // للدفتر بس، زي قبل الإصلاح بالحرف.
+      AppLogger.warning('openFloats failed: $e');
+      return const _OpenFloats.none();
+    }
+
+    final Set<String> posted = <String>{
+      for (final Map<String, dynamic> row in txRows)
+        if ((row['source_type'] as String?) == 'shift_opening' &&
+            row['shift_id'] is String)
+          row['shift_id'] as String,
+    };
+
+    final Map<String, Map<String, dynamic>> treasuryById =
+        <String, Map<String, dynamic>>{
+      for (final Map<String, dynamic> t in treasuryRows)
+        if (t['id'] is String) t['id'] as String: t,
+    };
+
+    String? mainTreasuryFor(Object? branchId) {
+      Map<String, dynamic>? firstMain;
+      for (final Map<String, dynamic> t in treasuryRows) {
+        if ((t['kind'] as String?) != 'main') continue;
+        firstMain ??= t;
+        if (branchId is String && t['branch_id'] == branchId) {
+          return t['id'] as String?;
+        }
+      }
+      return firstMain?['id'] as String?;
+    }
+
+    final Map<String, double> byAccount = <String, double>{};
+    final Map<String, double> byTreasury = <String, double>{};
+
+    for (final Map<String, dynamic> shift in shifts) {
+      final Object? id = shift['id'];
+      if (id is! String || posted.contains(id)) continue;
+
+      final double amount = shift['opening_float'] != null
+          ? _parseNum(shift['opening_float'])
+          : _parseNum(shift['opening_balance']);
+      if (amount <= 0) continue;
+
+      String? accountId;
+      String? treasuryId;
+      for (final Map<String, dynamic> row in txRows) {
+        if (row['shift_id'] != id) continue;
+        if (treasuryId == null && row['treasury_id'] is String) {
+          treasuryId = row['treasury_id'] as String;
+        }
+        if (accountId == null && row['account_id'] is String) {
+          accountId = row['account_id'] as String;
+        }
+      }
+      treasuryId ??= mainTreasuryFor(shift['branch_id']);
+      if (accountId == null && treasuryId != null) {
+        final Object? acc = treasuryById[treasuryId]?['cash_account_id'];
+        if (acc is String) accountId = acc;
+      }
+
+      if (treasuryId != null) {
+        byTreasury[treasuryId] = (byTreasury[treasuryId] ?? 0) + amount;
+      }
+      if (accountId != null) {
+        byAccount[accountId] = (byAccount[accountId] ?? 0) + amount;
+      }
+    }
+
+    return _OpenFloats(byAccount: byAccount, byTreasury: byTreasury);
   }
 
   double _parseNum(dynamic v) => v is num ? v.toDouble() : (double.tryParse(v?.toString() ?? '') ?? 0);
@@ -422,4 +530,18 @@ class CashRepositoryImpl implements CashRepository {
     AppLogger.error('Cash unknown error "$op".', e, s);
     return CashException(type: type, cause: e, stackTrace: s);
   }
+}
+
+/// افتتاحيات الورديات المفتوحة: بالمبلغ، على الحساب وعلى الخزنة.
+class _OpenFloats {
+  const _OpenFloats({required this.byAccount, required this.byTreasury});
+  const _OpenFloats.none()
+      : byAccount = const <String, double>{},
+        byTreasury = const <String, double>{};
+
+  final Map<String, double> byAccount;
+  final Map<String, double> byTreasury;
+
+  double account(String? id) => id == null ? 0 : (byAccount[id] ?? 0);
+  double treasury(String? id) => id == null ? 0 : (byTreasury[id] ?? 0);
 }

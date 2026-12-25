@@ -137,6 +137,7 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
     // المصروف بيحرّك الخزنة وبيغيّر «المصروفات التشغيلية» في الأرباح والخسائر.
     DataInvalidation.afterExpenseFromNotifier(ref);
     await refresh();
+    _refreshTotals();
     return created;
   }
 
@@ -167,7 +168,10 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
               notes: notes,
               clearNotes: clearNotes,
             );
+    // التعديل بيغيّر الإجمالي والأرباح زي الإضافة بالظبط.
+    DataInvalidation.afterExpenseFromNotifier(ref);
     await refresh();
+    _refreshTotals();
     return updated;
   }
 
@@ -175,7 +179,14 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
     await ref.read(expenseRepositoryProvider).deleteExpense(expenseId);
     DataInvalidation.afterExpenseFromNotifier(ref);
     await refresh();
+    _refreshTotals();
   }
+
+  /// الهيدر (العدد والإجمالي) بيتقرا من `expenses_totals` في الداتابيز، مش من
+  /// الصفوف اللي على الشاشة. كان بيتحسب مرة واحدة وقت فتح الشاشة ومش
+  /// بينضّف بعد الإضافة ولا التعديل ولا الحذف، فكان بيفضل «عدد المصروفات 0»
+  /// والإجمالي 0.00 والصف بـ−500 ظاهر تحته (اختبار يوم المحل).
+  void _refreshTotals() => ref.invalidate(expensesTotalsProvider);
 
   String _requireCompanyId() {
     final CompanyContextState ctx = ref.read(companyContextProvider);

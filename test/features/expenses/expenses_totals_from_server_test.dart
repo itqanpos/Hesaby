@@ -35,9 +35,27 @@ Expense _expense(String id, double amount, String description) => Expense(
 class _FakeExpenseRepository implements ExpenseRepository {
   _FakeExpenseRepository({required this.serverTotal, required this.serverCount});
 
-  final double serverTotal;
-  final int serverCount;
+  double serverTotal;
+  int serverCount;
   String? lastSearch;
+
+  @override
+  Future<Expense> createExpense({
+    required String companyId,
+    String? branchId,
+    String? categoryId,
+    required String description,
+    required double amount,
+    required DateTime expenseDate,
+    required String paymentMethod,
+    String? reference,
+    String? notes,
+  }) async {
+    // السيرفر بقى فيه مصروف جديد، فالإجمالي والعدد بيتغيّروا.
+    serverTotal += amount;
+    serverCount += 1;
+    return _expense('e-new', amount, description);
+  }
 
   @override
   Future<List<Expense>> listExpenses({
@@ -86,10 +104,14 @@ class _CompanyContext extends CompanyContextNotifier {
       );
 }
 
-Future<_FakeExpenseRepository> _pump(WidgetTester tester) async {
+Future<_FakeExpenseRepository> _pump(
+  WidgetTester tester, {
+  double serverTotal = 4219.25,
+  int serverCount = 37,
+}) async {
   final _FakeExpenseRepository repo = _FakeExpenseRepository(
-    serverTotal: 4219.25,
-    serverCount: 37,
+    serverTotal: serverTotal,
+    serverCount: serverCount,
   );
   await tester.pumpWidget(
     ProviderScope(
@@ -138,5 +160,29 @@ void main() {
     expect(find.text('إجمالي النتائج المفلترة'), findsOneWidget);
     expect(find.text('عدد النتائج المفلترة'), findsOneWidget);
     expect(find.text('الإجمالي'), findsNothing);
+  });
+
+  testWidgets('إضافة مصروف بتحدّث هيدر العدد والإجمالي', (WidgetTester tester) async {
+    // اختبار يوم المحل: مصروف 500 مسجل والصف ظاهر، والهيدر «عدد المصروفات 0»
+    // و«الإجمالي 0.00» — لأن الإجمالي بيتقرا من السيرفر ومكانش بينضّف بعد
+    // الإضافة.
+    await _pump(tester, serverTotal: 0, serverCount: 0);
+    expect(find.text(AppFormatters.money(0)), findsWidgets);
+
+    final ProviderContainer container =
+        ProviderScope.containerOf(tester.element(find.byType(ExpensesPage)));
+    await container.read(expensesProvider.notifier).create(
+          description: 'إيجار',
+          amount: 500,
+          expenseDate: DateTime(2026, 12, 25),
+          paymentMethod: 'cash',
+        );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text(AppFormatters.money(500)), findsWidgets,
+        reason: 'الهيدر لازم يعرض 500 بعد إضافة المصروف');
+    expect(find.text(AppFormatters.integer(1)), findsWidgets,
+        reason: 'عدد المصروفات لازم يبقى 1');
   });
 }
