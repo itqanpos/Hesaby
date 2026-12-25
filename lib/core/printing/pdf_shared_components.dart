@@ -138,7 +138,71 @@ abstract final class PdfSharedFormat {
           out.writeCharCode(c);
       }
     }
-    return _keepSpaceBeforeDigits(out.toString());
+    return _keepSpaceBeforeDigits(_fixIsolatedYaa(out.toString()));
+  }
+
+  /// الياء المنفصلة بتختفي من المطبوع.
+  ///
+  /// الـshaper في مكتبة `pdf` بيبعت `U+064A` الأساسي، والخط بيرسم له جليف
+  /// غلط (بيطلع شكل حرف لاتيني بيدوب في السطر) — فـ«شاي العروسة» بتطبع
+  /// «شا العروسة». الياء الموصولة (علي · ني · كرسي) سليمة، والمشكلة في
+  /// الشكل المنفصل بس.
+  ///
+  /// الحل: الياء المنفصلة تتحول لكود الجليف المنفصل اللي الخط عنده فعلًا
+  /// (`U+FEF0` في Cairo). `U+FEF1` مش موجود في الخط، و`U+FEF2` بيطلع نفس
+  /// الجليف الغلط.
+  ///
+  /// «منفصلة» = مش موصولة باللي قبلها (حرف مش موصول أو مش حرف) ومش موصولة
+  /// باللي بعدها (مش حرف عربي).
+  static String _fixIsolatedYaa(String input) {
+    if (!input.contains('\u064A')) {
+      return input;
+    }
+    final StringBuffer out = StringBuffer();
+    for (int i = 0; i < input.length; i++) {
+      final int c = input.codeUnitAt(i);
+      if (c == _yaa) {
+        final int prev = i > 0 ? input.codeUnitAt(i - 1) : 0;
+        final int next = i + 1 < input.length ? input.codeUnitAt(i + 1) : 0;
+        if (!_joinsForward(prev) && !_isArabicLetter(next)) {
+          out.writeCharCode(_yaaIsolatedGlyph);
+          continue;
+        }
+      }
+      out.writeCharCode(c);
+    }
+    return out.toString();
+  }
+
+  static const int _yaa = 0x064A;
+
+  /// الجليف المنفصل للياء في خط Cairo.
+  static const int _yaaIsolatedGlyph = 0xFEF0;
+
+  /// الحروف اللي مش بتوصل باللي بعدها.
+  static const Set<int> _nonJoiningLetters = <int>{
+    0x0621, // ء
+    0x0622, // آ
+    0x0623, // أ
+    0x0624, // ؤ
+    0x0625, // إ
+    0x0627, // ا
+    0x0629, // ة
+    0x062F, // د
+    0x0631, // ر
+    0x0632, // ز
+    0x0648, // و
+    0x0649, // ى
+  };
+
+  static bool _isArabicLetter(int c) =>
+      (c >= 0x0621 && c <= 0x064A) || (c >= 0x0660 && c <= 0x0669);
+
+  /// بيتوصل باللي بعده؟
+  static bool _joinsForward(int c) {
+    if (!_isArabicLetter(c)) return false;
+    if (c >= 0x0660 && c <= 0x0669) return false; // أرقام
+    return !_nonJoiningLetters.contains(c);
   }
 
   /// مسافة واحدة بين نص عربي ورقم لاتيني بتتبلع في الـPDF.
