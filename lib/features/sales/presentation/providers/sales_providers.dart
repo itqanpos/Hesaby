@@ -1193,6 +1193,13 @@ class SalesMoneyMaps {
       );
 }
 
+/// نفس قاعدة `cashBalancesPending`: أي `isLoading` أو `isRefreshing` معناها
+/// «الأرقام لسه مش حقيقة». الشاشة بتعرض «—» في «صافي المستحق» وشارة الدفع
+/// بدل ما تحسبهم من الفاتورة نفسها — الحساب المحلي بيدي «غير مدفوعة» و«متبقي
+/// الإجمالي» على فاتورة اتغطت بمرتجع.
+bool salesMoneyMapsPending(AsyncValue<SalesMoneyMaps> value) =>
+    !value.hasValue || value.isLoading || value.isRefreshing;
+
 final FutureProvider<SalesMoneyMaps> salesMoneyMapsProvider =
     FutureProvider<SalesMoneyMaps>((Ref ref) async {
   final String? companyId = ref.watch(
