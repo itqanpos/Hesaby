@@ -27,7 +27,7 @@ DashboardSnapshot _snapshot({
 }
 
 void main() {
-  test('صف الآجل بيظهر في تصدير اللوحة (زي الشاشة)', () {
+  test('صف آجل مبيعات الفترة بيظهر في تصدير اللوحة (زي الشاشة)', () {
     final rows = DashboardPdfBuilder.paymentRows(_snapshot(
       payments: const <PaymentSlice>[
         PaymentSlice(method: 'cash', amount: 1028),
@@ -38,7 +38,7 @@ void main() {
     expect(rows, hasLength(2));
     expect(rows.first[0], 'نقدي');
     expect(rows.first[2], '82%');
-    expect(rows.last[0], 'آجل');
+    expect(rows.last[0], 'آجل مبيعات الفترة');
     expect(rows.last[2], '18%');
   });
 
