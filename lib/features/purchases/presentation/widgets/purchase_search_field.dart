@@ -103,17 +103,17 @@ class _PurchaseSearchFieldState
 
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
-    await _quickAddIfSingleMatch();
+    await _quickAddIfSingleMatch(value);
   }
 
   Future<void> _handleSubmitted(String value) async {
     _commitQueryNow(value);
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
-    await _quickAddIfSingleMatch();
+    await _quickAddIfSingleMatch(value);
   }
 
-  Future<void> _quickAddIfSingleMatch() async {
+  Future<void> _quickAddIfSingleMatch(String scannedText) async {
     final AsyncValue<List<Product>> results =
         ref.read(purchaseSearchResultsProvider);
     final List<Product>? products = results.valueOrNull;
@@ -175,10 +175,12 @@ class _PurchaseSearchFieldState
             conversionFactor: pickedFactor,
           );
 
-      _debounce?.cancel();
-      _debounce = null;
-      _controller.clear();
-      ref.read(purchaseSearchProvider.notifier).clear();
+      // بنمسح بس لو الخانة لسه فيها نفس النص اللي اتبعت. لو المستخدم بدأ
+      // يكتب كلمة تانية، نصه بيفضل مكانه والبحث الجديد بيكمل.
+      if (_controller.text.trim() == scannedText.trim()) {
+        _controller.clear();
+        ref.read(purchaseSearchProvider.notifier).clear();
+      }
       _focusNode.requestFocus();
     } on Object {
       if (!mounted) return;
@@ -191,6 +193,11 @@ class _PurchaseSearchFieldState
     ref.listen<PurchaseSearchState>(
       purchaseSearchProvider,
       (PurchaseSearchState? previous, PurchaseSearchState next) {
+        // عمر الـprovider ما يكتب فوق نص المستخدم وهو بيكتب. قبل كده كان
+        // أي `clear()` جاي من مسار الإضافة بيمسح الكلمة اللي اتكتبت للتو،
+        // فالخانة تفضل فاضية والنتايج ترجع لرسالة «ابحث عن منتج» — يعني
+        // البحث يشتغل مرة واحدة بس.
+        if (_focusNode.hasFocus) return;
         if (next.query != _controller.text) {
           _controller.value = TextEditingValue(
             text: next.query,
