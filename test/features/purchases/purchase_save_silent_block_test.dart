@@ -124,6 +124,42 @@ class _NoShift extends ActiveShiftNotifier {
   Future<Shift?> build() async => null;
 }
 
+/// وردية مفتوحة على نفس الدرج — الحالة التانية اللي بيوقف فيها نفس الحارس.
+class _OpenShift extends ActiveShiftNotifier {
+  @override
+  Future<Shift?> build() async => Shift(
+        id: 'sh1',
+        companyId: 'co1',
+        branchId: 'br1',
+        cashierId: 'u1',
+        openedAt: DateTime.now().subtract(const Duration(hours: 2)),
+        openingBalance: 1000,
+        openingFloat: 1000,
+        status: 'open',
+      );
+}
+
+/// الخزنة فيها 600 من الدفتر (الافتتاحي مش حركة نقدية لحد ما (ج) تتنفذ).
+class _ShortCash extends CashOverviewNotifier {
+  @override
+  Future<CashOverview> build() async => CashOverview(
+        balances: <CashAccountBalance>[
+          CashAccountBalance(
+            account: CashAccount(
+              id: 'acc1',
+              companyId: 'co1',
+              name: 'الخزنة الرئيسية',
+              type: CashAccountType.cash,
+              isActive: true,
+              createdAt: _d,
+            ),
+            balance: 600,
+          ),
+        ],
+        totalBalance: 600,
+      );
+}
+
 class _FakePurchases extends PurchasesNotifier {
   int createCalls = 0;
 
@@ -229,6 +265,73 @@ void main() {
       );
 
       // نقفل البانر عشان مؤقت الإخفاء يخلص قبل نهاية التست.
+      await tester.tap(find.text('إغلاق').last);
+      await _settle(tester);
+    },
+  );
+
+  testWidgets(
+    'وردية مفتوحة والرصيد مش كافي: الرسالة بتقول قلّل المدفوع مش افتح وردية',
+    (WidgetTester tester) async {
+      // طارق (٢٥ ديسمبر): وردية مفتوحة بـ1,000، الكاش المتاح 600، والفاتورة
+      // 900. الرسالة كانت بتقول «افتح وردية» وهو ورديته مفتوحة.
+      tester.view.physicalSize = const Size(1700, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final _FakePurchases fakePurchases = _FakePurchases();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            companyContextProvider.overrideWith(_FakeCtx.new),
+            suppliersProvider.overrideWith(_FakeSuppliers.new),
+            productsProvider.overrideWith(_FakeProducts.new),
+            unitsProvider.overrideWith(_FakeUnits.new),
+            cashOverviewProvider.overrideWith(_ShortCash.new),
+            activeShiftProvider.overrideWith(_OpenShift.new),
+            purchasesProvider.overrideWith(() => fakePurchases),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const PurchaseFormPage(),
+          ),
+        ),
+      );
+
+      await _settle(tester);
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(PurchaseFormPage)),
+      );
+      container.read(purchaseCartProvider.notifier)
+        ..addProduct(product: _product, unit: _unit, quantity: 9, unitCost: 100)
+        ..setSupplier(id: 's1', name: 'مورد')
+        ..setPaidAmount(900);
+      await _settle(tester);
+
+      await container.read(cashOverviewProvider.future);
+      await container.read(activeShiftProvider.future);
+      await _settle(tester);
+
+      final Finder saveButton = find.widgetWithText(FilledButton, 'حفظ وتأكيد');
+      expect(saveButton, findsOneWidget);
+
+      await tester.tap(saveButton);
+      await _settle(tester);
+
+      expect(fakePurchases.createCalls, 0);
+
+      // الرسالة الصح: الوردية مفتوحة، فالحل مش «افتح وردية».
+      expect(find.textContaining('الخزنة مش فيها المبلغ'), findsWidgets);
+      expect(find.textContaining('الوردية مفتوحة'), findsWidgets);
+      expect(find.textContaining('قلّل المدفوع'), findsWidgets);
+      expect(
+        find.textContaining('افتح وردية بالمبلغ'),
+        findsNothing,
+        reason: 'الوردية مفتوحة — نصحه يفتح وردية تانية غلط',
+      );
+
       await tester.tap(find.text('إغلاق').last);
       await _settle(tester);
     },
