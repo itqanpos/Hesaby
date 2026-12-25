@@ -1,0 +1,22 @@
+function,called_from_sql_functions,category,revoke_verdict
+admin_plan_upsert,0,admin,no — admin_* مستثنى بالقاعدة
+admin_suspend_company,0,admin,no — admin_* مستثنى بالقاعدة
+admin_update_subscription,0,admin,no — admin_* مستثنى بالقاعدة
+apply_cashier_permission_defaults,0,business,candidate — محتاج إثبات نهائي
+company_backup_restore_finish,0,backup,candidate — محتاج إثبات نهائي
+set_purchase_warehouse,0,business,candidate — محتاج إثبات نهائي
+sync_tenant_to_jwt,0,session,candidate — محتاج إثبات نهائي
+void_invoice_atomic,0,business,candidate — محتاج إثبات نهائي
+apply_stock_delta,2,internal_helper,no — داخلي بيتنادى من دوال تانية
+assert_sale_pricing,1,internal_helper,no — داخلي بيتنادى من دوال تانية
+cash_ensure_account,2,internal_helper,no — داخلي بيتنادى من دوال تانية
+cash_record_sale_payment,2,internal_helper,no — داخلي بيتنادى من دوال تانية
+company_backup_restore_apply,1,internal_helper,no — داخلي بيتنادى من دوال تانية
+create_rep_sale_return,1,internal_helper,no — داخلي بيتنادى من دوال تانية
+ensure_cash_accounts,4,internal_helper,no — داخلي بيتنادى من دوال تانية
+ensure_main_treasury,1,internal_helper,no — داخلي بيتنادى من دوال تانية
+log_audit_event,2,internal_helper,no — داخلي بيتنادى من دوال تانية
+next_invoice_number,1,internal_helper,no — داخلي بيتنادى من دوال تانية
+next_sale_invoice_number,1,internal_helper,no — داخلي بيتنادى من دوال تانية
+next_sale_return_number,1,internal_helper,no — داخلي بيتنادى من دوال تانية
+seed_cash_for_company,1,internal_helper,no — داخلي بيتنادى من دوال تانية
