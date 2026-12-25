@@ -321,17 +321,40 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
           }
         }
         if (cart.paidAmount > currentBalance) {
-          _blockSave(
-            title: 'مش هينفع ندفع من الخزنة',
-            // النص بيوصف طريق موجود فعلًا: الافتتاحي بيتسجل بفتح وردية
-            // بالمبلغ اللي في الدرج. «سجّل رصيد افتتاحي» مكانش له شاشة.
-            message: 'الخزنة فيها ${AppFormatters.money(currentBalance)} '
-                'والفاتورة بتدفع ${AppFormatters.money(cart.paidAmount)} نقدي. '
-                'افتح وردية بالمبلغ اللي في الدرج وأعد المحاولة، '
-                'أو احفظها كمسودة وسجّل الدفعة بعدين.',
-            actionLabel: 'افتح الخزنة',
-            onAction: () => context.push(AppRouter.cashRegisterPath),
-          );
+          // الحارس ده بيوقف الحفظ في حالتين، ولكل واحدة حل مختلف:
+          //   * مفيش وردية خالص  -> الحل: افتح وردية بالمبلغ اللي في الدرج.
+          //   * وردية مفتوحة والرصيد مش كافي -> الحل: قلّل المدفوع أو مسودة.
+          // طارق (٢٥ ديسمبر): وردية مفتوحة، كاش متاح 600، فاتورة 900،
+          // والرسالة قالته «افتح وردية» وهو ورديته مفتوحة.
+          Shift? openShift;
+          try {
+            openShift = await ref.read(activeShiftProvider.future);
+          } on Object {
+            openShift = null;
+          }
+          if (!mounted) return;
+          final String available = AppFormatters.money(currentBalance);
+          final String paying = AppFormatters.money(cart.paidAmount);
+          if (openShift == null) {
+            _blockSave(
+              title: 'مش هينفع ندفع من الخزنة',
+              // النص بيوصف طريق موجود فعلًا: الافتتاحي بيتسجل بفتح وردية
+              // بالمبلغ اللي في الدرج. «سجّل رصيد افتتاحي» مكانش له شاشة.
+              message: 'الخزنة فيها $available '
+                  'والفاتورة بتدفع $paying نقدي. '
+                  'افتح وردية بالمبلغ اللي في الدرج وأعد المحاولة، '
+                  'أو احفظها كمسودة وسجّل الدفعة بعدين.',
+              actionLabel: 'افتح الخزنة',
+              onAction: () => context.push(AppRouter.cashRegisterPath),
+            );
+          } else {
+            _blockSave(
+              title: 'الخزنة مش فيها المبلغ',
+              message: 'الوردية مفتوحة، والمتاح في الخزنة $available '
+                  'والفاتورة بتدفع $paying نقدي. '
+                  'قلّل المدفوع، أو احفظها كمسودة وسجّل الدفعة بعدين.',
+            );
+          }
           return;
         }
       }

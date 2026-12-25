@@ -168,6 +168,34 @@ jobs:
           # بنحذفه عشان الرابط يرجع 404 فعلًا ومحدش يفتكر إن فيه SW شغال.
           rm -f build/web/flutter_service_worker.js
 
+      - name: Fingerprint the app bundle
+        # `main.dart.js` اسمه ثابت عبر كل الإصدارات، والكاش بيمشي بالاسم: أي
+        # عميل فتح التطبيق قبل النشر كان بيفضل على الكود القديم لحد ما يعمل
+        # hard reload. طارق (٢٥ ديسمبر) شاف النسخة القديمة بالحرف بعد النشر،
+        # والجديدة ظهرت بس بعد cache reload — يعني أي إصلاح بننشره ممكن
+        # يبان كأنه مش نازل.
+        #
+        # الحل: بصمة المحتوى في الاسم (`main.<hash>.dart.js`) + كاش طويل
+        # للاسم الجديد. كل بناء بيبقى رابط جديد، فالعميل بيطلب الملف الجديد
+        # أول ما `flutter_bootstrap.js` (must-revalidate) يوصل، ومفيش نسخة
+        # قديمة بترجع من الكاش أبدًا.
+        run: |
+          JS_HASH="$(sha256sum build/web/main.dart.js | cut -c1-12)"
+          mv build/web/main.dart.js "build/web/main.$JS_HASH.dart.js"
+          # البوتستراب هو اللي بيسأل عن الملف: الاسم في `mainJsPath` جوّه
+          # الـbuildConfig. لو السطر ملقاش، البناء بيفشل هنا بدل ما ينشر
+          # صفحة بتطلب ملف مش موجود.
+          sed -i "s|\"mainJsPath\": *\"main\.dart\.js\"|\"mainJsPath\":\"main.$JS_HASH.dart.js\"|" build/web/flutter_bootstrap.js
+          grep -q "main.$JS_HASH.dart.js" build/web/flutter_bootstrap.js || {
+            echo "flutter_bootstrap.js does not point at main.$JS_HASH.dart.js"; exit 1; }
+          # قاعدة كاش بالاسم بالظبط (مش wildcard) — الاسم بيتغير كل بناء،
+          # فالكاش الطويل هنا مش بيعطّل أي تحديث.
+          {
+            printf '\n/main.%s.dart.js\n' "$JS_HASH"
+            printf '  Cache-Control: public, max-age=31536000, immutable\n'
+          } >> build/web/_headers
+          echo "JS_HASH=$JS_HASH" >> "$GITHUB_ENV"
+
       - name: Add SPA fallback
         # Cloudflare Pages serves a file when the path matches one, and falls
         # back to /index.html for everything else, so a deep link such as
@@ -186,7 +214,12 @@ jobs:
       - name: Check the build output before deploying
         run: |
           test -f build/web/index.html || { echo "build/web/index.html is missing"; exit 1; }
-          test -f build/web/main.dart.js || { echo "build/web/main.dart.js is missing"; exit 1; }
+          ls build/web/main.*.dart.js >/dev/null 2>&1 || {
+            echo "the fingerprinted app bundle (main.<hash>.dart.js) is missing"; exit 1; }
+          grep -q "main.$JS_HASH.dart.js" build/web/flutter_bootstrap.js || {
+            echo "flutter_bootstrap.js does not point at the fingerprinted bundle"; exit 1; }
+          grep -q "main.$JS_HASH.dart.js" build/web/_headers || {
+            echo "_headers has no immutable rule for main.$JS_HASH.dart.js"; exit 1; }
           test -f build/web/_redirects || { echo "build/web/_redirects is missing"; exit 1; }
           grep -q '<base href="/">' build/web/index.html || { echo "index.html is not built for the domain root"; exit 1; }
           # محرك الرسم: لو canvaskit مش في المخرج، الصفحة بتفضل فاضية رغم إن
@@ -310,6 +343,34 @@ jobs:
           mkdir -p "build/web/ck/$CK_VER"
           cp -R build/web/canvaskit/. "build/web/ck/$CK_VER/"
 
+      - name: Fingerprint the app bundle
+        # `main.dart.js` اسمه ثابت عبر كل الإصدارات، والكاش بيمشي بالاسم: أي
+        # عميل فتح التطبيق قبل النشر كان بيفضل على الكود القديم لحد ما يعمل
+        # hard reload. طارق (٢٥ ديسمبر) شاف النسخة القديمة بالحرف بعد النشر،
+        # والجديدة ظهرت بس بعد cache reload — يعني أي إصلاح بننشره ممكن
+        # يبان كأنه مش نازل.
+        #
+        # الحل: بصمة المحتوى في الاسم (`main.<hash>.dart.js`) + كاش طويل
+        # للاسم الجديد. كل بناء بيبقى رابط جديد، فالعميل بيطلب الملف الجديد
+        # أول ما `flutter_bootstrap.js` (must-revalidate) يوصل، ومفيش نسخة
+        # قديمة بترجع من الكاش أبدًا.
+        run: |
+          JS_HASH="$(sha256sum build/web/main.dart.js | cut -c1-12)"
+          mv build/web/main.dart.js "build/web/main.$JS_HASH.dart.js"
+          # البوتستراب هو اللي بيسأل عن الملف: الاسم في `mainJsPath` جوّه
+          # الـbuildConfig. لو السطر ملقاش، البناء بيفشل هنا بدل ما ينشر
+          # صفحة بتطلب ملف مش موجود.
+          sed -i "s|\"mainJsPath\": *\"main\.dart\.js\"|\"mainJsPath\":\"main.$JS_HASH.dart.js\"|" build/web/flutter_bootstrap.js
+          grep -q "main.$JS_HASH.dart.js" build/web/flutter_bootstrap.js || {
+            echo "flutter_bootstrap.js does not point at main.$JS_HASH.dart.js"; exit 1; }
+          # قاعدة كاش بالاسم بالظبط (مش wildcard) — الاسم بيتغير كل بناء،
+          # فالكاش الطويل هنا مش بيعطّل أي تحديث.
+          {
+            printf '\n/main.%s.dart.js\n' "$JS_HASH"
+            printf '  Cache-Control: public, max-age=31536000, immutable\n'
+          } >> build/web/_headers
+          echo "JS_HASH=$JS_HASH" >> "$GITHUB_ENV"
+
       - name: Add SPA fallback
         run: |
           # التطبيق بيستخدم hash routing: المسار الحقيقي بعد #. أي لينك بيتشاف
@@ -325,7 +386,12 @@ jobs:
       - name: Check the build output before deploying
         run: |
           test -f build/web/index.html || { echo "build/web/index.html is missing"; exit 1; }
-          test -f build/web/main.dart.js || { echo "build/web/main.dart.js is missing"; exit 1; }
+          ls build/web/main.*.dart.js >/dev/null 2>&1 || {
+            echo "the fingerprinted app bundle (main.<hash>.dart.js) is missing"; exit 1; }
+          grep -q "main.$JS_HASH.dart.js" build/web/flutter_bootstrap.js || {
+            echo "flutter_bootstrap.js does not point at the fingerprinted bundle"; exit 1; }
+          grep -q "main.$JS_HASH.dart.js" build/web/_headers || {
+            echo "_headers has no immutable rule for main.$JS_HASH.dart.js"; exit 1; }
           test -f build/web/_redirects || { echo "build/web/_redirects is missing"; exit 1; }
           grep -q '<base href="/">' build/web/index.html || { echo "index.html is not built for the domain root"; exit 1; }
 
