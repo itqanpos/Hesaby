@@ -37,6 +37,22 @@
   <title>Hesabi</title>
 
   <!--
+    الخط العربي بيبدأ التحميل من أول ما المتصفح يقرا الصفحة، مش لما محرك
+    Flutter يطلبه.
+
+    العيب اللي كشفه طارق (٢٥ ديسمبر): أول تحميل بارد بعد كل نشر كان بيرسم أول
+    فريم قبل ما Cairo يوصل، فالعربي بيقع على Roboto اللي مالهاش جليفات عربية
+    وبيطلع مربعات فاضية في هيدر الشاشة، و«تحديث» بيصلّحها لأن الخط بيبقى في
+    الكاش. الـpreload ده بيفتح الطلب بدري بالتوازي مع تحميل المحرك،
+    والـ`FontLoader` في `main` بيضمن إن أول فريم مايرسمش قبل الخط.
+
+    المسار نسبي عشان يشتغل مع أي `base href` (root أو /demo/)، ومطابق للمسار
+    اللي المحرك بيطلبه فعلًا: /assets/assets/fonts/…
+  -->
+  <link rel="preload" href="assets/assets/fonts/Cairo-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/Cairo-Bold.ttf" as="font" type="font/ttf" crossorigin>
+
+  <!--
     لينك الديمو: hesaby.pages.dev/demo
     التطبيق بيقرا المسار من الهاش، فبنحوّل /demo لـ #/demo قبل ما Flutter
     يقوم، عشان اللينك القصير يشتغل زي ما هو من غير ما حد يحتاج يعرف الهاش.
@@ -51,8 +67,27 @@
   </script>
 
   <style>
+    /*
+      نفس خط التطبيق للنص اللي برّه الـcanvas (نص الانتظار، الفوتر، زرار
+      إعادة التحميل). الـ@font-face بيفتح تحميل الخط من الـCSS كمان، ولو
+      اتأخر لأي سبب النص بيظهر بخط عربي من النظام بدل مربعات.
+    */
+    @font-face {
+      font-family: 'Cairo';
+      src: url('assets/assets/fonts/Cairo-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Cairo';
+      src: url('assets/assets/fonts/Cairo-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-display: swap;
+    }
+
     body {
       background-color: #F5F7F7;
+      font-family: 'Cairo', 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
     }
     @media (prefers-color-scheme: dark) {
       body {
