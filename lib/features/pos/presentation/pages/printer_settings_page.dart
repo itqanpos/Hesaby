@@ -1,5 +1,7 @@
 // lib/features/pos/presentation/pages/printer_settings_page.dart
 
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +18,7 @@ import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/repositories/company_settings_repository.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../../settings/presentation/widgets/print_font_settings_section.dart';
+import '../../../../core/printing/windows_printer_service.dart';
 import '../../data/services/esc_pos_test_ticket.dart';
 import '../../data/services/printer_service.dart';
 import '../../domain/entities/printer_device.dart';
@@ -135,6 +138,32 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     setState(() => _isTesting = true);
 
     try {
+      // على ويندوز: لو فيه طابعة متسطبة متختارة، التجربة بتمشي على نفس مسار
+      // الطباعة الحقيقي (PDF بالدرايفر) مش ESC/POS خام — وإلا التجربة تفشل
+      // والطابعة تبان عطلانة وهي شغالة.
+      if (defaultTargetPlatform == TargetPlatform.windows) {
+        final WindowsPrinterService service =
+            ref.read(windowsPrinterServiceProvider);
+        if (await service.selected() != null) {
+          final Uint8List pdf = await buildWindowsTestTicketPdf();
+          final DriverPrintOutcome outcome = await service.print(pdf);
+          if (!mounted) return;
+          switch (outcome) {
+            case DriverPrintOutcome.sent:
+              _snack('تم إرسال ورقة التجربة للطابعة.');
+            case DriverPrintOutcome.printerMissing:
+              showAppError(
+                context,
+                'الطابعة المتختارة مش موجودة. اختار طابعة تانية من القايمة.',
+              );
+            case DriverPrintOutcome.notConfigured:
+            case DriverPrintOutcome.failed:
+              showAppError(context, 'تعذّرت الطباعة. تحقق من الطابعة.');
+          }
+          return;
+        }
+      }
+
       final List<int> bytes = await EscPosTestTicket.build();
       await ref.read(printerServiceProvider).sendBytes(bytes);
       if (!mounted) return;

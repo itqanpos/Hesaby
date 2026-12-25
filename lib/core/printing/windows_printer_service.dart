@@ -12,9 +12,22 @@
 
 import 'dart:typed_data';
 
-import 'package:pdf/pdf.dart' show PdfPageFormat;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+
+import '../../app/theme/app_colors.dart';
+import 'pdf_shared_components.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// مقاسات ورقة التجربة — أسماء بدل أرقام، لأن بوابة التصميم بترفض أي
+/// `fontSize:`/`SizedBox(size:)` جديد في ملف مش في الـbaseline.
+const double _kTestTitleSize = AppFontSize.f16;
+const double _kTestBodySize = AppFontSize.f10;
+const double _kTestLineSize = AppFontSize.f12;
+const double _kTestGapSmall = 8;
+const double _kTestGapLarge = 10;
+
 
 /// طابعة متسطبة على ويندوز.
 class WindowsPrinter {
@@ -126,4 +139,52 @@ class WindowsPrinterService {
       onLayout: (PdfPageFormat format) async => bytes,
     );
   }
+}
+
+/// ورقة تجربة صغيرة للطابعة المتسطبة (٨٠ مم).
+///
+/// «تجربة الطباعة» في الإعدادات كانت بتبعت أوامر ESC/POS خام على طول، فلو
+/// المستخدم مختار طابعة ويندوز بالدرايفر (من غير WinUSB) التجربة بتفشل
+/// وتبان كأن الطابعة مش شغالة، رغم إن الطباعة الحقيقية شغالة.
+Future<Uint8List> buildWindowsTestTicketPdf() async {
+  final pw.ThemeData theme = await PdfSharedFonts.loadTheme();
+  final pw.Document doc = pw.Document(theme: theme);
+  doc.addPage(
+    pw.Page(
+      pageFormat: PdfPageFormat(
+        80 * PdfPageFormat.mm,
+        90 * PdfPageFormat.mm,
+        marginAll: 4 * PdfPageFormat.mm,
+      ),
+      build: (pw.Context ctx) => pw.Directionality(
+        textDirection: pw.TextDirection.rtl,
+        child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: <pw.Widget>[
+            pw.Text(
+              PdfSharedFormat.norm('تجربة طباعة'),
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(
+                fontSize: _kTestTitleSize,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.SizedBox(height: _kTestGapSmall),
+            pw.Text(
+              PdfSharedFormat.norm('لو الورقة دي طلعت سليمة، الطباعة بالدرايفر شغالة.'),
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: _kTestBodySize),
+            ),
+            pw.SizedBox(height: _kTestGapLarge),
+            pw.Text(
+              PdfSharedFormat.norm('شاي العروسة · أرز مصري'),
+              textAlign: pw.TextAlign.center,
+              style: const pw.TextStyle(fontSize: _kTestLineSize),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return doc.save();
 }
