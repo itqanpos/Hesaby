@@ -159,7 +159,7 @@ class _MobileShifts extends ConsumerWidget {
           drawer: drawer,
           openCount: openShifts.length,
           staleCount: stale.length,
-          loading: !ref.watch(drawerCashProvider).hasValue,
+          loading: cashBalancesPending(ref.watch(drawerCashProvider)),
         ),
         // التحذير ده بيقول «البيع النقدي على الفرع متوقف»، وده مش صحيح في
         // الوضع المرن (الافتراضي من 19 ديسمبر): البيع شغال، وأول حركة كاش

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // lib/features/reports/presentation/providers/reports_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -425,7 +427,9 @@ class ReceivablesNotifier extends AsyncNotifier<ReceivablesReport> {
       ),
     );
     if (companyId == null) {
-      return ReceivablesReport.empty();
+      // «لسه معلّق» مش «صفر»: الرجوع بقيمة فاضية بيتسجّل AsyncData، ولوحة
+      // التحكم بتعتبره رقم حقيقي وتقوله «المستحق 0.00» أو «—» وكأنه اتقرا.
+      return Completer<ReceivablesReport>().future;
     }
     return ref.read(reportsRepositoryProvider).getReceivables(
           companyId: companyId,

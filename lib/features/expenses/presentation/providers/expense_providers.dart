@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // lib/features/expenses/presentation/providers/expense_providers.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,7 +78,8 @@ final FutureProvider<ExpensesTotals> expensesTotalsProvider =
   final ExpenseFilter filter = ref.watch(expenseFilterProvider);
   final String search = ref.watch(expenseSearchProvider);
 
-  if (companyId == null) return ExpensesTotals.empty;
+  // من غير شركة مفيش أرقام: بنفضل معلّقين بدل إجمالي صفر كاذب.
+  if (companyId == null) return Completer<ExpensesTotals>().future;
 
   return ref.read(expenseRepositoryProvider).expensesTotals(
         companyId: companyId,

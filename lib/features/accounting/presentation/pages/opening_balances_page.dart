@@ -55,12 +55,31 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
   /// التوليد الأوتوماتيك بيحصل مرة واحدة أول ما الشاشة تفتح.
   bool _autoFilled = false;
 
+  /// مؤقّت سقف قراءة الأرصدة (١٥ ثانية).
+  ///
+  /// `Future.timeout` بيسيب تايمره شغال لحد ما الـfuture يكمل: لو الشاشة
+  /// اتقفلت والأرصدة لسه بتحمّل، التايمر بيفضل معلّق بعد `dispose` — تسريب
+  /// حقيقي (وفي التستات بيطلع «Timer is still pending»). بنحتفظ بالمؤقّت هنا
+  /// عشان نلغيه مع الشاشة.
+  Timer? _calcDeadline;
+
+  /// بيقفل الـfuture اللي `_calculateFromCurrent` مستنيه، فمفيش `await` بيفضل
+  /// معلّق بعد `dispose`.
+  void Function()? _abortCalculation;
+
   @override
   void initState() {
     super.initState();
     // أول فريم بس: لو الشركة عندها قيد افتتاحي محفوظ، أو المستخدم بدأ يكتب،
     // مش بنلمس أي خانة.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _autoFillOnce());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // الشاشة ممكن تكون اتقفلت قبل الفريم الأول (تنقّل سريع): مش بنبدأ
+      // أي قراءة أصلًا.
+      if (!mounted) {
+        return;
+      }
+      _autoFillOnce();
+    });
   }
 
   /// «تتولد أوتوماتيك من وضع الشركة»: نفس زرار «احسب من الوضع الحالي»، بس
@@ -99,11 +118,41 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
     if (_hasAnyInput) {
       return;
     }
+    // مفيش شركة مختارة: مفيش «وضع حالي» نقراه. الشاشة بتقول للمستخدم يدخل
+    // الأرصدة بنفسه بدل ما تفضل معلّقة على مزوّدات مربوطة بشركة مش موجودة
+    // (ونفس الرسالة اللي كانت بتطلع لما القراءة ترجع فاضية). زرار «احسب»
+    // لسه بيحاول يقرا لو المستخدم داسه.
+    if (ref.read(activeCompanyIdProvider) == null) {
+      final OpeningSuggestion nothingToRead = suggestOpeningBalances(
+        stockValue: 0,
+        cashTotal: 0,
+        receivables: 0,
+        payables: 0,
+        accountCodes: const <String>{},
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _note = nothingToRead.warnings.isEmpty
+            ? null
+            : nothingToRead.warnings.join('\n');
+        _info = nothingToRead.notes.isEmpty
+            ? null
+            : nothingToRead.notes.join('\n');
+      });
+      return;
+    }
     await _calculateFromCurrent();
   }
 
   @override
   void dispose() {
+    // مفيش تايمر ولا `await` بيفضل شغال بعد ما الشاشة تتقفل.
+    _abortCalculation?.call();
+    _calcDeadline?.cancel();
+    _calcDeadline = null;
+    _abortCalculation = null;
     for (final TextEditingController c in _debit.values) {
       c.dispose();
     }
@@ -205,10 +254,49 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
     return any(_debit) || any(_credit);
   }
 
+  /// سقف زمني بمؤقّت في إيدنا — بديل `.timeout()` اللي تايمره بيفضل معلّق
+  /// بعد `dispose` لما الـfuture مايكملش.
+  Future<T> _withDeadline<T>(Future<T> future, Duration limit) {
+    final Completer<T> result = Completer<T>();
+    void release() {
+      _calcDeadline?.cancel();
+      _calcDeadline = null;
+      _abortCalculation = null;
+    }
+
+    _calcDeadline = Timer(limit, () {
+      release();
+      if (!result.isCompleted) {
+        result.completeError(TimeoutException('read deadline', limit));
+      }
+    });
+    _abortCalculation = () {
+      release();
+      if (!result.isCompleted) {
+        result.completeError(TimeoutException('page disposed', limit));
+      }
+    };
+    future.then(
+      (T value) {
+        release();
+        if (!result.isCompleted) {
+          result.complete(value);
+        }
+      },
+      onError: (Object error, StackTrace stack) {
+        release();
+        if (!result.isCompleted) {
+          result.completeError(error, stack);
+        }
+      },
+    );
+    return result.future;
+  }
+
   /// «احسب من الوضع الحالي»: بيقرا المخزون والنقدية والعملاء والموردين،
   /// ويملا الخانات كمعاينة بس. مفيش ترحيل من هنا — الترحيل زراره لوحده.
   Future<void> _calculateFromCurrent() async {
-    if (_calculating) {
+    if (_calculating || !mounted) {
       return;
     }
     setState(() {
@@ -222,12 +310,15 @@ class _OpeningBalancesPageState extends ConsumerState<OpeningBalancesPage> {
       // لو واحد منهم علّق، الزرار مايفضلش «...» للأبد.
       final (StockValuationReport stock, CashOverview cash,
           List<Customer> customers,
-          Map<String, SupplierBalance> suppliers) = await (
-        ref.read(stockValuationProvider.future),
-        ref.read(cashOverviewProvider.future),
-        ref.read(customersProvider.future),
-        ref.read(supplierBalancesProvider.future),
-      ).wait.timeout(const Duration(seconds: 15));
+          Map<String, SupplierBalance> suppliers) = await _withDeadline(
+        (
+          ref.read(stockValuationProvider.future),
+          ref.read(cashOverviewProvider.future),
+          ref.read(customersProvider.future),
+          ref.read(supplierBalancesProvider.future),
+        ).wait,
+        const Duration(seconds: 15),
+      );
       final List<GlAccount> accounts =
           ref.read(glAccountsProvider).valueOrNull ?? const <GlAccount>[];
 

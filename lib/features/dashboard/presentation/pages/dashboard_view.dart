@@ -210,6 +210,33 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   }
 }
 
+/// كارت مؤشر فشل تحميله: الضغط عليه بيعيد المحاولة.
+///
+/// «تعذّر التحميل» من غير طريق لإعادة المحاولة بيخلّي المستخدم يستنى أو
+/// يعمل refresh للصفحة كلها، والرقم بيفضل «—» على إنه صفر.
+class _RetryableTile extends StatelessWidget {
+  const _RetryableTile({
+    required this.failed,
+    required this.onRetry,
+    required this.child,
+  });
+
+  final bool failed;
+  final VoidCallback onRetry;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!failed) {
+      return child;
+    }
+    return Tooltip(
+      message: 'تعذّر التحميل — اضغط لإعادة المحاولة',
+      child: InkWell(onTap: onRetry, child: child),
+    );
+  }
+}
+
 /// شريط المؤشرات الخمسة في صندوق واحد بفواصل رفيعة.
 class _KpiStrip extends ConsumerWidget {
   const _KpiStrip({required this.snapshot});
@@ -219,8 +246,20 @@ class _KpiStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool showReceivables = ref.watch(canSeeReceivablesProvider);
-    // A failed or pending report is shown as unknown, not as zero.
-    final bool receivablesKnown = ref.watch(receivablesProvider).hasValue;
+    // التقرير المعلّق أو الفاشل بيظهر «غير معروف»، مش صفر — وبنفرّق بين
+    // «لسه بيحمّل» و«فشل»: الأول بيقول «بيتم التحميل…» والتاني «تعذّر
+    // التحميل» مع إعادة محاولة بالضغط. قبل كده الاتنين كانوا «—» مع
+    // «تعذّر تحميل المستحقات» حتى وهو لسه بيحمّل (طارق، ٢٥ ديسمبر).
+    final AsyncValue<Object?> receivablesAsync = ref.watch(receivablesProvider);
+    final bool receivablesLoading =
+        !receivablesAsync.hasValue || receivablesAsync.isLoading || receivablesAsync.isRefreshing;
+    final bool receivablesFailed = receivablesAsync.hasError;
+    final bool receivablesKnown = receivablesAsync.hasValue && !receivablesLoading;
+    final AsyncValue<Object?> lowStockAsync = ref.watch(lowStockProvider);
+    final bool lowStockLoading =
+        !lowStockAsync.hasValue || lowStockAsync.isLoading || lowStockAsync.isRefreshing;
+    final bool lowStockFailed = lowStockAsync.hasError;
+    final bool lowStockKnown = lowStockAsync.hasValue && !lowStockLoading;
     final double? change = snapshot.salesChangeRatio;
     final int invoiceChange = snapshot.invoiceChange;
     final DrawerSummary? drawer = snapshot.drawer;
@@ -262,16 +301,21 @@ class _KpiStrip extends ConsumerWidget {
         deltaTone: drawer == null ? 'flat' : (drawer.isOpen ? 'up' : 'flat'),
         vs: drawer == null ? 'مفيش وردية' : 'المتوقع في الدرج',
       ),
-      DashKpiTile(
-        label: 'مخزون منخفض',
-        value: snapshot.lowStockKnown ? '${snapshot.lowStockCount}' : '—',
-        unit: snapshot.lowStockKnown ? 'صنف' : '',
-        delta: snapshot.lowStockKnown
-            ? '${snapshot.outOfStockCount} نفد'
-            : '—',
-        deltaTone:
-            snapshot.lowStockKnown && snapshot.outOfStockCount > 0 ? 'down' : 'flat',
-        vs: 'أقل من الحد الأدنى',
+      _RetryableTile(
+        failed: lowStockFailed,
+        onRetry: () => ref.invalidate(lowStockProvider),
+        child: DashKpiTile(
+          label: 'مخزون منخفض',
+          value: lowStockKnown ? '${snapshot.lowStockCount}' : '—',
+          unit: lowStockKnown ? 'صنف' : '',
+          delta: lowStockKnown ? '${snapshot.outOfStockCount} نفد' : '—',
+          deltaTone: lowStockKnown && snapshot.outOfStockCount > 0
+              ? 'down'
+              : 'flat',
+          vs: lowStockLoading
+              ? 'بيتم تحميل المخزون…'
+              : (lowStockFailed ? 'تعذّر التحميل · اضغط للمحاولة' : 'أقل من الحد الأدنى'),
+        ),
       ),
       // Money owed by customers is not a cashier's business: only owner,
       // admin and manager see it.
@@ -282,17 +326,23 @@ class _KpiStrip extends ConsumerWidget {
           message:
               'إجمالي اللي على العملاء = أرصدة العملاء بعد الإشعارات الدائنة وتسويات الرصيد.\n'
               'شريحة «آجل مبيعات الفترة» في رسم طرق الدفع بتحكي حاجة تانية: مبيعات الفترة دي اللي لسه ما اتحصّلتش.',
-          child: DashKpiTile(
-            label: 'المستحق على العملاء',
-            value: receivablesKnown
-                ? AppFormatters.moneyPlain(snapshot.receivables)
-                : '—',
-            unit: receivablesKnown ? AppFormatters.amountSymbol : '',
-            delta: receivablesKnown ? '${snapshot.receivablesCustomers}' : '—',
-            deltaTone: 'flat',
-            vs: receivablesKnown
-                ? 'عميل عليهم مستحقات'
-                : 'تعذّر تحميل المستحقات',
+          child: _RetryableTile(
+            failed: receivablesFailed,
+            onRetry: () => ref.invalidate(receivablesProvider),
+            child: DashKpiTile(
+              label: 'المستحق على العملاء',
+              value: receivablesKnown
+                  ? AppFormatters.moneyPlain(snapshot.receivables)
+                  : '—',
+              unit: receivablesKnown ? AppFormatters.amountSymbol : '',
+              delta: receivablesKnown ? '${snapshot.receivablesCustomers}' : '—',
+              deltaTone: 'flat',
+              vs: receivablesLoading
+                  ? 'بيتم تحميل المستحقات…'
+                  : (receivablesFailed
+                      ? 'تعذّر التحميل · اضغط للمحاولة'
+                      : 'عميل عليهم مستحقات'),
+            ),
           ),
         ),
     ];
