@@ -44,7 +44,7 @@ class ShiftIndicatorChip extends ConsumerWidget {
           borderRadius: BorderRadius.circular(AppRadius.r12),
           onTap: open ? null : () => showOpenShiftDialog(context: context),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s5),
             decoration: BoxDecoration(
               color: open
                   ? scheme.primary.withValues(alpha: 0.10)
@@ -64,7 +64,7 @@ class ShiftIndicatorChip extends ConsumerWidget {
                   size: 14,
                   color: fg,
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: AppSpacing.s5),
                 Text(
                   label,
                   style: theme.textTheme.labelSmall?.copyWith(

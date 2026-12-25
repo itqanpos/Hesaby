@@ -350,6 +350,7 @@ abstract final class AppSpacing {
   static const double s2 = 2;
   static const double s3 = 3;
   static const double s4 = 4;
+  static const double s5 = 5;
   static const double s6 = 6;
   static const double s8 = 8;
   static const double s10 = 10;
