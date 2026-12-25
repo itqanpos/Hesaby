@@ -43,6 +43,10 @@ class CachedOpenShift {
 /// بتتمسح، فالنافذة محدودة بالوقت اللي الجهاز قعد فيه أوفلاين + سقف
 /// [openShiftMaxAge].
 abstract final class OpenShiftCache {
+  /// رقم شكل البيانات المحفوظة. بيتقرا قبل أي حقل تاني: لو النسخة مختلفة
+  /// عن اللي الكود ده بيفهمها، اللقطة بتتجاهل بدل ما تتقرا غلط.
+  static const String _versionKey = 'open_shift.version';
+  static const int version = 1;
   static const String _idKey = 'open_shift.id';
   static const String _companyKey = 'open_shift.company_id';
   static const String _userKey = 'open_shift.user_id';
@@ -55,6 +59,7 @@ abstract final class OpenShiftCache {
   /// بيحفظ الوردية اللي السيرفر رجّعها. بيتنادى من أي رد سيرفر ناجح.
   static Future<void> remember(Shift shift) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_versionKey, version);
     await prefs.setString(_idKey, shift.id);
     await prefs.setString(_companyKey, shift.companyId);
     await prefs.setString(_userKey, shift.userId ?? '');
@@ -67,6 +72,7 @@ abstract final class OpenShiftCache {
   /// بيمسح اللقطة. بيتنادى لما السيرفر يقول مفيش وردية مفتوحة، أو بعد إقفال.
   static Future<void> forget() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_versionKey);
     await prefs.remove(_idKey);
     await prefs.remove(_companyKey);
     await prefs.remove(_userKey);
@@ -81,6 +87,7 @@ abstract final class OpenShiftCache {
   }) async {
     if (companyId.isEmpty || userId.isEmpty) return null;
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (prefs.getInt(_versionKey) != version) return null;
     final String? id = prefs.getString(_idKey);
     final String? cachedCompany = prefs.getString(_companyKey);
     final String? cachedUser = prefs.getString(_userKey);
