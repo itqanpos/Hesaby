@@ -71,6 +71,7 @@ class SalesSummary extends Equatable {
 
   /// الإشعارات الدائنة اللي اتخصمت فعلاً من [totalDue] — الجزء الدائن من
   /// مرتجعات الفواتير المؤكدة في النطاق، بعدد أقصى قدره مستحق كل فاتورة.
+  final double creditNotesTotal;
 
   /// Sum of `discount` for all confirmed sales.
   final double totalDiscount;
