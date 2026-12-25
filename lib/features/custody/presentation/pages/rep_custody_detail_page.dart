@@ -52,32 +52,42 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
     final AsyncValue<List<CustodyLedgerEntry>> ledgerAsync =
         ref.watch(custodyRepLedgerProvider(rep.salesRepId));
 
+    // على الديسكتوب الشاشة بتاخد هيدر الديسكتوب بتاعها (زي باقي الشاشات)
+    // بدل شريط الموبايل: رجوع + الاسم + سطر «مندوب · الفرع» + تقرير الأداء.
+    final bool desk = isDeskLayout(context);
+    void openReports() => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => AdminRepReportsPage(
+              repId: rep.salesRepId,
+              repName: rep.fullName,
+            ),
+          ),
+        );
+
     return AppShell(
       // الهندسة زي ما كانت: الهيدر بس هو اللي بيتوحّد.
       applyHorizontalPadding: false,
       constrainContentWidth: false,
+      hideAppBar: desk,
       // الشريط الموحّد الوحيد في التطبيق: رجوع + العنوان + سطر «مندوب · الفرع»
       // + ⋮ بس. «تقرير الأداء» بند جوه ⋮.
-      appBarSubtitle: 'مندوب · ${_branchName(context, ref)}',
-      appBar: AppBar(
-        title: Text(rep.fullName),
-        leading: const BackButton(),
-      ),
-      pageActions: <PageAction>[
-        PageAction(
-          icon: Icons.bar_chart_outlined,
-          label: 'تقرير الأداء',
-          onSelected: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => AdminRepReportsPage(
-                repId: rep.salesRepId,
-                repName: rep.fullName,
-              ),
+      appBarSubtitle: desk ? null : 'مندوب · ${_branchName(context, ref)}',
+      appBar: desk
+          ? null
+          : AppBar(
+              title: Text(rep.fullName),
+              leading: const BackButton(),
             ),
-          ),
-        ),
-      ],
+      pageActions: desk
+          ? const <PageAction>[]
+          : <PageAction>[
+              PageAction(
+                icon: Icons.bar_chart_outlined,
+                label: 'تقرير الأداء',
+                onSelected: openReports,
+              ),
+            ],
       body: RefreshIndicator(
         onRefresh: () async =>
             ref.invalidate(custodyRepLedgerProvider(rep.salesRepId)),
@@ -85,6 +95,12 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           children: <Widget>[
+            if (desk)
+              _DeskHeader(
+                title: rep.fullName,
+                subtitle: 'مندوب · ${_branchName(context, ref)}',
+                onReports: openReports,
+              ),
             _Hero(rep: rep, isActive: _isActive),
             const SizedBox(height: AppSpacing.s10),
             _StatsRow(rep: rep),
@@ -225,6 +241,71 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
 }
 
 // ═══════════════════════════════ Hero ═══════════════════════════════
+
+/// هيدر الديسكتوب: رجوع + الاسم + سطر «مندوب · الفرع» + تقرير الأداء.
+class _DeskHeader extends StatelessWidget {
+  const _DeskHeader({
+    required this.title,
+    required this.subtitle,
+    required this.onReports,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onReports;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: <Widget>[
+          IconButton(
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_forward, size: 18),
+            tooltip: 'رجوع',
+            visualDensity: VisualDensity.compact,
+          ),
+          const SizedBox(width: 2),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                title,
+                style: deskText(
+                  size: Desk.titleFontSize,
+                  weight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: deskText(
+                  size: Desk.smallFontSize,
+                  color: DeskColors.neutral,
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: onReports,
+            icon: const Icon(Icons.bar_chart_outlined, size: 16),
+            label: Text(
+              'تقرير الأداء',
+              style: deskText(size: Desk.fontSize, weight: FontWeight.w600),
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: theme.colorScheme.primary,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _Hero extends ConsumerWidget {
   const _Hero({required this.rep, required this.isActive});
