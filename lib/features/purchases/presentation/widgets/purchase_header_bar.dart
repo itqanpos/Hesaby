@@ -2,12 +2,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../suppliers/domain/entities/supplier.dart';
 import '../../../suppliers/presentation/providers/supplier_providers.dart';
 import '../../domain/entities/purchase_cart.dart';
 import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_providers.dart';
+import '../../../../app/router.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
 
@@ -41,17 +43,68 @@ class PurchaseHeaderBar extends ConsumerWidget {
           ),
         ),
       ),
-      child: _SupplierSelector(
-        suppliers: suppliersAsync,
-        supplierId: cart.supplierId,
-        supplierName: cart.supplierName,
-        enabled: true,
-        onSelected: (Supplier supplier) {
-          notifier.setSupplier(
-            id: supplier.id,
-            name: supplier.name,
-          );
-        },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _SupplierSelector(
+            suppliers: suppliersAsync,
+            supplierId: cart.supplierId,
+            supplierName: cart.supplierName,
+            enabled: true,
+            onSelected: (Supplier supplier) {
+              notifier.setSupplier(
+                id: supplier.id,
+                name: supplier.name,
+              );
+            },
+          ),
+          // شركة جديدة = صفر موردين. قبل كده الرسالة كانت بتظهر بعد ما يدوس
+          // على الحقل بس، وأزرار الحفظ بتفضل مقفولة من غير سبب مكتوب.
+          if (suppliersAsync.hasValue &&
+              (suppliersAsync.value?.isEmpty ?? false))
+            _NoSuppliersNotice(
+              onAdd: () async {
+                await context.push(AppRouter.suppliersPath);
+                ref.invalidate(suppliersProvider);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// سطر ثابت فوق الفاتورة: مفيش موردين، وزر بينقل لشاشة الموردين ويرجع.
+class _NoSuppliersNotice extends StatelessWidget {
+  const _NoSuppliersNotice({required this.onAdd});
+
+  final Future<void> Function() onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s8),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.info_outline, size: 16, color: scheme.onSurfaceVariant),
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(
+            child: Text(
+              'مفيش موردين في الشركة. أضف مورد عشان تقدر تحفظ فاتورة الشراء.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.5,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          TextButton(
+            onPressed: () => onAdd(),
+            child: const Text('أضف مورد'),
+          ),
+        ],
       ),
     );
   }

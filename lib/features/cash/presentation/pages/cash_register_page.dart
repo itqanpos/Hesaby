@@ -74,12 +74,28 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
     if (mounted) _refresh();
   }
 
+  /// الشاشة ظهرت: الأرقام تتقرا من جديد.
+  ///
+  /// `didPopNext` بيغطي الرجوع من شاشة مفتوحة فوقها، لكن الدخول من القايمة
+  /// الجانبية بيبني الصفحة من أول وجديد من غير ما ينادي `didPopNext` —
+  /// والمزوّدات مش autoDispose، فاللي كان محفوظ فيها بيتعرض زي ما هو. ده
+  /// اللي خلّى إجمالي النقدية 800 وحساب البطاقة 0.00 بعد بيعة بطاقة 100
+  /// لحد ما المستخدم دوس «تحديث» (٢٥ ديسمبر).
+  @override
+  void didPush() {
+    if (mounted) _refresh();
+  }
+
   Future<void> _refresh() async {
     DataInvalidation.afterCashMovement(ref);
     await Future.wait([
       ref.read(cashOverviewProvider.future),
       ref.read(cashTransactionsProvider.future),
       ref.read(activeShiftProvider.future),
+      // الرصيد اللي الكارت بيعرضه و«إجمالي النقدية» جنبه: الاتنين لازم
+      // يتقراوا في نفس اللحظة اللي الشاشة بان فيها.
+      ref.read(treasuryBalancesProvider.future),
+      ref.read(cashDayTotalsProvider.future),
     ]);
   }
 
@@ -810,8 +826,21 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
   }
 
   /// «—» لحد ما الأرقام توصل من الداتابيز. الرقم الناقص بيبان، الغلط لأ.
-  String _today(double? value) =>
-      value == null ? '—' : widget.money.format(value);
+  /// رقم اليوم في شريط الخزنة.
+  ///
+  /// السالب بيتكتب والإشارة **جنب الرقم** مش قبل رمز العملة: `format()`
+  /// بترجّع «-ج.م 200.00»، وفي سطر RTL الإشارة بتطلع في آخره فمحدش بيشوفها
+  /// (٢٥ ديسمبر: «صافي اليوم 200.00» وهو فعلاً -200.00 على وارد 300 وصادر
+  /// 500). الرقم كان صح — العرض هو اللي كان بيخبّي الإشارة.
+  String _today(double? value) {
+    if (value == null) return '—';
+    if (value < -0.005) {
+      final String body = AppFormatters.moneyPlain(value);
+      final String symbol = AppFormatters.amountSymbol.trim();
+      return symbol.isEmpty ? body : '$body $symbol';
+    }
+    return widget.money.format(value);
+  }
 
   void _focusSearch() {
     _searchFocus.requestFocus();

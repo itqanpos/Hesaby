@@ -188,6 +188,13 @@ class ActiveShiftNotifier extends AsyncNotifier<Shift?> {
     );
     await OpenShiftCache.remember(shift);
     await refresh();
+    // رصيد الافتتاح حركة نقدية: من غير التنضيف ده شاشة الخزنة بتفضل على
+    // 0.00 بعد فتح وردية بألف (اتشاف على شركة جديدة، ٢٥ ديسمبر).
+    DataInvalidation.afterCashMovementFromNotifier(
+      ref,
+      caller: activeShiftProvider,
+    );
+    ref.invalidate(todayShiftsProvider);
     // Sales that were queued while there was no shift can now be delivered:
     // the person opened the drawer they belong to, so the queue runs itself
     // instead of waiting for the next cold start.

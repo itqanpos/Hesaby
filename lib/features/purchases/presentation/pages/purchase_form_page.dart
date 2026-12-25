@@ -5,6 +5,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 
 import '../../../../core/responsive/responsive_helper.dart';
@@ -15,6 +18,7 @@ import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../cash/domain/entities/cash_entities.dart';
 import '../../../cash/presentation/providers/cash_providers.dart';
+import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
@@ -284,6 +288,22 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
       return;
     }
 
+    // «المدفوع» رقم بيدخل الدرج والقيود. سالب أو أكبر من الإجمالي = فاتورة
+    // بمبلغ مدفوع غلط (شوفنا 550,000 على إجمالي 500).
+    if (cart.paidAmount < 0) {
+      _snack('المبلغ المدفوع مينفعش يكون سالب.');
+      return;
+    }
+    if (cart.paidAmount > cart.total + 0.005) {
+      _blockSave(
+        title: 'المبلغ المدفوع أكبر من إجمالي الفاتورة',
+        message: 'الإجمالي ${AppFormatters.money(cart.total)} '
+            'والمدفوع ${AppFormatters.money(cart.paidAmount)}. '
+            'صحّح المبلغ المدفوع، أو احفظ الفاتورة كمسودة.',
+      );
+      return;
+    }
+
     if (cart.paidAmount > 0) {
       final overview = ref.read(cashOverviewProvider).valueOrNull;
       if (overview != null) {
@@ -297,9 +317,13 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
           }
         }
         if (cart.paidAmount > currentBalance) {
-          _snack(
-            'الرصيد غير كافٍ في الخزنة. المتاح: '
-            '${AppFormatters.money(currentBalance)}',
+          _blockSave(
+            title: 'مش هينفع ندفع من الخزنة',
+            message: 'الخزنة فيها ${AppFormatters.money(currentBalance)} '
+                'والفاتورة بتدفع ${AppFormatters.money(cart.paidAmount)} نقدي. '
+                'سجّل رصيد افتتاحي للخزنة، أو احفظها كمسودة (آجل) وسجّل الدفعة بعدين.',
+            actionLabel: 'افتح الخزنة',
+            onAction: () => context.push(AppRouter.cashRegisterPath),
           );
           return;
         }
@@ -318,13 +342,15 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
     // without an open shift. Check first, so the shop is told before an
     // invoice is created instead of after a confusing failure.
     if (cart.paidAmount > 0) {
-      final Shift? shift =
-          await ref.read(activeShiftProvider.future).catchError((_) => null);
-      if (!mounted) return;
-      if (shift == null) {
-        _snack('الدفع محتاج وردية مفتوحة. افتح وردية من شاشة الخزنة ثم أعد المحاولة.');
-        return;
-      }
+      // نفس بوابة كل شاشة بتكتب حركة نقدية (بيع، مرتجع، مصروف، تحصيل):
+      // لو الإعداد «إغلاق الوردية غير مطلوب» (الافتراضي) بترجع true فورًا،
+      // والقاعدة بتفتح وردية للكاشير تلقائيًا وتربط الحركة بيها. قبل كده
+      // الفاتورة كان ليها فحص خاص بيها بيرفض الحفظ من غير وردية **حتى لو
+      // الإعداد مقفول** — ويرجع بصمت (رسالة ٣ ثواني في أعلى الصفحة).
+      final bool shiftReady = await ensureShiftReadyForCash(context, ref);
+      if (!shiftReady || !mounted) return;
+      final Shift? shift = ref.read(activeShiftProvider).valueOrNull;
+      if (shift == null) return;
       // وردية مفتوحة من يوم سابق: القاعدة بترفض أي حركة نقدية مش على وردية
       // النهاردة (عشان الدرج مايتقفلش على اليوم الغلط). قبل كده الرفض كان
       // بييجي بعد المحاولة وبرسالة بتقول «اتحفظت مسودة» وهي مش محفوظة.
@@ -421,6 +447,24 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
 
   void _snack(String message) {
     showAppMessage(context, message);
+  }
+
+  /// بلوك قبل الحفظ مالوش داعي يختفي في ٣ ثواني: المستخدم محتاج يعرف السبب
+  /// ويعمل إيه. بانر بيفضل لحد ما يتقفل، وفيه زر للخطوة اللي بعدها.
+  void _blockSave({
+    required String title,
+    required String message,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    showAppMessage(
+      context,
+      message,
+      title: title,
+      kind: AppMessageKind.error,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
   }
 
   @override

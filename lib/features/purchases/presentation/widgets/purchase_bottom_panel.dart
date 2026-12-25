@@ -45,6 +45,7 @@ class _PurchaseBottomPanelState
   late final TextEditingController _discountController;
   late final TextEditingController _taxController;
   late final TextEditingController _paidAmountController;
+  final FocusNode _paidFocus = FocusNode();
 
   @override
   void initState() {
@@ -66,6 +67,7 @@ class _PurchaseBottomPanelState
     _discountController.dispose();
     _taxController.dispose();
     _paidAmountController.dispose();
+    _paidFocus.dispose();
     super.dispose();
   }
 
@@ -94,6 +96,17 @@ class _PurchaseBottomPanelState
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final PurchaseCart cart = ref.watch(purchaseCartProvider);
+
+    // لو المبلغ المدفوع اتغيّر من مكان تاني (تحميل مسودة، إعادة بناء الشاشة)،
+    // الخانة تتحدّث معاه. وإحنا مش بنلمس النص وهو متعلم/مكتوب فيه.
+    ref.listen<PurchaseCart>(purchaseCartProvider, (PurchaseCart? prev, PurchaseCart next) {
+      if (_paidFocus.hasFocus) return;
+      final String nextText =
+          next.paidAmount > 0 ? _formatNumber(next.paidAmount) : '';
+      if (nextText != _paidAmountController.text) {
+        _paidAmountController.text = nextText;
+      }
+    });
 
     final bool canSave = cart.isNotEmpty &&
         cart.hasSupplier &&
@@ -146,7 +159,17 @@ class _PurchaseBottomPanelState
                 Expanded(
                   child: TextFormField(
                     controller: _paidAmountController,
+                    focusNode: _paidFocus,
                     enabled: !widget.isSubmitting && !widget.paidAmountLocked,
+                    // الضغط على الخانة بيعلّم الرقم كله، فأول رقم بيكتبه
+                    // المستخدم بيستبدله — قبل كده الأرقام كانت بتتضاف على
+                    // اللي موجود (500 بقت 550000 على إجمالي 500).
+                    onTap: () {
+                      _paidAmountController.selection = TextSelection(
+                        baseOffset: 0,
+                        extentOffset: _paidAmountController.text.length,
+                      );
+                    },
                     textAlign: TextAlign.center,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: <TextInputFormatter>[
@@ -201,6 +224,7 @@ class _PurchaseBottomPanelState
                   child: DropdownButtonFormField<String>(
                     key: ValueKey<String>(cart.paymentMethod),
                     initialValue: cart.paymentMethod,
+                    isExpanded: true,
                     decoration: InputDecoration(
                       isDense: true,
                       labelText: 'طريقة الدفع',

@@ -2,7 +2,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/layouts/app_shell.dart';
@@ -872,6 +874,17 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   }
 
   Widget _buildUnitField(List<Unit> units) {
+    // مفيش وحدات في الشركة: بنقولها بالاسم وبنوديه يعمل واحدة، بدل حقل
+    // فاضي و«الرجاء اختيار الوحدة» بعد ما يملأ الفورم كله.
+    if (units.isEmpty) {
+      return _MissingUnitsCard(
+        onAdd: () async {
+          await context.push(AppRouter.unitsPath);
+          if (mounted) ref.invalidate(unitsProvider);
+        },
+      );
+    }
+
     final Set<String> knownIds = <String>{
       for (final Unit unit in units) unit.id,
     };
@@ -1568,6 +1581,45 @@ class _UnitRowEditDialogState extends State<_UnitRowEditDialog> {
         ),
         FilledButton(onPressed: _save, child: const Text('حفظ')),
       ],
+    );
+  }
+}
+
+/// بطاقة «مفيش وحدات قياس» — بتظهر مكان حقل الوحدة لما الشركة تكون جديدة
+/// وفاضية. الزر بينقل لشاشة الوحدات ويرجع، والفورم بيحدّث نفسه.
+class _MissingUnitsCard extends StatelessWidget {
+  const _MissingUnitsCard({required this.onAdd});
+
+  final Future<void> Function() onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.r8),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.straighten, size: 18, color: scheme.onSurfaceVariant),
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(
+            child: Text(
+              'مفيش وحدات قياس في الشركة. أضف وحدة (قطعة مثلًا) عشان تقدر تحفظ الصنف.',
+              style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          FilledButton(
+            onPressed: () => onAdd(),
+            child: const Text('أضف وحدة'),
+          ),
+        ],
+      ),
     );
   }
 }
