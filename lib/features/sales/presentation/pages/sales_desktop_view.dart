@@ -49,6 +49,7 @@ class SalesDesktopView extends StatelessWidget {
     this.uncollectedAllTime,
     required this.onRetryUncollected,
     this.moneyMaps = SalesMoneyMaps.empty,
+    this.moneyMapsPending = false,
   });
 
   final List<Sale> sales;
@@ -88,9 +89,14 @@ class SalesDesktopView extends StatelessWidget {
   final VoidCallback onRetryUncollected;
 
   /// المدفوع والمرتجعات المؤكدة لكل فاتورة، بتعريف واحد مشترك مع شاشة
-  /// تفاصيل الفاتورة. فاضية معناها إن الأرقام لسه بتتحمّل، فبنرجع للمبلغ
-  /// المسجل على الفاتورة نفسها بدل ما نعرض صفر.
+  /// تفاصيل الفاتورة.
   final SalesMoneyMaps moneyMaps;
+
+  /// خرائط المدفوعات/المرتجعات لسه ما وصلتش. وقتها الصف بيعرض «—» في
+  /// «صافي المستحق» و«—» في شارة الدفع بدل رقم وحالة محسوبين من الفاتورة
+  /// نفسها: فاتورة اتغطت بمرتجع بتطلع `unpaid` في القاعدة، فالرقم المحلي
+  /// بيقول للكاشير إن العميل لسه مديون ١٠٠ وهو مش مديون.
+  final bool moneyMapsPending;
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +144,7 @@ class SalesDesktopView extends StatelessWidget {
                     emptyMessage: emptyMessage,
                     sales: sales,
                     moneyMaps: moneyMaps,
+                    moneyMapsPending: moneyMapsPending,
                     customerNames: customerNames,
                     sellerNames: sellerNames,
                     currentUserId: currentUserId,
@@ -466,6 +473,7 @@ class _SalesTable extends StatelessWidget {
     this.emptyMessage,
     required this.sales,
     required this.moneyMaps,
+    required this.moneyMapsPending,
     required this.customerNames,
     required this.sellerNames,
     required this.currentUserId,
@@ -485,6 +493,7 @@ class _SalesTable extends StatelessWidget {
 
   final List<Sale> sales;
   final SalesMoneyMaps moneyMaps;
+  final bool moneyMapsPending;
   final Map<String, String> customerNames;
   final Map<String, String> sellerNames;
   final String? currentUserId;
@@ -513,10 +522,11 @@ class _SalesTable extends StatelessWidget {
             DesktopColumn('العميل', flex: compact ? 4 : 3),
             DesktopColumn('البائع', width: compact ? null : 72, flex: compact ? 3 : 1),
             DesktopColumn('التاريخ', width: compact ? null : 92, flex: compact ? 4 : 1),
-            // 100 مش 84: «غير مدفوعة» أوسع شارة في العمود، وقِستها بخط Cairo
-            // 11/700 = 80.0 مع الحشو والنقطة، والـ84 كانت بتسيب 68 بس
-            // فالشارة كانت بتطلع «غير مد...».
-            DesktopColumn('الدفع', width: compact ? null : 100, flex: compact ? 3 : 1),
+            // أوسع شارة في العمود بقت «مسددة بمرتجع»: قِستها بخط Cairo 11/700
+            // = 71.7 للنص + 23 حشو ونقطة = 94.7، والخلية بتسيب 16 حشو
+            // (`Desk.cellPadding` × ٢)، فالعرض محتاج 111. الـ100 القديمة كانت
+            // بتقصّها لـ«مسددة لبـ...».
+            DesktopColumn('الدفع', width: compact ? null : 112, flex: compact ? 3 : 1),
             DesktopColumn('الإجمالي', width: compact ? null : 80, flex: compact ? 3 : 1, align: TextAlign.end),
             DesktopColumn('صافي المستحق', width: compact ? null : 108, flex: compact ? 4 : 1, align: TextAlign.end),
             DesktopColumn('الحالة', width: compact ? null : 104, flex: compact ? 3 : 1),
@@ -549,7 +559,10 @@ class _SalesTable extends StatelessWidget {
                                 currentUserId: currentUserId,
                               )
                             : null;
-                    final double remaining = moneyMaps.remainingFor(sale);
+                    // «null» معناها الأرقام لسه بتحمّل — مش صفر.
+                    final double? remaining = moneyMapsPending
+                        ? null
+                        : moneyMaps.remainingFor(sale);
                     return DesktopTableRow(
                       selected: sale.id == selectedSaleId,
                       onTap: () => onSelect(sale.id),
@@ -592,7 +605,7 @@ class _SalesTable extends StatelessWidget {
                           width: compact ? null : 92,
                           flex: compact ? 4 : 1,
                         ),
-                        DeskCell(_paymentBadge(sale, remaining), width: 100),
+                        DeskCell(_paymentBadge(sale, remaining), width: 112),
                         DeskCell(
                           Text(
                             DeskFormat.amount(sale.total),
@@ -608,18 +621,22 @@ class _SalesTable extends StatelessWidget {
                             // فلازم يبان بدل ما يتخفي ورا «—».
                             // مسافة غير قابلة للكسر: «دائن» والرقم سطر واحد،
                             // وإلا الصف بيطول عن باقي الجدول.
-                            remaining < 0
-                                ? 'دائن\u00A0${DeskFormat.amount(-remaining)}'
-                                : (remaining == 0
-                                    ? '—'
-                                    : DeskFormat.amount(remaining)),
+                            // «null» = الأرقام لسه بتحمّل: «—» بدل رقم من
+                            // الفاتورة نفسها.
+                            remaining == null
+                                ? '—'
+                                : (remaining < 0
+                                    ? 'دائن\u00A0${DeskFormat.amount(-remaining)}'
+                                    : (remaining == 0
+                                        ? '—'
+                                        : DeskFormat.amount(remaining))),
                             style: deskText(
                               weight: FontWeight.w600,
                               tabular: true,
-                              color: remaining < 0
-                                  ? DeskColors.success
-                                  : (remaining == 0
-                                      ? scheme.onSurfaceVariant
+                              color: remaining == null || remaining == 0
+                                  ? scheme.onSurfaceVariant
+                                  : (remaining < 0
+                                      ? DeskColors.success
                                       : DeskColors.warning),
                             ),
                           ),
@@ -687,7 +704,7 @@ class _SalesTable extends StatelessWidget {
     );
   }
 
-  Widget _paymentBadge(Sale sale, double remaining) {
+  Widget _paymentBadge(Sale sale, double? remaining) {
     // الملغاة بتطلع «—» مش «مدفوعة» — شوف `salesPaymentBadge`.
     final ({String label, Color foreground, Color background}) badge =
         salesPaymentBadge(sale, remaining: remaining);

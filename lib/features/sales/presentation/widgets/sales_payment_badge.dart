@@ -18,6 +18,10 @@ import '../../domain/entities/sale_entities.dart';
 /// `unpaid` (المرتجع مش بيعمل دفعة)، فكانت بتطلع «غير مدفوعة» جنب صافي
 /// مستحق صفر — والاتنين مش متفقين. لما [remaining] صفر أو أقل، الشارة بتقول
 /// «مسددة بمرتجع».
+///
+/// و«—» لما [remaining] يكون `null`: يعني خرائط المدفوعات والمرتجعات لسه
+/// ما وصلتش. «غير مدفوعة» وقتها ادّعاء غلط (نفس الفاتورة اللي اتغطت بمرتجع
+/// بتطلع «غير مدفوعة»)، فالشارة بتقول «مش معروف» لحد ما الرقم يوصل.
 ({String label, Color foreground, Color background}) salesPaymentBadge(
   Sale sale, {
   double? remaining,
@@ -34,6 +38,16 @@ import '../../domain/entities/sale_entities.dart';
       label: 'مدفوعة',
       foreground: DeskColors.success,
       background: DeskColors.successBg,
+    );
+  }
+  // الأرقام لسه بتحمّل: «غير مدفوعة»/«جزئية» ممكن تكون غلط، فبنقول «—»
+  // بدل ما ندّعي حالة سداد. المسودة مستثناة: حالتها من المستند نفسه مش من
+  // المرتجعات.
+  if (remaining == null && !sale.isDraft) {
+    return (
+      label: '—',
+      foreground: DeskColors.neutral,
+      background: DeskColors.neutralBg,
     );
   }
   // مش مدفوعة في القاعدة، بس صافي المستحق صفر أو أقل = المرتجعات غطتها.

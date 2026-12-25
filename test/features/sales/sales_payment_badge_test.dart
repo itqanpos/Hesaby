@@ -54,20 +54,69 @@ void main() {
       'مدفوعة',
     );
     expect(
-      salesPaymentBadge(_sale(
-        status: SaleStatus.confirmed,
-        paymentStatus: PaymentStatus.partial,
-        paidAmount: 100,
-      )).label,
+      salesPaymentBadge(
+        _sale(
+          status: SaleStatus.confirmed,
+          paymentStatus: PaymentStatus.partial,
+          paidAmount: 100,
+        ),
+        remaining: 150,
+      ).label,
       'جزئية',
     );
     expect(
+      salesPaymentBadge(
+        _sale(
+          status: SaleStatus.confirmed,
+          paymentStatus: PaymentStatus.unpaid,
+          paidAmount: 0,
+        ),
+        remaining: 250,
+      ).label,
+      'غير مدفوعة',
+    );
+  });
+
+  // قبل ما خرائط المدفوعات والمرتجعات توصل، `payment_status` لوحده مش كفاية:
+  // فاتورة اترجعت كلها بتفضل `unpaid` في القاعدة، فكان الصف يقول «غير مدفوعة»
+  // وبعد ثواني يبقى «مسددة بمرتجع».
+  test('الأرقام لسه بتحمّل: «—» بدل حالة سداد مش معروفة', () {
+    for (final String status in <String>[
+      PaymentStatus.unpaid,
+      PaymentStatus.partial,
+    ]) {
+      expect(
+        salesPaymentBadge(_sale(
+          status: SaleStatus.confirmed,
+          paymentStatus: status,
+          paidAmount: status == PaymentStatus.partial ? 100 : 0,
+        )).label,
+        '—',
+        reason: 'حالة $status من غير أرقام مرتجعات',
+      );
+    }
+    // المدفوعة مابتتأثرش: المرتجع مابيرجّعش فاتورة مدفوعة لحالة تانية.
+    expect(
       salesPaymentBadge(_sale(
         status: SaleStatus.confirmed,
-        paymentStatus: PaymentStatus.unpaid,
-        paidAmount: 0,
+        paymentStatus: PaymentStatus.paid,
       )).label,
-      'غير مدفوعة',
+      'مدفوعة',
+    );
+  });
+
+  // الفاتورة اللي المرتجع غطاها كلها: صافي المستحق صفر، والشارة بتقول كده.
+  test('صافي المستحق صفر على فاتورة غير مدفوعة = «مسددة بمرتجع»', () {
+    expect(
+      salesPaymentBadge(
+        _sale(
+          status: SaleStatus.confirmed,
+          paymentStatus: PaymentStatus.unpaid,
+          paidAmount: 0,
+        ),
+        remaining: 0,
+      ).label,
+      'مسددة بمرتجع',
     );
   });
 

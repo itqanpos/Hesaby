@@ -340,6 +340,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               ResponsiveHelper.deviceTypeOfContext(context) ==
                   DeviceType.wideDesktop) {
             final String? companyId = contextState.currentCompany?.id;
+            final AsyncValue<SalesMoneyMaps> moneyMapsAsync =
+                ref.watch(salesMoneyMapsProvider);
             return SalesDesktopView(
               emptyMessage: _searchQuery.trim().isNotEmpty
                   ? 'مفيش نتائج للبحث'
@@ -347,8 +349,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       ? 'مفيش فواتير مطابقة للفلتر'
                       : null),
               sales: filtered,
-              moneyMaps: ref.watch(salesMoneyMapsProvider).value ??
-                  SalesMoneyMaps.empty,
+              moneyMaps: moneyMapsAsync.value ?? SalesMoneyMaps.empty,
+              moneyMapsPending: salesMoneyMapsPending(moneyMapsAsync),
               customerNames: customerNames,
               sellerNames: sellerNames,
               currentUserId: currentUserId,
@@ -620,12 +622,19 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                             );
                           }
                           final Sale sale = filtered[index];
+                          final AsyncValue<SalesMoneyMaps> mapsAsync =
+                              ref.watch(salesMoneyMapsProvider);
                           final SalesMoneyMaps maps =
-                              ref.watch(salesMoneyMapsProvider).value ??
-                                  SalesMoneyMaps.empty;
+                              mapsAsync.value ?? SalesMoneyMaps.empty;
+                          // الأرقام لسه بتحمّل: الحالة والمبلغ «—» مش محسوبين
+                          // من الفاتورة نفسها.
+                          final bool mapsPending =
+                              salesMoneyMapsPending(mapsAsync);
                           return _SaleCard(
                             sale: sale,
-                            credit: maps.creditFor(sale),
+                            remaining:
+                                mapsPending ? null : maps.remainingFor(sale),
+                            credit: mapsPending ? 0 : maps.creditFor(sale),
                             customerName: _resolveCardCustomerName(
                               customerNames,
                               sale.customerId,
@@ -823,6 +832,7 @@ class _ActiveFilterChips extends StatelessWidget {
 class _SaleCard extends StatelessWidget {
   const _SaleCard({
     required this.sale,
+    required this.remaining,
     required this.credit,
     required this.customerName,
     required this.sellerLabel,
@@ -836,6 +846,10 @@ class _SaleCard extends StatelessWidget {
 
   final Sale sale;
   final String customerName;
+
+  /// صافي المستحق على الفاتورة. `null` معناها المدفوعات والمرتجعات لسه
+  /// بتحمّل، فالحالة والمبلغ بيتعرضوا «—» بدل ادّعاء.
+  final double? remaining;
 
   /// رصيد دائن للعميل على الفاتورة (إشعار دائن أكبر من المدفوع). صفر لو مفيش.
   final double credit;
@@ -865,13 +879,23 @@ class _SaleCard extends StatelessWidget {
         ? ('ملغاة', scheme.errorContainer, scheme.onErrorContainer)
         : sale.isDraft
             ? ('مسودة', scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
-            : sale.isUnpaid
-                ? ('غير مدفوعة', scheme.errorContainer, scheme.onErrorContainer)
-                : credit > 0
-                    ? ('دائن للعميل', AppColors.tealActionSurface, AppColors.success)
-                    : sale.isPartiallyPaid
-                        ? ('مدفوع جزئيًا', scheme.tertiaryContainer, scheme.onTertiaryContainer)
-                        : ('مدفوعة', AppColors.tealActionSurface, AppColors.success);
+            // المدفوعات والمرتجعات لسه بتحمّل: «غير مدفوعة» ادّعاء غلط —
+            // فاتورة اتغطت بمرتجع بتبقى `unpaid` في القاعدة.
+            : remaining == null
+                ? ('—', scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
+                : sale.isFullyPaid
+                    ? ('مدفوعة', AppColors.tealActionSurface, AppColors.success)
+                    : credit > 0
+                        ? ('دائن للعميل', AppColors.tealActionSurface, AppColors.success)
+                        // مش مدفوعة في القاعدة بس المرتجعات غطتها — نفس قاعدة
+                        // شارة الديسكتوب (`salesPaymentBadge`).
+                        : remaining! <= 0.005
+                            ? ('مسددة بمرتجع', AppColors.tealActionSurface, AppColors.success)
+                            : sale.isUnpaid
+                                ? ('غير مدفوعة', scheme.errorContainer, scheme.onErrorContainer)
+                                : sale.isPartiallyPaid
+                                    ? ('مدفوع جزئيًا', scheme.tertiaryContainer, scheme.onTertiaryContainer)
+                                    : ('مدفوعة', AppColors.tealActionSurface, AppColors.success);
 
     final String? invoice = sale.invoiceNumber;
     final String headerTitle =
