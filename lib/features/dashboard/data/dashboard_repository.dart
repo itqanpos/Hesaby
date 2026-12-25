@@ -22,6 +22,7 @@ class DashboardRawData {
     required this.totals,
     required this.payments,
     required this.items,
+    this.credits = const <Map<String, dynamic>>[],
     required this.drawer,
   });
 
@@ -32,6 +33,12 @@ class DashboardRawData {
   final Map<String, dynamic>? totals;
   final List<Map<String, dynamic>> payments;
   final List<Map<String, dynamic>> items;
+
+  /// إشعارات دائنة على فواتير الفترة: `sale_id` + `credit_amount`.
+  ///
+  /// الجزء الدائن بس هو اللي بيقلل اللي على العميل — الجزء النقدي خرج من
+  /// الخزنة فعلًا. نفس تعريف `sales_uncollected_total` على السيرفر.
+  final List<Map<String, dynamic>> credits;
   final DrawerSummary? drawer;
 }
 
@@ -156,11 +163,14 @@ class DashboardRepository {
     final List<Object?> second = await Future.wait(<Future<Object?>>[
       _paymentsFor(client, saleIds),
       _itemsFor(client, saleIds),
+      _creditsFor(client, saleIds),
     ]);
     final List<Map<String, dynamic>> payments =
         second[0]! as List<Map<String, dynamic>>;
     final List<Map<String, dynamic>> items =
         second[1]! as List<Map<String, dynamic>>;
+    final List<Map<String, dynamic>> credits =
+        second[2]! as List<Map<String, dynamic>>;
 
     return DashboardRawData(
       current: current,
@@ -170,6 +180,7 @@ class DashboardRepository {
       totals: totals,
       payments: payments,
       items: items,
+      credits: credits,
       drawer: drawer,
     );
   }
@@ -304,6 +315,30 @@ class DashboardRepository {
     final double effectiveCollected =
         periodTotals == null ? collectedTotal : _asDouble(periodTotals['paid_total']);
 
+    // «آجل» في رسم طرق الدفع = غير المحصل على فواتير الفترة، **بعد** الإشعارات
+    // الدائنة. قبل كده كان (إجمالي − محصّل)، وده كان بيزوّد الرقم بالجزء الدائن
+    // اللي المحاسب شافه: ١٦٤ في اللوحة بدل ٦٤ في كارت الفواتير لنفس الشركة.
+    // نفس تعريف `sales_uncollected_total` على السيرفر: الجزء الدائن بس هو اللي
+    // بيقلل اللي على العميل، والجزء النقدي خرج من الخزنة فعلًا.
+    final Map<String, double> creditBySale = <String, double>{};
+    for (final Map<String, dynamic> row in raw.credits) {
+      final String saleId = '${row['sale_id']}';
+      creditBySale[saleId] =
+          (creditBySale[saleId] ?? 0) + _asDouble(row['credit_amount']);
+    }
+    double grossDue = 0;
+    double creditsApplied = 0;
+    for (final Map<String, dynamic> row in confirmed) {
+      final double due =
+          _asDouble(row['total']) - _asDouble(row['paid_amount']);
+      if (due <= 0) continue;
+      grossDue += due;
+      final double credit = creditBySale['${row['id']}'] ?? 0;
+      creditsApplied += credit < due ? credit : due;
+    }
+    final double periodCredit =
+        grossDue - creditsApplied > 0 ? grossDue - creditsApplied : 0;
+
     return DashboardSnapshot(
       period: period,
       salesTotal: effectiveSalesTotal,
@@ -337,9 +372,7 @@ class DashboardRepository {
           .fold<double>(
               0, (double sum, Map<String, dynamic> row) => sum + _asDouble(row['total'])),
       collectedTotal: effectiveCollected,
-      creditTotal: (effectiveSalesTotal - effectiveCollected) > 0
-          ? effectiveSalesTotal - effectiveCollected
-          : 0,
+      creditTotal: periodCredit,
       lowStock: lowStock,
       updatedAt: DateTime.now(),
       dailyInvoiceCounts: serverDailyCounts ?? dailyInvoiceCounts,
@@ -513,6 +546,24 @@ class DashboardRepository {
       final List<Map<String, dynamic>> page = await client
           .from('sale_items')
           .select('sale_id, product_id, quantity, line_total')
+          .inFilter('sale_id', saleIds.sublist(i, end));
+      rows.addAll(page);
+    }
+    return rows;
+  }
+
+  Future<List<Map<String, dynamic>>> _creditsFor(
+    SupabaseClient client,
+    List<String> saleIds,
+  ) async {
+    if (saleIds.isEmpty) return const <Map<String, dynamic>>[];
+    final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+    for (int i = 0; i < saleIds.length; i += _chunkSize) {
+      final int end = i + _chunkSize < saleIds.length ? i + _chunkSize : saleIds.length;
+      final List<Map<String, dynamic>> page = await client
+          .from('sale_returns')
+          .select('sale_id, credit_amount')
+          .eq('status', 'confirmed')
           .inFilter('sale_id', saleIds.sublist(i, end));
       rows.addAll(page);
     }
