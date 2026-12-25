@@ -197,12 +197,32 @@ class CashRepositoryImpl implements CashRepository {
   @override
   Future<List<TreasuryBalance>> getTreasuryBalances(String companyId) async {
     try {
-      final List<Map<String, dynamic>> treasuryRows =
-          await _remote.fetchTreasuries(companyId);
-      final List<Map<String, dynamic>> repRows =
-          await _remote.fetchSalesReps(companyId);
-      final List<Map<String, dynamic>> txRows =
-          await _remote.fetchAllTransactionsForBalance(companyId);
+      // الخمسة دول مستقلين عن بعض: بيتنفذوا مع بعض مش ورا بعض.
+      //
+      // قبل كده كانوا ٦ استعلامات متتالية (الخزائن، المندوبين، الحركات،
+      // الحسابات، الورديات المفتوحة، والخزائن **تاني** جوه `_openFloats`)،
+      // وكل واحد ~١٩٠ مللي على بيانات الشركة الحقيقية — فزمن البيانات كان
+      // بيجمعهم. الخزائن بقت بتتقرا مرة واحدة وبتتبعت لـ`_openFloats`.
+      final (
+        List<Map<String, dynamic>> treasuryRows,
+        List<Map<String, dynamic>> repRows,
+        List<Map<String, dynamic>> txRows,
+        List<CashAccount> accounts,
+        List<Map<String, dynamic>> openShiftRows,
+      ) = await (
+        _remote.fetchTreasuries(companyId),
+        _remote.fetchSalesReps(companyId),
+        _remote.fetchAllTransactionsForBalance(companyId),
+        listAccounts(companyId),
+        // فشل قراءة الافتتاحيات مش سبب كافي إن شاشة الخزنة تفشل: الرصيد
+        // يرجع للدفتر بس، زي قبل الإصلاح بالحرف.
+        _remote.fetchOpenShifts(companyId: companyId).catchError(
+          (Object e) {
+            AppLogger.warning('openFloats failed: $e');
+            return const <Map<String, dynamic>>[];
+          },
+        ),
+      ).wait;
 
       // اسم المندوب: الجدول مش في ميجريشنز الريبو، فبناخد أول عمود اسم موجود.
       final Map<String, String> repNames = <String, String>{};
@@ -237,7 +257,8 @@ class CashRepositoryImpl implements CashRepository {
         }
       }
 
-      final _OpenFloats openFloats = await _openFloats(companyId, txRows);
+      final _OpenFloats openFloats =
+          _openFloats(txRows, openShiftRows, treasuryRows);
 
       final List<TreasuryBalance> result = <TreasuryBalance>[];
       final Set<String> coveredAccounts = <String>{};
@@ -268,7 +289,6 @@ class CashRepositoryImpl implements CashRepository {
       }
 
       // حساب نقدي من غير خزنة: الفلوس موجودة، فما ينفعش تختفي من الإجمالي.
-      final List<CashAccount> accounts = await listAccounts(companyId);
       for (final CashAccount account in accounts) {
         if (coveredAccounts.contains(account.id)) continue;
         result.add(
@@ -299,9 +319,25 @@ class CashRepositoryImpl implements CashRepository {
   @override
   Future<CashOverview> getOverview(String companyId) async {
     try {
-      final accounts = await listAccounts(companyId);
+      // نفس قاعدة `getTreasuryBalances`: الحسابات والحركات والورديات
+      // والخزائن مستقليين، فبيتجابوا مع بعض بدل ٥ استعلامات ورا بعض.
+      final (
+        List<CashAccount> accounts,
+        List<Map<String, dynamic>> txRows,
+        List<Map<String, dynamic>> openShiftRows,
+        List<Map<String, dynamic>> treasuryRows,
+      ) = await (
+        listAccounts(companyId),
+        _remote.fetchAllTransactionsForBalance(companyId),
+        _remote.fetchOpenShifts(companyId: companyId).catchError(
+          (Object e) {
+            AppLogger.warning('openFloats failed: $e');
+            return const <Map<String, dynamic>>[];
+          },
+        ),
+        _remote.fetchTreasuries(companyId),
+      ).wait;
       if (accounts.isEmpty) return const CashOverview.empty();
-      final txRows = await _remote.fetchAllTransactionsForBalance(companyId);
       final balances = <String, double>{};
       for (var row in txRows) {
         final accId = row['account_id'] as String;
@@ -309,7 +345,8 @@ class CashRepositoryImpl implements CashRepository {
         final amt = _parseNum(row['amount']);
         balances[accId] = (balances[accId] ?? 0) + (dir == 'in' ? amt : -amt);
       }
-      final _OpenFloats openFloats = await _openFloats(companyId, txRows);
+      final _OpenFloats openFloats =
+          _openFloats(txRows, openShiftRows, treasuryRows);
       final result = [
         for (var a in accounts)
           CashAccountBalance(
@@ -343,22 +380,15 @@ class CashRepositoryImpl implements CashRepository {
   /// الدفتر هيبان درجها بالدفتر (ممكن صفر). قفلها محتاج backfill لحركة
   /// `shift_opening` للورديات المفتوحة — صفوف قديمة، ومحمد قرر إنها ماتلمسش
   /// (٢٥ ديسمبر).
-  Future<_OpenFloats> _openFloats(
-    String companyId,
+  /// الافتتاحيات من صفوف جاهزة: الورديات المفتوحة والخزائن بتتقروا مع باقي
+  /// استعلامات `getTreasuryBalances` مرة واحدة، مش استعلامين ورا التانيين
+  /// جوّه الدالة دي.
+  _OpenFloats _openFloats(
     List<Map<String, dynamic>> txRows,
-  ) async {
-    final List<Map<String, dynamic>> shifts;
-    final List<Map<String, dynamic>> treasuryRows;
-    try {
-      shifts = await _remote.fetchOpenShifts(companyId: companyId);
-      if (shifts.isEmpty) return const _OpenFloats.none();
-      treasuryRows = await _remote.fetchTreasuries(companyId);
-    } catch (e) {
-      // قراءة الافتتاحيات مش سبب كافي إن شاشة الخزنة تفشل: الرصيد يرجع
-      // للدفتر بس، زي قبل الإصلاح بالحرف.
-      AppLogger.warning('openFloats failed: $e');
-      return const _OpenFloats.none();
-    }
+    List<Map<String, dynamic>> shifts,
+    List<Map<String, dynamic>> treasuryRows,
+  ) {
+    if (shifts.isEmpty) return const _OpenFloats.none();
 
     final Set<String> posted = <String>{
       for (final Map<String, dynamic> row in txRows)
@@ -456,11 +486,56 @@ class CashRepositoryImpl implements CashRepository {
   double _parseNum(dynamic v) => v is num ? v.toDouble() : (double.tryParse(v?.toString() ?? '') ?? 0);
 
   @override
+  Future<List<CashTransaction>> listTransactionsForShifts({
+    required String companyId,
+    required List<String> shiftIds,
+    int limit = 10000,
+  }) async {
+    if (shiftIds.isEmpty) return const <CashTransaction>[];
+    try {
+      // الحركات والحسابات مع بعض: `computeShiftTotals` بيفرّق بين نقدي
+      // وبطاقة من **نوع الحساب**، فمن غير قراءة الحسابات كل حركة كانت
+      // هتتحسب «أخرى» والمتوقع يطلع غلط. التصنيفات مش محتاجة هنا خالص.
+      final (
+        List<Map<String, dynamic>> rows,
+        List<CashAccount> accounts,
+      ) = await (
+        _remote.fetchTransactionsForShifts(
+          companyId: companyId,
+          shiftIds: shiftIds,
+          limit: limit,
+        ),
+        listAccounts(companyId),
+      ).wait;
+      final Map<String, CashAccount> byId = <String, CashAccount>{
+        for (final CashAccount a in accounts) a.id: a,
+      };
+      return <CashTransaction>[
+        for (final Map<String, dynamic> row in rows)
+          _mapTransaction(
+            row,
+            accountName: byId[row['account_id']]?.name,
+            accountType: byId[row['account_id']]?.type,
+          ),
+      ];
+    } catch (e, s) {
+      throw _unknown(e, s, 'listTransactionsForShifts');
+    }
+  }
+
+  @override
   Future<List<CashTransaction>> listTransactions({required String companyId, String? accountId, String? shiftId, DateTime? fromDate, DateTime? toDate, int limit = 100}) async {
     try {
-      final rows = await _remote.fetchTransactions(companyId: companyId, accountId: accountId, shiftId: shiftId, fromDate: fromDate, toDate: toDate, limit: limit);
-      final accounts = await listAccounts(companyId);
-      final categories = await listCategories(companyId);
+      // التلاتة مستقليين: الحركات والأسماء والتصنيفات بتتجاب مع بعض.
+      final (
+        List<Map<String, dynamic>> rows,
+        List<CashAccount> accounts,
+        List<CashCategory> categories,
+      ) = await (
+        _remote.fetchTransactions(companyId: companyId, accountId: accountId, shiftId: shiftId, fromDate: fromDate, toDate: toDate, limit: limit),
+        listAccounts(companyId),
+        listCategories(companyId),
+      ).wait;
       final accNames = {for (var a in accounts) a.id: a.name};
       final accTypes = {for (var a in accounts) a.id: a.type};
       final catNames = {for (var c in categories) c.id: c.name};

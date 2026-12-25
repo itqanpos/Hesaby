@@ -39,6 +39,17 @@ abstract interface class CashRepository {
     DateTime? toDate,
     int limit = 100,
   });
+
+  /// حركات عدة ورديات في استعلام واحد.
+  ///
+  /// شاشة الورديات كانت بتعمل استعلام لكل وردية مفتوحة (٣ ورديات = ٣
+  /// استعلامات، وكل واحد بيقرا الحسابات والتصنيفات كمان). هنا استعلام واحد
+  /// للحركات + قراءة حسابات واحدة، والتصنيفات مش محتاجة أصلًا.
+  Future<List<CashTransaction>> listTransactionsForShifts({
+    required String companyId,
+    required List<String> shiftIds,
+    int limit = 10000,
+  });
   /// The period figures for the cash report, computed in the database.
   ///
   /// The screen used to load at most 20,000 movements (newest first) and add

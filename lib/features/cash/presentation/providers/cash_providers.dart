@@ -346,6 +346,46 @@ final shiftSummaryProvider =
   );
 });
 
+/// ملخصات كل الورديات المفتوحة في **استعلام واحد**.
+///
+/// شاشة الورديات كانت بتعمل استعلام لكل وردية مفتوحة (٣ ورديات = ٣ رحلات
+/// متتالية على مسار الفتح). هنا بنجيب حركاتهم كلهم مرة واحدة وبنقسّمهم على
+/// الورديات في الذاكرة — نفس `computeShiftTotals` ونفس `expectedFrom`، فالرقم
+/// مابيتغيّرش.
+final openShiftSummariesProvider =
+    FutureProvider<Map<String, ShiftSummary>>((ref) async {
+  final String? companyId = ref.watch(
+    companyContextProvider.select((s) => s.currentCompany?.id),
+  );
+  final List<Shift> shifts = await ref.watch(openShiftsProvider.future);
+  if (companyId == null) return _pendingUntilCompany<Map<String, ShiftSummary>>();
+  if (shifts.isEmpty) return const <String, ShiftSummary>{};
+
+  final List<CashTransaction> txs =
+      await ref.read(cashRepositoryProvider).listTransactionsForShifts(
+            companyId: companyId,
+            shiftIds: <String>[for (final Shift s in shifts) s.id],
+          );
+  final Map<String, List<CashTransaction>> byShift =
+      <String, List<CashTransaction>>{};
+  for (final CashTransaction tx in txs) {
+    final String? id = tx.shiftId;
+    if (id == null) continue;
+    (byShift[id] ??= <CashTransaction>[]).add(tx);
+  }
+  return <String, ShiftSummary>{
+    for (final Shift shift in shifts)
+      shift.id: () {
+        final ShiftTotals totals =
+            computeShiftTotals(byShift[shift.id] ?? const <CashTransaction>[]);
+        return ShiftSummary(
+          totals: totals,
+          expected: totals.expectedFrom(shift.openingBalance),
+        );
+      }(),
+  };
+});
+
 /// المتوقع كرقم. بيلفّ على [shiftSummaryProvider] عشان يفضل مصدر واحد.
 ///
 /// بيرجع `null` طول ما الحركات ما وصلتش، عشان ما حدش يعرض الافتتاحي على إنه

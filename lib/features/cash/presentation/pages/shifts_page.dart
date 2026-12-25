@@ -827,15 +827,13 @@ class _DesktopShiftsState extends ConsumerState<_DesktopShifts> {
     final ({int cashiers, int reps}) roles =
         countShiftRoles(ref, widget.openShifts);
 
-    final Map<String, ShiftSummary?> summaries = <String, ShiftSummary?>{};
-    for (final Shift shift in widget.openShifts) {
-      summaries[shift.id] = ref
-          .watch(shiftSummaryProvider((
-            shiftId: shift.id,
-            openingBalance: shift.openingBalance,
-          )))
-          .valueOrNull;
-    }
+    // كل الورديات المفتوحة من استعلام واحد بدل استعلام لكل وردية.
+    final Map<String, ShiftSummary?> summaries = <String, ShiftSummary?>{
+      for (final Shift shift in widget.openShifts)
+        shift.id: ref
+            .watch(openShiftSummariesProvider)
+            .valueOrNull?[shift.id],
+    };
 
     // فرق رصيد الدرج في الدفتر عن درج الوردية المفتوحة — نفس سطر الخزنة
     // («فلوس على الحساب برّه الوردية الحالية»). بنقوله بس لما تكون وردية
