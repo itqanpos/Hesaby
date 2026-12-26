@@ -231,7 +231,6 @@
       var HINT_DELAY_MS = 5000;   // امتى يظهر نص «بيتم تحميل التطبيق…»
       var STALL_MS = 30000;       // مفيش ملف خلص = واقف فعلاً
       var CEILING_MS = 90000;     // بعد كده بنسيب القرار للمستخدم، مفيش reload
-      var RETRY_FLAG = 'hesabi-load-retry';
       var hint = document.getElementById('load-hint');
       var retry = document.getElementById('load-retry');
       var bar = document.getElementById('load-bar');
@@ -244,15 +243,31 @@
 
       var startedAt = Date.now();
       var lastProgressAt = startedAt;
-      var reloaded = false;
 
       // الشرط هو إن التطبيق بدأ يرسم فعلًا، مش مجرد مرور الوقت.
-      // الشرط هو أول فريم **مرسوم** للتطبيق، مش مجرد إن المحرك اتعلّق بالصفحة.
-      // `flt-glass-pane` بيتحط قبل أول فريم، فلو اتاخدناه كإشارة بنشيل شريط
-      // التقدّم والنص والمستخدم لسه شايف اللوجو — ده اللي حصل في قياس ٢٦ ديسمبر.
+      //
+      // `flt-glass-pane` مش موجود في كل إصدارات المحرك (`flutter-view` بديله
+      // في النسخ الأحدث)، فلو اتساب على اسم واحد بس، الشاشة تفضل «ما بدأتش»
+      // والزرار يظهر ويقعد على كل الشاشات. بنقبل أي أثر للرسم.
       function started() {
-        return !document.getElementById('splash');
+        if (!document.getElementById('splash')) return true;
+        return !!(document.querySelector('flt-glass-pane') ||
+                  document.querySelector('flutter-view') ||
+                  document.querySelector('flt-scene-host'));
       }
+
+      // تنظيف واحد: أي حاجة من شاشة التحميل تتشال مهما كان المسار اللي
+      // وصلنا بيها — حتى لو الزرار كان ظهر قبل كده.
+      function cleanup() {
+        clearTimeout(timer);
+        clearInterval(poll);
+        if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+        if (retry && retry.parentNode) retry.parentNode.removeChild(retry);
+        hideBar();
+      }
+
+      // Flutter بيبعت الحدث ده على window أول ما يرسم أول فريم.
+      window.addEventListener('flutter-first-frame', cleanup);
 
       // أي ملف خلص تحميله = تقدّم. PerformanceObserver بيدينا الحدث ده من غير
       // ما نعمل polling على الشبكة.
@@ -261,13 +276,6 @@
           if (list.getEntries().length) lastProgressAt = Date.now();
         }).observe({ entryTypes: ['resource', 'navigation'] });
       } catch (e) {}
-
-      function storageGet(key) {
-        try { return sessionStorage.getItem(key); } catch (e) { return '1'; }
-      }
-      function storageSet(key, value) {
-        try { sessionStorage.setItem(key, value); } catch (e) {}
-      }
 
       var timer = setTimeout(function () { hint.style.display = 'block'; }, HINT_DELAY_MS);
 
@@ -278,13 +286,12 @@
         if (retry) retry.style.display = 'inline-block';
       }
 
+      // الـpoll بيفضل شغّال لحد ما التطبيق يرسم: الزرار لما يظهر لازم يختفي
+      // أول ما الرسم يبدأ، وده اللي كان ناقص — كان بيتوقف قبل كده، فالزرار
+      // يفضل عائم فوق كل الشاشات.
       var poll = setInterval(function () {
         if (started()) {
-          clearTimeout(timer);
-          clearInterval(poll);
-          if (hint.parentNode) hint.parentNode.removeChild(hint);
-          if (retry && retry.parentNode) retry.parentNode.removeChild(retry);
-          hideBar();
+          cleanup();
           return;
         }
 
@@ -294,28 +301,24 @@
 
         // سقف مطلق: بنوري الزرار بس، من غير ما نقطع التحميل.
         if (elapsed > CEILING_MS) {
-          clearInterval(poll);
           showRetry();
           return;
         }
 
-        // وقفة حقيقية: مفيش أي تقدّم للمدة دي — هنا بس بنعمل reload، ومرة واحدة.
+        // وقفة حقيقية: مفيش أي تقدّم للمدة دي — بنوري الزرار بس.
+        //
+        // مفيش `location.reload()` تلقائي خالص (محمد، ٢٦ ديسمبر: «التطبيق كل
+        // شوية يعمل إعادة فتح من جديد لوحده»). السبب: الباندل ملف واحد ٨.٩
+        // ميجا، فمفيش «ملف خلص» أثناء تنزيله — على خط بطيء الـ٣٠ ثانية دي
+        // بتتحسب وقفة، والصفحة بتعيد نفسها وتقطّع تنزيلًا شغّال. القرار
+        // للمستخدم عن طريق الزرار.
         if (idleFor > STALL_MS) {
-          clearInterval(poll);
-          if (storageGet(RETRY_FLAG) !== '1' && !reloaded) {
-            reloaded = true;
-            storageSet(RETRY_FLAG, '1');
-            location.reload();
-            return;
-          }
           showRetry();
         }
       }, 500);
 
       if (retry) {
         retry.addEventListener('click', function () {
-          // ضغطة المستخدم بتبدأ محاولة جديدة كاملة (بما فيها الـreload التلقائي).
-          try { sessionStorage.removeItem(RETRY_FLAG); } catch (e) {}
           location.reload();
         });
       }
