@@ -83,7 +83,7 @@ class PosTouchKeypad extends ConsumerWidget {
                 ),
                 const Spacer(),
                 Text('لوحة الأرقام',
-                    style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+                    style: TextStyle(fontSize: AppFontSize.f13, color: scheme.onSurfaceVariant)),
               ],
             ),
           ),
@@ -99,7 +99,7 @@ class _Grid extends StatelessWidget {
       {VoidCallback? onTap, IconData? icon}) {
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.all(3),
+        padding: const EdgeInsets.all(AppSpacing.s3),
         child: Material(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(8),
@@ -110,7 +110,9 @@ class _Grid extends StatelessWidget {
               child: icon != null
                   ? Icon(icon, size: 26)
                   : Text(label,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(
+                          fontSize: AppFontSize.f21,
+                          fontWeight: FontWeight.w700)),
             ),
           ),
         ),
@@ -122,7 +124,7 @@ class _Grid extends StatelessWidget {
   Widget build(BuildContext context) {
     void digit(String d) => posKeypadType(digit: d);
     return Padding(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(AppSpacing.s6),
       child: Column(
         children: <Widget>[
           for (final List<String> row in <List<String>>[
