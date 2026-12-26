@@ -45,8 +45,36 @@ class _AddCashTransactionSheet extends ConsumerStatefulWidget {
       _AddCashTransactionSheetState();
 }
 
-/// كود رأس المال — أول خيار في «الطرف المقابل» وهو الافتراضي.
+/// رأس المال: الافتراضي للحركة **الواردة** (صاحب المحل بيحط فلوس).
 const String _capitalCode = '3101';
+
+/// «مصروفات عمومية»: الافتراضي للحركة **الصادرة**.
+///
+/// كان الافتراضي للاتجاهين 3101، فأي صرف يدوي كان بيترحّل Dr 3101 / Cr 1101:
+/// المصروف بيتخصم من رأس المال ومش بيوصل قائمة الدخل. 5201 حساب مصروف حقيقي،
+/// فالصرف بيظهر في قائمة الدخل من أول لحظة لحد ما حد يختار تصنيف أدق.
+/// (1299 «حركات خزنة غير مصنفة» كان الاختيار الأول، واترفض: حساب أصول،
+/// فالمصروف كان هيفضل برّه قائمة الدخل.)
+const String _expenseCode = '5201';
+
+/// الافتراضي للطرف المقابل حسب اتجاه الحركة.
+///
+/// فلوس داخلة = رأس المال (3101): صاحب المحل بيحط فلوس. فلوس خارجة = 5201
+/// «مصروفات عمومية»: الصرف بيظهر في قائمة الدخل ومابيتخصمش من رأس المال.
+String defaultCashCounterpartFor(CashDirection direction) =>
+    direction == CashDirection.inFlow ? _capitalCode : _expenseCode;
+
+/// الطرف المقابل بعد ما المستخدم يغيّر الاتجاه.
+///
+/// بيتغيّر مع الاتجاه بس لو لسه على الافتراضي؛ لو المستخدم اختار حساب بنفسه
+/// (5201 مثلاً) اختياره بيفضل زي ما هو.
+String cashCounterpartAfterDirectionChange({
+  required String current,
+  required CashDirection next,
+}) =>
+    (current == _capitalCode || current == _expenseCode)
+        ? defaultCashCounterpartFor(next)
+        : current;
 
 class _AddCashTransactionSheetState
     extends ConsumerState<_AddCashTransactionSheet> {
@@ -55,8 +83,8 @@ class _AddCashTransactionSheetState
   final TextEditingController _referenceController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
-  /// الطرف المقابل للحركة اليدوية — رأس المال (3101) هو الافتراضي، والقيمة
-  /// بتتحفظ على الحركة وبتحدد الحساب اللي بتترحّل عليه بدل «غير مصنفة» 1299.
+  /// الطرف المقابل للحركة اليدوية: 3101 للوارد و5201 للصادر. القيمة بتتحفظ
+  /// على الحركة وبتحدد الحساب اللي بتترحّل عليه.
   String _counterpartCode = _capitalCode;
 
   late CashDirection _direction;
@@ -72,6 +100,7 @@ class _AddCashTransactionSheetState
   void initState() {
     super.initState();
     _direction = widget.initialDirection;
+    _counterpartCode = _defaultCounterpartFor(_direction);
     _accountId = widget.initialAccountId;
     _amountController.addListener(_onAmountChanged);
   }
@@ -84,6 +113,9 @@ class _AddCashTransactionSheetState
     _notesController.dispose();
     super.dispose();
   }
+
+  static String _defaultCounterpartFor(CashDirection direction) =>
+      defaultCashCounterpartFor(direction);
 
   void _onAmountChanged() {
     if (mounted) {
@@ -351,6 +383,13 @@ class _AddCashTransactionSheetState
                       ? null
                       : (Set<CashDirection> s) {
                           setState(() {
+                            // الافتراضي بيتبع الاتجاه، إلا لو المستخدم اختار
+                            // طرف مقابل بنفسه — اختياره مايتلغيش.
+                            _counterpartCode =
+                                cashCounterpartAfterDirectionChange(
+                              current: _counterpartCode,
+                              next: s.first,
+                            );
                             _direction = s.first;
                             _categoryId = null;
                             _customError = null;

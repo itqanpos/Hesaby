@@ -321,7 +321,50 @@ begin
     raise exception 'تحويل بين نفس الحساب عمل % قيد (المفروض صفر)', v_debit;
   end if;
 
-  raise notice 'كل فحوصات 127 نجحت (عهد 300، يدوي 150/50، تحويل 400، تحويل نفس الحساب صفر)';
+  -- ------------------------------------------------------------------------
+  -- 5) حركة يدوية صادرة بطرف مقابل 5201 «مصروفات عمومية»
+  --    ده الافتراضي الجديد للصادر في شاشة الحركة اليدوية. المطلوب: مدين
+  --    5201 / دائن النقدية، والقيد متوازن.
+  -- ------------------------------------------------------------------------
+  if not exists (select 1 from public.gl_accounts
+                  where company_id = v_company_id and code = '5201') then
+    raise exception 'حساب 5201 مش موجود في شجرة الحسابات';
+  end if;
+
+  insert into public.cash_transactions (
+    company_id, account_id, direction, amount, source_type, reference, notes,
+    recorded_by, transaction_date, counterpart_code
+  ) values (
+    v_company_id, v_cash, 'out', 150, 'manual', 'TEST-MAN-5201',
+    'صرف يدوي على حساب المصروف', v_actor, now(), '5201'
+  ) returning id into v_ct;
+
+  select id into v_entry from public.gl_journal_entries
+   where company_id = v_company_id and source_type = 'cash_manual'
+     and source_id = v_ct and reversal_of is null;
+  if v_entry is null then
+    raise exception 'الحركة اليدوية على 5201 ما رحّلتش قيد';
+  end if;
+  if not exists (select 1 from public.gl_journal_lines l
+                   join public.gl_accounts a on a.id = l.account_id
+                  where l.entry_id = v_entry and a.code = '5201'
+                    and l.debit = 150) then
+    raise exception 'قيد الصرف اليدوي مش مدين 5201 بـ150';
+  end if;
+  if not exists (select 1 from public.gl_journal_lines l
+                   join public.gl_accounts a on a.id = l.account_id
+                  where l.entry_id = v_entry and a.code = v_code_cash
+                    and l.credit = 150) then
+    raise exception 'قيد الصرف اليدوي مش دائن النقدية بـ150';
+  end if;
+  select coalesce(sum(l.debit), 0), coalesce(sum(l.credit), 0)
+    into v_debit, v_credit
+    from public.gl_journal_lines l where l.entry_id = v_entry;
+  if v_debit <> v_credit or v_debit <> 150 then
+    raise exception 'قيد 5201 مش متوازن: مدين % دائن %', v_debit, v_credit;
+  end if;
+
+  raise notice 'كل فحوصات 127 نجحت (عهد 300، يدوي 150/50، تحويل 400، تحويل نفس الحساب صفر، صرف يدوي 5201 متوازن)';
 end;
 $$;
 
