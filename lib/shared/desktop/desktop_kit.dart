@@ -5,6 +5,8 @@
 // content. Everything here is presentation only — the screens keep their own
 // providers and actions, so the phone layout is untouched.
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -573,12 +575,19 @@ class DeskBadge extends StatelessWidget {
 
 /// Inline KPI used in the thin strip above a table: muted label, bold value.
 class DeskKpi {
-  const DeskKpi(this.label, this.value, {this.color, this.icon, this.note});
+  const DeskKpi(this.label, this.value,
+      {this.color, this.icon, this.note, this.valueFirst = false});
 
   final String label;
   final String value;
   final Color? color;
   final IconData? icon;
+
+  /// الرقم قبل الاسم — «24 زيارة» مش «زيارات 24».
+  ///
+  /// العربي بيقرا الرقم الأول وبعده الاسم، فالافتراضي (label الأول) بيطلع
+  /// «زيارات 24». الافتراضي متسيب زي ما هو عشان الشاشات المنشورة ماتتغيّرش.
+  final bool valueFirst;
 
   /// جملة قصيرة ورا الرقم بتقول الرقم ده بيعدّ إيه («3 فواتير هذا الشهر»).
   /// اختيارية: العناصر اللي مش محتاجة شرح مابتغيّرش شكلها.
@@ -616,19 +625,32 @@ class DesktopKpiStrip extends StatelessWidget {
               Icon(items[i].icon, size: 14, color: items[i].color ?? scheme.onSurfaceVariant),
               const SizedBox(width: 5),
             ],
-            Text(
-              items[i].label,
-              style: deskText(size: Desk.smallFontSize, color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              items[i].value,
-              style: deskText(
-                size: Desk.fontSize,
-                weight: FontWeight.w700,
-                color: items[i].color ?? scheme.onSurface,
-                tabular: true,
-              ),
+            // الاسم والرقم بيتبنوا مرة واحدة، والترتيب بس هو اللي بيتقلب:
+            // العربي بيقرا الرقم الأول («24 زيارة»)، والافتراضي بيسيب الاسم
+            // الأول عشان الشاشات المنشورة ماتتغيّرش.
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              // intl بيصدّر TextDirection بتاعه، فبناخد بتاع dart:ui بالاسم.
+              textDirection: items[i].valueFirst
+                  ? ui.TextDirection.ltr
+                  : ui.TextDirection.rtl,
+              children: <Widget>[
+                Text(
+                  items[i].label,
+                  style: deskText(
+                      size: Desk.smallFontSize, color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  items[i].value,
+                  style: deskText(
+                    size: Desk.fontSize,
+                    weight: FontWeight.w700,
+                    color: items[i].color ?? scheme.onSurface,
+                    tabular: true,
+                  ),
+                ),
+              ],
             ),
             if ((items[i].note ?? '').isNotEmpty) ...<Widget>[
               const SizedBox(width: AppSpacing.s4),
