@@ -137,6 +137,35 @@
       color: #5B6B68;
     }
 
+    /*
+      شريط تقدّم غير محدّد: بيتحرّك طول ما التحميل شغّال، وبيتشال مع الـsplash.
+      السبب: التحميل البارد بياخد ٨.٩ ميجا باندل + ٥.٤ ميجا canvaskit، وعلى
+      خط بطيء الشاشة بتقعد على اللوجو من غير أي إشارة إن فيه حاجة بتحصل.
+      الشريط مش بيوعد بنسبة (إحنا مش عارفين إجمالي البايتات)، بس بيقول «شغّال».
+    */
+    #load-bar {
+      position: fixed;
+      inset-inline: 0;
+      top: 0;
+      z-index: 3;
+      height: 3px;
+      overflow: hidden;
+      background: rgba(15, 118, 110, 0.12);
+    }
+    #load-bar::before {
+      content: '';
+      display: block;
+      height: 100%;
+      width: 35%;
+      border-radius: 3px;
+      background: #0F766E;
+      animation: load-bar-slide 1.4s ease-in-out infinite;
+    }
+    @keyframes load-bar-slide {
+      0%   { transform: translateX(-120%); }
+      100% { transform: translateX(320%); }
+    }
+
     /* زرار إعادة التحميل: بيظهر بس لو المحاولة التانية للتحميل فشلت كمان. */
     #load-retry {
       position: fixed;
@@ -185,6 +214,7 @@
     مش بيتشاف خالص؛ على نت بطيء بيقول للمستخدم إن فيه حاجة بتحصل بدل شاشة ساكتة.
     بيتشال أول ما الـsplash يتشال (أول فريم) أو أول ما Flutter يرسم.
   -->
+  <div id="load-bar" role="progressbar" aria-label="جارٍ تحميل التطبيق"></div>
   <div id="load-hint" aria-live="polite">بيتم تحميل التطبيق…</div>
   <button id="load-retry" type="button">إعادة تحميل</button>
   <script>
@@ -204,7 +234,13 @@
       var RETRY_FLAG = 'hesabi-load-retry';
       var hint = document.getElementById('load-hint');
       var retry = document.getElementById('load-retry');
+      var bar = document.getElementById('load-bar');
       if (!hint) return;
+
+      function hideBar() {
+        if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
+        bar = null;
+      }
 
       var startedAt = Date.now();
       var lastProgressAt = startedAt;
@@ -234,6 +270,7 @@
       var timer = setTimeout(function () { hint.style.display = 'block'; }, HINT_DELAY_MS);
 
       function showRetry() {
+        hideBar();
         hint.textContent = 'التحميل واخد وقت أطول من المعتاد';
         hint.style.display = 'block';
         if (retry) retry.style.display = 'inline-block';
@@ -245,6 +282,7 @@
           clearInterval(poll);
           if (hint.parentNode) hint.parentNode.removeChild(hint);
           if (retry && retry.parentNode) retry.parentNode.removeChild(retry);
+          hideBar();
           return;
         }
 
