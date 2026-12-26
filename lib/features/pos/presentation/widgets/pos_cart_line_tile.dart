@@ -702,6 +702,9 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                   child: _CompactField(
                     controller: _quantityController,
                     focusNode: _quantityFocus,
+                    // ديسكتوب: مفيش كيبورد نظام خالص — الكتابة من لوحة الأرقام
+                    // الجانبية أو كيبورد الجهاز، من غير TextInputConnection.
+                    keypadOnly: !posIsCompactLayout(context),
                     errorText: _quantityError,
                     fontSize: AppFontSize.f13,
                     fontWeight: FontWeight.w800,
@@ -721,7 +724,10 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                     // صنف ملوش حدود سعر مسجّلة: السعر مقفول في نقطة البيع —
                     // بيتعدّل من شاشة الصنف بس (قرار محمد 19 ديسمبر، وأكّده
                     // تاني 21 ديسمبر بعد ما طارق لقى إن الخانة مش بتتحفظ).
+                    // مقفول لو الصنف ملوش حدود سعر. على الديسكتوب الخانة
+                    // بتتعدّل من اللوحة/كيبورد الجهاز من غير كيبورد نظام.
                     readOnly: !line.hasPriceRange,
+                    keypadOnly: !posIsCompactLayout(context),
                     fontSize: AppFontSize.f12_5,
                     fontWeight: FontWeight.w700,
                     onSubmitted: _commitPrice,
@@ -772,6 +778,7 @@ class _CompactField extends StatefulWidget {
     this.hasError = false,
     this.allowNegative = false,
     this.readOnly = false,
+    this.keypadOnly = false,
     this.fontSize = AppFontSize.f13,
     this.fontWeight = FontWeight.w800,
   });
@@ -786,6 +793,10 @@ class _CompactField extends StatefulWidget {
   final bool hasError;
   final bool allowNegative;
   final bool readOnly;
+
+  /// ديسكتوب: الخانة بتتعدّل بلوحة الأرقام الجانبية وبكيبورد الجهاز، من غير
+  /// ما تفتح `TextInputConnection` — يعني مفيش كيبورد نظام يطلع على الشاشة.
+  final bool keypadOnly;
 
   /// مقاس ووزن الرقم جوه الخانة — الكمية 13/800 والسعر 12.5/700 زي المندوب.
   final double fontSize;
@@ -803,12 +814,62 @@ class _CompactFieldState extends State<_CompactField> {
     super.initState();
     widget.controller.addListener(_readPaste);
     _readPaste();
+    if (widget.keypadOnly) widget.focusNode.onKeyEvent = _onPhysicalKey;
   }
 
   @override
   void dispose() {
+    if (widget.keypadOnly) widget.focusNode.onKeyEvent = null;
     widget.controller.removeListener(_readPaste);
     super.dispose();
+  }
+
+  /// مفاتيح كيبورد الجهاز على الديسكتوب.
+  ///
+  /// الخانة `readOnly` فمفيش TextInputConnection، يعني الحروف مش بتروح
+  /// لفلتر الإدخال. هنا بناخد الأرقام والنقطة والـbackspace بأنفسنا ونكتب
+  /// في الـcontroller، وبنرجّع handled عشان ما حدش ياخدها بعدنا.
+  KeyEventResult _onPhysicalKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final String ch = event.character ?? '';
+    if (ch.length == 1 && RegExp(r'[0-9.]').hasMatch(ch)) {
+      _insertText(ch);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.backspace) {
+      _deleteBackward();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+      widget.onSubmitted();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  void _insertText(String chunk) {
+    final TextEditingValue value = widget.controller.value;
+    final int start = value.selection.start < 0 ? value.text.length : value.selection.start;
+    final int end = value.selection.end < 0 ? value.text.length : value.selection.end;
+    widget.controller.value = TextEditingValue(
+      text: value.text.substring(0, start) + chunk + value.text.substring(end),
+      selection: TextSelection.collapsed(offset: start + chunk.length),
+    );
+  }
+
+  void _deleteBackward() {
+    final TextEditingValue value = widget.controller.value;
+    final int start = value.selection.start < 0 ? value.text.length : value.selection.start;
+    final int end = value.selection.end < 0 ? value.text.length : value.selection.end;
+    if (start == end && start == 0) return;
+    final String text = start == end
+        ? value.text.substring(0, start - 1) + value.text.substring(end)
+        : value.text.substring(0, start) + value.text.substring(end);
+    widget.controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: start == end ? start - 1 : start),
+    );
   }
 
   /// ما في الخانة اتقرا بنفس القاعدة اللي الفلتر بيلبّغ بيها، فالرسالة
@@ -906,7 +967,10 @@ class _CompactFieldState extends State<_CompactField> {
             controller: widget.controller,
             focusNode: widget.focusNode,
             // صنف ملوش حدود سعر: الرقم بيتعرض ومش بيتعدّل من هنا.
-            readOnly: widget.readOnly,
+            // keypadOnly: readOnly بيمنع TextInputConnection (فمفيش كيبورد
+            // نظام) ويسيب التركيز والمؤشر والتحديد شغالين، والمفاتيح بتيجي من
+            // focus node.
+            readOnly: widget.readOnly || widget.keypadOnly,
             canRequestFocus: !widget.readOnly,
             showCursor: !widget.readOnly,
             enableInteractiveSelection: !widget.readOnly,
