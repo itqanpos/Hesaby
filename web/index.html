@@ -247,9 +247,11 @@
       var reloaded = false;
 
       // الشرط هو إن التطبيق بدأ يرسم فعلًا، مش مجرد مرور الوقت.
+      // الشرط هو أول فريم **مرسوم** للتطبيق، مش مجرد إن المحرك اتعلّق بالصفحة.
+      // `flt-glass-pane` بيتحط قبل أول فريم، فلو اتاخدناه كإشارة بنشيل شريط
+      // التقدّم والنص والمستخدم لسه شايف اللوجو — ده اللي حصل في قياس ٢٦ ديسمبر.
       function started() {
-        return !document.getElementById('splash') ||
-               !!document.querySelector('flt-glass-pane');
+        return !document.getElementById('splash');
       }
 
       // أي ملف خلص تحميله = تقدّم. PerformanceObserver بيدينا الحدث ده من غير
