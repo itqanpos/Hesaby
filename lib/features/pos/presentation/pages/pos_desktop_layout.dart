@@ -34,6 +34,7 @@ import '../state/pos_search_notifier.dart';
 import '../widgets/pos_cart_list.dart';
 import '../widgets/pos_categories_bar.dart' show posSelectedCategoryProvider;
 import '../widgets/pos_customer_bar.dart';
+import '../widgets/pos_touch_keypad.dart';
 import '../widgets/pos_drawer_button.dart';
 import '../widgets/pos_pay_button.dart';
 import '../widgets/pos_results_list.dart' show posStockMapProvider;
@@ -46,7 +47,14 @@ class PosDesktopLayout extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
+    // كيبورد ويندوز (وضع اللمس) بيطلع فوق المحتوى، والشل بيفتح بـ
+    // resizeToAvoidBottomInset: false عشان الموبايل. فالديسكتوب بياخد
+    // المسافة دي من نفسه: بيان الدفع بيفضل ظاهر فوق الكيبورد.
+    final double keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    return PosTouchKeypadAutoOpen(
+      child: Padding(
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const Padding(
@@ -58,11 +66,17 @@ class PosDesktopLayout extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s0, AppSpacing.s8, AppSpacing.s0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: const <Widget>[
+              children: <Widget>[
                 // Right side in RTL: the product catalogue.
-                Expanded(child: _PosCatalogPanel()),
-                SizedBox(width: AppSpacing.s8),
-                SizedBox(width: 392, child: _PosCartPanel()),
+                const Expanded(child: _PosCatalogPanel()),
+                const SizedBox(width: AppSpacing.s8),
+                const SizedBox(width: 392, child: _PosCartPanel()),
+                // لوحة اللمس على الجنب (اتجاه «ب»): ٣٠٠ بكسل، والسلة تفضل
+                // ٤ صفوف. بتظهر بس لما خانة رقمية تاخد التركيز.
+                if (ref.watch(posTouchKeypadOpenProvider)) ...<Widget>[
+                  const SizedBox(width: AppSpacing.s8),
+                  const SizedBox(width: 300, child: PosTouchKeypad()),
+                ],
               ],
             ),
           ),
@@ -80,6 +94,8 @@ class PosDesktopLayout extends ConsumerWidget {
           ],
         ),
       ],
+    ),
+    ),
     );
   }
 }
