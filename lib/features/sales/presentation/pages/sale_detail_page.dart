@@ -35,6 +35,7 @@ import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/return_support.dart';
 import '../widgets/cancelled_by_row.dart';
+import '../../../../shared/widgets/customer_balance_chip.dart';
 import '../../../../shared/widgets/invoice_items_table.dart';
 import '../../../../app/theme/app_colors.dart';
 
@@ -893,12 +894,28 @@ class InvoiceTotalsCard extends ConsumerWidget {
                     sale.isCancelled ? '—' : AppFormatters.money(receiptPaid),
                   ),
 
-                  // آخر سطر في بلوك الحساب = «الرصيد الجديد» زي الإيصال
-                  // بالحرف (`sales.new_balance` = الرصيد السابق + الإجمالي −
-                  // المدفوع). قبل كده كان «المتبقي على الفاتورة» = إجمالي −
-                  // مدفوع − مرتجعات، وده رقم تالت ما بيطابقش الإيصال.
-                  // فاتورة قديمة بلا snapshot بترجع للمتبقي على الفاتورة.
-                  if (!sale.isCancelled && receiptNewBalance != null)
+                  // شاشة التفاصيل بتعرض رصيد العميل الحالي بس (قرار محمد،
+                  // ٢٦ ديسمبر): الرقم اللحظي اللي بيشمل المرتجعات والسدادات.
+                  // الرصيد المتجمّد فضل في الإيصال المطبوع، لأن الورقة اللي
+                  // اطبعّت لعميل ماينفعش تتغير بعد كده.
+                  // فاتورة قديمة بلا snapshot بترجع لـ«المتبقي على الفاتورة».
+                  if (!sale.isCancelled &&
+                      receiptNewBalance != null &&
+                      accountOwner != null)
+                    _row(
+                      scheme,
+                      L10n.current.customerCurrentBalance,
+                      CustomerBalanceText.sentenceOf(accountOwner.balance),
+                      emphasized: true,
+                      color: accountOwner.balance > 0
+                          ? scheme.error
+                          : (accountOwner.balance < 0
+                              ? AppColors.success
+                              : null),
+                    )
+                  // عميل الفاتورة مش محمّل (اتحذف أو لسه بيحمّل): بنرجع
+                  // للرقم المتجمّد بدل ما السطر يختفي.
+                  else if (!sale.isCancelled && receiptNewBalance != null)
                     _row(
                       scheme,
                       L10n.current.newBalance,
