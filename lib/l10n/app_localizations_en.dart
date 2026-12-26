@@ -529,6 +529,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pointOfSale => 'Point of sale';
   @override
   String get previousBalance => 'Previous balance';
+
+  @override
+  String get previousBalanceInHisFavour => 'Previous balance (in his favour)';
   @override
   String get price => 'Price';
   @override
