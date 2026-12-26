@@ -5,6 +5,14 @@ import 'package:hesabi/features/cash/data/local/open_shift_cache.dart';
 import 'package:hesabi/features/cash/domain/entities/cash_entities.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// وردية «حالية»: قبل دلوقتي بساعة — جوه سقف [OpenShiftCache.openShiftMaxAge].
+///
+/// التاريخ **نسبي مش ثابت**: `read` بيقارن `openedAt` بالساعة الحقيقية،
+/// فتاريخ مكتوب بالإيد في الماضي بيعدّي النهاردة ويفشل بكرة لما يعدّي السقف
+/// (حصل فعلاً: التست كان متعلّق على ٢٥/١٢ ٦ص ووقع في ٢٦/١٢).
+DateTime _recentOpen() =>
+    DateTime.now().toUtc().subtract(const Duration(hours: 1));
+
 Shift _shift({
   String id = 'shift-1',
   String companyId = 'company-1',
@@ -16,7 +24,7 @@ Shift _shift({
     companyId: companyId,
     cashierId: 'cashier-1',
     userId: userId,
-    openedAt: openedAt ?? DateTime.utc(2026, 12, 25, 6),
+    openedAt: openedAt ?? _recentOpen(),
     openingBalance: 500,
     status: 'open',
   );
@@ -31,7 +39,8 @@ void main() {
 
   group('اللقطة المحلية للوردية المفتوحة', () {
     test('بتتحفظ وبتُقرأ لنفس الشركة والشخص', () async {
-      await OpenShiftCache.remember(_shift());
+      final Shift shift = _shift();
+      await OpenShiftCache.remember(shift);
 
       final CachedOpenShift? cached = await OpenShiftCache.read(
         companyId: 'company-1',
@@ -40,7 +49,14 @@ void main() {
 
       expect(cached, isNotNull);
       expect(cached!.id, 'shift-1');
-      expect(cached.openedAt, DateTime.utc(2026, 12, 25, 6));
+      // الكاش بيحفظ مللي ثانية، فالدايركتين بنقارن بنفس الدقة.
+      expect(
+        cached.openedAt,
+        DateTime.fromMillisecondsSinceEpoch(
+          shift.openedAt.toUtc().millisecondsSinceEpoch,
+          isUtc: true,
+        ),
+      );
     });
 
     test('بتتجاهل لو الشخص مختلف', () async {
