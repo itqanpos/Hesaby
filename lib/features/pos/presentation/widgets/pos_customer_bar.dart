@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/utils/phone_copy.dart';
 import '../../../../shared/widgets/customer_balance_chip.dart';
 import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
@@ -298,7 +299,7 @@ class _CustomerPickerSheetState extends ConsumerState<_CustomerPickerSheet> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: customer.hasPhone
-                            ? Text(customer.phone!)
+                            ? Text(phoneForDisplay(customer.phone))
                             : null,
                         trailing: CustomerBalanceChip(
                           balance: customer.balance,

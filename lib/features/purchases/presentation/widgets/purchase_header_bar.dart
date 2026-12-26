@@ -10,6 +10,7 @@ import '../../domain/entities/purchase_cart.dart';
 import '../state/purchase_cart_notifier.dart';
 import '../state/purchase_providers.dart';
 import '../../../../app/router.dart';
+import '../../../../core/utils/phone_copy.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/theme/app_colors.dart';
 
@@ -342,7 +343,7 @@ class _SupplierPickerSheetState extends State<_SupplierPickerSheet> {
                               Icons.local_shipping_outlined,
                             ),
                             title: Text(s.name),
-                            subtitle: s.hasPhone ? Text(s.phone!) : null,
+                            subtitle: s.hasPhone ? Text(phoneForDisplay(s.phone)) : null,
                             onTap: () =>
                                 Navigator.of(context).pop(s),
                           );
