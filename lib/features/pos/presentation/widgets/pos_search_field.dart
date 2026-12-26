@@ -67,15 +67,48 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     final String initial = ref.read(posSearchProvider).query;
     _controller = TextEditingController(text: initial);
     _focusNode = ref.read(posSearchFocusNodeProvider);
+    _focusNode.addListener(_handleFocusChange);
+    // الخانة ممكن تكون مركزة أصلًا وقت البناء (تبديل layout أو رجوع للشاشة)،
+    // وساعتها الـlistener مش هيتنادى.
+    if (_focusNode.hasFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _selectAllIfAny();
+      });
+    }
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _focusNode.removeListener(_handleFocusChange);
     _controller.dispose();
     // The FocusNode is owned by `posSearchFocusNodeProvider` and must not
     // be disposed here.
     super.dispose();
+  }
+
+  /// أول ما الخانة تاخد التركيز، النص القديم بيتحدد كله — فأول حرف جديد
+  /// بيمسحه ويكتب مكانه، بدل ما الكاشير يمسح ست حروف قبل ما يبدأ.
+  ///
+  /// التحديد بيحصل **متزامن** مع التركيز، مش بعد الفريم: دوسة الإصبع اللي
+  /// بتحط المؤشر جوه النص بتيجي بعد طلب التركيز، فبتلغي التحديد وبتسيب
+  /// المؤشر في مكانها — يعني تعديل جزء من البحث لسه شغال.
+  void _handleFocusChange() {
+    if (!_focusNode.hasFocus) return;
+    _selectAllIfAny();
+  }
+
+  void _selectAllIfAny() {
+    final String text = _controller.text;
+    if (text.isEmpty) return;
+    if (_controller.selection.baseOffset == 0 &&
+        _controller.selection.extentOffset == text.length) {
+      return;
+    }
+    _controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: text.length,
+    );
   }
 
   // ---------------------------------------------------------------------------
