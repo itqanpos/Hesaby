@@ -25,17 +25,6 @@ class _FakeCart extends PosCartNotifier {
   PosCart build() => _cart;
 }
 
-PosCartLine _line(String name, String unit, double qty, double price) =>
-    PosCartLine(
-      productId: name,
-      productName: name,
-      unitId: unit,
-      unitName: unit,
-      conversionFactor: 1,
-      quantity: qty,
-      unitPrice: price,
-    );
-
 const PosCart _cart = PosCart(
   lines: <PosCartLine>[
     PosCartLine(
