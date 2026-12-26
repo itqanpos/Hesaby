@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/printing/pdf_shared_components.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/receipt.dart';
+import '../../domain/services/receipt_balance_lines.dart';
 import '../../domain/services/receipt_number_format.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -421,7 +422,6 @@ abstract final class PdfReceiptBuilder {
 
   static pw.Widget _totalsSection(
       Receipt receipt, _Sizes s, PrintStyleSettings style) {
-    final double totalOwed = receipt.total + (receipt.previousBalance ?? 0);
     final double newBalance = receipt.newBalance ?? 0;
     final bool hasPrev =
         receipt.hasCustomer && (receipt.previousBalance ?? 0) != 0;
@@ -437,20 +437,22 @@ abstract final class PdfReceiptBuilder {
     ));
 
     if (hasPrev) {
-      children.add(_pdfRow(
-        L10n.current.previousBalance,
-        _money(receipt.previousBalance!.abs(), receipt),
-        s,
-        style,
-      ));
+      // نفس دالة الإيصال الحراري: الرصيد السابق باتجاهه.
+      final ReceiptMoneyLine? prevLine = receiptPreviousBalanceLine(
+        receipt.previousBalance,
+        (double v) => _money(v, receipt),
+      );
+      if (prevLine != null) {
+        children.add(_pdfRow(prevLine.label, prevLine.amount, s, style));
+      }
       children.add(_pdfDivider(s));
-      children.add(_pdfRow(
-        L10n.current.due,
-        _money(totalOwed, receipt),
-        s,
-        style,
-        emphasized: true,
-      ));
+      final ReceiptMoneyLine dueLine = receiptDueLine(
+        receipt.total,
+        receipt.previousBalance,
+        (double v) => _money(v, receipt),
+      );
+      children.add(_pdfRow(dueLine.label, dueLine.amount, s, style,
+          emphasized: true));
     }
 
     children.add(_pdfDivider(s));

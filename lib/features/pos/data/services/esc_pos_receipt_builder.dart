@@ -9,6 +9,7 @@ import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../domain/entities/receipt.dart';
+import '../../domain/services/receipt_balance_lines.dart';
 import '../../domain/services/receipt_number_format.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -314,7 +315,6 @@ class _Painter {
   void _totalsBox(Receipt r) {
     final List<_TotalsRow> rows = <_TotalsRow>[];
 
-    final double totalOwed = r.total + (r.previousBalance ?? 0);
     final bool hasPrev = r.hasCustomer && (r.previousBalance ?? 0) != 0;
 
     rows.add(_TotalsRow.text(
@@ -324,14 +324,18 @@ class _Painter {
     ));
 
     if (hasPrev) {
-      rows.add(_TotalsRow.text(
-        L10n.current.previousBalance,
-        _money(r.previousBalance!.abs()),
-      ));
+      // الرصيد السابق باتجاهه — نفس قاعدة «الرصيد الجديد» تحت.
+      final ReceiptMoneyLine? prevLine =
+          receiptPreviousBalanceLine(r.previousBalance, _money);
+      if (prevLine != null) {
+        rows.add(_TotalsRow.text(prevLine.label, prevLine.amount));
+      }
       rows.add(_TotalsRow.divider());
+      final ReceiptMoneyLine dueLine =
+          receiptDueLine(r.total, r.previousBalance, _money);
       rows.add(_TotalsRow.text(
-        L10n.current.due,
-        _money(totalOwed),
+        dueLine.label,
+        dueLine.amount,
         emphasized: true,
       ));
     }

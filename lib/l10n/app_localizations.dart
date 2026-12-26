@@ -308,6 +308,9 @@ abstract class AppLocalizations {
   String get pickAProductFromTheCategoriesOrSearchForIt;
   String get pointOfSale;
   String get previousBalance;
+
+  /// «الرصيد السابق (له عندنا)» — لما الرصيد السابق يكون دائن للعميل.
+  String get previousBalanceInHisFavour;
   String get price;
   String get print;
   String get printReceipt;
