@@ -21,6 +21,7 @@ import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
 import '../widgets/pos_customer_bar.dart';
 import '../widgets/pos_header.dart';
+import '../widgets/pos_keyboard_dismiss.dart';
 import '../widgets/pos_stock_refresh_on_show.dart';
 import 'pos_desktop_layout.dart';
 import 'pos_mobile_layout.dart';
@@ -91,7 +92,8 @@ class PosPage extends ConsumerWidget {
       resizeToAvoidBottomInset: false,
       constrainContentWidth: !isDesktop,
       appBar: const PosHeader(),
-      body: CallbackShortcuts(
+      body: PosKeyboardDismissOnTap(
+        child: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.f2): () =>
               _focusSearch(ref),
@@ -134,6 +136,7 @@ class PosPage extends ConsumerWidget {
           ),
           ),
         ),
+      ),
       ),
       ),
     );
