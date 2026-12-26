@@ -15,6 +15,7 @@ import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/role_gate.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
 import '../../domain/entities/visit_entities.dart';
+import '../../../../core/utils/arabic_plural.dart';
 import '../providers/visits_providers.dart';
 import '../widgets/visit_actions.dart';
 import 'reps_map_page.dart';
@@ -798,8 +799,8 @@ class _VisitsDesktopLayoutState extends ConsumerState<VisitsDesktopLayout> {
     return DeskSidePanel(
       width: 300,
       title: 'المناديب',
-      subtitle: '${AppFormatters.integer(reps.length)} مندوب · '
-          '${AppFormatters.integer(rows.length)} زيارة',
+      subtitle: '${arabicPlural(reps.length, one: 'مندوب واحد', two: 'مندوبين', few: 'مناديب', many: 'مندوب')} · '
+          '${arabicPlural(rows.length, one: 'زيارة واحدة', two: 'زيارتين', few: 'زيارات', many: 'زيارة')}',
       actions: <Widget>[
         if (repId != null)
           DeskIconAction(
