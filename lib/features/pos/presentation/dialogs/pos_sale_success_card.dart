@@ -26,6 +26,27 @@ enum PosSaleOutcome {
   printSkipped,
 }
 
+/// ليه الإيصال ماتطبعش — الفرق بين السببين هو اللي بيتقال للمستخدم.
+enum PosPrintSkipReason {
+  /// الطباعة المباشرة مقفولة في إعدادات الشركة.
+  directPrintOff,
+
+  /// الطباعة مفعّلة بس مفيش طابعة مربوطة على الجهاز.
+  noPrinter,
+}
+
+/// السطر اللي بيتكتب تحت العنوان لما الإيصال مايتطبعش.
+///
+/// سطر واحد بس: السبب وبعده البديل في نفس السطر. الطباعة اللي نجحت مالهاش
+/// سطر (الحالة بتقول نفسها)، والكاشير اللي ماطلبش طباعة أصلًا مابيتقالهوش حاجة.
+String? posPrintSkipNote(PosPrintSkipReason? reason) => switch (reason) {
+      null => null,
+      PosPrintSkipReason.directPrintOff =>
+        'الطباعة المباشرة مقفولة في الإعدادات — تقدر تنزّله أو تشاركه من تحت',
+      PosPrintSkipReason.noPrinter =>
+        'مفيش طابعة مربوطة على الجهاز — تقدر تنزّله أو تشاركه من تحت',
+    };
+
 /// كارت ما بعد البيع: «تم البيع» + رقم الفاتورة والإجمالي + مشاركة/حفظ +
 /// «بيع جديد» (أو «أعد المحاولة» لو الطباعة فشلت).
 ///
@@ -36,17 +57,22 @@ class PosSaleSuccessCard extends ConsumerStatefulWidget {
     super.key,
     required this.receipt,
     this.outcome = PosSaleOutcome.printed,
+    this.skipReason,
     this.onRetry,
   });
 
   final Receipt receipt;
   final PosSaleOutcome outcome;
+
+  /// ليه الطباعة ماتعملتش — بيتقال للمستخدم في سطر واحد تحت العنوان.
+  final PosPrintSkipReason? skipReason;
   final Future<void> Function()? onRetry;
 
   static Future<void> show(
     BuildContext context,
     Receipt receipt, {
     PosSaleOutcome outcome = PosSaleOutcome.printed,
+    PosPrintSkipReason? skipReason,
     Future<void> Function()? onRetry,
   }) {
     return showDialog<void>(
@@ -55,6 +81,7 @@ class PosSaleSuccessCard extends ConsumerStatefulWidget {
       builder: (BuildContext _) => PosSaleSuccessCard(
         receipt: receipt,
         outcome: outcome,
+        skipReason: skipReason,
         onRetry: onRetry,
       ),
     );
@@ -127,7 +154,7 @@ class _PosSaleSuccessCardState extends ConsumerState<PosSaleSuccessCard> {
     final String? note = switch (widget.outcome) {
       PosSaleOutcome.printed => 'اتطبع الإيصال والدرج اتفتح',
       PosSaleOutcome.printFailed => 'البيع متسجل، الإيصال ماتطبعش',
-      PosSaleOutcome.printSkipped => null,
+      PosSaleOutcome.printSkipped => posPrintSkipNote(widget.skipReason),
     };
 
     return Dialog(

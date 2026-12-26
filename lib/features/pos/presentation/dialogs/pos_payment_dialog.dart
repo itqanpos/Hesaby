@@ -950,11 +950,15 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
           onRetry: () => _retryPrint(receipt, isOffline: isOffline),
         );
       } else {
-        // مفيش طباعة مباشرة متاحة (مقفولة في الإعدادات أو مفيش طابعة محفوظة).
+        // مفيش طباعة مباشرة متاحة: السبب بيتقال للمستخدم في سطر واحد على
+        // الكارت (مقفولة في الإعدادات ولا مفيش طابعة مربوطة)، والبديل معاه.
         await PosSaleSuccessCard.show(
           context,
           receipt,
           outcome: PosSaleOutcome.printSkipped,
+          skipReason: directPrint
+              ? PosPrintSkipReason.noPrinter
+              : PosPrintSkipReason.directPrintOff,
         );
       }
     } on Object catch (error, stackTrace) {
