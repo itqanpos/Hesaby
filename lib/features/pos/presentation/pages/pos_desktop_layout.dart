@@ -75,7 +75,8 @@ class PosDesktopLayout extends ConsumerWidget {
                 // ٤ صفوف. بتظهر بس لما خانة رقمية تاخد التركيز.
                 if (ref.watch(posTouchKeypadOpenProvider)) ...<Widget>[
                   const SizedBox(width: AppSpacing.s8),
-                  const SizedBox(width: 300, child: PosTouchKeypad()),
+                  // العرض جوّه PosTouchKeypad نفسه (٣٠٠) — مش بنكرره هنا.
+                  const PosTouchKeypad(),
                 ],
               ],
             ),
