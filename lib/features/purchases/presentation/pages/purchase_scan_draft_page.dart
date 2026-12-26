@@ -116,6 +116,23 @@ class _LineState {
 
   bool get needsReview => nameNeedsReview || qtyNeedsReview || costNeedsReview;
 
+  /// السعر المسجّل على الصنف في التطبيق (`products.cost_price`).
+  /// `null` يعني صنف مش مربوط أو سعر مسجّل صفر — مفيش مقارنة.
+  double? get recordedCost {
+    final Product? product = chosen;
+    if (product == null) return null;
+    final double recorded = product.costPrice;
+    return recorded > 0 ? recorded : null;
+  }
+
+  /// الفرق بين سعر الفاتورة والسعر المسجّل. `null` = مفيش فرق أو مفيش مقارنة.
+  double? get priceChange {
+    final double? recorded = recordedCost;
+    if (recorded == null || unitCost <= 0) return null;
+    final double diff = unitCost - recorded;
+    return diff.abs() < 0.005 ? null : diff;
+  }
+
   static String fmt(double v) {
     if (v == v.roundToDouble()) return v.toInt().toString();
     return v.toStringAsFixed(2);
@@ -208,6 +225,33 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
       _editingField = null;
     });
     FocusScope.of(context).unfocus();
+  }
+
+  /// قبل التأكيد: لو فيه أسعار اتغيرت عن المسجّل على الصنف، نعرضها له الأول
+  /// ويعتمدها — التأكيد هو اللي بيكتب سعر التكلفة الجديد.
+  Future<void> _confirmPurchase() async {
+    final List<_LineState> changed = _lines
+        .where((_LineState l) => l.priceChange != null)
+        .toList(growable: false);
+    if (changed.isNotEmpty) {
+      final bool? approved = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (BuildContext context) => PurchasePriceChangesSheet(
+          changes: <PriceChangeRow>[
+            for (final _LineState line in changed)
+              PriceChangeRow(
+                name: line.chosen?.name ?? '',
+                recorded: line.recordedCost!,
+                invoicePrice: line.unitCost,
+              ),
+          ],
+        ),
+      );
+      if (approved != true || !mounted) return;
+    }
+    _save(confirm: true);
   }
 
   void _save({required bool confirm}) {
@@ -320,8 +364,6 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
                   .pop(<String, Object?>{PurchaseScanDraftPage.retryKey: true}),
             )
           else ...<Widget>[
-            _InvoiceImage(bytes: widget.imageBytes),
-            const SizedBox(height: AppSpacing.s12),
             _HeaderFields(
               supplier: _supplier,
               invoiceNumber: _invoiceNumber,
@@ -417,7 +459,7 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
                           ? OutlinedButton(
                               onPressed: _unlinkedCount > 0
                                   ? null
-                                  : () => _save(confirm: true),
+                                  : _confirmPurchase,
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
                               ),
@@ -426,7 +468,7 @@ class _PurchaseScanDraftPageState extends State<PurchaseScanDraftPage> {
                           : FilledButton(
                               onPressed: _unlinkedCount > 0
                                   ? null
-                                  : () => _save(confirm: true),
+                                  : _confirmPurchase,
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
                               ),
@@ -495,54 +537,6 @@ class _Flag extends StatelessWidget {
           fontWeight: FontWeight.w700,
           color: color,
         ),
-      ),
-    );
-  }
-}
-
-class _InvoiceImage extends StatelessWidget {
-  const _InvoiceImage({required this.bytes});
-
-  final List<int> bytes;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: bytes.isEmpty
-          ? null
-          : () => showDialog<void>(
-                context: context,
-                builder: (BuildContext context) => Dialog(
-                  insetPadding: const EdgeInsets.all(AppSpacing.s16),
-                  child: InteractiveViewer(
-                    maxScale: 4,
-                    child: Image.memory(Uint8List.fromList(bytes),
-                        fit: BoxFit.contain),
-                  ),
-                ),
-              ),
-      child: Container(
-        height: 132,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: bytes.isEmpty
-            ? Center(
-                child: Icon(
-                  Icons.photo_camera_outlined,
-                  size: 28,
-                  color: scheme.onSurfaceVariant,
-                ),
-              )
-            : Image.memory(
-                Uint8List.fromList(bytes),
-                fit: BoxFit.cover,
-                width: double.infinity,
-              ),
       ),
     );
   }
@@ -986,14 +980,27 @@ class _TableRow extends StatelessWidget {
           onTap: () => onStartEdit(_EditField.quantity),
           onDone: onCommitEdit,
         ),
-        _EditableCell(
+        SizedBox(
           width: costWidth,
-          value: _LineState.fmt(line.unitCost),
-          editing: editingField == _EditField.unitCost,
-          needsReview: line.costNeedsReview,
-          controller: cellInput,
-          onTap: () => onStartEdit(_EditField.unitCost),
-          onDone: onCommitEdit,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              _EditableCell(
+                width: costWidth,
+                value: _LineState.fmt(line.unitCost),
+                editing: editingField == _EditField.unitCost,
+                needsReview: line.costNeedsReview,
+                controller: cellInput,
+                onTap: () => onStartEdit(_EditField.unitCost),
+                onDone: onCommitEdit,
+              ),
+              if (line.priceChange != null)
+                PriceChangeBadge(
+                  change: line.priceChange!,
+                  recorded: line.recordedCost!,
+                ),
+            ],
+          ),
         ),
         SizedBox(
           width: totalWidth,
@@ -1010,6 +1017,198 @@ class _TableRow extends StatelessWidget {
           ),
         ),
       ],
+      ),
+    );
+  }
+}
+
+
+/// علامة صغيرة تحت سعر التكلفة: السعر اترفع ولا نزل، وقد إيه.
+///
+/// المرجع هو `products.cost_price` المسجّل في التطبيق — الفرق بيتعرض
+/// للوحدة الأساسية، ولما يبقى فيه فرق بيبان رقمه صريح مش سهم بس.
+class PriceChangeBadge extends StatelessWidget {
+  const PriceChangeBadge({
+    required this.change,
+    required this.recorded,
+    this.showRecorded = true,
+  });
+
+  /// الفرق بالسالب أو بالموجب. صفر أو قريب منه = مفيش شارة.
+  final double change;
+
+  /// السعر المسجّل على الصنف — بيتكتب صغير جنب الفرق عشان يبقى واضح
+  /// الفرق محسوب على إيه.
+  final double recorded;
+
+  /// في شاشة الاعتماد السعر القديم مكتوب جنب الفرق أصلاً.
+  final bool showRecorded;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool up = change > 0;
+    final Color color = up ? AppColors.danger : AppColors.success;
+    final String amount = AppFormatters.money(change.abs());
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s2),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  up ? Icons.arrow_upward : Icons.arrow_downward,
+                  size: AppFontSize.f11,
+                  color: color,
+                ),
+                Text(
+                  amount,
+                  style: TextStyle(
+                    fontSize: AppFontSize.f11,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+            if (showRecorded)
+              Text(
+                'كان ${AppFormatters.money(recorded)}',
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: AppFontSize.f9,
+                  color: color.withValues(alpha: 0.85),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// سطر في شاشة الاعتماد: صنف سعره في الفاتورة اتغير عن المسجّل على الصنف.
+class PriceChangeRow {
+  const PriceChangeRow({
+    required this.name,
+    required this.recorded,
+    required this.invoicePrice,
+  });
+
+  final String name;
+
+  /// السعر المسجّل على الصنف في التطبيق.
+  final double recorded;
+
+  /// السعر اللي في الفاتورة (اللي المستخدم شايفه وممكن يعدّله).
+  final double invoicePrice;
+
+  double get change => invoicePrice - recorded;
+}
+
+/// شاشة الاعتماد: بتعرض الأسعار اللي اتغيرت عن المسجّل على الصنف، والفرق،
+/// قبل ما الفاتورة تتأكد — التأكيد هو اللي بيكتب سعر التكلفة الجديد.
+class PurchasePriceChangesSheet extends StatelessWidget {
+  const PurchasePriceChangesSheet({required this.changes, super.key});
+
+  final List<PriceChangeRow> changes;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16,
+          0,
+          AppSpacing.s16,
+          AppSpacing.s16,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              'أسعار اتغيرت عن المسجّل',
+              style: TextStyle(
+                fontSize: AppFontSize.f15,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            Text(
+              'سعر التكلفة هيتحدّث، وهيجي تنبيه لسعر البيع.',
+              style: TextStyle(
+                fontSize: AppFontSize.f12,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s12),
+            for (final PriceChangeRow line in changes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        line.name,
+                        style: TextStyle(
+                          fontSize: AppFontSize.f12,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'الجديد ${_LineState.fmt(line.invoicePrice)} · '
+                      'كان ${_LineState.fmt(line.recorded)}',
+                      style: TextStyle(
+                        fontSize: AppFontSize.f12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s6),
+                    PriceChangeBadge(
+                      change: line.change,
+                      recorded: line.recorded,
+                      showRecorded: false,
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: AppSpacing.s8),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: const Text('رجوع'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: const Text('تأكيد واعتماد السعر'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
