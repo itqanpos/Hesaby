@@ -235,7 +235,7 @@ Receipt buildReceiptFromSale({
     showTaxNumberOnPrint: settings?.showTaxNumberOnPrint ?? false,
     showCommercialRegisterOnPrint: settings?.showCommercialRegisterOnPrint ?? false,
     showCurrencySymbol: settings?.showCurrencySymbol ?? true,
-    showQrOnPrint: settings?.showQrOnPrint ?? true,
+    showQrOnPrint: settings?.showQrOnPrint ?? false,
     lines: <ReceiptLine>[
       for (final SaleItem item in items)
         ReceiptLine(

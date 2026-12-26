@@ -345,6 +345,10 @@ abstract final class PdfSharedHeader {
     String? branchName,
     String? address,
     String? phone,
+
+    /// كلمة قبل رقم التليفون. `null` = الرقم لوحده زي ورق الإيصالات اللي
+    /// محمد باعتها (٢٦ ديسمبر).
+    String? phoneLabel = 'هاتف',
     String? taxNumber,
     String? commercialRegister,
     String? subtitle,
@@ -404,7 +408,11 @@ abstract final class PdfSharedHeader {
         if (phone != null && phone.trim().isNotEmpty) ...<pw.Widget>[
           pw.Center(
             child: pw.Text(
-              PdfSharedFormat.norm('هاتف: $phone'),
+              PdfSharedFormat.norm(
+                (phoneLabel == null || phoneLabel.trim().isEmpty)
+                    ? phone
+                    : '$phoneLabel: $phone',
+              ),
               style: pw.TextStyle(
                 fontSize: smallSize,
                 color: PdfColors.grey700,

@@ -71,7 +71,7 @@ class CompanySettings extends Equatable {
         showTaxNumberOnPrint: false,
         showCommercialRegisterOnPrint: false,
         showCurrencySymbol: true,
-        showQrOnPrint: true,
+        showQrOnPrint: false,
         createdAt: DateTime.now().toUtc(),
         updatedAt: DateTime.now().toUtc(),
       );

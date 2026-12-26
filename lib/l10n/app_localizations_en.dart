@@ -412,7 +412,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get newBalanceInHisFavour => 'New balance (in his favour)';
   @override
-  String get newCustomerBalance => 'New customer balance';
+  String get newCustomerBalance => 'Current balance';
   @override
   String get customerCurrentBalance => 'Current customer balance';
   @override

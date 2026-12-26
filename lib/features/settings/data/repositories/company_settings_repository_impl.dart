@@ -189,7 +189,7 @@ class CompanySettingsRepositoryImpl implements CompanySettingsRepository {
           _optionalBool(map, 'show_commercial_register_on_print') ?? false,
       showCurrencySymbol:
           _optionalBool(map, 'show_currency_symbol') ?? true,
-      showQrOnPrint: _optionalBool(map, 'show_qr_on_print') ?? true,
+      showQrOnPrint: _optionalBool(map, 'show_qr_on_print') ?? false,
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );

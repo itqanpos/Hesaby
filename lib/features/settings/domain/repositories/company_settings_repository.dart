@@ -54,6 +54,8 @@ abstract interface class CompanySettingsRepository {
   ///
   /// [showCurrencySymbol] controls whether the currency symbol (ج.م) is
   /// printed next to amounts on receipts.
+  ///
+  /// [showQrOnPrint] controls whether a QR code is printed under receipts.
   Future<CompanySettings> updateSettings({
     required String companyId,
     double? defaultTaxRate,
@@ -74,5 +76,6 @@ abstract interface class CompanySettingsRepository {
     bool? showTaxNumberOnPrint,
     bool? showCommercialRegisterOnPrint,
     bool? showCurrencySymbol,
+    bool? showQrOnPrint,
   });
 }
