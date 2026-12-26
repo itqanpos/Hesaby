@@ -117,9 +117,19 @@ declare
   v_code_cash   text;
   v_code_bank   text;
   v_treasury    uuid;
+  v_custody_cash uuid;
+  v_custody_treasury uuid;
+  v_entry_first uuid;
 begin
+  -- الشركة: على الحي موجودة. في CI القاعدة بتتبني من الصفر، فبنعملها هنا
+  -- ونزرع لها شجرة الحسابات — كله جوه transaction وبيترجع بالـrollback.
+  if not exists (select 1 from public.companies where id = v_company_id) then
+    insert into public.companies (id, name)
+    values (v_company_id, 'شركة اختبار 127') on conflict (id) do nothing;
+  end if;
   if not exists (select 1 from public.gl_accounts where company_id = v_company_id) then
-    raise exception 'الشركة % ملهاش شجرة حسابات', v_company_id;
+    perform public.gl_seed_default_chart(v_company_id);
+    perform public.gl_seed_extra_accounts(v_company_id);
   end if;
   if not exists (select 1 from public.gl_accounts
                   where company_id = v_company_id and code = '1203') then
@@ -131,17 +141,43 @@ begin
   select id into v_acct_1299 from public.gl_accounts
    where company_id = v_company_id and code = '1299';
 
-  select id into v_cash from public.cash_accounts
-   where company_id = v_company_id and type = 'cash'
-   order by created_at nulls last, id limit 1;
+  -- الخزنة: لازم اللي حسابها بيحلّ لكود 1101 (النقدية). على الحي فيه أكتر
+  -- من خزنة، ومنها خزنة العهدة اللي حسابها 1203 — ولو وقعنا عليها الرجلين
+  -- بيتحلّوا لنفس الكود والدالة بترجع null («مفيش أثر محاسبي»).
+  select t.id, t.cash_account_id
+    into v_treasury, v_cash
+    from public.treasuries t
+   where t.company_id = v_company_id
+     and t.cash_account_id is not null
+     and public.gl_cash_code_for_cash_account(v_company_id, t.cash_account_id) = '1101'
+   order by t.created_at nulls last, t.id
+   limit 1;
+
   if v_cash is null then
-    raise exception 'مفيش حساب خزنة نقدي للشركة %', v_company_id;
+    insert into public.cash_accounts (company_id, name, type)
+    values (v_company_id, 'خزنة اختبار 127', 'cash')
+    returning id into v_cash;
   end if;
 
-  -- حساب بنكي للاختبار (بيترجع مع الـrollback)
-  select id into v_bank from public.cash_accounts
-   where company_id = v_company_id and type <> 'cash'
-   order by created_at nulls last, id limit 1;
+  if v_treasury is null then
+    insert into public.treasuries (company_id, name, kind, cash_account_id)
+    values (v_company_id, 'خزنة اختبار 127', 'main', v_cash)
+    returning id into v_treasury;
+  end if;
+
+  if public.gl_cash_code_for_cash_account(v_company_id, v_cash) <> '1101' then
+    raise exception 'حساب الخزنة (%) مش النقدية 1101', v_cash;
+  end if;
+
+  -- البنك: لازم اللي بيحلّ لكود 1102 — مش أي حساب مش نقدي. على الحي فيه
+  -- حسابات تانية (زي حساب العهدة) ولو وقعنا على واحد منها فحص التحويل
+  -- 1101→1102 هيفشل.
+  select id into v_bank from public.cash_accounts ca
+   where ca.company_id = v_company_id
+     and ca.id <> v_cash
+     and public.gl_cash_code_for_cash_account(v_company_id, ca.id) = '1102'
+   order by ca.created_at nulls last, ca.id
+   limit 1;
   if v_bank is null then
     -- PATCHED by DevOps: cash_accounts مفيهاش opening_balance.
     insert into public.cash_accounts (company_id, name, type)
@@ -152,22 +188,56 @@ begin
   -- PATCHED by DevOps: profiles مفيهاش id ولا company_id.
   select user_id into v_actor from public.company_members
    where company_id = v_company_id and is_active order by (role='owner') desc limit 1;
-  -- PATCHED by DevOps: قيد custody_transfer بيطلب treasury_id غير فاضي.
-  select id into v_treasury from public.treasuries where company_id = v_company_id limit 1;
-  if v_treasury is null then
-    insert into public.treasuries (company_id, name, kind)
-    values (v_company_id, 'خزنة اختبار 127', 'main') returning id into v_treasury;
+  if v_actor is null then
+    begin
+      select id into v_actor from auth.users limit 1;
+    exception when others then
+      v_actor := null;
+    end;
   end if;
+
   v_code_cash := public.gl_cash_code_for_cash_account(v_company_id, v_cash);
   v_code_bank := public.gl_cash_code_for_cash_account(v_company_id, v_bank);
   if v_code_cash = v_code_bank then
     raise exception 'الخزنة والبنك على نفس حساب الدفتر (%) — الاختبار مش هيفرق', v_code_cash;
   end if;
 
+  -- حساب عهدة منفصل مربوط بـ1203، وخزنة ليه.
+  -- تحويل العهدة بيترحّل بس لما الحسابين يختلفوا؛ لو الرجلين على نفس الحساب
+  -- الدالة بترجع null بالتصميم («مفيش أثر محاسبي»). فالصادرة على حساب
+  -- الخزنة، والراجعة على حساب العهدة ده.
+  select cash_account_id into v_custody_cash
+    from public.gl_accounts
+   where company_id = v_company_id and code = '1203';
+
+  if v_custody_cash is null then
+    insert into public.cash_accounts (company_id, name, type)
+    values (v_company_id, 'حساب عهدة اختبار 127', 'cash')
+    returning id into v_custody_cash;
+
+    update public.gl_accounts
+       set cash_account_id = v_custody_cash
+     where company_id = v_company_id and code = '1203';
+  end if;
+
+  select id into v_custody_treasury from public.treasuries
+   where company_id = v_company_id and cash_account_id = v_custody_cash
+   limit 1;
+  if v_custody_treasury is null then
+    insert into public.treasuries (company_id, name, kind, cash_account_id)
+    values (v_company_id, 'خزنة عهدة اختبار 127', 'main', v_custody_cash)
+    returning id into v_custody_treasury;
+  end if;
+
+  if v_custody_cash = v_cash then
+    raise exception 'حساب الخزنة وحساب العهدة واحد (%) — التحويل مش هيترحّل', v_cash;
+  end if;
+
   perform set_config('hesaby.cash_shift_guard', 'off', true);
 
   -- ------------------------------------------------------------------------
-  -- 1) عهدة: خروج 300 ثم توريد 300
+  -- 1) عهدة: خروج 300 من خزنة، وتوريد 300 على حساب العهدة (1203)
+  --    الرجلين بنفس الـreference، فبيترحّلوا قيد واحد: مدين 1203 / دائن النقدية.
   -- ------------------------------------------------------------------------
   insert into public.cash_transactions (
     company_id, account_id, direction, amount, source_type, reference, notes,
@@ -177,42 +247,49 @@ begin
     'خروج عهدة اختبار', v_actor, now(), v_treasury
   ) returning id into v_ct;
 
+  insert into public.cash_transactions (
+    company_id, account_id, direction, amount, source_type, reference, notes,
+    recorded_by, transaction_date, treasury_id
+  ) values (
+    v_company_id, v_custody_cash, 'in', 300, 'custody_transfer_in', 'TEST-CUST-300',
+    'توريد عهدة اختبار', v_actor, now(), v_custody_treasury
+  );
+
+  -- قيد واحد للزوج كله، مفتاحه id رجل الـout.
+  select count(*) into v_bal from public.gl_journal_entries
+   where company_id = v_company_id and source_type = 'custody_transfer'
+     and reversal_of is null
+     and source_id in (v_ct, (select id from public.cash_transactions
+                               where company_id = v_company_id
+                                 and reference = 'TEST-CUST-300'
+                                 and source_type = 'custody_transfer_in'));
+  if v_bal <> 1 then
+    raise exception 'تحويل العهدة عمل % قيد (المفروض واحد)', v_bal;
+  end if;
+
   select id into v_entry from public.gl_journal_entries
    where company_id = v_company_id and source_type = 'custody_transfer'
      and source_id = v_ct and reversal_of is null;
   if v_entry is null then
     raise exception 'خروج عهدة 300 ما رحّلش قيد';
   end if;
+
   if not exists (select 1 from public.gl_journal_lines l
                   where l.entry_id = v_entry and l.account_id = v_acct_1203
                     and l.debit = 300) then
-    raise exception 'قيد خروج العهدة مش مدين 1203 بـ300';
+    raise exception 'قيد العهدة مش مدين 1203 بـ300';
   end if;
   if not exists (select 1 from public.gl_journal_lines l
                    join public.gl_accounts a on a.id = l.account_id
                   where l.entry_id = v_entry and a.code = v_code_cash
                     and l.credit = 300) then
-    raise exception 'قيد خروج العهدة مش دائن النقدية بـ300';
+    raise exception 'قيد العهدة مش دائن النقدية بـ300';
   end if;
-
-  insert into public.cash_transactions (
-    company_id, account_id, direction, amount, source_type, reference, notes,
-    recorded_by, transaction_date, treasury_id
-  ) values (
-    v_company_id, v_cash, 'in', 300, 'custody_transfer_in', 'TEST-CUST-IN-300',
-    'توريد عهدة اختبار', v_actor, now(), v_treasury
-  ) returning id into v_ct;
-
-  select id into v_entry from public.gl_journal_entries
-   where company_id = v_company_id and source_type = 'custody_transfer'
-     and source_id = v_ct and reversal_of is null;
-  if v_entry is null then
-    raise exception 'توريد عهدة 300 ما رحّلش قيد';
-  end if;
-  if not exists (select 1 from public.gl_journal_lines l
-                  where l.entry_id = v_entry and l.account_id = v_acct_1203
-                    and l.credit = 300) then
-    raise exception 'قيد توريد العهدة مش دائن 1203 بـ300';
+  select coalesce(sum(l.debit), 0), coalesce(sum(l.credit), 0)
+    into v_debit, v_credit
+    from public.gl_journal_lines l where l.entry_id = v_entry;
+  if v_debit <> v_credit or v_debit <> 300 then
+    raise exception 'قيد العهدة مش متوازن: مدين % دائن %', v_debit, v_credit;
   end if;
 
   -- ------------------------------------------------------------------------
