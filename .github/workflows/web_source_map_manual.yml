@@ -1,0 +1,79 @@
+# بناء يدوي بمصادر الخريطة (source maps) — **workflow_dispatch بس**.
+#
+# ليه: الباندل ٩.٤ ميجا ومحتاجين نعرف إيه جواه. الليد مش قادر يبني
+# `--source-maps` محليًا (جهازه بيخلص ميموري)، فبنبنيه هنا ونرفع
+# `main.dart.js.map` كـartifact.
+#
+# ⚠️ مش بيشتغل على push ولا schedule — مفيش أي نشر ولا أي أثر على
+# وركفلويات النشر. بيبني ويرفع ملف بس.
+name: Web Source Map (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-source-map-manual
+  cancel-in-progress: true
+
+jobs:
+  source-map:
+    name: Build web with source maps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      # نفس أعلام النشر بالحرف + `--source-maps`، عشان الخريطة تطابق الباندل
+      # المنشور فعلًا. الـdart-define من نفس الـsecrets.
+      - name: Build web (release + source maps)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build web --release \
+            --source-maps \
+            --no-web-resources-cdn \
+            --tree-shake-icons \
+            --pwa-strategy=none \
+            --base-href="/" \
+            --build-name=1.2.0 \
+            --build-number=${{ github.run_number }} \
+            --dart-define=APP_ENV=production \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Report sizes
+        run: |
+          ls -la build/web/main.dart.js build/web/main.dart.js.map
+          echo "js=$(stat -c%s build/web/main.dart.js)" >> "$GITHUB_STEP_SUMMARY"
+          echo "map=$(stat -c%s build/web/main.dart.js.map)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload main.dart.js.map
+        uses: actions/upload-artifact@v4
+        with:
+          name: main.dart.js.map
+          path: build/web/main.dart.js.map
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload main.dart.js (for pairing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: main.dart.js
+          path: build/web/main.dart.js
+          if-no-files-found: error
+          retention-days: 14
