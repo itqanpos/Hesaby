@@ -6,71 +6,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
-import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/role_gate.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../companies/presentation/providers/members_providers.dart';
-import '../../../employees/domain/entities/sales_rep.dart';
-import '../../../employees/presentation/providers/sales_rep_providers.dart';
 import '../../data/repositories/visits_repository.dart';
 import '../../domain/entities/visit_entities.dart';
-import '../widgets/remove_from_plan_dialog.dart';
 import 'reps_map_page.dart';
+import 'visits_desktop_layout.dart';
 
 import '../providers/visits_providers.dart';
-import '../widgets/add_to_plan_sheet.dart';
+import '../widgets/visit_actions.dart';
 import '../widgets/visit_widgets.dart';
-/// شيل صف من خطة يوم: تأكيد → RPC → إعادة تحميل صريحة.
-///
-/// مش `invalidate` وخلاص: بنستنى القراءة الجديدة ترجع قبل ما نقول للمستخدم
-/// إن العملية نجحت، عشان الصف مايفضلش معروض بعد «تم».
-Future<void> _removePlanRow(
-  BuildContext context,
-  WidgetRef ref,
-  VisitPlanRow row,
-) async {
-  final bool confirmed = await confirmRemoveFromPlan(
-    context,
-    customerName: row.customerName,
-    repName: row.salesRepName.isEmpty ? 'المندوب' : row.salesRepName,
-    dateLabel: AppFormatters.date(row.planDate),
-  );
-  if (!confirmed || !context.mounted) {
-    return;
-  }
-
-  try {
-    await ref.read(visitsRepositoryProvider).removePlanRow(row.planId);
-    // القايمة والعدادات حاجتين مختلفين: الصف بييجي من visitsPlanProvider،
-    // والرقم فوق (شيب اليوم + كارت «الخطة») بييجي من visitsWeekProvider.
-    // تنضيف واحد بس كان بيخلي الصف يختفي والرقم يفضل قديم — «الزرار شغال»
-    // بس الرقم بيقول العكس.
-    ref.invalidate(visitsPlanProvider);
-    ref.invalidate(visitsWeekProvider);
-    await Future.wait(<Future<void>>[
-      ref.read(visitsPlanProvider.future),
-      ref.read(visitsWeekProvider.future),
-    ]);
-    if (!context.mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('اتشال من الخطة')),
-    );
-  } on Object catch (error) {
-    if (!context.mounted) {
-      return;
-    }
-    showAppError(context, '$error');
-  }
-}
-
 /// خطة الزيارات والمتابعة لكل المناديب من «حسابي».
 ///
 /// نفس البيانات اللي تطبيق المندوب بيشتغل عليها، بس من ناحية المدير: يختار
@@ -94,7 +47,11 @@ class _VisitsPageState extends ConsumerState<VisitsPage>
 
   @override
   Widget build(BuildContext context) {
+    final bool desktop = isDeskLayout(context);
     return AppShell(
+      // على الويندوز الشاشة ليها بارها الخاص — نفس باقي شاشات الديسكتوب.
+      hideAppBar: desktop,
+      constrainContentWidth: !desktop,
       appBar: AppBar(
         title: const Text('الزيارات'),
         actions: <Widget>[
@@ -109,7 +66,9 @@ class _VisitsPageState extends ConsumerState<VisitsPage>
             ),
         ],
       ),
-      body: Column(
+      body: desktop
+          ? const VisitsDesktopLayout()
+          : Column(
         children: <Widget>[
           const VisitRepFilterBar(),
           TabBar(
@@ -150,36 +109,6 @@ class _PlanTab extends ConsumerStatefulWidget {
 
 class _PlanTabState extends ConsumerState<_PlanTab> {
   bool _week = false;
-
-  String? _selectedRepName() {
-    final String? repId = ref.read(visitsRepFilterProvider);
-    if (repId == null) return null;
-    final List<SalesRep> reps =
-        ref.read(salesRepsProvider).valueOrNull ?? const <SalesRep>[];
-    for (final SalesRep rep in reps) {
-      if (rep.id == repId) return rep.fullName;
-    }
-    return null;
-  }
-
-  Future<void> _addToPlan() async {
-    final String? repId = ref.read(visitsRepFilterProvider);
-    final String? repName = _selectedRepName();
-    if (repId == null || repName == null) {
-      showAppMessage(
-        context,
-        'اختار مندوب الأول عشان تضيف العميل لخطته.',
-        kind: AppMessageKind.error,
-      );
-      return;
-    }
-    await showAddToPlanSheet(
-      context,
-      salesRepId: repId,
-      salesRepName: repName,
-      day: ref.read(visitsDayProvider),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -254,7 +183,7 @@ class _PlanTabState extends ConsumerState<_PlanTab> {
               label: 'أضف عميل للخطة',
               icon: Icons.add,
               expanded: true,
-              onPressed: _addToPlan,
+              onPressed: () => addCustomerToPlan(context, ref),
             ),
           ),
         ),
@@ -313,7 +242,7 @@ class _DayPlanList extends ConsumerWidget {
             itemBuilder: (BuildContext context, int index) => VisitPlanTile(
               row: rows[index],
               showRepName: showRep,
-              onRemove: () => _removePlanRow(context, ref, rows[index]),
+              onRemove: () => removeVisitPlanRow(context, ref, rows[index]),
             ),
           ),
         );
@@ -383,7 +312,7 @@ class _WeekPlanList extends ConsumerWidget {
                   VisitPlanTile(
                     row: row,
                     showRepName: showRep,
-                    onRemove: () => _removePlanRow(context, ref, row),
+                    onRemove: () => removeVisitPlanRow(context, ref, row),
                   ),
               ],
           ],
@@ -480,7 +409,7 @@ class _FollowupsTabState extends ConsumerState<_FollowupsTab> {
                     final VisitFollowupRow row = filtered[index];
                     return VisitFollowupTile(
                       row: row,
-                      onAddToPlan: () => _addToPlan(row),
+                      onAddToPlan: () => addFollowupToPlan(context, ref, row),
                     );
                   },
                 ),
@@ -492,25 +421,6 @@ class _FollowupsTabState extends ConsumerState<_FollowupsTab> {
     );
   }
 
-  Future<void> _addToPlan(VisitFollowupRow row) async {
-    await showAddToPlanSheet(
-      context,
-      salesRepId: row.salesRepId,
-      salesRepName: row.salesRepName,
-      day: ref.read(visitsDayProvider),
-    );
-    if (!mounted) return;
-    // القايمة بتتحدّث بعد الإضافة: الشارة «في خطة اليوم» لازم تبان على طول،
-    // مش بعد ما المدير يعمل refresh بنفسه. الشيت بيعمل invalidate برضه، بس
-    // الاعتماد على ده لوحده ساب الصف بزرار «أضف للخطة» في التيست.
-    ref.invalidate(visitsFollowupsProvider);
-    try {
-      await ref.read(visitsFollowupsProvider.future);
-    } on Object {
-      // الفشل هنا مش مهم: التاب بيعرض القايمة القديمة (skipError) والـrefresh
-      // اليدوي لسه متاح.
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------
