@@ -146,6 +146,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       bool? showTaxNumberOnPrint,
       bool? showCommercialRegisterOnPrint,
       bool? showCurrencySymbol,
+      bool? showQrOnPrint,
     }) async {
       await ref.read(companySettingsProvider.notifier).updateSettings(
             allowSaleWithoutStock: allowSaleWithoutStock,
@@ -154,6 +155,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             showTaxNumberOnPrint: showTaxNumberOnPrint,
             showCommercialRegisterOnPrint: showCommercialRegisterOnPrint,
             showCurrencySymbol: showCurrencySymbol,
+            showQrOnPrint: showQrOnPrint,
           );
     }
 
@@ -289,7 +291,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             _SettingRow(
               title: 'خيارات الفاتورة',
               icon: Icons.receipt_long_outlined,
-              aliases: <String>['فاتورة', 'رقم ضريبي', 'سجل تجاري', 'عملة'],
+              aliases: <String>['فاتورة', 'رقم ضريبي', 'سجل تجاري', 'عملة', 'qr'],
               inline: <Widget>[
                 _InvoiceToggle(
                   label: 'الرقم الضريبي',
@@ -305,6 +307,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   label: 'رمز العملة',
                   value: settings.showCurrencySymbol,
                   onChanged: (bool v) => save(showCurrencySymbol: v),
+                ),
+                _InvoiceToggle(
+                  label: 'QR على الإيصال',
+                  value: settings.showQrOnPrint,
+                  onChanged: (bool v) => save(showQrOnPrint: v),
                 ),
               ],
             ),

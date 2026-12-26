@@ -71,6 +71,7 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
     bool? showTaxNumberOnPrint,
     bool? showCommercialRegisterOnPrint,
     bool? showCurrencySymbol,
+    bool? showQrOnPrint,
   }) async {
     final String? companyId = _companyId;
     if (companyId == null || companyId.isEmpty) {
@@ -102,6 +103,7 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
           showTaxNumberOnPrint: showTaxNumberOnPrint,
           showCommercialRegisterOnPrint: showCommercialRegisterOnPrint,
           showCurrencySymbol: showCurrencySymbol,
+          showQrOnPrint: showQrOnPrint,
           updatedAt: DateTime.now().toUtc(),
         ),
       );
@@ -130,6 +132,7 @@ class CompanySettingsNotifier extends AsyncNotifier<CompanySettings> {
             showTaxNumberOnPrint: showTaxNumberOnPrint,
             showCommercialRegisterOnPrint: showCommercialRegisterOnPrint,
             showCurrencySymbol: showCurrencySymbol,
+            showQrOnPrint: showQrOnPrint,
           );
 
       if (!_isDisposed) {

@@ -36,7 +36,11 @@ abstract final class PdfReceiptBuilder {
   /// الفورمولا القديمة كانت `200mm + 20mm لكل صنف` وبعدها `168mm +
   /// 4.6mm لكل سطر` — الاتنين كانوا بيقصّوا الـQR والفوتر لما الفاتورة
   /// فيها خصم أو دفعات أو أكتر من صنفين.
-  static double _calculateHeight(Receipt receipt, ReceiptPaperSize size) {
+  static double _calculateHeight(
+    Receipt receipt,
+    ReceiptPaperSize size,
+    PrintStyleSettings style,
+  ) {
     if (size == ReceiptPaperSize.a4) return PdfPageFormat.a4.height;
 
     final bool narrow = size == ReceiptPaperSize.mm58;
@@ -49,6 +53,9 @@ abstract final class PdfReceiptBuilder {
 
     // الورق الفاضي تحت الفوتر عشان القص أو الحفظ ما يقطعش آخر سطر.
     final double bottomMarginMm = narrow ? 8.5 : 9.2;
+    // الهامش اللي فوق الورقة (نفس padding اللي في build) — كان مش محسوب،
+    // فالورقة كانت بتطلع أقصر من محتواها بـ6مم و آخر سطر بيتقص.
+    final double topPaddingMm = narrow ? 4.0 : 6.0;
     // الأساس مقيس مع وجود الـQR؛ من غيره بنشيل مساحته.
     final double baseMm = (narrow ? 164.3 : 149.4) -
         (receipt.showQrOnPrint ? 0 : qrBlockMm);
@@ -66,13 +73,25 @@ abstract final class PdfReceiptBuilder {
     final double previousBlockHeight =
         receipt.hasPreviousBalanceBlock ? previousBlockMm : 0;
 
-    final double contentMm = baseMm +
+    // سطر الفوتر بياخد مساحة برضه. كان مش محسوب، فالفوتير (والـQR لو
+    // التكبير كبير) كانوا بيتقصّوا من آخر الورقة من غير ما حد ياخد باله.
+    final double footerMm =
+        (receipt.footer != null && receipt.footer!.trim().isNotEmpty) ? 12.0 : 0.0;
+
+    final double contentMm = footerMm + baseMm +
         tableRows * tableRowMm +
         extraTotalsRows * totalsRowMm +
         previousBlockHeight +
         (receipt.showQrOnPrint ? qrBlockMm : 0);
 
-    final double totalMm = (contentMm + bottomMarginMm + safetyMm)
+    // الأرقام فوق متقاسة على تكبير 1.30 (اللي «شركة محمد» بتطبع بيه).
+    // لو التكبير زاد عنه الورقة تطول بنسبته — وإلا pdf بيرمي آخر الورقة.
+    const double calibratedScale = 1.3;
+    final double scale =
+        style.fontScale > calibratedScale ? style.fontScale / calibratedScale : 1.0;
+
+    final double totalMm =
+        (contentMm * scale + topPaddingMm + bottomMarginMm + safetyMm)
         .clamp(narrow ? 120.0 : 140.0, 900.0); // سقف أمان: الرول الأطول بيتقطع
     return totalMm * PdfPageFormat.mm;
   }
@@ -91,13 +110,13 @@ abstract final class PdfReceiptBuilder {
       case ReceiptPaperSize.mm58:
         pageFormat = PdfPageFormat(
           58 * PdfPageFormat.mm,
-          _calculateHeight(receipt, size),
+          _calculateHeight(receipt, size, style),
         );
         padding = 4;
       case ReceiptPaperSize.mm80:
         pageFormat = PdfPageFormat(
           80 * PdfPageFormat.mm,
-          _calculateHeight(receipt, size),
+          _calculateHeight(receipt, size, style),
         );
         padding = 6;
       case ReceiptPaperSize.a4:
@@ -163,6 +182,8 @@ abstract final class PdfReceiptBuilder {
         branchName: receipt.branchName,
         address: receipt.companyAddress,
         phone: receipt.companyPhone,
+        // رقم التليفون لوحده من غير «هاتف:» — زي ورق محمد المطبوع.
+        phoneLabel: null,
         taxNumber: receipt.hasTaxNumberToPrint
             ? receipt.companyTaxNumber
             : null,
@@ -230,18 +251,17 @@ abstract final class PdfReceiptBuilder {
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: <pw.Widget>[
-          pw.SizedBox(
-            width: 65,
-            child: pw.Text(
-              PdfSharedFormat.norm('$label:'),
-              style: pw.TextStyle(
-                wordSpacing: PdfSharedFonts.wordSpacing,
-                fontSize: s.meta,
-                color: PdfColors.black,
-                fontWeight: PdfSharedStyle.weight(style, emphasized: true),
-              ),
-              textAlign: pw.TextAlign.right,
+          // العنوان على أقصى اليمين والقيمة على أقصى الشمال — زي ورق
+          // محمد المطبوع، مش لازقين في بعض.
+          pw.Text(
+            PdfSharedFormat.norm('$label:'),
+            style: pw.TextStyle(
+              wordSpacing: PdfSharedFonts.wordSpacing,
+              fontSize: s.meta,
+              color: PdfColors.black,
+              fontWeight: PdfSharedStyle.weight(style, emphasized: true),
             ),
+            textAlign: pw.TextAlign.right,
           ),
           pw.SizedBox(width: AppSpacing.s4),
           pw.Expanded(
@@ -254,6 +274,7 @@ abstract final class PdfReceiptBuilder {
                 fontWeight:
                     PdfSharedStyle.weight(style, emphasized: emphasized),
               ),
+              // القيمة على أقصى شمال الورقة قصاد عنوانها.
               textAlign: pw.TextAlign.left,
             ),
           ),
@@ -544,20 +565,10 @@ abstract final class PdfReceiptBuilder {
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: <pw.Widget>[
-          pw.Expanded(
-            child: pw.Text(
-              PdfSharedFormat.norm(label),
-              style: pw.TextStyle(
-                wordSpacing: PdfSharedFonts.wordSpacing,
-                fontSize: fontSize,
-                color: PdfColors.black,
-                fontWeight:
-                    PdfSharedStyle.weight(style, emphasized: emphasized),
-              ),
-            ),
-          ),
+          // العنوان بعرض نصه على اليمين، والقيمة بتاخد الباقي وتلزق على
+          // أقصى الشمال.
           pw.Text(
-            PdfSharedFormat.norm(value),
+            PdfSharedFormat.norm(label),
             style: pw.TextStyle(
               wordSpacing: PdfSharedFonts.wordSpacing,
               fontSize: fontSize,
@@ -565,7 +576,21 @@ abstract final class PdfReceiptBuilder {
               fontWeight:
                   PdfSharedStyle.weight(style, emphasized: emphasized),
             ),
-            textAlign: pw.TextAlign.left,
+            textAlign: pw.TextAlign.right,
+          ),
+          pw.SizedBox(width: AppSpacing.s6),
+          pw.Expanded(
+            child: pw.Text(
+              PdfSharedFormat.norm(value),
+              style: pw.TextStyle(
+                wordSpacing: PdfSharedFonts.wordSpacing,
+                fontSize: fontSize,
+                color: PdfColors.black,
+                fontWeight:
+                    PdfSharedStyle.weight(style, emphasized: emphasized),
+              ),
+              textAlign: pw.TextAlign.left,
+            ),
           ),
         ],
       ),
