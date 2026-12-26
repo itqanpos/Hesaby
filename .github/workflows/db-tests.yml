@@ -123,6 +123,14 @@ jobs:
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pgtap/permissions_test.sql
 
+      # سجل الـDDL: بيتأكد إن الجدول والـevent triggers شغالين، وإن **فشل
+      # التسجيل مايمنعش الـDDL**، وإن anon/authenticated مالهمش وصول.
+      - name: Run pgTAP ddl_log tests
+        if: steps.replay.outputs.failed == '0'
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/pgtap/ddl_log_test.sql
+
       - name: Skip notice when the rebuild failed
         if: steps.replay.outputs.failed != '0'
         run: |
