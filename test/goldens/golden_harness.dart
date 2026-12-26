@@ -13,10 +13,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+// ignore: implementation_imports
+import 'package:flutter_localizations/src/widgets_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hesabi/app/theme/app_theme.dart';
+import 'package:hesabi/l10n/arabic_localizations.dart';
 
 /// مقاس الشاشة المرجعي لكل goldens.
 const Size kGoldenSize = Size(390, 844);
@@ -108,9 +111,11 @@ Future<void> pumpGolden(
         locale: const Locale('ar', 'EG'),
         supportedLocales: const <Locale>[Locale('ar', 'EG')],
         localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-          GlobalMaterialLocalizations.delegate,
+          // نفس الـdelegates بتاعة التطبيق بالظبط: تست على ستاك ترجمة مختلف
+          // عن اللي بيشتغل = تست على حاجة تانية.
+          ArabicMaterialLocalizationsDelegate(),
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ArabicCupertinoLocalizationsDelegate(),
         ],
         home: Directionality(textDirection: TextDirection.rtl, child: home),
       ),
