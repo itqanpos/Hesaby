@@ -8,6 +8,9 @@ import 'package:intl/intl.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/pos_available_label.dart';
+import '../../../products/domain/entities/product.dart';
+import '../../../products/presentation/providers/product_providers.dart';
+import '../dialogs/pos_unit_quick_add_sheet.dart';
 import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
 
@@ -117,8 +120,10 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
     });
     _lastCommittedQuantity = widget.line.quantity;
     _lastCommittedPrice = widget.line.unitPrice;
-    _quantityFocus = FocusNode()..addListener(_onQuantityFocusChange);
-    _priceFocus = FocusNode()..addListener(_onPriceFocusChange);
+    _quantityFocus = FocusNode(debugLabel: 'pos-cart-input-quantity')
+      ..addListener(_onQuantityFocusChange);
+    _priceFocus = FocusNode(debugLabel: 'pos-cart-input-price')
+      ..addListener(_onPriceFocusChange);
 
     // ⬇️ إذا كان هذا السطر تمت إضافته للتو، اطلب التركيز على حقل الكمية
     //    في أول إطار. هذا يغطي الحالة التي يكون فيها
@@ -217,6 +222,49 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
   void _onPriceFocusChange() {
     if (mounted) setState(() {});
     if (!_priceFocus.hasFocus) _commitPrice();
+  }
+
+  /// تغيير وحدة السطر من السطر نفسه: اسم الوحدة بقى زرار بيفتح نفس شيت
+  /// الوحدات اللي كان بيفتح وقت الإضافة — بس بيغيّر وحدة السطر بدل ما يضيف.
+  ///
+  /// ده اللي خلّى الإضافة ضغطة واحدة: الضغط على نتيجة البحث بيضيف بالوحدة
+  /// الأساسية، واللي عايز كرتونة بيدوس على اسم الوحدة.
+  Future<void> _changeUnit() async {
+    final Product? product = ref
+        .read(productsProvider)
+        .valueOrNull
+        ?.cast<Product?>()
+        .firstWhere((Product? p) => p?.id == widget.line.productId,
+            orElse: () => null);
+    if (product == null) return;
+
+    final PosUnitChoice? choice = await showPosLineUnitPicker(
+      context: context,
+      product: product,
+    );
+    if (choice == null || !mounted) return;
+
+    final double baseCost = widget.line.conversionFactor > 0
+        ? (widget.line.unitCost ?? 0) / widget.line.conversionFactor
+        : (widget.line.unitCost ?? 0);
+
+    final bool changed = ref.read(posCartProvider.notifier).changeLineUnit(
+          lineKey: widget.line.key,
+          unitId: choice.unitId,
+          unitName: choice.unitName,
+          conversionFactor: choice.conversionFactor,
+          unitPrice: choice.unitPrice,
+          minSellingPrice: choice.minSellingPrice,
+          maxSellingPrice: choice.maxSellingPrice,
+          unitCost: widget.line.unitCost == null
+              ? null
+              : baseCost * choice.conversionFactor,
+          cataloguePrice: product.sellingPrice * choice.conversionFactor,
+          availableStock: widget.line.availableStock,
+        );
+    if (!changed && mounted) {
+      showAppError(context, L10n.current.couldNotChangeTheUnit);
+    }
   }
 
   void _commitQuantity() {
@@ -600,15 +648,37 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      Text(
-                        line.unitName,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: AppFontSize.f10,
-                          height: 1.1,
-                          color: scheme.onSurfaceVariant,
+                      // اسم الوحدة زرار: بيفتح شيت الوحدات ويغيّر وحدة السطر.
+                      // الإضافة بقت بالوحدة الأساسية على طول، فالكرتونة بتتطلب
+                      // دوسة زيادة من هنا.
+                      InkWell(
+                        onTap: _changeUnit,
+                        borderRadius: BorderRadius.circular(4),
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 2),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Flexible(
+                                child: Text(
+                                  line.unitName,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: AppFontSize.f10,
+                                    height: 1.1,
+                                    color: scheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                    decoration: TextDecoration.underline,
+                                    decorationStyle: TextDecorationStyle.dotted,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Icon(Icons.expand_more,
+                                  size: 12, color: scheme.primary),
+                            ],
+                          ),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

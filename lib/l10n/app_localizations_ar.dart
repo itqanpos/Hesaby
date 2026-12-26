@@ -573,6 +573,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get couldNotPrintTheReceipt => 'تعذّرت طباعة الإيصال.';
+
+  @override
+  String get couldNotChangeTheUnit =>
+      'مش قادر أغيّر الوحدة — الصنف موجود في السلة بنفس الوحدة، أو الكمية أكبر من المتاح.';
   @override
   String get restoreCart => 'استعادة السلة';
   @override

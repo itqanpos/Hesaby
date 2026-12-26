@@ -14,7 +14,6 @@ import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../products/domain/entities/product.dart';
-import '../../../products/domain/entities/product_unit.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
@@ -22,6 +21,7 @@ import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../dialogs/pos_unit_quick_add_sheet.dart';
+import '../state/pos_focus_providers.dart';
 import '../state/pos_providers.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 
@@ -32,9 +32,8 @@ Future<void> posAddProductFlow(
   WidgetRef ref,
   Product product,
 ) async {
-  List<ProductUnit> extras;
   try {
-    extras = await ref.read(productUnitsProvider(product.id).future);
+    await ref.read(productUnitsProvider(product.id).future);
   } on Object {
     if (!context.mounted) return;
     await _openUnitSheet(context, ref, product);
@@ -42,11 +41,28 @@ Future<void> posAddProductFlow(
   }
   if (!context.mounted) return;
 
-  if (extras.isEmpty) {
+  // الإضافة على طول بالوحدة الأساسية. شيت الوحدات بيتفتح بس لما الأساسية
+  // مش متاحة (مش في قايمة الوحدات) أو سعرها صفر — يعني الحالة اللي الكاشير
+  // لازم يختار فيها وحدة تانية. تغيير الوحدة بعد كده من سطر السلة.
+  if (posBaseUnitUsable(product, ref.read(unitsProvider).valueOrNull)) {
     await _addDirectly(context, ref, product);
   } else {
     await _openUnitSheet(context, ref, product);
   }
+}
+
+/// هل ينفع نضيف بالوحدة الأساسية على طول من غير شيت؟
+///
+/// لأ لما: مفيش وحدة أساسية، أو سعرها صفر، أو الوحدة الأساسية مش موجودة في
+/// قايمة الوحدات المحمّلة.
+bool posBaseUnitUsable(Product product, List<Unit>? units) {
+  if (product.sellingPrice <= 0) return false;
+  final String baseId = product.defaultUnitId;
+  if (baseId.isEmpty) return false;
+  if (units != null && units.isNotEmpty && !units.any((Unit u) => u.id == baseId)) {
+    return false;
+  }
+  return true;
 }
 
 Future<void> _addDirectly(
@@ -91,6 +107,7 @@ Future<void> _addDirectly(
   switch (result) {
     case PosQuickAddResult.success:
       ref.read(posSearchProvider.notifier).clear();
+      requestPosSearchFocus(ref);
       if (existing != null) {
         posShowDuplicateNotice(
           context,
@@ -149,6 +166,7 @@ Future<void> _openUnitSheet(
   if (added != true) return;
 
   ref.read(posSearchProvider.notifier).clear();
+  requestPosSearchFocus(ref);
   if (!context.mounted) return;
 
   final PosCartLine? merged =
@@ -305,8 +323,8 @@ PosQuickAddResult posQuickAddProduct(
       );
 
   if (added) {
-    ref.read(focusedCartLineProvider.notifier).state =
-        '${product.id}::${product.defaultUnitId}';
+    // التركيز بيرجع لخانة البحث في مسار الإضافة (مش لحقل الكمية): الصنف
+    // العادي بقى ضغطة واحدة، والكمية بتتكتب من السطر لما الكاشير يدوس عليه.
     return PosQuickAddResult.success;
   }
   return PosQuickAddResult.rejected;
