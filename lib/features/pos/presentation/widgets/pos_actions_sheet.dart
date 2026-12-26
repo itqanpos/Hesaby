@@ -4,11 +4,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../sales/domain/entities/sale_entities.dart';
 import '../../../sales/presentation/dialogs/customer_payment_dialog.dart';
 import '../../../sales/presentation/providers/sales_providers.dart';
+import '../../../sales/presentation/services/sale_print_actions.dart';
 import '../../../sales/presentation/pages/sale_return_form_page.dart'; // ⬅️ استيراد شاشة المرتجع الجديدة
 import '../../data/services/pdf_receipt_builder.dart';
 import '../../data/services/pos_preferences.dart';
@@ -91,6 +91,10 @@ class _PosActions {
         PosPreferences.defaultPaperSize;
     final bool canCollect =
         cart.customerName != null && cart.customerBalance > 0;
+    // آخر فاتورة تتطبع تاني: القايمة مرتبة بالأحدث، وأول عنصر هو آخر فاتورة.
+    // لو مفيش فواتير الزرار مقفول، والسبب مكتوب في الـtooltip.
+    final List<Sale>? sales = ref.read(salesProvider).valueOrNull;
+    final bool canReprint = posHasReprintableSale(sales);
 
     return <PageAction>[
       PageAction(
@@ -126,6 +130,8 @@ class _PosActions {
       PageAction(
         icon: Icons.history_outlined,
         label: L10n.current.reprintReceipt,
+        isEnabled: canReprint,
+        tooltip: canReprint ? null : L10n.current.noEarlierInvoices,
         onSelected: () => _reprintLastReceipt(context, ref),
       ),
       PageAction(
@@ -214,40 +220,35 @@ class _PosActions {
     await showPosInvoiceLinesDialog(context: context, cart: cart);
   }
 
+  /// إعادة طباعة آخر فاتورة اتسجلت.
+  ///
+  /// نفس مسار الطباعة اللي بيشتغل بعد البيع — نفس المحرك ونفس الإيصال المبني
+  /// من صف الفاتورة — بس على فاتورة قديمة والدرج مايتفتحش. قبل كده الزرار كان
+  /// بيفتح ديالوج «آخر إيصال» وبعدين `TODO` مفيش بعده: يقفل وميطبعش حاجة.
   Future<void> _reprintLastReceipt(BuildContext context, WidgetRef ref) async {
-    final salesAsync = ref.read(salesProvider);
-    final sales = salesAsync.valueOrNull;
-    if (sales == null || sales.isEmpty) {
+    final List<Sale>? sales = ref.read(salesProvider).valueOrNull;
+    if (!posHasReprintableSale(sales)) {
       showAppMessage(context, L10n.current.noEarlierInvoices);
       return;
     }
+    final Sale lastSale = sales!.first;
 
-    final lastSale = sales.first;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(L10n.current.lastReceipt),
-        content: Text(
-          L10n.current.invoiceNumberNdate(
-            lastSale.invoiceNumber ?? lastSale.id,
-            _formatDate(lastSale.saleDate),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(L10n.current.cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              // TODO: إعادة طباعة الإيصال
-            },
-            child: Text(L10n.current.reprint),
-          ),
-        ],
-      ),
+    final PosReprintResult result = await reprintSaleReceipt(
+      ref: ref,
+      sale: lastSale,
     );
+    if (!context.mounted) return;
+
+    switch (result) {
+      case PosReprintResult.printed:
+        showAppMessage(context, L10n.current.receiptSentToPrinter);
+      case PosReprintResult.noPrinter:
+        showAppError(context, L10n.current.noSavedPrinterConnectOneFirst);
+      case PosReprintResult.noItems:
+        showAppError(context, L10n.current.theInvoiceHasNoLinesToPrint);
+      case PosReprintResult.printFailed:
+        showAppError(context, L10n.current.couldNotPrintTheReceipt);
+    }
   }
 
   // ⬇️ تم تعديل الدالة لتفتح شاشة المرتجع الجديدة
@@ -258,10 +259,6 @@ class _PosActions {
         builder: (_) => const SaleReturnFormPage(),
       ),
     );
-  }
-
-  static String _formatDate(DateTime date) {
-    return DateFormat('yyyy/MM/dd HH:mm').format(date.toLocal());
   }
 
   static String _labelOf(ReceiptPaperSize size) {

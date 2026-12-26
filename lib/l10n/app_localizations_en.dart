@@ -569,6 +569,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reprint => 'Reprint';
   @override
   String get reprintReceipt => 'Reprint receipt';
+
+  @override
+  String get receiptSentToPrinter => 'Receipt sent to the printer.';
+
+  @override
+  String get noSavedPrinterConnectOneFirst =>
+      'No printer is saved on this device. Connect one from print settings.';
+
+  @override
+  String get theInvoiceHasNoLinesToPrint =>
+      'This invoice has no lines to print.';
+
+  @override
+  String get couldNotPrintTheReceipt => 'Could not print the receipt.';
   @override
   String get restoreCart => 'Restore cart';
   @override

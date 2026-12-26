@@ -330,6 +330,12 @@ abstract class AppLocalizations {
   String get priceLockedEditFromProduct;
   String get reprint;
   String get reprintReceipt;
+
+  /// إعادة طباعة آخر فاتورة من شيت إجراءات نقطة البيع.
+  String get receiptSentToPrinter;
+  String get noSavedPrinterConnectOneFirst;
+  String get theInvoiceHasNoLinesToPrint;
+  String get couldNotPrintTheReceipt;
   String get restoreCart;
   String restoreTheHeldCartItems(Object p1);
   String get resultsAppearHereAndTheCartStaysInThePanelNextTo;
