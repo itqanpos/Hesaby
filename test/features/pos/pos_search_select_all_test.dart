@@ -104,4 +104,64 @@ void main() {
     expect(_textOf(tester), isEmpty);
     expect(_selectionOf(tester).isCollapsed, isTrue);
   });
+
+  testWidgets('بعد إضافة صنف: التركيز بيرجع والخانة مركزة أصلًا — النص بيتحدد',
+      (WidgetTester tester) async {
+    // ده مسار #752: بعد الإضافة بننادي requestPosSearchFocus والخانة لسه
+    // مركزة، فمفيش حدث focus. من غير العدّاد النص القديم كان بيفضل من غير
+    // تحديد (باج محمد على الـAPK).
+    container.read(posSearchProvider.notifier).setQuery('شاي العروسة');
+    await pumpField(tester);
+
+    final FocusNode node = container.read(posSearchFocusNodeProvider);
+    node.requestFocus();
+    await tester.pump();
+    // الكاشير داس جوه النص، فالتحديد اتلغى والمؤشر وقف في مكانه.
+    await tester.tapAt(tester.getCenter(find.byType(TextField)));
+    await tester.pump();
+    expect(_selectionOf(tester).isCollapsed, isTrue);
+
+    // دلوقتي الإضافة بتحصل وبتنادي requestPosSearchFocus.
+    late WidgetRef ref;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Consumer(builder: (BuildContext context, WidgetRef r, Widget? _) {
+              ref = r;
+              return const PosSearchField();
+            }),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    requestPosSearchFocus(ref);
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      _selectionOf(tester),
+      const TextSelection(baseOffset: 0, extentOffset: 11),
+      reason: 'بعد الإضافة النص القديم لازم يتحدد عشان أول حرف يمسحه',
+    );
+  });
+
+  testWidgets('العدّاد لوحده بيحدد النص حتى لو التركيز ما اتغيرش',
+      (WidgetTester tester) async {
+    container.read(posSearchProvider.notifier).setQuery('سكر');
+    await pumpField(tester);
+    container.read(posSearchFocusNodeProvider).requestFocus();
+    await tester.pump();
+    await tester.tapAt(tester.getCenter(find.byType(TextField)));
+    await tester.pump();
+    expect(_selectionOf(tester).isCollapsed, isTrue);
+
+    container.read(posSearchSelectAllTickProvider.notifier).state++;
+    await tester.pump();
+    await tester.pump();
+
+    expect(_selectionOf(tester), const TextSelection(baseOffset: 0, extentOffset: 3));
+  });
 }
