@@ -97,6 +97,15 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     _selectAllIfAny();
   }
 
+  /// نفس التحديد بس بعد ما الفريم يخلص — لمسارات التركيز اللي بتيجي من
+  /// برّه الخانة (إضافة صنف، F2، زر المسح).
+  void _selectAllAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_focusNode.hasFocus) return;
+      _selectAllIfAny();
+    });
+  }
+
   void _selectAllIfAny() {
     final String text = _controller.text;
     if (text.isEmpty) return;
@@ -325,6 +334,9 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(posSearchSelectAllTickProvider, (int? _, int __) {
+      _selectAllAfterFrame();
+    });
     ref.listen<PosSearchState>(
       posSearchProvider,
       (PosSearchState? previous, PosSearchState next) {
