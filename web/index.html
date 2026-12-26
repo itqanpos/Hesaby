@@ -247,12 +247,29 @@
       var reloaded = false;
 
       // الشرط هو إن التطبيق بدأ يرسم فعلًا، مش مجرد مرور الوقت.
-      // الشرط هو أول فريم **مرسوم** للتطبيق، مش مجرد إن المحرك اتعلّق بالصفحة.
-      // `flt-glass-pane` بيتحط قبل أول فريم، فلو اتاخدناه كإشارة بنشيل شريط
-      // التقدّم والنص والمستخدم لسه شايف اللوجو — ده اللي حصل في قياس ٢٦ ديسمبر.
+      //
+      // `flt-glass-pane` مش موجود في كل إصدارات المحرك (`flutter-view` بديله
+      // في النسخ الأحدث)، فلو اتساب على اسم واحد بس، الشاشة تفضل «ما بدأتش»
+      // والزرار يظهر ويقعد على كل الشاشات. بنقبل أي أثر للرسم.
       function started() {
-        return !document.getElementById('splash');
+        if (!document.getElementById('splash')) return true;
+        return !!(document.querySelector('flt-glass-pane') ||
+                  document.querySelector('flutter-view') ||
+                  document.querySelector('flt-scene-host'));
       }
+
+      // تنظيف واحد: أي حاجة من شاشة التحميل تتشال مهما كان المسار اللي
+      // وصلنا بيها — حتى لو الزرار كان ظهر قبل كده.
+      function cleanup() {
+        clearTimeout(timer);
+        clearInterval(poll);
+        if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+        if (retry && retry.parentNode) retry.parentNode.removeChild(retry);
+        hideBar();
+      }
+
+      // Flutter بيبعت الحدث ده على window أول ما يرسم أول فريم.
+      window.addEventListener('flutter-first-frame', cleanup);
 
       // أي ملف خلص تحميله = تقدّم. PerformanceObserver بيدينا الحدث ده من غير
       // ما نعمل polling على الشبكة.
@@ -278,13 +295,12 @@
         if (retry) retry.style.display = 'inline-block';
       }
 
+      // الـpoll بيفضل شغّال لحد ما التطبيق يرسم: الزرار لما يظهر لازم يختفي
+      // أول ما الرسم يبدأ، وده اللي كان ناقص — كان بيتوقف قبل كده، فالزرار
+      // يفضل عائم فوق كل الشاشات.
       var poll = setInterval(function () {
         if (started()) {
-          clearTimeout(timer);
-          clearInterval(poll);
-          if (hint.parentNode) hint.parentNode.removeChild(hint);
-          if (retry && retry.parentNode) retry.parentNode.removeChild(retry);
-          hideBar();
+          cleanup();
           return;
         }
 
@@ -294,14 +310,12 @@
 
         // سقف مطلق: بنوري الزرار بس، من غير ما نقطع التحميل.
         if (elapsed > CEILING_MS) {
-          clearInterval(poll);
           showRetry();
           return;
         }
 
         // وقفة حقيقية: مفيش أي تقدّم للمدة دي — هنا بس بنعمل reload، ومرة واحدة.
         if (idleFor > STALL_MS) {
-          clearInterval(poll);
           if (storageGet(RETRY_FLAG) !== '1' && !reloaded) {
             reloaded = true;
             storageSet(RETRY_FLAG, '1');
