@@ -521,6 +521,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pointOfSale => 'نقطة البيع';
   @override
   String get previousBalance => 'الرصيد السابق';
+
+  @override
+  String get previousBalanceInHisFavour => 'الرصيد السابق (له عندنا)';
   @override
   String get price => 'السعر';
   @override
