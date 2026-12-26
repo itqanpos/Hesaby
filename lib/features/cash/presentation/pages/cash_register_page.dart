@@ -443,6 +443,12 @@ class _CashSummaryCard extends StatelessWidget {
     final double drawerGap =
         shiftDrawer == null ? 0 : drawerTotal - shiftDrawer!;
 
+    // «مستني» = الأرصدة لسه بتحمّل، أو الأرصدة وصلت وحالة الوردية لسه بتوصل.
+    //
+    // التانية هي اللي كانت بتخلي الكارت يقلب: الرقم الكبير كان بيظهر بالإجمالي
+    // وسطر الدرج تحته «—» — رقمين بيقولوا حاجتين مختلفين في نفس الكارت (طارق،
+    // ٢٦ ديسمبر). طالما الدرج لسه مش معروف، مفيش رقم كبير كمان.
+    final bool pending = loading || shiftPending;
     final bool positive = total >= 0;
     final Color headlineColor = scheme.onPrimary;
 
@@ -551,7 +557,7 @@ class _CashSummaryCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (!loading) ...<Widget>[
+                        if (!pending) ...<Widget>[
                           const SizedBox(width: AppSpacing.s2),
                           _CopyAmountButton(amount: money.format(total)),
                         ],
@@ -559,7 +565,7 @@ class _CashSummaryCard extends StatelessWidget {
                     ),
                     SizedBox(height: compact ? 2 : 6),
                     Text(
-                      loading ? '—' : money.format(total),
+                      pending ? '—' : money.format(total),
                       style: (compact
                               ? theme.textTheme.headlineMedium
                               : theme.textTheme.displaySmall)
@@ -573,7 +579,9 @@ class _CashSummaryCard extends StatelessWidget {
                     Text(
                       loading
                           ? 'بيتم تحميل الأرصدة…'
-                          : _caption(
+                          : shiftPending
+                              ? 'بيتم تحميل الوردية…'
+                              : _caption(
                               drawer,
                               custody,
                               otherAccounts,

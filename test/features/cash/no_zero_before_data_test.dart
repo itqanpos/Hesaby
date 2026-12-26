@@ -31,6 +31,12 @@ class _FakeActiveShift extends ActiveShiftNotifier {
   Future<Shift?> build() async => _shift();
 }
 
+/// وردية لسه بتوصل: العيب الأصلي كان في النافذة دي بالظبط.
+class _PendingActiveShift extends ActiveShiftNotifier {
+  @override
+  Future<Shift?> build() => Completer<Shift?>().future;
+}
+
 class _FakeCashAccounts extends CashAccountsNotifier {
   @override
   Future<List<CashAccount>> build() async => const <CashAccount>[];
@@ -46,8 +52,17 @@ class _FakeOverview extends CashOverviewNotifier {
   Future<CashOverview> build() async => const CashOverview.empty();
 }
 
-List<Override> _overrides({required bool treasuriesPending}) => <Override>[
-      activeShiftProvider.overrideWith(_FakeActiveShift.new),
+List<Override> _overrides({
+  required bool treasuriesPending,
+  bool shiftPending = false,
+}) =>
+    <Override>[
+      // الأرصدة وصلت وحالة الوردية لسه: الكارت كان بيوري الإجمالي وسطر الدرج
+      // «—» — رقمين متضاربين في نفس الكارت (طارق، ٢٦ ديسمبر).
+      if (shiftPending)
+        activeShiftProvider.overrideWith(_PendingActiveShift.new)
+      else
+        activeShiftProvider.overrideWith(_FakeActiveShift.new),
       cashAccountsProvider.overrideWith(_FakeCashAccounts.new),
       cashTransactionsProvider.overrideWith(_FakeCashTransactions.new),
       cashOverviewProvider.overrideWith(_FakeOverview.new),
@@ -117,6 +132,23 @@ void main() {
 
     expect(find.text('—'), findsWidgets);
     expect(find.textContaining('0.00'), findsNothing);
+  });
+
+  testWidgets('الخزنة: الأرصدة وصلت وحالة الوردية لسه — الكارت كله «—»', (
+    WidgetTester tester,
+  ) async {
+    await pumpGolden(
+      tester,
+      const CashRegisterPage(),
+      size: const Size(1366, 900),
+      overrides: _overrides(treasuriesPending: false, shiftPending: true),
+    );
+
+    // الرقم الكبير ما يظهرش قبل ما الدرج يبقى معروف.
+    expect(find.textContaining('3,372'), findsNothing,
+        reason: 'الإجمالي بيظهر وسطر الدرج «—» — تناقض في نفس الكارت');
+    expect(find.textContaining('بيتم تحميل الوردية'), findsOneWidget);
+    expect(find.text('—'), findsWidgets);
   });
 
   testWidgets('الخزنة: الأرقام بترجع طبيعية لما الأرصدة توصل', (
