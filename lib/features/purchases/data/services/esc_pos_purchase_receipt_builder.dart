@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../domain/entities/purchase_receipt.dart';
@@ -110,20 +110,31 @@ abstract final class EscPosPurchaseReceiptBuilder {
   // Fonts
   // ---------------------------------------------------------------------------
 
+  static const String _bundledRegular = 'CairoReceipt';
+  static const String _bundledBold = 'CairoReceiptBold';
+
   static Future<void> _ensureFonts() async {
     if (_regularFamily != null && _boldFamily != null) return;
 
-    final TextStyle regular = GoogleFonts.cairo();
-    final TextStyle medium =
-        GoogleFonts.cairo(fontWeight: FontWeight.w600);
-    final TextStyle bold =
-        GoogleFonts.cairo(fontWeight: FontWeight.w700);
+    // الخط من أصول التطبيق — نفس Cairo اللي كل الشاشات بتستخدمه.
+    //
+    // قبل كده كان `GoogleFonts.cairo()` + `pendingFonts`: يعني الطباعة كانت
+    // **بتنزّل خط من الشبكة** قبل ما ترسم الإيصال. على شبكة بطيئة أو مقطوعة
+    // الإيصال ما كانش بيطلع خالص، وفي أحسن الأحوال بيستنى تحميل خط إحنا
+    // شايلينه أصلاً في الأصول — ونفس الخط بالظبط.
+    final ByteData regular =
+        await rootBundle.load('assets/fonts/Cairo-Regular.ttf');
+    final ByteData bold = await rootBundle.load('assets/fonts/Cairo-Bold.ttf');
 
-    await GoogleFonts.pendingFonts(<TextStyle>[regular, medium, bold]);
+    await (FontLoader(_bundledRegular)
+          ..addFont(Future<ByteData>.value(regular)))
+        .load();
+    await (FontLoader(_bundledBold)..addFont(Future<ByteData>.value(bold)))
+        .load();
 
-    _regularFamily = regular.fontFamily ?? 'Cairo';
-    _mediumFamily = medium.fontFamily ?? 'Cairo';
-    _boldFamily = bold.fontFamily ?? 'Cairo';
+    _regularFamily = _bundledRegular;
+    _mediumFamily = _bundledRegular;
+    _boldFamily = _bundledBold;
   }
 
   // ---------------------------------------------------------------------------

@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
@@ -142,15 +141,13 @@ abstract final class EscPosReceiptBuilder {
 
     if (await _loadBundledFonts()) return;
 
-    final TextStyle regular = GoogleFonts.cairo();
-    final TextStyle medium = GoogleFonts.cairo(fontWeight: FontWeight.w600);
-    final TextStyle bold = GoogleFonts.cairo(fontWeight: FontWeight.w700);
-
-    await GoogleFonts.pendingFonts(<TextStyle>[regular, medium, bold]);
-
-    _regularFamily = regular.fontFamily ?? 'Cairo';
-    _mediumFamily = medium.fontFamily ?? 'Cairo';
-    _boldFamily = bold.fontFamily ?? 'Cairo';
+    // مفيش سقوط على Google Fonts: كان بيحمّل خط من الشبكة وقت الطباعة.
+    // لو الأصل مش موجود (بناء ناقص) بنرجع لعيلة 'Cairo' المسجّلة في
+    // pubspec، ولو هي كمان مش موجودة المحرك بيستخدم الخط الافتراضي — أحسن
+    // من إن الطباعة تستنى الشبكة أو تفشل.
+    _regularFamily = 'Cairo';
+    _mediumFamily = 'Cairo';
+    _boldFamily = 'Cairo';
   }
 
   /// بايتات ESC/POS raster لأي صورة — تستخدمها الطباعة الحرارية للمستندات
