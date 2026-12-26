@@ -33,10 +33,52 @@ Future<bool?> showPosUnitQuickAddSheet({
   );
 }
 
+/// الوحدة اللي الكاشير اختارها من شيت الوحدات — لما الشيت بيتفتح لتغيير وحدة
+/// سطر موجود في السلة، مش لإضافة سطر جديد.
+class PosUnitChoice {
+  const PosUnitChoice({
+    required this.unitId,
+    required this.unitName,
+    required this.conversionFactor,
+    required this.unitPrice,
+    required this.minSellingPrice,
+    required this.maxSellingPrice,
+  });
+
+  final String unitId;
+  final String unitName;
+  final double conversionFactor;
+  final double unitPrice;
+  final double? minSellingPrice;
+  final double? maxSellingPrice;
+}
+
+/// شيت اختيار وحدة لسطر موجود في السلة: الضغط على وحدة بيرجعها، ومفيش إضافة.
+///
+/// نفس شيت الإضافة بالظبط — نفس الوحدات ونفس الأسعار ونفس معامل التحويل —
+/// عشان الكاشير ما يشوفش شكلين لاختيار الوحدة.
+Future<PosUnitChoice?> showPosLineUnitPicker({
+  required BuildContext context,
+  required Product product,
+}) {
+  return showModalBottomSheet<PosUnitChoice>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    builder: (BuildContext ctx) =>
+        _PosUnitQuickAddSheet(product: product, pickMode: true),
+  );
+}
+
 class _PosUnitQuickAddSheet extends ConsumerStatefulWidget {
-  const _PosUnitQuickAddSheet({required this.product});
+  const _PosUnitQuickAddSheet({required this.product, this.pickMode = false});
 
   final Product product;
+
+  /// true = الشيت بيختار وحدة لسطر موجود ويرجعها، مش بيضيف سطر جديد.
+  final bool pickMode;
 
   @override
   ConsumerState<_PosUnitQuickAddSheet> createState() =>
@@ -75,7 +117,7 @@ class _PosUnitQuickAddSheetState extends ConsumerState<_PosUnitQuickAddSheet>
                 ),
                 const Spacer(),
                 Text(
-                  'اختر وحدة البيع',
+                  widget.pickMode ? 'غيّر وحدة البيع' : 'اختر وحدة البيع',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -112,6 +154,18 @@ class _PosUnitQuickAddSheetState extends ConsumerState<_PosUnitQuickAddSheet>
                 product: product,
                 units: unitsAsync.valueOrNull ?? const <Unit>[],
                 extras: extrasAsync.valueOrNull ?? const <ProductUnit>[],
+                onPick: widget.pickMode
+                    ? (_UnitChoice choice) => Navigator.of(context).pop(
+                          PosUnitChoice(
+                            unitId: choice.unitId,
+                            unitName: choice.unitName,
+                            conversionFactor: choice.conversionFactor,
+                            unitPrice: choice.unitPrice,
+                            minSellingPrice: choice.minSellingPrice,
+                            maxSellingPrice: choice.maxSellingPrice,
+                          ),
+                        )
+                    : null,
                 onAdded: () => Navigator.of(context).pop(true),
                 onError: showSheetError,
                 onDuplicate: (String name, double quantity, String unitName) {
@@ -140,7 +194,11 @@ class _UnitsList extends ConsumerWidget {
     required this.onAdded,
     required this.onError,
     required this.onDuplicate,
+    this.onPick,
   });
+
+  /// لما بيتحدد، الضغط على وحدة بيرجعها بدل ما يضيف سطر جديد.
+  final ValueChanged<_UnitChoice>? onPick;
 
   /// بتوصل لرسالة الخطأ اللي بتتعرض في أعلى الشيت.
   final ValueChanged<String> onError;
@@ -207,7 +265,9 @@ class _UnitsList extends ConsumerWidget {
           _UnitCard(
             choice: choices[i],
             isFirst: i == 0,
-            onTap: () => _addUnit(context, ref, choices[i]),
+            onTap: onPick != null
+                ? () => onPick!(choices[i])
+                : () => _addUnit(context, ref, choices[i]),
           ),
           if (i < choices.length - 1) const SizedBox(height: AppSpacing.s8),
         ],

@@ -336,6 +336,9 @@ abstract class AppLocalizations {
   String get noSavedPrinterConnectOneFirst;
   String get theInvoiceHasNoLinesToPrint;
   String get couldNotPrintTheReceipt;
+
+  /// تغيير وحدة سطر في السلة من السطر نفسه.
+  String get couldNotChangeTheUnit;
   String get restoreCart;
   String restoreTheHeldCartItems(Object p1);
   String get resultsAppearHereAndTheCartStaysInThePanelNextTo;

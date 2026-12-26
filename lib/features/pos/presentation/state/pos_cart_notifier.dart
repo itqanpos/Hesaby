@@ -103,6 +103,62 @@ class PosCartNotifier extends Notifier<PosCart> {
     return true;
   }
 
+  /// بيغيّر وحدة سطر موجود في السلة (قطعة ← كرتونة أو العكس) من غير ما يشيل
+  /// السطر ويضيفه من جديد.
+  ///
+  /// الكمية بتفضل زي ما هي، والسعر بيفضل سعر الوحدة الجديدة اللي الشيت بعته.
+  /// بيرجع false لو السطر مش موجود، أو الوحدة هي نفسها، أو الصنف عنده سطر
+  /// تاني بنفس الوحدة الجديدة (ساعتها الكاشير يشوف رسالة بدل ما الكميات
+  /// تتجمع بهدوء)، أو الكمية في الوحدة الجديدة بتعدّي المتاح.
+  bool changeLineUnit({
+    required String lineKey,
+    required String unitId,
+    required String unitName,
+    required double conversionFactor,
+    required double unitPrice,
+    double? minSellingPrice,
+    double? maxSellingPrice,
+    double? unitCost,
+    double? cataloguePrice,
+    double? availableStock,
+  }) {
+    final int index = state.lines.indexWhere((PosCartLine l) => l.key == lineKey);
+    if (index < 0) return false;
+
+    final PosCartLine line = state.lines[index];
+    if (line.unitId == unitId) return false;
+
+    // سطر تاني بنفس الصنف والوحدة الجديدة: التجميع الصامت بيخفي عن الكاشير
+    // إن الكمية اتغيّرت، فبنرفض وبنخليه يقرر.
+    final bool collides = state.lines.any((PosCartLine l) =>
+        l.key != lineKey && l.productId == line.productId && l.unitId == unitId);
+    if (collides) return false;
+
+    if (availableStock != null &&
+        baseQuantity(line.quantity, conversionFactor) > availableStock) {
+      return false;
+    }
+
+    final List<PosCartLine> next = List<PosCartLine>.of(state.lines);
+    next[index] = PosCartLine(
+      productId: line.productId,
+      productName: line.productName,
+      unitId: unitId,
+      unitName: unitName,
+      conversionFactor: conversionFactor,
+      quantity: line.quantity,
+      unitPrice: unitPrice,
+      minSellingPrice: minSellingPrice,
+      maxSellingPrice: maxSellingPrice,
+      unitCost: unitCost,
+      cataloguePrice: cataloguePrice,
+      availableStock: availableStock,
+      notes: line.notes,
+    );
+    state = state.copyWith(lines: next);
+    return true;
+  }
+
   bool incrementLine({
     required String productId,
     required String unitId,

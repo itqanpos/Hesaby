@@ -583,6 +583,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get couldNotPrintTheReceipt => 'Could not print the receipt.';
+
+  @override
+  String get couldNotChangeTheUnit =>
+      'Could not change the unit - the product is already in the cart with that unit, or the quantity is above what is available.';
   @override
   String get restoreCart => 'Restore cart';
   @override

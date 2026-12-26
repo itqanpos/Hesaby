@@ -9,8 +9,7 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../products/domain/entities/product.dart';
-import '../../../products/presentation/providers/product_providers.dart';
-import '../../../products/domain/entities/product_unit.dart';
+import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/services/barcode_scanner_service.dart';
 import '../dialogs/pos_duplicate_line_dialog.dart';
@@ -145,7 +144,7 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     _debounce = null;
     _controller.clear();
     ref.read(posSearchProvider.notifier).clear();
-    _focusNode.requestFocus();
+    requestPosSearchFocus(ref);
   }
 
   Future<void> _handleScan() async {
@@ -191,18 +190,6 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     await _quickAddIfSingleMatch();
   }
 
-  /// هل المنتج مسجّل له أكتر من وحدة؟ لو الاستعلام فشل بنعامله كوحدة واحدة
-  /// ونكمّل الإضافة السريعة — الاختيار مش أهم من إن البيعة تخلص.
-  Future<bool> _hasSeveralUnits(String productId) async {
-    try {
-      final List<ProductUnit> units =
-          await ref.read(productUnitsProvider(productId).future);
-      return units.length > 1;
-    } on Object {
-      return false;
-    }
-  }
-
   /// آخر نص اتبعت للإضافة السريعة — بنقارن بيه قبل مسح الخانة.
   String _lastSubmitted = '';
 
@@ -235,7 +222,9 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
 
     // منتج بأكتر من وحدة: الوحدة الافتراضية مش دايمًا اللي الكاشير عايزها
     // (كرتونة ولا قطعة)، فبنسيبه يختار بدل ما نضيفها بهدوء.
-    if (await _hasSeveralUnits(product.id)) {
+    // الإضافة بالوحدة الأساسية على طول؛ شيت الوحدات بس لو الأساسية مش
+    // متاحة أو سعرها صفر. تغيير الوحدة بعد كده من سطر السلة.
+    if (!posBaseUnitUsable(product, ref.read(unitsProvider).valueOrNull)) {
       if (!mounted) return;
       await showPosUnitSelectorSheet(context: context, product: product);
       if (!mounted) return;
