@@ -166,24 +166,6 @@
       100% { transform: translateX(320%); }
     }
 
-    /* زرار إعادة التحميل: بيظهر بس لو المحاولة التانية للتحميل فشلت كمان. */
-    #load-retry {
-      position: fixed;
-      inset-inline: 0;
-      bottom: 52px;
-      z-index: 2;
-      display: none;
-      margin: 0 auto;
-      padding: 10px 22px;
-      border: 0;
-      border-radius: 10px;
-      background: #0F766E;
-      color: #FFFFFF;
-      font-family: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
   </style>
 </head>
 <body>
@@ -216,24 +198,19 @@
   -->
   <div id="load-bar" role="progressbar" aria-label="جارٍ تحميل التطبيق"></div>
   <div id="load-hint" aria-live="polite">بيتم تحميل التطبيق…</div>
-  <button id="load-retry" type="button">إعادة تحميل</button>
   <script>
     (function () {
-      // التنبيه بيظهر بعد ٥ ثواني، لكن **الـreload مش مربوط بالوقت**.
+      // شاشة التحميل: اللوجو + شريط التقدّم + نص. مفيش زرار، ومفيش أي
+      // إعادة تحميل تلقائية (محمد، ٢٦ ديسمبر).
       //
-      // قبل كده: أي تحميل بيعدّي ١٢ ثانية كان بيعمل reload للصفحة، حتى لو كان
-      // بينزّل الباندل عادي. على خط بطيء ده معناه إن التحميل يبدأ من الأول
-      // (والـwasm ٢ ميجا يتنزّل تاني)، فالمستخدم يشوف «التحميل واخد وقت أطول
-      // من المعتاد» بعد ٥٥ ثانية — والمشكلة أصلاً إننا قطعنا تحميلًا شغّال.
-      //
-      // دلوقتي: بنعدّ الـreload «وقفة» حقيقية — مفيش أي ملف خلص تحميله لمدة
-      // STALL_MS. طول ما فيه تقدّم مفيش reload، والسقف المطلق بعيد.
+      // النص بيتغيّر لـ«التحميل واخد وقت أطول من المعتاد» في حالتين: عدّى
+      // STALL_MS من غير أي ملف خلص تحميله، أو عدّى CEILING_MS من البداية.
+      // الباندل ملف واحد كبير، فطول ما هو بينزل مفيش «ملف خلص» — وده مش
+      // دليل على إن التحميل واقف، عشان كده مش بنقطع التنزيل.
       var HINT_DELAY_MS = 5000;   // امتى يظهر نص «بيتم تحميل التطبيق…»
       var STALL_MS = 30000;       // مفيش ملف خلص = واقف فعلاً
-      var CEILING_MS = 90000;     // بعد كده بنسيب القرار للمستخدم، مفيش reload
-      var RETRY_FLAG = 'hesabi-load-retry';
+      var CEILING_MS = 90000;     // سقف مطلق: برضه بنغيّر النص بس
       var hint = document.getElementById('load-hint');
-      var retry = document.getElementById('load-retry');
       var bar = document.getElementById('load-bar');
       if (!hint) return;
 
@@ -244,15 +221,30 @@
 
       var startedAt = Date.now();
       var lastProgressAt = startedAt;
-      var reloaded = false;
 
       // الشرط هو إن التطبيق بدأ يرسم فعلًا، مش مجرد مرور الوقت.
-      // الشرط هو أول فريم **مرسوم** للتطبيق، مش مجرد إن المحرك اتعلّق بالصفحة.
-      // `flt-glass-pane` بيتحط قبل أول فريم، فلو اتاخدناه كإشارة بنشيل شريط
-      // التقدّم والنص والمستخدم لسه شايف اللوجو — ده اللي حصل في قياس ٢٦ ديسمبر.
+      //
+      // `flt-glass-pane` مش موجود في كل إصدارات المحرك (`flutter-view` بديله
+      // في النسخ الأحدث)، فلو اتساب على اسم واحد بس، الشاشة تفضل «ما بدأتش»
+      // وشاشة التحميل تقعد على كل الشاشات. بنقبل أي أثر للرسم.
       function started() {
-        return !document.getElementById('splash');
+        if (!document.getElementById('splash')) return true;
+        return !!(document.querySelector('flt-glass-pane') ||
+                  document.querySelector('flutter-view') ||
+                  document.querySelector('flt-scene-host'));
       }
+
+      // تنظيف واحد: أي حاجة من شاشة التحميل تتشال مهما كان المسار اللي
+      // وصلنا بيها — حتى لو النص اتغيّر قبل كده.
+      function cleanup() {
+        clearTimeout(timer);
+        clearInterval(poll);
+        if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+        hideBar();
+      }
+
+      // Flutter بيبعت الحدث ده على window أول ما يرسم أول فريم.
+      window.addEventListener('flutter-first-frame', cleanup);
 
       // أي ملف خلص تحميله = تقدّم. PerformanceObserver بيدينا الحدث ده من غير
       // ما نعمل polling على الشبكة.
@@ -262,29 +254,22 @@
         }).observe({ entryTypes: ['resource', 'navigation'] });
       } catch (e) {}
 
-      function storageGet(key) {
-        try { return sessionStorage.getItem(key); } catch (e) { return '1'; }
-      }
-      function storageSet(key, value) {
-        try { sessionStorage.setItem(key, value); } catch (e) {}
-      }
-
       var timer = setTimeout(function () { hint.style.display = 'block'; }, HINT_DELAY_MS);
 
-      function showRetry() {
+      // مفيش زرار إعادة تحميل خالص (محمد، ٢٦ ديسمبر). لو التحميل طال بنقول
+      // له بالعربي إنه بياخد وقت أطول، وهو يقرر يعيد فتح الصفحة بنفسه.
+      function showSlowHint() {
         hideBar();
         hint.textContent = 'التحميل واخد وقت أطول من المعتاد';
         hint.style.display = 'block';
-        if (retry) retry.style.display = 'inline-block';
       }
 
+      // الـpoll بيفضل شغّال لحد ما التطبيق يرسم: شاشة التحميل لازم تختفي أول
+      // ما الرسم يبدأ، وده اللي كان ناقص — كان بيتوقف قبل كده، فالشاشة تفضل
+      // عائمة فوق كل الصفحات.
       var poll = setInterval(function () {
         if (started()) {
-          clearTimeout(timer);
-          clearInterval(poll);
-          if (hint.parentNode) hint.parentNode.removeChild(hint);
-          if (retry && retry.parentNode) retry.parentNode.removeChild(retry);
-          hideBar();
+          cleanup();
           return;
         }
 
@@ -292,33 +277,24 @@
         var idleFor = now - lastProgressAt;
         var elapsed = now - startedAt;
 
-        // سقف مطلق: بنوري الزرار بس، من غير ما نقطع التحميل.
+        // سقف مطلق: بنغيّر النص بس، من غير ما نقطع التحميل.
         if (elapsed > CEILING_MS) {
-          clearInterval(poll);
-          showRetry();
+          showSlowHint();
           return;
         }
 
-        // وقفة حقيقية: مفيش أي تقدّم للمدة دي — هنا بس بنعمل reload، ومرة واحدة.
+        // وقفة حقيقية: مفيش أي تقدّم للمدة دي — بنغيّر النص بس.
+        //
+        // مفيش `location.reload()` تلقائي خالص (محمد، ٢٦ ديسمبر: «التطبيق كل
+        // شوية يعمل إعادة فتح من جديد لوحده»). السبب: الباندل ملف واحد ٨.٩
+        // ميجا، فمفيش «ملف خلص» أثناء تنزيله — على خط بطيء الـ٣٠ ثانية دي
+        // بتتحسب وقفة، والصفحة بتعيد نفسها وتقطّع تنزيلًا شغّال. القرار
+        // للمستخدم عن طريق الزرار.
         if (idleFor > STALL_MS) {
-          clearInterval(poll);
-          if (storageGet(RETRY_FLAG) !== '1' && !reloaded) {
-            reloaded = true;
-            storageSet(RETRY_FLAG, '1');
-            location.reload();
-            return;
-          }
-          showRetry();
+          showSlowHint();
         }
       }, 500);
 
-      if (retry) {
-        retry.addEventListener('click', function () {
-          // ضغطة المستخدم بتبدأ محاولة جديدة كاملة (بما فيها الـreload التلقائي).
-          try { sessionStorage.removeItem(RETRY_FLAG); } catch (e) {}
-          location.reload();
-        });
-      }
     })();
   </script>
 
