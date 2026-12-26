@@ -3,13 +3,14 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart' show Printing;
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/printing/app_print_engine.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
@@ -20,6 +21,10 @@ import '../../../pos/data/services/printer_service.dart';
 import '../../../pos/domain/entities/printer_device.dart';
 import '../../../pos/domain/entities/receipt.dart';
 import '../../../pos/presentation/providers/printer_providers.dart';
+import '../../../products/domain/entities/product.dart';
+import '../../../products/domain/entities/unit.dart';
+import '../../../products/presentation/providers/product_providers.dart';
+import '../../../products/presentation/providers/unit_providers.dart';
 import '../seller_names.dart';
 import '../../../settings/data/services/company_logo_loader.dart';
 import '../../../settings/domain/entities/company_settings.dart';
@@ -312,4 +317,106 @@ String? _resolveCashierName(WidgetRef ref, String? createdBy) {
   final Map<String, String> names = ref.read(saleSellerNamesProvider);
   final String name = (names[id] ?? '').trim();
   return name.isEmpty ? null : name;
+}
+
+// ============================================================================
+// إعادة طباعة فاتورة اتسجلت خلاص — من شيت إجراءات نقطة البيع
+// ============================================================================
+
+/// نتيجة إعادة طباعة آخر فاتورة.
+enum PosReprintResult {
+  /// الإيصال اتبعت للطابعة.
+  printed,
+
+  /// مفيش طابعة محفوظة على الجهاز — الطباعة مستحيلة لحد ما تتربط واحدة.
+  noPrinter,
+
+  /// فيه طابعة، والطباعة فشلت (المحرك رجّع false أو رمى).
+  printFailed,
+
+  /// الفاتورة ملهاش بنود — مفيش ورق يتطبع.
+  noItems,
+}
+
+/// هل فيه فاتورة تتطبع تاني؟ الشيت بيقفل الزرار ويكتب السبب لو لأ.
+bool posHasReprintableSale(List<Sale>? sales) =>
+    sales != null && sales.isNotEmpty;
+
+/// إعادة طباعة فاتورة اتسجلت خلاص.
+///
+/// نفس مسار ما بعد البيع بالظبط: نفس المحرك، ونفس الإيصال المبني من صف
+/// الفاتورة (snapshot) — مش من السلة. الفرق الوحيد إن **الدرج مايتفتحش**:
+/// الدرج بيفتح على أول طباعة وقت البيع، وإعادة الطباعة مش بيع.
+Future<PosReprintResult> reprintSaleReceipt({
+  required WidgetRef ref,
+  required Sale sale,
+}) async {
+  final List<SaleItem> items =
+      await ref.read(saleItemsProvider(sale.id).future);
+  if (items.isEmpty) return PosReprintResult.noItems;
+
+  final List<Product> products = await ref.read(productsProvider.future);
+  final List<Unit> units = await ref.read(unitsProvider.future);
+
+  String customerName = '';
+  if (sale.customerId != null) {
+    final List<Customer>? customers = ref.read(customersProvider).valueOrNull;
+    customerName = customers
+            ?.cast<Customer?>()
+            .firstWhere((Customer? c) => c?.id == sale.customerId,
+                orElse: () => null)
+            ?.name ??
+        '';
+  }
+
+  final Receipt receipt = await buildReprintReceipt(
+    ref: ref,
+    sale: sale,
+    items: items,
+    customerName: customerName,
+    productNames: <String, String>{
+      for (final Product p in products) p.id: p.name,
+    },
+    unitNames: <String, String>{
+      for (final Unit u in units) u.id: u.name,
+    },
+  );
+
+  return printSaleReceiptThermally(ref: ref, receipt: receipt);
+}
+
+/// الخطوة اللي بتطبع إيصال إعادة الطباعة على الطابعة المحفوظة.
+Future<PosReprintResult> printSaleReceiptThermally({
+  required WidgetRef ref,
+  required Receipt receipt,
+}) async {
+  final SavedPrinter? saved = await ref.read(savedPrinterProvider.future);
+  final AppPrintEngine engine = ref.read(appPrintEngineProvider);
+  return reprintOutcome(
+    hasPrinter: saved != null,
+    send: () async => engine.printThermal(
+      receipt: receipt,
+      paperWidthDots: _resolveWidthDots(ref),
+      logoBytes: await _loadLogoBytes(ref),
+      style: _readStyle(ref),
+      pulseDrawer: false,
+    ),
+  );
+}
+
+/// قرار النتيجة من غير أي I/O — عشان الحالات التلاتة (مفيش طابعة / اتبعت /
+/// فشلت) تتاخد في تست من غير طابعة حقيقية.
+@visibleForTesting
+Future<PosReprintResult> reprintOutcome({
+  required bool hasPrinter,
+  required Future<bool> Function() send,
+}) async {
+  if (!hasPrinter) return PosReprintResult.noPrinter;
+  try {
+    final bool printed = await send();
+    return printed ? PosReprintResult.printed : PosReprintResult.printFailed;
+  } on Object catch (error, stackTrace) {
+    AppLogger.error('POS reprint: thermal print failed', error, stackTrace);
+    return PosReprintResult.printFailed;
+  }
 }

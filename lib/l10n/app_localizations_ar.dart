@@ -560,6 +560,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reprint => 'إعادة الطباعة';
   @override
   String get reprintReceipt => 'إعادة طباعة الإيصال';
+
+  @override
+  String get receiptSentToPrinter => 'تم إرسال الإيصال للطابعة.';
+
+  @override
+  String get noSavedPrinterConnectOneFirst =>
+      'مفيش طابعة محفوظة على الجهاز. اربط طابعة من إعدادات الطباعة.';
+
+  @override
+  String get theInvoiceHasNoLinesToPrint => 'الفاتورة دي ملهاش بنود تتطبع.';
+
+  @override
+  String get couldNotPrintTheReceipt => 'تعذّرت طباعة الإيصال.';
   @override
   String get restoreCart => 'استعادة السلة';
   @override
