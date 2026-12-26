@@ -35,6 +35,7 @@ import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/return_support.dart';
 import '../widgets/cancelled_by_row.dart';
+import '../../../../shared/widgets/customer_balance_chip.dart';
 import '../../../../shared/widgets/invoice_items_table.dart';
 import '../../../../app/theme/app_colors.dart';
 
@@ -898,7 +899,10 @@ class InvoiceTotalsCard extends ConsumerWidget {
                   // المدفوع). قبل كده كان «المتبقي على الفاتورة» = إجمالي −
                   // مدفوع − مرتجعات، وده رقم تالت ما بيطابقش الإيصال.
                   // فاتورة قديمة بلا snapshot بترجع للمتبقي على الفاتورة.
-                  if (!sale.isCancelled && receiptNewBalance != null)
+                  // الرصيد الجديد = رقم الإيصال. تحته سطر الرصيد الحالي
+                  // لما يختلف عنه بس. «المتبقي على الفاتورة» بديل للفاتورة
+                  // القديمة اللي مالهاش snapshot — مش سطر تالت بيتعرض معاه.
+                  if (!sale.isCancelled && receiptNewBalance != null) ...[
                     _row(
                       scheme,
                       L10n.current.newBalance,
@@ -909,8 +913,23 @@ class InvoiceTotalsCard extends ConsumerWidget {
                           : (receiptNewBalance < 0
                               ? AppColors.success
                               : null),
-                    )
-                  else if (!sale.isCancelled && remaining >= 0)
+                    ),
+                    // رصيد العميل دلوقتي، من المستندات (الفاتورة + المرتجعات
+                    // + السدادات) مش من الـsnapshot. لو الرقمين زي بعضهما
+                    // السطر مكرر، فمش بيظهر.
+                    if (accountOwner != null &&
+                        (accountOwner.balance - receiptNewBalance).abs() > 0.005)
+                      _row(
+                        scheme,
+                        L10n.current.currentBalanceAfterReturns,
+                        CustomerBalanceText.sentenceOf(accountOwner.balance),
+                        color: accountOwner.balance > 0
+                            ? scheme.error
+                            : (accountOwner.balance < 0
+                                ? AppColors.success
+                                : null),
+                      ),
+                  ] else if (!sale.isCancelled && remaining >= 0)
                     _row(
                       scheme,
                       L10n.current.remainingOnInvoice,

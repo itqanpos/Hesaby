@@ -244,6 +244,9 @@ abstract class AppLocalizations {
   String get newBalanceInHisFavour;
   String get newCustomerBalance;
 
+  /// رصيد العميل دلوقتي بعد المرتجعات — تحت «الرصيد الجديد» في تفاصيل الفاتورة.
+  String get currentBalanceAfterReturns;
+
   /// رصيد العميل دلوقتي، مش ناتج من الفاتورة اللي على الشاشة.
   String get customerCurrentBalance;
 

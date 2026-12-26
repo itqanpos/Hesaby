@@ -414,6 +414,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get newCustomerBalance => 'New customer balance';
   @override
+  String get currentBalanceAfterReturns =>
+      'Customer balance now (after returns)';
+  @override
   String get customerCurrentBalance => 'Current customer balance';
   @override
   String get includesAllInvoices =>

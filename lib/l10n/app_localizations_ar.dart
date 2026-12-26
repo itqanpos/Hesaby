@@ -410,6 +410,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get newCustomerBalance => 'الرصيد الجديد على العميل';
   @override
+  String get currentBalanceAfterReturns => 'رصيد العميل الحالي بعد المرتجعات';
+  @override
   String get customerCurrentBalance => 'رصيد العميل الحالي';
   @override
   String get includesAllInvoices => 'شامل كل فواتيره، مش الفاتورة دي لوحدها';
