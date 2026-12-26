@@ -869,7 +869,14 @@ class HomeRecentInvoicesCard extends ConsumerWidget {
           ),
           for (int i = 0; i < rows.length; i++) ...<Widget>[
             if (i > 0) Divider(height: 1, color: DashColors.border),
-            Padding(
+            InkWell(
+              // الضغط على الفاتورة يفتح تفاصيلها — نفس شاشة تفاصيل
+              // المبيعات المستخدمة في قائمة المبيعات.
+              onTap: () => context.pushNamed(
+                AppRouter.saleDetailName,
+                pathParameters: <String, String>{'id': rows[i].id},
+              ),
+              child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s12,
                 vertical: AppSpacing.s10,
@@ -907,6 +914,7 @@ class HomeRecentInvoicesCard extends ConsumerWidget {
                     ),
                   ),
                 ],
+              ),
               ),
             ),
           ],

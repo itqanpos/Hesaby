@@ -191,9 +191,9 @@ class _LegacyHomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // الترتيب المعتمد (٢٤ ديسمبر): كارت بيع جديد → المؤشرات ٢×٢ → مبيعات
-    // ٧ أيام → أحدث الفواتير → مخزون منخفض. «إجراءات سريعة» اتشالت من
-    // الترتيب لأن الموك أب المعتمد مش فيه.
+    // الترتيب المعتمد: كارت بيع جديد → المؤشرات ٢×٢ → أحدث الفواتير →
+    // مخزون منخفض. «إجراءات سريعة» اتشالت من الترتيب لأن الموك أب المعتمد
+    // مش فيه، و«مبيعات ٧ أيام» اتشال بطلب محمد (٢٦ ديسمبر).
     return const Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -201,8 +201,6 @@ class _LegacyHomeContent extends StatelessWidget {
         SizedBox(height: AppSpacing.s16),
         HomeKpiGridV2(),
         SizedBox(height: AppSpacing.s20),
-        HomeWeekSalesCard(),
-        SizedBox(height: AppSpacing.s16),
         HomeRecentInvoicesCard(),
         SizedBox(height: AppSpacing.s20),
         HomeLowStockSection(),
