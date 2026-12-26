@@ -235,6 +235,7 @@ abstract final class PdfReceiptBuilder {
             child: pw.Text(
               PdfSharedFormat.norm('$label:'),
               style: pw.TextStyle(
+                wordSpacing: PdfSharedFonts.wordSpacing,
                 fontSize: s.meta,
                 color: PdfColors.black,
                 fontWeight: PdfSharedStyle.weight(style, emphasized: true),
@@ -247,6 +248,7 @@ abstract final class PdfReceiptBuilder {
             child: pw.Text(
               PdfSharedFormat.norm(value),
               style: pw.TextStyle(
+                wordSpacing: PdfSharedFonts.wordSpacing,
                 fontSize: s.meta,
                 color: PdfColors.black,
                 fontWeight:
@@ -412,6 +414,7 @@ abstract final class PdfReceiptBuilder {
       child: pw.Text(
         PdfSharedFormat.norm(text),
         style: pw.TextStyle(
+            wordSpacing: PdfSharedFonts.wordSpacing,
             fontSize: fontSize,
             color: PdfColors.black,
             fontWeight: PdfSharedStyle.weight(style, emphasized: emphasized)),
@@ -545,6 +548,7 @@ abstract final class PdfReceiptBuilder {
             child: pw.Text(
               PdfSharedFormat.norm(label),
               style: pw.TextStyle(
+                wordSpacing: PdfSharedFonts.wordSpacing,
                 fontSize: fontSize,
                 color: PdfColors.black,
                 fontWeight:
@@ -555,6 +559,7 @@ abstract final class PdfReceiptBuilder {
           pw.Text(
             PdfSharedFormat.norm(value),
             style: pw.TextStyle(
+              wordSpacing: PdfSharedFonts.wordSpacing,
               fontSize: fontSize,
               color: PdfColors.black,
               fontWeight:
@@ -615,6 +620,7 @@ abstract final class PdfReceiptBuilder {
           pw.Text(
             PdfSharedFormat.norm(message),
             style: pw.TextStyle(
+                wordSpacing: PdfSharedFonts.wordSpacing,
                 fontSize: s.footer,
                 color: PdfColors.black,
                 fontStyle: pw.FontStyle.italic),
@@ -625,6 +631,7 @@ abstract final class PdfReceiptBuilder {
         pw.Text(
           PdfSharedFormat.norm(systemCredit),
           style: pw.TextStyle(
+            wordSpacing: PdfSharedFonts.wordSpacing,
             fontSize: s.footer - 2,
             color: PdfColors.grey600,
           ),
