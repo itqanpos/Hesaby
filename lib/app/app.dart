@@ -3,7 +3,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+// ignore: implementation_imports
+import 'package:flutter_localizations/src/widgets_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,6 +17,7 @@ import '../features/companies/presentation/providers/company_context_state.dart'
 import '../features/settings/domain/entities/company_settings.dart';
 import '../features/settings/presentation/providers/company_settings_providers.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/arabic_localizations.dart';
 import '../l10n/app_localizations_ar.dart';
 import '../shared/widgets/shift_status_refresher.dart';
 import 'config/app_constants.dart';
@@ -99,9 +102,11 @@ class HesabiApp extends ConsumerWidget {
       },
       localizationsDelegates: const <LocalizationsDelegate<Object>>[
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
+        // عربي بس: بدل GlobalMaterialLocalizations/GlobalCupertinoLocalizations
+        // اللي بيشيلوا ترجمات ~80 لغة (727+68 كيلو في الباندل).
+        ArabicMaterialLocalizationsDelegate(),
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ArabicCupertinoLocalizationsDelegate(),
       ],
     );
   }
