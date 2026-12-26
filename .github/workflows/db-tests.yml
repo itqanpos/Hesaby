@@ -117,6 +117,35 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
 
+      # حركات الخزنة والقيود: الملف ده كان بيتشغّل بالإيد بس، فبقى فيه فحص
+      # كان مكسور على الحي ومحدش شايفه. مكانه هنا مش في job السكيما، لأنه
+      # محتاج الميجريشنز (شجرة الحسابات و1203). التست بيفتح transaction
+      # ويقفلها بـrollback، فمفيش أي أثر على قاعدة الـCI.
+      - name: Run the cash movements posting test
+        id: cash_movements
+        if: steps.replay.outputs.failed == '0'
+        run: |
+          set -uo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/gl_cash_other_movements_test.sql \
+            > /tmp/cash_movements.log 2>&1
+          rc=$?
+          cat /tmp/cash_movements.log
+          {
+            echo ""
+            echo "### تست حركات الخزنة والقيود (gl_cash_other_movements_test.sql)"
+            echo ""
+            if [ "$rc" -eq 0 ]; then
+              echo "عدّى بالكامل."
+            else
+              echo "**فشل** (exit $rc):"
+            fi
+            echo ""
+            echo '```'
+            tail -40 /tmp/cash_movements.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
       - name: Run pgTAP permissions tests
         if: steps.replay.outputs.failed == '0'
         run: |
@@ -223,33 +252,6 @@ jobs:
             echo ""
             echo '```'
             tail -30 /tmp/guard.log
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit "$rc"
-
-      # حركات الخزنة والقيود: الملف ده كان بيتشغّل بالإيد بس، فبقى فيه فحص
-      # كان مكسور على الحي ومحدش شايفه. التست بيفتح transaction ويقفلها
-      # بـrollback، فمفيش أي أثر على قاعدة الـCI.
-      - name: Run the cash movements posting test
-        id: cash_movements
-        run: |
-          set -uo pipefail
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/gl_cash_other_movements_test.sql \
-            > /tmp/cash_movements.log 2>&1
-          rc=$?
-          cat /tmp/cash_movements.log
-          {
-            echo ""
-            echo "### تست حركات الخزنة والقيود (gl_cash_other_movements_test.sql)"
-            echo ""
-            if [ "$rc" -eq 0 ]; then
-              echo "عدّى بالكامل."
-            else
-              echo "**فشل** (exit $rc):"
-            fi
-            echo ""
-            echo '```'
-            tail -40 /tmp/cash_movements.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
