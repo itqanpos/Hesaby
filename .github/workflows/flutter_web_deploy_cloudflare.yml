@@ -212,8 +212,11 @@ jobs:
           js_hash, ck_ver = sys.argv[1], sys.argv[2]
           path = "build/web/index.html"
           html = open(path, encoding="utf8").read()
-          if 'rel="preload"' in html:
-              print("index.html already has preload links")
+          # الشرط على بصمة الباندل نفسها، مش على وجود أي preload: القالب
+          # فيه preload للخطوط أصلًا، فالشرط القديم كان بيعدّي الحقن ويكمّل
+          # لفحص بيفشل (نشر d7a93836 وقع على كده).
+          if f'main.{js_hash}.dart.js' in html and 'as="script"' in html:
+              print("index.html already preloads the app bundle")
               sys.exit(0)
           links = (
               f'  <link rel="preload" as="script" href="main.{js_hash}.dart.js">\n'
