@@ -14,6 +14,7 @@ import '../../../companies/presentation/providers/company_context_state.dart';
 import '../../../inventory/presentation/providers/inventory_providers.dart';
 import '../../../warehouses/presentation/providers/pos_warehouse_provider.dart';
 import '../../../products/domain/entities/product.dart';
+import '../../../products/domain/entities/product_unit.dart';
 import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../../products/presentation/providers/unit_providers.dart';
@@ -23,6 +24,7 @@ import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../dialogs/pos_unit_quick_add_sheet.dart';
 import '../state/pos_focus_providers.dart';
 import '../state/pos_providers.dart';
+import '../../../../app/config/app_constants.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 
 /// Adds [product] to the cart, or opens the unit sheet when the product has
@@ -32,8 +34,9 @@ Future<void> posAddProductFlow(
   WidgetRef ref,
   Product product,
 ) async {
+  List<ProductUnit> extras;
   try {
-    await ref.read(productUnitsProvider(product.id).future);
+    extras = await ref.read(productUnitsProvider(product.id).future);
   } on Object {
     if (!context.mounted) return;
     await _openUnitSheet(context, ref, product);
@@ -41,15 +44,48 @@ Future<void> posAddProductFlow(
   }
   if (!context.mounted) return;
 
-  // الإضافة على طول بالوحدة الأساسية. شيت الوحدات بيتفتح بس لما الأساسية
-  // مش متاحة (مش في قايمة الوحدات) أو سعرها صفر — يعني الحالة اللي الكاشير
-  // لازم يختار فيها وحدة تانية. تغيير الوحدة بعد كده من سطر السلة.
+  final bool compact = posIsCompactLayout(context);
+
+  // الموبايل والتابلت: سلوك ما قبل #752 بالحرف — أي صنف ليه أكتر من وحدة
+  // بيفتح شيت الوحدات وقت الإضافة، واسم الوحدة في سطر السلة نص عادي.
+  if (posShouldOpenUnitSheet(compact: compact, hasExtras: extras.isNotEmpty)) {
+    await _openUnitSheet(context, ref, product);
+    return;
+  }
+  if (compact) {
+    await _addDirectly(context, ref, product);
+    return;
+  }
+
+  // الديسكتوب: الإضافة على طول بالوحدة الأساسية. شيت الوحدات بيتفتح بس لما
+  // الأساسية مش متاحة (مش في قايمة الوحدات) أو سعرها صفر — يعني الحالة اللي
+  // الكاشير لازم يختار فيها وحدة تانية. تغيير الوحدة بعد كده من سطر السلة.
   if (posBaseUnitUsable(product, ref.read(unitsProvider).valueOrNull)) {
     await _addDirectly(context, ref, product);
   } else {
     await _openUnitSheet(context, ref, product);
   }
 }
+
+/// الشكل المضغوط (موبايل/تابلت) ولا شكل الديسكتوب؟
+///
+/// نقطة البيع بتقلب على [PosDesktopLayout] عند 1024، فكل حاجة أقل من كده
+/// بتشيل سطر السلة المضغوط. القرار هنا متطابق مع نفس الحد.
+bool posIsCompactLayout(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < AppConstants.breakpointTablet;
+
+/// الشيت بيتفتح ولا الإضافة تروح على طول؟
+///
+/// * المضغوط (موبايل/تابلت): أي صنف ليه أكتر من وحدة بيفتح الشيت — سلوك ما
+///   قبل #752، وهو اللي محمد رجّعه.
+/// * الديسكتوب: الإضافة بالوحدة الأساسية على طول، والشيت بس لما الأساسية
+///   مش متاحة.
+bool posShouldOpenUnitSheet({
+  required bool compact,
+  required bool hasExtras,
+  bool baseUnitUsable = true,
+}) =>
+    compact ? hasExtras : !baseUnitUsable;
 
 /// هل ينفع نضيف بالوحدة الأساسية على طول من غير شيت؟
 ///

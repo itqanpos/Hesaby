@@ -11,6 +11,7 @@ import '../../domain/pos_available_label.dart';
 import '../../../products/domain/entities/product.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../dialogs/pos_unit_quick_add_sheet.dart';
+import '../services/pos_product_add_flow.dart';
 import '../state/pos_input_issues.dart';
 import '../state/pos_providers.dart';
 
@@ -648,10 +649,22 @@ class _PosCartLineTileState extends ConsumerState<PosCartLineTile> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      // اسم الوحدة زرار: بيفتح شيت الوحدات ويغيّر وحدة السطر.
-                      // الإضافة بقت بالوحدة الأساسية على طول، فالكرتونة بتتطلب
-                      // دوسة زيادة من هنا.
-                      InkWell(
+                      // اسم الوحدة زرار على الديسكتوب بس: بيفتح شيت الوحدات
+                      // ويغيّر وحدة السطر. على الموبايل نص عادي زي الأول،
+                      // والوحدة بتتختار وقت الإضافة من شيت الوحدات.
+                      if (posIsCompactLayout(context))
+                        Text(
+                          line.unitName,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: AppFontSize.f10,
+                            height: 1.1,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        )
+                      else
+                        InkWell(
                         onTap: _changeUnit,
                         borderRadius: BorderRadius.circular(4),
                         child: Padding(
