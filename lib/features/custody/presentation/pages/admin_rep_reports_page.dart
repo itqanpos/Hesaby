@@ -8,6 +8,7 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../providers/custody_providers.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/phone_copy.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/widgets/app_search_field.dart';
@@ -410,7 +411,7 @@ class _AdminRepReportsPageState extends ConsumerState<AdminRepReportsPage> {
         return ListTile(
           dense: true,
           title: Text((m['customer_name'] ?? '').toString()),
-          subtitle: Text((m['phone'] ?? '').toString()),
+          subtitle: Text(phoneForDisplay((m['phone'] ?? '').toString())),
           trailing: Text(
             '${_num(m['balance']).toStringAsFixed(2)}${AppFormatters.amountSuffix}',
             style: const TextStyle(
