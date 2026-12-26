@@ -97,7 +97,7 @@ class NotificationsPage extends ConsumerWidget {
                     separatorBuilder: (BuildContext _, int __) =>
                         const Divider(height: 1),
                     itemBuilder: (BuildContext context, int index) =>
-                        _NotificationTile(
+                        NotificationTile(
                       notification: notifications[index],
                       onTap: () => _open(context, ref, notifications[index]),
                       onDownload: notifications[index].type == 'app_update'
@@ -262,8 +262,8 @@ class NotificationsPage extends ConsumerWidget {
 // Row
 // ============================================================================
 
-class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({
+class NotificationTile extends StatelessWidget {
+  const NotificationTile({
     required this.notification,
     required this.onTap,
     this.onDownload,
@@ -366,6 +366,10 @@ class _NotificationTile extends StatelessWidget {
         return Icons.remove_shopping_cart_outlined;
       case 'unpaid_sales':
         return Icons.receipt_long_outlined;
+      case 'sale_created':
+        return Icons.point_of_sale_outlined;
+      case 'purchase_created':
+        return Icons.shopping_cart_outlined;
       case 'subscription_expiring':
         return Icons.event_busy_outlined;
       case 'app_update':
