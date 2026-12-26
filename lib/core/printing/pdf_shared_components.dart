@@ -28,6 +28,16 @@ abstract final class PdfSharedFonts {
   /// future pending and the print dialog spins forever.
   static const Duration networkTimeout = Duration(seconds: 10);
 
+  /// مسافة الكلمة في الإيصال.
+  ///
+  /// خط Cairo مسافته 0.22em (مقاس لاتيني). على مقاس الإيصال (7–9pt) دي
+  /// بتطلع أقل من 0.3mm بياض، والحرفين اللي حوالينها (زي «ز» و«ر») حبرهم
+  /// بيوصل لآخر الـadvance، فالكلمتين بيقروا كلمة واحدة: «أرز بلدي» بتتقرأ
+  /// «أرزبلدي». الـlayout نفسه بيحترم المسافة (اتقاس: كل مسافة بتزود
+  /// 0.220em بالظبط)، فالمشكلة في مقاس المسافة مش في الـshaper.
+  /// 1.5 × 0.22 = 0.33em، وده اللي بيبان على الورق.
+  static const double wordSpacing = 1.5;
+
   static Future<pw.ThemeData> loadTheme() async {
     final pw.Font regular = await _regular();
     final pw.Font bold = await _bold();
