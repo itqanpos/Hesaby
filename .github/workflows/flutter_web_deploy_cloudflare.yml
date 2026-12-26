@@ -197,6 +197,39 @@ jobs:
           } >> build/web/_headers
           echo "JS_HASH=$JS_HASH" >> "$GITHUB_ENV"
 
+      - name: Preload the app bundle and canvaskit
+        # التحميل البارد بيسحب ٨.٩ ميجا باندل + ٥.٤ ميجا canvaskit. المحرك
+        # بيطلب الباندل بعد ما canvaskit يخلص، فالاتنين بيتنزّلوا ورا بعض على
+        # خط بطيء والشاشة بتقعد على اللوجو عشرات الثواني (طارق، ٢٦ ديسمبر:
+        # أول تحميل وقف أكتر من ١٠٠ ثانية، والتاني عدّى في ثانية).
+        #
+        # preload بيخلّي المتصفح يبدأ التنزيلين مع بعض من أول ما يقرا الـHTML.
+        # الأسماء بتتولّد من البصمة الحقيقية (JS_HASH وCK_VER) مش أسماء ثابتة.
+        run: |
+          set -euo pipefail
+          python3 - "$JS_HASH" "$CK_VER" <<'PYEOF'
+          import sys
+          js_hash, ck_ver = sys.argv[1], sys.argv[2]
+          path = "build/web/index.html"
+          html = open(path, encoding="utf8").read()
+          if 'rel="preload"' in html:
+              print("index.html already has preload links")
+              sys.exit(0)
+          links = (
+              f'  <link rel="preload" as="script" href="main.{js_hash}.dart.js">\n'
+              f'  <link rel="preload" as="fetch" href="ck/{ck_ver}/chromium/canvaskit.wasm" crossorigin="anonymous">\n'
+              f'  <link rel="preload" as="fetch" href="ck/{ck_ver}/chromium/canvaskit.js" crossorigin="anonymous">\n'
+          )
+          if '<base href="/">' not in html:
+              raise SystemExit("index.html has no base href")
+          html = html.replace('<base href="/">', '<base href="/">\n' + links, 1)
+          open(path, "w", encoding="utf8").write(html)
+          PYEOF
+          grep -q "main.$JS_HASH.dart.js" build/web/index.html || {
+            echo "index.html does not preload main.$JS_HASH.dart.js"; exit 1; }
+          grep -q "ck/$CK_VER/chromium/canvaskit.wasm" build/web/index.html || {
+            echo "index.html does not preload ck/$CK_VER/chromium/canvaskit.wasm"; exit 1; }
+
       - name: Add SPA fallback
         # Cloudflare Pages serves a file when the path matches one, and falls
         # back to /index.html for everything else, so a deep link such as
