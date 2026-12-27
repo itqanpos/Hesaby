@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/utils/server_error_message.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/entities/employee.dart';
 import '../../domain/repositories/employee_advance_repository.dart';
@@ -51,6 +52,9 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
   bool _isSubmitting = false;
   AdvanceFailureType? _failure;
 
+  /// رسالة القاعدة نفسها لما تكون عربية ومفهومة (زي رفض الخزنة السالبة).
+  String? _serverFailure;
+
   @override
   void initState() {
     super.initState();
@@ -91,7 +95,12 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    if (_failure != null) setState(() => _failure = null);
+    if (_failure != null) {
+      setState(() {
+        _failure = null;
+        _serverFailure = null;
+      });
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final String? employeeId = _employeeId;
@@ -123,12 +132,14 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
       setState(() {
         _isSubmitting = false;
         _failure = e.type;
+        _serverFailure = serverMessageOf(e.cause);
       });
     } on Object {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = AdvanceFailureType.unknown;
+        _serverFailure = null;
       });
     }
   }
@@ -288,7 +299,9 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
 
                 if (_failure != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.s12),
-                  _FailureBanner(message: _failureMessage(_failure!)),
+                  _FailureBanner(
+                    message: _serverFailure ?? _failureMessage(_failure!),
+                  ),
                 ],
 
                 const SizedBox(height: AppSpacing.s20),

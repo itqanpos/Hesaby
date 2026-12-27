@@ -9,6 +9,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
+import '../../../../shared/utils/server_error_message.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -1341,8 +1342,11 @@ class _ReturnsCard extends ConsumerWidget {
       showAppMessage(context, L10n.current.returnCancelled);
     } on ReturnException catch (error) {
       if (!context.mounted) return;
-      showAppMessage(context, returnFailureMessage(error.type),
-          kind: AppMessageKind.error);
+      showAppMessage(
+        context,
+        serverMessageOf(error.cause) ?? returnFailureMessage(error.type),
+        kind: AppMessageKind.error,
+      );
     } on Object {
       if (!context.mounted) return;
       showAppMessage(context, L10n.current.couldNotCancelTheReturnTryAgain,
@@ -1529,6 +1533,13 @@ String _refundMethodLabel(String method) {
 void _showError(BuildContext context, SaleException error) {
   if (error.type == SalesFailureType.shiftRequired) {
     showShiftRequiredSnackBar(context);
+    return;
+  }
+  // رسالة القاعدة نفسها الأول: رفض الخزنة السالبة مثلاً بيقول للكاشير
+  // اسم الخزنة والمبلغ المطلوب، والرسالة العامة بتضيّع السبب.
+  final String? server = serverMessageOf(error.cause);
+  if (server != null) {
+    showAppMessage(context, server, kind: AppMessageKind.error);
     return;
   }
   showAppMessage(context, _failureMessage(error.type),

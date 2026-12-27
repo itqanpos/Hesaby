@@ -9,6 +9,7 @@ import '../../../../core/money/pasted_number.dart';
 import '../../../../core/network/network_status_provider.dart';
 import '../../../../core/network/offline_writer.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/utils/server_error_message.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../domain/entities/supplier_payment.dart';
@@ -90,6 +91,9 @@ class _SupplierPaymentSheetState
   bool _isSubmitting = false;
   SupplierPaymentFailureType? _failure;
 
+  /// رسالة القاعدة نفسها لما تكون عربية ومفهومة (زي رفض الخزنة السالبة).
+  String? _serverFailure;
+
   @override
   void initState() {
     super.initState();
@@ -124,7 +128,10 @@ class _SupplierPaymentSheetState
     FocusScope.of(context).unfocus();
 
     if (_failure != null) {
-      setState(() => _failure = null);
+      setState(() {
+        _failure = null;
+        _serverFailure = null;
+      });
     }
 
     final bool valid = _formKey.currentState?.validate() ?? false;
@@ -179,6 +186,7 @@ class _SupplierPaymentSheetState
       setState(() {
         _isSubmitting = false;
         _failure = error.type;
+        _serverFailure = serverMessageOf(error.cause);
       });
     } on Object {
       // Unknown error → try to queue so the payment is not lost.
@@ -417,7 +425,9 @@ class _SupplierPaymentSheetState
 
                     if (_failure != null) ...<Widget>[
                       const SizedBox(height: AppSpacing.s12),
-                      _ErrorBanner(message: _messageFor(_failure!)),
+                      _ErrorBanner(
+                        message: _serverFailure ?? _messageFor(_failure!),
+                      ),
                     ],
 
                     const SizedBox(height: AppSpacing.s20),
