@@ -598,10 +598,14 @@ class _Painter {
           _Cell(_money(line.lineTotal),
               width: colTotalW, bold: true, align: TextAlign.center),
         ],
+        // محتويات الكرتونة المشكّلة تحت سطر الصنف — نفس نص شاشة الفاتورة
+        // والـPDF. سطر كامل العرض عشان يلفّ بدل ما يتقصّ في عمود ضيق.
         fontSize: _font(15),
         topPad: 8 * _scale,
         bottomPad: 8 * _scale,
       );
+      final String? contents = _contentsText(line);
+      if (contents != null) _contentsRow(contents);
     }
 
     _row(
@@ -754,6 +758,42 @@ class _Painter {
     painter.paint(canvas, Offset(chipX + padH, _y + padV));
 
     _y += chipH;
+  }
+
+  /// سطر المكونات اللي بيتطبع تحت اسم الصنف، أو null لو الصنف مش كرتونة.
+  String? _contentsText(ReceiptLine line) {
+    final String contents = (line.contentsLabel ?? '').trim();
+    if (contents.isEmpty) return null;
+    return 'داخل الكرتونة: $contents';
+  }
+
+  /// سطر محتويات الكرتونة: عرض الجدول كله، بيتلفّ على كام سطر، والسطر
+  /// بيطول على قدّه فصندوق الإجماليات بينزل تحته وما بيتقصّش.
+  void _contentsRow(String text) {
+    final double inset = 4 * _scale;
+    final double topPad = 3 * _scale;
+    final double bottomPad = 6 * _scale;
+    final TextPainter painter = _measure(text,
+        fontSize: _font(12),
+        color: _grey,
+        align: TextAlign.right,
+        maxWidth: _contentWidth - inset * 2);
+    final double rowH = painter.height + topPad + bottomPad;
+    painter.paint(canvas, Offset(_paddingH + inset, _y + topPad));
+
+    final Paint gridPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8 * _scale
+      ..color = _black;
+    canvas.drawLine(
+        Offset(_paddingH, _y), Offset(_paddingH, _y + rowH), gridPaint);
+    canvas.drawLine(Offset(_paddingH + _contentWidth, _y),
+        Offset(_paddingH + _contentWidth, _y + rowH), gridPaint);
+    canvas.drawRect(
+        Rect.fromLTWH(
+            _paddingH, _y + rowH - 0.5 * _scale, _contentWidth, 0.5 * _scale),
+        Paint()..color = AppColors.meta);
+    _y += rowH;
   }
 
   void _row(
