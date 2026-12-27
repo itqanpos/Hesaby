@@ -105,21 +105,25 @@ class _AddWarehouseDialogState extends ConsumerState<AddWarehouseDialog> {
       _busy = true;
       _error = null;
     });
+    final WarehouseOption created;
     try {
-      final WarehouseOption created = await _repo.createWarehouse(
+      created = await _repo.createWarehouse(
         companyId: widget.companyId,
         branchId: widget.branch.id,
         name: name,
       );
-      if (!mounted) return;
-      Navigator.of(context).pop(created);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
         _error = translateWarehouseError(error);
         _busy = false;
       });
+      return;
     }
+    // المخزن اتكتب في القاعدة: القفل بره الـtry. الفشل الكاذب هنا كان بيخلي
+    // المستخدم يعيد الإنشاء فيطلع مخزن مكرر يخلط المخزون.
+    if (!mounted) return;
+    Navigator.of(context).pop(created);
   }
 
   @override
