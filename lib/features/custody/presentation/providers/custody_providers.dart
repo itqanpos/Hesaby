@@ -61,6 +61,79 @@ class CustodyRepsNotifier extends AsyncNotifier<List<CustodyRepSummary>> {
 
 final custodyRepsProvider = AsyncNotifierProvider<CustodyRepsNotifier, List<CustodyRepSummary>>(CustodyRepsNotifier.new);
 
+/// أرقام شاشة «العهدة والمندوبين»: قيمة العهدة، مبيعات النهارده، التحصيل،
+/// وحالة الوردية لكل مندوب — نداء واحد (`admin_rep_custody_overview`).
+///
+/// منفصل عن [custodyRepsProvider] عن قصد: ده النداء للمدير بس، ومسار المندوب
+/// (`ownCustodyDashboardProvider`) بيفضل على `admin_list_rep_custody`.
+class CustodyOverviewNotifier extends AsyncNotifier<List<CustodyRepSummary>> {
+  @override
+  Future<List<CustodyRepSummary>> build() async {
+    final companyId = ref.watch(companyContextProvider
+        .select((CompanyContextState s) => s.currentCompany?.id));
+    if (companyId == null) return const [];
+    return ref.read(custodyRepositoryProvider).overviewReps(companyId);
+  }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+}
+
+final custodyOverviewProvider =
+    AsyncNotifierProvider<CustodyOverviewNotifier, List<CustodyRepSummary>>(
+        CustodyOverviewNotifier.new);
+
+/// حركة عهدة واحدة في لوحة «حركات العهدة النهارده»، مربوطة باسم المندوب.
+class CustodyMovement {
+  const CustodyMovement({required this.repName, required this.entry});
+
+  final String repName;
+  final CustodyLedgerEntry entry;
+}
+
+/// حركات النهارده لكل المناديب في قايمة واحدة (الأحدث الأول).
+///
+/// مفيش نداء مجمّع للحركات، فبنجمع كشوف المناديب المتفعّلين — نداء لكل مندوب
+/// بس لليوم الحالي، وبنحدّد العدد بـ8 عشان الصفحة ماتبقاش N رحلة على الديسكتوب.
+final custodyTodayMovementsProvider =
+    FutureProvider.autoDispose<List<CustodyMovement>>((ref) async {
+  final List<CustodyRepSummary> reps =
+      await ref.watch(custodyOverviewProvider.future);
+  final companyId = ref.watch(companyContextProvider
+      .select((CompanyContextState s) => s.currentCompany?.id));
+  if (companyId == null) return const [];
+
+  final DateTime now = DateTime.now();
+  final DateTime from = DateTime(now.year, now.month, now.day);
+  final List<CustodyRepSummary> active = reps
+      .where((CustodyRepSummary r) => r.isProvisioned)
+      .take(8)
+      .toList(growable: false);
+  if (active.isEmpty) return const [];
+
+  final CustodyRepository repo = ref.read(custodyRepositoryProvider);
+  final List<List<CustodyMovement>> lists =
+      await Future.wait(active.map((CustodyRepSummary r) async {
+    final List<CustodyLedgerEntry> entries = await repo.getRepLedger(
+      companyId: companyId,
+      repId: r.salesRepId,
+      from: from,
+    );
+    return <CustodyMovement>[
+      for (final CustodyLedgerEntry e in entries)
+        CustodyMovement(repName: r.fullName, entry: e),
+    ];
+  }));
+
+  final List<CustodyMovement> all = <CustodyMovement>[
+    for (final List<CustodyMovement> l in lists) ...l,
+  ]..sort((CustodyMovement a, CustodyMovement b) =>
+      b.entry.transactionDate.compareTo(a.entry.transactionDate));
+  return all.take(8).toList(growable: false);
+});
+
 final custodyRepLedgerProvider = FutureProvider.autoDispose.family<List<CustodyLedgerEntry>, String>((ref, repId) async {
   final companyId = ref.watch(companyContextProvider.select((CompanyContextState s) => s.currentCompany?.id));
   if (companyId == null) return const [];

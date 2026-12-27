@@ -53,6 +53,18 @@ class CustodyRepSummary {
   final int distinctProducts;
   final DateTime? cashLastMovement;
 
+  /// قيمة العهدة بالتكلفة (نفس أساس تقييم المخزون) — الرقم اللي الموك
+  /// بيعرضه تحت «العهدة».
+  final double stockValueCost;
+
+  /// مبيعات النهارده والتحصيل النهارده بتوقيت الشركة.
+  final double todaySales;
+  final double todayCollections;
+
+  /// وردية مفتوحة للمندوب دلوقتي، ووقت فتحها.
+  final bool shiftOpen;
+  final DateTime? shiftOpenedAt;
+
   const CustodyRepSummary({
     required this.salesRepId,
     required this.userId,
@@ -65,6 +77,11 @@ class CustodyRepSummary {
     required this.totalStockQty,
     required this.distinctProducts,
     this.cashLastMovement,
+    this.stockValueCost = 0,
+    this.todaySales = 0,
+    this.todayCollections = 0,
+    this.shiftOpen = false,
+    this.shiftOpenedAt,
   });
 
   bool get isCustody => repType == 'custody';
@@ -83,5 +100,12 @@ class CustodyRepSummary {
     totalStockQty: (m['total_stock_qty'] as num?)?.toDouble() ?? 0,
     distinctProducts: (m['distinct_products'] as num?)?.toInt() ?? 0,
     cashLastMovement: m['cash_last_movement'] is String ? DateTime.tryParse(m['cash_last_movement'] as String) : null,
+    stockValueCost: (m['stock_value_cost'] as num?)?.toDouble() ?? 0,
+    todaySales: (m['today_sales'] as num?)?.toDouble() ?? 0,
+    todayCollections: (m['today_collections'] as num?)?.toDouble() ?? 0,
+    shiftOpen: (m['shift_open'] as bool?) ?? false,
+    shiftOpenedAt: m['shift_opened_at'] is String
+        ? DateTime.tryParse(m['shift_opened_at'] as String)
+        : null,
   );
 }

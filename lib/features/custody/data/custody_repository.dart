@@ -38,6 +38,22 @@ class CustodyRepository {
         .toList(growable: false);
   }
 
+  /// نفس القايمة بس بأرقام الشاشة الجديدة: قيمة العهدة، مبيعات النهارده،
+  /// التحصيل، وحالة الوردية — نداء واحد بدل 2×N.
+  ///
+  /// ملحوظة: النداء ده للمدير بس (owner/admin/manager)، فمسار المندوب نفسه
+  /// (`ownCustodyDashboardProvider`) بيفضل على `admin_list_rep_custody`.
+  Future<List<CustodyRepSummary>> overviewReps(String companyId) async {
+    final dynamic res = await _supabase.rpc(
+      'admin_rep_custody_overview',
+      params: <String, dynamic>{'p_company_id': companyId},
+    );
+    return (res as List<dynamic>)
+        .map((dynamic e) =>
+            CustodyRepSummary.fromMap(e as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
   Future<List<CustodyLedgerEntry>> getRepLedger({
     required String companyId,
     required String repId,
