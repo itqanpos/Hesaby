@@ -41,7 +41,46 @@ abstract final class PdfReportBuilder {
       creator: 'Hesabi',
     );
 
-    if (size != ReceiptPaperSize.a4) {
+    if (size != ReceiptPaperSize.a4 && _thermalPrintsTable(document)) {
+      // 🔴 80 مم بجدول: نفس أعمدة A4، والرأس بيتكرر على كل صفحة.
+      //
+      // ارتفاع الورقة بيتبع المحتوى: عرض أسعار قصير بيطلع في ورقة على قدّه
+      // بدل ما يسيب نص رول فاضي، والطويل بياخد صفحات كاملة ويتقسّم عليها.
+      final int tableRows = _thermalTableRowCount(document);
+      // الأرقام مقيسة من رندرات حقيقية على 130dpi: السطر ≈ 7.2 مم، والهيدر
+      // والفوتر والهوامش ≈ 46 مم. التقدير القصير بيقسّم الفاتورة على صفحتين
+      // ويسيب سطرين في ورقة تانية، ففيه هامش صغير فوقها.
+      final double pageHeightMm = (60 + tableRows * 7.0)
+          .clamp(120.0, PdfSharedThermalPage.maxHeightMm)
+          .toDouble();
+      pdf.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat(
+            PdfSharedThermalPage.widthMm * PdfPageFormat.mm,
+            pageHeightMm * PdfPageFormat.mm,
+            marginAll: 0,
+          ),
+          margin: PdfSharedThermalPage.margin,
+          textDirection: pw.TextDirection.rtl,
+          header: (pw.Context ctx) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: <pw.Widget>[
+              PdfSharedHeader.build(
+                title: document.title,
+                companyName: document.companyName,
+                style: style,
+                logoBytes: logoBytes,
+                logoWidth: 80,
+                titleFontSize: 12,
+              ),
+              pw.Divider(thickness: 0.5),
+            ],
+          ),
+          footer: (pw.Context ctx) => PdfSharedFooter.build(ctx, style),
+          build: (pw.Context ctx) => _buildThermalTableContent(document, style),
+        ),
+      );
+    } else if (size != ReceiptPaperSize.a4) {
       // 🔴 طباعة حرارية: ملخص
       // The receipt is one long page: grow it with the content instead of
       // clipping everything past a fixed 250mm.
@@ -71,11 +110,11 @@ abstract final class PdfReportBuilder {
       pdf.addPage(
         pw.Page(
           pageFormat: PdfPageFormat(
-            80 * PdfPageFormat.mm,
+            PdfSharedThermalPage.widthMm * PdfPageFormat.mm,
             heightMm * PdfPageFormat.mm,
             marginAll: 0,
           ),
-          margin: const pw.EdgeInsets.all(6),
+          margin: PdfSharedThermalPage.margin,
           textDirection: pw.TextDirection.rtl,
           build: (pw.Context ctx) => _buildThermalContent(
             document: document,
@@ -612,12 +651,6 @@ abstract final class PdfReportBuilder {
           // (27 صف على 80مم) بأعمدة مش مقروءة.
           if (section.table != null &&
               section.table!.rows.isNotEmpty &&
-              section.table!.thermalRows) ...<pw.Widget>[
-            pw.SizedBox(height: 3),
-            for (final List<String> row in section.table!.rows)
-              _thermTableRow(section.table!, row, style),
-          ] else if (section.table != null &&
-              section.table!.rows.isNotEmpty &&
               !_thermalSummarisesOnly) ...<pw.Widget>[
             pw.SizedBox(height: 4),
             ..._buildTableWidgets(
@@ -659,7 +692,7 @@ abstract final class PdfReportBuilder {
     if (hasKpis || hasLines) return true;
     final bool hasTable = section.table != null && section.table!.rows.isNotEmpty;
     if (!hasTable) return false;
-    return section.table!.thermalRows || !_thermalSummarisesOnly;
+    return section.table!.thermalTable || !_thermalSummarisesOnly;
   }
 
   /// محاذاة خلية في جدول: العمود الأول يمين، والباقي في الوسط، إلا اللي
@@ -670,29 +703,100 @@ abstract final class PdfReportBuilder {
     return column > 0 ? pw.TextAlign.center : pw.TextAlign.right;
   }
 
-  /// سطر جدول على 80 مم: «اسم الصنف (الوحدة) ......... السعر».
-  static pw.Widget _thermTableRow(
-    ReportTable table,
-    List<String> row,
+  /// عدد سطور الجداول اللي هتتطبع على 80 مم — أساس ارتفاع الورقة.
+  static int _thermalTableRowCount(ReportDocument document) {
+    int rows = 0;
+    for (final ReportSection section in document.sections) {
+      final ReportTable? table = section.table;
+      if (table != null && table.thermalTable) rows += table.rows.length;
+    }
+    return rows;
+  }
+
+  /// هل المستند فيه جدول مطلوب طبعه على 80 مم كجدول؟
+  static bool _thermalPrintsTable(ReportDocument document) {
+    for (final ReportSection section in document.sections) {
+      final ReportTable? table = section.table;
+      if (table != null && table.thermalTable && table.rows.isNotEmpty) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// محتوى 80 مم لما المستند فيه جدول: نفس أعمدة A4، رؤوس بتتكرر على كل
+  /// صفحة (`TableRow.repeat`)، وخطوط زي A4.
+  static List<pw.Widget> _buildThermalTableContent(
+    ReportDocument document,
     PrintStyleSettings style,
   ) {
-    String at(int? column) {
-      if (column == null || column < 0 || column >= row.length) return '';
-      return row[column].trim();
+    return <pw.Widget>[
+      for (int i = 0; i < document.sections.length; i++) ...<pw.Widget>[
+        if (document.sections[i].table != null &&
+            document.sections[i].table!.rows.isNotEmpty &&
+            document.sections[i].table!.thermalTable)
+          _thermalTable(document.sections[i].table!, style)
+        else ...<pw.Widget>[
+          if (document.sections[i].kpis != null)
+            for (final ReportKpi kpi in document.sections[i].kpis!)
+              _thermRow(kpi.label, kpi.value, style),
+          if (document.sections[i].lines != null)
+            for (final ReportLine line in document.sections[i].lines!)
+              _thermRow(line.label, line.value, style),
+        ],
+      ],
+    ];
+  }
+
+  /// الجدول على ورق 80 مم: عرض الأعمدة من التقرير (مليمتر، والصفر = الباقي)،
+  /// واسم الصنف في يمين خانته زي A4.
+  static pw.Widget _thermalTable(ReportTable table, PrintStyleSettings style) {
+    const double fontSize = 7;
+    final Map<int, pw.TableColumnWidth> widths =
+        <int, pw.TableColumnWidth>{};
+    final List<double>? mm = table.thermalColumnWidths;
+    for (int i = 0; i < table.columnCount; i++) {
+      final double width = (mm != null && i < mm.length) ? mm[i] : 0;
+      widths[i] = width > 0
+          ? pw.FixedColumnWidth(width * PdfPageFormat.mm)
+          : pw.FlexColumnWidth(
+              (table.flex != null && i < table.flex!.length)
+                  ? table.flex![i]
+                  : 1,
+            );
     }
 
-    final int labelColumn = table.thermalLabelColumn ?? 0;
-    final int valueColumn =
-        table.thermalValueColumn ?? (table.columnCount - 1);
-    final String detail = at(table.thermalDetailColumn);
-    final String label = at(labelColumn);
-    final String value = at(valueColumn);
-    // الفاصل «·» مش أقواس: الأقواس في سياق عربي بتطلع معكوسة على الورق
-    // («)كيلو(») فبتتقري غلط.
-    return _thermRow(
-      detail.isEmpty ? label : '$label · $detail',
-      value,
-      style,
+    return pw.Table(
+      border: PdfSharedTable.border,
+      columnWidths: widths,
+      children: <pw.TableRow>[
+        // repeat: الرأس بيتكرر لو الجدول كمل على صفحة تانية.
+        pw.TableRow(
+          repeat: true,
+          decoration: PdfSharedTable.headerDecoration,
+          children: <pw.Widget>[
+            for (final String header in table.headers)
+              _cell(header,
+                  fontSize: fontSize,
+                  style: style,
+                  emphasized: true,
+                  align: pw.TextAlign.center),
+          ],
+        ),
+        for (int r = 0; r < table.rows.length; r++)
+          pw.TableRow(
+            decoration: PdfSharedTable.zebraDecoration(r.isOdd),
+            children: <pw.Widget>[
+              for (int i = 0; i < table.columnCount; i++)
+                _cell(
+                  i < table.rows[r].length ? table.rows[r][i] : '',
+                  fontSize: fontSize,
+                  style: style,
+                  align: _alignFor(table, i),
+                ),
+            ],
+          ),
+      ],
     );
   }
 

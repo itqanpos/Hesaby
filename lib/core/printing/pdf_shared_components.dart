@@ -5,6 +5,7 @@
 // الصفحة بسبب fontScale مرتفع أو مرور قيمة مكبّرة مسبقاً (double-scaling).
 
 import 'dart:typed_data';
+import '../../app/theme/app_colors.dart' show AppSpacing;
 import '../money/money_format.dart';
 
 import 'package:flutter/services.dart' show ByteData, rootBundle;
@@ -543,6 +544,21 @@ abstract final class PdfSharedFooter {
 // ============================================================================
 // Table
 // ============================================================================
+
+/// هندسة صفحة الورق الحراري (80 مم): الهوامش وارتفاع الصفحة.
+///
+/// كانت أرقام مكتوبة بالإيد في كل مكان بيبني ورق حراري، والورق ضيق فالفارق
+/// بين 6 و8 مم بيبان. التوكن هنا هو المرجع.
+abstract final class PdfSharedThermalPage {
+  /// هامش الصفحة الحراري — من مقياس المسافات الموحّد.
+  static const pw.EdgeInsets margin = pw.EdgeInsets.all(AppSpacing.s6);
+
+  /// عرض الورق.
+  static const double widthMm = 80;
+
+  /// أقصى ارتفاع صفحة (طول قصير) — الطويل بيتقسّم عليه.
+  static const double maxHeightMm = 297;
+}
 
 abstract final class PdfSharedTable {
   static final pw.TableBorder border = pw.TableBorder.all(
