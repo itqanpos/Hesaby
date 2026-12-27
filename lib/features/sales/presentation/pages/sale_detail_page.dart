@@ -35,7 +35,6 @@ import '../services/sale_print_actions.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/return_support.dart';
 import '../widgets/cancelled_by_row.dart';
-import '../../../../shared/widgets/customer_balance_chip.dart';
 import '../../../../shared/widgets/invoice_items_table.dart';
 import '../../../../app/theme/app_colors.dart';
 
@@ -894,31 +893,20 @@ class InvoiceTotalsCard extends ConsumerWidget {
                     sale.isCancelled ? '—' : AppFormatters.money(receiptPaid),
                   ),
 
-                  // شاشة التفاصيل بتعرض رصيد العميل الحالي بس (قرار محمد،
-                  // ٢٦ ديسمبر): الرقم اللحظي اللي بيشمل المرتجعات والسدادات.
-                  // الرصيد المتجمّد فضل في الإيصال المطبوع، لأن الورقة اللي
-                  // اطبعّت لعميل ماينفعش تتغير بعد كده.
-                  // فاتورة قديمة بلا snapshot بترجع لـ«المتبقي على الفاتورة».
-                  if (!sale.isCancelled &&
-                      receiptNewBalance != null &&
-                      accountOwner != null)
+                  // الفاتورة مستند متجمّد (محمد، ٢٧ ديسمبر): الرصيد هنا هو
+                  // snapshot الفاتورة نفسها — نفس الرقم اللي على الورقة
+                  // المطبوعة — مش رصيد العميل اللحظي اللي بيتغيّر مع أي
+                  // فاتورة أو مرتجع بعده. الرصيد اللحظي مكانه كشف الحساب.
+                  // نفس أسماء الورق بالحرف: «الرصيد الحالي» / «الرصيد الحالي
+                  // (له عندنا)».
+                  if (!sale.isCancelled && receiptNewBalance != null)
                     _row(
                       scheme,
-                      L10n.current.customerCurrentBalance,
-                      CustomerBalanceText.sentenceOf(accountOwner.balance),
-                      emphasized: true,
-                      color: accountOwner.balance > 0
-                          ? scheme.error
-                          : (accountOwner.balance < 0
-                              ? AppColors.success
-                              : null),
-                    )
-                  // عميل الفاتورة مش محمّل (اتحذف أو لسه بيحمّل): بنرجع
-                  // للرقم المتجمّد بدل ما السطر يختفي.
-                  else if (!sale.isCancelled && receiptNewBalance != null)
-                    _row(
-                      scheme,
-                      L10n.current.newBalance,
+                      receiptNewBalance > 0
+                          ? L10n.current.newCustomerBalance
+                          : (receiptNewBalance < 0
+                              ? L10n.current.newBalanceInHisFavour
+                              : L10n.current.newBalance),
                       AppFormatters.money(receiptNewBalance.abs()),
                       emphasized: true,
                       color: receiptNewBalance > 0
