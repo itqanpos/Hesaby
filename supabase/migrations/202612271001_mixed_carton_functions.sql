@@ -187,7 +187,7 @@ begin
 
   return v_sale_id;
 end;
-$function$
+$function$;
 
 
 create or replace function public.skip_mixed_carton_stock_movement()

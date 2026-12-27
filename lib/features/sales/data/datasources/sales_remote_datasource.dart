@@ -872,6 +872,16 @@ class SalesRemoteDataSource {
                   'unit_price': item.unitPrice,
                   if (item.notes != null && item.notes!.trim().isNotEmpty)
                     'notes': item.notes!.trim(),
+                  if (item.components.isNotEmpty)
+                    'components': <Map<String, dynamic>>[
+                      for (final SaleItemComponentDraft c in item.components)
+                        <String, dynamic>{
+                          'product_id': c.productId,
+                          'unit_id': c.unitId,
+                          'quantity': c.quantity,
+                          'unit_price': c.unitPrice,
+                        },
+                    ],
                 },
             ],
             'p_payments': legs,
