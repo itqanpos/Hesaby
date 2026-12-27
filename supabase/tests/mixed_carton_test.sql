@@ -2,7 +2,9 @@
 -- Test      : mixed_carton_test.sql
 -- Purpose   : يثبت إن «الكرتونة المشكّلة» بتحفظ مكوّناتها وبتخصم مخزونها، وإن
 --             التعديل على المسودة مش بيمسح المكوّنات، وإن المرتجع بيرجّعها
---             بنسبة الكمية وإلغاء المرتجع بيصرفها تاني.
+--             بنسبة الكمية وإلغاء المرتجع بيصرفها تاني، وإن المرتجع الكامل
+--             بيرجّع كل مكوّن بتكلفته المتجمّدة، وإن مرتجع أكبر من المبيع
+--             بيترفض.
 --
 -- التشغيل
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f mixed_carton_test.sql
@@ -40,6 +42,7 @@ declare
   v_qty      numeric;
   v_ret      uuid;
   v_sold     numeric;
+  v_cost     numeric;
 begin
   -- (1) الشركة مثبّتة بالمعرّف: الاختبار بيكتب جوه transaction وبيترجع
   -- rollback، لكن اختيار «أحدث شركة» ممكن يوقّع على شركة تاجر حقيقي.
@@ -226,6 +229,85 @@ begin
 
   if v_qty <> 0 then
     raise exception 'بعد إلغاء المرتجع صافي حركة المكوّن أ المفروض صفر، طلع %', v_qty;
+  end if;
+
+  -- (8) مرتجع أكبر من المبيع: لازم يترفض
+  insert into public.sale_returns (
+    company_id, branch_id, sale_id, status, refund_method, total, created_by
+  ) values (
+    v_member.company_id, v_branch, v_sale, 'draft', 'none', 200, v_member.user_id
+  ) returning id into v_ret;
+
+  begin
+    -- الرفض بيحصل وقت إدخال بند المرتجع نفسه
+    -- (validate_sale_return_item_quantity)، مش وقت تحويل الحالة، فالبلوك
+    -- لازم يلفّ الاتنين.
+    insert into public.sale_return_items (
+      company_id, return_id, sale_item_id, product_id, unit_id, quantity, unit_price, line_total
+    ) values (
+      v_member.company_id, v_ret, v_item, v_carton, v_unit, 2, 100, 200
+    );
+
+    update public.sale_returns set status = 'confirmed' where id = v_ret;
+    raise exception 'مرتجع 2 كرتونة من فاتورة فيها 1 اتقبل — السقف مش شغال على سطر الكرتونة.';
+  exception
+    when check_violation then
+      null;  -- المتوقع: السقف رفض
+  end;
+
+  -- (9) مرتجع كامل: كل مكوّن بيرجع بتكلفته المتجمّدة وقت البيع
+  insert into public.sale_returns (
+    company_id, branch_id, sale_id, status, refund_method, total, created_by
+  ) values (
+    v_member.company_id, v_branch, v_sale, 'draft', 'none', 100, v_member.user_id
+  ) returning id into v_ret;
+
+  insert into public.sale_return_items (
+    company_id, return_id, sale_item_id, product_id, unit_id, quantity, unit_price, line_total
+  ) values (
+    v_member.company_id, v_ret, v_item, v_carton, v_unit, 1, 100, 100
+  );
+
+  update public.sale_returns set status = 'confirmed' where id = v_ret;
+
+  select coalesce(sum(sm.quantity), 0) into v_qty
+    from public.stock_movements sm
+   where sm.reference_type = 'sale_return'
+     and sm.reference_id = v_ret
+     and sm.product_id = v_comp_a;
+
+  if v_qty <> 2 then
+    raise exception 'المرتجع الكامل المفروض يرجّع 2 من المكوّن أ، رجّع %', v_qty;
+  end if;
+
+  select coalesce(sum(sm.quantity), 0) into v_qty
+    from public.stock_movements sm
+   where sm.reference_type = 'sale_return'
+     and sm.reference_id = v_ret
+     and sm.product_id = v_comp_b;
+
+  if v_qty <> 3 then
+    raise exception 'المرتجع الكامل المفروض يرجّع 3 من المكوّن ب، رجّع %', v_qty;
+  end if;
+
+  select max(sm.unit_cost) into v_cost
+    from public.stock_movements sm
+   where sm.reference_type = 'sale_return'
+     and sm.reference_id = v_ret
+     and sm.product_id = v_comp_a;
+
+  if v_cost <> 5 then
+    raise exception 'المرتجع رجّع بتكلفة % بدل التكلفة المتجمّدة 5.', v_cost;
+  end if;
+
+  select count(*) into v_count
+    from public.stock_movements sm
+   where sm.reference_type = 'sale_return'
+     and sm.reference_id = v_ret
+     and sm.product_id = v_carton;
+
+  if v_count <> 0 then
+    raise exception 'الكرتونة نفسها اتعملها % حركة مخزون في المرتجع، المفروض صفر.', v_count;
   end if;
 
   raise notice 'كل فحوصات الكرتونة المشكّلة نجحت (فاتورة %).', v_sale;
