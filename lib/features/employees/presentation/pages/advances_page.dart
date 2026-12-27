@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/layouts/app_shell.dart';
+import '../../../../shared/utils/server_error_message.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_empty.dart';
 import '../../../../shared/widgets/app_error.dart';
@@ -136,7 +137,7 @@ class AdvancesPage extends ConsumerWidget {
         error: (Object e, StackTrace _) => AppErrorView(
           title: 'تعذّر تحميل السلف',
           message: e is AdvanceException
-              ? _failureMessage(e.type)
+              ? (serverMessageOf(e.cause) ?? _failureMessage(e.type))
               : 'حدث خطأ غير متوقع.',
           retryLabel: 'إعادة المحاولة',
           onRetry: () => ref.read(advancesProvider.notifier).refresh(),
