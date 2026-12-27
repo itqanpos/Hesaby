@@ -137,6 +137,9 @@ class EmployeesNotifier extends AsyncNotifier<List<Employee>> {
   Future<void> delete(String employeeId) async {
     await ref.read(employeeRepositoryProvider).deleteEmployee(employeeId);
     await refresh();
+    // لستة «الأعضاء» في شاشة الفريق بتقرا من membersProvider، والموظف كان
+    // بيفضل ظاهر فيها بعد الحذف لحد refresh يدوي.
+    ref.invalidate(membersProvider);
   }
 
   /// Provisions a login account for [employeeId] using the given code.
@@ -177,6 +180,10 @@ class EmployeesNotifier extends AsyncNotifier<List<Employee>> {
     }
 
     await refresh();
+    // الحساب الجديد معناه صف عضوية جديد في company_members — لازم لستة
+    // الأعضاء تتحدث، وإلا الموظف يفضل ظاهر «مالوش دور — مش عضو في الشركة»
+    // مع إنه بقى عضوًا فعلاً.
+    ref.invalidate(membersProvider);
     return updated;
   }
 

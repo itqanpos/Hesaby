@@ -269,7 +269,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                         ),
                       if (widget.onAddMember != null)
                         AppButton(
-                          label: 'عضو جديد',
+                          label: 'موظف جديد',
                           icon: Icons.person_add_alt,
                           onPressed: widget.onAddMember!,
                         ),
@@ -293,7 +293,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                                 children: <Widget>[
                                   if (widget.onAddMember != null)
                                     AppButton(
-                                      label: 'عضو جديد',
+                                      label: 'موظف جديد',
                                       icon: Icons.person_add_alt,
                                       onPressed: widget.onAddMember!,
                                     ),
@@ -946,6 +946,11 @@ class _PersonTableRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
     final bool isEmployee = person.employee != null;
+    // الموظف اللي مالوش حساب دخول مش عضو في الشركة — الرسالة لازم تقول
+    // الخطوة اللي بعده، مش تستنكر إنه مش عضو.
+    final String noRoleHint = isEmployee
+        ? 'مالوش حساب دخول — اعمل له حساب من كارت الموظف'
+        : 'مالوش دور — مش عضو في الشركة';
 
     return Container(
       height: Desk.rowHeight,
@@ -1007,7 +1012,7 @@ class _PersonTableRow extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               // عمود الدور للأدوار بس. الشخص ده مالوش عضوية = مالوش دور.
               child: Tooltip(
-                message: 'مالوش دور — مش عضو في الشركة',
+                message: noRoleHint,
                 child: Text(
                   '—',
                   style: TextStyle(
