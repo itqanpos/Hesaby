@@ -27,6 +27,7 @@ import '../../../companies/presentation/providers/company_context_provider.dart'
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// Company settings page — business defaults + logo.
 ///
@@ -311,8 +312,8 @@ class _CompanySettingsPageState extends ConsumerState<CompanySettingsPage> {
       constrainContentWidth: !desk,
       backgroundColor: desk ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
 
         title: const Text('إعدادات الشركة'),

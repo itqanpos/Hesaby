@@ -21,6 +21,7 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// Personal profile page — user's display name, phone, email, and password.
 class ProfilePage extends ConsumerStatefulWidget {
@@ -174,8 +175,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ),
       ],
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
         title: const Text('الملف الشخصي')),
       body: profileAsync.when(

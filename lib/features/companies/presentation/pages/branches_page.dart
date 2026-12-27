@@ -28,6 +28,7 @@ import '../../../../shared/layouts/page_action.dart';
 import '../../../../shared/widgets/row_actions.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// Branches management page.
 ///
@@ -62,8 +63,8 @@ class BranchesPage extends ConsumerWidget {
     if (contextState.currentCompany == null) {
       return AppShell(
         appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
         title: const Text('الفروع')),
         body: contextState.isLoadingCompanies
@@ -82,8 +83,8 @@ class BranchesPage extends ConsumerWidget {
       constrainContentWidth: !desk,
       applyHorizontalPadding: !desk,
       appBar: desk ? null : AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
         title: const Text('الفروع')),
       body: PullToRefresh(

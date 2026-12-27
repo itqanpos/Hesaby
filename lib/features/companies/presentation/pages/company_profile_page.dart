@@ -21,6 +21,7 @@ import '../providers/company_context_state.dart';
 import '../providers/subscription_providers.dart';
 import '../../../../shared/layouts/page_action.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../shared/navigation/app_back.dart';
 
 /// Company profile page — basic identity, tax identification, contact
 /// info and regional settings of the currently selected company.
@@ -316,8 +317,8 @@ class _CompanyProfilePageState extends ConsumerState<CompanyProfilePage> {
         ),
       ],
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.goNamed(AppRouter.settingsName),
+        leading: AppBackButton(
+          parent: AppRouter.settingsPath,
         ),
         title: const Text('بيانات الشركة')),
       body: _buildBody(contextState, company),
