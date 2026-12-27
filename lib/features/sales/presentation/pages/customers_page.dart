@@ -329,16 +329,16 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
 
     try {
       await ref.read(customersProvider.notifier).deleteCustomer(customer.id);
-      if (!context.mounted) {
-        return;
-      }
-      showAppMessage(context, 'تم حذف العميل');
     } on CustomerException catch (error) {
       if (!context.mounted) {
         return;
       }
       _showError(context, error);
+      return;
     }
+    // العميل اتحذف: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'تم حذف العميل');
   }
 }
 

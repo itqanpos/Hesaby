@@ -204,12 +204,14 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
   Future<void> _toggleRepActive(SalesRep rep) async {
     try {
       await ref.read(salesRepsProvider.notifier).toggleActive(rep);
-      if (!mounted) return;
-      showAppMessage(context, rep.isActive ? 'تم تعطيل المندوب' : 'تم تفعيل المندوب');
     } on SalesRepException catch (e) {
       if (!mounted) return;
       showAppMessage(context, salesRepFailureMessage(e.type), kind: AppMessageKind.error);
+      return;
     }
+    // التعديل اتسجل: الرسالة بره الـtry.
+    if (!mounted) return;
+    showAppMessage(context, rep.isActive ? 'تم تعطيل المندوب' : 'تم تفعيل المندوب');
   }
 
   // ═══════════════════ build ═══════════════════
