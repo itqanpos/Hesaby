@@ -448,9 +448,7 @@ abstract final class PdfReportBuilder {
                     i < table.rows[r].length ? table.rows[r][i] : '',
                     fontSize: fontSize,
                     style: style,
-                    align: table.leftAlignedColumns.contains(i)
-                        ? pw.TextAlign.left
-                        : (i > 0 ? pw.TextAlign.center : pw.TextAlign.right),
+                    align: _alignFor(table, i),
                   ),
               ],
             ),
@@ -507,9 +505,7 @@ abstract final class PdfReportBuilder {
                     i < table.rows[row].length ? table.rows[row][i] : '',
                     fontSize: fontSize,
                     style: style,
-                    align: table.leftAlignedColumns.contains(i)
-                        ? pw.TextAlign.left
-                        : (i > 0 ? pw.TextAlign.center : pw.TextAlign.right),
+                    align: _alignFor(table, i),
                   ),
               ],
             ),
@@ -616,6 +612,12 @@ abstract final class PdfReportBuilder {
           // (27 صف على 80مم) بأعمدة مش مقروءة.
           if (section.table != null &&
               section.table!.rows.isNotEmpty &&
+              section.table!.thermalRows) ...<pw.Widget>[
+            pw.SizedBox(height: 3),
+            for (final List<String> row in section.table!.rows)
+              _thermTableRow(section.table!, row, style),
+          ] else if (section.table != null &&
+              section.table!.rows.isNotEmpty &&
               !_thermalSummarisesOnly) ...<pw.Widget>[
             pw.SizedBox(height: 4),
             ..._buildTableWidgets(
@@ -656,7 +658,42 @@ abstract final class PdfReportBuilder {
     final bool hasLines = section.lines != null && section.lines!.isNotEmpty;
     if (hasKpis || hasLines) return true;
     final bool hasTable = section.table != null && section.table!.rows.isNotEmpty;
-    return hasTable && !_thermalSummarisesOnly;
+    if (!hasTable) return false;
+    return section.table!.thermalRows || !_thermalSummarisesOnly;
+  }
+
+  /// محاذاة خلية في جدول: العمود الأول يمين، والباقي في الوسط، إلا اللي
+  /// التقرير حدّد له يمين أو شمال صريح.
+  static pw.TextAlign _alignFor(ReportTable table, int column) {
+    if (table.leftAlignedColumns.contains(column)) return pw.TextAlign.left;
+    if (table.rightAlignedColumns.contains(column)) return pw.TextAlign.right;
+    return column > 0 ? pw.TextAlign.center : pw.TextAlign.right;
+  }
+
+  /// سطر جدول على 80 مم: «اسم الصنف (الوحدة) ......... السعر».
+  static pw.Widget _thermTableRow(
+    ReportTable table,
+    List<String> row,
+    PrintStyleSettings style,
+  ) {
+    String at(int? column) {
+      if (column == null || column < 0 || column >= row.length) return '';
+      return row[column].trim();
+    }
+
+    final int labelColumn = table.thermalLabelColumn ?? 0;
+    final int valueColumn =
+        table.thermalValueColumn ?? (table.columnCount - 1);
+    final String detail = at(table.thermalDetailColumn);
+    final String label = at(labelColumn);
+    final String value = at(valueColumn);
+    // الفاصل «·» مش أقواس: الأقواس في سياق عربي بتطلع معكوسة على الورق
+    // («)كيلو(») فبتتقري غلط.
+    return _thermRow(
+      detail.isEmpty ? label : '$label · $detail',
+      value,
+      style,
+    );
   }
 
   static pw.Widget _thermRow(

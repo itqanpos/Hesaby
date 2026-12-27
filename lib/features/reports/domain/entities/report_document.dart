@@ -139,6 +139,8 @@ class ReportTable extends Equatable {
     this.thermalValueColumn,
     this.thermalDetailColumn,
     this.leftAlignedColumns = const <int>[],
+    this.rightAlignedColumns = const <int>[],
+    this.thermalRows = false,
     this.showHeaders = false,
   });
 
@@ -168,6 +170,21 @@ class ReportTable extends Equatable {
   /// right-aligned first column and centred remaining columns.
   final List<int> leftAlignedColumns;
 
+  /// Column indices whose body cells are drawn flush to the right edge of the
+  /// cell, in the A4 and the 80mm documents alike.
+  ///
+  /// A text column that is not the first one is centred by default, which reads
+  /// wrong for an Arabic name: the name must start at the right edge, the same
+  /// place it starts on the screen.
+  final List<int> rightAlignedColumns;
+
+  /// هل الجدول ده بيتطبع على 80 مم كسطور «صنف ← سعر»؟
+  ///
+  /// التقارير الحرارية ملخص KPIs بس، والجدول التفصيلي ليها في A4. عرض
+  /// الأسعار استثناء: الجدول هو المستند نفسه، فمن غير السطور دي بتطلع ورقة
+  /// فيها اسم الشركة والعنوان وبس.
+  final bool thermalRows;
+
   int get columnCount => headers.length;
 
   @override
@@ -179,5 +196,7 @@ class ReportTable extends Equatable {
         thermalValueColumn,
         thermalDetailColumn,
         leftAlignedColumns,
+        rightAlignedColumns,
+        thermalRows,
       ];
 }
