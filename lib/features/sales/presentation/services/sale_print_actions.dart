@@ -163,6 +163,26 @@ String _qtyLabel(double value) => value == value.roundToDouble()
     ? value.toInt().toString()
     : value.toStringAsFixed(2);
 
+/// سطر مكوّن واحد في «داخل الكرتونة»: الكمية بوحدتها واسم الصنف.
+///
+/// الوحدة بتتحفظ مع المكوّن وقت البيع، فلو الكاشير اختار «كيس» الرقم على
+/// الورق بيقول «2 كيس» — من غير كده العميل ما يعرفش 2 إيه.
+@visibleForTesting
+String receiptContentsEntry(
+  SaleItemComponent component,
+  Map<String, String> productNames,
+  Map<String, String> unitNames,
+) {
+  final String unit = (unitNames[component.unitId] ?? '').trim();
+  final String name = receiptProductLabel(
+      null, productNames[component.productId], component.productId);
+  return <String>[
+    _qtyLabel(component.quantity),
+    if (unit.isNotEmpty) unit,
+    name,
+  ].join(' ');
+}
+
 /// The receipt a reprint builds for [sale].
 ///
 /// One place, so the invoice screen, the checkout receipt and a reprint all
@@ -257,8 +277,7 @@ Receipt buildReceiptFromSale({
               ? null
               : item.components
                   .map((SaleItemComponent c) =>
-                      '${_qtyLabel(c.quantity)} '
-                      '${receiptProductLabel(null, productNames[c.productId], c.productId)}')
+                      receiptContentsEntry(c, productNames, unitNames))
                   .join(' · '),
         ),
     ],

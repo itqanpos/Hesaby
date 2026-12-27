@@ -18,6 +18,7 @@ import '../../domain/entities/unit.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../providers/category_providers.dart';
 import '../providers/product_providers.dart';
+import '../widgets/carton_allowed_products_dialog.dart';
 import '../widgets/product_units_editor.dart';
 import '../providers/unit_providers.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -82,8 +83,8 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   /// كام قطعة الكرتونة بتاخد بالظبط (0 = بلا حد).
   late final TextEditingController _cartonCapacityController;
 
-  /// الأصناف المسموحة في الكرتونة (معرّفات).
-  Set<String> _allowedIds = <String>{};
+  /// الأصناف المسموحة في الكرتونة: معرّف الصنف → الوحدة المختارة له.
+  Map<String, String> _allowedUnits = <String, String>{};
 
   late final TextEditingController _nameController;
   late final TextEditingController _skuController;
@@ -134,10 +135,11 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               .listProductComponents(existing.id);
           if (!mounted) return;
           setState(() {
-            _allowedIds = <String>{
+            _allowedUnits = <String, String>{
               for (final Map<String, dynamic> row in rows)
                 if (row['component_product_id'] is String)
-                  row['component_product_id'] as String,
+                  row['component_product_id'] as String:
+                      (row['unit_id'] as String?) ?? '',
             };
           });
         } on Object {
@@ -312,7 +314,34 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     return id;
   }
 
-  /// اختيار الأصناف المسموحة — قائمة بمربعات اختيار.
+  /// اسم الوحدة من قايمة الوحدات.
+  String _unitNameOf(String unitId) {
+    final List<Unit> units = ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
+    for (final Unit unit in units) {
+      if (unit.id == unitId) return unit.name;
+    }
+    return '';
+  }
+
+  /// وحدات الصنف اللي يختار منها: وحدته الافتراضية الأول، وبعدها الباقي.
+  Future<List<({String id, String name})>> _unitChoices(Product product) async {
+    final List<({String id, String name})> choices = <({String id, String name})>[
+      (id: product.defaultUnitId, name: _unitNameOf(product.defaultUnitId)),
+    ];
+    try {
+      final List<ProductUnit> rows =
+          await ref.read(productUnitsProvider(product.id).future);
+      for (final ProductUnit row in rows) {
+        if (row.unitId == product.defaultUnitId) continue;
+        choices.add((id: row.unitId, name: _unitNameOf(row.unitId)));
+      }
+    } on Object {
+      // وحدات الصنف مش حرجة: بنكمل بوحدته الافتراضية.
+    }
+    return choices;
+  }
+
+  /// اختيار الأصناف المسموحة ووحدة كل صنف.
   Future<void> _pickAllowedProducts() async {
     final List<Product> products = (ref.read(productsProvider).valueOrNull ??
             const <Product>[])
@@ -320,50 +349,30 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         .toList();
     if (products.isEmpty) return;
 
-    final Set<String> picked = Set<String>.of(_allowedIds);
-    final Set<String>? result = await showDialog<Set<String>>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('الأصناف المسموحة في الكرتونة'),
-        content: SizedBox(
-          width: 360,
-          height: 420,
-          child: StatefulBuilder(
-            builder: (BuildContext context, StateSetter setLocal) => ListView(
-              children: <Widget>[
-                for (final Product product in products)
-                  CheckboxListTile(
-                    dense: true,
-                    value: picked.contains(product.id),
-                    title: Text(product.name,
-                        style: const TextStyle(fontSize: 13)),
-                    onChanged: (bool? value) => setLocal(() {
-                      if (value ?? false) {
-                        picked.add(product.id);
-                      } else {
-                        picked.remove(product.id);
-                      }
-                    }),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(picked),
-            child: const Text('حفظ'),
-          ),
+    final Map<String, List<({String id, String name})>> choices =
+        <String, List<({String id, String name})>>{};
+    for (final Product product in products) {
+      choices[product.id] = await _unitChoices(product);
+    }
+    if (!mounted) return;
+
+    final Map<String, List<CartonUnitChoice>> unitChoices =
+        <String, List<CartonUnitChoice>>{
+      for (final Product product in products)
+        product.id: <CartonUnitChoice>[
+          for (final ({String id, String name}) choice in choices[product.id]!)
+            (id: choice.id, name: choice.name),
         ],
-      ),
+    };
+    final Map<String, String>? result = await showCartonAllowedProductsDialog(
+      context: context,
+      products: products,
+      unitChoices: unitChoices,
+      initial: _allowedUnits,
     );
 
     if (result == null || !mounted) return;
-    setState(() => _allowedIds = result);
+    setState(() => _allowedUnits = result);
   }
 
   /// وحدة الصنف المسموح — بنستخدم وحدته الافتراضية.
@@ -468,15 +477,17 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       }
 
       // الأصناف المسموحة بتتحفظ بعد الصنف نفسه (الصنف لازم يكون موجود).
-      if (_isMixedCarton && _allowedIds.isNotEmpty) {
+      if (_isMixedCarton && _allowedUnits.isNotEmpty) {
         await ref.read(productRepositoryProvider).replaceProductComponents(
               companyId: saved.companyId,
               productId: saved.id,
               rows: <Map<String, dynamic>>[
-                for (final String id in _allowedIds)
+                for (final MapEntry<String, String> entry in _allowedUnits.entries)
                   <String, dynamic>{
-                    'component_product_id': id,
-                    'unit_id': _unitOf(id),
+                    'component_product_id': entry.key,
+                    'unit_id': entry.value.isEmpty
+                        ? _unitOf(entry.key)
+                        : entry.value,
                     'quantity': 1,
                   },
               ],
@@ -658,33 +669,40 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                     const Expanded(
                       child: Text('الأصناف المسموحة',
                           style: TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.bold)),
+                              fontSize: AppFontSize.f13,
+                              fontWeight: FontWeight.bold)),
                     ),
-                    Text('${_allowedIds.length} صنف',
+                    Text('${_allowedUnits.length} صنف',
                         style: const TextStyle(
-                            fontSize: 11, color: AppColors.mutedSlate)),
+                            fontSize: AppFontSize.f11,
+                            color: AppColors.mutedSlate)),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.s4),
-                if (_allowedIds.isEmpty)
+                if (_allowedUnits.isEmpty)
                   const Text(
                     'مفيش أصناف مسموحة — الكاشير هيقدر يختار من كل الأصناف.',
-                    style: TextStyle(fontSize: 11, color: AppColors.mutedSlate),
+                    style: TextStyle(
+                        fontSize: AppFontSize.f11,
+                        color: AppColors.mutedSlate),
                   )
                 else
                   Wrap(
                     spacing: AppSpacing.s6,
                     runSpacing: AppSpacing.s6,
                     children: <Widget>[
-                      for (final String id in _allowedIds)
+                      for (final MapEntry<String, String> entry
+                          in _allowedUnits.entries)
                         Chip(
                           label: Text(
-                            _productNameOf(id),
-                            style: const TextStyle(fontSize: 11),
+                            '${_productNameOf(entry.key)} · '
+                            '${_unitNameOf(entry.value)}',
+                            style: const TextStyle(fontSize: AppFontSize.f11),
                           ),
                           onDeleted: _isSubmitting
                               ? null
-                              : () => setState(() => _allowedIds.remove(id)),
+                              : () =>
+                                  setState(() => _allowedUnits.remove(entry.key)),
                         ),
                     ],
                   ),

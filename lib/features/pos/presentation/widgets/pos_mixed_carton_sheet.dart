@@ -8,7 +8,10 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../products/domain/entities/product.dart';
+import '../../../products/domain/entities/product_unit.dart';
+import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
+import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../state/pos_providers.dart';
 
@@ -87,15 +90,16 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
   Widget build(BuildContext context) {
     final AsyncValue<List<Product>> productsAsync =
         ref.watch(productsProvider);
-    final Set<String> allowed =
-        ref.watch(productAllowedComponentsProvider(widget.product.id)).valueOrNull
-                ?.toSet() ??
-            const <String>{};
+    final Map<String, String> allowedUnits =
+        ref.watch(productAllowedComponentsProvider(widget.product.id))
+                .valueOrNull ??
+            const <String, String>{};
     final List<Product> products = (productsAsync.valueOrNull ??
             const <Product>[])
         .where((Product p) => !p.isMixedCarton && p.isActive)
         // قائمة الأصناف المسموحة بتحكم الشيت: أي صنف برّاها مش بيتعرض أصلًا.
-        .where((Product p) => allowed.isEmpty || allowed.contains(p.id))
+        .where((Product p) =>
+            allowedUnits.isEmpty || allowedUnits.containsKey(p.id))
         .toList();
 
     final double componentsCost = _quantities.entries.fold<double>(
@@ -210,8 +214,13 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                                       Text(product.name,
                                           style: const TextStyle(fontSize: AppFontSize.f13)),
                                       Text(
-                                        AppFormatters.money(
-                                            product.sellingPrice),
+                                        <String>[
+                                          AppFormatters.money(
+                                              product.sellingPrice),
+                                          if (_unitName(_unitOf(product))
+                                              .isNotEmpty)
+                                            _unitName(_unitOf(product)),
+                                        ].join(' · '),
                                         style: const TextStyle(
                                           fontSize: AppFontSize.f11,
                                           color: AppColors.mutedSlate,
@@ -333,22 +342,61 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
     );
   }
 
+  /// الوحدة المختارة للصنف وقت بناء الكرتونة (وإلا وحدته الافتراضية).
+  String _unitOf(Product product) {
+    final Map<String, String> allowedUnits =
+        ref.read(productAllowedComponentsProvider(widget.product.id)).valueOrNull ??
+            const <String, String>{};
+    final String chosen = allowedUnits[product.id] ?? '';
+    return chosen.isEmpty ? product.defaultUnitId : chosen;
+  }
+
+  String _unitName(String unitId) {
+    final List<Unit> units = ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
+    for (final Unit unit in units) {
+      if (unit.id == unitId) return unit.name;
+    }
+    return '';
+  }
+
+  /// معامل التحويل للوحدة المختارة — نفس اللي القاعدة بتحسبه وقت الحفظ.
+  ///
+  /// القاعدة بتحسبه من (الصنف، الوحدة) وقت الحفظ، والرقم هنا للعرض وحساب
+  /// المخزون في السلة، فلازم يتقري فعليًا مش يقع على 1.
+  Future<double> _factorOf(Product product, String unitId) async {
+    if (unitId == product.defaultUnitId) return 1;
+    try {
+      final List<ProductUnit> rows =
+          await ref.read(productUnitsProvider(product.id).future);
+      for (final ProductUnit row in rows) {
+        if (row.unitId == unitId) return row.conversionFactor;
+      }
+    } on Object {
+      // مش حرج: القاعدة بتحسب المعامل بنفسها وقت الحفظ.
+    }
+    return 1;
+  }
+
   Future<void> _addToCart(List<Product> products) async {
-    final List<PosCartComponent> components = <PosCartComponent>[
-      for (final MapEntry<String, double> entry in _quantities.entries)
-        if (products.where((Product p) => p.id == entry.key).firstOrNull
-            case final Product product)
-          PosCartComponent(
-            productId: product.id,
-            productName: product.name,
-            unitId: product.defaultUnitId,
-            unitName: '',
-            conversionFactor: 1,
-            quantity: entry.value,
-            unitPrice: product.sellingPrice,
-            unitCost: product.costPrice,
-          ),
-    ];
+    final List<PosCartComponent> components = <PosCartComponent>[];
+    for (final MapEntry<String, double> entry in _quantities.entries) {
+      final Product? product =
+          products.where((Product p) => p.id == entry.key).firstOrNull;
+      if (product == null) continue;
+      final String unitId = _unitOf(product);
+      components.add(
+        PosCartComponent(
+          productId: product.id,
+          productName: product.name,
+          unitId: unitId,
+          unitName: _unitName(unitId),
+          conversionFactor: await _factorOf(product, unitId),
+          quantity: entry.value,
+          unitPrice: product.sellingPrice,
+          unitCost: product.costPrice,
+        ),
+      );
+    }
 
     final bool added = ref.read(posCartProvider.notifier).addLine(
           productId: widget.product.id,
