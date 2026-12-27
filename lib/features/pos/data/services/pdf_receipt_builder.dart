@@ -36,66 +36,6 @@ abstract final class PdfReceiptBuilder {
   /// الفورمولا القديمة كانت `200mm + 20mm لكل صنف` وبعدها `168mm +
   /// 4.6mm لكل سطر` — الاتنين كانوا بيقصّوا الـQR والفوتر لما الفاتورة
   /// فيها خصم أو دفعات أو أكتر من صنفين.
-  static double _calculateHeight(
-    Receipt receipt,
-    ReceiptPaperSize size,
-    PrintStyleSettings style,
-  ) {
-    if (size == ReceiptPaperSize.a4) return PdfPageFormat.a4.height;
-
-    final bool narrow = size == ReceiptPaperSize.mm58;
-
-    const double tableRowMm = 12.7;
-    const double totalsRowMm = 8.75;
-    const double previousBlockMm = 26.5;
-    const double qrBlockMm = 24.0; // 60pt + المسافة حواليه
-    const double safetyMm = 3.0;
-
-    // الورق الفاضي تحت الفوتر عشان القص أو الحفظ ما يقطعش آخر سطر.
-    final double bottomMarginMm = narrow ? 8.5 : 9.2;
-    // الهامش اللي فوق الورقة (نفس padding اللي في build) — كان مش محسوب،
-    // فالورقة كانت بتطلع أقصر من محتواها بـ6مم و آخر سطر بيتقص.
-    final double topPaddingMm = narrow ? 4.0 : 6.0;
-    // الأساس مقيس مع وجود الـQR؛ من غيره بنشيل مساحته.
-    final double baseMm = (narrow ? 164.3 : 149.4) -
-        (receipt.showQrOnPrint ? 0 : qrBlockMm);
-
-    final int tableRows = receipt.lines.length +
-        (receipt.hasDiscountToPrint ? 1 : 0) +
-        (receipt.hasTaxToPrint ? 1 : 0);
-
-    // صندوق الإجماليات: أول دفعة بتحل محل سطر «طريقة الدفع»، والباقي
-    // سطور إضافية.
-    final int extraTotalsRows =
-        receipt.payments.length > 1 ? receipt.payments.length - 1 : 0;
-
-    // بلوك «الرصيد السابق / المستحق» بيضيف رصيد + فاصل + المستحق.
-    final double previousBlockHeight =
-        receipt.hasPreviousBalanceBlock ? previousBlockMm : 0;
-
-    // سطر الفوتر بياخد مساحة برضه. كان مش محسوب، فالفوتير (والـQR لو
-    // التكبير كبير) كانوا بيتقصّوا من آخر الورقة من غير ما حد ياخد باله.
-    final double footerMm =
-        (receipt.footer != null && receipt.footer!.trim().isNotEmpty) ? 12.0 : 0.0;
-
-    final double contentMm = footerMm + baseMm +
-        tableRows * tableRowMm +
-        extraTotalsRows * totalsRowMm +
-        previousBlockHeight +
-        (receipt.showQrOnPrint ? qrBlockMm : 0);
-
-    // الأرقام فوق متقاسة على تكبير 1.30 (اللي «شركة محمد» بتطبع بيه).
-    // لو التكبير زاد عنه الورقة تطول بنسبته — وإلا pdf بيرمي آخر الورقة.
-    const double calibratedScale = 1.3;
-    final double scale =
-        style.fontScale > calibratedScale ? style.fontScale / calibratedScale : 1.0;
-
-    final double totalMm =
-        (contentMm * scale + topPaddingMm + bottomMarginMm + safetyMm)
-        .clamp(narrow ? 120.0 : 140.0, 900.0); // سقف أمان: الرول الأطول بيتقطع
-    return totalMm * PdfPageFormat.mm;
-  }
-
   static Future<Uint8List> build({
     required Receipt receipt,
     required ReceiptPaperSize size,
@@ -104,23 +44,17 @@ abstract final class PdfReceiptBuilder {
   }) async {
     final pw.ThemeData theme = await PdfSharedFonts.loadTheme();
 
-    final PdfPageFormat pageFormat;
+    final double width;
     final double padding;
     switch (size) {
       case ReceiptPaperSize.mm58:
-        pageFormat = PdfPageFormat(
-          58 * PdfPageFormat.mm,
-          _calculateHeight(receipt, size, style),
-        );
+        width = 58 * PdfPageFormat.mm;
         padding = 4;
       case ReceiptPaperSize.mm80:
-        pageFormat = PdfPageFormat(
-          80 * PdfPageFormat.mm,
-          _calculateHeight(receipt, size, style),
-        );
+        width = 80 * PdfPageFormat.mm;
         padding = 6;
       case ReceiptPaperSize.a4:
-        pageFormat = PdfPageFormat.a4;
+        width = PdfPageFormat.a4.width;
         padding = 28;
     }
 
@@ -138,6 +72,32 @@ abstract final class PdfReceiptBuilder {
       creator: 'Hesabi',
     );
 
+    final List<pw.Widget> children = _buildContent(
+      receipt: receipt,
+      paperSize: size,
+      style: style,
+      logoBytes: logoBytes,
+    );
+
+    // الطول مش تقدير بأرقام مكتوبة بالإيد (كان بيفشل: ورقة فيها ٥ أصناف +
+    // خصم + ضريبة + رصيد سابق + دفعة كانت بتطلع أقصر من محتواها، وpdf
+    // بيرمي صندوق الإجماليات كله بدل ما يقصّه). بنقيس كل عنصر بنفس
+    // الـlayout اللي بيترسم بيه ونجمع الارتفاعات، فالورقة تطلع على قد
+    // المحتوى بالظبط.
+    final double contentHeight = _measureContentHeight(
+      document: document,
+      theme: theme,
+      children: children,
+      width: width - padding * 2,
+    );
+
+    final PdfPageFormat pageFormat = size == ReceiptPaperSize.a4
+        ? PdfPageFormat.a4
+        : PdfPageFormat(
+            width,
+            contentHeight + padding + bottomMargin,
+          );
+
     document.addPage(
       pw.Page(
         pageFormat: pageFormat,
@@ -149,18 +109,71 @@ abstract final class PdfReceiptBuilder {
           color: PdfColors.white,
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-            children: _buildContent(
-              receipt: receipt,
-              paperSize: size,
-              style: style,
-              logoBytes: logoBytes,
-            ),
+            children: children,
           ),
         ),
       ),
     );
 
     return document.save();
+  }
+
+  /// ارتفاع المحتوى الفعلي: كل عنصر بيتقاس بنفس الـlayout اللي بيترسم بيه
+  /// على نفس عرض الورقة، والمجموع هو الطول المطلوب. مفيدة للاختبار كمان.
+  static double _measureContentHeight({
+    required pw.Document document,
+    required pw.ThemeData theme,
+    required List<pw.Widget> children,
+    required double width,
+  }) {
+    final pw.Context context = pw.Context(document: document.document);
+    // الـTheme لازم يبقى حوالين الشجرة وقت القياس، زي ما بيحصل وقت الرسم
+    // جوه pw.Page — من غيره RichText بيفشل في Theme.of.
+    final pw.Widget root = pw.Theme(
+      data: theme,
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+    root.layout(
+      context,
+      pw.BoxConstraints(minWidth: 0, maxWidth: width),
+    );
+    return root.box?.size.y ?? 0;
+  }
+
+  /// الطول الكلي للورقة لنفس محتوى الإيصال — للاختبار.
+  static Future<double> measurePageHeight({
+    required Receipt receipt,
+    required ReceiptPaperSize size,
+    PrintStyleSettings style = const PrintStyleSettings.defaults(),
+    Uint8List? logoBytes,
+  }) async {
+    final pw.ThemeData theme = await PdfSharedFonts.loadTheme();
+    final pw.Document document = pw.Document(theme: theme);
+    final List<pw.Widget> children = _buildContent(
+      receipt: receipt,
+      paperSize: size,
+      style: style,
+      logoBytes: logoBytes,
+    );
+    final double width = switch (size) {
+      ReceiptPaperSize.mm58 => 58 * PdfPageFormat.mm,
+      ReceiptPaperSize.mm80 => 80 * PdfPageFormat.mm,
+      ReceiptPaperSize.a4 => PdfPageFormat.a4.width,
+    };
+    final double padding = switch (size) {
+      ReceiptPaperSize.mm58 => 4,
+      ReceiptPaperSize.mm80 => 6,
+      ReceiptPaperSize.a4 => 28,
+    };
+    return _measureContentHeight(
+      document: document,
+      theme: theme,
+      children: children,
+      width: width - padding * 2,
+    );
   }
 
   static List<pw.Widget> _buildContent({
@@ -368,6 +381,8 @@ abstract final class PdfReceiptBuilder {
       ));
     }
 
+    // سطر قفل الجدول: المجموع الفرعي ومجموع الكمية في سطر واحد (طلب
+    // محمد)، والخصم والضريبة بقوا في صندوق الإجماليات تحته.
     rows.add(pw.TableRow(
       decoration: PdfSharedTable.totalsDecoration,
       children: <pw.Widget>[
@@ -386,40 +401,12 @@ abstract final class PdfReceiptBuilder {
       ],
     ));
 
-    if (receipt.hasDiscountToPrint) {
-      // الخصم بيتطبع كرقم سالب (`-16.00 ج.م`) بدل ما نلزق «- » بالإيد:
-      // في سياق RTL الشرطة كانت بتقف على الناحية الغلط والسطر بيلف سطرين.
-      rows.add(_summaryRow(
-          L10n.current.discount, _money(-receipt.discount, receipt), s, style));
-    }
-    if (receipt.hasTaxToPrint) {
-      rows.add(
-          _summaryRow(L10n.current.tax, _money(receipt.taxAmount, receipt), s, style));
-    }
-
     return pw.Table(
       border: PdfSharedTable.border,
       defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
       columnWidths: columnWidths,
       children: rows,
     );
-  }
-
-  static pw.TableRow _summaryRow(
-      String label, String value, _Sizes s, PrintStyleSettings style) {
-    return pw.TableRow(children: <pw.Widget>[
-      _cell(value,
-          fontSize: s.tableRow,
-          emphasized: true,
-          center: true,
-          s: s,
-          style: style),
-      _cell('', fontSize: s.tableRow, s: s, style: style),
-      _cell('', fontSize: s.tableRow, s: s, style: style),
-      _cell(label,
-          fontSize: s.tableRow, emphasized: true, s: s, style: style),
-      _cell('', fontSize: s.tableRow, s: s, style: style),
-    ]);
   }
 
   static pw.Widget _cell(
@@ -444,6 +431,13 @@ abstract final class PdfReceiptBuilder {
     );
   }
 
+  /// فاتورة فيها خصم أو ضريبة أو مجموع فرعي مختلف عن الإجمالي: دي اللي
+  /// محتاجة سطر «المجموع الفرعي» في الجدول وسطور الخصم والضريبة في الصندوق.
+  static bool hasArithmeticTotals(Receipt receipt) =>
+      receipt.hasDiscountToPrint ||
+      receipt.hasTaxToPrint ||
+      (receipt.subtotal - receipt.total).abs() > 0.005;
+
   static pw.Widget _totalsSection(
       Receipt receipt, _Sizes s, PrintStyleSettings style) {
     final double newBalance = receipt.newBalance ?? 0;
@@ -452,13 +446,47 @@ abstract final class PdfReceiptBuilder {
 
     final List<pw.Widget> children = <pw.Widget>[];
 
-    children.add(_pdfRow(
-      L10n.current.invoiceTotal,
-      _money(receipt.total, receipt),
-      s,
-      style,
-      emphasized: !hasPrev,
-    ));
+    // ترتيب محمد: المجموع الفرعي ← الخصم ← الضريبة ← الإجمالي ← الرصيد
+    // السابق ← المطلوب. فاتورة بلا خصم ولا ضريبة
+    // (المجموع الفرعي = الإجمالي) بتفضل سطر واحد زي الأول.
+    final bool hasArithmetic = hasArithmeticTotals(receipt);
+
+    if (hasArithmetic) {
+      if (receipt.hasDiscountToPrint) {
+        // الخصم بيتطبع كرقم سالب (`-16.00`) بدل لزق «- » بالإيد: في سياق
+        // RTL الشرطة كانت بتقف على الناحية الغلط والسطر بيلف سطرين.
+        children.add(_pdfRow(
+          L10n.current.discount,
+          _money(-receipt.discount, receipt),
+          s,
+          style,
+        ));
+      }
+      if (receipt.hasTaxToPrint) {
+        children.add(_pdfRow(
+          L10n.current.tax,
+          _money(receipt.taxAmount, receipt),
+          s,
+          style,
+        ));
+      }
+      children.add(_pdfDivider(s));
+      children.add(_pdfRow(
+        L10n.current.total,
+        _money(receipt.total, receipt),
+        s,
+        style,
+        emphasized: !hasPrev,
+      ));
+    } else {
+      children.add(_pdfRow(
+        L10n.current.invoiceTotal,
+        _money(receipt.total, receipt),
+        s,
+        style,
+        emphasized: !hasPrev,
+      ));
+    }
 
     if (hasPrev) {
       // نفس دالة الإيصال الحراري: الرصيد السابق باتجاهه.
