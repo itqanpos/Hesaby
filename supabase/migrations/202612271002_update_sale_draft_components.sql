@@ -191,4 +191,4 @@ begin
 
   return p_sale_id;
 end;
-$function$
+$function$;

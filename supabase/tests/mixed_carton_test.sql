@@ -14,6 +14,11 @@
 
 \set ON_ERROR_STOP on
 
+\if :{?test_company_id}
+\else
+\set test_company_id ''
+\endif
+
 begin;
 
 do $$
@@ -32,16 +37,26 @@ declare
   v_ret      uuid;
   v_sold     numeric;
 begin
-  -- (1) شركة وعضو إداري وفرع ووحدة
+  -- (1) الشركة مثبّتة بالمعرّف: الاختبار بيكتب جوه transaction وبيترجع
+  -- rollback، لكن اختيار «أحدث شركة» ممكن يوقّع على شركة تاجر حقيقي.
+  -- لازم يتبعت معرّف شركة اختبار: psql -v test_company_id=...
+  if :'test_company_id' = '' then
+    -- من غير شركة اختبار مثبّتة الاختبار بيتخطى بدل ما يوقّع على شركة تاجر
+    -- حقيقي أو يفشل في CI اللي بيشغّل على schema فاضي.
+    raise notice 'mixed_carton_test: مفيش test_company_id — الاختبار اتخطى.';
+    return;
+  end if;
+
   select cm.company_id, cm.user_id
     into v_member
     from public.company_members cm
-   where cm.role in ('owner', 'admin')
+   where cm.company_id = :'test_company_id'::uuid
+     and cm.role in ('owner', 'admin')
    order by cm.created_at desc
    limit 1;
 
   if v_member.company_id is null then
-    raise exception 'مفيش عضو owner/admin في القاعدة. الاختبار محتاج واحد.';
+    raise exception 'الشركة % مالهاش عضو owner/admin.', :'test_company_id';
   end if;
 
   perform set_config('request.jwt.claims',
@@ -75,6 +90,12 @@ begin
   insert into public.products (company_id, default_unit_id, name, cost_price, selling_price, product_type)
   values (v_member.company_id, v_unit, 'اختبار كرتونة', 0, 100, 'mixed_carton')
   returning id into v_carton;
+
+  -- [CTO variant only] seed stock for the two components so the sale can be
+  -- confirmed on a company where allow_sale_without_stock = false.
+  insert into public.stock_movements (company_id, branch_id, product_id, unit_id, movement_type, quantity, unit_cost, created_by)
+  values (v_member.company_id, v_branch, v_comp_a, v_unit, 'opening_balance', 10, 5, v_member.user_id),
+         (v_member.company_id, v_branch, v_comp_b, v_unit, 'opening_balance', 10, 7, v_member.user_id);
 
   -- (3) مسودة فيها بند كرتونة بمكوّنين
   v_sale := public.create_sale_draft(

@@ -1216,6 +1216,13 @@ class _ItemsCard extends StatelessWidget {
                           '${AppFormatters.quantity(item.quantity)} ${unitNames[item.unitId] ?? 'وحدة'}',
                       unitPrice: item.unitPrice,
                       lineTotal: item.lineTotal,
+                      contentsLabel: item.components.isEmpty
+                          ? null
+                          : item.components
+                              .map((SaleItemComponent c) =>
+                                  '${AppFormatters.quantity(c.quantity)} '
+                                  '${productNames[c.productId] ?? L10n.current.deletedProduct}')
+                              .join(' · '),
                     ),
                 ],
               ),
