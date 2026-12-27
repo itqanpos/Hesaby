@@ -281,8 +281,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     BuildContext context,
     Customer customer,
   ) async {
+    final bool newState = !customer.isActive;
     try {
-      final bool newState = !customer.isActive;
       await ref.read(customersProvider.notifier).updateCustomer(
             customerId: customer.id,
             isActive: newState,
