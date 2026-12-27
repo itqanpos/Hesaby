@@ -387,11 +387,10 @@ class _RenewalPlansPageState extends ConsumerState<RenewalPlansPage> {
                 ),
               const SizedBox(height: AppSpacing.s14),
               for (final Widget card in cards) card,
-              if (offers.every((PlanOffer offer) => offer.limitsSoft))
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    'الحدود تنبيه مش قفل: لو عدّيت الحد بنبّهك، والبيع مش بيتوقف.',
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'الحدود بتتطبق: الإضافة فوق الحد بتتوقف لحد ما ترفع الباقة أو تحذف حاجة. البيع والطباعة شغالين عادي.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.outline,
                         ),
