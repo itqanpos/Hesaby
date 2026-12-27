@@ -44,10 +44,17 @@ abstract final class ReceiptDelivery {
     );
   }
 
-  /// حفظ الإيصال على الجهاز كملف PDF، وبيرجّع مساره عشان نقوله للمستخدم
-  /// فين. على الويب مفيش ملفات محلية، فبيرجّع null.
+  /// حفظ الإيصال كملف PDF، وبيرجّع اسم/مسار الملف عشان نقوله للمستخدم فين.
+  ///
+  /// على الويب مفيش ملفات محلية، فـ«حفظ» بينزّل نفس الـPDF اللي «مشاركة»
+  /// بتنزّله — بنفس الدالة (`share` → `handOffPdf` → تنزيل من المتصفح) مش
+  /// بمنطق تنزيل جديد. قبل كده كان بيرجّع null، فزرار «حفظ» في كارت ما بعد
+  /// البيع مكان بيعمل أي حاجة على الويب.
   static Future<String?> save(WidgetRef ref, Receipt receipt) async {
-    if (kIsWeb) return null;
+    if (kIsWeb) {
+      final bool ok = await share(ref, receipt);
+      return ok ? _fileName(receipt) : null;
+    }
     final Uint8List bytes = await PdfReceiptBuilder.build(
       receipt: receipt,
       size: _size(ref),
