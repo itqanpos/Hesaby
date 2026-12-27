@@ -17,6 +17,7 @@ import '../../../../shared/widgets/pull_to_refresh.dart';
 import 'stock_count_sessions_desktop_layout.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../companies/presentation/widgets/branch_required_view.dart';
 import '../../../warehouse_transfer/domain/entities/warehouse_option.dart';
 import '../../domain/entities/stock_count.dart';
 import '../../domain/repositories/inventory_repository.dart';
@@ -55,10 +56,8 @@ class _StockCountSessionsPageState
     if (branchId == null) {
       return AppShell(
         appBar: AppBar(title: const Text('جلسات الجرد')),
-        body: const AppEmptyView(
-          icon: Icons.store_mall_directory_outlined,
-          title: 'لم يتم اختيار فرع',
-          message: 'اختر فرعًا من الصفحة الرئيسية لعرض جلسات الجرد.',
+        body: const BranchRequiredView(
+          message: 'جلسات الجرد لكل فرع لوحده — اختار الفرع اللي تشتغل عليه.',
         ),
       );
     }

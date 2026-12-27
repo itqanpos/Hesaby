@@ -497,8 +497,32 @@ class DashboardTopBar extends ConsumerWidget {
           PopupMenuItem<String?>(value: b.id, child: Text(b.name)),
       ],
     );
-    if (picked == filter.branchId) return;
-    ref.read(dashboardFilterProvider.notifier).setBranch(picked);
+    // «كل الفروع» فلتر تجميع للوحة بس: مش بيمسح فرع الشغل المختار، عشان
+    // شاشات المخزون/المشتريات/البيع تفضل شغالة على الفرع اللي اتختار.
+    if (picked == null) {
+      if (filter.branchId != null) {
+        ref.read(dashboardFilterProvider.notifier).setBranch(null);
+      }
+      return;
+    }
+
+    // اختيار فرع من هنا هو اختيار الفرع للتطبيق كله: بيتحفظ في السياق العام
+    // (ومن هنا بيوصل لكل الشاشات ويفضل بعد التنقل والريفريش).
+    Branch? branch;
+    for (final Branch b in branches) {
+      if (b.id == picked) {
+        branch = b;
+        break;
+      }
+    }
+    if (branch == null) return;
+
+    if (ref.read(companyContextProvider).currentBranch?.id != branch.id) {
+      await ref.read(companyContextProvider.notifier).selectBranch(branch);
+    }
+    if (filter.branchId != branch.id) {
+      ref.read(dashboardFilterProvider.notifier).setBranch(branch.id);
+    }
   }
 
   Future<void> _pickCashier(
