@@ -38,7 +38,20 @@ Future<void> posAddProductFlow(
   // الكرتونة المشكّلة: مكان شاشة الوحدات بتفتح شاشة المكوّنات — الكاشير
   // بيختار أصنافها وكمياتها للعميل ده، والسطر بيدخل بسعر واحد.
   if (product.isMixedCarton) {
-    await showPosMixedCartonSheet(context: context, product: product);
+    final bool? added =
+        await showPosMixedCartonSheet(context: context, product: product);
+    if (added == true && context.mounted) {
+      final String? focusKey = posFocusLineKeyAfterAdd(
+        compact: posIsCompactLayout(context),
+        product: product,
+        unitId: product.defaultUnitId,
+      );
+      if (focusKey != null) {
+        // نفس مسار الأصناف العادية: التركيز على كمية سطر الكرتونة.
+        ref.read(posSearchProvider.notifier).clear();
+        ref.read(focusedCartLineProvider.notifier).state = focusKey;
+      }
+    }
     return;
   }
 
@@ -81,6 +94,20 @@ Future<void> posAddProductFlow(
 /// بتشيل سطر السلة المضغوط. القرار هنا متطابق مع نفس الحد.
 bool posIsCompactLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width < AppConstants.breakpointTablet;
+
+/// مفتاح سطر السلة اللي ياخد التركيز بعد إضافة صنف، أو null يعني التركيز
+/// يفضل في خانة البحث.
+///
+/// المضغوط (موبايل/تابلت): خانة كمية السطر الجديد — نفس اللي بيحصل بعد شيت
+/// الوحدات، سواء الصنف ليه وحدة واحدة أو أكتر. الديسكتوب: خانة البحث، عشان
+/// قارئ الباركود يكمّل مسح.
+@visibleForTesting
+String? posFocusLineKeyAfterAdd({
+  required bool compact,
+  required Product product,
+  required String unitId,
+}) =>
+    compact ? '${product.id}::$unitId' : null;
 
 /// الشيت بيتفتح ولا الإضافة تروح على طول؟
 ///
@@ -151,7 +178,19 @@ Future<void> _addDirectly(
   switch (result) {
     case PosQuickAddResult.success:
       ref.read(posSearchProvider.notifier).clear();
-      requestPosSearchFocus(ref);
+      // نفس اللي بيحصل بعد شيت الوحدات: التركيز بيروح على خانة كمية السطر
+      // الجديد، والكاشير بيكتب الرقم على طول. على الديسكتوب بيفضل في خانة
+      // البحث عشان القارئ/الباركود يكمّل مسح من غير ما يقاطع.
+      final String? focusKey = posFocusLineKeyAfterAdd(
+        compact: posIsCompactLayout(context),
+        product: product,
+        unitId: product.defaultUnitId,
+      );
+      if (focusKey == null) {
+        requestPosSearchFocus(ref);
+      } else {
+        ref.read(focusedCartLineProvider.notifier).state = focusKey;
+      }
       if (existing != null) {
         posShowDuplicateNotice(
           context,

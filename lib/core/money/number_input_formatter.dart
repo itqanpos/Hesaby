@@ -33,6 +33,17 @@ class PasteSafeNumberInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
+    // نص لسه بيتكوّن من لوحة المفاتيح (IME): إعادة كتابة القيمة وسط التكوين
+    // بتلغي التكوين، فالحرف ما بيتثبتش أصلًا — على الويب بلوحة عربية خانة
+    // المبلغ بتبان كأنها مش بتقبل كتابة، وباقي الخانات العادية (اللي بتستخدم
+    // FilteringTextInputFormatter) بتشتغل عادي.
+    //
+    // بنسيب التكوين يخلص، والتطبيع بيحصل بعد كده (أول تعديل بعد التكوين)
+    // ووقت الحفظ كمان (`readPastedNumber`).
+    if (newValue.composing.isValid) {
+      return newValue;
+    }
+
     final PastedNumber read =
         readPastedNumber(newValue.text, allowNegative: allowNegative);
 

@@ -15,6 +15,12 @@ abstract final class StockMovementType {
   static const String returnOut = 'return_out';
   static const String openingBalance = 'opening_balance';
 
+  /// عهدة مندوب: حركتين في نفس اللحظة — سالبة من المخزن الرئيسي وموجبة على
+  /// مخزن `rep_custody`. مش في [all] عن قصد: مش نوع بيتاخد من قايمة الفلتر،
+  /// ده نوع بيكتبه محرك المخزون لما بضاعة تتحرك لعهدة مندوب أو ترجع منها.
+  static const String custodyIn = 'custody_in';
+  static const String custodyOut = 'custody_out';
+
   static const List<String> all = <String>[
     adjustmentIn,
     adjustmentOut,

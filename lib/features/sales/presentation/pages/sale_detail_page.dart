@@ -1219,9 +1219,13 @@ class _ItemsCard extends StatelessWidget {
                       contentsLabel: item.components.isEmpty
                           ? null
                           : item.components
-                              .map((SaleItemComponent c) =>
-                                  '${AppFormatters.quantity(c.quantity)} '
-                                  '${productNames[c.productId] ?? L10n.current.deletedProduct}')
+                              .map((SaleItemComponent c) => <String>[
+                                    AppFormatters.quantity(c.quantity),
+                                    if ((unitNames[c.unitId] ?? '').trim().isNotEmpty)
+                                      unitNames[c.unitId]!.trim(),
+                                    productNames[c.productId] ??
+                                        L10n.current.deletedProduct,
+                                  ].join(' '))
                               .join(' · '),
                     ),
                 ],

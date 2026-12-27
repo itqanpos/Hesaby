@@ -18,6 +18,7 @@ import '../../domain/entities/unit.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../providers/category_providers.dart';
 import '../providers/product_providers.dart';
+import '../widgets/carton_allowed_products_dialog.dart';
 import '../widgets/product_units_editor.dart';
 import '../providers/unit_providers.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -79,6 +80,12 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   /// نوع الصنف: كرتونة مشكّلة بتتباع بسعر واحد ومكوّناتها بتتخصم من مخزونها.
   bool _isMixedCarton = false;
 
+  /// كام قطعة الكرتونة بتاخد بالظبط (0 = بلا حد).
+  late final TextEditingController _cartonCapacityController;
+
+  /// الأصناف المسموحة في الكرتونة: معرّف الصنف → الوحدة المختارة له.
+  Map<String, String> _allowedUnits = <String, String>{};
+
   late final TextEditingController _nameController;
   late final TextEditingController _skuController;
   late final TextEditingController _barcodeController;
@@ -120,6 +127,32 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     super.initState();
     final Product? existing = widget.existing;
     _isMixedCarton = existing?.isMixedCarton ?? false;
+    if (existing != null && existing.isMixedCarton) {
+      Future<void>.microtask(() async {
+        try {
+          final List<Map<String, dynamic>> rows = await ref
+              .read(productRepositoryProvider)
+              .listProductComponents(existing.id);
+          if (!mounted) return;
+          setState(() {
+            _allowedUnits = <String, String>{
+              for (final Map<String, dynamic> row in rows)
+                if (row['component_product_id'] is String)
+                  row['component_product_id'] as String:
+                      (row['unit_id'] as String?) ?? '',
+            };
+          });
+        } on Object {
+          // القايمة مش حرجة: لو ما تحمّلتش، الصيانة بتفتح فاضية.
+        }
+      });
+    }
+
+    _cartonCapacityController = TextEditingController(
+      text: (existing?.cartonCapacity ?? 0) > 0
+          ? existing!.cartonCapacity.toString()
+          : '',
+    );
 
     _nameController = TextEditingController(
       text: existing?.name ?? widget.initialName ?? '',
@@ -174,6 +207,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
   @override
   void dispose() {
+    _cartonCapacityController.dispose();
     _sellingPriceController.removeListener(_onPriceChanged);
     _costPriceController.removeListener(_onPriceChanged);
     _nameController.dispose();
@@ -272,6 +306,84 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   // Submit
   // ---------------------------------------------------------------------------
 
+  String _productNameOf(String id) {
+    final List<Product>? products = ref.read(productsProvider).valueOrNull;
+    for (final Product product in products ?? const <Product>[]) {
+      if (product.id == id) return product.name;
+    }
+    return id;
+  }
+
+  /// اسم الوحدة من قايمة الوحدات.
+  String _unitNameOf(String unitId) {
+    final List<Unit> units = ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
+    for (final Unit unit in units) {
+      if (unit.id == unitId) return unit.name;
+    }
+    return '';
+  }
+
+  /// وحدات الصنف اللي يختار منها: وحدته الافتراضية الأول، وبعدها الباقي.
+  Future<List<({String id, String name})>> _unitChoices(Product product) async {
+    final List<({String id, String name})> choices = <({String id, String name})>[
+      (id: product.defaultUnitId, name: _unitNameOf(product.defaultUnitId)),
+    ];
+    try {
+      final List<ProductUnit> rows =
+          await ref.read(productUnitsProvider(product.id).future);
+      for (final ProductUnit row in rows) {
+        if (row.unitId == product.defaultUnitId) continue;
+        choices.add((id: row.unitId, name: _unitNameOf(row.unitId)));
+      }
+    } on Object {
+      // وحدات الصنف مش حرجة: بنكمل بوحدته الافتراضية.
+    }
+    return choices;
+  }
+
+  /// اختيار الأصناف المسموحة ووحدة كل صنف.
+  Future<void> _pickAllowedProducts() async {
+    final List<Product> products = (ref.read(productsProvider).valueOrNull ??
+            const <Product>[])
+        .where((Product p) => !p.isMixedCarton && p.isActive)
+        .toList();
+    if (products.isEmpty) return;
+
+    final Map<String, List<({String id, String name})>> choices =
+        <String, List<({String id, String name})>>{};
+    for (final Product product in products) {
+      choices[product.id] = await _unitChoices(product);
+    }
+    if (!mounted) return;
+
+    final Map<String, List<CartonUnitChoice>> unitChoices =
+        <String, List<CartonUnitChoice>>{
+      for (final Product product in products)
+        product.id: <CartonUnitChoice>[
+          for (final ({String id, String name}) choice in choices[product.id]!)
+            (id: choice.id, name: choice.name),
+        ],
+    };
+    final Map<String, String>? result = await showCartonAllowedProductsDialog(
+      context: context,
+      products: products,
+      unitChoices: unitChoices,
+      initial: _allowedUnits,
+    );
+
+    if (result == null || !mounted) return;
+    setState(() => _allowedUnits = result);
+  }
+
+  /// وحدة الصنف المسموح — بنستخدم وحدته الافتراضية.
+  String _unitOf(String productId) {
+    final List<Product>? products = ref.read(productsProvider).valueOrNull;
+    for (final Product product in products ?? const <Product>[]) {
+      if (product.id == productId) return product.defaultUnitId;
+    }
+    return _defaultUnitId ?? '';
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
 
@@ -320,6 +432,9 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       if (current == null) {
         saved = await notifier.createProduct(
           productType: _isMixedCarton ? 'mixed_carton' : 'standard',
+          cartonCapacity: _isMixedCarton
+              ? (int.tryParse(_cartonCapacityController.text.trim()) ?? 0)
+              : 0,
           name: name,
           defaultUnitId: unitId,
           costPrice: costPrice,
@@ -335,6 +450,9 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       } else {
         saved = await notifier.updateProduct(
           productType: _isMixedCarton ? 'mixed_carton' : 'standard',
+          cartonCapacity: _isMixedCarton
+              ? (int.tryParse(_cartonCapacityController.text.trim()) ?? 0)
+              : 0,
           productId: current.id,
           name: name,
           defaultUnitId: unitId,
@@ -356,6 +474,24 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           clearMinStock: minStock == null,
           isActive: _isActive,
         );
+      }
+
+      // الأصناف المسموحة بتتحفظ بعد الصنف نفسه (الصنف لازم يكون موجود).
+      if (_isMixedCarton && _allowedUnits.isNotEmpty) {
+        await ref.read(productRepositoryProvider).replaceProductComponents(
+              companyId: saved.companyId,
+              productId: saved.id,
+              rows: <Map<String, dynamic>>[
+                for (final MapEntry<String, String> entry in _allowedUnits.entries)
+                  <String, dynamic>{
+                    'component_product_id': entry.key,
+                    'unit_id': entry.value.isEmpty
+                        ? _unitOf(entry.key)
+                        : entry.value,
+                    'quantity': 1,
+                  },
+              ],
+            );
       }
 
       widget.onSaved?.call(saved);
@@ -518,6 +654,69 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   ],
                 ),
               ),
+              if (_isMixedCarton) ...<Widget>[
+                const SizedBox(height: AppSpacing.s10),
+                AppTextField(
+                  controller: _cartonCapacityController,
+                  label: 'عدد المنتجات في الكرتونة (0 = بلا حد)',
+                  hint: 'مثال: 6',
+                  enabled: !_isSubmitting,
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: AppSpacing.s10),
+                Row(
+                  children: <Widget>[
+                    const Expanded(
+                      child: Text('الأصناف المسموحة',
+                          style: TextStyle(
+                              fontSize: AppFontSize.f13,
+                              fontWeight: FontWeight.bold)),
+                    ),
+                    Text('${_allowedUnits.length} صنف',
+                        style: const TextStyle(
+                            fontSize: AppFontSize.f11,
+                            color: AppColors.mutedSlate)),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s4),
+                if (_allowedUnits.isEmpty)
+                  const Text(
+                    'مفيش أصناف مسموحة — الكاشير هيقدر يختار من كل الأصناف.',
+                    style: TextStyle(
+                        fontSize: AppFontSize.f11,
+                        color: AppColors.mutedSlate),
+                  )
+                else
+                  Wrap(
+                    spacing: AppSpacing.s6,
+                    runSpacing: AppSpacing.s6,
+                    children: <Widget>[
+                      for (final MapEntry<String, String> entry
+                          in _allowedUnits.entries)
+                        Chip(
+                          label: Text(
+                            '${_productNameOf(entry.key)} · '
+                            '${_unitNameOf(entry.value)}',
+                            style: const TextStyle(fontSize: AppFontSize.f11),
+                          ),
+                          onDeleted: _isSubmitting
+                              ? null
+                              : () =>
+                                  setState(() => _allowedUnits.remove(entry.key)),
+                        ),
+                    ],
+                  ),
+                const SizedBox(height: AppSpacing.s6),
+                OutlinedButton.icon(
+                  onPressed: _isSubmitting ? null : _pickAllowedProducts,
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('أضف صنف مسموح'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.tealAction,
+                    side: const BorderSide(color: AppColors.tealAction),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.s20),
               const _SectionHeader(
                 title: 'الأسعار',

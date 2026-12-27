@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/desktop/desktop_bars.dart'
+    show DesktopBarButton;
 import '../../../../shared/desktop/desktop_kit.dart';
 
 import '../../../../core/utils/formatters.dart';
@@ -15,6 +17,7 @@ class StockMovementsDesktopLayout extends StatefulWidget {
   const StockMovementsDesktopLayout({
     super.key,
     required this.branchName,
+    required this.onBack,
     required this.movements,
     required this.productsById,
     required this.onRefresh,
@@ -22,6 +25,9 @@ class StockMovementsDesktopLayout extends StatefulWidget {
   });
 
   final String branchName;
+
+  /// رجوع لشاشة المخزون — شريط الديسكتوب مالوش زر رجوع افتراضي.
+  final VoidCallback onBack;
   final List<StockMovement> movements;
   final Map<String, Product> productsById;
   final Future<void> Function() onRefresh;
@@ -57,6 +63,8 @@ class _StockMovementsDesktopLayoutState
         StockMovementType.returnIn => 'مرتجع وارد',
         StockMovementType.returnOut => 'مرتجع صادر',
         StockMovementType.openingBalance => 'رصيد افتتاحي',
+        StockMovementType.custodyIn => 'عهدة للمندوب',
+        StockMovementType.custodyOut => 'عهدة مرتجعة',
         _ => 'حركة',
       };
 
@@ -192,6 +200,13 @@ class _StockMovementsDesktopLayoutState
           children: <Widget>[
             DeskPageBar(
               title: 'سجل الحركات',
+              actions: <Widget>[
+                DesktopBarButton(
+                  icon: Icons.arrow_back,
+                  label: 'رجوع',
+                  onPressed: widget.onBack,
+                ),
+              ],
               subtitle: '${rows.length} من ${widget.movements.length} حركة',
               chips: <Widget>[
                 DeskTopChip(

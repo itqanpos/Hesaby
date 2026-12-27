@@ -213,6 +213,7 @@ class ProductRemoteDataSource {
     double? taxRate,
     double? minStock,
     String productType = 'standard',
+    int cartonCapacity = 0,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -232,6 +233,7 @@ class ProductRemoteDataSource {
       if (taxRate != null) 'tax_rate': taxRate,
       if (minStock != null) 'min_stock': minStock,
       'product_type': productType,
+      'carton_capacity': cartonCapacity,
     };
 
     final Map<String, dynamic> row = await client
@@ -270,6 +272,7 @@ class ProductRemoteDataSource {
     bool clearMinStock = false,
     bool? isActive,
     String? productType,
+    int? cartonCapacity,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -296,6 +299,7 @@ class ProductRemoteDataSource {
       if (!clearMinStock && minStock != null) 'min_stock': minStock,
       if (isActive != null) 'is_active': isActive,
       if (productType != null) 'product_type': productType,
+      if (cartonCapacity != null) 'carton_capacity': cartonCapacity,
     };
 
     final Map<String, dynamic> row = await client
@@ -440,4 +444,46 @@ class ProductRemoteDataSource {
 
   static const String _supabaseUnavailableMessage =
       'Supabase client is not initialised.';
+
+  /// الأصناف المسموحة في «الكرتونة المشكّلة» (`product_components`).
+  ///
+  /// بترجع معرّفات الأصناف ووحداتها بس: الشاشة عندها قايمة الأصناف كاملة،
+  /// فمحتاجة تعرف مين مسموح.
+  Future<List<Map<String, dynamic>>> listProductComponents(
+    String productId,
+  ) async {
+    final SupabaseClient client = _requireClient();
+    final List<Map<String, dynamic>> rows = await client
+        .from('product_components')
+        .select('component_product_id, unit_id, quantity')
+        .eq('product_id', productId);
+    return rows;
+  }
+
+  /// بتستبدل قائمة الأصناف المسموحة كلها — الحذف والإضافة في نداء واحد.
+  Future<void> replaceProductComponents({
+    required String companyId,
+    required String productId,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    final SupabaseClient client = _requireClient();
+    await client
+        .from('product_components')
+        .delete()
+        .eq('product_id', productId)
+        .eq('company_id', companyId);
+
+    if (rows.isEmpty) return;
+
+    await client.from('product_components').insert(<Map<String, dynamic>>[
+      for (final Map<String, dynamic> row in rows)
+        <String, dynamic>{
+          'company_id': companyId,
+          'product_id': productId,
+          'component_product_id': row['component_product_id'],
+          'unit_id': row['unit_id'],
+          'quantity': row['quantity'] ?? 1,
+        },
+    ]);
+  }
 }

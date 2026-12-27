@@ -38,6 +38,7 @@ class Product extends Equatable {
     this.taxRate,
     this.minStock,
     this.productType = 'standard',
+    this.cartonCapacity = 0,
   });
 
   /// Unique identifier of the product (uuid).
@@ -61,6 +62,12 @@ class Product extends Equatable {
 
   /// هل ده صنف «كرتونة مشكّلة»؟ شاشة البيع بتفتح شاشة المكوّنات بدل الوحدات.
   bool get isMixedCarton => productType == 'mixed_carton';
+
+  /// كام قطعة الكرتونة بتاخد بالظبط (0 = بلا سعة محددة).
+  final int cartonCapacity;
+
+  /// الكرتونة بسعة محددة: الشيت بيمنع الإضافة قبل ما العدد يساويها.
+  bool get hasCartonCapacity => cartonCapacity > 0;
 
   /// Optional stock keeping unit. Unique per company when present.
   final String? sku;
@@ -149,6 +156,7 @@ class Product extends Equatable {
         taxRate,
         minStock,
         productType,
+        cartonCapacity,
         isActive,
         createdAt,
         updatedAt,

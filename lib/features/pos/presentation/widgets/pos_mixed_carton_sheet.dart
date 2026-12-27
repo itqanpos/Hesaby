@@ -8,7 +8,10 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../products/domain/entities/product.dart';
+import '../../../products/domain/entities/product_unit.dart';
+import '../../../products/domain/entities/unit.dart';
 import '../../../products/presentation/providers/product_providers.dart';
+import '../../../products/presentation/providers/unit_providers.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../state/pos_providers.dart';
 
@@ -61,7 +64,18 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
 
   double get _price => double.tryParse(_priceController.text.trim()) ?? 0;
 
+  /// مجموع القطع المختارة.
+  int get _pieces =>
+      _quantities.values.fold<double>(0, (double s, double q) => s + q).round();
+
+  /// السعة المحددة على الصنف (0 = بلا حد).
+  int get _capacity => widget.product.cartonCapacity;
+
   void _bump(Product product, double delta) {
+    // مفيش زيادة عن السعة: الكرتونة 6 قطع معناها 6 بالظبط، مش 7.
+    if (delta > 0 && _capacity > 0 && _pieces >= _capacity) {
+      return;
+    }
     final double next = (_quantities[product.id] ?? 0) + delta;
     setState(() {
       if (next <= 0) {
@@ -76,9 +90,16 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
   Widget build(BuildContext context) {
     final AsyncValue<List<Product>> productsAsync =
         ref.watch(productsProvider);
+    final Map<String, String> allowedUnits =
+        ref.watch(productAllowedComponentsProvider(widget.product.id))
+                .valueOrNull ??
+            const <String, String>{};
     final List<Product> products = (productsAsync.valueOrNull ??
             const <Product>[])
         .where((Product p) => !p.isMixedCarton && p.isActive)
+        // قائمة الأصناف المسموحة بتحكم الشيت: أي صنف برّاها مش بيتعرض أصلًا.
+        .where((Product p) =>
+            allowedUnits.isEmpty || allowedUnits.containsKey(p.id))
         .toList();
 
     final double componentsCost = _quantities.entries.fold<double>(
@@ -99,8 +120,8 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
         return sum + ((p?.sellingPrice ?? 0) * e.value);
       },
     );
-    final int pieces =
-        _quantities.values.fold<double>(0, (double s, double q) => s + q).round();
+    final int pieces = _pieces;
+    final bool capacityOk = _capacity == 0 || pieces == _capacity;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -148,13 +169,17 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.s14),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s14),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    'اختار مكوّنات الكرتونة للعميل ده — المخزون بيتخصم من الأصناف دي.',
-                    style: TextStyle(fontSize: AppFontSize.f11, color: AppColors.mutedSlate),
+                    widget.product.cartonCapacity > 0
+                        ? 'اختار ${widget.product.cartonCapacity} قطع من الأصناف المسموحة — المخزون بيتخصم منها.'
+                        : 'اختار مكوّنات الكرتونة للعميل ده — المخزون بيتخصم من الأصناف دي.',
+                    style: const TextStyle(
+                        fontSize: AppFontSize.f11, color: AppColors.mutedSlate),
                   ),
                 ),
               ),
@@ -189,8 +214,13 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                                       Text(product.name,
                                           style: const TextStyle(fontSize: AppFontSize.f13)),
                                       Text(
-                                        AppFormatters.money(
-                                            product.sellingPrice),
+                                        <String>[
+                                          AppFormatters.money(
+                                              product.sellingPrice),
+                                          if (_unitName(_unitOf(product))
+                                              .isNotEmpty)
+                                            _unitName(_unitOf(product)),
+                                        ].join(' · '),
                                         style: const TextStyle(
                                           fontSize: AppFontSize.f11,
                                           color: AppColors.mutedSlate,
@@ -250,7 +280,10 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                       label: 'عدد الأصناف',
                       value: '${_quantities.length}',
                     ),
-                    _TotalRow(label: 'إجمالي القطع', value: '$pieces'),
+                    _TotalRow(
+                      label: 'إجمالي القطع',
+                      value: _capacity > 0 ? '$pieces من $_capacity' : '$pieces',
+                    ),
                     _TotalRow(
                       label: 'تكلفة المكوّنات',
                       value: AppFormatters.money(componentsCost),
@@ -291,9 +324,10 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                     SizedBox(
                       width: double.infinity,
                       child: AppButton(
-                        label:
-                            '${L10n.current.addToCart} — ${AppFormatters.money(_price)}',
-                        onPressed: _quantities.isEmpty
+                        label: capacityOk
+                            ? '${L10n.current.addToCart} — ${AppFormatters.money(_price)}'
+                            : 'ناقص ${_capacity - pieces} ${_capacity - pieces == 1 ? 'قطعة' : 'قطع'}',
+                        onPressed: _quantities.isEmpty || !capacityOk
                             ? null
                             : () => _addToCart(products),
                       ),
@@ -308,22 +342,61 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
     );
   }
 
+  /// الوحدة المختارة للصنف وقت بناء الكرتونة (وإلا وحدته الافتراضية).
+  String _unitOf(Product product) {
+    final Map<String, String> allowedUnits =
+        ref.read(productAllowedComponentsProvider(widget.product.id)).valueOrNull ??
+            const <String, String>{};
+    final String chosen = allowedUnits[product.id] ?? '';
+    return chosen.isEmpty ? product.defaultUnitId : chosen;
+  }
+
+  String _unitName(String unitId) {
+    final List<Unit> units = ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
+    for (final Unit unit in units) {
+      if (unit.id == unitId) return unit.name;
+    }
+    return '';
+  }
+
+  /// معامل التحويل للوحدة المختارة — نفس اللي القاعدة بتحسبه وقت الحفظ.
+  ///
+  /// القاعدة بتحسبه من (الصنف، الوحدة) وقت الحفظ، والرقم هنا للعرض وحساب
+  /// المخزون في السلة، فلازم يتقري فعليًا مش يقع على 1.
+  Future<double> _factorOf(Product product, String unitId) async {
+    if (unitId == product.defaultUnitId) return 1;
+    try {
+      final List<ProductUnit> rows =
+          await ref.read(productUnitsProvider(product.id).future);
+      for (final ProductUnit row in rows) {
+        if (row.unitId == unitId) return row.conversionFactor;
+      }
+    } on Object {
+      // مش حرج: القاعدة بتحسب المعامل بنفسها وقت الحفظ.
+    }
+    return 1;
+  }
+
   Future<void> _addToCart(List<Product> products) async {
-    final List<PosCartComponent> components = <PosCartComponent>[
-      for (final MapEntry<String, double> entry in _quantities.entries)
-        if (products.where((Product p) => p.id == entry.key).firstOrNull
-            case final Product product)
-          PosCartComponent(
-            productId: product.id,
-            productName: product.name,
-            unitId: product.defaultUnitId,
-            unitName: '',
-            conversionFactor: 1,
-            quantity: entry.value,
-            unitPrice: product.sellingPrice,
-            unitCost: product.costPrice,
-          ),
-    ];
+    final List<PosCartComponent> components = <PosCartComponent>[];
+    for (final MapEntry<String, double> entry in _quantities.entries) {
+      final Product? product =
+          products.where((Product p) => p.id == entry.key).firstOrNull;
+      if (product == null) continue;
+      final String unitId = _unitOf(product);
+      components.add(
+        PosCartComponent(
+          productId: product.id,
+          productName: product.name,
+          unitId: unitId,
+          unitName: _unitName(unitId),
+          conversionFactor: await _factorOf(product, unitId),
+          quantity: entry.value,
+          unitPrice: product.sellingPrice,
+          unitCost: product.costPrice,
+        ),
+      );
+    }
 
     final bool added = ref.read(posCartProvider.notifier).addLine(
           productId: widget.product.id,

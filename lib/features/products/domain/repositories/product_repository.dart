@@ -179,6 +179,7 @@ abstract interface class ProductRepository {
     double? taxRate,
     double? minStock,
     String productType = 'standard',
+    int cartonCapacity = 0,
   });
 
   Future<Product> updateProduct({
@@ -203,9 +204,20 @@ abstract interface class ProductRepository {
     bool clearMinStock = false,
     bool? isActive,
     String? productType,
+    int? cartonCapacity,
   });
 
   Future<void> deleteProduct(String productId);
+
+  /// الأصناف المسموحة في «الكرتونة المشكّلة»: معرّفات الأصناف ووحداتها.
+  Future<List<Map<String, dynamic>>> listProductComponents(String productId);
+
+  /// بتستبدل قائمة الأصناف المسموحة كلها.
+  Future<void> replaceProductComponents({
+    required String companyId,
+    required String productId,
+    required List<Map<String, dynamic>> rows,
+  });
 
   // ---------------------------------------------------------------------------
   // Product units
