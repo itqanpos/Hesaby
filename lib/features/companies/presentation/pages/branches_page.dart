@@ -87,7 +87,31 @@ class BranchesPage extends ConsumerWidget {
           parent: AppRouter.settingsPath,
         ),
         title: const Text('الفروع')),
-      body: PullToRefresh(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // على الديسكتوب مفيش AppBar، فالسهم بيلزمه مكان في أعلى الصفحة —
+          // نفس اللي في تفاصيل المندوب. مفيش أي تغيير تاني في التخطيط.
+          if (desk)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.s8,
+                top: AppSpacing.s4,
+              ),
+              child: Row(
+                children: <Widget>[
+                  IconButton(
+                    onPressed: () =>
+                        appBack(context, parent: AppRouter.settingsPath),
+                    icon: const Icon(Icons.arrow_forward, size: 18),
+                    tooltip: 'رجوع',
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: PullToRefresh(
         onRefresh: () async {
           ref.invalidate(companyAllBranchesProvider);
           await ref.read(companyAllBranchesProvider.future);
@@ -252,6 +276,9 @@ class BranchesPage extends ConsumerWidget {
           );
         },
       ),
+            ),
+          ),
+        ],
       ),
     );
   }
