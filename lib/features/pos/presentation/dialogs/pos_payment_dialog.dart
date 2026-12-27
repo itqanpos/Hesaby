@@ -571,6 +571,16 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
               unitPrice: line.unitPrice,
               // ملاحظة السطر بتتحفظ مع بند الفاتورة (`sale_items.notes`).
               notes: line.notes,
+              // مكوّنات الكرتونة المشكّلة بتتبعت مع البند وبتتجمّد في القاعدة.
+              components: <SaleItemComponentDraft>[
+                for (final PosCartComponent c in line.components)
+                  SaleItemComponentDraft(
+                    productId: c.productId,
+                    unitId: c.unitId,
+                    quantity: c.quantity,
+                    unitPrice: c.unitPrice,
+                  ),
+              ],
             ),
         ],
         discount: _cart.discount,

@@ -28,6 +28,7 @@ class PosCartNotifier extends Notifier<PosCart> {
     double? cataloguePrice,
     double? availableStock,
     String? notes,
+    List<PosCartComponent> components = const <PosCartComponent>[],
   }) {
     if (quantity <= 0) {
       return false;
@@ -38,7 +39,9 @@ class PosCartNotifier extends Notifier<PosCart> {
     bool merged = false;
 
     for (final PosCartLine line in state.lines) {
-      if (line.key != key) {
+      // كل كرتونة مشكّلة سطر مستقل بتركيبته وسعره: مفيش دمج حتى لو نفس
+      // الصنف والوحدة، وإلا كرتونتين مختلفتين بيتحوّلوا لسطر واحد.
+      if (line.key != key || components.isNotEmpty || line.isMixedCarton) {
         next.add(line);
         continue;
       }
@@ -95,6 +98,7 @@ class PosCartNotifier extends Notifier<PosCart> {
           cataloguePrice: cataloguePrice,
           availableStock: availableStock,
           notes: notes,
+          components: components,
         ),
       );
     }

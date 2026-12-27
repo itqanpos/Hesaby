@@ -76,6 +76,9 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  /// نوع الصنف: كرتونة مشكّلة بتتباع بسعر واحد ومكوّناتها بتتخصم من مخزونها.
+  bool _isMixedCarton = false;
+
   late final TextEditingController _nameController;
   late final TextEditingController _skuController;
   late final TextEditingController _barcodeController;
@@ -116,6 +119,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   void initState() {
     super.initState();
     final Product? existing = widget.existing;
+    _isMixedCarton = existing?.isMixedCarton ?? false;
 
     _nameController = TextEditingController(
       text: existing?.name ?? widget.initialName ?? '',
@@ -315,6 +319,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       final Product saved;
       if (current == null) {
         saved = await notifier.createProduct(
+          productType: _isMixedCarton ? 'mixed_carton' : 'standard',
           name: name,
           defaultUnitId: unitId,
           costPrice: costPrice,
@@ -329,6 +334,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         );
       } else {
         saved = await notifier.updateProduct(
+          productType: _isMixedCarton ? 'mixed_carton' : 'standard',
           productId: current.id,
           name: name,
           defaultUnitId: unitId,
@@ -468,6 +474,48 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   ),
                   error: (Object _, StackTrace __) =>
                       _buildLookupError('الوحدات'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s12,
+                  vertical: AppSpacing.s4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.posFieldFill,
+                  borderRadius: BorderRadius.circular(AppSpacing.s8),
+                  border: Border.all(color: AppColors.posFieldBorder),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.layers_outlined,
+                        size: 18, color: AppColors.tealAction),
+                    const SizedBox(width: AppSpacing.s8),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text('كرتونة مشكّلة',
+                              style: TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.bold)),
+                          Text(
+                            'بتتباع بسعر واحد، ومخزونها بيتخصم من الأصناف اللي الكاشير بيختارها في البيع',
+                            style: TextStyle(
+                                fontSize: 10.5, color: AppColors.mutedSlate),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: _isMixedCarton,
+                      activeThumbColor: AppColors.tealAction,
+                      onChanged: _isSubmitting
+                          ? null
+                          : (bool value) =>
+                              setState(() => _isMixedCarton = value),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.s20),

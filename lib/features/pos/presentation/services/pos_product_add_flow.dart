@@ -22,6 +22,7 @@ import '../../domain/entities/pos_cart.dart';
 import '../../domain/entities/pos_cart_line.dart';
 import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../dialogs/pos_unit_quick_add_sheet.dart';
+import '../widgets/pos_mixed_carton_sheet.dart';
 import '../state/pos_focus_providers.dart';
 import '../state/pos_providers.dart';
 import '../../../../app/config/app_constants.dart';
@@ -34,6 +35,13 @@ Future<void> posAddProductFlow(
   WidgetRef ref,
   Product product,
 ) async {
+  // الكرتونة المشكّلة: مكان شاشة الوحدات بتفتح شاشة المكوّنات — الكاشير
+  // بيختار أصنافها وكمياتها للعميل ده، والسطر بيدخل بسعر واحد.
+  if (product.isMixedCarton) {
+    await showPosMixedCartonSheet(context: context, product: product);
+    return;
+  }
+
   List<ProductUnit> extras;
   try {
     extras = await ref.read(productUnitsProvider(product.id).future);

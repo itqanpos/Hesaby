@@ -302,6 +302,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
     double? minSellingPrice,
     double? taxRate,
     double? minStock,
+    String productType = 'standard',
   }) {
     return _remote.createProduct(
       companyId: companyId,
@@ -316,6 +317,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
       minSellingPrice: minSellingPrice,
       taxRate: taxRate,
       minStock: minStock,
+      productType: productType,
     );
   }
 
@@ -341,6 +343,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
     double? minStock,
     bool clearMinStock = false,
     bool? isActive,
+    String? productType,
   }) {
     return _remote.updateProduct(
       productId: productId,
@@ -363,6 +366,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
       minStock: minStock,
       clearMinStock: clearMinStock,
       isActive: isActive,
+      productType: productType,
     );
   }
 

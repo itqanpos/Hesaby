@@ -184,6 +184,7 @@ class ProductRepositoryImpl implements ProductRepository {
     double? minSellingPrice,
     double? taxRate,
     double? minStock,
+    String productType = 'standard',
   }) async {
     try {
       final ProductModel model = await _remoteDataSource.createProduct(
@@ -199,6 +200,7 @@ class ProductRepositoryImpl implements ProductRepository {
         minSellingPrice: minSellingPrice,
         taxRate: taxRate,
         minStock: minStock,
+        productType: productType,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {
@@ -236,6 +238,7 @@ class ProductRepositoryImpl implements ProductRepository {
     double? minStock,
     bool clearMinStock = false,
     bool? isActive,
+    String? productType,
   }) async {
     try {
       final ProductModel model = await _remoteDataSource.updateProduct(
@@ -259,6 +262,7 @@ class ProductRepositoryImpl implements ProductRepository {
         minStock: minStock,
         clearMinStock: clearMinStock,
         isActive: isActive,
+        productType: productType,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {

@@ -21,6 +21,50 @@ import '../../../../core/money/money.dart';
 /// `(productId, unitId)`. Adding the same product with the same unit merges
 /// quantities into a single line; adding it with a different unit creates a
 /// second line.
+/// مكوّن واحد داخل «كرتونة مشكّلة» في سلة نقطة البيع.
+@immutable
+class PosCartComponent extends Equatable {
+  const PosCartComponent({
+    required this.productId,
+    required this.productName,
+    required this.unitId,
+    required this.unitName,
+    required this.conversionFactor,
+    required this.quantity,
+    required this.unitPrice,
+    this.unitCost = 0,
+  });
+
+  final String productId;
+  final String productName;
+  final String unitId;
+  final String unitName;
+  final double conversionFactor;
+
+  /// الكمية بالوحدة المختارة (كيس/كيلو/علبة).
+  final double quantity;
+  final double unitPrice;
+
+  /// تكلفة الوحدة وقت الإضافة — أساس تكلفة الكرتونة.
+  final double unitCost;
+
+  double get lineTotal => unitPrice * quantity;
+
+  double get lineCost => unitCost * quantity;
+
+  @override
+  List<Object?> get props => <Object?>[
+        productId,
+        productName,
+        unitId,
+        unitName,
+        conversionFactor,
+        quantity,
+        unitPrice,
+        unitCost,
+      ];
+}
+
 @immutable
 class PosCartLine extends Equatable {
   const PosCartLine({
@@ -37,6 +81,7 @@ class PosCartLine extends Equatable {
     this.cataloguePrice,
     this.availableStock,
     this.notes,
+    this.components = const <PosCartComponent>[],
   });
 
   /// Unique identifier of the product.
@@ -114,6 +159,17 @@ class PosCartLine extends Equatable {
 
   /// Optional free-form note for this line.
   final String? notes;
+
+  /// مكوّنات «الكرتونة المشكّلة». فاضية لأي صنف عادي — والكرتونة بتبان في
+  /// السلة كسطر واحد بسعر واحد، ومكوّناتها هي اللي مخزونها بيتخصم.
+  final List<PosCartComponent> components;
+
+  /// هل السطر ده كرتونة مشكّلة؟
+  bool get isMixedCarton => components.isNotEmpty;
+
+  /// تكلفة المكوّنات (أساس ربح الكرتونة).
+  double get componentsCost =>
+      components.fold<double>(0, (double sum, PosCartComponent c) => sum + c.lineCost);
 
   // ---------------------------------------------------------------------------
   // Derived
@@ -205,6 +261,7 @@ class PosCartLine extends Equatable {
     double? cataloguePrice,
     String? notes,
     bool clearNotes = false,
+    List<PosCartComponent>? components,
   }) {
     return PosCartLine(
       productId: productId,
@@ -226,6 +283,7 @@ class PosCartLine extends Equatable {
           ? null
           : (availableStock ?? this.availableStock),
       notes: clearNotes ? null : (notes ?? this.notes),
+      components: components ?? this.components,
     );
   }
 
@@ -244,6 +302,7 @@ class PosCartLine extends Equatable {
         cataloguePrice,
         availableStock,
         notes,
+        components,
       ];
 
   @override

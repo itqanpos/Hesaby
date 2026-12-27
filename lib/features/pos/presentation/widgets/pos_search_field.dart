@@ -14,6 +14,7 @@ import '../../domain/entities/pos_cart_line.dart';
 import '../../domain/services/barcode_scanner_service.dart';
 import '../dialogs/pos_duplicate_line_dialog.dart';
 import '../widgets/pos_unit_selector_sheet.dart';
+import '../widgets/pos_mixed_carton_sheet.dart';
 import '../services/mobile_scanner_service.dart';
 import '../state/pos_focus_providers.dart';
 import 'pos_results_list.dart' show posStockMapProvider;
@@ -228,6 +229,14 @@ class _PosSearchFieldState extends ConsumerState<PosSearchField> {
     }
 
     final Product product = products.first;
+
+    if (product.isMixedCarton) {
+      if (!mounted) return;
+      await showPosMixedCartonSheet(context: context, product: product);
+      if (!mounted) return;
+      _handleClear();
+      return;
+    }
 
     // منتج بأكتر من وحدة: الوحدة الافتراضية مش دايمًا اللي الكاشير عايزها
     // (كرتونة ولا قطعة)، فبنسيبه يختار بدل ما نضيفها بهدوء.

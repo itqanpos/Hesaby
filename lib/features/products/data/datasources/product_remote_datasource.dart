@@ -212,6 +212,7 @@ class ProductRemoteDataSource {
     double? minSellingPrice,
     double? taxRate,
     double? minStock,
+    String productType = 'standard',
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -230,6 +231,7 @@ class ProductRemoteDataSource {
       if (minSellingPrice != null) 'min_selling_price': minSellingPrice,
       if (taxRate != null) 'tax_rate': taxRate,
       if (minStock != null) 'min_stock': minStock,
+      'product_type': productType,
     };
 
     final Map<String, dynamic> row = await client
@@ -267,6 +269,7 @@ class ProductRemoteDataSource {
     double? minStock,
     bool clearMinStock = false,
     bool? isActive,
+    String? productType,
   }) async {
     final SupabaseClient client = _requireClient();
 
@@ -292,6 +295,7 @@ class ProductRemoteDataSource {
       if (clearMinStock) 'min_stock': null,
       if (!clearMinStock && minStock != null) 'min_stock': minStock,
       if (isActive != null) 'is_active': isActive,
+      if (productType != null) 'product_type': productType,
     };
 
     final Map<String, dynamic> row = await client
