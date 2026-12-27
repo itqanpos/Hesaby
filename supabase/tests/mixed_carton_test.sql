@@ -19,6 +19,10 @@
 \set test_company_id ''
 \endif
 
+-- psql مابيستبدلش المتغيّرات جوه $$ … $$، فالمعرّف بيتحط في إعداد الجلسة
+-- هنا، والبلوك بيقراه بـcurrent_setting.
+select set_config('mixed_carton.company_id', :'test_company_id', false);
+
 begin;
 
 do $$
@@ -40,7 +44,7 @@ begin
   -- (1) الشركة مثبّتة بالمعرّف: الاختبار بيكتب جوه transaction وبيترجع
   -- rollback، لكن اختيار «أحدث شركة» ممكن يوقّع على شركة تاجر حقيقي.
   -- لازم يتبعت معرّف شركة اختبار: psql -v test_company_id=...
-  if :'test_company_id' = '' then
+  if coalesce(current_setting('mixed_carton.company_id', true), '') = '' then
     -- من غير شركة اختبار مثبّتة الاختبار بيتخطى بدل ما يوقّع على شركة تاجر
     -- حقيقي أو يفشل في CI اللي بيشغّل على schema فاضي.
     raise notice 'mixed_carton_test: مفيش test_company_id — الاختبار اتخطى.';
@@ -50,13 +54,14 @@ begin
   select cm.company_id, cm.user_id
     into v_member
     from public.company_members cm
-   where cm.company_id = :'test_company_id'::uuid
+   where cm.company_id = current_setting('mixed_carton.company_id', true)::uuid
      and cm.role in ('owner', 'admin')
    order by cm.created_at desc
    limit 1;
 
   if v_member.company_id is null then
-    raise exception 'الشركة % مالهاش عضو owner/admin.', :'test_company_id';
+    raise exception 'الشركة % مالهاش عضو owner/admin.',
+      current_setting('mixed_carton.company_id', true);
   end if;
 
   perform set_config('request.jwt.claims',
