@@ -165,13 +165,17 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.s14),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s14),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    'اختار مكوّنات الكرتونة للعميل ده — المخزون بيتخصم من الأصناف دي.',
-                    style: TextStyle(fontSize: 11, color: AppColors.mutedSlate),
+                    widget.product.cartonCapacity > 0
+                        ? 'اختار ${widget.product.cartonCapacity} قطع من الأصناف المسموحة — المخزون بيتخصم منها.'
+                        : 'اختار مكوّنات الكرتونة للعميل ده — المخزون بيتخصم من الأصناف دي.',
+                    style: const TextStyle(
+                        fontSize: 11, color: AppColors.mutedSlate),
                   ),
                 ),
               ),
