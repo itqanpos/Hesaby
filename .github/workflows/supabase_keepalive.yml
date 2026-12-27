@@ -1,0 +1,45 @@
+name: Supabase keep-alive
+
+# الباقة المجانية بتوقف مشروع سوبابيس بعد ٧ أيام من غير نشاط.
+# ده بيعمل استعلام حقيقي واحد مرتين في الأسبوع (الاثنين والخميس ٠٦:٠٠ UTC)،
+# فأقصى فترة خمول بتفضل ٤ أيام — أمان تحت الحد.
+#
+# الاستعلام: صف واحد بس من companies (بيرجّع uuid واحد) — نشاط قاعدة بيانات
+# حقيقي مش مجرد ضربة على الجذر، واستهلاكه صفر تقريبًا.
+#
+# المفتاح: الـanon key من الـsecret (عام أصلاً وموجود في bundle التطبيق، بس
+# بنجيبه من الـsecrets مش من الملف). الـURL عنوان عام فمكتوب هنا مباشرة.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    name: Ping Supabase
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: One real query on /rest/v1/companies
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          URL='https://emvqitmpdkkuyjzegyxf.supabase.co/rest/v1/companies?select=id&limit=1'
+          CODE=$(curl -sS -o /tmp/keepalive.out -w '%{http_code}' \
+            --max-time 30 --retry 2 --retry-delay 5 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H 'accept: application/json' \
+            "$URL")
+          BYTES=$(wc -c < /tmp/keepalive.out)
+          echo "keepalive $CODE bytes=$BYTES"
+          if [ "$CODE" -lt 200 ] || [ "$CODE" -ge 300 ]; then
+            echo "::error::Supabase keep-alive returned $CODE"
+            head -c 300 /tmp/keepalive.out
+            exit 1
+          fi
+          head -c 300 /tmp/keepalive.out
