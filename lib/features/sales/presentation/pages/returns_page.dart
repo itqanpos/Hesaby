@@ -410,7 +410,11 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       showAppMessage(context, L10n.current.returnCancelled);
     } on ReturnException catch (error) {
       if (!context.mounted) return;
-      showAppMessage(context, returnFailureMessage(error.type), kind: AppMessageKind.error);
+      showAppMessage(
+        context,
+        serverMessageOf(error.cause) ?? returnFailureMessage(error.type),
+        kind: AppMessageKind.error,
+      );
     }
   }
 
@@ -1267,8 +1271,11 @@ class _ReturnDetailSheet extends ConsumerWidget {
       // Confirming writes stock movements and touches the customer's balance.
       DataInvalidation.afterSale(ref);
       if (!context.mounted) return;
-      Navigator.of(context).pop();
+      // الرسالة الأول وبعدين القفل: بعد `pop()` الـcontext بتاع الشيت بيموت،
+      // و`showAppMessage(context, …)` بترمي استثناء — والاستثناء ده كان
+      // بيتقري «فشل» والمرتجع اتعمل واتخصم خلاص.
       showAppMessage(context, 'تم تأكيد المرتجع.');
+      Navigator.of(context).pop();
     } on Object catch (error, stackTrace) {
       // مسار فلوس: السبب لازم يتسجل ويتقال، مش يتشال بنص عام.
       AppLogger.error(
@@ -1332,7 +1339,7 @@ String _refundMethodLabel(String method) {
 
 String _errorMessage(Object error) {
   // رسالة السيرفر الحقيقية الأول (حد الباقة، قيود البيانات…)
-  final String? server = serverMessageOf(error);
+  final String? server = serverMessageOf(error is ReturnException ? error.cause : error);
   if (server != null) return server;
   if (error is ReturnException) {
     return _failureMessage(error.type);
