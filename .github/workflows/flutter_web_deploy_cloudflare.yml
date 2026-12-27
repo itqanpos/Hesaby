@@ -165,9 +165,18 @@ jobs:
           cp -R build/web/canvaskit/. "build/web/ck/$CK_VER/"
 
           # `--pwa-strategy=none` بيطلّع `flutter_service_worker.js` فاضي (0 بايت)
-          # مش بيشيله. ملف فاضي مش بيخزّن حاجة، بس بيفضل موجود على الرابط.
-          # بنحذفه عشان الرابط يرجع 404 فعلًا ومحدش يفتكر إن فيه SW شغال.
-          rm -f build/web/flutter_service_worker.js
+          # مش بيشيله. بنكتب مكانه `web/flutter_service_worker.js` — ستَب
+          # بيلغي أي SW قديم ويمسح الكاش.
+          #
+          # ليه مش بنحذفه: المتصفح اللي زار نسخة قديمة عنده SW مسجّل ومسيطر.
+          # لما الملف يرجع 404، المتصفح **بيفضل** على القديم للأبد ويخدم
+          # الملفات القديمة من الكاش — شاشة تحميل واقفة عند المستخدم مع إن
+          # السيرفر سليم. الستَب بيتحدّث مكانه من أول زيارة.
+          #
+          # مفيش حلقة تحديث: التطبيق مش بيسجّل SW (البوتستراب مالوش
+          # serviceWorkerSettings)، فالملف بيتقرا في فحص التحديث بس.
+          cp web/flutter_service_worker.js build/web/flutter_service_worker.js
+          grep -q "self.registration.unregister" build/web/flutter_service_worker.js
 
       - name: Fingerprint the app bundle
         # `main.dart.js` اسمه ثابت عبر كل الإصدارات، والكاش بيمشي بالاسم: أي
