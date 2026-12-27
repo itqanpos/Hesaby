@@ -37,6 +37,11 @@ import '../../../cash/presentation/providers/cash_providers.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../../../custody/presentation/providers/custody_providers.dart';
 import '../../domain/entities/receipt.dart';
+import '../../../products/domain/entities/product.dart';
+import '../../../products/domain/entities/unit.dart';
+import '../../../products/presentation/providers/product_providers.dart';
+import '../../../products/presentation/providers/unit_providers.dart';
+import '../services/receipt_contents_by_line.dart';
 import '../../domain/pos_payment_legs.dart';
 import '../../pos_payment_split.dart';
 import '../providers/printer_providers.dart';
@@ -660,6 +665,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
         // the same one the invoice screen and a reprint read.
         confirmedSale: confirmed,
         balancePaidInThisSale: appliedToBalance,
+        // «داخل الكرتونة» من صفوف الفاتورة المحفوظة، زي الريبريس بالحرف.
+        contentsByLine: await _contentsByLineForSale(confirmed.id),
       );
 
       ref.read(posCartProvider.notifier).reset();
@@ -882,6 +889,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
       contextState: contextState,
       // An offline sale has no server row yet, so there is no snapshot to read.
       balancePaidInThisSale: appliedToBalance,
+      // ولا صفوف مكوّنات على السيرفر لسه — بنقراها من السلة نفسها.
+      contentsByLine: contentsByLineFromCart(_cart.lines),
     );
 
     ref.read(posCartProvider.notifier).reset();
@@ -1056,6 +1065,35 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
     return size == ReceiptPaperSize.mm58 ? 384 : 576;
   }
 
+  /// محتويات الكرتونة للسطور، من صفوف الفاتورة المحفوظة بعد ما تتأكد.
+  ///
+  /// لو القراءة فشلت أو الوقت عدّى، بنرجع لمكوّنات السلة: أحسن من سطر ناقص،
+  /// والسلة لسه ما اتصفّرتش في اللحظة دي.
+  Future<Map<String, String>> _contentsByLineForSale(String saleId) async {
+    try {
+      final List<SaleItem> items = await ref
+          .read(salesRepositoryProvider)
+          .listSaleItems(saleId)
+          .timeout(const Duration(seconds: 8));
+      if (items.isEmpty) return contentsByLineFromCart(_cart.lines);
+      return contentsByLineFromSaleItems(
+        items: items,
+        productNames: <String, String>{
+          for (final Product product
+              in ref.read(productsProvider).valueOrNull ?? const <Product>[])
+            product.id: product.name,
+        },
+        unitNames: <String, String>{
+          for (final Unit unit
+              in ref.read(unitsProvider).valueOrNull ?? const <Unit>[])
+            unit.id: unit.name,
+        },
+      );
+    } on Object {
+      return contentsByLineFromCart(_cart.lines);
+    }
+  }
+
   Receipt _buildReceipt({
     required String saleId,
     required String? invoiceNumber,
@@ -1063,6 +1101,8 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
     required CompanyContextState contextState,
     Sale? confirmedSale,
     double balancePaidInThisSale = 0,
+    /// محتويات كل سطر كرتونة، مفتاحها [receiptLineKey]. فاضية = مفيش كرتونة.
+    Map<String, String> contentsByLine = const <String, String>{},
   }) {
     final cashierName = ref.read(userProfileProvider).valueOrNull?.fullName;
 
@@ -1123,6 +1163,9 @@ class _PosPaymentSheetState extends ConsumerState<_PosPaymentSheet>
             quantity: line.quantity,
             unitPrice: line.unitPrice,
             lineTotal: line.lineTotal,
+            // نفس نص إعادة الطباعة: من صفوف الفاتورة المحفوظة.
+            contentsLabel: contentsByLine[
+                receiptLineKey(line.productId, line.unitId)],
           ),
       ],
       subtotal: _cart.subtotal,
