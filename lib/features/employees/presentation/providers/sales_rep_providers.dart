@@ -7,6 +7,7 @@ import '../../../companies/domain/entities/branch.dart';
 import '../../../companies/domain/repositories/company_repository.dart';
 import '../../../companies/presentation/providers/company_context_provider.dart';
 import '../../../companies/presentation/providers/company_context_state.dart';
+import '../../../companies/presentation/providers/members_providers.dart';
 import '../../data/datasources/sales_rep_remote_datasource.dart';
 import '../../data/repositories/sales_rep_repository_impl.dart';
 import '../../domain/entities/sales_rep.dart';
@@ -59,6 +60,9 @@ class SalesRepsNotifier extends AsyncNotifier<List<SalesRep>> {
     await refresh();
     // نُحدّث قائمة المرشحين أيضًا (is_already_rep يتغير)
     ref.invalidate(repCandidatesProvider);
+    // وصف المندوب في لستة «الأعضاء» بييجي من صف عضويته (الدور) — فلازم
+    // membersProvider يتحدث مع إضافة/تعديل مندوب.
+    ref.invalidate(membersProvider);
     return id;
   }
 
@@ -75,6 +79,7 @@ class SalesRepsNotifier extends AsyncNotifier<List<SalesRep>> {
           isActive: !rep.isActive,
         );
     await refresh();
+    ref.invalidate(membersProvider);
   }
 
   String _requireCompanyId() {
