@@ -408,9 +408,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get net => 'Net';
   @override
-  String get newBalance => 'New balance';
+  String get newBalance => 'Current balance';
   @override
-  String get newBalanceInHisFavour => 'New balance (in his favour)';
+  String get newBalanceInHisFavour => 'Current balance (in his favour)';
   @override
   String get newCustomerBalance => 'Current balance';
   @override
