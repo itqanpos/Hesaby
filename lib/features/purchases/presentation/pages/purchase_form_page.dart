@@ -43,6 +43,7 @@ import 'purchase_desktop_layout.dart';
 import 'purchase_mobile_layout.dart';
 import '../../../../shared/utils/server_error_message.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../core/utils/post_commit.dart';
 
 class PurchaseFormPage extends ConsumerStatefulWidget {
   const PurchaseFormPage({super.key, this.purchaseId});
@@ -456,23 +457,27 @@ class _PurchaseFormPageState extends ConsumerState<PurchaseFormPage> {
         }
       }
 
-      if (!mounted) return;
-
-      ref.read(purchaseCartProvider.notifier).reset();
-      ref.read(purchaseSearchProvider.notifier).clear();
-
-      showAppMessage(context, andConfirm ? 'تم حفظ وتأكيد الفاتورة.' : 'تم حفظ المسودة.');
-
-      Navigator.of(context).pop(true);
     } on PurchaseException catch (error) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       _snack(_failureMessage(error.type));
+      return;
     } on Object {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       _snack('تعذّر حفظ الفاتورة. حاول مرة أخرى.');
+      return;
     }
+
+    // الفاتورة اتحفظت (واتأكدت لو andConfirm): تفريغ السلة والرسالة والرجوع
+    // بره الـtry، عشان أي استثناء فيهم ما يظهرش كفشل على فاتورة محفوظة.
+    if (!mounted) return;
+    PostCommit.runSync('تفريغ سلة المشتريات', () {
+      ref.read(purchaseCartProvider.notifier).reset();
+      ref.read(purchaseSearchProvider.notifier).clear();
+    });
+    showAppMessage(context, andConfirm ? 'تم حفظ وتأكيد الفاتورة.' : 'تم حفظ المسودة.');
+    Navigator.of(context).pop(true);
   }
 
   void _snack(String message) {

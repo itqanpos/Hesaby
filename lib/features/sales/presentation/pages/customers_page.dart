@@ -287,14 +287,14 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
             customerId: customer.id,
             isActive: newState,
           );
-      
-      if (!context.mounted) return;
-      
-      showAppMessage(context, newState ? 'تم تفعيل العميل' : 'تم تعطيل العميل');
     } on CustomerException catch (error) {
       if (!context.mounted) return;
       _showError(context, error);
+      return;
     }
+    // التعديل اتسجل: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, newState ? 'تم تفعيل العميل' : 'تم تعطيل العميل');
   }
 
   Future<void> _confirmDelete(

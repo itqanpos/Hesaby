@@ -121,12 +121,14 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
     if (ok != true || !mounted) return;
     try {
       await ref.read(employeesProvider.notifier).delete(employee.id);
-      if (!mounted) return;
-      showAppMessage(context, 'تم حذف الموظف');
     } on EmployeeException catch (e) {
       if (!mounted) return;
       showAppMessage(context, employeeFailureMessage(e.type), kind: AppMessageKind.error);
+      return;
     }
+    // الموظف اتحذف: الرسالة بره الـtry.
+    if (!mounted) return;
+    showAppMessage(context, 'تم حذف الموظف');
   }
 
   Future<void> _toggleActive(Employee employee) async {
@@ -135,12 +137,14 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage>
             employeeId: employee.id,
             isActive: !employee.isActive,
           );
-      if (!mounted) return;
-      showAppMessage(context, employee.isActive ? 'تم تعطيل الموظف' : 'تم تفعيل الموظف');
     } on EmployeeException catch (e) {
       if (!mounted) return;
       showAppMessage(context, employeeFailureMessage(e.type), kind: AppMessageKind.error);
+      return;
     }
+    // التعديل اتسجل: الرسالة بره الـtry.
+    if (!mounted) return;
+    showAppMessage(context, employee.isActive ? 'تم تعطيل الموظف' : 'تم تفعيل الموظف');
   }
 
   // ═══════════════════ المندوبون ═══════════════════
