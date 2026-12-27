@@ -42,6 +42,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../widgets/return_support.dart';
 import '../../../../shared/utils/server_error_message.dart';
+import '../../../../core/utils/post_commit.dart';
 
 /// Returns list page.
 class ReturnsPage extends ConsumerStatefulWidget {
@@ -406,12 +407,14 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
             returnId: saleReturn.id,
             saleId: saleReturn.saleId,
           );
-      if (!context.mounted) return;
-      showAppMessage(context, L10n.current.returnCancelled);
     } on ReturnException catch (error) {
       if (!context.mounted) return;
       showAppMessage(context, returnFailureMessage(error.type), kind: AppMessageKind.error);
+      return;
     }
+    // الإلغاء اتسجل: رسالة النجاح بره الـtry، مش جزء من العملية.
+    if (!context.mounted) return;
+    showAppMessage(context, L10n.current.returnCancelled);
   }
 
   Future<void> _confirmDeleteDraft(
@@ -447,12 +450,14 @@ class _ReturnsPageState extends ConsumerState<ReturnsPage> {
       await ref
           .read(returnsProvider.notifier)
           .deleteDraftReturn(saleReturn.id);
-      if (!context.mounted) return;
-      showAppMessage(context, 'المسودة اتحذفت');
     } on ReturnException catch (error) {
       if (!context.mounted) return;
       showAppError(context, _failureMessage(error.type));
+      return;
     }
+    // المسودة اتحذفت: الرسالة بره الـtry.
+    if (!context.mounted) return;
+    showAppMessage(context, 'المسودة اتحذفت');
   }
 
   Future<void> _printReturn(
@@ -1264,11 +1269,6 @@ class _ReturnDetailSheet extends ConsumerWidget {
             returnId: saleReturn.id,
             saleId: saleId,
           );
-      // Confirming writes stock movements and touches the customer's balance.
-      DataInvalidation.afterSale(ref);
-      if (!context.mounted) return;
-      Navigator.of(context).pop();
-      showAppMessage(context, 'تم تأكيد المرتجع.');
     } on Object catch (error, stackTrace) {
       // مسار فلوس: السبب لازم يتسجل ويتقال، مش يتشال بنص عام.
       AppLogger.error(
@@ -1278,7 +1278,24 @@ class _ReturnDetailSheet extends ConsumerWidget {
       );
       if (!context.mounted) return;
       showAppError(context, returnFailureText(error));
+      return;
     }
+
+    // المرتجع اتأكد في القاعدة (حركات مخزون + رصيد العميل + الخزنة). أي حاجة
+    // بعد كده بتتسجل في اللوج وبس: تحديث الشاشة مش جزء من العملية، والقفل
+    // بياخد الـmessenger قبله عشان الرسالة تظهر بعد ما الصفحة تقفل.
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    PostCommit.runSync(
+      'تحديث شاشة المرتجعات بعد التأكيد',
+      () => DataInvalidation.afterSale(ref),
+    );
+    if (!context.mounted) {
+      showAppMessageWith(messenger, scheme, 'تم تأكيد المرتجع.');
+      return;
+    }
+    Navigator.of(context).pop();
+    showAppMessageWith(messenger, scheme, 'تم تأكيد المرتجع.');
   }
 }
 

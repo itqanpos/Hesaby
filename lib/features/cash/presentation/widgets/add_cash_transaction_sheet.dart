@@ -176,22 +176,27 @@ class _AddCashTransactionSheetState
             transactionDate: DateTime.now(),
             counterpartCode: _counterpartCode,
           );
-
-      if (!mounted) return;
-      Navigator.of(context).pop(null);
     } on CashException catch (e) {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = e.type;
       });
+      return;
     } on Object {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = CashFailureType.unknown;
       });
+      return;
     }
+
+    // الحركة اتسجلت في القاعدة: ممنوع أي رسالة فشل بعد كده. القفل بره
+    // الـtry عشان أي استثناء في الواجهة ما يتحولش لبانر «تعذّر إتمام العملية»
+    // والكاشير يعيد الحركة فتتخصم مرتين.
+    if (!mounted) return;
+    Navigator.of(context).pop(null);
   }
 
   static String? _emptyToNull(String s) {

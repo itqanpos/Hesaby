@@ -33,17 +33,22 @@ class _OpenShiftDialogState extends ConsumerState<_OpenShiftDialog> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final opening = double.tryParse(_amountController.text.trim()) ?? 0;
     setState(() { _isSubmitting = true; _error = null; });
+    Shift? opened;
     try {
-      final shift = await ref.read(activeShiftProvider.notifier).openShift(openingBalance: opening);
-      if (!mounted) return;
-      Navigator.of(context).pop(shift);
+      opened = await ref.read(activeShiftProvider.notifier).openShift(openingBalance: opening);
     } on CashException catch (e) {
       if (!mounted) return;
       setState(() { _isSubmitting = false; _error = _message(e.type); });
+      return;
     } on Object {
       if (!mounted) return;
       setState(() { _isSubmitting = false; _error = 'تعذّر فتح الوردية. حاول مرة أخرى.'; });
+      return;
     }
+    // الوردية اتفتحت في القاعدة: القفل بره الـtry عشان مفيش رسالة فشل
+    // على عملية نجحت.
+    if (!mounted) return;
+    Navigator.of(context).pop(opened);
   }
 
   String _message(CashFailureType t) => switch (t) {

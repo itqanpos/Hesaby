@@ -116,21 +116,25 @@ class _AdvanceFormSheetState extends ConsumerState<_AdvanceFormSheet> {
             reason: _emptyToNull(_reasonController.text),
             notes: _emptyToNull(_notesController.text),
           );
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
     } on AdvanceException catch (e) {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = e.type;
       });
+      return;
     } on Object {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
         _failure = AdvanceFailureType.unknown;
       });
+      return;
     }
+    // السلفة اتسجلت (وبتخصم من الخزنة). القفل بره الـtry: أي استثناء في
+    // الواجهة بعد الحفظ كان بيظهر كفشل والكاشير بيسجل السلفة تاني.
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   @override
