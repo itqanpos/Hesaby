@@ -206,6 +206,7 @@ class PlanPackage extends Equatable {
 /// بتظهر من غير وصف بدل ما نخترع واحد.
 const Map<String, String> _packageTaglines = <String, String>{
   'shop': 'للمحلات الصغيرة — نقطة بيع واحدة',
+  'shop_plus': 'للمحل اللي بيكبر — فرع واحد ومناديب',
   'merchant': 'للتجار وأصحاب المخازن — فروع ومناديب',
   'distributor': 'للموزعين — مناديب وتحصيل وأرصدة عملاء',
   'chains': 'لسلاسل الفروع — سعر مخصص لكل عميل',
