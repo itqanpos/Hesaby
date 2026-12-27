@@ -153,9 +153,15 @@ class _PriceQuotePageState extends ConsumerState<PriceQuotePage> {
             thermalLabelColumn: 2,
             thermalValueColumn: 0,
             thermalDetailColumn: 1,
-            // The name keeps its flush-left alignment inside its own cell, in the
-            // A4 and the 80mm version alike. The on-screen table is not affected.
-            leftAlignedColumns: const <int>[2],
+            // اسم الصنف بيبدأ من يمين خليته — زي الشاشة — في A4 وفي 80 مم.
+            // كان مضبوط «شمال» فالسطر العربي كان بيبدأ من نص الخانة.
+            rightAlignedColumns: const <int>[2],
+            // والجدول هو المستند نفسه على 80 مم: بيتطبع كجدول زي A4 (رؤوس
+            // وخطوط ومحاذاة)، ومقسّم على صفحات لو الأصناف كتير.
+            thermalTable: true,
+            // عرض الأعمدة على 80 مم: السعر 18 مم والوحدة 13 مم (الأرقام ما
+            // تتقطّعش سطر)، والباقي لاسم الصنف.
+            thermalColumnWidths: const <double>[18, 13, 0],
             rows: <List<String>>[
               for (final PriceQuoteLine line in lines)
                 <String>[

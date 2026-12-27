@@ -37,7 +37,11 @@ ReportDocument _quote() => ReportDocument(
             thermalLabelColumn: 2,
             thermalValueColumn: 0,
             thermalDetailColumn: 1,
-            leftAlignedColumns: const <int>[2],
+            // مطابق لصفحة عرض الأسعار: اسم الصنف يمين خليته، والجدول
+            // بيتطبع على 80 مم كسطور.
+            rightAlignedColumns: const <int>[2],
+            thermalTable: true,
+            thermalColumnWidths: const <double>[18, 13, 0],
             rows: <List<String>>[
               for (final List<String> row in _rows)
                 <String>[row[2], row[1], row[0]],
