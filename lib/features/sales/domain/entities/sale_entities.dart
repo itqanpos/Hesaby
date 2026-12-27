@@ -302,6 +302,7 @@ class SaleItem extends Equatable {
     required this.updatedAt,
     this.notes,
     this.productName,
+    this.components = const <SaleItemComponent>[],
   });
 
   final String id;
@@ -319,6 +320,11 @@ class SaleItem extends Equatable {
   final double unitPrice;
   final double lineTotal;
   final String? notes;
+
+  /// مكوّنات الكرتونة المشكّلة المتجمّدة على السطر — فاضية لأي صنف عادي.
+  final List<SaleItemComponent> components;
+
+  bool get isMixedCarton => components.isNotEmpty;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -350,6 +356,27 @@ class SaleItem extends Equatable {
 // ============================================================================
 // Sale item draft
 // ============================================================================
+
+/// مكوّن متجمّد على سطر فاتورة «كرتونة مشكّلة» — مقروء من `sale_item_components`.
+@immutable
+class SaleItemComponent extends Equatable {
+  const SaleItemComponent({
+    required this.productId,
+    required this.unitId,
+    required this.quantity,
+    this.unitPrice = 0,
+    this.unitCost = 0,
+  });
+
+  final String productId;
+  final String unitId;
+  final double quantity;
+  final double unitPrice;
+  final double unitCost;
+
+  @override
+  List<Object?> get props => <Object?>[productId, unitId, quantity, unitPrice, unitCost];
+}
 
 /// مكوّن واحد داخل «كرتونة مشكّلة» على سطر الفاتورة.
 @immutable

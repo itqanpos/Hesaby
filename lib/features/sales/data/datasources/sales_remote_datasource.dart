@@ -534,11 +534,24 @@ class SalesRemoteDataSource {
   Future<List<SaleItemModel>> listSaleItems(String saleId) async {
     final SupabaseClient client = _requireClient();
 
-    final List<Map<String, dynamic>> rows = await client
-        .from('sale_items')
-        .select()
-        .eq('sale_id', saleId)
-        .order('created_at', ascending: true);
+    List<Map<String, dynamic>> rows;
+    try {
+      // مكوّنات الكرتونة المشكّلة بتيجي مع البند عشان الإيصال يطبع المحتويات.
+      rows = await client
+          .from('sale_items')
+          .select('*, sale_item_components('
+              'component_product_id, unit_id, quantity, unit_price, unit_cost)')
+          .eq('sale_id', saleId)
+          .order('created_at', ascending: true);
+    } on PostgrestException {
+      // قاعدة لسه ما اتنفّذش عليها ميجريشن الكرتونة: البنود العادية بتقرا
+      // زي الأول، والميزة بس هي اللي ناقصة.
+      rows = await client
+          .from('sale_items')
+          .select()
+          .eq('sale_id', saleId)
+          .order('created_at', ascending: true);
+    }
 
     return rows.map(SaleItemModel.fromMap).toList(growable: false);
   }
