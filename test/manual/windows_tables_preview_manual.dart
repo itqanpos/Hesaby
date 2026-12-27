@@ -442,6 +442,7 @@ void main() {
                   for (final Product p in products) p.id: p,
                 },
                 onRefresh: () async {},
+                onBack: () {},
               ),
             ),
           ),
