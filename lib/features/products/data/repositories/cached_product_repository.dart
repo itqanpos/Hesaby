@@ -303,6 +303,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
     double? taxRate,
     double? minStock,
     String productType = 'standard',
+    int cartonCapacity = 0,
   }) {
     return _remote.createProduct(
       companyId: companyId,
@@ -318,6 +319,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
       taxRate: taxRate,
       minStock: minStock,
       productType: productType,
+      cartonCapacity: cartonCapacity,
     );
   }
 
@@ -344,6 +346,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
     bool clearMinStock = false,
     bool? isActive,
     String? productType,
+    int? cartonCapacity,
   }) {
     return _remote.updateProduct(
       productId: productId,
@@ -367,6 +370,7 @@ class CachedProductRepositoryImpl implements ProductRepository {
       clearMinStock: clearMinStock,
       isActive: isActive,
       productType: productType,
+      cartonCapacity: cartonCapacity,
     );
   }
 
@@ -453,4 +457,22 @@ class CachedProductRepositoryImpl implements ProductRepository {
       AppLogger.warning('Catalog prefetch failed: $error');
     }
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> listProductComponents(
+    String productId,
+  ) =>
+      _remote.listProductComponents(productId);
+
+  @override
+  Future<void> replaceProductComponents({
+    required String companyId,
+    required String productId,
+    required List<Map<String, dynamic>> rows,
+  }) =>
+      _remote.replaceProductComponents(
+        companyId: companyId,
+        productId: productId,
+        rows: rows,
+      );
 }

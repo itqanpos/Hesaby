@@ -185,6 +185,7 @@ class ProductRepositoryImpl implements ProductRepository {
     double? taxRate,
     double? minStock,
     String productType = 'standard',
+    int cartonCapacity = 0,
   }) async {
     try {
       final ProductModel model = await _remoteDataSource.createProduct(
@@ -201,6 +202,7 @@ class ProductRepositoryImpl implements ProductRepository {
         taxRate: taxRate,
         minStock: minStock,
         productType: productType,
+        cartonCapacity: cartonCapacity,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {
@@ -239,6 +241,7 @@ class ProductRepositoryImpl implements ProductRepository {
     bool clearMinStock = false,
     bool? isActive,
     String? productType,
+    int? cartonCapacity,
   }) async {
     try {
       final ProductModel model = await _remoteDataSource.updateProduct(
@@ -263,6 +266,7 @@ class ProductRepositoryImpl implements ProductRepository {
         clearMinStock: clearMinStock,
         isActive: isActive,
         productType: productType,
+        cartonCapacity: cartonCapacity,
       );
       return model.toEntity();
     } on FormatException catch (error, stackTrace) {
@@ -599,4 +603,22 @@ class ProductRepositoryImpl implements ProductRepository {
         value.contains('failed host lookup') ||
         value.contains('clientexception');
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> listProductComponents(
+    String productId,
+  ) =>
+      _remoteDataSource.listProductComponents(productId);
+
+  @override
+  Future<void> replaceProductComponents({
+    required String companyId,
+    required String productId,
+    required List<Map<String, dynamic>> rows,
+  }) =>
+      _remoteDataSource.replaceProductComponents(
+        companyId: companyId,
+        productId: productId,
+        rows: rows,
+      );
 }
