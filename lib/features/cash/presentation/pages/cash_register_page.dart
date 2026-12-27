@@ -1104,7 +1104,11 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                     tone: DesktopKpiTone.danger,
                   ),
                   DesktopKpi(
-                    'صافي اليوم',
+                    // «صافي اليوم» = كل حركات الخزنة النهاردة، كل الحسابات
+                    // (نقدي + بطاقة + بنك) وكل الورديات. «المتوقع» تحته
+                    // = درج الوردية المفتوحة بالنقدي بس. الرقمين مش نفس
+                    // الحاجة، والليبل لازم يقول.
+                    'صافي اليوم (كل الحسابات)',
                     widget.dayTotals == null
                         ? _today(null)
                         : _today(widget.dayTotals!.totalIn - widget.dayTotals!.totalOut),
@@ -1113,7 +1117,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                     // المتوقع في الدرج: الافتتاحي + صافي حركات الوردية، من نفس
                     // مزوّد كل الشاشات. كان الشيبس جنبه «رصيد الافتتاح» بس،
                     // والرقمين اتلخبطوا على الكاشير.
-                    'المتوقع',
+                    'المتوقع في الدرج',
                     widget.expectedCash == null
                         ? '—'
                         : widget.money.format(widget.expectedCash!),
@@ -1255,7 +1259,7 @@ class _DesktopCashRegisterState extends State<_DesktopCashRegister> {
                                     widget.money.format(shift.openingBalance),
                                   ],
                                   <String>[
-                                    'المتوقع',
+                                    'المتوقع في الدرج',
                                     widget.expectedCash == null
                                         ? '—'
                                         : widget.money.format(

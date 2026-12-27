@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
+
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
@@ -44,6 +46,17 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
     super.dispose();
   }
 
+  /// رجوع من سجل الحركات: بنرجع لللي فتحناها، ولو مفيش حاجة نرجع لجذر
+  /// المخزون. الشاشة دي بتتفتح من «سجل الحركات» في شاشة المخزون، وكانت
+  /// من غير أي زر رجوع — طريق مسدود على الديسكتوب والموبايل.
+  void _goBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.goNamed(AppRouter.inventoryName);
+  }
+
   @override
   Widget build(BuildContext context) {
     final Map<String, String?>? extra = _readExtra(context);
@@ -57,6 +70,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
       return AppShell(
         appBar: AppBar(
           title: const Text('سجل الحركات'),
+          leading: BackButton(onPressed: () => _goBack(context)),
         ),
         body: const AppEmptyView(
           icon: Icons.store_mall_directory_outlined,
@@ -82,6 +96,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
       backgroundColor: desktop ? Theme.of(context).scaffoldBackgroundColor : null,
       appBar: AppBar(
         title: const Text('سجل الحركات'),
+        leading: BackButton(onPressed: () => _goBack(context)),
       ),
       body: desktop
           ? _buildDesktopBody(
@@ -89,6 +104,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
               movementsAsync: movementsAsync,
               productsAsync: productsAsync,
               extraProductId: extraProductId,
+              onBack: () => _goBack(context),
             )
           : PullToRefresh(
         onRefresh: () async {
@@ -229,6 +245,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
     required AsyncValue<List<StockMovement>> movementsAsync,
     required AsyncValue<List<Product>> productsAsync,
     required String? extraProductId,
+    required VoidCallback onBack,
   }) {
     if (movementsAsync.isLoading || productsAsync.isLoading) {
       return const DeskLoading();
@@ -273,6 +290,7 @@ class _StockMovementsPageState extends ConsumerState<StockMovementsPage> {
       onRefresh: () async {
         await ref.read(stockMovementsProvider(branchId).notifier).refresh();
       },
+      onBack: onBack,
     );
   }
 
