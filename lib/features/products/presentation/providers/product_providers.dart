@@ -68,15 +68,20 @@ class ProductsNotifier extends AsyncNotifier<List<Product>> {
 ///
 /// قائمة فاضية معناها إن الصنف مش كرتونة بسعة/قائمة محددة، أو إن القايمة
 /// لسه ما اتحمّلتش؛ الشيت بيعرض كل الأصناف في الحالة دي.
-final FutureProviderFamily<List<String>, String> productAllowedComponentsProvider =
-    FutureProvider.family<List<String>, String>((Ref ref, String productId) async {
+/// الأصناف المسموحة في الكرتونة: معرّف الصنف → الوحدة المختارة له.
+///
+/// الوحدة بتتحفظ وقت بناء الكرتونة، والكاشير بيكتب الكمية بها. الشيت
+/// والفاتورة بيقروا منها، عشان الرقم على الورق يبقى له وحدة.
+final FutureProviderFamily<Map<String, String>, String> productAllowedComponentsProvider =
+    FutureProvider.family<Map<String, String>, String>((Ref ref, String productId) async {
   final List<Map<String, dynamic>> rows =
       await ref.read(productRepositoryProvider).listProductComponents(productId);
-  return <String>[
+  return <String, String>{
     for (final Map<String, dynamic> row in rows)
       if (row['component_product_id'] is String)
-        row['component_product_id'] as String,
-  ];
+        row['component_product_id'] as String:
+            (row['unit_id'] as String?) ?? '',
+  };
 });
 
 final AsyncNotifierProvider<ProductsNotifier, List<Product>> productsProvider = AsyncNotifierProvider<ProductsNotifier, List<Product>>(ProductsNotifier.new);
