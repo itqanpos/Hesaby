@@ -4,6 +4,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
@@ -47,6 +50,21 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
 
   bool get _isActive => rep.isProvisioned && rep.isCustody;
 
+  /// الرجوع من الصفحة.
+  ///
+  /// الشاشة بتتفتح بـ`goNamed` من قايمة العهد، و`go` بيستبدل الستاك: مفيش
+  /// صفحة تحتها، فـ`Navigator.maybePop` (اللي `BackButton` بينده) بيرجع
+  /// false والزرار بيبان ميت. لو فيه ستاك بنرجع طبيعي، ولو لأ بنروح لقايمة
+  /// العهد — نفس وجهة زرار الرجوع في حالات التحميل والخطأ في الراوت.
+  void _back() {
+    final GoRouter router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go(AppRouter.custodyPath);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AsyncValue<List<CustodyLedgerEntry>> ledgerAsync =
@@ -77,7 +95,7 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
           ? null
           : AppBar(
               title: Text(rep.fullName),
-              leading: const BackButton(),
+              leading: BackButton(onPressed: _back),
             ),
       pageActions: desk
           ? const <PageAction>[]
@@ -99,6 +117,7 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
               _DeskHeader(
                 title: rep.fullName,
                 subtitle: 'مندوب · ${_branchName(context, ref)}',
+                onBack: _back,
                 onReports: openReports,
               ),
             _Hero(rep: rep, isActive: _isActive),
@@ -247,11 +266,13 @@ class _DeskHeader extends StatelessWidget {
   const _DeskHeader({
     required this.title,
     required this.subtitle,
+    required this.onBack,
     required this.onReports,
   });
 
   final String title;
   final String subtitle;
+  final VoidCallback onBack;
   final VoidCallback onReports;
 
   @override
@@ -262,7 +283,7 @@ class _DeskHeader extends StatelessWidget {
       child: Row(
         children: <Widget>[
           IconButton(
-            onPressed: () => Navigator.maybePop(context),
+            onPressed: onBack,
             icon: const Icon(Icons.arrow_forward, size: Desk.iconSize),
             tooltip: 'رجوع',
             visualDensity: VisualDensity.compact,
