@@ -109,6 +109,14 @@ const List<_NavSection> _sections = <_NavSection>[
   _NavSection(
     title: 'المتجر',
     items: <_NavDestination>[
+      // الفواتير أول بند في المتجر (قرار محمد): الشاشة اللي بيستخدمها كل
+      // يوم تبقى تحت «نقطة البيع» مباشرة، مش بعد المخزون.
+      _NavDestination(
+        label: 'الفواتير',
+        path: '/sales',
+        icon: Icons.receipt_long_outlined,
+        color: AppColors.invoiceDeep,
+      ),
       _NavDestination(
         label: 'المنتجات',
         path: '/products',
@@ -121,12 +129,6 @@ const List<_NavSection> _sections = <_NavSection>[
         icon: Icons.warehouse_outlined,
         color: Color(0xFF5E35B1),
         featureFlagKey: 'inventory',
-      ),
-      _NavDestination(
-        label: 'الفواتير',
-        path: '/sales',
-        icon: Icons.receipt_long_outlined,
-        color: AppColors.invoiceDeep,
       ),
       _NavDestination(
         label: 'المشتريات',
