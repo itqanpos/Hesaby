@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/logger.dart';
 import '../../../../shared/widgets/app_feedback.dart';
 import '../../../../app/router.dart';
 import '../../../../core/navigation/app_route_observer.dart';
@@ -120,12 +121,22 @@ class _CashRegisterPageState extends ConsumerState<CashRegisterPage>
   }
 
   Future<void> _closeShift(Shift shift) async {
-    final closed = await showCloseShiftDialog(context: context, shift: shift);
-    if (closed != null && mounted) {
-      _snack('تم إغلاق الوردية بنجاح.');
-      // ✅ فتح التقرير تلقائياً بعد الإغلاق
-      // راوت حقيقي: المسار بيتغيّر والرجوع بيرجع للخزنة.
-      context.goNamed(AppRouter.shiftReportName, pathParameters: {'id': closed.id});
+    // أي استثناء هنا (فتح الشيت، تحميل بيانات التقفيل، أو القفل نفسه) كان
+    // بيطلع كخطأ async غير ممسوك: الزرار يبان إنه «ما عملش حاجة» والمستخدم
+    // ما يشوفش سبب. بنمسكه ونقوله بالعربي.
+    try {
+      final closed = await showCloseShiftDialog(context: context, shift: shift);
+      if (closed != null && mounted) {
+        _snack('تم إغلاق الوردية بنجاح.');
+        // ✅ فتح التقرير تلقائياً بعد الإغلاق
+        // راوت حقيقي: المسار بيتغيّر والرجوع بيرجع للخزنة.
+        context.goNamed(AppRouter.shiftReportName,
+            pathParameters: {'id': closed.id});
+      }
+    } on Object catch (error, stackTrace) {
+      AppLogger.error('Close shift failed', error, stackTrace);
+      if (!mounted) return;
+      showAppError(context, 'تعذّر فتح تقفيل الوردية: $error');
     }
   }
 
