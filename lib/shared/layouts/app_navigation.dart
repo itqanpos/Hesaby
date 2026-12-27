@@ -26,6 +26,20 @@ import 'brand_mark.dart';
 /// حبر مقروء فوق لون: أبيض لو التباين معاه ≥ 4.5 (WCAG AA للنص العادي)،
 /// وإلا الحبر الغامق. ألوان العناصر فيها ألوان فاتحة (برتقالي #EF6C00،
 /// أزرق #0288D1) أبيض عليها تباينه 2.74 و3.28 — أقل من AA.
+/// خلفية العنصر النشط في القايمة.
+///
+/// الفاتح ليه لون ثابت (`drawerActivePill`)، أما الوضع الداكن فاللون الفاتح
+/// ده بيخلي النص الأبيض (onSurface) أبيض على أبيض — مش مقروء. في الداكن
+/// بنخلط لون البراند على خلفية السطح: خلفية داكنة أفتح شوية والنص فاتح.
+Color _activePillColor(BuildContext context) {
+  final ThemeData theme = Theme.of(context);
+  if (theme.brightness != Brightness.dark) return AppColors.drawerActivePill;
+  return Color.alphaBlend(
+    theme.colorScheme.primary.withValues(alpha: 0.30),
+    theme.colorScheme.surface,
+  );
+}
+
 Color _inkOn(Color background, ColorScheme scheme) =>
     _contrastRatio(AppColors.onBrand, background) >= 4.5
         ? AppColors.onBrand
@@ -615,7 +629,7 @@ class _MobileNavTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
       child: Material(
-        color: isActive ? AppColors.drawerActivePill : AppColors.transparent,
+        color: isActive ? _activePillColor(context) : AppColors.transparent,
         borderRadius: BorderRadius.circular(11),
         child: InkWell(
           borderRadius: BorderRadius.circular(11),
@@ -1032,7 +1046,8 @@ class _RailTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color background = isActive ? AppColors.drawerActivePill : AppColors.transparent;
+    final Color background =
+        isActive ? _activePillColor(context) : AppColors.transparent;
     final Color iconColor = isActive ? destination.color : destination.color.withValues(alpha: 0.75);
 
     return Padding(
@@ -1106,7 +1121,8 @@ class _NavigationTile extends StatelessWidget {
     final ColorScheme scheme = theme.colorScheme;
 
     // نفس pill العنصر المفعّل في الدرج — واضح على السطح الفاتح.
-    final Color background = isActive ? AppColors.drawerActivePill : AppColors.transparent;
+    final Color background =
+        isActive ? _activePillColor(context) : AppColors.transparent;
     final Color badgeBackground = isActive ? destination.color.withValues(alpha: 0.16) : destination.color.withValues(alpha: 0.10);
     final Color iconColor = isActive ? destination.color : destination.color.withValues(alpha: 0.75);
     final Color titleColor = isActive ? scheme.onSurface : scheme.onSurfaceVariant;
