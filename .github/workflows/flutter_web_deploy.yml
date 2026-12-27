@@ -76,10 +76,18 @@ jobs:
           # أي مسار تاني بيرجع 404 من GitHub Pages — وده كمان بيحوّل.
           cp "$out/index.html" "$out/404.html"
 
+          # ستَب إلغاء الـservice worker. من غيره المسار ده بيرجع 404،
+          # والمتصفح اللي زار النسخة القديمة من `itqanpos.github.io/Hesaby`
+          # بيفضل على الـSW القديم للأبد ويخدم التطبيق القديم من الكاش — يعني
+          # حتى صفحة التحويل مش هيشوفها. نفس الملف اللي Cloudflare بتنشره.
+          cp web/flutter_service_worker.js "$out/flutter_service_worker.js"
+          grep -q "self.registration.unregister" "$out/flutter_service_worker.js"
+
           test -s "$out/index.html"
           test -s "$out/404.html"
           test -s "$out/privacy.html"
           test -s "$out/terms.html"
+          test -s "$out/flutter_service_worker.js"
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
