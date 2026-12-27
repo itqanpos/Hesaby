@@ -27,10 +27,10 @@ class ProductsNotifier extends AsyncNotifier<List<Product>> {
     return ref.read(productRepositoryProvider).listProducts(companyId);
   }
 
-  Future<Product> createProduct({required String name, required String defaultUnitId, required double costPrice, required double sellingPrice, String? categoryId, String? sku, String? barcode, String? description, double? minSellingPrice, double? taxRate, double? minStock, String productType = 'standard'}) async {
+  Future<Product> createProduct({required String name, required String defaultUnitId, required double costPrice, required double sellingPrice, String? categoryId, String? sku, String? barcode, String? description, double? minSellingPrice, double? taxRate, double? minStock, String productType = 'standard', int cartonCapacity = 0}) async {
     final String companyId = _requireCurrentCompanyId();
     final Product created = await ref.read(productRepositoryProvider).createProduct(
-      companyId: companyId, name: name, defaultUnitId: defaultUnitId, costPrice: costPrice, sellingPrice: sellingPrice, categoryId: categoryId, sku: sku, barcode: barcode, description: description, minSellingPrice: minSellingPrice, taxRate: taxRate, minStock: minStock, productType: productType,
+      companyId: companyId, name: name, defaultUnitId: defaultUnitId, costPrice: costPrice, sellingPrice: sellingPrice, categoryId: categoryId, sku: sku, barcode: barcode, description: description, minSellingPrice: minSellingPrice, taxRate: taxRate, minStock: minStock, productType: productType, cartonCapacity: cartonCapacity,
     );
     await _reload();
     ref.invalidate(productCountsProvider);
@@ -38,9 +38,9 @@ class ProductsNotifier extends AsyncNotifier<List<Product>> {
     return created;
   }
 
-  Future<Product> updateProduct({required String productId, String? name, String? defaultUnitId, String? categoryId, bool clearCategory = false, String? sku, bool clearSku = false, String? barcode, bool clearBarcode = false, String? description, bool clearDescription = false, double? costPrice, double? sellingPrice, double? minSellingPrice, bool clearMinSellingPrice = false, double? taxRate, bool clearTaxRate = false, double? minStock, bool clearMinStock = false, bool? isActive, String? productType}) async {
+  Future<Product> updateProduct({required String productId, String? name, String? defaultUnitId, String? categoryId, bool clearCategory = false, String? sku, bool clearSku = false, String? barcode, bool clearBarcode = false, String? description, bool clearDescription = false, double? costPrice, double? sellingPrice, double? minSellingPrice, bool clearMinSellingPrice = false, double? taxRate, bool clearTaxRate = false, double? minStock, bool clearMinStock = false, bool? isActive, String? productType, int? cartonCapacity}) async {
     final Product updated = await ref.read(productRepositoryProvider).updateProduct(
-      productId: productId, name: name, defaultUnitId: defaultUnitId, categoryId: categoryId, clearCategory: clearCategory, sku: sku, clearSku: clearSku, barcode: barcode, clearBarcode: clearBarcode, description: description, clearDescription: clearDescription, costPrice: costPrice, sellingPrice: sellingPrice, minSellingPrice: minSellingPrice, clearMinSellingPrice: clearMinSellingPrice, taxRate: taxRate, clearTaxRate: clearTaxRate, minStock: minStock, clearMinStock: clearMinStock, isActive: isActive, productType: productType,
+      productId: productId, name: name, defaultUnitId: defaultUnitId, categoryId: categoryId, clearCategory: clearCategory, sku: sku, clearSku: clearSku, barcode: barcode, clearBarcode: clearBarcode, description: description, clearDescription: clearDescription, costPrice: costPrice, sellingPrice: sellingPrice, minSellingPrice: minSellingPrice, clearMinSellingPrice: clearMinSellingPrice, taxRate: taxRate, clearTaxRate: clearTaxRate, minStock: minStock, clearMinStock: clearMinStock, isActive: isActive, productType: productType, cartonCapacity: cartonCapacity,
     );
     await _reload();
     ref.invalidate(productCountsProvider);
@@ -64,6 +64,21 @@ class ProductsNotifier extends AsyncNotifier<List<Product>> {
 
   Future<void> _reload() async { ref.invalidateSelf(); await future; }
 }
+/// الأصناف المسموحة في «الكرتونة المشكّلة» — معرّفات الأصناف بس.
+///
+/// قائمة فاضية معناها إن الصنف مش كرتونة بسعة/قائمة محددة، أو إن القايمة
+/// لسه ما اتحمّلتش؛ الشيت بيعرض كل الأصناف في الحالة دي.
+final FutureProviderFamily<List<String>, String> productAllowedComponentsProvider =
+    FutureProvider.family<List<String>, String>((Ref ref, String productId) async {
+  final List<Map<String, dynamic>> rows =
+      await ref.read(productRepositoryProvider).listProductComponents(productId);
+  return <String>[
+    for (final Map<String, dynamic> row in rows)
+      if (row['component_product_id'] is String)
+        row['component_product_id'] as String,
+  ];
+});
+
 final AsyncNotifierProvider<ProductsNotifier, List<Product>> productsProvider = AsyncNotifierProvider<ProductsNotifier, List<Product>>(ProductsNotifier.new);
 
 final FutureProvider<ProductCounts> productCountsProvider = FutureProvider<ProductCounts>((ref) async {

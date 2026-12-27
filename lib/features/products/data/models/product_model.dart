@@ -38,6 +38,7 @@ class ProductModel extends Equatable {
     this.taxRate,
     this.minStock,
     this.productType = 'standard',
+    this.cartonCapacity = 0,
   });
 
   /// Builds a model from a row returned by Supabase / PostgreSQL.
@@ -58,6 +59,7 @@ class ProductModel extends Equatable {
       taxRate: _optionalDouble(map, 'tax_rate'),
       minStock: _optionalDouble(map, 'min_stock'),
       productType: optionalString(map, 'product_type') ?? 'standard',
+      cartonCapacity: (_optionalDouble(map, 'carton_capacity') ?? 0).round(),
       isActive: _optionalBool(map, 'is_active') ?? true,
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
@@ -79,6 +81,7 @@ class ProductModel extends Equatable {
   final double? taxRate;
   final double? minStock;
   final String productType;
+  final int cartonCapacity;
   final bool isActive;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -100,6 +103,7 @@ class ProductModel extends Equatable {
         taxRate: taxRate,
         minStock: minStock,
         productType: productType,
+        cartonCapacity: cartonCapacity,
         isActive: isActive,
         createdAt: createdAt,
         updatedAt: updatedAt,
