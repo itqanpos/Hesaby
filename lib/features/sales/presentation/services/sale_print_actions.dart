@@ -31,6 +31,7 @@ import '../../../settings/domain/entities/company_settings.dart';
 import '../../../settings/domain/entities/print_style_settings.dart';
 import '../../../settings/presentation/providers/company_settings_providers.dart';
 import '../../domain/entities/sale_entities.dart';
+import '../../domain/sale_paid_totals.dart';
 import '../../domain/entities/sale_payment.dart';
 import '../providers/sales_providers.dart';
 import '../../../../core/printing/pdf_handoff.dart';
@@ -253,7 +254,18 @@ Receipt buildReceiptFromSale({
     discount: sale.discount,
     taxAmount: sale.taxAmount,
     total: sale.total,
-    paidAmount: sale.paidAmount,
+    // «المدفوع» في الشاشة والمطبوع رقم واحد: `paid_at_sale` (أرجل الفاتورة
+    // + سداد الرصيد القديم اللي اتحصّل في نفس البيعة). كان المطبوع بياخد
+    // `paid_amount`، والاتنين بيفرقوا في أي فاتورة سدّدت رصيدًا قديمًا.
+    // فاتورة قديمة بلا `paid_at_sale` بترجع للتعريف الموحّد زي الشاشة.
+    paidAmount: sale.paidAtSale ??
+        paidTotalForSale(
+          paidAmount: sale.paidAmount,
+          payments: payments.fold<double>(
+            0,
+            (double sum, ReceiptPayment p) => sum + p.amount,
+          ),
+        ),
     payments: payments,
     customerName: sale.customerId != null ? customerName : null,
     customerAddress: sale.customerId != null ? customerAddress : null,
@@ -311,12 +323,19 @@ String receiptProductLabel(String? stored, String? current, String productId) {
 ///
 /// لو الاسم مش مقروء (RLS بتمنع بروفايل زميل) بيرجع `null` والسطر
 /// بيتشال — ما ينفعش نطبع «مستخدم abc123» على إيصال عميل.
+/// اسم البائع على الورق = نفس دالة الشاشة (`saleSellerLabel`) بنفس
+/// الاحتياطيات، من غير لاحقة «(أنت)» لأنها بتتكلم عن اللي بيبص، مش عن
+/// الورقة اللي رايحة للعميل.
 String? _resolveCashierName(WidgetRef ref, String? createdBy) {
   final String id = (createdBy ?? '').trim();
   if (id.isEmpty) return null;
   final Map<String, String> names = ref.read(saleSellerNamesProvider);
-  final String name = (names[id] ?? '').trim();
-  return name.isEmpty ? null : name;
+  final String label = saleSellerLabel(
+    createdBy: id,
+    names: names,
+    currentUserId: null,
+  );
+  return label == unknownSellerLabel ? null : label;
 }
 
 // ============================================================================

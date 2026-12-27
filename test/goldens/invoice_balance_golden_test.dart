@@ -1,7 +1,8 @@
 // شكل الرصيد في تفاصيل الفاتورة على 390:
-//  * «الرصيد الجديد» snapshot زي الإيصال.
-//  * تحته «رصيد العميل الحالي بعد المرتجعات» لما يختلف عنه بس.
-//  * الرصيد السالب بصيغة «له − X» زي باقي الشاشات.
+//  * «الرصيد الحالي» = snapshot الفاتورة زي الإيصال المطبوع بالحرف (محمد،
+//    ٢٧ ديسمبر): الفاتورة مستند متجمّد، ما بيتغيّرش لما فاتورة أو مرتجع
+//    بعده يغيّر رصيد العميل. الرصيد اللحظي مكانه كشف الحساب.
+//  * الرصيد السالب بصيغة «الرصيد الحالي (له عندنا)» زي الورق.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,12 +69,12 @@ Future<void> _open(WidgetTester tester, {required Sale sale, required Customer c
 void main() {
   setUpAll(loadGoldenFonts);
 
-  testWidgets('فاتورة عادية — الرصيد الحالي زي الـsnapshot فالسطر مخفي', (WidgetTester tester) async {
+  testWidgets('فاتورة عادية — الرصيد المتجمّد زي الإيصال', (WidgetTester tester) async {
     await _open(tester, sale: _sale(newBalance: 150), customer: _customer(150));
-    // الشاشة بتعرض الرصيد الحالي بس — مفيش «الرصيد الجديد» المتجمّد.
-    expect(find.text('رصيد العميل الحالي'), findsOneWidget);
-    expect(find.textContaining('عليه'), findsOneWidget);
-    expect(find.text('الرصيد الجديد'), findsNothing);
+    // نفس اسم ورق الإيصال، ونفس رقم الـsnapshot.
+    expect(find.text('الرصيد الحالي'), findsOneWidget);
+    expect(find.textContaining('150.00'), findsOneWidget);
+    expect(find.text('رصيد العميل الحالي'), findsNothing);
     expect(find.text('المتبقي على الفاتورة'), findsNothing);
     await expectLater(
       find.byType(MaterialApp),
@@ -81,21 +82,24 @@ void main() {
     );
   });
 
-  testWidgets('فاتورة اتغيرت بعدها مرتجع — السطر بيظهر', (WidgetTester tester) async {
+  testWidgets('فاتورة بعدها حركة غيّرت رصيد العميل — الورق ما بيتغيّرش',
+      (WidgetTester tester) async {
+    // وقت البيع اتجمّد 150، ورصيد العميل النهارده 90: الفاتورة تفضل 150.
     await _open(tester, sale: _sale(newBalance: 150), customer: _customer(90));
-    expect(find.text('رصيد العميل الحالي'), findsOneWidget);
-    expect(find.textContaining('90.00'), findsOneWidget);
-    expect(find.text('الرصيد الجديد'), findsNothing);
-    expect(find.text('المتبقي على الفاتورة'), findsNothing);
+    expect(find.text('الرصيد الحالي'), findsOneWidget);
+    expect(find.textContaining('150.00'), findsOneWidget);
+    expect(find.textContaining('90.00'), findsNothing);
+    expect(find.text('رصيد العميل الحالي'), findsNothing);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/invoice_balance_after_return_390.png'),
     );
   });
 
-  testWidgets('رصيد لصالح العميل — «له −» مش «عليه»', (WidgetTester tester) async {
-    await _open(tester, sale: _sale(newBalance: 150), customer: _customer(-40));
-    expect(find.textContaining('له'), findsOneWidget);
-    expect(find.text('رصيد العميل الحالي'), findsOneWidget);
+  testWidgets('رصيد لصالح العميل — «الرصيد الحالي (له عندنا)»',
+      (WidgetTester tester) async {
+    await _open(tester, sale: _sale(newBalance: -40), customer: _customer(90));
+    expect(find.text('الرصيد الحالي (له عندنا)'), findsOneWidget);
+    expect(find.textContaining('40.00'), findsOneWidget);
   });
 }
