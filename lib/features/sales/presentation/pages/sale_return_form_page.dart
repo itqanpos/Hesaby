@@ -29,6 +29,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../../../cash/presentation/widgets/shift_gate.dart';
 import '../providers/sales_providers.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/utils/post_commit.dart';
 
 /// صفحة إنشاء مرتجع مستقل (Standalone Return).
 class SaleReturnFormPage extends ConsumerStatefulWidget {
@@ -297,21 +298,6 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
       // `DataInvalidation.afterSale` هو **المسار الوحيد** بعد أي عملية على
       // فاتورة أو مرتجع. لو محتاج provider جديد يتنضّف، ضيفه جوه
       // `data_invalidation.dart` — مش هنا.
-      DataInvalidation.afterSale(ref);
-
-      if (!mounted) return;
-      // الترتيب مهم: بنمسك الـmessenger **قبل** القفل، بنقفل الصفحة، وبعدها
-      // بنعرض الرسالة عليه. من غير القفل ده الزرار بيفضل في اللودنج والفورم
-      // مفتوح، والمستخدم يفتكر إن الحفظ ما تمّش ويدوس تاني.
-      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-      final ColorScheme scheme = Theme.of(context).colorScheme;
-      setState(() => _isSubmitting = false);
-      Navigator.of(context).pop(true);
-      showAppMessageWith(
-        messenger,
-        scheme,
-        andConfirm ? 'تم حفظ وتأكيد المرتجع.' : 'تم حفظ المرتجع كمسودة.',
-      );
     } on ReturnException catch (error) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -320,11 +306,34 @@ class _SaleReturnFormPageState extends ConsumerState<SaleReturnFormPage> {
       } else {
         _snack(_failureMessage(error.type));
       }
+      return;
     } on Object {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       _snack('تعذّر إتمام العملية. حاول مرة أخرى.');
+      return;
     }
+
+    // المرتجع اتسجل (واتأكد لو andConfirm): تنضيف المزوّدات والرسالة والقفل
+    // بعد الـtry، عشان مفيش «فشل» على عملية نجحت.
+    PostCommit.runSync(
+      'تحديث الشاشات بعد المرتجع',
+      () => DataInvalidation.afterSale(ref),
+    );
+
+    if (!mounted) return;
+    // الترتيب مهم: بنمسك الـmessenger **قبل** القفل، بنقفل الصفحة، وبعدها
+    // بنعرض الرسالة عليه. من غير القفل ده الزرار بيفضل في اللودنج والفورم
+    // مفتوح، والمستخدم يفتكر إن الحفظ ما تمّش ويدوس تاني.
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    setState(() => _isSubmitting = false);
+    Navigator.of(context).pop(true);
+    showAppMessageWith(
+      messenger,
+      scheme,
+      andConfirm ? 'تم حفظ وتأكيد المرتجع.' : 'تم حفظ المرتجع كمسودة.',
+    );
   }
 
   void _snack(String msg) {

@@ -33,6 +33,7 @@ import '../providers/purchase_providers.dart';
 import '../widgets/purchase_support.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../core/utils/post_commit.dart';
 
 /// شاشة تسجيل مرتجع شراء على فاتورة مؤكدة.
 ///
@@ -211,45 +212,47 @@ class _PurchaseReturnFormPageState
     }
 
     setState(() => _isSubmitting = true);
+    final PurchaseReturn created;
     try {
-      final PurchaseReturn created =
-          await ref.read(purchasesProvider.notifier).createPurchaseReturn(
-                purchaseId: purchase.id,
-                branchId: purchase.branchId,
-                supplierId: purchase.supplierId,
-                returnDate: DateTime.now(),
-                items: drafts,
-                refundMethod: _refundMethod,
-                notes: _notesController.text,
-              );
-
-      if (!mounted) {
-        return;
-      }
-
-      showAppMessage(context, 'تم تسجيل مرتجع شراء ${created.returnNumber}');
-
-      // مسار الطباعة: المستند بيتبني من صفوف القاعدة اللي لسه اتكتبت
-      // (`purchase_return_items`)، مش من الكميات اللي على الشاشة.
-      await _printReturn(created, purchase);
-
-      if (!mounted) {
-        return;
-      }
-      Navigator.of(context).pop(true);
+      created = await ref.read(purchasesProvider.notifier).createPurchaseReturn(
+            purchaseId: purchase.id,
+            branchId: purchase.branchId,
+            supplierId: purchase.supplierId,
+            returnDate: DateTime.now(),
+            items: drafts,
+            refundMethod: _refundMethod,
+            notes: _notesController.text,
+          );
     } on PurchaseException catch (error) {
       if (!mounted) {
         return;
       }
       setState(() => _isSubmitting = false);
       showPurchaseError(context, error);
+      return;
     } on Object {
       if (!mounted) {
         return;
       }
       setState(() => _isSubmitting = false);
       _snack('تعذّر تسجيل المرتجع. حاول مرة أخرى.');
+      return;
     }
+
+    // المرتجع اتسجل في القاعدة (ومعاه حركة مخزون ورصيد المورد). من هنا
+    // الرسالة والطباعة والقفل — كلهم بعد الكتابة، وفشلهم مش فشل للمرتجع.
+    if (!mounted) return;
+    showAppMessage(context, 'تم تسجيل مرتجع شراء ${created.returnNumber}');
+
+    // مسار الطباعة: المستند بيتبني من صفوف القاعدة اللي لسه اتكتبت
+    // (`purchase_return_items`)، مش من الكميات اللي على الشاشة.
+    await PostCommit.run(
+      'طباعة مرتجع الشراء',
+      () => _printReturn(created, purchase),
+    );
+
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   // ---------------------------------------------------------------------------
