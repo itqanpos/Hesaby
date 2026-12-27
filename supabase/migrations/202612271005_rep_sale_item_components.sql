@@ -1,3 +1,5 @@
+begin;
+
 CREATE OR REPLACE FUNCTION public.create_offline_sale(p_company_id uuid, p_client_uuid uuid, p_payload jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -336,4 +338,6 @@ begin
 
   return v_sale_id;
 end;
-$function$
+$function$;
+
+commit;

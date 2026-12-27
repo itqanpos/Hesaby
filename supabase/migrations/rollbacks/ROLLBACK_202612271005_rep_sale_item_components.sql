@@ -259,7 +259,6 @@ begin
 
   return v_sale_id;
 end;
-$function$
-
+$function$;
 
 commit;
