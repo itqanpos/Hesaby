@@ -167,7 +167,9 @@ String _qtyLabel(double value) => value == value.roundToDouble()
 ///
 /// الوحدة بتتحفظ مع المكوّن وقت البيع، فلو الكاشير اختار «كيس» الرقم على
 /// الورق بيقول «2 كيس» — من غير كده العميل ما يعرفش 2 إيه.
-@visibleForTesting
+///
+/// مستخدمة من إعادة الطباعة ومن إيصال ما بعد البيع في نقطة البيع، عشان
+/// الاتنين يطبعوا نفس النص بالحرف.
 String receiptContentsEntry(
   SaleItemComponent component,
   Map<String, String> productNames,
