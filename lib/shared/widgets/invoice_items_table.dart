@@ -17,6 +17,7 @@ class InvoiceItemRow {
     required this.quantityLabel,
     required this.unitPrice,
     required this.lineTotal,
+    this.contentsLabel,
   });
 
   /// اسم الصنف زي ما بيتعرض.
@@ -30,6 +31,9 @@ class InvoiceItemRow {
 
   /// إجمالي البند.
   final double lineTotal;
+
+  /// محتويات «الكرتونة المشكّلة» — بتظهر تحت اسم الصنف بخط أصغر.
+  final String? contentsLabel;
 }
 
 /// جدول بنود الفاتورة: م · الصنف · الكمية · السعر · الإجمالي.
@@ -74,7 +78,7 @@ class InvoiceItemsTable extends StatelessWidget {
             TableRow(
               children: <Widget>[
                 _cell('${i + 1}', align: TextAlign.center),
-                _cell(rows[i].name, align: TextAlign.right),
+                _nameCell(rows[i]),
                 _cell(rows[i].quantityLabel, align: TextAlign.center),
                 _cell(AppFormatters.moneyPlain(rows[i].unitPrice),
                     align: TextAlign.right),
@@ -87,10 +91,43 @@ class InvoiceItemsTable extends StatelessWidget {
     );
   }
 
+  Widget _nameCell(InvoiceItemRow row) {
+    final String? contents = row.contentsLabel;
+    if (contents == null || contents.trim().isEmpty) {
+      return _cell(row.name, align: TextAlign.right);
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s4, vertical: AppSpacing.s10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            row.name,
+            style: const TextStyle(fontSize: AppFontSize.f12),
+            textAlign: TextAlign.right,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.s2),
+          Text(
+            'داخل الكرتونة: $contents',
+            style: const TextStyle(
+              fontSize: AppFontSize.f10,
+              color: AppColors.mutedSlate,
+            ),
+            textAlign: TextAlign.right,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _cell(String text,
       {bool bold = false, TextAlign align = TextAlign.right}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s4, vertical: AppSpacing.s10),
       child: Text(
         text,
         style: TextStyle(
@@ -127,7 +164,7 @@ class InvoiceTotalsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[

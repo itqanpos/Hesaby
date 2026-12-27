@@ -453,6 +453,7 @@ class SaleItemModel extends Equatable {
     required this.updatedAt,
     this.notes,
     this.productName,
+    this.components = const <SaleItemComponent>[],
   });
 
   factory SaleItemModel.fromMap(Map<String, dynamic> map) {
@@ -467,6 +468,7 @@ class SaleItemModel extends Equatable {
       lineTotal: _requireDouble(map, 'line_total'),
       notes: optionalString(map, 'notes'),
       productName: optionalString(map, 'product_name'),
+      components: _componentsFromMap(map),
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
     );
@@ -484,6 +486,9 @@ class SaleItemModel extends Equatable {
 
   /// اسم الصنف المخزّن وقت البيع (`sale_items.product_name`).
   final String? productName;
+
+  /// مكوّنات الكرتونة المشكّلة على السطر (فاضية لأي صنف عادي).
+  final List<SaleItemComponent> components;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -498,9 +503,34 @@ class SaleItemModel extends Equatable {
         lineTotal: lineTotal,
         notes: notes,
         productName: productName,
+        components: components,
         createdAt: createdAt,
         updatedAt: updatedAt,
       );
+
+  /// مكوّنات الكرتونة لو الاستعلام جابها مع البند (`sale_item_components`).
+  /// غيابها مش خطأ: قاعدة قديمة أو استعلام مش طالبها = بند عادي.
+  static List<SaleItemComponent> _componentsFromMap(Map<String, dynamic> map) {
+    final Object? raw = map['sale_item_components'];
+    if (raw is! List) return const <SaleItemComponent>[];
+    return <SaleItemComponent>[
+      for (final Object? row in raw)
+        if (row is Map)
+          SaleItemComponent(
+            productId: (row['component_product_id'] ?? '') as String,
+            unitId: (row['unit_id'] ?? '') as String,
+            quantity: _toDouble(row['quantity']),
+            unitPrice: _toDouble(row['unit_price']),
+            unitCost: _toDouble(row['unit_cost']),
+          ),
+    ];
+  }
+
+  static double _toDouble(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value.trim()) ?? 0;
+    return 0;
+  }
 
   static String _requireString(Map<String, dynamic> map, String key) {
     final Object? value = map[key];

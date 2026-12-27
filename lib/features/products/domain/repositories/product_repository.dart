@@ -178,6 +178,7 @@ abstract interface class ProductRepository {
     double? minSellingPrice,
     double? taxRate,
     double? minStock,
+    String productType = 'standard',
   });
 
   Future<Product> updateProduct({
@@ -201,6 +202,7 @@ abstract interface class ProductRepository {
     double? minStock,
     bool clearMinStock = false,
     bool? isActive,
+    String? productType,
   });
 
   Future<void> deleteProduct(String productId);

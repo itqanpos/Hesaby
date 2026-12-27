@@ -37,6 +37,7 @@ class ProductModel extends Equatable {
     this.maxSellingPrice,
     this.taxRate,
     this.minStock,
+    this.productType = 'standard',
   });
 
   /// Builds a model from a row returned by Supabase / PostgreSQL.
@@ -56,6 +57,7 @@ class ProductModel extends Equatable {
       maxSellingPrice: _optionalDouble(map, 'max_selling_price'),
       taxRate: _optionalDouble(map, 'tax_rate'),
       minStock: _optionalDouble(map, 'min_stock'),
+      productType: optionalString(map, 'product_type') ?? 'standard',
       isActive: _optionalBool(map, 'is_active') ?? true,
       createdAt: _requireTimestamp(map, 'created_at'),
       updatedAt: _requireTimestamp(map, 'updated_at'),
@@ -76,6 +78,7 @@ class ProductModel extends Equatable {
   final double? maxSellingPrice;
   final double? taxRate;
   final double? minStock;
+  final String productType;
   final bool isActive;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -96,6 +99,7 @@ class ProductModel extends Equatable {
         maxSellingPrice: maxSellingPrice,
         taxRate: taxRate,
         minStock: minStock,
+        productType: productType,
         isActive: isActive,
         createdAt: createdAt,
         updatedAt: updatedAt,

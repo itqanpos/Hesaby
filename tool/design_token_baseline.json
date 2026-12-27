@@ -498,9 +498,6 @@
     "lib/shared/widgets/desktop/desktop_table.dart": {
       "spacing": 3
     },
-    "lib/shared/widgets/invoice_items_table.dart": {
-      "spacing": 2
-    },
     "lib/shared/widgets/offline_banner.dart": {
       "spacing": 1
     },

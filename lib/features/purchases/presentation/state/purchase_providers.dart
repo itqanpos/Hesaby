@@ -48,6 +48,10 @@ final Provider<AsyncValue<List<Product>>> purchaseSearchResultsProvider =
     final List<Product> matches = <Product>[];
     
     for (final Product p in products) {
+      // الكرتونة المشكّلة مش بتتشرى كصنف: بتتكوّن من مكوّناتها وقت البيع،
+      // ومخزونها صفر دايمًا. المكوّنات نفسها منتجات عادية وبتظهر عادي.
+      if (p.isMixedCarton) continue;
+
       final String name = p.name.toLowerCase();
       final String sku = (p.sku ?? '').toLowerCase();
       final String barcode = (p.barcode ?? '').toLowerCase();

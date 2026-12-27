@@ -373,8 +373,41 @@ abstract final class PdfReceiptBuilder {
               center: true,
               s: s,
               style: style),
-          _cell(line.productName,
-              fontSize: s.tableRow, s: s, style: style),
+          // اسم الصنف، وتحته محتويات الكرتونة المشكّلة بخط أصغر — العميل
+          // لازم يعرف إيه اللي جوه الكرتونة اللي دفع تمنها.
+          pw.Padding(
+            padding: pw.EdgeInsets.symmetric(
+                horizontal: AppSpacing.s2, vertical: AppSpacing.s3),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: <pw.Widget>[
+                pw.Text(
+                  PdfSharedFormat.norm(line.productName),
+                  textAlign: pw.TextAlign.right,
+                  style: pw.TextStyle(
+                    wordSpacing: PdfSharedFonts.wordSpacing,
+                    fontSize: s.tableRow,
+                    color: PdfColors.black,
+                    fontWeight: PdfSharedStyle.weight(style, emphasized: false),
+                  ),
+                ),
+                if ((line.contentsLabel ?? '').trim().isNotEmpty)
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.only(top: AppSpacing.s2),
+                    child: pw.Text(
+                      PdfSharedFormat.norm(
+                          'داخل الكرتونة: ${line.contentsLabel}'),
+                      textAlign: pw.TextAlign.right,
+                      style: pw.TextStyle(
+                        wordSpacing: PdfSharedFonts.wordSpacing,
+                        fontSize: s.tableRow - 2,
+                        color: PdfColors.grey800,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           _cell('${i + 1}',
               fontSize: s.tableRow, center: true, s: s, style: style),
         ],

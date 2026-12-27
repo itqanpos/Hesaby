@@ -534,11 +534,24 @@ class SalesRemoteDataSource {
   Future<List<SaleItemModel>> listSaleItems(String saleId) async {
     final SupabaseClient client = _requireClient();
 
-    final List<Map<String, dynamic>> rows = await client
-        .from('sale_items')
-        .select()
-        .eq('sale_id', saleId)
-        .order('created_at', ascending: true);
+    List<Map<String, dynamic>> rows;
+    try {
+      // مكوّنات الكرتونة المشكّلة بتيجي مع البند عشان الإيصال يطبع المحتويات.
+      rows = await client
+          .from('sale_items')
+          .select('*, sale_item_components('
+              'component_product_id, unit_id, quantity, unit_price, unit_cost)')
+          .eq('sale_id', saleId)
+          .order('created_at', ascending: true);
+    } on PostgrestException {
+      // قاعدة لسه ما اتنفّذش عليها ميجريشن الكرتونة: البنود العادية بتقرا
+      // زي الأول، والميزة بس هي اللي ناقصة.
+      rows = await client
+          .from('sale_items')
+          .select()
+          .eq('sale_id', saleId)
+          .order('created_at', ascending: true);
+    }
 
     return rows.map(SaleItemModel.fromMap).toList(growable: false);
   }
@@ -704,6 +717,16 @@ class SalesRemoteDataSource {
               'unit_price': item.unitPrice,
               if (item.notes != null && item.notes!.trim().isNotEmpty)
                 'notes': item.notes!.trim(),
+              if (item.components.isNotEmpty)
+                'components': <Map<String, dynamic>>[
+                  for (final SaleItemComponentDraft c in item.components)
+                    <String, dynamic>{
+                      'product_id': c.productId,
+                      'unit_id': c.unitId,
+                      'quantity': c.quantity,
+                      'unit_price': c.unitPrice,
+                    },
+                ],
             },
         ],
         // Left out entirely when there is nothing to pay, so the call stays
@@ -849,6 +872,16 @@ class SalesRemoteDataSource {
                   'unit_price': item.unitPrice,
                   if (item.notes != null && item.notes!.trim().isNotEmpty)
                     'notes': item.notes!.trim(),
+                  if (item.components.isNotEmpty)
+                    'components': <Map<String, dynamic>>[
+                      for (final SaleItemComponentDraft c in item.components)
+                        <String, dynamic>{
+                          'product_id': c.productId,
+                          'unit_id': c.unitId,
+                          'quantity': c.quantity,
+                          'unit_price': c.unitPrice,
+                        },
+                    ],
                 },
             ],
             'p_payments': legs,

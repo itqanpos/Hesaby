@@ -37,6 +37,7 @@ class Product extends Equatable {
     this.maxSellingPrice,
     this.taxRate,
     this.minStock,
+    this.productType = 'standard',
   });
 
   /// Unique identifier of the product (uuid).
@@ -53,6 +54,13 @@ class Product extends Equatable {
 
   /// Display name of the product.
   final String name;
+
+  /// نوع الصنف: `standard` صنف عادي، `mixed_carton` كرتونة مشكّلة —
+  /// صنف بيتباع بسعر واحد ومكوّناته بتتخصم من مخزونها وقت البيع.
+  final String productType;
+
+  /// هل ده صنف «كرتونة مشكّلة»؟ شاشة البيع بتفتح شاشة المكوّنات بدل الوحدات.
+  bool get isMixedCarton => productType == 'mixed_carton';
 
   /// Optional stock keeping unit. Unique per company when present.
   final String? sku;
@@ -140,6 +148,7 @@ class Product extends Equatable {
         maxSellingPrice,
         taxRate,
         minStock,
+        productType,
         isActive,
         createdAt,
         updatedAt,

@@ -313,6 +313,7 @@ class ReceiptLine extends Equatable {
     required this.quantity,
     required this.unitPrice,
     required this.lineTotal,
+    this.contentsLabel,
   });
 
   final String productName;
@@ -321,9 +322,13 @@ class ReceiptLine extends Equatable {
   final double unitPrice;
   final double lineTotal;
 
+  /// محتويات «الكرتونة المشكّلة» لو السطر كرتونة: «2 سكر · 1 أرز · …».
+  /// بتتطبع بخط صغير تحت السطر. فاضية لأي صنف عادي.
+  final String? contentsLabel;
+
   @override
   List<Object?> get props =>
-      <Object?>[productName, unitName, quantity, unitPrice, lineTotal];
+      <Object?>[productName, unitName, quantity, unitPrice, lineTotal, contentsLabel];
 
   @override
   String toString() =>

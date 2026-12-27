@@ -158,6 +158,11 @@ Future<bool> _shareReceiptAsImage(BuildContext context, WidgetRef ref, Receipt r
   }
 }
 
+/// كمية المكوّن كنص قصير: 2 بدل 2.0، و0.5 زي ما هي.
+String _qtyLabel(double value) => value == value.roundToDouble()
+    ? value.toInt().toString()
+    : value.toStringAsFixed(2);
+
 /// The receipt a reprint builds for [sale].
 ///
 /// One place, so the invoice screen, the checkout receipt and a reprint all
@@ -248,6 +253,13 @@ Receipt buildReceiptFromSale({
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           lineTotal: item.lineTotal,
+          contentsLabel: item.components.isEmpty
+              ? null
+              : item.components
+                  .map((SaleItemComponent c) =>
+                      '${_qtyLabel(c.quantity)} '
+                      '${receiptProductLabel(null, productNames[c.productId], c.productId)}')
+                  .join(' · '),
         ),
     ],
     subtotal: sale.subtotal,
