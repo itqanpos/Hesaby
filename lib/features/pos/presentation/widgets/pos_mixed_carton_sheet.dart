@@ -61,7 +61,18 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
 
   double get _price => double.tryParse(_priceController.text.trim()) ?? 0;
 
+  /// مجموع القطع المختارة.
+  int get _pieces =>
+      _quantities.values.fold<double>(0, (double s, double q) => s + q).round();
+
+  /// السعة المحددة على الصنف (0 = بلا حد).
+  int get _capacity => widget.product.cartonCapacity;
+
   void _bump(Product product, double delta) {
+    // مفيش زيادة عن السعة: الكرتونة 6 قطع معناها 6 بالظبط، مش 7.
+    if (delta > 0 && _capacity > 0 && _pieces >= _capacity) {
+      return;
+    }
     final double next = (_quantities[product.id] ?? 0) + delta;
     setState(() {
       if (next <= 0) {
@@ -76,9 +87,15 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
   Widget build(BuildContext context) {
     final AsyncValue<List<Product>> productsAsync =
         ref.watch(productsProvider);
+    final Set<String> allowed =
+        ref.watch(productAllowedComponentsProvider(widget.product.id)).valueOrNull
+                ?.toSet() ??
+            const <String>{};
     final List<Product> products = (productsAsync.valueOrNull ??
             const <Product>[])
         .where((Product p) => !p.isMixedCarton && p.isActive)
+        // قائمة الأصناف المسموحة بتحكم الشيت: أي صنف برّاها مش بيتعرض أصلًا.
+        .where((Product p) => allowed.isEmpty || allowed.contains(p.id))
         .toList();
 
     final double componentsCost = _quantities.entries.fold<double>(
@@ -99,8 +116,8 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
         return sum + ((p?.sellingPrice ?? 0) * e.value);
       },
     );
-    final int pieces =
-        _quantities.values.fold<double>(0, (double s, double q) => s + q).round();
+    final int pieces = _pieces;
+    final bool capacityOk = _capacity == 0 || pieces == _capacity;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -250,7 +267,10 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                       label: 'عدد الأصناف',
                       value: '${_quantities.length}',
                     ),
-                    _TotalRow(label: 'إجمالي القطع', value: '$pieces'),
+                    _TotalRow(
+                      label: 'إجمالي القطع',
+                      value: _capacity > 0 ? '$pieces من $_capacity' : '$pieces',
+                    ),
                     _TotalRow(
                       label: 'تكلفة المكوّنات',
                       value: AppFormatters.money(componentsCost),
@@ -291,9 +311,10 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                     SizedBox(
                       width: double.infinity,
                       child: AppButton(
-                        label:
-                            '${L10n.current.addToCart} — ${AppFormatters.money(_price)}',
-                        onPressed: _quantities.isEmpty
+                        label: capacityOk
+                            ? '${L10n.current.addToCart} — ${AppFormatters.money(_price)}'
+                            : 'ناقص ${_capacity - pieces} ${_capacity - pieces == 1 ? 'قطعة' : 'قطع'}',
+                        onPressed: _quantities.isEmpty || !capacityOk
                             ? null
                             : () => _addToCart(products),
                       ),
