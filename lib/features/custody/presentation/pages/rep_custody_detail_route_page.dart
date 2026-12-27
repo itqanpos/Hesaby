@@ -5,7 +5,8 @@
 // والـ☰ بيختفي.
 //
 // الصفحة دي راوت حقيقي: بتاخد معرّف المندوب، بتجيب ملخصه من نفس المصدر اللي
-// القايمة بتقرا منه، وبتسلّمه للصفحة الأصلية. مفيش أي منطق جديد — بس حالة
+// القايمة بتقرا منه (`admin_rep_custody_overview` — فيه مبيعات النهارده
+// وحالة الوردية اللي الموك بيعرضهم)، وبتسلّمه للصفحة الأصلية. مفيش أي منطق جديد — بس حالة
 // تحميل وحالة «مش موجود» بدل سبينر مالوش آخر.
 
 import 'package:flutter/material.dart';
@@ -28,7 +29,7 @@ class RepCustodyDetailRoutePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<CustodyRepSummary>> repsAsync =
-        ref.watch(custodyRepsProvider);
+        ref.watch(custodyOverviewProvider);
 
     return repsAsync.when(
       loading: () => AppShell(
@@ -53,7 +54,7 @@ class RepCustodyDetailRoutePage extends ConsumerWidget {
         ),
         body: AppErrorView(
           message: 'تعذّر تحميل بيانات المندوب.',
-          onRetry: () => ref.invalidate(custodyRepsProvider),
+          onRetry: () => ref.invalidate(custodyOverviewProvider),
         ),
       ),
       data: (List<CustodyRepSummary> reps) {

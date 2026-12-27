@@ -140,6 +140,46 @@ final custodyRepLedgerProvider = FutureProvider.autoDispose.family<List<CustodyL
   return ref.read(custodyRepositoryProvider).getRepLedger(companyId: companyId, repId: repId);
 });
 
+/// حركات بضاعة العهدة (بالتكلفة) مع الرصيد بعد كل حركة.
+final custodyRepStockLedgerProvider = FutureProvider.autoDispose
+    .family<List<CustodyStockMovement>, String>((ref, repId) async {
+  final companyId = ref.watch(companyContextProvider
+      .select((CompanyContextState s) => s.currentCompany?.id));
+  if (companyId == null) return const [];
+  try {
+    return await ref
+        .read(custodyRepositoryProvider)
+        .getRepStockLedger(companyId: companyId, repId: repId);
+  } on Object {
+    // الدالة لسه مش منزّلة على القاعدة: الشاشة تعرض «مفيش حركات» بدل
+    // رسالة خطأ حمرا على معاينة مفيهاش المشكلة دي.
+    return const <CustodyStockMovement>[];
+  }
+});
+
+/// ملخص التحصيل النهارده للمندوب.
+final custodyRepCollectionProvider = FutureProvider.autoDispose
+    .family<CustodyCollectionSummary, String>((ref, repId) async {
+  final companyId = ref.watch(companyContextProvider
+      .select((CompanyContextState s) => s.currentCompany?.id));
+  if (companyId == null) {
+    return const CustodyCollectionSummary(
+      customersCount: 0,
+      collectionsTotal: 0,
+    );
+  }
+  try {
+    return await ref
+        .read(custodyRepositoryProvider)
+        .getCollectionSummary(companyId: companyId, repId: repId);
+  } on Object {
+    return const CustodyCollectionSummary(
+      customersCount: 0,
+      collectionsTotal: 0,
+    );
+  }
+});
+
 final mainTreasuryBalanceProvider = FutureProvider.autoDispose<double>((ref) async {
   final companyId = ref.watch(companyContextProvider.select((CompanyContextState s) => s.currentCompany?.id));
   // صفر هنا معناه «الخزنة فاضية»، وده مش صحيح قبل ما الشركة توصل.

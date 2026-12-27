@@ -70,8 +70,8 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncValue<List<CustodyLedgerEntry>> ledgerAsync =
-        ref.watch(custodyRepLedgerProvider(rep.salesRepId));
+    final AsyncValue<List<CustodyStockMovement>> ledgerAsync =
+        ref.watch(custodyRepStockLedgerProvider(rep.salesRepId));
 
     // على الديسكتوب الشاشة بتاخد هيدر الديسكتوب بتاعها (زي باقي الشاشات)
     // بدل شريط الموبايل: رجوع + الاسم + سطر «مندوب · الفرع» + تقرير الأداء.
@@ -110,8 +110,11 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
               ),
             ],
       body: RefreshIndicator(
-        onRefresh: () async =>
-            ref.invalidate(custodyRepLedgerProvider(rep.salesRepId)),
+        onRefresh: () async {
+          ref.invalidate(custodyRepStockLedgerProvider(rep.salesRepId));
+          ref.invalidate(custodyRepLedgerProvider(rep.salesRepId));
+          ref.invalidate(custodyRepCollectionProvider(rep.salesRepId));
+        },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
@@ -123,8 +126,8 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
                 onBack: _back,
                 onReports: openReports,
               ),
-            _Hero(rep: rep, isActive: _isActive),
-            const SizedBox(height: AppSpacing.s10),
+            _ShiftStrip(rep: rep),
+            const SizedBox(height: AppSpacing.s8),
             _StatsRow(rep: rep),
             const SizedBox(height: AppSpacing.s12),
             _CustodyProductsTable(rep: rep),
@@ -138,11 +141,13 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
                 title: 'تعذّر تحميل الحركات',
                 message: translateCustodyError(e),
                 retryLabel: 'إعادة المحاولة',
-                onRetry: () =>
-                    ref.invalidate(custodyRepLedgerProvider(rep.salesRepId)),
+                onRetry: () => ref.invalidate(
+                    custodyRepStockLedgerProvider(rep.salesRepId)),
               ),
               data: _buildLedger,
             ),
+            const SizedBox(height: AppSpacing.s16),
+            _CollectionSection(rep: rep),
             const SizedBox(height: AppSpacing.s16),
             // الأهداف والعمولات: كانت تاب في «الفريق»، وبقت هنا (الموك):
             // نفس الأرقام ونفس إجراء «تعديل الهدف والعمولة».
@@ -159,32 +164,16 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
     return ref.watch(companyContextProvider).currentBranch?.name ?? '—';
   }
 
-  Widget _buildLedger(List<CustodyLedgerEntry> entries) {
-    final List<CustodyLedgerEntry> filtered = switch (_filter) {
+  Widget _buildLedger(List<CustodyStockMovement> entries) {
+    final List<CustodyStockMovement> filtered = switch (_filter) {
       _LedgerFilter.all => entries,
       _LedgerFilter.incoming =>
-        entries.where((CustodyLedgerEntry e) => e.isIncoming).toList(),
+        entries.where((CustodyStockMovement m) => m.isIncoming).toList(),
       _LedgerFilter.outgoing =>
-        entries.where((CustodyLedgerEntry e) => !e.isIncoming).toList(),
+        entries.where((CustodyStockMovement m) => !m.isIncoming).toList(),
     };
 
-    // الحركات بتتعرض من الأقدم للأحدث، والرصيد بيمشي معاها لقدام، فآخر
-    // سطر في السلسلة = النقدية الحالية اللي فوق بالظبط. الرصيد الافتتاحي
-    // = الحالي ناقص صافي كل الحركات.
-    final List<CustodyLedgerEntry> ordered = filtered.toList()
-      ..sort((CustodyLedgerEntry a, CustodyLedgerEntry b) =>
-          a.transactionDate.compareTo(b.transactionDate));
-    double net = 0;
-    for (final CustodyLedgerEntry entry in entries) {
-      net += entry.isIncoming ? entry.amount : -entry.amount;
-    }
-    final Map<String, double> balanceAfter = <String, double>{};
-    double running = rep.cashBalance - net;
-    for (final CustodyLedgerEntry entry in ordered) {
-      running += entry.isIncoming ? entry.amount : -entry.amount;
-      balanceAfter[entry.id] = running;
-    }
-
+    final ThemeData theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -192,17 +181,15 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
           children: <Widget>[
             Text(
               'حركات العهدة',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
+              style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const Spacer(),
             Text(
               '${entries.length} حركات',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -213,28 +200,23 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
         ),
         const SizedBox(height: AppSpacing.s8),
         if (filtered.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: AppEmptyView(
-              icon: Icons.history,
-              title: 'مفيش حركات',
-              message: 'مفيش حركة عهدة مطابقة للفلتر المحدد.',
-            ),
+          const AppEmptyView(
+            icon: Icons.history,
+            title: 'مفيش حركات',
+            message: 'مفيش حركة عهدة مطابقة.',
           )
         else
           DecoratedBox(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(14),
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.r12),
+              border: Border.all(color: AppColors.cardBorder),
             ),
             child: Column(
               children: <Widget>[
-                for (int i = 0; i < ordered.length; i++) ...<Widget>[
-                  if (i > 0) const Divider(height: 1),
-                  _LedgerRow(
-                    entry: ordered[i],
-                    balanceAfter: balanceAfter[ordered[i].id] ?? 0,
-                  ),
+                for (int i = 0; i < filtered.length; i++) ...<Widget>[
+                  if (i > 0) Divider(height: 1, color: AppColors.line),
+                  _StockRow(movement: filtered[i]),
                 ],
               ],
             ),
@@ -244,31 +226,6 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
   }
 }
 
-
-/// قيمة بضاعة عهدة المندوب = مجموع (كمية كل صنف × متوسط تكلفته) من نفس
-/// مصادر الجدول وشاشة تقييم المخزون.
-({double value, bool known}) _goodsValue(WidgetRef ref, String? warehouseId) {
-  if (warehouseId == null) return (value: 0, known: false);
-  final List<WarehouseStockItem>? stock =
-      ref.watch(warehouseStockProvider(warehouseId)).valueOrNull;
-  final StockValuationReport? valuation =
-      ref.watch(stockValuationProvider).valueOrNull;
-  if (stock == null || valuation == null) return (value: 0, known: false);
-  final Map<String, StockValuationItem> byId = <String, StockValuationItem>{
-    for (final StockValuationItem i in valuation.items) i.productId: i,
-  };
-  double value = 0;
-  for (final WarehouseStockItem item in stock) {
-    final double? cost = byId[item.productId]?.averageCost;
-    if (cost == null) continue;
-    value += item.quantityOnHand * cost;
-  }
-  return (value: value, known: true);
-}
-
-// ═══════════════════════════════ Hero ═══════════════════════════════
-
-/// هيدر الديسكتوب: رجوع + الاسم + سطر «مندوب · الفرع» + تقرير الأداء.
 class _DeskHeader extends StatelessWidget {
   const _DeskHeader({
     required this.title,
@@ -335,118 +292,38 @@ class _DeskHeader extends StatelessWidget {
   }
 }
 
-class _Hero extends ConsumerWidget {
-  const _Hero({required this.rep, required this.isActive});
+class _ShiftStrip extends StatelessWidget {
+  const _ShiftStrip({required this.rep});
 
   final CustodyRepSummary rep;
-  final bool isActive;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
+    final DateTime? opened = rep.shiftOpenedAt;
     final DateTime? last = rep.cashLastMovement;
 
-    // الكارت الكبير = إجمالي العهدة (نقدية + بضاعة)، عشان يطابق إجمالي
-    // الجدول تحت ومفيش رقمين مختلفين على نفس الشاشة.
-    final ({double value, bool known}) goods = _goodsValue(ref, rep.warehouseId);
-    final double cash = rep.cashBalance;
-    final double total = cash + goods.value;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                if (!isActive)
-                  _Chip(
-                    label: 'لسه ماتقفّلش',
-                    color: AppColors.warning,
-                    background: scheme.surface,
-                  ),
-                const Spacer(),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          Icons.account_balance_wallet_outlined,
-                          size: 18,
-                          color: scheme.primary,
-                        ),
-                        const SizedBox(width: AppSpacing.s6),
-                        Text(
-                          'العهدة الحالية',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.s10),
-            Text(
-              goods.known
-                  ? AppFormatters.balanceWithCurrency(total)
-                  : AppFormatters.balanceWithCurrency(cash),
-              style: theme.textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: scheme.onPrimaryContainer,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s4),
-            Text(
-              'بضاعة ${goods.known ? AppFormatters.money(goods.value) : '—'}'
-              ' · نقدية ${AppFormatters.money(cash)}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onPrimaryContainer.withValues(alpha: 0.85),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            // الجملة دي بتظهر بس لما النقدية فعلاً صفر — مش مع نقدية موجودة.
-            if (cash.abs() < 0.005)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.s2),
-                child: Text(
-                  'مفيش نقدية مسجّلة',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
-                  ),
-                ),
-              )
-            else if (last != null)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.s2),
-                child: Text(
-                  'آخر حركة نقدية ${_time(last)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
-                  ),
-                ),
-              ),
-          ],
+    return Row(
+      children: <Widget>[
+        _Chip(
+          label: rep.shiftOpen ? 'وردية مفتوحة' : 'وردية مقفولة',
+          color: rep.shiftOpen ? AppColors.chipOkFg : AppColors.meta,
+          background: rep.shiftOpen ? AppColors.chipOkBg : AppColors.lineSoft,
         ),
-      ),
+        if (opened != null) ...<Widget>[
+          const SizedBox(width: AppSpacing.s6),
+          Text(
+            'بدأت ${AppFormatters.time(opened)}',
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.meta),
+          ),
+        ],
+        const Spacer(),
+        if (last != null)
+          Text(
+            'آخر حركة ${_time(last)}',
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.meta),
+          ),
+      ],
     );
   }
 }
@@ -458,30 +335,40 @@ class _StatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool known = rep.isProvisioned && rep.isCustody;
 
-    return DecoratedBox(
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: AppColors.cardBorder),
       ),
       child: IntrinsicHeight(
         child: Row(
           children: <Widget>[
             Expanded(
               child: _Stat(
-                label: 'إجمالي الكمية',
-                value: rep.totalStockQty.toStringAsFixed(
-                  rep.totalStockQty == rep.totalStockQty.roundToDouble() ? 0 : 1,
-                ),
+                label: 'العهدة',
+                value: known
+                    ? AppFormatters.money(rep.stockValueCost)
+                    : '—',
+                highlight: true,
               ),
             ),
-            VerticalDivider(width: 1, color: scheme.outlineVariant),
+            VerticalDivider(width: 1, color: AppColors.line),
             Expanded(
               child: _Stat(
-                label: 'عدد المنتجات',
-                value: '${rep.distinctProducts}',
+                label: 'النقدية في يده',
+                value: known ? AppFormatters.money(rep.cashBalance) : '—',
+              ),
+            ),
+            VerticalDivider(width: 1, color: AppColors.line),
+            Expanded(
+              child: _Stat(
+                label: 'مبيعات النهارده',
+                value: known ? AppFormatters.money(rep.todaySales) : '—',
               ),
             ),
           ],
@@ -492,16 +379,21 @@ class _StatsRow extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
+  const _Stat({
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
 
   final String label;
   final String value;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
       child: Column(
         children: <Widget>[
           Text(
@@ -511,10 +403,14 @@ class _Stat extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.s4),
-          Text(
-            value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: highlight ? AppColors.tealAction : AppColors.ink,
+              ),
             ),
           ),
         ],
@@ -566,9 +462,32 @@ class _CustodyProductsTable extends ConsumerWidget {
       }
     }
 
+    double totalQty = 0;
+    for (final WarehouseStockItem item in rows) {
+      totalQty += item.quantityOnHand;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        Row(
+          children: <Widget>[
+            Text(
+              'العهدة بالأصناف',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const Spacer(),
+            Text(
+              '${AppFormatters.integer(rows.length)} أصناف · '
+              '${_qty(totalQty)} قطعة',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s8),
         if (isDeskLayout(context))
           SizedBox(
             height: (rows.length * Desk.rowHeight + Desk.headerHeight + Desk.tableEdge)
@@ -759,33 +678,35 @@ class _FilterChips extends StatelessWidget {
   }
 }
 
-class _LedgerRow extends StatelessWidget {
-  const _LedgerRow({required this.entry, required this.balanceAfter});
+class _StockRow extends StatelessWidget {
+  const _StockRow({required this.movement});
 
-  final CustodyLedgerEntry entry;
-  final double balanceAfter;
+  final CustodyStockMovement movement;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final bool incoming = entry.isIncoming;
+    final bool incoming = movement.isIncoming;
     final Color tone = incoming ? AppColors.success : scheme.error;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s12,
+        vertical: AppSpacing.s10,
+      ),
       child: Row(
         children: <Widget>[
           DecoratedBox(
             decoration: BoxDecoration(
               color: tone.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.r8),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpacing.s8),
               child: Icon(
-                incoming ? Icons.arrow_downward : Icons.arrow_upward,
-                size: 18,
+                incoming ? Icons.arrow_upward : Icons.arrow_downward,
+                size: AppFontSize.f18,
                 color: tone,
               ),
             ),
@@ -796,21 +717,14 @@ class _LedgerRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  entry.sourceLabel,
+                  movement.typeLabel,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.s2),
                 Text(
-                  <String>[
-                    _time(entry.transactionDate),
-                    if (entry.notes != null && entry.notes!.trim().isNotEmpty)
-                      entry.notes!.trim()
-                    else if (entry.reference != null &&
-                        entry.reference!.trim().isNotEmpty)
-                      entry.reference!.trim(),
-                  ].join(' · '),
+                  _time(movement.movedAt),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -824,7 +738,7 @@ class _LedgerRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Text(
-                '${incoming ? '+' : '−'}${AppFormatters.money(entry.amount)}',
+                '${incoming ? '+' : '−'}${AppFormatters.money(movement.value.abs())}',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: tone,
@@ -832,7 +746,7 @@ class _LedgerRow extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.s2),
               Text(
-                'رصيد ${AppFormatters.money(balanceAfter)}',
+                'رصيد ${AppFormatters.money(movement.balanceAfter)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -872,6 +786,200 @@ class _Chip extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
         ),
+      ),
+    );
+  }
+}
+
+/// زرار إجراء في صف الأزرار التلاتة: أيقونة فوق والنص تحتها في سطر واحد.
+///
+/// `OutlinedButton.icon` في صف ضيّق بيكسر النص حرف حرف وبيتحوّل دايرة،
+/// فالشكل هنا متحكَّم فيه: ارتفاع ثابت وعرض متساوي.
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.primary = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = primary ? AppColors.onAction : AppColors.ink;
+    return Material(
+      color: primary ? AppColors.tealAction : AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.r12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        onTap: onPressed,
+        child: Container(
+          height: AppPosBar.actionHeight,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: primary ? null : Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(icon, size: AppFontSize.f18, color: fg),
+              const SizedBox(height: AppSpacing.s4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: AppFontSize.f12,
+                      fontWeight: FontWeight.w800,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════ التحصيل ═══════════════════════════
+
+/// تحصيل المندوب النهارده: عدد العملاء · تحصيل النهارده · سلم للخزنة ·
+/// النقدية في يده.
+///
+/// «سلم للخزنة» = مجموع الحركات النقدية الصادرة النهارده من عهدة المندوب
+/// (استرجاع نقدي) — نفس كشف النقد الموجود، مفيش مصدر تاني.
+class _CollectionSection extends ConsumerWidget {
+  const _CollectionSection({required this.rep});
+
+  final CustodyRepSummary rep;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final CustodyCollectionSummary? summary =
+        ref.watch(custodyRepCollectionProvider(rep.salesRepId)).valueOrNull;
+    final List<CustodyLedgerEntry> cash =
+        ref.watch(custodyRepLedgerProvider(rep.salesRepId)).valueOrNull ??
+            const <CustodyLedgerEntry>[];
+
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    double delivered = 0;
+    for (final CustodyLedgerEntry e in cash) {
+      if (e.isIncoming) continue;
+      if (e.transactionDate.isBefore(today)) continue;
+      if (e.sourceType != 'custody_transfer_out') continue;
+      delivered += e.amount;
+    }
+
+    final double collected =
+        summary?.collectionsTotal ?? rep.todayCollections;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Text(
+              'التحصيل',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const Spacer(),
+            Text(
+              summary == null ? '— عملاء' : '${summary.customersCount} عملاء',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppRadius.r12),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            children: <Widget>[
+              _CollectionRow(
+                label: 'تحصيل النهارده',
+                value: AppFormatters.money(collected),
+                tone: AppColors.tealAction,
+              ),
+              Divider(height: 1, color: AppColors.line),
+              _CollectionRow(
+                label: 'سلم للخزنة',
+                value: '−${AppFormatters.money(delivered)}',
+                tone: AppColors.ink,
+              ),
+              Divider(height: 1, color: AppColors.line),
+              _CollectionRow(
+                label: 'النقدية في يده',
+                value: AppFormatters.money(rep.cashBalance),
+                tone: AppColors.ink,
+                emphasized: true,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CollectionRow extends StatelessWidget {
+  const _CollectionRow({
+    required this.label,
+    required this.value,
+    required this.tone,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final Color tone;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      color: emphasized ? AppColors.tealActionSurface : null,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s12,
+        vertical: AppSpacing.s10,
+      ),
+      child: Row(
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+              color: AppColors.ink,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: tone,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1040,58 +1148,40 @@ class _Actions extends ConsumerWidget {
             icon: const Icon(Icons.add, size: 16),
             label: const Text('تفعيل العهدة'),
           ),
-        if (isActive) ...<Widget>[
+        if (isActive)
           Row(
             children: <Widget>[
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _openCash(context, 'assign'),
-                  icon: const Icon(Icons.send, size: 14),
-                  label: const Text('تسليم نقد'),
+                child: _ActionTile(
+                  icon: Icons.swap_horiz,
+                  label: 'تحويل عهدة',
+                  primary: true,
+                  onPressed: () => _openTransfer(context, ref),
                 ),
               ),
-              const SizedBox(width: AppSpacing.s6),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
-                child: OutlinedButton.icon(
+                child: _ActionTile(
+                  icon: Icons.payments_outlined,
+                  label: 'تحصيل نقدي',
                   onPressed: () => _openCash(context, 'return'),
-                  icon: const Icon(Icons.arrow_back, size: 14),
-                  label: const Text('استرجاع نقد'),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: _ActionTile(
+                  icon: Icons.assignment_outlined,
+                  label: 'طلب توريد',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CustodyRequestsPage(),
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.s6),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _openStock(context, ref, 'assign'),
-                  icon: const Icon(Icons.inventory_2, size: 14),
-                  label: const Text('تسليم بضاعة'),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s6),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _openStock(context, ref, 'return'),
-                  icon: const Icon(Icons.inventory, size: 14),
-                  label: const Text('استرجاع بضاعة'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s6),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => const CustodyRequestsPage(),
-              ),
-            ),
-            icon: const Icon(Icons.assignment_outlined, size: 16),
-            label: const Text('طلبات البضاعة'),
-          ),
-        ],
       ],
     );
   }
@@ -1105,6 +1195,46 @@ class _Actions extends ConsumerWidget {
       if (!context.mounted) return;
       showAppMessage(context, translateCustodyError(e),
           kind: AppMessageKind.error);
+    }
+  }
+
+  /// «تحويل عهدة»: نوع التحويل الأول (بضاعة أو نقدية، تسليم أو استرجاع)،
+  /// وبعدها نفس المسارات الموجودة — مفيش مسار جديد.
+  Future<void> _openTransfer(BuildContext context, WidgetRef ref) async {
+    final String? choice = await showDialog<String>(
+      context: context,
+      builder: (BuildContext ctx) => SimpleDialog(
+        title: const Text('تحويل عهدة'),
+        children: <Widget>[
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'stock_assign'),
+            child: const Text('تسليم بضاعة'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'stock_return'),
+            child: const Text('استرجاع بضاعة'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'cash_assign'),
+            child: const Text('تسليم نقد'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 'cash_return'),
+            child: const Text('استرجاع نقد'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    switch (choice) {
+      case 'stock_assign':
+        await _openStock(context, ref, 'assign');
+      case 'stock_return':
+        await _openStock(context, ref, 'return');
+      case 'cash_assign':
+        await _openCash(context, 'assign');
+      case 'cash_return':
+        await _openCash(context, 'return');
     }
   }
 
@@ -1180,3 +1310,7 @@ String _time(DateTime date) {
   if (diff == 1) return 'أمس $clock';
   return '${local.day}/${local.month} $clock';
 }
+
+String _qty(double value) => value == value.roundToDouble()
+    ? value.toStringAsFixed(0)
+    : value.toStringAsFixed(1);

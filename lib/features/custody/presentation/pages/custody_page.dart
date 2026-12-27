@@ -1489,14 +1489,6 @@ class _MainTreasuryCard extends ConsumerWidget {
                         color: color,
                       ),
                     ),
-                    if (low)
-                      Text(
-                        'أضف رصيداً قبل التسليم',
-                        style: TextStyle(
-                          fontSize: AppFontSize.f11,
-                          color: color,
-                        ),
-                      ),
                   ],
                 ),
               ),
