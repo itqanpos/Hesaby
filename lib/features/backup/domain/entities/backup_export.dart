@@ -80,7 +80,11 @@ class BackupExport {
 
     return BackupExport(
       formatVersion: _int(manifest['format_version']),
-      registryVersion: _int(manifest['registry_version']),
+      // من 2026-12-20 التغطية بقت من الكتالوج، والدالة بطّلت تبعت
+      // registry_version. التطبيق فضل بيطلبه، فكل تصدير بنداء واحد كان
+      // بيرمي «expected a number» والملف ما بيتكتبش خالص. الرقم ده مش
+      // بيأثر على الاسترجاع، فبقى اختياري و1 هي القيمة اللي كانت في كل نسخة.
+      registryVersion: _optionalInt(manifest['registry_version'], 1),
       mode: (manifest['mode'] as String?) ?? 'unknown',
       companyId: manifest['company_id'] as String,
       companyName: manifest['company_name'] as String,
@@ -152,4 +156,9 @@ class BackupExport {
     if (value is String) return int.parse(value);
     throw const FormatException('expected a number');
   }
+
+  /// A field the server may leave out: missing means the value older exports
+  /// carried, a present but wrong type is still a broken response.
+  static int _optionalInt(Object? value, int fallback) =>
+      value == null ? fallback : _int(value);
 }
