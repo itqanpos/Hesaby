@@ -63,6 +63,8 @@ class _StockMovementsDesktopLayoutState
         StockMovementType.returnIn => 'مرتجع وارد',
         StockMovementType.returnOut => 'مرتجع صادر',
         StockMovementType.openingBalance => 'رصيد افتتاحي',
+        StockMovementType.custodyIn => 'عهدة للمندوب',
+        StockMovementType.custodyOut => 'عهدة مرتجعة',
         _ => 'حركة',
       };
 

@@ -506,6 +506,8 @@ String _movementTypeLabel(String type) => switch (type) {
       StockMovementType.returnIn => 'مرتجع وارد',
       StockMovementType.returnOut => 'مرتجع صادر',
       StockMovementType.openingBalance => 'رصيد افتتاحي',
+      StockMovementType.custodyIn => 'عهدة للمندوب',
+      StockMovementType.custodyOut => 'عهدة مرتجعة',
       // أسماء مختصرة/قديمة كانت بتتخزن في بعض الصفوف.
       'sale' => 'بيع',
       'purchase' => 'شراء',
