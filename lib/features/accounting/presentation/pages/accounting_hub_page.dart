@@ -16,6 +16,7 @@ import '../providers/accounting_providers.dart';
 import '../widgets/ledger_table.dart';
 import 'accounting_hub_desktop_layout.dart';
 import '../../../../../shared/widgets/app_feedback.dart';
+import '../../../../core/utils/post_commit.dart';
 
 /// مدخل المحاسبة: أربع شاشات، وإعداد السنة المالية للشركة.
 class AccountingHubPage extends ConsumerWidget {
@@ -73,12 +74,17 @@ class AccountingHubPage extends ConsumerWidget {
             ref.read(activeCompanyIdProvider) ?? '',
             picked,
           );
-      ref.invalidate(fiscalYearStartProvider);
     } catch (error) {
       if (context.mounted) {
         showAppMessage(context, '$error', kind: AppMessageKind.error);
       }
+      return;
     }
+    // الشهر اتسجل: تحديث الشاشة بعد الكتابة، مش جوه الـtry.
+    PostCommit.runSync(
+      'تحديث بداية السنة المالية',
+      () => ref.invalidate(fiscalYearStartProvider),
+    );
   }
 
   @override
