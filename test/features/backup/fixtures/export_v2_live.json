@@ -1,0 +1,166 @@
+{
+  "manifest": {
+    "format_version": 2,
+    "coverage_version": 1,
+    "coverage_source": "catalog",
+    "mode": "single-statement",
+    "company_id": "22222222-2222-2222-2222-222222222222",
+    "company_name": "QA Fresh 1557",
+    "exported_at": "2026-12-27T23:41:07.482913+02:00",
+    "tables": [
+      "branches",
+      "cash_transactions",
+      "categories",
+      "companies",
+      "company_settings",
+      "customers",
+      "products",
+      "sale_items",
+      "sales",
+      "stock_movements",
+      "suppliers",
+      "units"
+    ],
+    "row_counts": {
+      "branches": 1,
+      "cash_transactions": 0,
+      "categories": 1,
+      "companies": 1,
+      "company_settings": 1,
+      "customers": 1,
+      "products": 2,
+      "sale_items": 0,
+      "sales": 0,
+      "stock_movements": 2,
+      "suppliers": 0,
+      "units": 1
+    },
+    "fingerprint": {
+      "cash_transactions": {
+        "rows": 0,
+        "amount": 0
+      },
+      "customers": {
+        "rows": 1,
+        "balance": 0
+      },
+      "sales": {
+        "rows": 0,
+        "total": 0,
+        "paid": 0
+      },
+      "stock_movements": {
+        "rows": 2,
+        "quantity": 12,
+        "pairs": 2
+      }
+    },
+    "skipped_tables": {
+      "audit_logs": "server audit trail",
+      "company_members": "membership and roles, changed through the app, not by a backup",
+      "device_tokens": "push tokens, device specific",
+      "inventory_balances": "derived from stock_movements by a trigger; rebuilt, not copied",
+      "notification_reads": "transient read receipts",
+      "notifications": "transient notifications"
+    },
+    "gap_tables": {},
+    "unregistered_tables": []
+  },
+  "tables": {
+    "branches": [
+      {
+        "id": "93ed2311-e2cb-4174-a577-be834a59b823",
+        "company_id": "22222222-2222-2222-2222-222222222222",
+        "name": "الفرع الرئيسي",
+        "created_at": "2026-12-25T10:00:00.065808+02:00"
+      }
+    ],
+    "cash_transactions": [],
+    "categories": [
+      {
+        "id": "d4c8658b-f074-4672-ab80-20d52fc17d88",
+        "company_id": "22222222-2222-2222-2222-222222222222",
+        "name": "بقالة",
+        "created_at": "2026-12-25T10:00:00.073288+02:00"
+      }
+    ],
+    "companies": [
+      {
+        "name": "QA Fresh 1557",
+        "legal_name": null,
+        "tax_number": null,
+        "commercial_register": null,
+        "phone": null,
+        "email": null,
+        "address": null,
+        "currency": "EGP",
+        "timezone": "Africa/Cairo",
+        "logo_url": null
+      }
+    ],
+    "company_settings": [
+      {
+        "company_id": "22222222-2222-2222-2222-222222222222",
+        "low_stock_threshold": 5
+      }
+    ],
+    "customers": [
+      {
+        "id": "1cb07507-7f51-464c-a291-23e13e61d474",
+        "company_id": "22222222-2222-2222-2222-222222222222",
+        "name": "عميل نقدي",
+        "balance": 0,
+        "created_at": "2026-12-25T10:00:00.079263+02:00"
+      }
+    ],
+    "products": [
+      {
+        "id": "55f92cad-a306-45e6-93ec-ba8ed2e9bc37",
+        "company_id": "22222222-2222-2222-2222-222222222222",
+        "name": "لبن",
+        "unit_id": "8b4ca1b1-bf27-4bef-bc12-cd4cc4646d14",
+        "category_id": "d4c8658b-f074-4672-ab80-20d52fc17d88",
+        "sale_price": 15.5,
+        "created_at": "2026-12-25T10:05:00.0753+02:00"
+      },
+      {
+        "id": "6c87ceec-e1c5-4dbf-a9bd-8cf1cbe273d0",
+        "company_id": "22222222-2222-2222-2222-222222222222",
+        "name": "جبنة",
+        "unit_id": "8b4ca1b1-bf27-4bef-bc12-cd4cc4646d14",
+        "category_id": "d4c8658b-f074-4672-ab80-20d52fc17d88",
+        "sale_price": 120,
+        "created_at": "2026-12-25T10:05:00.0753+02:00"
+      }
+    ],
+    "sale_items": [],
+    "sales": [],
+    "stock_movements": [
+      {
+        "id": "0a6b8f1e-3f1f-4c2a-9a52-0f0b6c1d7a01",
+        "company_id": "22222222-2222-2222-2222-222222222222",
+        "product_id": "55f92cad-a306-45e6-93ec-ba8ed2e9bc37",
+        "branch_id": "93ed2311-e2cb-4174-a577-be834a59b823",
+        "quantity": 10,
+        "created_at": "2026-12-25T10:10:00.1+02:00"
+      },
+      {
+        "id": "0a6b8f1e-3f1f-4c2a-9a52-0f0b6c1d7a02",
+        "company_id": "22222222-2222-2222-2222-222222222222",
+        "product_id": "6c87ceec-e1c5-4dbf-a9bd-8cf1cbe273d0",
+        "branch_id": "93ed2311-e2cb-4174-a577-be834a59b823",
+        "quantity": 2,
+        "created_at": "2026-12-25T10:11:00.1+02:00"
+      }
+    ],
+    "suppliers": [],
+    "units": [
+      {
+        "id": "8b4ca1b1-bf27-4bef-bc12-cd4cc4646d14",
+        "company_id": "22222222-2222-2222-2222-222222222222",
+        "name": "قطعة",
+        "created_at": "2026-12-25T10:00:00.069555+02:00"
+      }
+    ]
+  }
+}
