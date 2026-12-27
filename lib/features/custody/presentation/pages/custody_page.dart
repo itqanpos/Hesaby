@@ -17,22 +17,42 @@ import '../../../../shared/widgets/mobile_split_table.dart';
 import '../../../../shared/desktop/desktop_kit.dart';
 import '../../../../shared/widgets/app_error.dart';
 import '../../../../shared/widgets/app_loader.dart';
+import '../../../../shared/layouts/app_shell.dart';
+import '../../../companies/presentation/providers/company_context_provider.dart';
+import '../../../../core/text/arabic_search.dart';
 import '../../data/custody_repository.dart' show translateCustodyError;
 import '../../domain/entities/custody_dashboard.dart';
 import '../providers/custody_providers.dart';
 
 class CustodyPage extends ConsumerStatefulWidget {
-  const CustodyPage({super.key, this.onAddRep});
+  const CustodyPage({super.key, this.onAddRep, this.embedded = true});
 
   /// فتح فورم «مندوب جديد» — جاي من صفحة «الفريق» عشان الحالة الفاضية
   /// تبقى قابلة للتنفيذ في نفس المكان.
   final VoidCallback? onAddRep;
+
+  /// جوه تاب «العهدة» في صفحة «الفريق»: الهيدر بتاع صفحة الفريق هو اللي
+  /// شايل العنوان، فالصفحة هنا مابترسمش شل تاني.
+  ///
+  /// بقت كمان بند مستقل في الدرج («العهدة والمندوبين»)، وساعتها بترسم
+  /// شلها بنفسها: عنوان + سطر الفرع + رجوع.
+  final bool embedded;
 
   @override
   ConsumerState<CustodyPage> createState() => _CustodyPageState();
 }
 
 class _CustodyPageState extends ConsumerState<CustodyPage> {
+  /// بحث بالاسم في القايمة — العميل بيدوّر على مندوب بالاسم، مش بيلف.
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -49,7 +69,7 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(custodyRepsProvider);
-    return async.when(
+    final Widget content = async.when(
       loading: () => const AppLoader(),
       error: (Object e, StackTrace _) => AppErrorView(
         title: 'تعذّر التحميل',
@@ -78,6 +98,16 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
           ..sort((CustodyRepSummary a, CustodyRepSummary b) =>
               b.cashBalance.compareTo(a.cashBalance));
 
+        // البحث بالاسم، وبنفس تطبيع البحث العربي المستخدم في باقي التطبيق
+        // (أ/إ/آ → ا، ة → ه، ى → ي) عشان «على» يلاقي «علي».
+        final String needle = normalizeArabicForSearch(_query.trim());
+        final List<CustodyRepSummary> visible = needle.isEmpty
+            ? sorted
+            : sorted
+                .where((CustodyRepSummary r) =>
+                    normalizeArabicForSearch(r.fullName).contains(needle))
+                .toList(growable: false);
+
         final double totalCash =
             Money.sum(sorted.map((CustodyRepSummary r) => r.cashBalance))
                 .toDouble();
@@ -101,6 +131,22 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s10),
+                child: TextField(
+                  controller: _search,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'ابحث باسم المندوب',
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.r12),
+                    ),
+                  ),
+                  onChanged: (String value) => setState(() => _query = value),
+                ),
+              ),
               _TotalCustodyCard(total: totalCash, lastUpdate: lastUpdate),
               const SizedBox(height: AppSpacing.s10),
               _SummaryChips(withCash: withCash, notClosed: notClosed),
@@ -108,7 +154,7 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
               const _ListHeader(title: 'المندوبين', trailing: 'الأعلى عهدة الأول'),
               const SizedBox(height: AppSpacing.s8),
               if (isDeskLayout(context))
-                _CustodyRepsDesktopTable(reps: sorted)
+                _CustodyRepsDesktopTable(reps: visible)
               else
               MobileSplitTable(
                 headers: const <String>[
@@ -120,7 +166,7 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
                 moneyColumn: 3,
                 flex: const <double>[3, 1, 1.1, 1.8],
                 rows: <List<String>>[
-                  for (final CustodyRepSummary r in sorted)
+                  for (final CustodyRepSummary r in visible)
                     <String>[
                       r.fullName,
                       AppFormatters.integer(r.distinctProducts),
@@ -133,7 +179,7 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
                 // زرار الإجراءات بيودّي لنفس صفحة تفاصيل المندوب اللي كان
                 // الضغط على الصف بيفتحها.
                 rowActions: <List<PageAction>?>[
-                  for (final CustodyRepSummary r in sorted)
+                  for (final CustodyRepSummary r in visible)
                     <PageAction>[
                       PageAction(
                         icon: Icons.chevron_left,
@@ -159,6 +205,32 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
         );
       },
     );
+
+    if (widget.embedded) return content;
+
+    // بند مستقل في الدرج: الصفحة بترسم شلها بنفسها.
+    return AppShell(
+      appBar: AppBar(
+        title: const Text('العهدة والمندوبين'),
+        leading: BackButton(onPressed: _back),
+      ),
+      appBarSubtitle: ref
+          .watch(companyContextProvider)
+          .currentBranch
+          ?.name,
+      body: content,
+    );
+  }
+
+  /// رجوع البند المستقل: للصفحة اللي تحتها لو فيه ستاك، وإلا «الفريق»
+  /// (اللي البند عايش تحته في الدرج).
+  void _back() {
+    final GoRouter router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go(AppRouter.employeesPath);
+    }
   }
 }
 

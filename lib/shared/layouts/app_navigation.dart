@@ -184,6 +184,15 @@ const List<_NavSection> _sections = <_NavSection>[
         color: AppColors.invoiceDeep,
         requiredRoles: teamPageRoles,
       ),
+      // «العهدة والمندوبين» بند مستقل تحت «الفريق» (الموك المعتمد): المالك
+      // بيدوّر على مناديبه في نفس المكان، مش جوه تاب جوّه تاب.
+      _NavDestination(
+        label: 'العهدة والمندوبين',
+        path: '/custody',
+        icon: Icons.inventory_2_outlined,
+        color: AppColors.warning,
+        requiredRoles: teamPageRoles,
+      ),
       // الزيارات جنب الفريق: نفس الجمهور (مالك/أدمن/مدير)، ونفس الناس
       // اللي بيتابعوا شغل المناديب.
       _NavDestination(
