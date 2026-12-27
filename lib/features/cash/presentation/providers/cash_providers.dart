@@ -130,7 +130,7 @@ class CashAccountsNotifier extends AsyncNotifier<List<CashAccount>> {
     final created = await ref.read(cashRepositoryProvider).createAccount(companyId: companyId, name: name, type: type);
     ref.invalidateSelf();
     ref.invalidate(cashOverviewProvider);
-    await PostCommit.run('تحديث قايمة الخزائن', () => future);
+    await PostCommit.run('تحديث قايمة الخزائن', () async { await future; });
     return created;
   }
 }
@@ -163,7 +163,7 @@ class CashCategoriesNotifier extends AsyncNotifier<List<CashCategory>> {
     if (companyId == null) throw const CashException(type: CashFailureType.unauthorized, cause: 'No company');
     final created = await ref.read(cashRepositoryProvider).createCategory(companyId: companyId, name: name, kind: kind);
     ref.invalidateSelf();
-    await PostCommit.run('تحديث قايمة تصنيفات الخزنة', () => future);
+    await PostCommit.run('تحديث قايمة تصنيفات الخزنة', () async { await future; });
     return created;
   }
 }
