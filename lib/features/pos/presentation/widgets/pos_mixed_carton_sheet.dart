@@ -135,7 +135,7 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                       child: Text(
                         widget.product.name,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: AppFontSize.f15,
                           fontWeight: FontWeight.bold,
                           color: AppColors.navy,
                         ),
@@ -154,7 +154,7 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     'اختار مكوّنات الكرتونة للعميل ده — المخزون بيتخصم من الأصناف دي.',
-                    style: TextStyle(fontSize: 11, color: AppColors.mutedSlate),
+                    style: TextStyle(fontSize: AppFontSize.f11, color: AppColors.mutedSlate),
                   ),
                 ),
               ),
@@ -187,12 +187,12 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                                         CrossAxisAlignment.start,
                                     children: <Widget>[
                                       Text(product.name,
-                                          style: const TextStyle(fontSize: 13)),
+                                          style: const TextStyle(fontSize: AppFontSize.f13)),
                                       Text(
                                         AppFormatters.money(
                                             product.sellingPrice),
                                         style: const TextStyle(
-                                          fontSize: 11,
+                                          fontSize: AppFontSize.f11,
                                           color: AppColors.mutedSlate,
                                         ),
                                       ),
@@ -218,7 +218,7 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                                           AppFormatters.quantity(qty),
                                           textAlign: TextAlign.center,
                                           style: const TextStyle(
-                                            fontSize: 13,
+                                            fontSize: AppFontSize.f13,
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
@@ -266,7 +266,7 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                           child: Text(
                             'سعر الكرتونة',
                             style: TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.bold),
+                                fontSize: AppFontSize.f13, fontWeight: FontWeight.bold),
                           ),
                         ),
                         SizedBox(
@@ -282,7 +282,7 @@ class _PosMixedCartonSheetState extends ConsumerState<_PosMixedCartonSheet> {
                               border: OutlineInputBorder(),
                             ),
                             style: const TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.bold),
+                                fontSize: AppFontSize.f14, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -391,11 +391,11 @@ class _TotalRow extends StatelessWidget {
           Expanded(
             child: Text(label,
                 style:
-                    const TextStyle(fontSize: 12, color: AppColors.mutedSlate)),
+                    const TextStyle(fontSize: AppFontSize.f12, color: AppColors.mutedSlate)),
           ),
           Text(value,
               style: const TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  fontSize: AppFontSize.f12_5, fontWeight: FontWeight.w600)),
         ],
       ),
     );

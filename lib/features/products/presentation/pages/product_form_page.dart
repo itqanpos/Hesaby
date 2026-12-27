@@ -498,11 +498,11 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                         children: <Widget>[
                           Text('كرتونة مشكّلة',
                               style: TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.bold)),
+                                  fontSize: AppFontSize.f13, fontWeight: FontWeight.bold)),
                           Text(
                             'بتتباع بسعر واحد، ومخزونها بيتخصم من الأصناف اللي الكاشير بيختارها في البيع',
                             style: TextStyle(
-                                fontSize: 10.5, color: AppColors.mutedSlate),
+                                fontSize: AppFontSize.f10_5, color: AppColors.mutedSlate),
                           ),
                         ],
                       ),

@@ -393,7 +393,7 @@ abstract final class PdfReceiptBuilder {
                 ),
                 if ((line.contentsLabel ?? '').trim().isNotEmpty)
                   pw.Padding(
-                    padding: const pw.EdgeInsets.only(top: 1),
+                    padding: const pw.EdgeInsets.only(top: AppSpacing.s2),
                     child: pw.Text(
                       PdfSharedFormat.norm(
                           'داخل الكرتونة: ${line.contentsLabel}'),

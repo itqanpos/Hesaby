@@ -97,7 +97,8 @@ class InvoiceItemsTable extends StatelessWidget {
       return _cell(row.name, align: TextAlign.right);
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s4, vertical: AppSpacing.s10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -108,7 +109,7 @@ class InvoiceItemsTable extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpacing.s2),
           Text(
             'داخل الكرتونة: $contents',
             style: const TextStyle(
@@ -125,7 +126,8 @@ class InvoiceItemsTable extends StatelessWidget {
   Widget _cell(String text,
       {bool bold = false, TextAlign align = TextAlign.right}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s4, vertical: AppSpacing.s10),
       child: Text(
         text,
         style: TextStyle(
@@ -162,7 +164,7 @@ class InvoiceTotalsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
