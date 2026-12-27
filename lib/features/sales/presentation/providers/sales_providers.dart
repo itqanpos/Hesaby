@@ -759,7 +759,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
               notes: notes,
             );
     ref.invalidate(saleReturnsProvider(saleId));
-    await _reload();
+    await _refreshAfterWrite('createReturn');
     return created;
   }
 
@@ -787,7 +787,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
             );
     ref.invalidate(returnItemsProvider(returnId));
     ref.invalidate(saleReturnsProvider(saleId));
-    await _reload();
+    await _refreshAfterWrite('updateDraft');
     return updated;
   }
 
@@ -812,7 +812,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     // بيعتمد عليها، وRiverpod بيرمي «A provider cannot depend on itself».
     DataInvalidation.afterCashMovementFromNotifier(ref);
     ref.invalidate(saleByIdProvider(saleId));
-    await _reload();
+    await _refreshAfterWrite('confirmReturn');
     return confirmed;
   }
 
@@ -830,7 +830,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     // إلغاء مرتجع نقدي بيشيل حركة الخزنة، فالرصيد لازم يترجع زي ما كان.
     DataInvalidation.afterCashMovementFromNotifier(ref);
     if (saleId != null) ref.invalidate(saleByIdProvider(saleId));
-    await _reload();
+    await _refreshAfterWrite('cancelReturn');
     return cancelled;
   }
 
@@ -839,7 +839,7 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     await ref.read(returnsRepositoryProvider).deleteDraftReturn(returnId);
     ref.invalidate(returnItemsProvider(returnId));
     ref.invalidate(saleReturnsProvider);
-    await _reload();
+    await _refreshAfterWrite('deleteDraftReturn');
   }
 
   String _requireCurrentCompanyId() {
@@ -856,6 +856,25 @@ class ReturnsNotifier extends AsyncNotifier<List<SaleReturn>> {
     ref.invalidateSelf();
     ref.invalidate(salesMoneyMapsProvider);
     await future;
+  }
+
+  /// بعد ما الكتابة تخلص في القاعدة: تحديث الشاشة فشل ≠ العملية فشلت.
+  ///
+  /// مرتجع اتعمل واتأكد واتخصم من الخزنة، وبعدين `_reload` بيرمي استثناء
+  /// (شبكة، أو مزود اتولّد من جديد) — الاستثناء كان بيطلع للشاشة فتقراه
+  /// «تعذّر إتمام العملية» والفلوس اتخصمت خلاص. الكاشير يعيد المحاولة =
+  /// مرتجع تاني ودرج ناقص. بنسجّل الفشل في اللوج ونرجّع نجاح، والشاشة
+  /// هتاخد أرقامها الجديدة في أول تحديث تاني.
+  Future<void> _refreshAfterWrite(String operation) async {
+    try {
+      await _reload();
+    } on Object catch (error, stackTrace) {
+      AppLogger.error(
+        '$operation: write committed, refresh failed',
+        error,
+        stackTrace,
+      );
+    }
   }
 }
 
