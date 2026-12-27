@@ -83,13 +83,23 @@ class _CustodyPageState extends ConsumerState<CustodyPage> {
             icon: Icons.inventory_2_outlined,
             title: 'لا يوجد مندوبين',
             message: 'ضيف مندوبين من صفحة الفريق الأول.',
-            action: widget.onAddRep == null
-                ? null
-                : AppButton(
+            // البند المستقل مش جاي من «الفريق»، فمفيش `onAddRep`: بنروح
+            // لصفحة الفريق اللي فيها «إضافة مندوب» بدل ما الحالة الفاضية
+            // تفضل من غير أي إجراء.
+            action: widget.onAddRep != null
+                ? AppButton(
                     label: 'إضافة مندوب',
                     icon: Icons.person_add_alt,
                     onPressed: widget.onAddRep!,
-                  ),
+                  )
+                : widget.embedded
+                    ? null
+                    : AppButton(
+                        label: 'إضافة مندوب من الفريق',
+                        icon: Icons.person_add_alt,
+                        onPressed: () =>
+                            context.goNamed(AppRouter.employeesName),
+                      ),
           );
         }
 

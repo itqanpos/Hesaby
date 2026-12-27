@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../targets/domain/entities/rep_target_info.dart';
+import '../../../targets/presentation/providers/targets_providers.dart';
+import '../../../targets/presentation/widgets/rep_target_sheet.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
@@ -140,6 +143,10 @@ class _RepCustodyDetailPageState extends ConsumerState<RepCustodyDetailPage> {
               ),
               data: _buildLedger,
             ),
+            const SizedBox(height: AppSpacing.s16),
+            // الأهداف والعمولات: كانت تاب في «الفريق»، وبقت هنا (الموك):
+            // نفس الأرقام ونفس إجراء «تعديل الهدف والعمولة».
+            _TargetsSection(rep: rep),
             const SizedBox(height: AppSpacing.s16),
             _Actions(rep: rep, isActive: _isActive),
           ],
@@ -871,6 +878,150 @@ class _Chip extends StatelessWidget {
 }
 
 // ═══════════════════════════ Actions ═══════════════════════════
+
+/// الأهداف والعمولات للمندوب — قسم في تفاصيله.
+///
+/// تاب «الأهداف والعمولات» اتشال من «الفريق» (بقى شئون موظفين)، وكل اللي
+/// كان فيه موجود هنا: الهدف الشهري ونسبة الإنجاز، العمولة، صافي الشهر،
+/// وزرار «تعديل الهدف والعمولة» اللي بيفتح نفس الشيت.
+class _TargetsSection extends ConsumerWidget {
+  const _TargetsSection({required this.rep});
+
+  final CustodyRepSummary rep;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final AsyncValue<RepTargetInfo> infoAsync =
+        ref.watch(repTargetProvider(rep.salesRepId));
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s14),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.r12),
+        border: Border.all(color: scheme.outlineVariant, width: 0.6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'الأهداف',
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  final bool? saved = await RepTargetSheet.show(
+                    context,
+                    companyId: rep.salesRepId.isEmpty
+                        ? ''
+                        : (ref.read(companyContextProvider).currentCompany?.id ??
+                            ''),
+                    salesRepId: rep.salesRepId,
+                    repName: rep.fullName,
+                  );
+                  if (saved == true) {
+                    ref.invalidate(repTargetProvider(rep.salesRepId));
+                  }
+                },
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                label: const Text('تعديل الهدف والعمولة'),
+              ),
+            ],
+          ),
+          infoAsync.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.s8),
+              child: AppLoader(),
+            ),
+            error: (Object error, StackTrace _) => Text(
+              'تعذّر تحميل الأهداف',
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
+            data: (RepTargetInfo info) => _numbers(theme, scheme, info),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _numbers(ThemeData theme, ColorScheme scheme, RepTargetInfo info) {
+    if (!info.hasTarget) {
+      return Text(
+        'الهدف: مش محدد — اضغط «تعديل الهدف والعمولة».',
+        style: theme.textTheme.bodySmall
+            ?.copyWith(color: scheme.onSurfaceVariant),
+      );
+    }
+    final double progress = (info.progressPercent / 100).clamp(0.0, 1.0);
+    final double remaining = info.target - info.currentNetSales;
+    final int daysLeft =
+        (info.daysInMonth - info.daysElapsed).clamp(0, info.daysInMonth);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                'الهدف الشهري',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
+            Text(
+              '${AppFormatters.money(info.currentNetSales)} من '
+              '${AppFormatters.money(info.target)}',
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.r8),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 8,
+            backgroundColor: scheme.surfaceContainerHighest,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s6),
+        Row(
+          children: <Widget>[
+            Text(
+              AppFormatters.percent(info.progressPercent),
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const Spacer(),
+            Text(
+              remaining > 0
+                  ? 'فاضل ${AppFormatters.money(remaining)} · $daysLeft يوم'
+                  : 'الهدف اتحقق',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+        if (info.commissionRate > 0) ...<Widget>[
+          const SizedBox(height: AppSpacing.s6),
+          Text(
+            'العمولة: ${info.commissionRate.toStringAsFixed(2)}%',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 class _Actions extends ConsumerWidget {
   const _Actions({required this.rep, required this.isActive});
