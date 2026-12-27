@@ -36,6 +36,7 @@ class _CapturingDataSource extends ProductRemoteDataSource {
     bool clearMinStock = false,
     bool? isActive,
     String? productType,
+    int? cartonCapacity,
   }) async {
     capturedMinStock = minStock;
     capturedClearMinStock = clearMinStock;
