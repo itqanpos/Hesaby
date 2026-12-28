@@ -44,6 +44,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # مساحة الـrunner: البناء فشل ٣ مرات متتالية (28 ديسمبر) والسبب كان
+      # `No space left on device` وده بيحصل وهو بيفك ضغط الـAndroid NDK
+      # (android-ndk-r28c) جوه خطوة Build APK. صورة ubuntu-24.04 بتيجي
+      # ومعاها أدوات مش محتاجينها في بناء APK، فبنشيلها قبل ما نبدأ.
+      #
+      # مبنحذفش الـAndroid SDK نفسه ولا الـNDK: البناء محتاجهم، وحذفهم
+      # بيخلي Flutter ينزّلهم تاني ويرجع نفس المشكلة.
+      - name: Free disk space
+        run: |
+          echo "Before:"
+          df -h /
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost \
+            /opt/ghc \
+            /usr/local/lib/android/sdk/system-images \
+            /usr/local/lib/android/sdk/emulator \
+            /usr/share/swift \
+            /opt/microsoft 2>/dev/null || true
+          sudo apt-get clean || true
+          echo "After:"
+          df -h /
+
       # Maven Central answers 429 to this runner pool often enough that the
       # build has failed three times in a row waiting it out. A warm Gradle
       # cache means the Kotlin plugin artifacts are already on disk and the
